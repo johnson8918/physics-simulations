@@ -70,7 +70,7 @@ footer .wrap{padding-block:20px 36px}
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p></div></footer>
 
-<script src="catalogue.js"></script>
+<script src="catalogue.js?v=2"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9 */
@@ -96,8 +96,7 @@ function go(c, n) {
 }
 function card(s, n) {
   const slug = s.page.split('/').pop().replace('.html', '');
-  const q = s.chapters.length > 1 && n !== s.chapters[0] ? '?ch=' + n : '';
-  return `<a class="card" href="${s.page}${q}"><div class="pic"><img src="assets/previews/${slug}.jpg" alt="" loading="lazy" width="640" height="400"></div>
+  return `<a class="card" href="${simLink(s, n)}"><div class="pic"><img src="assets/previews/${slug}.jpg" alt="" loading="lazy" width="640" height="400"></div>
     <div class="txt"><b>${s.section ? `<span>${esc(s.section)}</span>` : ''}${esc(s.title)}</b><p>${esc(s.about)}</p></div></a>`;
 }
 function draw() {

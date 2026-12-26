@@ -20,7 +20,7 @@ Interactive simulations for SPH3U and SPH4U, arranged by course and chapter. Eve
      about: "One sentence for the card on the home page." },
    ```
 
-The home page, the chapter buttons and the previous and next links update by themselves. A new chapter appears as soon as it has a simulation, and its name goes in the `CHAPTERS` list at the top of `catalogue.js`.
+To show one page in both courses, add a second entry with the other course and the same `page`. The home page, the chapter buttons and the previous and next links update by themselves. A new chapter appears as soon as it has a simulation, and its name goes in the `CHAPTERS` list at the top of `catalogue.js`.
 
 A preview picture is optional. Save it as `assets/previews/banked-curve.jpg` (640 by 400). Without one, the card shows the chapter number.
 
@@ -33,6 +33,18 @@ Every page has an **Investigate** box under the picture with three short lines, 
 - **Explain:** one or two questions about what they saw.
 
 Keep each line to two short sentences and leave the answers off the page. To change one, edit the `<div class="inv">` block in that page.
+
+## Pages that show a current
+
+Put `<div class="ctl flow" id="flow"></div>` with the controls and call `flowControl(box, v => …)`. It draws the switch **What moves in the wires** with three buttons, and calls back with `'I'`, `'e'` or `'p'`. The wording is in `FLOW` in `assets/site.js`, one place for the whole site.
+
+| Button | Moves | Drawn as | Hand |
+| --- | --- | --- | --- |
+| Conventional (default) | + to − | white arrowheads, dark edge | right |
+| Electrons | − to + | dark discs, white outline and minus sign | left, same grip |
+| Positive (imagined charges) | + to − | red discs, white outline and plus sign | right |
+
+Only the moving marks, their labels and the hand rule may change. Forces, fields, poles, rotation, meters and brightness stay the same.
 
 ## Phones
 
@@ -47,7 +59,7 @@ On a phone the picture stays pinned to the top while the sliders scroll under it
 
 Students can save the site to their home screen (Share, then Add to Home Screen on an iPhone, or the browser menu on Android). It opens like an app and always loads the current pages from the internet, so there is nothing to update on their side.
 
-After changing `assets/sim.css` or `assets/site.js`, raise the number after `?v=` in the pages that use them, so that browsers fetch the new file.
+After changing `assets/sim.css`, `assets/site.js` or `catalogue.js`, raise the number after `?v=` in the pages that use it, so that browsers fetch the new file at once. Without that, a change can take ten minutes to show.
 
 ## Change or remove one
 

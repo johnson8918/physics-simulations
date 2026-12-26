@@ -5,14 +5,17 @@
   const root = new URL('..', document.currentScript.src).href;
   const file = p => decodeURIComponent(new URL(p, root).pathname).replace(/\.html$/, '');
   const here = file(location.href);
-  const now = SIMULATIONS.find(s => file(s.page) === here);
+  const params = new URLSearchParams(location.search);
+  /* a page listed in both courses opens in the one named in its address */
+  const same = SIMULATIONS.filter(s => file(s.page) === here);
+  const now = same.find(s => s.course === params.get('course')) || same[0];
   const course = now ? now.course : /\/sph3u\//.test(here) ? 'SPH3U' : 'SPH4U';
   const mine = SIMULATIONS.filter(s => s.course === course && (!s.draft || s === now));
   const chapters = [...new Set(mine.flatMap(s => s.chapters))].sort((a, b) => a - b);
-  const asked = +new URLSearchParams(location.search).get('ch');
+  const asked = +params.get('ch');
   const chapter = now && (now.chapters.includes(asked) ? asked : now.chapters[0]);
   const inChapter = c => mine.filter(s => s.chapters.includes(c));
-  const link = (s, c) => root + s.page + (s.chapters.length > 1 && c !== s.chapters[0] ? '?ch=' + c : '');
+  const link = (s, c) => root + simLink(s, c);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* keeps an equation on one line: short ones never break, long ones only before "=" */
@@ -54,6 +57,7 @@
 @media(max-width:880px){.sb{margin-bottom:0}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){.sb{margin-bottom:10px}.sb-top{padding-top:2px;padding-bottom:2px}.sb-sims .sb-row{padding-top:4px;padding-bottom:4px}}
 @media(max-width:520px){.sb-row{padding-left:16px;padding-right:16px}.sb-home{font-size:16px}.sb-course a{padding:0 11px}}
+@media(max-width:389px){.sb-row{padding-left:12px;padding-right:12px;gap:6px}.sb-home{font-size:15px;gap:7px}.sb-home img{width:26px;height:26px}.sb-course{padding:3px;gap:2px}.sb-course a{padding:0 8px;font-size:14px}}
 @media print{.sb,.sb-end{display:none}}`;
   document.head.append(css);
 
@@ -84,7 +88,7 @@ ${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div 
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
-    end.innerHTML = (mine[i - 1] ? `<a href="${root + mine[i - 1].page}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a class="next" href="${root + mine[i + 1].page}">${esc(mine[i + 1].title)} →</a>` : '');
+    end.innerHTML = (mine[i - 1] ? `<a href="${link(mine[i - 1])}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a class="next" href="${link(mine[i + 1])}">${esc(mine[i + 1].title)} →</a>` : '');
     if (end.innerHTML) document.body.append(end);
   });
 })();
@@ -134,6 +138,24 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
     else if (left && Date.now() - left > 36e5) location.reload();
   });
 }
+
+/* What moves in a wire: one wording and look on every page that shows a current.
+   dir is 1 for the way conventional current goes, -1 for the other way. */
+window.FLOW = {
+  I: { dir: 1, cap: 'Conventional current: + to −', say: '<b>Conventional current:</b> the direction used in circuit problems and with the right hand.' },
+  e: { dir: -1, cap: 'Electron flow: − to +', say: '<b>Electron flow:</b> what really moves in a wire. For hand rules, use the left hand.' },
+  p: { dir: 1, cap: 'Imagined positive charges: + to −', say: '<b>Positive charge flow:</b> imagined positive charges, moving the same way as conventional current. Real protons stay in the nuclei.' },
+};
+/* Fills <div class="ctl flow" id="flow"> with the three buttons and calls back with 'I', 'e' or 'p'. */
+window.flowControl = (box, change) => {
+  box.innerHTML = '<label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires">' +
+    '<button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button>' +
+    '<button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note"></p>';
+  const all = [...box.querySelectorAll('button')], say = box.querySelector('p');
+  const pick = v => { for (const b of all) b.setAttribute('aria-pressed', b.dataset.v === v); say.innerHTML = FLOW[v].say; change(v); };
+  for (const b of all) b.onclick = () => pick(b.dataset.v);
+  pick('I');
+};
 
 /* Student note: a sentence that doesn't fit on the line starts on a new one. */
 document.addEventListener('DOMContentLoaded', () => {

@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=6">
+<link rel="stylesheet" href="../assets/sim.css?v=7">
 <style>
 :root{--plane:#e4e8ee}
 #stage{position:relative;background:var(--plane);color:#0f1520;height:min(68vh,640px);min-height:360px;touch-action:none;overflow:hidden}
@@ -33,8 +33,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js"></script>
-<script src="../assets/site.js?v=4"></script>
+<script src="../catalogue.js?v=2"></script>
+<script src="../assets/site.js?v=5"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div></div>
@@ -51,6 +51,7 @@
       <button id="mSol" aria-pressed="false">Solenoid</button>
     </div>
     <div class="rule" id="rule"></div>
+    <div class="ctl flow" id="flow"></div>
     <div class="row">
       <button class="btn" id="rev">Reverse current</button>
       <button class="btn" id="onoff">Turn current off</button>
@@ -64,7 +65,7 @@
     <p id="msg"></p>
   </div>
 </main>
-<footer><p>Drag to rotate, and pinch or scroll to zoom. Current is conventional current (+ to −), shown by the red dots. Blue lines and arrows show <span class="nb"><span class="v">B</span>.</span> With no current, the compasses point to Earth’s north (into the screen).</p></footer>
+<footer><p>Drag to rotate, and pinch or scroll to zoom. Blue lines and arrows show <span class="nb"><span class="v">B</span>.</span> With no current, the compasses point to Earth’s north (into the screen).</p></footer>
 <div id="overlay" hidden>
   <button id="oRev">Reverse current</button>
   <button id="oPlace">Place here</button>
@@ -75,11 +76,18 @@
 <script>
 {
 const $=id=>document.getElementById(id);
-const st={mode:'wire',s:1,on:true,lines:true,comp:true,hide:false};
+const st={mode:'wire',flow:'I',s:1,on:true,lines:true,comp:true,hide:false};
 const RULES={
   wire:{tag:'RHR #1 · straight wire',h:'RHR #1: straight conductor',
     p:'Point your right thumb along <span class="v">I</span>. Your fingers curl the way <span class="v">B</span> circles the wire.',
     q:'Predict: hide the field, then decide which way the front compass needle will point. Reverse the current and predict again.'},
+  /* electron flow: the same grip with the left hand */
+  wireE:{tag:'Left hand · straight wire',h:'Straight conductor: left hand',
+    p:'Same grip as RHR #1, with your left hand. Point your left thumb along the electron flow. Your fingers curl the way <span class="v">B</span> circles the wire.',
+    q:'Predict: switch between Conventional and Electrons. What changes on the wire, and what happens to <span class="v">B</span>?'},
+  solE:{tag:'Left hand · solenoid',h:'Solenoid: left hand',
+    p:'Same grip as RHR #2, with your left hand. Curl your left fingers along the electron flow in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.',
+    q:'Predict: switch between Conventional and Electrons. Which end is N each time?'},
   sol:{tag:'RHR #2 · solenoid',h:'RHR #2: solenoid',
     p:'Curl your right fingers along <span class="v">I</span> in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.',
     q:'Predict: which end is N? Which way does the compass inside the coil point, and the one beside the coil?'}
@@ -113,9 +121,8 @@ const UP=new THREE.Vector3(0,1,0);
 const copper=new THREE.MeshStandardMaterial({color:0xb8662f,metalness:0.45,roughness:0.4});
 const lineMat=new THREE.MeshBasicMaterial({color:0x2a64d6});
 const arrowMat=new THREE.MeshBasicMaterial({color:0x123c9c});
-const dotMat=new THREE.MeshBasicMaterial({color:0xe0301e});
+const dotMat=new THREE.MeshBasicMaterial({color:0xe0301e}),eDark=new THREE.MeshBasicMaterial({color:0x101a2c});
 const coneGeo=new THREE.ConeGeometry(0.05,0.13,16);
-const dotGeo=new THREE.SphereGeometry(0.042,12,8);
 
 /* ---------- helpers ---------- */
 function track(curve,closed,k,parent){
@@ -170,6 +177,19 @@ function bSum(loops,p){
   return b.multiplyScalar(st.s);
 }
 
+/* what moves in the wire: white arrowheads, electrons or imagined positive charges */
+const chargeMap=(fill,plus)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#0a101d';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle=fill;x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();x.arc(64,64,51,0,7);x.fill();x.stroke();
+  x.lineWidth=13;x.beginPath();x.moveTo(37,64);x.lineTo(91,64);if(plus){x.moveTo(64,37);x.lineTo(64,91);}x.stroke();return new THREE.CanvasTexture(c);};
+const eMat=new THREE.SpriteMaterial({map:chargeMap('#101a2c',false)}),pMat=new THREE.SpriteMaterial({map:chargeMap('#d92b45',true)});
+const headGeo=new THREE.ConeGeometry(0.066,0.15,16),edgeGeo=new THREE.ConeGeometry(0.088,0.2,16),headMat=new THREE.MeshBasicMaterial({color:0xffffff}),edgeMat=new THREE.MeshBasicMaterial({color:0x0a101d,side:THREE.BackSide});
+function carrier(parent){const g=new THREE.Group(),I=new THREE.Group(),e=new THREE.Sprite(eMat),p=new THREE.Sprite(pMat);
+  I.add(new THREE.Mesh(headGeo,headMat),new THREE.Mesh(edgeGeo,edgeMat));e.scale.setScalar(0.15);p.scale.setScalar(0.15);g.add(I,e,p);g.userData={I,e,p};parent.add(g);return g;}
+/* puts one carrier at pos on the wire, heading along dir, with a round charge drawn just in front of the wire */
+const eye=new THREE.Vector3();
+function putCarrier(g,pos,dir){const u=g.userData;g.position.copy(pos);u.I.visible=st.flow==='I';u.e.visible=st.flow==='e';u.p.visible=st.flow==='p';
+  if(u.I.visible)u.I.quaternion.setFromUnitVectors(UP,dir);else{world.worldToLocal(eye.copy(camera.position)).sub(pos).normalize().multiplyScalar(0.05);u.e.position.copy(eye);u.p.position.copy(eye);}}
+
 /* ---------- straight wire (RHR #1) ---------- */
 const WL=2.6;
 wireG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,WL,20),copper));
@@ -179,7 +199,7 @@ const wireTracks=[];
     wireTracks.push(track(new THREE.CatmullRomCurve3(p,true),true,Math.round(rr*6)+2,wireG));}
 });
 const wireField=new THREE.Group();wireTracks.forEach(t=>{wireG.remove(t.g);wireField.add(t.g);});wireG.add(wireField);
-const wireDots=[];for(let i=0;i<14;i++){const d=new THREE.Mesh(dotGeo,dotMat);wireG.add(d);wireDots.push(d);}
+const wireDots=[];for(let i=0;i<10;i++)wireDots.push(carrier(wireG));
 const wireI=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.2,16),dotMat);wireI.position.set(0.17,1.05,0);wireG.add(wireI);
 const wireLoops=[[new THREE.Vector3(0,-WL/2,0),new THREE.Vector3(0,WL/2,0)]];
 const wireComps=[];
@@ -197,7 +217,7 @@ for(const a of [0.24])for(let k=0;k<4;k++){
   const pts=half.map(([x,r])=>new THREE.Vector3(x,r*Math.cos(ph),r*Math.sin(ph)));
   solTracks.push(track(new THREE.CatmullRomCurve3(pts,true,'centripetal'),true,6,solField));
 }
-const solDots=[];for(let i=0;i<36;i++){const d=new THREE.Mesh(dotGeo,dotMat);solG.add(d);solDots.push(d);}
+const solDots=[];for(let i=0;i<36;i++)solDots.push(carrier(solG));
 const topX=-L/2+L*4/N;
 const solI=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.2,16),dotMat);solI.position.set(topX,R+0.12,0);solG.add(solI);
 const solLoops=[];
@@ -209,7 +229,7 @@ const solComps=[];
 let lab={};
 function buildLabels(){
   for(const k in lab)lab[k].parent&&lab[k].parent.remove(lab[k]);
-  lab.wI=label('I','#d11f1f',true);lab.wI.position.set(0.42,1.05,0);wireG.add(lab.wI);
+  lab.wI=label('I','#d11f1f',true);lab.wE=label('e⁻','#101a2c',false);lab.wE.position.set(0.42,1.05,0);wireG.add(lab.wE);lab.sE=label('e⁻','#101a2c',false);lab.sE.position.set(topX,R+0.42,0);solG.add(lab.sE);lab.wI.position.set(0.42,1.05,0);wireG.add(lab.wI);
   lab.wB=label('B','#123c9c',true);lab.wB.position.set(0,0.95,1.0);wireField.add(lab.wB);
   lab.sI=label('I','#d11f1f',true);lab.sI.position.set(topX,R+0.42,0);solG.add(lab.sI);
   lab.sB=label('B','#123c9c',true);lab.sB.position.set(0,1.68,0);solField.add(lab.sB);
@@ -238,15 +258,16 @@ function apply(){
   const w=st.mode==='wire';
   wireG.visible=w;solG.visible=!w;
   $('mWire').setAttribute('aria-pressed',w);$('mSol').setAttribute('aria-pressed',!w);
-  const r=RULES[st.mode];$('tag').textContent=r.tag;
+  const r=RULES[st.mode+(st.flow==='e'?'E':'')];$('tag').textContent=r.tag;
   $('rule').innerHTML='<h2>'+r.h+'</h2><p>'+r.p+'</p><p class="q">'+r.q+'</p>';
   const showB=st.on&&!st.hide&&st.lines;
   wireField.visible=solField.visible=showB;
   [...wireComps,...solComps].forEach(c=>{c.visible=st.comp;c.userData.needle.visible=!st.hide;});
   [...wireDots,...solDots,wireI,solI].forEach(d=>d.visible=st.on);
-  if(lab.wI){lab.wI.visible=lab.sI.visible=st.on;lab.p.visible=lab.m.visible=st.on&&!st.hide;}
-  wireI.rotation.z=st.s>0?0:Math.PI;
-  solI.rotation.x=st.s>0?Math.PI/2:-Math.PI/2;
+  const el=st.flow==='e',go=st.s*FLOW[st.flow].dir;
+  if(lab.wI){lab.wI.visible=lab.sI.visible=st.on&&!el;lab.wE.visible=lab.sE.visible=st.on&&el;lab.p.visible=lab.m.visible=st.on&&!st.hide;}
+  wireI.rotation.z=go>0?0:Math.PI;wireI.material=solI.material=el?eDark:dotMat;
+  solI.rotation.x=go>0?Math.PI/2:-Math.PI/2;
   $('onoff').textContent=st.on?'Turn current off':'Turn current on';
   $('hide').checked=st.hide;$('lines').checked=st.lines;$('comp').checked=st.comp;
   setPoles();targets();
@@ -286,17 +307,19 @@ $('ar').onclick=async()=>{
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const at=new THREE.Vector3(),way=new THREE.Vector3();
 let fph=0,cph=0,last=performance.now();
 renderer.setAnimationLoop(t=>{
   const dt=Math.min(0.05,(t-last)/1000);last=t;
   const sp=reduce?0.25:1;
-  if(st.on){fph+=dt*0.07*st.s*sp;cph+=dt*0.12*st.s*sp;}
+  if(st.on){fph+=dt*0.07*st.s*sp;cph+=dt*0.12*st.s*FLOW[st.flow].dir*sp;}
+  const go=st.s*FLOW[st.flow].dir;
   if(st.mode==='wire'){
     updTracks(wireTracks,fph);
-    wireDots.forEach((d,i)=>{const u=(((i/14+cph)%1)+1)%1;d.position.set(0,-WL/2+WL*u,0);});
+    wireDots.forEach((d,i)=>{const u=(((i/10+cph)%1)+1)%1;putCarrier(d,at.set(0,-WL/2+WL*u,0),way.set(0,go,0));});
   }else{
     updTracks(solTracks,fph*0.7);
-    solDots.forEach((d,i)=>{const u=(((i/36+cph*0.25)%1)+1)%1;helix.getPoint(u,d.position);});
+    solDots.forEach((d,i)=>{const u=(((i/36+cph*0.25)%1)+1)%1;helix.getPoint(u,at);helix.getTangent(u,way).multiplyScalar(go);putCarrier(d,at,way);});
   }
   for(const c of (st.mode==='wire'?wireComps:solComps)){
     const u=c.userData;let d=u.target-u.ang;d=Math.atan2(Math.sin(d),Math.cos(d));
@@ -319,6 +342,7 @@ renderer.setAnimationLoop(t=>{
 /* ---------- start ---------- */
 function start(d){Object.assign(st,d&&d.mode?d:{});apply();}
 start({});
+flowControl($('flow'),v=>{st.flow=v;apply();});
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{buildLabels();apply();});
 }
 </script>

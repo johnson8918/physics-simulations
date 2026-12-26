@@ -7,7 +7,8 @@
    section   optional textbook section, such as '9.3'
    page      where the file is, such as 'sph4u/my-new-page.html'
    about     one sentence for its card on the home page
-   draft     optional: true keeps it off the menus until it is ready                */
+   draft     optional: true keeps it off the menus until it is ready
+   To show one page in both courses, give it two entries with the same page.        */
 
 const CHAPTERS = {
   SPH3U: {
@@ -21,6 +22,7 @@ const CHAPTERS = {
     13: "Electromagnetic induction",
   },
   SPH4U: {
+    1: "Kinematics",
     2: "Dynamics",
     3: "Circular motion",
     5: "Momentum and collisions",
@@ -61,6 +63,11 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [12, 13], title: "DC motor and generator",
     page: 'sph3u/motor-and-generator.html',
     about: "Swap split rings for slip rings and see what the coil does." },
+
+  // SPH4U, chapter 1
+  { course: 'SPH4U', chapters: [1], title: "Projectile motion",
+    page: 'sph3u/projectile-motion.html',
+    about: "Launch from the ground or a cliff and watch both velocity components." },
 
   // SPH4U, chapter 2
   { course: 'SPH4U', chapters: [2], title: "Ramp and friction",
@@ -143,3 +150,11 @@ const SIMULATIONS = [
     page: 'sph4u/photoelectric-effect.html',
     about: "Test which light frees electrons, and what stops them." },
 ];
+
+/* the address of a simulation when it is opened from chapter c of its course */
+const simLink = (s, c = s.chapters[0]) => {
+  const q = [];
+  if (SIMULATIONS.find(o => o.page === s.page) !== s) q.push('course=' + s.course);
+  if (c !== s.chapters[0]) q.push('ch=' + c);
+  return s.page + (q.length ? '?' + q.join('&') : '');
+};
