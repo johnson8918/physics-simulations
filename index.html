@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Physics simulations</title>
+<meta name="description" content="Free interactive physics simulations for SPH3U and SPH4U, arranged by course and chapter.">
+<link rel="icon" href="assets/icon.svg">
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url("assets/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#d5dbe5,#273040);--mute:light-dark(#556072,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:20px}
+.hero{position:relative;background:#0b1020;color:#fff;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,16,32,.94) 0,rgba(11,16,32,.72) 38%,rgba(11,16,32,.05) 78%)}
+.hero .wrap{position:relative;z-index:1;padding-block:clamp(36px,6vw,72px)}
+.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:800;line-height:1.04;letter-spacing:-.02em}
+.hero p{margin-top:12px;max-width:44ch;font-size:18px;color:#d3dcea}
+.course{display:inline-flex;gap:6px;margin-top:26px;padding:6px;background:rgba(26,35,56,.92);border-radius:16px}
+.course button{border:0;border-radius:11px;background:transparent;color:#fff;min-height:52px;padding:0 26px;font-size:19px;font-weight:800}
+.course button[aria-pressed=true]{background:var(--acc);color:#0f1520}
+.chapters{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.chapters .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:thin}
+.chapters button{flex:none;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-weight:700;font-size:15px}
+.chapters button:hover{border-color:var(--mute)}
+.chapters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding-block:8px 48px}
+section{padding-top:28px}
+h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font-size:25px;font-weight:800;line-height:1.2;margin-bottom:16px}
+h2 span{color:var(--mute);font-size:16px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(5,10,20,.18)}
+.pic{aspect-ratio:16/10;background:#0b1020;color:#33405c;display:grid;place-items:center;font-size:54px;font-weight:800}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.txt{padding:14px 18px 18px;display:grid;gap:6px;align-content:start}
+.txt b{font-size:18px;font-weight:750;line-height:1.25}
+.txt b span{color:var(--mute);font-weight:700;margin-right:6px;font-variant-numeric:tabular-nums}
+.txt p{color:var(--mute);font-size:15px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .wrap{padding-block:20px 36px}
+@media(max-width:520px){.wrap{padding-inline:16px}.hero::after{background:rgba(11,16,32,.7)}.course{display:flex}.course button{flex:1;padding:0 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h1>Physics simulations</h1>
+    <p>Move a slider, drag a charge or launch a ball, and see what the physics does.</p>
+    <div class="course" id="course" role="group" aria-label="Course"></div>
+  </div>
+</header>
+<nav class="chapters" aria-label="Chapters"><div class="wrap" id="chapters"></div></nav>
+<main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
+<footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p></div></footer>
+
+<script src="catalogue.js"></script>
+<script>
+{
+/* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9 */
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const courses = Object.keys(CHAPTERS);
+const shown = SIMULATIONS.filter(s => !s.draft);
+const name = (c, n) => (CHAPTERS[c] || {})[n] || '';
+let course = courses[0], chapter = 0;
+
+function read() {
+  const [c, n] = location.hash.slice(1).toUpperCase().split('-');
+  let saved = null;
+  try { saved = localStorage.getItem('course'); } catch (e) {}
+  course = courses.includes(c) ? c : courses.includes(saved) ? saved : courses[0];
+  chapter = courses.includes(c) ? +n || 0 : 0;
+  draw();
+}
+function go(c, n) {
+  try { localStorage.setItem('course', c); } catch (e) {}
+  history.replaceState(null, '', '#' + c.toLowerCase() + (n ? '-' + n : ''));
+  course = c; chapter = n; draw();
+}
+function card(s, n) {
+  const slug = s.page.split('/').pop().replace('.html', '');
+  const q = s.chapters.length > 1 && n !== s.chapters[0] ? '?ch=' + n : '';
+  return `<a class="card" href="${s.page}${q}"><div class="pic"><img src="assets/previews/${slug}.jpg" alt="" loading="lazy" width="640" height="400"></div>
+    <div class="txt"><b>${s.section ? `<span>${esc(s.section)}</span>` : ''}${esc(s.title)}</b><p>${esc(s.about)}</p></div></a>`;
+}
+function draw() {
+  const mine = shown.filter(s => s.course === course);
+  const all = [...new Set(mine.flatMap(s => s.chapters))].sort((a, b) => a - b);
+  if (!all.includes(chapter)) chapter = 0;
+  $('course').innerHTML = courses.map(c => `<button data-c="${c}" aria-pressed="${c === course}">${c}</button>`).join('');
+  $('chapters').innerHTML = `<button data-n="0" aria-pressed="${!chapter}">All chapters</button>` +
+    all.map(n => `<button data-n="${n}" aria-pressed="${n === chapter}">Ch ${n}${name(course, n) ? ' · ' + esc(name(course, n)) : ''}</button>`).join('');
+  /* on the full list a simulation appears once, under its first chapter */
+  $('list').innerHTML = (chapter ? [chapter] : all).map(n => {
+    const sims = mine.filter(s => chapter ? s.chapters.includes(n) : s.chapters[0] === n);
+    return sims.length ? `<section><h2><span>Chapter ${n}</span>${esc(name(course, n))}</h2><div class="grid">${sims.map(s => card(s, n)).join('')}</div></section>` : '';
+  }).join('');
+  /* no preview picture yet: show the chapter number instead */
+  document.querySelectorAll('.pic img').forEach(i => i.onerror = () => { i.parentElement.textContent = i.closest('section').querySelector('h2 span').textContent.replace('Chapter', 'Ch'); });
+}
+$('course').onclick = e => { const b = e.target.closest('button'); if (b) { go(b.dataset.c, 0); document.querySelector(`#course [data-c="${b.dataset.c}"]`).focus(); } };
+$('chapters').onclick = e => { const b = e.target.closest('button'); if (b) { go(course, +b.dataset.n); document.querySelector(`#chapters [data-n="${b.dataset.n}"]`).focus(); } };
+addEventListener('hashchange', read);
+read();
+
+/* header picture: waves from two sources, computed small and stretched */
+const c = $('sea'), x = c.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let on = true, before = -100;
+function sea(t) {
+  if (t - before > 45 && on) {
+    before = t;
+    const W = c.width = 300, H = c.height = Math.max(40, Math.round(300 * c.clientHeight / Math.max(1, c.clientWidth))), p = x.createImageData(W, H), d = p.data;
+    const ax = W * .7, bx = W * .84, y0 = H * .5, k = .62, w = still ? 0 : t / 260;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const r = Math.hypot(i - ax, j - y0), s = Math.hypot(i - bx, j - y0);
+      const v = Math.cos(k * r - w) / Math.sqrt(1 + r / 18) + Math.cos(k * s - w) / Math.sqrt(1 + s / 18), u = Math.max(0, Math.min(1, v / 3 + .42)), q = (j * W + i) * 4;
+      d[q] = 10 + 40 * u * u; d[q + 1] = 26 + 165 * u; d[q + 2] = 58 + 185 * u; d[q + 3] = 255;
+    }
+    x.putImageData(p, 0, 0);
+  }
+  if (!still) requestAnimationFrame(sea);
+}
+if ('IntersectionObserver' in window) new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe(c);
+requestAnimationFrame(sea);
+}
+</script>
+</body>
+</html>

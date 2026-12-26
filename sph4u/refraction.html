@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refraction and total internal reflection · SPH4U</title>
+<meta name="description" content="Aim a laser at a boundary and look for the critical angle.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/sim.css">
+</head>
+<body>
+<script src="../catalogue.js"></script>
+<script src="../assets/site.js"></script>
+<section class="sim" id="p-refraction">
+  <div class="stage"><canvas id="c1"></canvas></div>
+  <div class="panel">
+    <h1>Refraction &amp; total internal reflection</h1>
+    <p class="note">A laser beam hits the boundary between two media. Watch the bend, the reflected beam and the wavelength change.</p>
+    <div class="two">
+      <div class="ctl"><label for="n1">Top medium</label>
+        <select id="n1"><option value="1.00">Air · 1.00</option><option value="1.33">Water · 1.33</option><option value="1.50" selected>Glass · 1.50</option><option value="2.42">Diamond · 2.42</option></select></div>
+      <div class="ctl"><label for="n2">Bottom medium</label>
+        <select id="n2"><option value="1.00" selected>Air · 1.00</option><option value="1.33">Water · 1.33</option><option value="1.50">Glass · 1.50</option><option value="2.42">Diamond · 2.42</option></select></div>
+    </div>
+    <div class="ctl"><label for="th1">Angle of incidence θ₁ <output id="th1o"></output></label><input type="range" id="th1" min="0" max="89" step="0.5" value="30"></div>
+    <label class="sw">Show wave fronts <input type="checkbox" id="wf" checked></label>
+    <div id="r1"></div>
+    <p class="try"><b>Try it:</b> glass on top, air below. Slowly raise θ₁. What happens to the reflected beam as θ₁ passes θ<sub>c</sub>?</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth;let h=Math.round(w*(w<600?rPhone:rDesk));if(maxH)h=Math.min(h,maxH);
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return {x,W:w,H:h};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){const g=x.createRadialGradient(px,py,0,px,py,r*3);g.addColorStop(0,'#fff');g.addColorStop(0.25,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,r*3,0,TAU);x.fill();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=2.5;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const wide=a1-a0>0.75,m=wide?(a0+a1)/2:a0-0.4,r=wide?66:70;txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:800,s:17,h:1});}
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+function tiles(el,arr,formula){
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+formula+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.2 refraction ---------- */
+const MAT={'1.00':['Air','#0b1424','#0d1a2e'],'1.33':['Water','#0c3a5a','#082b45'],'1.50':['Glass','#1d5660','#123f48'],'2.42':['Diamond','#47456e','#302f52']};
+function drawRefraction(t){
+  const {x,W,H}=fit($('c1'),0.7,1.05,640),n1=+$('n1').value,n2=+$('n2').value,th1=+$('th1').value*D;
+  $('th1o').textContent=f1($('th1').value)+'°';
+  const O={x:W/2,y:H/2},R=Math.min(W/2,H/2)*0.9,m1=MAT[$('n1').value],m2=MAT[$('n2').value];
+  let g=x.createLinearGradient(0,0,0,H/2);g.addColorStop(0,m1[2]);g.addColorStop(1,m1[1]);x.fillStyle=g;x.fillRect(0,0,W,H/2);
+  g=x.createLinearGradient(0,H/2,0,H);g.addColorStop(0,m2[1]);g.addColorStop(1,m2[2]);x.fillStyle=g;x.fillRect(0,H/2,W,H/2);
+  for(const [top,n] of [[true,n1],[false,n2]])if(n>1.2){x.save();x.globalAlpha=0.07;x.fillStyle='#fff';x.beginPath();const y0=top?0:H/2;
+    x.moveTo(W*0.62,y0);x.lineTo(W*0.78,y0);x.lineTo(W*0.66,y0+H/2);x.lineTo(W*0.5,y0+H/2);x.fill();x.restore();}
+  x.save();x.shadowColor='rgba(150,220,255,.8)';x.shadowBlur=10;x.strokeStyle='rgba(200,235,255,.8)';x.lineWidth=1.5;x.beginPath();x.moveTo(0,O.y);x.lineTo(W,O.y);x.stroke();x.restore();
+  x.setLineDash([5,7]);x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=1.5;x.beginPath();x.moveTo(O.x,0);x.lineTo(O.x,H);x.stroke();x.setLineDash([]);
+  const s2=n1*Math.sin(th1)/n2,tir=s2>1,th2=tir?0:Math.asin(s2);
+  let Rf=1;if(!tir){const ci=Math.cos(th1),ct=Math.cos(th2);const rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2;Rf=(rs+rp)/2;}
+  const edge=(dx,dy)=>Math.min(dx>1e-6?(W-O.x)/dx:dx<-1e-6?-O.x/dx:1e9,dy>1e-6?(H-O.y)/dy:dy<-1e-6?-O.y/dy:1e9);
+  const Li=edge(-Math.sin(th1),-Math.cos(th1))-66,Lq=edge(Math.sin(th1),-Math.cos(th1))+4,Lt=tir?0:edge(Math.sin(th2),Math.cos(th2))+4;
+  const P={x:O.x-Li*Math.sin(th1),y:O.y-Li*Math.cos(th1)},Q={x:O.x+Lq*Math.sin(th1),y:O.y-Lq*Math.cos(th1)},T={x:O.x+Lt*Math.sin(th2),y:O.y+Lt*Math.cos(th2)};
+  const red='#ff3b4f',ra=Math.max(0.12,Math.min(1,0.12+Rf*0.88)),ta=Math.max(0.3,1-Rf*0.75);
+  beam(x,P,O,red,1,6);head(x,P,O,red,1);beam(x,O,Q,red,ra,6);head(x,O,Q,red,ra);if(!tir){beam(x,O,T,red,ta,6);head(x,O,T,red,ta);}
+  /* laser body */
+  x.save();x.translate(P.x,P.y);x.rotate(Math.atan2(O.y-P.y,O.x-P.x));const lg=x.createLinearGradient(0,-11,0,11);lg.addColorStop(0,'#6b7488');lg.addColorStop(0.5,'#2b3140');lg.addColorStop(1,'#151a24');
+  x.fillStyle=lg;rr(x,-58,-11,58,22,5);x.fill();x.fillStyle='#ff3b4f';x.fillRect(-4,-4,4,8);x.restore();
+  {const lab=m1[0]+' · n₁ = '+n1.toFixed(2),near=P.y<90&&P.x<230;pill(x,lab,near&&W<600?W-14:14,near?O.y-(W<600?14:22):22,{a:near&&W<600?'right':'left'});pill(x,m2[0]+' · n₂ = '+n2.toFixed(2),14,H-22);
+   txt(x,'normal',O.x-20,O.y+R*0.55,{c:TM,s:13,a:'right'});}
+  if($('wf').checked){
+    const l1=24,l2=24*n1/n2,ph=reduce?0.5:(t/1000*0.6)%1,cut=Math.min(80,R*0.35);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;x.lineCap='round';
+    const tick=(ux,uy,u)=>{const cx=O.x+ux*u,cy=O.y+uy*u;x.beginPath();x.moveTo(cx-uy*12,cy+ux*12);x.lineTo(cx+uy*12,cy-ux*12);x.stroke();};
+    const iu={x:-Math.sin(th1),y:-Math.cos(th1)};for(let k=0;;k++){const u=l1*(k+1-ph);if(u>Li-6)break;if(u>cut)tick(iu.x,iu.y,u);}
+    if(!tir){const tu={x:Math.sin(th2),y:Math.cos(th2)};for(let k=0;;k++){const u=l2*(k+ph);if(u>Lt-4)break;if(u>cut)tick(tu.x,tu.y,u);}}
+  }
+  if(th1>0.5*D)arcLbl(x,O,-Math.PI/2-th1,-Math.PI/2,'θ₁');
+  if(!tir&&th2>0.5*D)arcLbl(x,O,Math.PI/2-th2,Math.PI/2,'θ₂');
+  glowDot(x,O.x,O.y,4,'rgba(255,90,100,.9)');
+  if(tir)pill(x,'Total internal reflection',W-14,H-22,{a:'right',bg:'rgba(255,59,79,.9)'});
+  const crit=n1>n2?Math.asin(n2/n1)/D:null;
+  tiles($('r1'),[['θ₂',tir?'none':f1(th2/D)+'°'],['Critical angle θ<sub>c</sub>',crit!==null?f1(crit)+'°':'none'],['n₁ / n₂',f2(n1/n2)],['Reflected',Math.round(Rf*100)+'%']],
+    'n₁ sin θ₁ = n₂ sin θ₂, and n₁ / n₂ = v₂ / v₁ = λ₂ / λ₁');
+}
+
+/* animation loop */
+function frame(t){try{drawRefraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>

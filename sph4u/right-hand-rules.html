@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right-hand rules in 3D · SPH4U</title>
+<meta name="description" content="Turn a wire and a solenoid around, and predict which way the field points.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/sim.css">
+<style>
+:root{--plane:#e4e8ee}
+main{max-width:1280px;margin:0 auto;padding:4px 20px 30px;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:var(--plane);color:#0f1520;height:min(68vh,640px);min-height:360px;touch-action:none;overflow:hidden;border-radius:18px;box-shadow:0 10px 30px rgba(5,10,20,.25)}
+#stage canvas{display:block;width:100%;height:100%}
+#tag{position:absolute;left:16px;top:14px;font-weight:700;font-size:15px}
+.rule h2{font-size:23px;font-weight:700;margin-bottom:8px}
+.rule p{margin:0 0 6px}
+.rule .q{color:var(--mute);font-size:15px}
+.checks{display:grid;gap:4px}
+.checks label{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;font-weight:600;font-size:15px}
+.checks input{width:20px;height:20px;accent-color:var(--cy)}
+#ar{background:var(--acc);color:#0f1520;border-color:var(--acc)}
+#msg{font-size:15px;color:var(--mute);margin:0}
+#msg:empty{display:none}
+#overlay{position:fixed;left:0;right:0;bottom:0;padding:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#overlay[hidden]{display:none}
+#overlay button{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:#0f1520;color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<script src="../catalogue.js"></script>
+<script src="../assets/site.js"></script>
+<main>
+  <div id="stage"><div id="tag">RHR #1 · straight wire</div></div>
+  <div class="panel">
+    <div class="seg" role="group" aria-label="Conductor">
+      <button id="mWire" aria-pressed="true">Straight wire</button>
+      <button id="mSol" aria-pressed="false">Solenoid</button>
+    </div>
+    <div class="rule" id="rule"></div>
+    <div class="row">
+      <button class="btn" id="rev">Reverse current</button>
+      <button class="btn" id="onoff">Turn current off</button>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="hide"> Predict first: hide the field</label>
+      <label><input type="checkbox" id="lines" checked> Field lines</label>
+      <label><input type="checkbox" id="comp" checked> Compasses</label>
+    </div>
+    <div class="row"><button class="btn" id="ar">View in AR</button></div>
+    <p id="msg"></p>
+  </div>
+</main>
+<footer><p>Drag to rotate, and pinch or scroll to zoom. Current is conventional current (+ to −), shown by the red dots. Blue lines and arrows show <span class="v">B</span>. With no current, the compasses point to Earth’s north (into the screen).</p></footer>
+<div id="overlay" hidden>
+  <button id="oRev">Reverse current</button>
+  <button id="oPlace">Place here</button>
+  <button id="oExit">Exit AR</button>
+</div>
+<script src="../assets/vendor/three.min.js"></script>
+<script src="../assets/vendor/OrbitControls.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const st={mode:'wire',s:1,on:true,lines:true,comp:true,hide:false};
+const RULES={
+  wire:{tag:'RHR #1 · straight wire',h:'RHR #1: straight conductor',
+    p:'Point your right thumb along <span class="v">I</span>. Your fingers curl the way <span class="v">B</span> circles the wire.',
+    q:'Predict: hide the field, then decide which way the front compass needle will point. Reverse the current and predict again.'},
+  sol:{tag:'RHR #2 · solenoid',h:'RHR #2: solenoid',
+    p:'Curl your right fingers along <span class="v">I</span> in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.',
+    q:'Predict: which end is N? Which way does the compass inside the coil point, and the one beside the coil?'}
+};
+
+/* ---------- renderer, scene ---------- */
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.xr.enabled=true;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,0.01,100);
+camera.position.set(2.9,2.0,3.8);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=1.5;controls.maxDistance=10;
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(3,5,4);scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const wireG=new THREE.Group(),solG=new THREE.Group();world.add(wireG,solG);
+
+const UP=new THREE.Vector3(0,1,0);
+const copper=new THREE.MeshStandardMaterial({color:0xb8662f,metalness:0.45,roughness:0.4});
+const lineMat=new THREE.MeshBasicMaterial({color:0x2a64d6});
+const arrowMat=new THREE.MeshBasicMaterial({color:0x123c9c});
+const dotMat=new THREE.MeshBasicMaterial({color:0xe0301e});
+const coneGeo=new THREE.ConeGeometry(0.05,0.13,16);
+const dotGeo=new THREE.SphereGeometry(0.042,12,8);
+
+/* ---------- helpers ---------- */
+function track(curve,closed,k,parent){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,closed?180:60,0.009,6,closed),lineMat));
+  const arrows=[];
+  for(let i=0;i<k;i++){const c=new THREE.Mesh(coneGeo,arrowMat);g.add(c);arrows.push(c);}
+  parent.add(g);
+  return {curve,arrows,k,g};
+}
+function updTracks(list,phase){
+  for(const t of list)for(let i=0;i<t.k;i++){
+    const u=(((i/t.k+phase)%1)+1)%1;
+    const p=t.curve.getPointAt(u),d=t.curve.getTangentAt(u).multiplyScalar(st.s).normalize();
+    t.arrows[i].position.copy(p);t.arrows[i].quaternion.setFromUnitVectors(UP,d);
+  }
+}
+function label(text,color,vec){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d');
+  x.fillStyle=color;x.strokeStyle=color;x.textAlign='center';x.textBaseline='middle';
+  x.font='700 150px "Hanken Grotesk", Arial, sans-serif';
+  x.fillText(text,128,160);
+  if(vec){x.lineWidth=12;x.beginPath();x.moveTo(78,52);x.lineTo(176,52);x.stroke();
+    x.beginPath();x.moveTo(190,52);x.lineTo(160,34);x.lineTo(160,70);x.closePath();x.fill();}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));
+  s.renderOrder=10;s.scale.setScalar(0.32);return s;
+}
+function compass(scale){
+  const g=new THREE.Group();
+  const disk=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.025,40),
+    new THREE.MeshStandardMaterial({color:0xcfcfc8,roughness:0.6}));
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.012,8,40),new THREE.MeshStandardMaterial({color:0x333333}));
+  rim.rotation.x=Math.PI/2;
+  const needle=new THREE.Group();needle.position.y=0.035;
+  const nG=new THREE.ConeGeometry(0.035,0.14,4);
+  const n=new THREE.Mesh(nG,new THREE.MeshStandardMaterial({color:0xd11f1f}));
+  n.rotation.z=-Math.PI/2;n.position.x=0.07;
+  const sP=new THREE.Mesh(nG,new THREE.MeshStandardMaterial({color:0x3b3b3b}));
+  sP.rotation.z=Math.PI/2;sP.position.x=-0.07;
+  needle.add(n,sP);g.add(disk,rim,needle);g.scale.setScalar(scale||1);
+  g.userData={needle,ang:-Math.PI/2,target:-Math.PI/2};
+  return g;
+}
+function bSum(loops,p){
+  const b=new THREE.Vector3(),dl=new THREE.Vector3(),r=new THREE.Vector3(),m=new THREE.Vector3(),c=new THREE.Vector3();
+  for(const pts of loops)for(let i=0;i<pts.length-1;i++){
+    dl.subVectors(pts[i+1],pts[i]);m.addVectors(pts[i+1],pts[i]).multiplyScalar(0.5);
+    r.subVectors(p,m);const d=r.length();if(d<1e-3)continue;
+    c.crossVectors(dl,r).divideScalar(d*d*d);b.add(c);
+  }
+  return b.multiplyScalar(st.s);
+}
+
+/* ---------- straight wire (RHR #1) ---------- */
+const WL=2.6;
+wireG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,WL,20),copper));
+const wireTracks=[];
+[[0.35,0.7],[0.6,0],[0.85,-0.7]].forEach(([r,y])=>{
+  for(const rr of [r]){const p=[];for(let i=0;i<48;i++){const a=-2*Math.PI*i/48;p.push(new THREE.Vector3(rr*Math.cos(a),y,rr*Math.sin(a)));}
+    wireTracks.push(track(new THREE.CatmullRomCurve3(p,true),true,Math.round(rr*6)+2,wireG));}
+});
+const wireField=new THREE.Group();wireTracks.forEach(t=>{wireG.remove(t.g);wireField.add(t.g);});wireG.add(wireField);
+const wireDots=[];for(let i=0;i<14;i++){const d=new THREE.Mesh(dotGeo,dotMat);wireG.add(d);wireDots.push(d);}
+const wireI=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.2,16),dotMat);wireI.position.set(0.17,1.05,0);wireG.add(wireI);
+const wireLoops=[[new THREE.Vector3(0,-WL/2,0),new THREE.Vector3(0,WL/2,0)]];
+const wireComps=[];
+for(let i=0;i<8;i++){const a=2*Math.PI*i/8,c=compass();c.position.set(0.58*Math.cos(a),-1.05,0.58*Math.sin(a));wireG.add(c);wireComps.push(c);}
+
+/* ---------- solenoid (RHR #2) ---------- */
+const R=0.42,L=1.7,N=9;
+const helix=new THREE.Curve();
+helix.getPoint=function(t,target){target=target||new THREE.Vector3();const a=2*Math.PI*N*t;return target.set(-L/2+L*t,R*Math.cos(a),R*Math.sin(a));};
+solG.add(new THREE.Mesh(new THREE.TubeGeometry(helix,700,0.028,8,false),copper));
+const solTracks=[],solField=new THREE.Group();solG.add(solField);
+for(const a of [0.2,0.32])for(let k=0;k<4;k++){
+  const ph=k*Math.PI/2;
+  const half=[[-0.85,a],[0,a],[0.85,a],[1.25,a+0.15],[1.5,0.55+a],[1.35,0.95+a],[0.7,1.15+a],[0,1.2+a],[-0.7,1.15+a],[-1.35,0.95+a],[-1.5,0.55+a],[-1.25,a+0.15]];
+  const pts=half.map(([x,r])=>new THREE.Vector3(x,r*Math.cos(ph),r*Math.sin(ph)));
+  solTracks.push(track(new THREE.CatmullRomCurve3(pts,true,'centripetal'),true,6,solField));
+}
+const solDots=[];for(let i=0;i<36;i++){const d=new THREE.Mesh(dotGeo,dotMat);solG.add(d);solDots.push(d);}
+const topX=-L/2+L*4/N;
+const solI=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.2,16),dotMat);solI.position.set(topX,R+0.12,0);solG.add(solI);
+const solLoops=[];
+for(let j=0;j<N;j++){const x=-L/2+L*(j+0.5)/N,pts=[];for(let i=0;i<=60;i++){const a=2*Math.PI*i/60;pts.push(new THREE.Vector3(x,R*Math.cos(a),R*Math.sin(a)));}solLoops.push(pts);}
+const solComps=[];
+[[-1.8,0,0,1],[1.8,0,0,1],[0,0,0,0.85],[0,0,0.98,1],[0,0,-0.98,1]].forEach(([x,y,z,s])=>{const c=compass(s);c.position.set(x,y,z);solG.add(c);solComps.push(c);});
+
+/* ---------- labels ---------- */
+let lab={};
+function buildLabels(){
+  for(const k in lab)lab[k].parent&&lab[k].parent.remove(lab[k]);
+  lab.wI=label('I','#d11f1f',true);lab.wI.position.set(0.42,1.05,0);wireG.add(lab.wI);
+  lab.wB=label('B','#123c9c',true);lab.wB.position.set(0,0.95,1.0);wireField.add(lab.wB);
+  lab.sI=label('I','#d11f1f',true);lab.sI.position.set(topX,R+0.42,0);solG.add(lab.sI);
+  lab.sB=label('B','#123c9c',true);lab.sB.position.set(0,1.15,-1.15);solField.add(lab.sB);
+  lab.p=label('N','#d11f1f',false);lab.p.position.set(1.0,-0.6,0.6);solG.add(lab.p);
+  lab.m=label('S','#3b3b3b',false);lab.m.position.set(-1.0,-0.6,0.6);solG.add(lab.m);
+  setPoles();
+}
+let poleTex={};
+function setPoles(){
+  if(!lab.p)return;
+  if(!poleTex.N){poleTex.N=label('N','#d11f1f').material.map;poleTex.S=label('S','#3b3b3b').material.map;}
+  lab.p.material.map=st.s>0?poleTex.N:poleTex.S;lab.m.material.map=st.s>0?poleTex.S:poleTex.N;
+  lab.p.material.needsUpdate=lab.m.material.needsUpdate=true;
+}
+
+/* ---------- state → scene ---------- */
+function targets(){
+  const list=st.mode==='wire'?wireComps:solComps,loops=st.mode==='wire'?wireLoops:solLoops;
+  for(const c of list){
+    let dx=0,dz=-1;
+    if(st.on){const b=bSum(loops,c.position);dx=b.x;dz=b.z;}
+    c.userData.target=Math.atan2(-dz,dx);
+  }
+}
+function apply(){
+  const w=st.mode==='wire';
+  wireG.visible=w;solG.visible=!w;
+  $('mWire').setAttribute('aria-pressed',w);$('mSol').setAttribute('aria-pressed',!w);
+  const r=RULES[st.mode];$('tag').textContent=r.tag;
+  $('rule').innerHTML='<h2>'+r.h+'</h2><p>'+r.p+'</p><p class="q">'+r.q+'</p>';
+  const showB=st.on&&!st.hide&&st.lines;
+  wireField.visible=solField.visible=showB;
+  [...wireComps,...solComps].forEach(c=>{c.visible=st.comp;c.userData.needle.visible=!st.hide;});
+  [...wireDots,...solDots,wireI,solI].forEach(d=>d.visible=st.on);
+  if(lab.wI){lab.wI.visible=lab.sI.visible=st.on;lab.p.visible=lab.m.visible=st.on&&!st.hide;}
+  wireI.rotation.z=st.s>0?0:Math.PI;
+  solI.rotation.x=st.s>0?Math.PI/2:-Math.PI/2;
+  $('onoff').textContent=st.on?'Turn current off':'Turn current on';
+  $('hide').checked=st.hide;$('lines').checked=st.lines;$('comp').checked=st.comp;
+  setPoles();targets();
+}
+
+/* ---------- controls ---------- */
+$('mWire').onclick=()=>{st.mode='wire';apply();};
+$('mSol').onclick=()=>{st.mode='sol';apply();};
+const rev=()=>{st.s*=-1;apply();};
+$('rev').onclick=rev;$('oRev').onclick=rev;
+$('onoff').onclick=()=>{st.on=!st.on;apply();};
+$('hide').onchange=e=>{st.hide=e.target.checked;apply();};
+$('lines').onchange=e=>{st.lines=e.target.checked;apply();};
+$('comp').onchange=e=>{st.comp=e.target.checked;apply();};
+
+/* ---------- AR ---------- */
+const overlay=$('overlay');let place=0,ctrlAdded=false;
+overlay.addEventListener('beforexrselect',e=>e.preventDefault());
+$('oPlace').onclick=()=>{place=3;};
+$('oExit').onclick=()=>{const s=renderer.xr.getSession();s&&s.end();};
+$('ar').onclick=async()=>{
+  $('msg').textContent='';
+  try{
+    if(!navigator.xr||!(await navigator.xr.isSessionSupported('immersive-ar')))throw new Error('no');
+    const s=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['dom-overlay'],domOverlay:{root:overlay}});
+    renderer.xr.setReferenceSpaceType('local');
+    await renderer.xr.setSession(s);
+    overlay.hidden=false;place=3;
+    if(!ctrlAdded){renderer.xr.getController(0).addEventListener('select',()=>{place=3;});ctrlAdded=true;}
+    s.addEventListener('end',()=>{overlay.hidden=true;world.position.set(0,0,0);world.rotation.set(0,0,0);world.scale.setScalar(1);});
+  }catch(e){
+    $('msg').textContent='AR isn\u2019t available on this device or in this viewer. It needs a phone with AR support, opening this page from its own web address. The 3D view above still works.';
+  }
+};
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let fph=0,cph=0,last=performance.now();
+renderer.setAnimationLoop(t=>{
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  const sp=reduce?0.25:1;
+  if(st.on){fph+=dt*0.07*st.s*sp;cph+=dt*0.12*st.s*sp;}
+  if(st.mode==='wire'){
+    updTracks(wireTracks,fph);
+    wireDots.forEach((d,i)=>{const u=(((i/14+cph)%1)+1)%1;d.position.set(0,-WL/2+WL*u,0);});
+  }else{
+    updTracks(solTracks,fph*0.7);
+    solDots.forEach((d,i)=>{const u=(((i/36+cph*0.25)%1)+1)%1;helix.getPoint(u,d.position);});
+  }
+  for(const c of (st.mode==='wire'?wireComps:solComps)){
+    const u=c.userData;let d=u.target-u.ang;d=Math.atan2(Math.sin(d),Math.cos(d));
+    u.ang+=d*Math.min(1,dt*(reduce?20:4));u.needle.rotation.y=u.ang;
+  }
+  if(renderer.xr.isPresenting&&place>0){
+    place--;
+    if(place===0){
+      const cam=renderer.xr.getCamera(camera),dir=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);
+      dir.y=0;dir.normalize();
+      world.scale.setScalar(0.14);
+      world.position.copy(cam.position).addScaledVector(dir,0.6);world.position.y-=0.12;
+      world.rotation.set(0,Math.atan2(-dir.x,-dir.z),0);
+    }
+  }
+  if(!renderer.xr.isPresenting)controls.update();
+  renderer.render(scene,camera);
+});
+
+/* ---------- start ---------- */
+function start(d){Object.assign(st,d&&d.mode?d:{});apply();}
+start({});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{buildLabels();apply();});
+}
+</script>
+</body>
+</html>

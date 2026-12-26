@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New simulation</title>
+<meta name="description" content="One sentence about it.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="stylesheet" href="../assets/sim.css">
+</head>
+<body>
+<!-- These two lines draw the course and chapter bar. Any page can use them. -->
+<script src="../catalogue.js"></script>
+<script src="../assets/site.js"></script>
+
+<section class="sim">
+  <div class="stage"><canvas id="view"></canvas></div>
+  <div class="panel">
+    <h1>New simulation</h1>
+    <p class="note">What students see and what they can change.</p>
+    <div class="ctl"><label for="speed">Speed v <output id="speedOut"></output></label><input type="range" id="speed" min="1" max="10" step="0.5" value="4"></div>
+    <div class="tiles"><div class="tile"><span>Time to cross 100 m</span><b id="time"></b></div></div>
+    <p class="try"><b>Try it:</b> a question for students to test.</p>
+  </div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id), canvas = $('view'), x = canvas.getContext('2d');
+let d = 0, last = 0;
+function frame(t) {
+  const W = canvas.width = canvas.parentElement.clientWidth, H = canvas.height = Math.round(W * 0.5);
+  const v = +$('speed').value;
+  $('speed').style.setProperty('--p', (v - 1) / 9 * 100 + '%');
+  $('speedOut').textContent = v.toFixed(1) + ' m/s';
+  $('time').textContent = (100 / v).toFixed(1) + ' s';
+  d = (d + v * Math.min(0.05, (t - last) / 1000)) % 20; last = t;
+  x.fillStyle = '#0e1626'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffd60a'; x.beginPath(); x.arc(W * d / 20, H / 2, 12, 0, Math.PI * 2); x.fill();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
