@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3"></canvas></div>
@@ -37,8 +37,10 @@
 <footer><p>Uses g = 9.81&nbsp;m/s².</p></footer>
 
 <script src="../assets/carts.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('roll', 'scrape');
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,D=Math.PI/180;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,7 +97,7 @@ function buildTrack(h0){const P=[[0,h0],[8,h0],[22,3],[38,25],[52,7],[66,17],[82
   pts.push(P[P.length-1]);const s=[0];for(let i=1;i<pts.length;i++)s.push(s[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return {pts,s,L:s[s.length-1]};}
 function trackAt(s){const T=CT;let lo=0,hi=T.s.length-1;s=Math.max(0,Math.min(T.L,s));while(hi-lo>1){const m=(lo+hi)>>1;if(T.s[m]<=s)lo=m;else hi=m;}
   const f=(s-T.s[lo])/((T.s[hi]-T.s[lo])||1),a=T.pts[lo],b=T.pts[hi];return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,ang:Math.atan2(b[1]-a[1],b[0]-a[0])};}
-function cReset(){CS.s=CT?CT.s[40]:0;CS.dir=1;CS.run=false;CS.Wf=0;CS.stop=false;CS.turns=[];}
+function cReset(){Sfx.cut();CS.s=CT?CT.s[40]:0;CS.dir=1;CS.run=false;CS.Wf=0;CS.stop=false;CS.turns=[];}
 $('cGo').onclick=()=>{cReset();CS.run=true;};$('cRe').onclick=cReset;['ch','cf'].forEach(i=>$(i).addEventListener('input',()=>{CT=null;}));
 function drawCoaster(dt){
   const {x,W,H}=fit($('c3'),0.62,1.1,600);
@@ -121,7 +123,7 @@ function drawCoaster(dt){
   txt(x,Ff>0?'rough track':'smooth track: no friction',left+6,nar?40:44,{s:12,c:Ff>0?'#ffb3ba':'#c6d4e6'});if(Ff>0){const kx=left+88,ky=nar?40:44;arrow(x,kx,ky,kx+26,ky,RD,3);vtx(x,'F','f',kx+34,ky,{c:'#ff9aa4',s:14,a:'left'});}
   const c=trackAt(CS.s),C=S(c.x,c.y),cw=54*cs,wheels=q=>{const r=at(CS.s+q*Carts.BASE*cs/s),p=S(r.x,r.y);return [p.x,p.y,-r.ang];};
   /* the same car as in the vertical loop: 300 kg with its two dummies, and two 100 kg sandbags */
-  const vc=Math.sqrt(2*Math.max(0,Ek(CS.s))/CM);Carts.coaster(x,wheels(-1),wheels(1),cs,{rail,roll:CS.s*s,bags:2,grip:true,up:CS.run&&!CS.stop?Math.max(0,Math.min(1,(vc-6)/8)):0,mood:CS.run&&!CS.stop&&vc>10?'wow':'smile'});
+  const vc=Math.sqrt(2*Math.max(0,Ek(CS.s))/CM);if(CS.run&&!CS.stop){Sfx.hold('roll',vc/18,.45+vc/18);if(Ff)Sfx.hold('scrape',Math.min(1,vc/12)*(.15+.6*Ff/600),.6+vc/40);}Carts.coaster(x,wheels(-1),wheels(1),cs,{rail,roll:CS.s*s,bags:2,grip:true,up:CS.run&&!CS.stop?Math.max(0,Math.min(1,(vc-6)/8)):0,mood:CS.run&&!CS.stop&&vc>10?'wow':'smile'});
   if(CS.run&&!CS.stop&&Ff>0){const l=(16+44*Ff/600)*(nar?.6:1),d=-CS.dir,ux=Math.cos(c.ang)*d,uy=-Math.sin(c.ang)*d,ox=C.x-Math.sin(c.ang)*cw*.45+ux*cw*.6,oy=C.y-Math.cos(c.ang)*cw*.45+uy*cw*.6;arrow(x,ox,oy,ox+ux*l,oy+uy*l,RD,3);}
   /* energy bars */
   const ek=Math.max(0,E0-CM*g0*c.y-CS.Wf),eg=CM*g0*c.y,bars=[['E','g',eg,'#3b82f6'],['E','k',ek,GN],['W','f',CS.Wf,RD],['ΣE','',E0,YE]];

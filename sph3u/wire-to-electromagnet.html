@@ -13,16 +13,16 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Compasses on a card around a current-carrying wire, which can be wound into a coil with an iron core."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>With no current, every compass points north. What will they do when you turn the current on?</span></p>
-      <p><b>Try</b> <span>Raise the current slowly and watch each compass. Leave out Earth’s field to see the pattern of the current alone. Then switch to the coil, change the loops and add the iron core.</span></p>
-      <p><b>Explain</b> <span>Why does a compass near the wire swing further than one far away? List every change that made the coil stronger.</span></p>
+      <p><b>Try</b> <span>Raise the current slowly and watch each compass. Switch to the coil, change the loops and add the iron core. Then add Earth’s field and lower the current.</span></p>
+      <p><b>Explain</b> <span>With Earth’s field added, which compasses keep to the wire’s pattern, and why? List every change that made the coil stronger.</span></p>
     </div>
   </div>
   <div class="panel">
@@ -38,23 +38,23 @@
       <label class="sw">Label the coil’s poles <input type="checkbox" id="po"></label>
     </div>
     <label class="sw">Show the field lines <input type="checkbox" id="fl" checked></label>
-    <label class="sw">Include Earth’s field <input type="checkbox" id="ea" checked></label>
+    <label class="sw">Add Earth’s field <input type="checkbox" id="ea"></label>
     <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
     <button id="live" hidden></button><div class="ctl" style="display:none"><label for="yr">Distance <output></output></label><input type="range" id="yr" min="1.5" max="6" step="0.1" value="3"></div>
     <div id="out"></div>
   </div>
 </section>
-<footer><p>The field lines show the total field that the compasses feel: the current’s and Earth’s together, or the current’s alone when Earth’s is left out. Earth’s field is taken as 5 × 10⁻⁵ T, pointing north along the card. More lines mean a stronger field, but not in exact proportion. The wires to the battery are left out of the field. The iron core is a soft iron rod of this shape, which makes the field about 20 times stronger. Real charges drift far more slowly than drawn.</p></footer>
+<footer><p>The field lines show the field of the current alone, or the current’s and Earth’s together when Earth’s field is added. With no current, Earth’s field turns every compass north. It is taken as 5 × 10⁻⁵ T, pointing north along the card. More lines mean a stronger field, but not in exact proportion. The wires to the battery are left out of the field. The iron core is a soft iron rod, which makes the field about 20 times stronger. Real charges drift far more slowly than drawn.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, FLOW, carrier, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
 /* lengths in cm, fields in tesla. x is east, y is north, z is up */
-const BE = 5e-5, X0 = 8.5, Y0 = 6.5, RC = 1.3, LC = 8, FE = 20, CR = 1.12;
-let mode = 'wire', flow = 'I', on = false, dir = 1, cur = 0, ph = 0, view = null, drag = null, eth = 1; const amps = { wire: 15, coil: 2 };
+const BE = 5e-5, X0 = 8.5, Y0 = 6.5, RC = 1.3, ROD = 4.7, FE = 20, long = N => 7 * (N - 1) / (N + 3), CR = 1.12;
+let mode = 'wire', flow = 'I', on = false, dir = 1, cur = 0, ph = 0, view = null, drag = null, eth = 0; const amps = { wire: 15, coil: 4 };
 const FIX = { wire: [[4.6, 0], [2.3, 4], [-2.3, 4], [-4.6, 0], [-2.3, -4], [2.3, -4], [7.1, 5.1], [-7.1, 5.1], [7.1, -5.1], [-7.1, -5.1]], coil: [[6.9, 0], [-6.9, 0], [4, 4.6], [0, 4.6], [-4, 4.6], [4, -4.6], [-4, -4.6]] };
 const probe = { wire: [0, -2.3], coil: [0, -3.4] }, mk = (p, i = 0) => ({ p, a: Math.PI / 2 + (i % 2 ? 0.02 : -0.02), w: 0, o: 1 }), needles = { wire: FIX.wire.map(mk), coil: FIX.coil.map(mk) }, pn = { wire: mk(probe.wire), coil: mk(probe.coil) };
-const slider = () => { const s = $('ci'), w = mode === 'wire'; s.min = w ? 1 : 0.2; s.max = w ? 30 : 3; s.step = w ? 1 : 0.1; s.value = amps[mode]; Kit.refill(); $('kn').style.display = w ? 'none' : ''; };
+const slider = () => { const s = $('ci'), w = mode === 'wire'; s.min = w ? 1 : 0.5; s.max = w ? 30 : 10; s.step = w ? 1 : 0.5; s.value = amps[mode]; Kit.refill(); $('kn').style.display = w ? 'none' : ''; };
 seg($('mode'), v => { amps[mode] = +$('ci').value; mode = v; cur = 0; slider(); }); slider(); seg($('flow'), v => flow = v);
 $('on').onclick = () => on = !on; $('rev').onclick = () => dir = -dir;
 
@@ -65,11 +65,14 @@ function ring(x, r, soft = 0) {
   const R = RC, a = (R + r) ** 2 + x * x + soft, d = (R - r) ** 2 + x * x + soft, m = clamp(4 * R * r / a, 0, 0.99999), [K, E] = KE(m), k = 2e-7 * 100 / Math.sqrt(a);
   return [k * (K + (R * R - r * r - x * x) / d * E), r < 1e-6 ? 0 : k * x / r * (-K + (R * R + r * r + x * x) / d * E), 2e-7 * Math.sqrt(a) * ((1 - m / 2) * K - E) * 1];
 }
-const at = N => Array.from({ length: N }, (_, i) => N === 1 ? 0 : (i / (N - 1) - 0.5) * LC);
-/* field of N loops with 1 A at any point of the card, and a table of it for drawing the lines */
-const coilB = (N, x, y, soft) => { let bx = 0, br = 0, ps = 0; const r = Math.abs(y); at(N).forEach(c => { const q = ring(x - c, r, soft && soft * Math.exp(-((x - c) ** 2 + (r - RC) ** 2) / 0.12)); bx += q[0]; br += q[1]; ps += q[2]; }); return [bx, y < 0 ? -br : br, ps]; };
+/* where the N loops sit. They stay close together, so that every added loop makes the field stronger */
+const at = N => Array.from({ length: N }, (_, i) => N === 1 ? 0 : (i / (N - 1) - 0.5) * long(N));
+/* the loops as [place, strength]. The magnetized rod acts like a long coil of its own, as strong as it takes to make the centre FE times stronger */
+const made = {}, parts = N => { const fe = $('fe').checked, k = N + (fe ? 'fe' : ''); if (!made[k]) { const l = at(N).map(c => [c, 1]); if (fe) { const sum = q => q.reduce((a, c) => a + ring(c[0], 0)[0] * c[1], 0), rod = Array.from({ length: 25 }, (_, i) => [(i / 12 - 1) * ROD, 1]), w = (FE - 1) * sum(l) / sum(rod); rod.forEach(c => l.push([c[0], w])); } made[k] = l; } return made[k]; };
+/* field of the coil with 1 A at any point of the card, and a table of it for drawing the lines */
+const coilB = (N, x, y, soft) => { let bx = 0, br = 0, ps = 0; const r = Math.abs(y); parts(N).forEach(([c, w]) => { const q = ring(x - c, r, soft && soft * Math.exp(-((x - c) ** 2 + (r - RC) ** 2) / 0.12)); bx += q[0] * w; br += q[1] * w; ps += q[2] * w; }); return [bx, y < 0 ? -br : br, ps]; }, centre = N => Math.abs(coilB(N, 0, 0)[0]);
 const G = { n: 0, d: 0.16, w: 101, h: 82, bx: null, by: null };
-function table(N) { if (G.n === N) return; G.n = N; G.bx = new Float32Array(G.w * G.h); G.by = new Float32Array(G.w * G.h); for (let j = 0; j < G.h; j++) for (let i = 0; i < G.w; i++) { const q = coilB(N, i * G.d, j * G.d, 0.03); G.bx[j * G.w + i] = q[0]; G.by[j * G.w + i] = q[1]; } G.mid = []; for (let r = 0; r <= RC * 0.96; r += 0.02) G.mid.push([r, coilB(N, 0, r, 0.03)[2]]); G.best = G.mid.reduce((a, q) => Math.max(a, q[1]), 0); }
+function table(N) { const key = N + '|' + $('fe').checked; if (G.n === key) return; G.n = key; G.bx = new Float32Array(G.w * G.h); G.by = new Float32Array(G.w * G.h); for (let j = 0; j < G.h; j++) for (let i = 0; i < G.w; i++) { const q = coilB(N, i * G.d, j * G.d, 0.03); G.bx[j * G.w + i] = q[0]; G.by[j * G.w + i] = q[1]; } G.mid = []; for (let r = 0; r <= RC * 0.96; r += 0.02) G.mid.push([r, coilB(N, 0, r, 0.03)[2]]); G.best = G.mid.reduce((a, q) => Math.max(a, q[1]), 0); }
 /* smooth (cubic) look-up; the field is symmetric left to right and top to bottom */
 const cub = t => [((2 - t) * t - 1) * t / 2, ((3 * t - 5) * t * t + 2) / 2, ((4 - 3 * t) * t + 1) * t / 2, (t - 1) * t * t / 2];
 function look(x, y) { const u = Math.abs(x) / G.d, v = Math.abs(y) / G.d, i = Math.floor(u), j = Math.floor(v); if (i >= G.w - 2 || j >= G.h - 2) return null; const a = cub(u - i), b = cub(v - j); let p = 0, q = 0; for (let n = 0; n < 4; n++) { const l = j + n - 1, row = Math.abs(l) * G.w; let c = 0, d = 0; for (let m = 0; m < 4; m++) { const k = i + m - 1, o = row + Math.abs(k); c += a[m] * G.bx[o]; d += a[m] * (k < 0 ? -1 : 1) * G.by[o]; } p += b[n] * c; q += b[n] * (l < 0 ? -1 : 1) * d; } return [p, q * Math.sign(x) * Math.sign(y)]; }
@@ -84,7 +87,7 @@ function follow(F, x, y, s, done, max = 1400) {
 }
 /* The whole line through a point. Near a coil in Earth's field the lines in this plane can wind up around a turn of wire, so after one full turn the line is cut back to where it was last inside the coil. */
 function whole(F, x0, y0) {
-  const N = +$('nl').value, wide = N === 1 ? 0.5 : LC / 2 + 0.5, within = (x, y) => mode === 'coil' && Math.abs(y) < RC + 0.05 && Math.abs(x) < wide, home = within(x0, y0);
+  const N = +$('nl').value, wide = $('fe').checked ? ROD + 0.3 : long(N) / 2 + 0.5, within = (x, y) => mode === 'coil' && Math.abs(y) < RC + 0.05 && Math.abs(x) < wide, home = within(x0, y0);
   const go = first => s => { let shut = 0; const l = follow(F, x0, y0, s, (x, y, i) => { if (i > 30 && Math.hypot(x - x0, y - y0) < 0.13) shut = 1; return shut || Math.abs(x) > 20 || Math.abs(y) > 16 || first && within(x, y) && i > 3; }); l.shut = shut; if (l.full && !shut) { let j = l.length - 1; while (j > 0 && !within(...l[j])) j--; if (j > 4) l.length = j + 1; } return l; };
   const a = go(false)(1); if (a.shut) { const m = a.length - 1, d = [a[1][0] - a[0][0], a[1][1] - a[0][1]], q = Math.hypot(...d), g = [a[0][0] - a[m][0], a[0][1] - a[m][1]], al = (g[0] * d[0] + g[1] * d[1]) / q / q, off = [g[0] - al * d[0], g[1] - al * d[1]]; for (let i = m >> 1; i <= m; i++) { const w = 2 * i / m - 1; a[i][0] += off[0] * w; a[i][1] += off[1] * w; } if (al < 0.3) a.pop(); a.push(a[0]); return a; } if (a.full && home) return a; return go(a.full)(-1).slice(1).reverse().concat(a);
 }
@@ -98,28 +101,36 @@ function wireLines(r0, e) {
     const l = h.slice(1).reverse().map(([x, y]) => [x, -y]).concat(h); out.push({ p: up > 0 ? l : l.reverse(), n: Math.abs(k), shut: !!back }); }
   return out;
 }
-/* Coil: lines through the coil first, more of them for a stronger coil, then lines from the edge of the card wherever there is still a gap. */
+/* Coil on its own: loops that cross the middle line above and below the coil at even steps, then lines out of both ends, the same on every side. A stronger coil gets more of them.
+   With Earth's field: lines through the coil first, then lines from the edge of the card wherever there is still a gap. */
 function coilLines(g, e, str) {
-  const F = coilF(g, e), out = [], m = str < 1e-6 ? 0 : 0.6 + 8.6 * Math.log(1 + str / 1.5) / Math.log(1 + 3 * 12 * FE / 1.5), GAP = 2;
+  const F = coilF(g, e), out = [], GAP = 2;
   const add = (x, y, n) => { const p = whole(F, x, y); if (p.length > 11) out.push({ p, n }); }, free = (x, y, d) => out.every(l => l.p.every(q => Math.abs(q[0] - x) > d || Math.hypot(q[0] - x, q[1] - y) > d));
-  const o = F(0, 0), room = Math.min(1.2, 0.8 * GAP / Math.hypot(...o));
-  for (let n = 0; n < m - 0.5; n++) { const t = clamp(1 - (n + 0.5) / m, 0.004, 0.99) * G.best; let i = 1; while (i < G.mid.length - 1 && G.mid[i][1] < t) i++; const [a, b] = [G.mid[i - 1], G.mid[i]], y0 = mix(a[0], b[0], clamp((t - a[1]) / (b[1] - a[1] || 1), 0, 1)); [y0, -y0].forEach(q => (e < 0.02 || free(0, q, room)) && add(0, q, n)); }
-  if (e > 0.02) { let n = 0; for (let k = 0; k < 9; k++) { const x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * GAP; [[x, -Y0], [-x, Y0]].forEach(q => free(...q, GAP * 0.62) && add(...q, n++)); } for (const y of [0, 2, -2, 4, -4]) [[X0, y], [-X0, -y]].forEach(q => free(...q, GAP * 0.62) && add(...q, n++)); }
+  if (e < 0.02) {
+    if (str < 0.02) return out;
+    const n = Math.round(clamp(2 + 0.8 * Math.log2(1 + str), 2, 6)), far = 6.2, near = RC + 0.95; let r = 0.8;
+    for (let k = 0; k < n; k++) { const y = near + (far - near) * (k / (n - 1)) ** 1.25; add(0, y, k); add(0, -y, k + 2); }
+    /* the outermost loop comes back through the coil at radius r; the lines inside that run off the card */
+    const psi = coilB(+$('nl').value, 0, far, 0.03)[2]; for (const q of G.mid) if (q[1] >= psi) { r = q[0]; break; }
+    const m = n > 4 ? 2 : 1; for (let k = 1; k <= m; k++) { add(0, r * k / (m + 1), k); add(0, -r * k / (m + 1), k + 2); } if (!$('po').checked || $('fe').checked) add(0, 0, 1); return out;
+  }
+  const o = F(0, 0), room = Math.min(1.2, 0.8 * GAP / Math.hypot(...o)), m = str < 1e-3 ? 0 : 1.2 + 0.75 * Math.log2(1 + str);
+  for (let n = 0; n < m - 0.5; n++) { const t = clamp(1 - (n + 0.5) / m, 0.004, 0.99) * G.best; let i = 1; while (i < G.mid.length - 1 && G.mid[i][1] < t) i++; const [a, b] = [G.mid[i - 1], G.mid[i]], y0 = mix(a[0], b[0], clamp((t - a[1]) / (b[1] - a[1] || 1), 0, 1)); [y0, -y0].forEach(q => free(0, q, room) && add(0, q, n)); }
+  { let n = 0; for (let k = 0; k < 9; k++) { const x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * GAP; [[x, -Y0], [-x, Y0]].forEach(q => free(...q, GAP * 0.62) && add(...q, n++)); } for (const y of [0, 2, -2, 4, -4]) [[X0, y], [-X0, -y]].forEach(q => free(...q, GAP * 0.62) && add(...q, n++)); }
   return out;
 }
-const memo = { k: '', v: [] }, lines = (N, I, e) => { const k = [mode, I.toFixed(3), N, gain(), e.toFixed(2)].join(); if (memo.k !== k) { memo.k = k; if (mode === 'wire') memo.v = wireLines(0.4 * I, e); else { table(N); memo.v = coilLines(-I * gain() / BE, e, Math.abs(I) * N * gain()); } } return memo.v; };
+const memo = { k: '', v: [] }, lines = (N, I, e) => { const k = [mode, I.toFixed(3), N, $('fe').checked, e.toFixed(2)].join(); if (memo.k !== k) { memo.k = k; if (mode === 'wire') memo.v = wireLines(0.4 * I, e); else { table(N); memo.v = coilLines(-I / BE, e, Math.abs(I) * centre(N) / BE); } } return memo.v; };
 /* the one line through a given point */
-const thru = { k: '', v: [] }, through = (N, I, e, x0, y0) => { const k = [mode, I.toFixed(3), N, gain(), e.toFixed(2), x0, y0].join(); if (thru.k !== k) { thru.k = k; thru.v = trace(N, I, e, x0, y0); } return thru.v; };
-const trace = (N, I, e, x0, y0) => { if (mode === 'coil') table(N); return whole(mode === 'wire' ? wireF(0.4 * I, e) : coilF(-I * gain() / BE, e), x0, y0); };
-const gain = () => $('fe').checked ? FE : 1;
+const thru = { k: '', v: [] }, through = (N, I, e, x0, y0) => { const k = [mode, I.toFixed(3), N, $('fe').checked, e.toFixed(2), x0, y0].join(); if (thru.k !== k) { thru.k = k; thru.v = trace(N, I, e, x0, y0); } return thru.v; };
+const trace = (N, I, e, x0, y0) => { if (mode === 'coil') table(N); return whole(mode === 'wire' ? wireF(0.4 * I, e) : coilF(-I / BE, e), x0, y0); };
 /* field of the current alone at a point of the card, for a signed current I */
-function field(x, y, I) { if (mode === 'wire') { const r = Math.hypot(x, y), B = 2e-7 * I / (r / 100); return [-B * y / r, B * x / r]; } const q = coilB(+$('nl').value, x, y), g = -I * gain(); return [q[0] * g, q[1] * g]; }
+function field(x, y, I) { if (mode === 'wire') { const r = Math.hypot(x, y), B = 2e-7 * I / (r / 100); return [-B * y / r, B * x / r]; } const q = coilB(+$('nl').value, x, y); return [-q[0] * I, -q[1] * I]; }
 
 /* drag the yellow compass; a swipe anywhere else scrolls the page */
 const cv = $('view'), where = e => Kit.at(cv, e), hit = e => { if (!view) return false; const [a, b] = where(e), q = view.P(...pn[mode].p); return Math.hypot(a - q[0], b - q[1]) < 32; };
 dragOn(cv, hit);
 cv.addEventListener('pointerdown', e => { if (hit(e)) { drag = 1; cv.setPointerCapture(e.pointerId); } });
-cv.addEventListener('pointermove', e => { if (!drag) { cv.style.cursor = hit(e) ? 'grab' : ''; return; } const [a, b] = where(e); let x = clamp((a - view.cx) / view.s, -X0 + CR, X0 - CR), y = clamp((view.cy - b) / view.s / view.k, -Y0 + CR, Y0 - CR); if (mode === 'wire') { const r = Math.hypot(x, y) || 1e-3, m = Math.max(r, 1.5); x *= m / r; y *= m / r; } else if (Math.abs(y) < RC + CR + 0.35 && Math.abs(x) < LC / 2 + CR + 1) { y = (y < 0 ? -1 : 1) * (RC + CR + 0.35); } pn[mode].p = [x, y]; });
+cv.addEventListener('pointermove', e => { if (!drag) { cv.style.cursor = hit(e) ? 'grab' : ''; return; } const [a, b] = where(e); let x = clamp((a - view.cx) / view.s, -X0 + CR, X0 - CR), y = clamp((view.cy - b) / view.s / view.k, -Y0 + CR, Y0 - CR); if (mode === 'wire') { const r = Math.hypot(x, y) || 1e-3, m = Math.max(r, 1.5); x *= m / r; y *= m / r; } else if (Math.abs(y) < RC + CR + 0.35 && Math.abs(x) < ($('fe').checked ? ROD + 0.1 : long(+$('nl').value) / 2) + CR + 0.7) { y = (y < 0 ? -1 : 1) * (RC + CR + 0.35); } pn[mode].p = [x, y]; });
 ['pointerup', 'pointercancel'].forEach(k => cv.addEventListener(k, () => drag = null));
 
 function swing(n, B, dt) { const t = Math.atan2(B[1], B[0]), m = Math.hypot(...B) / BE, k = m < 1e-6 ? 0 : clamp(m, 0.5, 9), h = 0.004; for (let s = dt; s > 0; s -= h) { n.w += (-55 * k * (Math.sin(n.a - t) + 0.003) - 5.5 * n.w) * h; n.a += n.w * h; } }
@@ -137,7 +148,7 @@ $('live').onclick = () => { if (!on) $('on').click(); }; $('yr').addEventListene
 loop(dt => {
   const { x, W, H, nar } = fit(cv, 0.74, 1, 590), set1 = +$('ci').value, N = +$('nl').value, wire = mode === 'wire', F = FLOW[flow];
   $('cio').textContent = f(set1, wire ? 0 : 1) + ' A'; $('nlo').textContent = N; set($('on'), on ? 'Turn the current off' : 'Turn the current on'); set($('say'), F.say);
-  const goal = on ? dir * set1 : 0, full = wire ? 30 : 3; cur += clamp(goal - cur, -dt * full * 1.1, dt * full * 1.1); const live = Math.abs(cur) > full * 0.002; eth += clamp(($('ea').checked ? 1 : 0) - eth, -dt * 2.5, dt * 2.5);
+  const goal = on ? dir * set1 : 0, full = wire ? 30 : 10; cur += clamp(goal - cur, -dt * full * 1.1, dt * full * 1.1); const live = Math.abs(cur) > full * 0.002; eth += clamp(($('ea').checked ? 1 : 0) - eth, -dt * 2.5, dt * 2.5);
   back(x, W, H, false);
   const k = wire ? 0.62 : 1, z1 = wire ? 7.2 : 0, foot = nar ? 28 : 40, top = nar ? 32 : 40, s = Math.min((W - (nar ? 14 : 40)) / (2 * X0), wire ? (H - foot - 8) / (2 * Y0 * k + 5.4) : (H - foot - top) / (2 * Y0 + 0.2)), cx = W / 2, cy = wire ? H - foot - (Y0 * k + (nar ? 3 : 2)) * s : top + (H - foot - top) / 2, P = (a, b, z = 0) => [cx + a * s, cy - (b * k + z * 0.785) * s]; view = { P, s, cx, cy, k };
   const v = view, ww = Math.max(nar ? 9 : 12, s * 0.42), kr = nar ? 5.2 : 7, sgn = Math.sign(cur) || dir; ph = ((ph + F.dir * cur / full * dt * (nar ? 55 : 75)) % 1000 + 1000) % 1000;
@@ -153,37 +164,39 @@ loop(dt => {
   const LC1 = '#6fd3ff', NL = needles[mode], all = [...NL, pn[mode]];
   const I = live ? cur : 0;
   if ($('fl').checked && (live || eth > 0.02)) {
-    const inside = q => Math.abs(q[0]) < X0 - 0.4 && Math.abs(q[1]) < Y0 - 0.4 && (wire || Math.abs(q[1]) > RC + 0.5 || Math.abs(q[0]) > LC / 2 + 1.1), clear = q => all.every(n => n.o < 0.5 || Math.hypot(n.p[0] - q[0], n.p[1] - q[1]) > CR + 0.3), hs = nar ? 4.5 : 6;
+    const inside = q => Math.abs(q[0]) < X0 - 0.4 && Math.abs(q[1]) < Y0 - 0.4 && (wire || Math.abs(q[1]) > RC + 0.5 || Math.abs(q[0]) > ($('fe').checked ? ROD + 0.4 : long(N) / 2 + 0.6)), clear = q => all.every(n => n.o < 0.5 || Math.hypot(n.p[0] - q[0], n.p[1] - q[1]) > CR + 0.3), hs = nar ? 4.5 : 6;
     const draw = (l, c, w, n, most) => { line(x, l.map(q => P(...q)), c, w); const ok = []; for (let i = 0; i < l.length - 1; i++) if (inside(l[i])) ok.push(i); if (ok.length < 16) return; for (let j = 0; j < most; j++) { const want = Math.floor(ok.length * ((j + 0.3 + 0.13 * (n % 4)) / most)); let best = -1; for (let d = 0; d < ok.length && best < 0; d++) for (const z of [want + d, want - d]) if (z >= 0 && z < ok.length && clear(l[ok[z]])) { best = z; break; } if (best >= 0) { const i = ok[best]; head(x, P(...l[i]), P(...l[i + 1]), c, hs); } } };
     lines(N, I, eth).forEach(l => draw(l.p, LC1, nar ? 1.4 : 1.9, l.n || 0, 2));
     draw(through(N, I, eth, ...pn[mode].p), C.YE, nar ? 1.8 : 2.4, 1, 2);
   }
   x.restore();
-  /* needles */
-  const me = pn[mode]; all.forEach(n => { const B = field(...n.p, I); swing(n, [B[0], B[1] + BE * eth], dt); }); NL.forEach(n => { n.o = clamp(n.o + (Math.hypot(n.p[0] - me.p[0], n.p[1] - me.p[1]) < 2 * CR + 0.15 ? -1 : 1) * dt * 5, 0, 1); });
+  /* needles: with no current, only Earth's field is left to turn them */
+  const north = Math.max(eth, 1 - Math.abs(cur) / full / 0.03);
+  const me = pn[mode]; all.forEach(n => { const B = field(...n.p, I); swing(n, [B[0], B[1] + BE * north], dt); }); NL.forEach(n => { n.o = clamp(n.o + (Math.hypot(n.p[0] - me.p[0], n.p[1] - me.p[1]) < 2 * CR + 0.15 ? -1 : 1) * dt * 5, 0, 1); });
 
   if (wire) {
     const order = all.slice().sort((a, b) => b.p[1] - a.p[1]), behind = order.filter(n => n.p[1] >= 0), front = order.filter(n => n.p[1] < 0); behind.forEach(n => n.o > 0.02 && compass(x, v, n, n === me));
     const tp = [cx, 14]; disc(x, ...P(0, 0), ww * 0.95, '#0a101d', null); wireLine([P(0, 0), [cx, -8]]); stream([P(0, 0), [cx, -8]], 17); front.forEach(n => n.o > 0.02 && compass(x, v, n, n === me));
   } else {
     /* back halves of the loops, the core, then the front halves: seen from above, north up the page */
-    const c = at(N), hw = Math.min(0.33, LC / N * 0.3), wd = Math.max(3.4, Math.min(s * 0.34, LC / N * s * 0.5));
-    /* the two ends of the wire leave the card on their way to the battery */
-    const ex = N === 1 ? 2 : 5.55, tie = [[P(-ex, -Y0 - 0.1), P(-ex, -RC - 1.1), P(c[0] - hw * 0.5, -RC)], [P(c[N - 1] + hw * 0.5, RC), P(ex, RC + 1.1), P(ex, Y0 + 0.1)]]; tie.forEach(q => { line(x, q, '#0a101d', wd + 4); line(x, q, '#c77b43', wd); });
-    c.forEach((q, i) => { if (i < N - 1) { const b = c[i + 1]; line(x, [P(q + hw * 0.5, RC), P(b - hw * 0.5, -RC)], '#0a101d', wd + 3); line(x, [P(q + hw * 0.5, RC), P(b - hw * 0.5, -RC)], '#7a4a28', wd); } });
-    if ($('fe').checked) { const a = P(-LC / 2 - 0.8, RC * 0.76), b = P(LC / 2 + 0.8, -RC * 0.76); x.fillStyle = '#66738a'; rr(x, a[0], a[1], b[0] - a[0], b[1] - a[1], 5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke(); }
+    const c = at(N), gap = N === 1 ? 1.4 : long(N) / (N - 1), hw = Math.min(0.33, gap * 0.35), wd = Math.max(3.4, Math.min(s * 0.34, gap * s * 0.5));
+    /* the two ends of the wire leave the card on the same side, on their way to the battery */
+    const e0 = c[0] - hw * 0.5, e1 = c[N - 1] + hw * 1.5, ex = clamp(e1, 2.2, 2.55), tie = [[P(-ex, -Y0 - 0.1), P(-ex, -RC - 0.95), P(e0, -RC)], [P(e1, -RC), P(ex, -RC - 0.95), P(ex, -Y0 - 0.1)]];
+    c.forEach((q, i) => { const l = [P(q + hw * 0.5, RC), i < N - 1 ? P(c[i + 1] - hw * 0.5, -RC) : tie[1][0]]; line(x, l, '#0a101d', wd + 3); line(x, l, '#7a4a28', wd); });
+    tie.forEach(q => { line(x, q, '#0a101d', wd + 4); line(x, q, '#c77b43', wd); });
+    if ($('fe').checked) { const a = P(-ROD, RC * 0.76), b = P(ROD, -RC * 0.76); x.fillStyle = '#66738a'; rr(x, a[0], a[1], b[0] - a[0], b[1] - a[1], 5); x.fill(); if ($('po').checked && live) [[-1, sgn > 0], [1, sgn < 0]].forEach(([w, red]) => { x.save(); x.clip(); x.fillStyle = red ? '#d8364a' : '#f1f4fa'; x.fillRect(w < 0 ? a[0] : b[0] - 1.35 * s, a[1], 1.35 * s, b[1] - a[1]); x.restore(); txt(x, red ? 'N' : 'S', ...P(w * (ROD - 0.67), 0), { a: 'center', s: nar ? 18 : 27, w: 800, c: red ? '#fff' : '#16233c' }); }); rr(x, a[0], a[1], b[0] - a[0], b[1] - a[1], 5); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke(); }
     c.forEach((q, i) => { const p = [P(q - hw * 0.5, -RC), P(q + hw * 0.5, RC)]; line(x, p, '#0a101d', wd + 4); line(x, p, '#c77b43', wd); if (wd > (nar ? 6 : 8.5)) { stream(p, i * 7); } else { const t = (((ph / 34 + i * 0.37) % 1) + 1) % 1; carrier(x, flow, mix(p[0][0], p[1][0], t), mix(p[0][1], p[1][1], t), Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) + (sgn * F.dir < 0 ? Math.PI : 0), nar ? 3.6 : 5); } });
     tie.forEach((q, i) => { if (wd > (nar ? 6 : 8.5)) stream(q, 11 + i * 9); });
     all.forEach(n => n.o > 0.02 && compass(x, v, n, n === me));
-    if ($('po').checked && live) { const w = sgn > 0 ? -1 : 1, o = { a: 'center', s: nar ? 18 : 27, w: 800 }, e = $('fe').checked ? 5.29 : N === 1 ? 1.1 : 4.95; txt(x, 'N', ...P(w * e, 0), { ...o, c: '#ff7a86' }); txt(x, 'S', ...P(-w * e, 0), { ...o, c: '#fff' }); }
+    if ($('po').checked && live && !$('fe').checked) { const w = sgn > 0 ? -1 : 1, o = { a: 'center', s: nar ? 18 : 27, w: 800 }, e = long(N) / 2 + 1.05; txt(x, 'N', ...P(w * e, 0), { ...o, c: '#ff7a86' }); txt(x, 'S', ...P(-w * e, 0), { ...o, c: '#fff' }); }
   }
   /* which way is north, and what is moving */
   const nx = nar ? 20 : 34, ny = nar ? 17 : 21; Kit.arrow(x, nx, ny + 10, nx, ny - 11, C.TM, 2.6); txt(x, wire && !nar ? 'north, away from you' : 'north', nx + 11, ny, { s: nar ? 13 : 14.5, w: 700, c: C.TM }); txt(x, wire ? nar ? 'side view' : 'Seen from the side, above the card' : nar ? 'from above' : 'Seen from above', W - (nar ? 12 : 22), ny, { a: 'right', s: nar ? 13 : 14.5, w: 700, c: C.TM });
-  txt(x, live ? F.cap : eth > 0.5 ? 'No current, only Earth’s field' : 'No current and no Earth’s field', W / 2, H - (nar ? 13 : 17), { a: 'center', s: nar ? 13 : 14.5, w: 700 });
+  txt(x, live ? F.cap : 'No current: Earth’s field turns every compass north', W / 2, H - (nar ? 13 : 17), { a: 'center', s: nar ? 13 : 14.5, w: 700 });
 
   loop.k = (loop.k || 0) + dt; if (loop.k > 0.1 || !loop.o) { loop.k = 0; loop.o = 1; const b = Math.hypot(...field(...me.p, cur)), sci = q => { if (q < 1e-9) return '0'; const e = Math.floor(Math.log10(q) + 1e-9), m = q / 10 ** e; return f(m, 1) + ' × 10' + String(e).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]); }, V = t => `<span class="v">${t}</span>`, rel = q => q / BE >= 9.95 ? f(q / BE, 0) : f(q / BE, 1);
-    LP('Strength at the compass', sci(Math.hypot(...field(...me.p, dir * set1))) + ' T'); LP('Strength in the coil', sci(Math.abs(coilB(N, 0, 0)[0] * set1 * gain())) + ' T'); LP('Wire field at the compass', sci(b) + ' T');
-    tiles($('out'), [['Field at the yellow compass, from the current alone', unit(sci(b), 'T') + ', or ' + unit(rel(b), '×') + ' Earth’s field', 1], wire ? ['Its distance r from the wire', unit(f(Math.hypot(...me.p), 1), 'cm'), 1] : ['Field at the centre of the coil', unit(sci(Math.abs(coilB(N, 0, 0)[0] * cur * gain())), 'T'), 1]], wire ? `${V('B')} = µ<sub>0</sub>${V('I')} / (2πr)` : `Long coil, no iron: ${V('B')} = µ<sub>0</sub>N${V('I')} / L`); }
+    LP('Strength at the compass', sci(Math.hypot(...field(...me.p, dir * set1))) + ' T'); LP('Strength in the coil', sci(centre(N) * set1) + ' T'); LP('Wire field at the compass', sci(b) + ' T');
+    tiles($('out'), [['Field at the yellow compass, from the current alone', unit(sci(b), 'T') + ', or ' + unit(rel(b), '×') + ' Earth’s field', 1], wire ? ['Its distance r from the wire', unit(f(Math.hypot(...me.p), 1), 'cm'), 1] : ['Field at the centre of the coil', unit(sci(centre(N) * Math.abs(cur)), 'T'), 1]], wire ? `${V('B')} = µ<sub>0</sub>${V('I')} / (2πr)` : `Long coil, no iron: ${V('B')} = µ<sub>0</sub>N${V('I')} / L`); }
 });
 }
 </script>

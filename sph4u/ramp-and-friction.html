@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -42,8 +42,10 @@
 </section>
 <footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('scrape', 'knock');
 const { $, C, TAU, D, f, txt, rr, line, arrow, sym, mix } = Kit, g0 = 9.81;
 /* typical coefficients for the two surfaces that touch */
 const SURF = { ice: [0.10, 0.03, 'ice on ice'], wood: [0.50, 0.30, 'wood on wood'], rubber: [1.00, 0.80, 'rubber on dry asphalt'], own: [null, null, 'you set both μ'] };
@@ -103,7 +105,7 @@ Kit.loop(dt => {
   if (IN.wait > 0) { IN.wait -= dt; if (IN.wait <= 0) IN.s = IN.v = 0; }
   if (IN.v > 0.001 || Fp > Fmax + 1e-9) {
     a = g0 * (Math.sin(th) - mk * Math.cos(th)); Ff = mk * FN; st = 'K';
-    if (IN.wait <= 0) { IN.v = Math.max(0, IN.v + a * dt); IN.s += IN.v * dt; if (IN.s >= sEnd) { IN.s = sEnd; IN.v = 0; IN.wait = 1.2; } }
+    if (IN.wait <= 0) { IN.v = Math.max(0, IN.v + a * dt); IN.s += IN.v * dt; if (mk && IN.v) Sfx.hold('scrape', Math.min(1, IN.v / 3) * (0.12 + 0.6 * mk), 1.25 - 0.4 * mk + IN.v / 12); { const z = IN.v * IN.v + 2 * a * (sEnd - IN.s); Sfx.soon('stop', 'knock', IN.s >= sEnd ? 0 : z < 0 ? 9 : Math.abs(a) < 1e-6 ? (sEnd - IN.s) / IN.v : (Math.sqrt(z) - IN.v) / a, { k: Math.sqrt(Math.max(0, z)) / 8 }); } if (IN.s >= sEnd) { IN.s = sEnd; IN.v = 0; IN.wait = 1.2; } }
   } else { Ff = Fp; st = 'S'; }
   line(x, [[0, base + 16], [nar ? W : W * 0.63, base + 16]], '#3a4964', 2);
   ramp(x, top, bot, base, th, len, IN.k, !window.Lab || Lab.show('is') ? (ms + mk) / 2 * 9 : 4);

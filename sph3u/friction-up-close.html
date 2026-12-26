@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of friction against applied force."></canvas></div>
@@ -39,8 +39,10 @@
 </section>
 <footer><p>The magnified view is a model and isn’t to scale. Real contact points are microscopic. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('scrape');
 const { $, C, TAU, f, clamp, mix, fit, back, width, txt, rr, line, disc, arrow, sym, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit, g = 9.81, STOP = 8;
 const SUR = { wood: { us: 0.5, uk: 0.3, max: 120, step: 0.5, tk: 20, top: '#b9824f', bot: '#8a5a32', h: 1 }, rub: { us: 1, uk: 0.8, max: 120, step: 0.5, tk: 20, top: '#4a5264', bot: '#7c8594', h: 1.25 }, ice: { us: 0.1, uk: 0.01, max: 12, step: 0.1, tk: 2, top: '#a9b4c6', bot: '#4f9fc4', h: 0.4 } };
 let sur = 'wood', v = 0, d = 0, micro = 0, sits = 1, slid = false, ramp = false, pull = 0, over = false, trail = [], ghost = [], marks = null, last = '';
@@ -57,7 +59,7 @@ loop(dt => {
   if (ramp && !over) { pull = Math.min(s.max, pull + s.max / 10 * dt); $('fa').value = pull; Kit.refill(); if (pull >= s.max) ramp = false; }
   const Fa = +$('fa').value;
   /* at rest, static friction matches the pull until it reaches its limit; sliding, friction is kinetic */
-  if (!over) { if (!slid && Fa > Fs + 1e-9) { slid = true; marks = { Fa: Fs, Fs, Fk }; trail.push([Fs, Fs, 0], [Fs, Fk, 2]); } if (slid) { v += (Fa - Fk) / m * dt; if (v <= 0) { v = 0; slid = false; } d += v * dt; micro += Math.min(v * 70, 190) * dt; if (v >= STOP) { v = STOP; over = true; ramp = false; } } }
+  if (!over) { if (!slid && Fa > Fs + 1e-9) { slid = true; marks = { Fa: Fs, Fs, Fk }; trail.push([Fs, Fs, 0], [Fs, Fk, 2]); } if (slid) { v += (Fa - Fk) / m * dt; if (v <= 0) { v = 0; slid = false; } d += v * dt; micro += Math.min(v * 70, 190) * dt; if (v) Sfx.hold('scrape', Math.min(1, v / 1.5) * (0.12 + 0.6 * s.uk), 1.25 - 0.4 * s.uk + v / 12); if (v >= STOP) { v = STOP; over = true; ramp = false; } } }
   const Ff = slid ? Fk : Fa, now = [Fa, Ff, slid ? 1 : 0], z = trail[trail.length - 1]; if (!z || z[0] !== now[0] || z[1] !== now[1]) { if (!over) trail.push(now); if (trail.length > 3000) trail.splice(0, 500); } sits = clamp(sits + (slid ? -9 : 2.2) * dt, 0, 1);
   LP('Friction now', f(Ff) + ' N'); LP('Most static friction', f(Fs) + ' N');
   $('fao').textContent = f(Fa) + ' N'; $('mao').textContent = f(m) + ' kg'; set($('ramp'), ramp ? 'Hold it there' : 'Pull harder and harder');

@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim" id="p-motor">
   <div class="left">
-    <div class="stage"><canvas id="c7"></canvas></div>
+    <div class="stage"><canvas id="c7" role="img" aria-label="A coil turning between two magnets, seen from a raised corner with its rings, brushes and circuit, beside an end view of the same coil, above a graph against time."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>This motor has a split ring. What will the coil do if you swap it for slip rings?</span></p>
@@ -27,7 +27,7 @@
   </div>
   <div class="panel">
     <h1>DC motor &amp; generator</h1>
-    <p class="note">A coil spins between the poles of a magnet (view from above). <svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="dot" style="vertical-align:-3px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>&nbsp;=&nbsp;<span id="kOut">current out of the page</span>, <svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="cross" style="vertical-align:-3px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.8"/></svg>&nbsp;=&nbsp;<span id="kIn">current into the page</span>.</p>
+    <p class="note">A coil spins between the poles of a magnet. In the end view, <svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="dot" style="vertical-align:-3px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>&nbsp;=&nbsp;<span id="kOut">current out of the page</span>, <svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="cross" style="vertical-align:-3px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.8"/></svg>&nbsp;=&nbsp;<span id="kIn">current into the page</span>.</p>
     <div class="seg" role="group" aria-label="Mode"><button id="oM" aria-pressed="true">Motor</button><button id="oG" aria-pressed="false">Generator</button></div>
     <div class="seg" role="group" aria-label="Rings"><button id="oSplit" aria-pressed="true">Split ring</button><button id="oSlip" aria-pressed="false">Slip rings</button></div>
     <div class="ctl"><label for="ow"><span id="owl">Current</span> <output id="owo"></output></label><input type="range" id="ow" min="0" max="2" step="0.05" value="0.6"></div>
@@ -36,6 +36,8 @@
   </div>
 </section>
 
+<script src="../assets/kit.js?v=1"></script>
+<script src="../assets/coil.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -86,52 +88,56 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 const g0=9.81;
 
 /* =========================== Ch 12-13 motor & generator =========================== */
-const MG={mode:'M',ring:'split',phi:0.3,w:0,hist:[]};
+const MG={mode:'M',ring:'split',phi:0.3,w:0,hist:[],run:{c:0.2,w:0.12}};
 seg(['oM','oG'],id=>{MG.mode=id==='oM'?'M':'G';MG.hist=[];MG.w=0;});seg(['oSplit','oSlip'],id=>{MG.ring=id==='oSplit'?'split':'slip';MG.hist=[];MG.w=0;});
 /* what the dots and crosses show; the forces, the field and the graph never depend on it */
 let flow='I';flowControl($('flow'),v=>{flow=v;const w={I:'current',e:'electrons moving',p:'positive charges moving'}[v];$('kOut').textContent=w+' out of the page';$('kIn').textContent=w+' into the page';});
 function drawMotor(dt,t){
-  const {x,W,H}=fit($('c7'),0.66,1.25,620);lab(x,W,H);
+  const {x,W,H}=fit($('c7'),0.72,1.25,620);lab(x,W,H);
   const k=+$('ow').value;$('owl').textContent=MG.mode==='M'?'Current':'Spin rate';$('owo').textContent=MG.mode==='M'?'× '+f2(k):f2(k)+' turns/s';
-  const nar=W<600,cx=W/2,cy=nar?H*0.36:H*0.38,a=Math.min(W*0.18,H*(nar?0.13:0.15)),pw=Math.min(90,W*0.14),magB=cy+a*1.3;
+  /* the coil in 3D on the left, its end view on the right, and the graph below them */
+  const nar=W<600,top=nar?50:46,gh=Math.min(60,H*(nar?0.1:0.085)),gyy=H-gh-(nar?16:20),foot=gyy-gh-(nar?18:20),split=nar?0.655:0.55,ca=Math.min(W*split/(nar?4.3:5),(foot-top)/(nar?4.3:4.62));
+  const pw=Math.min(90,W*(1-split)*(nar?0.15:0.17)),a=Math.min((W*(1-split)-(nar?8:18)-2*pw)/3.1,(foot-top)*0.27),cx=W-(nar?6:12)-pw-1.55*a,cy=top+(foot-top)*(nar?0.46:0.47),dot=nar?9:13;
   /* torque / rotation */
   let emf=0,tau=0;
   if(MG.mode==='M'){const side1Out=MG.ring==='split'?Math.cos(MG.phi)>=0:true;tau=k*a*Math.cos(MG.phi)*(side1Out?1:-1);
     MG.w+=(tau*0.06-MG.w*0.8)*dt*6;MG.phi+=MG.w*dt;}
   else{MG.w=k*TAU;MG.phi+=MG.w*dt;emf=Math.cos(MG.phi)*k;if(MG.ring==='split')emf=Math.abs(emf);}
-  MG.hist.push(MG.mode==='M'?tau/(a||1):emf);while(MG.hist.length>Math.round(W*(W<600?0.7:0.78))-26)MG.hist.shift();
-  /* magnets */
-  const mg=(x1,col,lbl)=>{const g=x.createLinearGradient(x1,0,x1+pw,0);g.addColorStop(0,col);g.addColorStop(1,col);x.fillStyle=col;rr(x,x1,cy-a*1.3,pw,a*2.6,10);x.fill();txt(x,lbl,x1+pw/2,cy,{a:'center',w:800,s:28,c:'#fff'});};
-  mg(cx-a*1.55-pw,'#d94452','N');mg(cx+a*1.55,'#3b6fd6','S');
-  for(let i=-2;i<=2;i++){const yy=cy+i*a*0.5;arrow(x,cx-a*1.5,yy,cx+a*1.5,yy,'rgba(190,170,255,.28)',1.5,9);}
-  vtx(x,'B','',cx+a*1.5,cy+a*1.2,{c:'#cbbcff',a:'right'});
-  /* coil (top view) */
-  const p1={x:cx+a*Math.cos(MG.phi),y:cy-a*Math.sin(MG.phi)},p2={x:cx-a*Math.cos(MG.phi),y:cy+a*Math.sin(MG.phi)};
-  x.strokeStyle='#e0a050';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(p1.x,p1.y);x.lineTo(p2.x,p2.y);x.stroke();
-  x.fillStyle='#4a5568';x.beginPath();x.arc(cx,cy,6,0,TAU);x.fill();
+  MG.hist.push(MG.mode==='M'?tau/(a||1):emf);while(MG.hist.length>Math.round(W)-40)MG.hist.shift();
   let s1;if(MG.mode==='M')s1=MG.ring==='split'?(Math.cos(MG.phi)>=0?1:-1):1;else s1=-Math.sign(Math.cos(MG.phi))||1; /* induced current opposes the motion (Lenz) */
   if(MG.mode==='G'&&Math.abs(Math.cos(MG.phi))<0.08)s1=0;
-  const sym=(p,s)=>{s*=FLOW[flow].dir;ball(x,p.x,p.y,13,flow==='p'?'#d92b45':flow==='e'?'#101a2c':'#2a3140',flow==='I'?'#e0a050':'#fff');if(s>0){x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,3.5,0,TAU);x.fill();}else if(s<0){x.strokeStyle='#fff';x.lineWidth=2.2;x.beginPath();x.moveTo(p.x-6,p.y-6);x.lineTo(p.x+6,p.y+6);x.moveTo(p.x+6,p.y-6);x.lineTo(p.x-6,p.y+6);x.stroke();}};
-  sym(p1,k>0?s1:0);sym(p2,k>0?-s1:0);
-  if(MG.mode==='M'&&k>0){const gh1=Math.min(60,H*0.12),gt=Math.min(Math.max(nar?H*0.74:H*0.82,magB+gh1+40),H-gh1-22)-gh1,F=9+Math.max(12,Math.min(cy-a-(nar?52:30),gt-cy-a-46))*k/2,fw=2.5+k;arrow(x,p1.x,p1.y-16*s1,p1.x,p1.y-(16+F)*s1,YE,fw);arrow(x,p2.x,p2.y+16*s1,p2.x,p2.y+(16+F)*s1,YE,fw);
-    const o1=p1.x>=cx?1:-1;vtx(x,'F','',p1.x+12*o1,p1.y-(16+F*0.6)*s1,{c:YE,a:o1>0?'left':'right'});vtx(x,'F','',p2.x-12*o1,p2.y+(16+F*0.6)*s1,{c:YE,a:o1>0?'right':'left'});}
-  if(MG.mode==='G'){const tv={x:-Math.sin(MG.phi),y:-Math.cos(MG.phi)},vl=k*Math.max(6,(1.2*a-44)/2)+(k>0?13:0);if(k>0){arrow(x,p1.x,p1.y,p1.x+tv.x*vl,p1.y+tv.y*vl,GN,3);arrow(x,p2.x,p2.y,p2.x-tv.x*vl,p2.y-tv.y*vl,GN,3);
-    vtx(x,'v','',p1.x+tv.x*(vl+15),p1.y+tv.y*(vl+15)+4,{c:GN,a:'center'});}}
-  /* commutator inset */
-  const gh0=Math.min(60,H*0.12),gyy=Math.min(Math.max(nar?H*0.74:H*0.82,magB+gh0+40),H-gh0-22),ix=nar?W*0.13:W*0.1,iy=gyy,ir=Math.min(26,W*0.05);
-  x.save();x.translate(ix,iy);x.rotate(-MG.phi);
-  if(MG.ring==='split'){for(const [a0,col] of [[0,'#c98b3a'],[Math.PI,'#b07428']]){x.fillStyle=col;x.beginPath();x.moveTo(0,0);x.arc(0,0,ir,a0+0.15,a0+Math.PI-0.15);x.closePath();x.fill();}}
-  else{x.strokeStyle='#c98b3a';x.lineWidth=5;x.beginPath();x.arc(0,0,ir,0,TAU);x.stroke();x.lineWidth=4;x.beginPath();x.arc(0,0,ir*0.55,0,TAU);x.stroke();}
-  x.restore();x.fillStyle='#9aa5b6';x.fillRect(ix-ir-14,iy-5,12,10);x.fillRect(ix+ir+2,iy-5,12,10);
-  txt(x,MG.ring==='split'?'split ring':'slip rings',ix,iy+ir+16,{a:'center',s:12,c:TM});
+  /* the 3D view: I is the current in side A toward you, J the current leaving the right brush */
+  const I=k>0?s1:0,J=MG.ring==='split'?I*Coil.side(MG.phi):I,m=MG.run,F3=FLOW[flow],rate=0.2+0.45*k;m.c-=I*F3.dir*dt*rate;m.w+=J*F3.dir*dt*rate;if(I){m.i=I;m.j=J;}
+  Coil.draw(x,{cx:W*split*(nar?0.5:0.5),cy:top+ca*(nar?1.62:1.72)+Math.max(0,(foot-top-ca*(nar?4.3:4.62))/2),a:ca,nar,top:top-4,phi:MG.phi,rings:MG.ring==='split'?'split':'plain',I,J,last:m.i,lastJ:m.j,flow,run:m,forces:MG.mode==='M',mag:0.45+0.42*k,vel:MG.mode==='G'&&k>0?0.42+0.36*k:0,source:MG.mode==='M'?'battery':'bulb',level:Math.pow(Math.min(1,Math.abs(emf)/2),1.2)});
+  /* the end view: magnets */
+  const mg=(x1,col,lbl)=>{x.fillStyle=col;rr(x,x1,cy-a*1.3,pw,a*2.6,nar?5:10);x.fill();txt(x,lbl,x1+pw/2,cy-(nar?a*1.08:0),{a:'center',w:800,s:nar?15:28,c:'#fff'});};
+  mg(cx-a*1.55-pw,'#d94452','N');mg(cx+a*1.55,'#3b6fd6','S');
+  for(let i=-2;i<=2;i++){const yy=cy+i*a*0.5;arrow(x,cx-a*1.5,yy,cx+a*1.5,yy,'rgba(190,170,255,.28)',1.5,nar?6:9);}
+  vtx(x,'B','',cx+a*1.5,cy+a*(nar?1.62:1.2)+(nar?5:0),{c:'#cbbcff',a:'right',s:nar?13:16});
+  /* coil: side A is orange and side B violet, as in the 3D view */
+  const c1=Math.cos(MG.phi),n1=Math.sin(MG.phi),p1={x:cx+a*c1,y:cy-a*n1},p2={x:cx-a*c1,y:cy+a*n1};
+  x.lineWidth=nar?4:6;x.lineCap='round';for(const [p,c] of [[p1,Coil.A],[p2,Coil.B]]){x.strokeStyle=c;x.beginPath();x.moveTo(cx,cy);x.lineTo(p.x,p.y);x.stroke();}
+  /* rings in the middle; the brushes stay still. Each half of a split ring belongs to one side of the coil */
+  {const ir=a*0.27;x.fillStyle='#9aa5b6';x.fillRect(cx-ir-a*0.2,cy-a*0.065,a*0.18,a*0.13);x.fillRect(cx+ir+a*0.02,cy-a*0.065,a*0.18,a*0.13);x.lineCap='butt';x.lineWidth=a*0.12;
+    if(MG.ring==='split')for(const [q,c] of [[-MG.phi,Coil.A],[Math.PI-MG.phi,Coil.B]]){x.strokeStyle=c;x.beginPath();x.arc(cx,cy,ir-a*0.06,q-Math.PI/2+0.26,q+Math.PI/2-0.26);x.stroke();}
+    else for(const [r,c] of [[ir-a*0.05,Coil.A],[ir-a*0.17,Coil.B]]){x.lineWidth=a*0.08;x.strokeStyle=c;x.beginPath();x.arc(cx,cy,r,0,TAU);x.stroke();}
+    x.fillStyle='#66748c';x.beginPath();x.arc(cx,cy,a*0.075,0,TAU);x.fill();}
+  const sym=(p,s,edge)=>{s*=FLOW[flow].dir;const z=dot/13;ball(x,p.x,p.y,dot,flow==='p'?'#d92b45':flow==='e'?'#101a2c':'#2a3140',edge);if(s>0){x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,3.5*z,0,TAU);x.fill();}else if(s<0){x.strokeStyle='#fff';x.lineWidth=2.2*z;x.beginPath();x.moveTo(p.x-6*z,p.y-6*z);x.lineTo(p.x+6*z,p.y+6*z);x.moveTo(p.x+6*z,p.y-6*z);x.lineTo(p.x-6*z,p.y+6*z);x.stroke();}};
+  sym(p1,k>0?s1:0,Coil.A);sym(p2,k>0?-s1:0,Coil.B);
+  const g0=dot+3,fs=nar?13:16;
+  if(MG.mode==='M'&&k>0){const F=(nar?7:9)+a*(nar?0.55:0.66)*k/2,fw=(nar?2:2.5)+k*(nar?0.6:1);arrow(x,p1.x,p1.y-g0*s1,p1.x,p1.y-(g0+F)*s1,YE,fw);arrow(x,p2.x,p2.y+g0*s1,p2.x,p2.y+(g0+F)*s1,YE,fw);
+    const o1=p1.x>=cx?1:-1,q=nar?6:12;vtx(x,'F','',p1.x+q*o1,p1.y-(g0+F*0.6)*s1,{c:YE,s:fs,a:o1>0?'left':'right'});vtx(x,'F','',p2.x-q*o1,p2.y+(g0+F*0.6)*s1,{c:YE,s:fs,a:o1>0?'right':'left'});}
+  if(MG.mode==='G'){const tv={x:-n1,y:-c1},vl=k*Math.max(nar?4:6,(1.2*a-44)/2)+(k>0?dot:0),lo=nar?17:22,vx=q=>nar?Math.max(cx-1.55*a+8,Math.min(cx+1.55*a-8,q)):q;if(k>0){arrow(x,p1.x+tv.x*dot,p1.y+tv.y*dot,p1.x+tv.x*(vl+8),p1.y+tv.y*(vl+8),GN,3);arrow(x,p2.x-tv.x*dot,p2.y-tv.y*dot,p2.x-tv.x*(vl+8),p2.y-tv.y*(vl+8),GN,3);
+    for(const q of [1,-1]){const p=q>0?p1:p2,lx=vx(p.x+q*tv.x*(vl+lo)),ly=p.y+q*tv.y*(vl+lo)+4;/* on a phone it gives way to N, S and B for a moment */if(!nar||(Math.hypot(Math.abs(lx-cx)-1.55*a-pw/2,ly-cy+a*1.08)>21&&Math.hypot(lx-cx-a*1.4,ly-cy-a*1.62-5)>19))vtx(x,'v','',lx,ly,{c:GN,a:'center',s:fs});}}}
+  txt(x,nar?'end view':'end view, with the '+(MG.ring==='split'?'split ring':'slip rings'),cx,Math.min(foot-8,cy+a*(nar?1.7:1.75)+dot+(nar?26:34)),{a:'center',s:nar?12:14,c:TM,w:700});
   /* graph */
-  const gx=nar?W*0.3:W*0.22,gy=gyy,gw=W-gx-20,gh=gh0;
+  const gx=nar?14:20,gy=gyy,gw=W-gx-(nar?14:20);
   x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1;x.beginPath();x.moveTo(gx,gy);x.lineTo(gx+gw,gy);x.moveTo(gx,gy-gh);x.lineTo(gx,gy+gh);x.stroke();
   const mx=Math.max(0.3,...MG.hist.map(Math.abs));x.save();x.strokeStyle=MG.mode==='M'?YE:GN;x.lineWidth=2.5;x.shadowColor=x.strokeStyle;x.shadowBlur=6;x.beginPath();
-  MG.hist.forEach((v,i)=>{const px=gx+gw-(MG.hist.length-1-i),py=gy-v/mx*gh*0.9;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();x.restore();
-  txt(x,MG.mode==='M'?'turning effect on the coil':'output voltage',gx+6,gy-gh-10,{s:12,c:TM});txt(x,'time →',gx+gw,gy+gh+10,{a:'right',s:12,c:TM});
-  pill(x,k===0?(MG.mode==='M'?'No current, so no force':'Not spinning, so no output'):MG.mode==='M'?(MG.ring==='split'?'Motor: keeps spinning one way':'Motor with slip rings: rocks back and forth'):(MG.ring==='split'?'Generator: DC output':'Generator: AC output'),14,22,{s:13});
-  txt(x,MG.mode==='M'?FLOW[flow].cap:FLOW[flow].cap.split(':')[0],14,41,{s:12,c:TM});
+  MG.hist.slice(-Math.floor(gw)).forEach((v,i,h)=>{const px=gx+gw-(h.length-1-i),py=gy-v/mx*gh*0.9;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();x.restore();
+  txt(x,MG.mode==='M'?'turning effect on the coil':'output voltage',gx+6,gy-gh-9,{s:nar?12:13,c:TM});txt(x,'time →',gx+gw,gy+gh+9,{a:'right',s:nar?12:13,c:TM});
+  pill(x,k===0?(MG.mode==='M'?'No current, so no force':'Not spinning, so no output'):MG.mode==='M'?(MG.ring==='split'?'Motor: keeps spinning one way':'Motor with slip rings: rocks back and forth'):(MG.ring==='split'?'Generator: DC output':'Generator: AC output'),14,20,{s:nar?13:15});
+  txt(x,MG.mode==='M'?FLOW[flow].cap:FLOW[flow].cap.split(':')[0],14,39,{s:nar?12:13,c:TM});
   const expl=MG.mode==='M'?(MG.ring==='split'?'The split ring reverses the current in the coil every half turn.':'With slip rings, the current in the coil never reverses.')
     :(MG.ring==='split'?'The split ring flips the connections every half turn.':'The slip rings keep the same connections the whole time.');
   tiles($('r7'),[['What happens',expl,1]],MG.mode==='M'?(flow==='e'?'Point the fingers and thumb of your <span class=nb>left hand</span> as you would the right, with the electrons in place of the current. The force is the same.':'Force on a current in a magnetic field: use the <span class=nb>right-hand</span> rule for each side of the coil.'):'Moving the coil sides through the field induces a current (electromagnetic induction).');

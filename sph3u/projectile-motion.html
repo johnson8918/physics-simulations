@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a cliff fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity."></canvas></div>
@@ -39,8 +39,10 @@
 </section>
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and the cannon is drawn larger than life. Heights are measured to the mouth of the cannon.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('boom', 'thud');
 const { $, C, D, TAU, f, clamp, fit, txt, line, arrow, sym, disc, tiles, unit, set, loop, mix, LS, LR, LP } = Kit;
 const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81, STEP = 0.2;
 /* a side-on cartoon person. Lengths are fractions of the height h, y is up, and (px, py) is the ground under the hips.
@@ -105,10 +107,10 @@ function landing(x, b, r, vx, vy, k, ry, low, tight) {
   if (-vy * k > 6 && vx * k > 6) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (-vy * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, Math.min(low, ty), { s: 16, a: 'center' }); }
 }
 let t = 0, on = false, done = false, past = [], after = 0, clock = 0, zoom = 0, wide = 0;
-const rest = () => { t = 0; after = 0; on = done = false; };
+const rest = () => { t = 0; after = 0; on = done = false; Sfx.cut(); };
 const read = () => { const v = +$('pv').value, a = +$('pa').value * D, h = +$('ph').value, vx = v * Math.cos(a), vy = v * Math.sin(a), T = (vy + Math.sqrt(vy * vy + 2 * g * h)) / g; return { v, a, h, vx, vy, T, R: vx * T, top: h + vy * vy / (2 * g), up: vy / g, Td: Math.sqrt(2 * h / g) }; };
 const at = (p, q) => [p.vx * q, p.h + p.vy * q - g * q * q / 2];
-$('go').onclick = () => { rest(); on = read().T > 0.02; };
+$('go').onclick = () => { rest(); on = read().T > 0.02; if (on) Sfx.play('boom', { k: (read().v - 5) / 25 }); };
 $('re').onclick = () => { rest(); past = []; };
 const moved = () => { if (done) { const p = shot; past = past.filter(q => q.h === p.h && !(q.v === p.v && q.a === p.a)).concat(p).slice(-4); } rest(); };
 let shot = read(); ['pv', 'pa'].forEach(i => $(i).addEventListener('input', moved)); $('ph').addEventListener('input', () => { rest(); past = []; });
@@ -131,7 +133,8 @@ const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q 
 loop(dt => {
   const { x, W, H } = view(0.68, 1.2, 620), nar = W < 600, p = shot = read(), two = $('pd').checked && p.h > 0; clock += dt;
   $('pd').disabled = !p.h; $('pvo').textContent = f(p.v) + ' m/s'; $('pao').textContent = f(p.a / D, 0) + '°'; $('pho').textContent = p.h + ' m'; $('go').disabled = p.T < 0.02;
-  if (on) { t += dt; if (t >= p.T) { t = p.T; on = false; done = true; } } if (done) after += dt; set($('go'), t ? 'Fire again' : 'Fire');
+  /* a ball that lands faster lands louder. The ball leaves when the boom is heard */
+  if (on && (t || Sfx.wait() <= dt / 2)) { t += dt; if (two) Sfx.soon('dropped', 'thud', p.Td - t, { k: g * p.Td / 40 }); Sfx.soon('fired', 'thud', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 40 }); if (t >= p.T) { t = p.T; on = false; done = true; } } if (done) after += dt; set($('go'), t ? 'Fire again' : 'Fire');
   /* the strip under the ground line holds the landing arrows and the ruler. Heights are those of the ball's centre, so the grass is one ball radius lower. */
   const x0 = nar ? 80 : 146, strip = 126, y0 = H - strip, all = [p, ...past], far = Math.max(p.R, 20, ...past.map(q => q.R)), high = Math.max(p.top, 10, ...past.map(q => q.top)), room = W - x0 - (nar ? 84 : 100), lev = [45, 80, 135, 220].findIndex(m => far <= m && high * room / m <= y0 - 66), aim = room / [45, 80, 135, 220][lev < 0 ? 3 : lev];
   /* three fixed zooms, so that a faster shot or a taller cliff really looks bigger. The camera glides from one to the next. */

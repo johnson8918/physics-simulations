@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A golfer hits a ball on a hillside. The ball lands on the same slope, with its horizontal, vertical and along-the-slope distances marked."></canvas></div>
@@ -38,8 +38,10 @@
 </section>
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance and spin are ignored, so speeds stay at those of a chip or a pitch shot. At the top speed, air would make a real ball land roughly 15% shorter, and spin makes real golf balls lift and curve. The golfer is drawn larger than life, and the ball beside the golfer is about three times its true size.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('swing', 'strike', 'turf');
 const { $, C, D, TAU, f, clamp, mix, fit, txt, line, arrow, sym, disc, tiles, unit, set, loop, LS, LR, LP } = Kit;
 const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81, STEP = 0.2, BACK = 0.62, DOWN = 0.2;
 /* a right-handed golfer who faces us, so the target is on our right. (px, py) is the ground under the hips, h the height; all points are fractions of h, y up.
@@ -105,7 +107,7 @@ const read = () => {
   const T = into ? 0 : 2 * (vy - vx * Math.tan(b)) / g, X = vx * T, Y = X * Math.tan(b);
   return { v, a, b, vx, vy, T, X, Y, L: X / Math.cos(b), into, top: vy * Math.min(T, vy / g) - g * Math.min(T, vy / g) ** 2 / 2 };
 };
-const at = (p, q) => [p.vx * q, p.vy * q - g * q * q / 2], rest = () => { t = pre = since = 0; on = done = false; };
+const at = (p, q) => [p.vx * q, p.vy * q - g * q * q / 2], rest = () => { t = pre = since = 0; on = done = false; Sfx.cut(); };
 $('go').onclick = () => { const p = read(); rest(); if (!p.into) on = true; };
 $('re').onclick = () => { rest(); past = []; };
 let shot = read();
@@ -118,7 +120,7 @@ function tree(x, a, b, s) { line(x, [[a, b + 2], [a, b - 10 * s]], '#6b4d33', 3.
 loop(dt => {
   const { x, W, H } = view(0.62, 1.12, 580), nar = W < 600, p = shot = read(), up = p.b > 0, tan = Math.tan(p.b), deg = Math.round(p.b / D), th = Math.round(p.a / D);
   $('svo').textContent = f(p.v) + ' m/s'; $('sao').textContent = th + '°'; $('slo').textContent = deg ? Math.abs(deg) + '° ' + (up ? 'uphill' : 'downhill') : '0° (level)'; $('go').disabled = p.into;
-  if (on) { if (pre < BACK + DOWN) pre += dt; else { t += dt; if (t >= p.T) { t = p.T; on = false; done = true; } } } if (done) since += dt; set($('go'), t || pre ? 'Swing again' : 'Swing');
+  if (on) { if (pre < BACK + DOWN) { pre += dt; for (const e of ['swing', 'strike']) Sfx.soon(e, e, BACK + DOWN - pre, { k: p.v / 20 }); } else { t += dt; Sfx.soon('turf', 'turf', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 25 }); if (t >= p.T) { t = p.T; on = false; done = true; } } } if (done) since += dt; set($('go'), t || pre ? 'Swing again' : 'Swing');
 
   /* fit the shot, the flight and the landing; the ground below needs room for the measurements */
   /* the grass line is drawn SB below the path of the ball's centre, so the ball rests on top of it */

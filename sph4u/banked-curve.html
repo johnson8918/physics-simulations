@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -43,12 +43,14 @@
 </section>
 <footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, and its laps run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('tires', 'gravel');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, disc, arrow, sym, tiles, unit, set, refill, loop, LS, LR, LP } = Kit;
 const g = 9.81, VM = 90;
 let s = 0, w = 0, off = 0, lap = 1.1; /* s: place across the road, -1 at the inner edge to 1 at the outer; off: which edge the car left by */
-const backOn = () => { s = w = off = 0; };
+let still = 0; const backOn = () => { s = w = off = still = 0; Sfx.cut(); };
 ['vv', 'th', 'rr', 'mm', 'mu', 'dk', 'fr', 'dn'].forEach(i => $(i).addEventListener('input', backOn)); $('re').onclick = backOn;
 $('ns').onclick = () => { $('vv').value = Math.sqrt(g * +$('rr').value * Math.tan(+$('th').value * D)); refill(); backOn(); };
 
@@ -80,7 +82,9 @@ loop(dt => {
   $('vvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; $('tho').textContent = th + '°'; $('rro').textContent = r + ' m'; $('mmo').textContent = m + ' kg'; $('muo').textContent = f(+$('mu').value, 2); $('dko').textContent = f(+$('dk').value) + ' kN';
   if (!off) {
     lap += v / r * dt * 4;
-    if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; if (Math.abs(s) >= 1) { s = d; off = d; } }
+    if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; { const c = 0.25 + Math.min(2, more * 2), u = w * d, z = 1 - s * d; Sfx.soon('off', 'gravel', z > 0 ? (Math.sqrt(u * u + 2 * c * z) - u) / c : 0, { k: v / 60 }); } if (Math.abs(s) >= 1) { s = d; off = d; } }
+    /* tires sing when they need nearly all their grip, for a few seconds after a change, and squeal while they slide. Ice is silent */
+    still += dt; if (fr && v) { const use = q.most ? Math.abs(q.need) / q.most : 0, z = 0.7 + v / 150; if (!q.holds) Sfx.hold('tires', 0.9, z * 1.08); else if (use > 0.8) Sfx.hold('tires', (use - 0.8) / 0.2 * 0.45 * clamp(3.5 - still, 0, 1), z); }
   }
   back(x, W, H);
 

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
@@ -39,8 +39,10 @@
 </section>
 <footer><p><b>In:</b> the ball drops through the hoop from above, before it touches the floor. <b>Perfect:</b> it goes in without touching the rim or the backboard. The player lets go at the top of the jump, so the jump adds height but no launch speed. Distances are measured from the ball. Hoop, ball and line are full FIBA size, with <span class="nb">g = 9.81 m/s²</span> and no air resistance.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('flick', 'bounce', 'rim', 'board', 'swish', 'claps');
 const { $, C, D, TAU, f, clamp, mix, fit, txt, rr, line, arrow, sym, disc, tiles, unit, set, loop, LS, LR, LP } = Kit;
 const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81;
 /* FIBA sizes in metres: the ring's top edge is 3.05 high, 0.45 across inside and 0.151 from the board; a size 7 ball is 0.76 around */
@@ -97,8 +99,9 @@ function dotted(x, at, T, col, r = 1.5, gap = 8, skip) {
 const covers = (arrows, words) => q => words.some(w => q[0] > w[0] && q[0] < w[2] && q[1] > w[1] && q[1] < w[3]) || arrows.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy) < 6; });
 /* The whole shot, worked out in tiny steps: free flight, then bounces off the two edges of the ring, the board and the floor */
 function shoot(v, deg, h, dist = HX) {
-  const dt = 1 / 4800, a = deg * D, x0 = HX - dist, xs = [x0], ys = [h]; let X = x0, Y = h, vx = v * Math.cos(a), vy = v * Math.sin(a), t = 0, n = 0, first = '', firstT = 0, down = 0, crossT = 0, made = false, madeT = 0, floorT = 0, bounces = 0, below = false; const hits = { front: 0, back: 0, board: 0 };
-  const push = (nx, ny, gap, e, what) => { X += nx * gap; Y += ny * gap; const q = vx * nx + vy * ny; if (q < 0) { const tx = -ny, ty = nx, s = (vx * tx + vy * ty) * 0.97; vx = s * tx - e * q * nx; vy = s * ty - e * q * ny; } if (!made) { if (!first) { first = what; firstT = t; below = what !== 'board' && Y < HY - TUBE; } hits[what]++; } };
+  const dt = 1 / 4800, a = deg * D, x0 = HX - dist, xs = [x0], ys = [h]; let X = x0, Y = h, vx = v * Math.cos(a), vy = v * Math.sin(a), t = 0, n = 0, first = '', firstT = 0, down = 0, crossT = 0, made = false, madeT = 0, floorT = 0, bounces = 0, below = false; const hits = { front: 0, back: 0, board: 0 }, snd = [], heard = {}; /* snd: every touch, with its time and speed, for the sounds */
+  const touch = (what, v) => { if (v > 0.35 && t - (heard[what] || -1) > 0.05) { heard[what] = t; snd.push({ t, what, v }); } };
+  const push = (nx, ny, gap, e, what) => { X += nx * gap; Y += ny * gap; const q = vx * nx + vy * ny; if (q < 0) { touch(what === 'board' ? 'board' : 'rim', -q); const tx = -ny, ty = nx, s = (vx * tx + vy * ty) * 0.97; vx = s * tx - e * q * nx; vy = s * ty - e * q * ny; } if (!made) { if (!first) { first = what; firstT = t; below = what !== 'board' && Y < HY - TUBE; } hits[what]++; } };
   while (t < 7 && !(floorT && t > floorT + 1.7)) {
     const y0 = Y; X += vx * dt; Y += vy * dt - g * dt * dt / 2; vy -= g * dt; t += dt; n++;
     for (const [q, w] of [[HX - RI - TUBE, 'front'], [HX + RI + TUBE, 'back']]) { const dx = X - q, dy = Y - (HY - TUBE), d = Math.hypot(dx, dy); if (d < BALL + TUBE) push(dx / d, dy / d, BALL + TUBE - d, 0.52, w); }
@@ -106,15 +109,15 @@ function shoot(v, deg, h, dist = HX) {
     /* a ball resting between ring and board rolls off toward the hoop */
     if (hits.back && Math.hypot(vx, vy) < 0.12 && X > HX + RI) vx -= 0.5;
     if (y0 >= HY && Y < HY && Math.abs(X - HX) < RI && !made && !crossT && !floorT) crossT = t; if (crossT && Y > HY) crossT = 0;
-    if (crossT && !made && Y < HY - 0.12 && Math.abs(X - HX) < RI + 0.05) { made = true; madeT = crossT; }
+    if (crossT && !made && Y < HY - 0.12 && Math.abs(X - HX) < RI + 0.05) { made = true; madeT = crossT; snd.push({ t: crossT, what: 'swish', v: hits.front + hits.back + hits.board ? 3 : 7 }); }
     /* the net steers the ball down through its narrow end */
     if (made && Y > HY - 0.62) { const lim = mix(0.1, 0.015, clamp((HY - Y) / 0.43, 0, 1)), off = X - HX; vy *= 1 - 2.2 * dt; if (Math.abs(off) > lim) { X -= Math.sign(off) * Math.min(Math.abs(off) - lim, 5 * dt); vx = 0.25; } }
-    if (Y < BALL && vy < 0) { Y = BALL; vy *= -0.74; vx *= 0.92; if (!floorT) floorT = t; bounces++; }
+    if (Y < BALL && vy < 0) { touch('bounce', -vy); Y = BALL; vy *= -0.74; vx *= 0.92; if (!floorT) floorT = t; bounces++; }
     if (n % 20 === 0) { xs.push(X); ys.push(Y); }
   }
   const touched = hits.front + hits.back + hits.board > 0, vix = v * Math.cos(a), viy = v * Math.sin(a), q = viy * viy - 2 * g * (HY - h), top = h + viy * viy / (2 * g), th = q >= 0 ? (viy + Math.sqrt(q)) / g : 0;
   /* miss: where the free path comes back down to hoop height, measured from the centre of the hoop */
-  return { v, deg, h, dist, three: dist + TOE > HX, xs, ys, end: t, made, madeT, perfect: made && !touched, touched, first, firstT, below, hits, floorT, top, th, miss: th ? vix * th - dist : NaN, fall: th ? Math.atan2(Math.sqrt(q), vix) / D : 0, freeEnd: Math.min(first ? firstT : 9, made ? madeT : 9, floorT || 9) };
+  return { snd, v, deg, h, dist, three: dist + TOE > HX, xs, ys, end: t, made, madeT, perfect: made && !touched, touched, first, firstT, below, hits, floorT, top, th, miss: th ? vix * th - dist : NaN, fall: th ? Math.atan2(Math.sqrt(q), vix) / D : 0, freeEnd: Math.min(first ? firstT : 9, made ? madeT : 9, floorT || 9) };
 }
 const say = r => r.perfect ? r.three ? ['Nothing but net! A perfect three-pointer!', C.YE] : ['Nothing but net, but from inside the line it’s only two.', C.GN] : r.made ? [r.hits.board ? 'In off the backboard! It counts, but it’s not perfect.' : 'In off the rim! It counts, but it’s not perfect.', C.GN]
   : [!r.th ? 'Short: it never got as high as the hoop.' : r.below && r.first !== 'board' ? 'It hit the rim from below. Try more height.' : r.first === 'front' ? 'Off the front of the rim: a little short.' : r.first === 'back' ? 'Off the back of the rim: a little long.' : r.first === 'board' ? 'Off the backboard: too long.' : r.miss > 0 ? 'Over the backboard: way too long.' : 'Air ball: too short.', '#fff'];
@@ -132,10 +135,10 @@ let shot = null, t = 0, live = false, told = false, clock = 0, zoom = 0, score =
 /* at: where the ball would be let go from the spot the player stands on; hop: a practice jump while the height slider moves */
 let at = 0, walked = 0, step = 0, waiting = false, hop = null;
 const set0 = () => ({ d: +$('bd').value, v: +$('bv').value, deg: +$('ba').value, h: +$('bh').value }), jump = h => Math.max(0, h - SET);
-const clear = () => { if (shot && live && !told && t > 0) tell(); if (shot && told) past = past.concat(shot).slice(-3); shot = null; live = told = waiting = false; t = joyT = 0; };
+const clear = () => { if (shot && live && !told && t > 0) tell(); Sfx.cut(); if (shot && told) past = past.concat(shot).slice(-3); shot = null; live = told = waiting = false; t = joyT = 0; };
 function tell() { told = true; score.n++; if (shot.made) score.made++; if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
 $('go').onclick = () => { clear(); waiting = true; };
-$('re').onclick = () => { shot = null; live = told = waiting = false; t = joyT = 0; score = { n: 0, made: 0, perfect: 0 }; found = []; past = []; };
+$('re').onclick = () => { Sfx.cut(); shot = null; live = told = waiting = false; t = joyT = 0; score = { n: 0, made: 0, perfect: 0 }; found = []; past = []; };
 ['bd', 'bv', 'ba', 'bh'].forEach(i => $(i).addEventListener('input', clear));
 $('bh').addEventListener('input', () => { if (!hop && !Kit.reduce) { const J = jump(+$('bh').value); hop = { J, s: -ready(J) }; } });
 const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
@@ -148,7 +151,7 @@ loop(dt => {
   { const gap = HX - p.d - at, v = clamp(gap * 7, -3.4, 3.4), m = Math.abs(gap) < 0.004 || Kit.reduce ? gap : v * dt; if (!(hop && hop.s > -rise(hop.J) - PUSH && jumpShot(hop.s, hop.J, 1).air)) { at += m; walked += m; } step = Math.min(1, Math.abs(HX - p.d - at) / 0.22); }
   if (hop) { hop.s += dt; if (hop.s > rise(hop.J) + ABSORB + 0.05) { const J = jump(p.h); hop = Math.abs(J - hop.J) > 0.001 ? { J, s: -ready(J) } : null; } }
   if (waiting && !hop && step < 0.02) { waiting = false; shot = shoot(p.v, p.deg, p.h, p.d); live = true; t = -ready(jump(p.h)); }
-  if (shot && live) { t += dt; const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
+  if (shot && live) { t += dt; Sfx.soon('flick', 'flick', -t, { k: (shot.v - 6) / 7 }); for (const e of shot.snd) Sfx.soon(e, e.what, e.t - t, { k: e.v / 7 }); if (shot.perfect && shot.three) Sfx.soon('claps', 'claps', shot.madeT + 0.12 - t); /* the crowd starts as the arms go up */ const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
   /* the picture zooms out for a high shot */
   const head = 48, fl = nar ? 60 : 78, need = Math.max(4.35, p.h + (p.v * Math.sin(an)) ** 2 / (2 * g) + 0.25), want = Math.min(W / SPAN, (H - fl - head) / need); zoom = zoom && Math.abs(zoom - want) > 0.05 ? zoom + (want - zoom) * Math.min(1, dt * 7) : want;
   const s = Math.min(zoom || want, W / SPAN), mid = (W - SPAN * s) / 2, X = m => mid + (m + 2.77) * s, Y = m => H - fl - m * s, floor = Y(0), joy = told && shot && shot.perfect && shot.three, cheer = told && shot && shot.made;

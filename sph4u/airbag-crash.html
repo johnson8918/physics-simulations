@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two crash test dummies in the same crash, one without an airbag and one with, above graphs of force against time."></canvas></div>
@@ -41,15 +41,17 @@
 <footer><p>Slowed about 30 times. Each stop is modelled as one smooth push (half of a sine wave) that brings the dummy to rest, with no seat belt and no rebound. A real crash force is bumpier. The graphs show only the push from the steering wheel or the airbag.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('bang', 'crunch', 'puff', 'smack', 'whump');
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, tiles, unit, set, loop, width, LS, LR, LP } = Kit;
 /* lengths in metres from the left of each picture once the car has stopped at t = 0 */
 const CHEST = 0.65, GAP = 0.15, BAG = 0.62, DASH = CHEST + GAP + BAG, HOOD0 = 0.78, CRUSH = 0.36, NOSE = 1.76, WALL = NOSE + HOOD0 - CRUSH, OFF = 0.28, TEND = 0.185, FMAX = 115;
 const T0 = () => -0.44 / $('ve').value;
 let t = T0(), run = false, paused = false, done = false;
-$('go').onclick = () => { t = T0(); run = true; paused = done = false; }; $('pz').onclick = () => { if (run) paused = !paused; };
-['ve', 'ms', 't1', 't2'].forEach(i => $(i).addEventListener('input', () => { if (!done) { run = paused = false; t = T0(); } }));
+$('go').onclick = () => { Sfx.cut(); t = T0(); run = true; paused = done = false; Sfx.ready(0.96 / $('ve').value); }; $('pz').onclick = () => { if (run) { paused = !paused; if (paused) Sfx.cut(); } };
+['ve', 'ms', 't1', 't2'].forEach(i => $(i).addEventListener('input', () => { if (!done) { Sfx.cut(); run = paused = false; t = T0(); } }));
 /* one stop: free motion to the contact at tc, then F = Fm sin(πu/T), so v falls as (1 + cos)/2 and the distance is vT/2 */
 function stop(v, m, T, reach) { const tc = reach / v, Fm = Math.PI * m * v / (2 * T); return { tc, T, Fm, J: m * v, F: q => q < tc || q > tc + T ? 0 : Fm * Math.sin(Math.PI * (q - tc) / T), v: q => q < tc ? v : q > tc + T ? 0 : v * (1 + Math.cos(Math.PI * (q - tc) / T)) / 2, x: q => { if (q <= 0) return 0; if (q < tc) return v * q; const u = Math.min(q - tc, T); return reach + v * (u + T / Math.PI * Math.sin(Math.PI * u / T)) / 2; } }; }
 function marker(x, px, py, r) { disc(x, px, py, r, '#ffd60a', null); x.fillStyle = '#141b29'; for (const a of [0, Math.PI]) { x.beginPath(); x.moveTo(px, py); x.arc(px, py, r, a, a + Math.PI / 2); x.fill(); } x.strokeStyle = '#141b29'; x.lineWidth = Math.max(1.2, r * 0.18); x.beginPath(); x.arc(px, py, r, 0, TAU); x.stroke(); }
@@ -140,8 +142,10 @@ function scene(x, B, S, bag, v, m) {
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.69, 1.32, 550), v = +$('ve').value, m = +$('ms').value, TA = $('t1').value / 1000, TB = $('t2').value / 1000, avg = $('av').checked;
   $('veo').textContent = f(v) + ' m/s'; $('mso').textContent = m + ' kg'; $('t1o').textContent = f(TA * 1000, 0) + ' ms'; $('t2o').textContent = f(TB * 1000, 0) + ' ms'; set($('go'), run || done ? 'Run it again' : 'Run the crash'); $('pz').disabled = !run; set($('pz'), paused && run ? 'Resume' : 'Pause');
-  if (run && !paused) { t += dt / (t < -CRUSH / v ? 12 : 30); if (t >= TEND) { t = TEND; run = false; done = true; } }
-  const S = [stop(v, m, TA, GAP + BAG), stop(v, m, TB, GAP)]; back(x, W, H, false);
+  if (run && !paused && !(t === T0() && Sfx.wait() > dt / 2)) { t += dt / (t < -CRUSH / v ? 12 : 30); if (t >= TEND) { t = TEND; run = false; done = true; } }
+  const S = [stop(v, m, TA, GAP + BAG), stop(v, m, TB, GAP)];
+  /* a bang at the wall, then crumpling that lasts as long as the folding on the screen; a larger peak force on a dummy sounds harder. due: real seconds left, since the film slows from 12 to 30 times at the wall */
+  if (run && !paused) { const hit = -CRUSH / v, wall = t < hit && dt ? Math.ceil((hit - t) * 12 / dt - 1e-6) * dt : 0, due = q => t < hit && q <= hit ? (q - t) * 12 : wall + (q - t - wall / 12) * 30, held = t === T0() ? Sfx.wait() : 0, soon = (e, q, o) => Sfx.soon(e, e, due(q) + held, o); soon('bang', hit, { k: v / 12 }); soon('crunch', hit * 0.985, { k: v / 12, rate: 1.1 * v / (30 * CRUSH) }); soon('puff', hit * 0.98, { k: v / 12, rate: 0.8 }); soon('smack', S[0].tc, { k: S[0].Fm / 1e5, rate: 0.85 }); soon('whump', S[1].tc, { k: S[1].Fm / 3e4, rate: 0.85 }); } back(x, W, H, false);
   const gp = nar ? 8 : 18, mg = nar ? 8 : 18, cw = (W - 2 * mg - gp) / 2, top = nar ? 52 : 40, sh = nar ? cw * 0.74 : Math.min(250, cw * 0.66), gT = top + sh + (nar ? 34 : 38), gB = H - (nar ? 58 : 60), pmax = 90 * 12;
   /* the momentum label starts a clear gap after the longer title, measured in the font on screen, so the two arrows also start at the same place */
   const titleW = width(x, 'No airbag', nar ? 14.5 : 18, 800), pAt = nar ? 14 : Math.max(cw * 0.36, titleW + 26 + 18), tEnd = width(x, 't (ms)', nar ? 12 : 12.5, 700);

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A magnet falling through a metal pipe beside one falling through a plastic pipe, with induced currents around the metal pipe, a speed graph and a free-body diagram."></canvas></div>
@@ -42,8 +42,10 @@
 </section>
 <footer><p>Each magnet is 10 g and each pipe is 0.50 m long, drawn wider than life. Uses <span class="nb">g = 9.81 m/s²</span> and a simple model in which the magnetic force grows with speed.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('tink');
 const { $, C, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, step, axes, tiles, unit, set, seg, loop, FLOW, carrier , LS, LR, LP } = Kit;
 const g = 9.81, M = 0.01, L = 0.5, SIG = { Copper: 5.96e7, Aluminum: 3.77e7, Brass: 1.5e7 }, TINT = { Copper: ['#b8683a', '#f0b48c'], Aluminum: ['#8b98ab', '#dfe7f2'], Brass: ['#a88a34', '#ecd58a'] };
 let metal = 'Copper', lead = 'N', flow = 'I', t = 0, on = false, ph = 0;
@@ -54,12 +56,12 @@ $('bb').oninput = $('ww').oninput = reset; $('re').onclick = reset;
 const drag = () => 0.04395 * (+$('bb').value * 1.357e-6) ** 2 * SIG[metal] * +$('ww').value * 1e-3 / 1e-8;
 const run = (b, t) => { const k = b / M; if (k < 1e-6) return [g * t, g * t * t / 2]; const v = g / k, e = 1 - Math.exp(-k * t); return [v * e, v * t - v * e / k]; };
 const fallTime = b => { let a = 0, z = 60; for (let i = 0; i < 50; i++) { const m = (a + z) / 2; run(b, m)[1] < L ? a = m : z = m; } return z; };
-$('go').onclick = () => { if (on) { on = false; return; } if (t >= fallTime(drag())) t = 0; on = true; };
+$('go').onclick = () => { if (on) { on = false; Sfx.cut(); return; } if (t >= fallTime(drag())) t = 0; on = true; };
 function magnet(x, cx, cy, w, h) { const top = lead === 'N' ? 'S' : 'N', col = p => p === 'N' ? '#e5484d' : '#3b82f6', s = Math.min(w * 0.62, h * 0.36); [[top, -1], [lead, 1]].forEach(([p, k]) => { x.fillStyle = col(p); x.fillRect(cx - w / 2, k < 0 ? cy - h / 2 : cy, w, h / 2); }); x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(cx - w / 2, cy - h / 2, w, h); txt(x, top, cx, cy - h / 4 + 0.5, { a: 'center', s, w: 800 }); txt(x, lead, cx, cy + h / 4 + 0.5, { a: 'center', s, w: 800 }); }
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), b = drag(), Tm = fallTime(b), Tp = fallTime(0), slow = $('sl').checked ? 0.1 : 1, F = FLOW[flow];
-  if (on) { t = Math.min(Tm, t + dt * slow); if (t >= Tm) on = false; }
+  if (on) { t += dt * slow; Sfx.soon('plastic', 'tink', (Tp - t) / slow, { k: g * Tp / 3.2 }); Sfx.soon('metal', 'tink', (Tm - t) / slow, { k: run(b, Tm)[0] / 3.2 }); t = Math.min(Tm, t); /* each magnet as it lands, louder when it is faster */ if (t >= Tm) on = false; }
   $('bbo').textContent = f(+$('bb').value, 2) + ' T'; $('wwo').textContent = f(+$('ww').value) + ' mm'; set($('go'), on ? 'Pause' : t >= Tm ? 'Drop again' : t ? 'Resume' : 'Drop'); set($('say'), F.say);
   const [v, d] = run(b, t), [vp0, dp0] = run(0, Math.min(t, Tp)), vEnd = g * M / b, Fm = b * v, Fg = M * g, landed = t >= Tm;
   back(x, W, H);

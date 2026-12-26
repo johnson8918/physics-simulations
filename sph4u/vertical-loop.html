@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A roller coaster car rolling down a ramp and around a vertical loop, with a free-body diagram and a graph of normal force against angle."></canvas></div>
@@ -39,13 +39,17 @@
 <footer><p>Shown at 0.6 times real speed, with the cart treated as a point on the track. The cart with its two crash-test dummies is 300 kg, and each sandbag adds 100 kg. The cart is drawn larger than life. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/carts.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('roll', 'clunk');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, step, axes, tiles, unit, set, loop , LS, LR, LP } = Kit;
 const g = 9.81; let on = false, st = 'ramp', px = 0, th = 0, v = 0, bx = 0, by = 0, wx = 0, wy = 0, t = 0, top = 0, done = '', tf = 0, off = null, size = [1, 1], arcs = { key: '' };
 const par = () => { const h = +$('hh').value, r = +$('rr').value; return { h, r, m: +$('mm').value, L: 1.4 * Math.sqrt(2 * r * h) }; };
-const reset = () => { on = false; st = 'ramp'; px = -par().L; th = v = t = top = tf = 0; done = ''; off = null; };
-['hh', 'rr', 'mm'].forEach(i => $(i).oninput = reset); $('re').onclick = reset; $('go').onclick = () => { if (done) reset(); on = !on; }; reset();
+const reset = () => { on = false; st = 'ramp'; px = -par().L; th = v = t = top = tf = 0; done = ''; off = null; Sfx.cut(); };
+['hh', 'rr', 'mm'].forEach(i => $(i).oninput = reset); $('re').onclick = reset; $('go').onclick = () => { if (done) reset(); on = !on; if (!on) Sfx.cut(); }; reset();
+/* where a fall will end, for its sound: the same steps run ahead once, then put back */
+let crash = null; const ahead = p => { const keep = [st, bx, by, wx, wy, t, tf, done, on]; for (let i = 0; i < 4000 && !done; i++) move(p, 0.001); const q = { tf, k: Math.hypot(wx, wy) / 18 }; [st, bx, by, wx, wy, t, tf, done, on] = keep; return q; };
 /* ramp: height h(x/L)²; loop: angle th from the bottom. Speed comes from conservation of energy */
 const FNloop = (p, a) => p.m * (2 * g * (p.h - p.r * (1 - Math.cos(a)))) / p.r + p.m * g * Math.cos(a);
 function move(p, dt) {
@@ -83,7 +87,7 @@ function track(x, p, X, Y, k, nar, end, floor) {
 const BASE = Carts.BASE;
 
 loop(dt => {
-  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), p = par(), { h, r, m, L } = p; if (on) { const T = dt * 0.6, n = Math.ceil(T / 0.001); for (let i = 0; i < n && !done; i++) move(p, T / n); }
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), p = par(), { h, r, m, L } = p; if (on) { const T = dt * 0.6, n = Math.ceil(T / 0.001); for (let i = 0; i < n && !done; i++) move(p, T / n); if (st !== 'fall') { crash = null; if (on) Sfx.hold('roll', Math.abs(v) / 18, 0.45 + Math.abs(v) / 18); } /* no track, no rolling sound */ else { if (!crash && !done) crash = ahead(p); if (crash) Sfx.soon('crash', 'clunk', (crash.tf - tf) / 0.6, { k: crash.k }); } }
   $('hho').textContent = f(h) + ' m'; $('rro').textContent = f(r) + ' m'; $('mmo').textContent = f(m, 0) + ' kg'; set($('go'), done ? 'Again' : on ? 'Pause' : t ? 'Resume' : 'Release');
   const sl = 2 * h * px / L ** 2, onLoop = st === 'loop', FN = st === 'fall' ? 0 : onLoop ? Math.max(0, FNloop(p, th)) : st === 'exit' ? m * g : t ? m * g / Math.hypot(1, sl) + m * v * v * (2 * h / L ** 2) / (1 + sl * sl) ** 1.5 : m * g / Math.hypot(1, sl), Fg = m * g, sp = st === 'fall' ? Math.hypot(wx, wy) : Math.abs(v);
   back(x, W, H);

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table from above with two pucks, and a momentum diagram under it"></canvas></div>
@@ -41,8 +41,10 @@
 </section>
 <footer><p>The air under the pucks makes friction too small to matter. The motion is shown at about a third of its real speed.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('clack', 'stick');
 const { $, C, TAU, D, f, txt, rr, disc, line, arrow, sym, set } = Kit;
 /* A and B on the white table, and the lighter shades that read on the dark diagram */
 const A1 = '#1668b8', B1 = '#c8560a', A2 = '#58b8ff', B2 = '#ffa24d', AB = '#c9a2ff', AB1 = '#7a3fc4';
@@ -53,7 +55,7 @@ function init() {
   const mA = val('ma'), mB = val('mb'), rA = 0.1 * Math.sqrt(mA), rB = 0.1 * Math.sqrt(!window.Lab || Lab.show('mb') ? mB : 2); /* a hidden mass doesn't show in the size */ /* same height and material: area follows mass */
   K.A = { x: 0.36, y: val('bo') * (rA + rB) / 2, vx: val('va'), vy: 0, m: mA, r: rA };
   K.B = { x: 1.35, y: -val('bo') * (rA + rB) / 2, vx: 0, vy: 0, m: mB, r: rB };
-  K.start = { ...K.A }; K.trail = [[], []]; K.after = null;
+  K.start = { ...K.A }; K.trail = [[], []]; K.after = null; Sfx.cut();
 }
 const reset = () => { K.st = 'ready'; init(); };
 Kit.seg($('type'), v => { K.type = v; reset(); });
@@ -96,6 +98,8 @@ Kit.loop(dt => {
   const { A, B } = K, tH = H * (nar ? 0.55 : 0.64), T = table(x, 8, 30, W - 16, tH - 34), sc = T.u / L, S = p => [T.a + p.x * sc, T.b + T.v / 2 - p.y * sc];
   if (K.st === 'run') {
     const n = 8, h = dt * (Kit.reduce ? 0.2 : 0.35) / n;
+    /* contact is known ahead: louder for a faster, more head-on hit */
+    if (!K.after) { const d = Math.sqrt((A.r + B.r) ** 2 - (A.y - B.y) ** 2); Sfx.soon('hit', K.type === 'I' ? 'stick' : 'clack', (B.x - d - A.x) / A.vx / (Kit.reduce ? 0.2 : 0.35) - dt, { k: A.vx * d / (A.r + B.r) / 6 }); }
     for (let i = 0; i < n; i++) {
       for (const P of [A, B]) { P.x += P.vx * h; P.y += P.vy * h; }
       if (!K.after && Math.hypot(B.x - A.x, B.y - A.y) <= A.r + B.r) collide();

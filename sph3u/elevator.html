@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A person on a spring scale in a moving elevator, with a free-body diagram and graphs of velocity and scale reading."></canvas></div>
@@ -40,8 +40,10 @@
 <footer><p>Slowed to a bit over half speed. The spring is much softer than a real bathroom scale’s, so that you can see it move. The free-body diagram treats the person and the sandbags as one object. Uses <span class="nb">g = 9.81 m/s²</span>. For the cable cut, the car starts at rest at floor 29 of a taller building. It falls freely for 2.5 s (30 m), then the emergency brakes take 68 m to stop it at floor 1. The arrow for v is drawn to a smaller scale during that drop.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('motor', 'ding', 'snap', 'wind', 'brakes', 'clunk');
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, panel, arrow, sym, tiles, unit, set, loop, LS, LR, LP } = Kit;
 const g = 9.81, FLOOR = 3.5, N = 6, TOP = FLOOR * (N - 1), RATE = 0.6;
 /* the cable cut: at rest at floor 29 for a moment, free fall for TF seconds, then a steady braking force down to floor 1 */
@@ -49,7 +51,7 @@ const HIGH = 29, DROP = FLOOR * (HIGH - 1), TF = 2.48, VF = g * TF, YB = DROP - 
 let y = 0, v = 0, a = 0, plan = [], hold = 0, cut = false, falling = false, paused = false, clock = 0, hist = [], sq = null, seen = 0;
 /* a trip is a list of stages with constant acceleration: [acceleration, seconds, what the car is doing] */
 function trip(to) { if (plan.length || Math.abs(to - y) < 0.01) return; const D = Math.abs(to - y), s = Math.sign(to - y), A = +$('ac').value, vm = Math.min(4, Math.sqrt(0.6 * A * D)), t = vm / A, way = s > 0 ? 'Moving up, ' : 'Moving down, '; plan = [[s * A, t, way + 'speeding up'], [0, (D - vm * t) / vm, way + 'constant velocity'], [-s * A, t, way + 'slowing down']]; hold = to; cut = paused = false; }
-$('up').onclick = () => trip(TOP); $('dn').onclick = () => trip(0); $('pz').onclick = () => { if (plan.length) paused = !paused; };
+$('up').onclick = () => trip(TOP); $('dn').onclick = () => trip(0); $('pz').onclick = () => { if (plan.length) { paused = !paused; if (paused) Sfx.cut(); } };
 $('lift').onclick = () => { plan = []; cur = null; y = v = a = 0; trip(TOP); };
 /* a new setting during a trip, from the Lab tools, starts over at the bottom */
 $('ac').addEventListener('input', () => { if (plan.length) { plan = []; cur = null; y = v = a = 0; cut = falling = paused = false; } });
@@ -74,6 +76,9 @@ loop(dt => {
   const { x, W, H, nar } = fit($('view'), Math.max(0.68, 450 / ($('view').parentElement.clientWidth || 800)), 1.52, 545), m = +$('ms').value, show = $('rdg').checked, run = plan.length > 0;
   $('mso').textContent = m + ' kg'; $('aco').textContent = f($('ac').value) + ' m/s²'; $('ac').disabled = run; $('up').disabled = run || y > TOP - 0.01; $('dn').disabled = run || y < 0.01; $('cut').disabled = run; $('pz').disabled = !run; set($('pz'), paused && run ? 'Resume' : 'Pause');
   const d = paused || !run && clock - seen > (cut ? 2.2 : 3.15) ? 0 : dt * RATE; if (run) seen = clock; step(d);
+  if (d && run) { const u = Math.abs(v), left1 = (cur ? left : plan.length ? plan[0][1] : 0) / RATE; if (falling) Sfx.hold('wind', u / VF, 0.55 + u / 40); else if (cut && a > 0) Sfx.hold('brakes', 0.3 + 0.7 * u / VF, 0.7 + 0.4 * u / VF); else if (u > 0.02) Sfx.hold('motor', 0.35 + u / 8, 0.75 + u / 12);
+    /* the end of a stage is known ahead: the cable parts, the car stops, or it arrives */
+    if (cut) { Sfx.soon('snap', 'snap', plan.length === 3 ? left1 : 0, { k: 0.9 }); Sfx.soon('stop', 'clunk', plan.length === 1 ? left1 : plan.length ? 9 : 0, { k: 0.7 }); } else Sfx.soon('ding', 'ding', plan.length === 1 ? left1 : plan.length ? 9 : 0); }
   const Fg = m * g, FN = Math.max(0, m * (g + a)), load = FN / Fg; if (d || !hist.length) hist.push([clock, v, FN]); while (hist[0][0] < clock - span() - 0.1) hist.shift();
   sq = sq === null ? FN : sq + (FN - sq) * (1 - Math.exp(-Math.min(0.05, dt) * 16));
   back(x, W, H, false);

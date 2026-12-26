@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=11"></script>
+<script src="../catalogue.js?v=6"></script>
+<script src="../assets/site.js?v=12"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A radioactive source firing particles at a shield in front of a detector, above a nucleus that decays, with its nuclear equation."></canvas></div>
@@ -38,8 +38,10 @@
 </section>
 <footer><p>Shield thickness is not to scale, and everything is slowed down. Beta decay and electron capture also release neutrinos, which are left out here. When a positron stops, it meets an electron and the pair turns into two gamma rays. Uses each nucleus’s own energy: gamma rays of 0.61 MeV, and beta particles of up to 3.3 MeV (Bi-214) and 0.63 MeV (F-18).</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/sound.js?v=3"></script>
 <script>
 {
+Sfx.use('tick');
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, tiles, unit, set, seg, loop , LS, LR, LP } = Kit;
 /* one example of each decay from the lesson: parent and daughter as [symbol, A, Z] */
 const KIND = {
@@ -92,7 +94,7 @@ loop((dt, now) => {
   if (pass && clock >= next) { next = clock + 0.085; shots.push({ x: sx, y: ym + (Math.random() - 0.5) * (y1 - y0 - 30), d: depth() * SHIELD_PX(), born: clock, a: Math.random() * TAU }); sent++; }
   function SHIELD_PX() { return s ? slab / (n * s.per) : 1; }
   const v = (dx - sx) / 1.15; x.save(); x.beginPath(); x.rect(sx - 4, y0 - 7, W, y1 - y0 + 12); x.clip();
-  shots = shots.filter(q => { if (q.stop === undefined) { q.x += v * dt * (ty === 'a' ? 0.7 : 1); const end = x0 + q.d; if (s && q.d < slab && q.x >= end) { q.x = end; q.stop = clock; } else if (q.x >= dx - 4) { hits++; return false; } }
+  shots = shots.filter(q => { if (q.stop === undefined) { q.x += v * dt * (ty === 'a' ? 0.7 : 1); const end = x0 + q.d; if (!s || q.d >= slab) Sfx.soon(q, 'tick', (dx - 4 - q.x) / v / (ty === 'a' ? 0.7 : 1), { k: 0.6 }); /* a click as each one reaches the detector */ if (s && q.d < slab && q.x >= end) { q.x = end; q.stop = clock; } else if (q.x >= dx - 4) { hits++; return false; } }
     const age = q.stop === undefined ? 0 : clock - q.stop; if (age > 0.7) return false; const fan = ym + (q.y - ym) * clamp((q.x - sx) / 60 + 0.25, 0, 1);
     if (!age) beam(x, q.x, fan, k); else { x.globalAlpha = 1 - age / 0.7; if (ty === 'p') { const r = age * 190; for (const g of [0, Math.PI]) photon(x, q.x + r * Math.cos(q.a + g), fan + r * Math.sin(q.a + g), q.a + g, 15, 3, C.YE); } else { x.strokeStyle = K.col; x.lineWidth = 2; x.beginPath(); x.arc(q.x, fan, 3 + age * 16, 0, TAU); x.stroke(); } if (ty !== 'g') beam(x, q.x, fan, k * (1 - age)); x.globalAlpha = 1; } return true; }); x.restore();
   const top = !pass ? 'Electron capture sends out no particle' : ty === 'a' ? 'Alpha particles' : ty === 'g' ? 'Gamma rays' : ty === 'b' ? 'Beta particles (electrons)' : 'Beta particles (positrons)'; txt(x, top, W / 2, nar ? 15 : 24, { a: 'center', s: nar ? 13.5 : 16, w: 700, c: K.col });
