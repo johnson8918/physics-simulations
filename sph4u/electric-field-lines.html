@@ -142,7 +142,7 @@ function drawEfield(){
   /* probe */
   const pr=EF.probe,[ex,ey]=efE(pr.x,pr.y),Em=Math.hypot(ex,ey),V=efV(pr.x,pr.y),P={x:pr.x*sc,y:pr.y*sc};
   if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
-    const s=ex>=0?1:-1;vtx(x,'ε','',P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3,{a:'center',c:YE});}
+    const at=s=>[P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3];let s=ex>=0?1:-1;if(at(s)[1]<22||at(s)[1]>H-10||at(s)[0]<12||at(s)[0]>W-12)s=-s;/* the other side of the arrow near an edge */vtx(x,'ε','',...at(s),{a:'center',c:YE});}
   x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
   const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
   tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—']],
