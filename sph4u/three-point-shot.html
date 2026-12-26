@@ -83,7 +83,7 @@ function hoopBall(x, px, py, r, a) {
 /* velocity and its two components, drawn from the edge of a ball of radius r. k is pixels per m/s, the same for every launch */
 function velocity(x, b, r, vx, vy, k) {
   const v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = -vy / v, s = Math.sign(-vy), ex = b[0] + r + vx * k, ey = b[1] + s * r - vy * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k), both = Math.abs(vy) * k > 6 && vx * k > 6;
-  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', Math.min(W - 24, ex + 7), b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7), { c: C.GN, s: 16 }); }
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', Math.min(x.canvas.width / x.getTransform().a - 24, ex + 7), b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7), { c: C.GN, s: 16 }); }
   if (Math.abs(vy) * k > 6) { arrow(x, b[0], b[1] + s * r, b[0], ey, C.OR, 3); sym(x, 'v', 'y', b[0] - 9, vy > 0 ? ey - 2 : mix(b[1] + r, ey, 0.75) + 3, { c: C.OR, s: 16, a: 'right' }); }
   if (both) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (Math.abs(vy) * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, ty + (vy > 0 ? -7 : 0), { s: 16, a: 'center' }); }
 }
