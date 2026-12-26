@@ -4,84 +4,150 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Collisions on an air hockey table · SPH4U</title>
-<meta name="description" content="Send one puck into another, then watch the momentum arrows add up to the same total.">
+<meta name="description" content="Place two pucks on an air hockey table, send them into each other, then watch the momentum arrows add up to the same total.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
 <script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table from above with two pucks, and a momentum diagram under it"></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table from above with two pucks that can be dragged to where they start, and a momentum diagram under it"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>Two equal pucks collide elastically, off-centre. What will the angle between their paths be?</span></p>
-      <p><b>Try</b> <span>Keep the masses equal and change the off-centre hit. Then make the masses different.</span></p>
+      <p><b>Try</b> <span>Keep the masses equal and drag puck B up or down. Then make the masses different, or give B a speed too.</span></p>
       <p><b>Explain</b> <span>When does the angle stay the same? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Collisions on an air hockey table</h1>
-    <p class="note">Puck A slides toward puck B, which is at rest. A heavier puck is wider. The arrows on the pucks show momentum.</p>
+    <p class="note">Drag pucks A and B to where they start. A heavier puck is wider. The arrows on the pucks show velocity.</p>
     <div class="seg" id="type" role="group" aria-label="Collision type"><button data-v="E" aria-pressed="true">Elastic</button><button data-v="I" aria-pressed="false">Completely inelastic</button></div>
     <div class="two">
       <div class="ctl"><label for="ma"><span>m<sub>A</sub></span> <output id="mao"></output></label><input type="range" id="ma" min="0.5" max="4" step="0.1" value="2"></div>
       <div class="ctl"><label for="mb"><span>m<sub>B</sub></span> <output id="mbo"></output></label><input type="range" id="mb" min="0.5" max="4" step="0.1" value="2"></div>
     </div>
     <div class="ctl"><label for="va">Speed of A <output id="vao"></output></label><input type="range" id="va" min="1" max="6" step="0.1" value="3"></div>
-    <div class="ctl"><label for="bo">Off-centre hit <output id="boo"></output></label><input type="range" id="bo" min="0" max="0.9" step="0.05" value="0.5"></div>
+    <div class="ctl"><label for="vb">Speed of B <output id="vbo"></output></label><input type="range" id="vb" min="0" max="6" step="0.1" value="0"></div>
+    <div class="ctl" id="dbx" hidden><label for="db">Direction of B <output id="dbo"></output></label><input type="range" id="db" min="-180" max="180" step="5" value="90"></div>
+    <input type="hidden" id="home"><input type="hidden" id="bo" value="50">
     <div class="row"><button class="btn acc" id="go">Collide</button><button class="btn" id="re">Reset</button></div>
     <div id="out"></div>
   </div>
 </section>
-<footer><p>The air under the pucks makes friction too small to matter. The motion is shown at about a third of its real speed.</p></footer>
+<footer><p>The air under the pucks makes friction too small to matter. The motion is shown at about a third of its real speed. Off-centre hit: 0% is head-on, and at 100% the pucks would just miss.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
 {
-Sfx.use('clack', 'stick');
 const { $, C, TAU, D, f, txt, rr, disc, line, arrow, sym, set } = Kit;
 /* A and B on the white table, and the lighter shades that read on the dark diagram */
 const A1 = '#1668b8', B1 = '#c8560a', A2 = '#58b8ff', B2 = '#ffa24d', AB = '#c9a2ff', AB1 = '#7a3fc4';
-const L = 2.6;                       /* table length in metres */
-const K = { st: 'ready', type: 'E' };
-const val = id => +$(id).value;
+Sfx.use('clack', 'stick');
+const L = 2.6, HALF = 0.55;          /* table: 2.6 m long and 1.1 m wide */
+const REACH = 0.08;                  /* metres of arrow on the table for each m/s */
+const K = { st: 'ready', type: 'E', a: { x: 0.36, y: 0 }, b: { x: 1.5, y: 0 }, keep: true };
+/* a direction such as [E30N], measured counterclockwise from east */
+const toDir = d => { const N = 'ENWS', q = ((Math.round(d) % 360) + 360) % 360, i = Math.floor(q / 90), k = q - i * 90; return k ? `[${N[i]}${k}${N[(i + 1) % 4]}]` : `[${N[i]}]`; };
+const val = id => +$(id).value, vec = (v, d) => ({ x: v * Math.cos(d * D), y: v * Math.sin(d * D) });
+/* the hidden mass doesn't show in the size. Same height and material: area follows mass */
+const size = m => 0.1 * Math.sqrt(m), rA = () => size(val('ma')), rB = () => size(!window.Lab || Lab.show('mb') ? val('mb') : 2);
+const inside = (p, r) => { p.x = Kit.clamp(p.x, r + 0.02, L - r - 0.02); p.y = Kit.clamp(p.y, r + 0.02 - HALF, HALF - r - 0.02); };
+/* velocity of A as B sees it: its line decides how far off-centre they meet */
+const seen = () => { const a = vec(val('va'), 0), b = vec(val('vb'), val('db')); return { x: a.x - b.x, y: a.y - b.y }; };
+/* how far off-centre, as a fraction of rA + rB; null when they don't get closer */
+function aim() {
+  const u = seen(), s = Math.hypot(u.x, u.y), dx = K.b.x - K.a.x, dy = K.b.y - K.a.y; if (s < 1e-9 || dx * u.x + dy * u.y <= 0) return null;
+  return Math.abs(dx * u.y - dy * u.x) / s / (rA() + rB());
+}
+/* moves both pucks, half each, across that line */
+function offset(q) {
+  let u = seen(), s = Math.hypot(u.x, u.y); if (s < 1e-9) { u = { x: 1, y: 0 }; s = 1; } const n = { x: -u.y / s, y: u.x / s };
+  const now = (K.a.x - K.b.x) * n.x + (K.a.y - K.b.y) * n.y, h = ((now < -1e-6 ? -1 : 1) * q * (rA() + rB()) - now) / 2;
+  K.a.x += h * n.x; K.a.y += h * n.y; K.b.x -= h * n.x; K.b.y -= h * n.y; inside(K.a, rA()); inside(K.b, rB());
+}
+/* two pucks can't be in one place: p gives way to q */
+function apart(p, q) { const m = rA() + rB() + 0.03, d = Math.hypot(p.x - q.x, p.y - q.y); if (d >= m) return; const g = d > 1e-6 ? Math.atan2(p.y - q.y, p.x - q.x) : Math.PI; p.x = q.x + m * Math.cos(g); p.y = q.y + m * Math.sin(g); }
+function show(q) { const e = $('bo'), v = q === null ? 100 : Math.min(100, Math.round(q * 100)); if (+e.value !== v) { e.value = v; } }
+
 function init() {
-  const mA = val('ma'), mB = val('mb'), rA = 0.1 * Math.sqrt(mA), rB = 0.1 * Math.sqrt(!window.Lab || Lab.show('mb') ? mB : 2); /* a hidden mass doesn't show in the size */ /* same height and material: area follows mass */
-  K.A = { x: 0.36, y: val('bo') * (rA + rB) / 2, vx: val('va'), vy: 0, m: mA, r: rA };
-  K.B = { x: 1.35, y: -val('bo') * (rA + rB) / 2, vx: 0, vy: 0, m: mB, r: rB };
-  K.start = { ...K.A }; K.trail = [[], []]; K.after = null; Sfx.cut();
+  const mk = (p, v, d, m, r) => { const u = vec(val(v), d ? val(d) : 0); return { x: p.x, y: p.y, vx: u.x, vy: u.y, m, r }; };
+  K.A = mk(K.a, 'va', '', val('ma'), rA()); K.B = mk(K.b, 'vb', 'db', val('mb'), rB());
+  K.start = { A: { ...K.A }, B: { ...K.B } }; K.trail = [[], []]; K.after = null; K.t = 0; K.plan = plan(); Sfx.cut();
 }
-const reset = () => { K.st = 'ready'; init(); };
-Kit.seg($('type'), v => { K.type = v; reset(); });
-$('go').onclick = () => { init(); K.st = 'run'; }; $('re').onclick = reset;
-['ma', 'mb', 'va', 'bo'].forEach(i => $(i).addEventListener('input', reset)); init();
+/* when they touch, and when the first one reaches the rail */
+function plan() {
+  const { A, B } = K, dx = B.x - A.x, dy = B.y - A.y, ux = A.vx - B.vx, uy = A.vy - B.vy, R = A.r + B.r, u2 = ux * ux + uy * uy, p = dx * ux + dy * uy, q = p * p - u2 * (dx * dx + dy * dy - R * R);
+  const wall = P => Math.min(P.vx > 1e-9 ? (L - P.r - P.x) / P.vx : P.vx < -1e-9 ? (P.r - P.x) / P.vx : 1e9, P.vy > 1e-9 ? (HALF - P.r - P.y) / P.vy : P.vy < -1e-9 ? (P.r - HALF - P.y) / P.vy : 1e9);
+  const tw = Math.min(wall(A), wall(B)), tc = u2 > 1e-9 && p > 0 && q > 0 ? (p - Math.sqrt(q)) / u2 : null;
+  const o = { tw, still: u2 < 1e-9 && tw > 1e8, tc: tc !== null && tc <= tw ? Math.max(0, tc) : null }; if (o.tc !== null) { const a = at(A, o.tc), b = at(B, o.tc); o.v = bounce(a, b); o.hard = (ux * (b.x - a.x) + uy * (b.y - a.y)) / R; /* how fast they close, along the line between their centres */ } return o;
+}
+const at = (P, t) => ({ ...P, x: P.x + P.vx * t, y: P.y + P.vy * t });
+/* velocities after they touch */
+function bounce(A, B) {
+  const M = A.m + B.m; if (K.type === 'I') { const v = { x: (A.m * A.vx + B.m * B.vx) / M, y: (A.m * A.vy + B.m * B.vy) / M }; return { A: v, B: { ...v } }; }
+  let nx = B.x - A.x, ny = B.y - A.y; const l = Math.hypot(nx, ny); nx /= l; ny /= l; const dv = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
+  return { A: { x: A.vx - 2 * B.m / M * dv * nx, y: A.vy - 2 * B.m / M * dv * ny }, B: { x: B.vx + 2 * A.m / M * dv * nx, y: B.vy + 2 * A.m / M * dv * ny } };
+}
 function collide() {
-  const { A, B } = K, M = A.m + B.m;
-  A.x = B.x - Math.sqrt((A.r + B.r) ** 2 - (A.y - B.y) ** 2); /* back to the exact point of contact */
-  if (K.type === 'I') { A.vx = B.vx = (A.m * A.vx + B.m * B.vx) / M; A.vy = B.vy = (A.m * A.vy + B.m * B.vy) / M; }
-  else {
-    let nx = B.x - A.x, ny = B.y - A.y; const l = Math.hypot(nx, ny); nx /= l; ny /= l;
-    const dv = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
-    A.vx -= 2 * B.m / M * dv * nx; A.vy -= 2 * B.m / M * dv * ny; B.vx += 2 * A.m / M * dv * nx; B.vy += 2 * A.m / M * dv * ny;
-  }
-  K.hit = [[A.x, A.y], [B.x, B.y]]; K.after = { A: { x: A.vx, y: A.vy }, B: { x: B.vx, y: B.vy } };
+  const { A, B } = K, { tc, v } = K.plan, S = K.start;
+  for (const [P, s] of [[A, S.A], [B, S.B]]) { P.x = s.x + s.vx * tc; P.y = s.y + s.vy * tc; } /* the exact point of contact */
+  A.vx = v.A.x; A.vy = v.A.y; B.vx = v.B.x; B.vy = v.B.y; K.hit = [[A.x, A.y], [B.x, B.y]]; K.after = v; K.mid = [pair().x, pair().y];
 }
-const dir = deg => { const N = 'ENWS'; deg = ((deg % 360) + 360) % 360; const r = Math.round(deg); if (r % 90 === 0) return `[${N[(r / 90) % 4]}]`; const q = Math.floor(deg / 90); return `[${N[q]}${Math.round(deg - q * 90)}${N[(q + 1) % 4]}]`; };
+/* two pucks stuck together: their centre of mass, and r, how far the pair reaches in front of it */
+function pair() {
+  const { A, B } = K, M = A.m + B.m, x = (A.m * A.x + B.m * B.x) / M, y = (A.m * A.y + B.m * B.y) / M, s = Math.hypot(A.vx, A.vy) || 1; let r = 0;
+  for (const P of [A, B]) { const al = ((P.x - x) * A.vx + (P.y - y) * A.vy) / s, pe = Math.abs((P.x - x) * A.vy - (P.y - y) * A.vx) / s; if (pe < P.r) r = Math.max(r, al + Math.sqrt(P.r * P.r - pe * pe)); }
+  return { x, y, r, vx: A.vx, vy: A.vy };
+}
+const ready = () => { K.st = 'ready'; init(); };
+const put = (id, v) => { $(id).value = v; $(id).style.setProperty('--p', (v - $(id).min) / ($(id).max - $(id).min) * 100 + '%'); };
+function home() { K.keep = true; put('vb', 0); put('db', 90); K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
+function fresh() { put('va', 3); $('bo').value = 50; home(); }
+Kit.seg($('type'), v => { K.type = v; ready(); });
+$('go').onclick = () => { init(); if (!K.plan.still) K.st = 'run'; };
+$('re').onclick = () => { if (K.st === 'ready') fresh(); else ready(); };
+$('home').addEventListener('input', home);
+/* the off-centre hit stays the same while a mass or an arrow changes, unless the pucks were placed by hand */
+$('bo').addEventListener('input', () => { K.keep = true; offset(val('bo') / 100); ready(); });
+['va', 'vb', 'db'].forEach(i => $(i).addEventListener('input', () => { const was = $('bo').value; ready(); show(aim()); K.keep = K.keep && $('bo').value === was; }));
+['ma', 'mb'].forEach(i => $(i).addEventListener('input', () => { if (K.keep) offset(val('bo') / 100); inside(K.a, rA()); inside(K.b, rB()); apart(K.b, K.a); inside(K.b, rB()); if (!clear()) { apart(K.a, K.b); inside(K.a, rA()); } ready(); show(aim()); }));
+const clear = () => Math.hypot(K.a.x - K.b.x, K.a.y - K.b.y) >= rA() + rB() + 0.005;
+function place(p, q, r, x, y) { const o = { ...p }; p.x = x; p.y = y; inside(p, r); apart(p, q); inside(p, r); if (!clear()) Object.assign(p, o); else { K.keep = false; ready(); show(aim()); } }
+home();
+/* the whole puck is the handle, before a run. After one, the faded puck is: it puts both back first */
+const drag = { on: '', hover: '', T: null };
+{
+  const cv = $('view'), spot = (P, q) => { const T = drag.T; return [T.a + P.x * T.sc, T.b + T.v / 2 - P.y * T.sc]; };
+  const find = (e, touch) => { if (!drag.T || K.st === 'run' || $('va').disabled) return ''; const [x, y] = Kit.at(cv, e); let best = '', q = 1; for (const n of ['A', 'B']) { const P = K.start[n], [a, b] = spot(P), d = Math.hypot(x - a, y - b) / Math.max(P.r * drag.T.sc + 3, touch ? 26 : 0); if (d <= q) { q = d; best = n; } } return best; };
+  const cursor = () => { const c = drag.on ? 'grabbing' : drag.hover ? 'grab' : ''; if (cv.style.cursor !== c) cv.style.cursor = c; };
+  if (window.dragOn) dragOn(cv, e => !!find(e, true));
+  cv.addEventListener('pointerdown', e => { if (e.button) return; const n = find(e, e.pointerType === 'touch'); if (!n) return; if (K.st !== 'ready') ready(); const [x, y] = Kit.at(cv, e), [a, b] = spot(K.start[n]); drag.on = n; drag.dx = a - x; drag.dy = b - y; cv.setPointerCapture(e.pointerId); cursor(); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag.on) { drag.hover = e.pointerType === 'touch' ? '' : find(e); cursor(); return; }
+    if (K.st !== 'ready') { drag.on = ''; cursor(); return; }
+    const T = drag.T, [x, y] = Kit.at(cv, e), A = drag.on === 'A'; place(A ? K.a : K.b, A ? K.b : K.a, A ? rA() : rB(), (x + drag.dx - T.a) / T.sc, (T.b + T.v / 2 - y - drag.dy) / T.sc);
+  });
+  for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { drag.on = ''; cursor(); }); cv.addEventListener('pointerleave', () => { if (!drag.on) { drag.hover = ''; cursor(); } });
+}
 
 function puck(x, px, py, r, col, name, ghost) {
   x.save(); if (ghost) x.globalAlpha = 0.28;
   disc(x, px, py, r, col, '#0d1626', 2); disc(x, px, py, r * 0.7, 'rgba(255,255,255,0)', 'rgba(255,255,255,.55)', 1.5);
   txt(x, name, px, py + 1, { a: 'center', w: 800, s: Math.max(12, Math.min(17, r * 1.05)), c: '#fff' }); x.restore();
 }
+/* the table keeps its shape and sits in the middle of the box x, y, w, h */
 function table(x, X, Y, w, h) {
-  const rail = 11; x.fillStyle = '#26324a'; rr(x, X, Y, w, h, 20); x.fill(); x.strokeStyle = '#5a6d90'; x.lineWidth = 1.5; x.stroke();
-  const a = X + rail, b = Y + rail, u = w - 2 * rail, v = h - 2 * rail; x.fillStyle = '#eef3f8'; rr(x, a, b, u, v, 10); x.fill();
+  const rail = 11, sc = Math.min((w - 2 * rail) / L, (h - 2 * rail) / (2 * HALF)), u = sc * L, v = sc * 2 * HALF;
+  X += (w - u) / 2 - rail; Y += (h - v) / 2 - rail; w = u + 2 * rail; h = v + 2 * rail;
+  x.fillStyle = '#26324a'; rr(x, X, Y, w, h, 20); x.fill(); x.strokeStyle = '#5a6d90'; x.lineWidth = 1.5; x.stroke();
+  const a = X + rail, b = Y + rail; x.fillStyle = '#eef3f8'; rr(x, a, b, u, v, 10); x.fill();
   x.save(); rr(x, a, b, u, v, 10); x.clip();
   x.fillStyle = '#c3cedc'; const g = Math.max(17, u / 34); for (let i = a + g / 2; i < a + u; i += g) for (let j = b + v / 2 % g; j < b + v; j += g) { x.beginPath(); x.arc(i, j, 1.1, 0, TAU); x.fill(); }
   x.lineWidth = 3; x.strokeStyle = '#eaa3a8'; x.beginPath(); x.moveTo(a + u / 2, b); x.lineTo(a + u / 2, b + v); x.stroke();
@@ -89,71 +155,96 @@ function table(x, X, Y, w, h) {
   for (const e of [a, a + u]) { x.beginPath(); x.arc(e, b + v / 2, v * 0.3, 0, TAU); x.stroke(); }
   x.restore();
   x.fillStyle = '#080d18'; for (const e of [X + 3, X + w - 8]) { rr(x, e, Y + h / 2 - h * 0.17, 5, h * 0.34, 2.5); x.fill(); }
-  return { a, b, u, v };
+  return { a, b, u, v, sc, X, Y, w, h };
+}
+
+/* arrows added tip to tail in a box. list: [vector, colour, subscript]. Vectors on one line are drawn side by side so that each can be seen */
+function chain(x, list, sum, ps, bx, by, bw, bh, s) {
+  const pts = [[0, 0]]; list.forEach(([v]) => { const e = pts[pts.length - 1]; pts.push([e[0] + v.x * ps, e[1] - v.y * ps]); });
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), ox = bx + bw / 2 - (Math.min(...xs) + Math.max(...xs)) / 2, oy = by + bh / 2 - (Math.min(...ys) + Math.max(...ys)) / 2, P = pts.map(p => [p[0] + ox, p[1] + oy]), Z = P[P.length - 1];
+  let far = P[0], fd = 0; for (const p of P) { const d = Math.hypot(p[0] - P[0][0], p[1] - P[0][1]); if (d > fd) { fd = d; far = p; } }
+  if (fd < 3) return; const ux = (far[0] - P[0][0]) / fd, uy = (far[1] - P[0][1]) / fd, thick = Math.max(...P.map(p => Math.abs((p[0] - P[0][0]) * uy - (p[1] - P[0][1]) * ux))), flat = thick < 13;
+  let nx = uy, ny = -ux; if (ny > 0.001 || (Math.abs(ny) <= 0.001 && nx > 0)) { nx = -nx; ny = -ny; } /* the side that is up, or left for a vertical line */
+  const big = list.map(([v]) => Math.hypot(v.x, v.y) * ps >= 4), n = big.filter(Boolean).length, back = n === 2 && list[0][0].x * list[1][0].x + list[0][0].y * list[1][0].y < 0;
+  const segs = [], lane = (i, q) => flat ? [q[0] + nx * i * 9, q[1] + ny * i * 9] : q;
+  const total = Math.hypot(sum.x, sum.y) * ps >= 3; if (total) segs.push({ p: lane(-0.75, P[0]), q: lane(-0.75, Z), c: '#fff', w: 3, sub: '', sum: true });
+  let k = 0; list.forEach(([, c, sub], i) => { if (!big[i]) return; const l = back && k === 1 ? 1 : 0; k++; segs.push({ p: lane(l, P[i]), q: lane(l, P[i + 1]), c, w: 4, sub }); });
+  segs.forEach(g => arrow(x, ...g.p, ...g.q, g.c, g.w));
+  /* each label goes where it touches nothing */
+  const taken = [], hits = (r, g) => { let m = 0; for (let t = 0; t <= 1; t += 0.04) { const a = g.p[0] + (g.q[0] - g.p[0]) * t, b = g.p[1] + (g.q[1] - g.p[1]) * t; if (a > r[0] - 4 && a < r[2] + 4 && b > r[1] - 4 && b < r[3] + 4) m++; } return m; };
+  segs.slice().reverse().forEach(g => {
+    x.font = '700 ' + s + 'px "Hanken Grotesk",sans-serif'; const w = g.sum ? s * 1.75 : s * 0.62 + x.measureText(g.sub).width * 0.72 + 3, h = s * 1.5, dx = g.q[0] - g.p[0], dy = g.q[1] - g.p[1], l = Math.hypot(dx, dy) || 1; let best = null;
+    for (const side of [1, -1]) for (const t of [0.5, 0.35, 0.65, 0.2, 0.8, 1.05]) for (const gap of [6, 14, 24]) {
+      const a = side * dy / l, b = -side * dx / l, cx = g.p[0] + dx * t + a * (gap + Math.abs(a) * w / 2 + Math.abs(b) * h / 2), cy = g.p[1] + dy * t + b * (gap + Math.abs(a) * w / 2 + Math.abs(b) * h / 2), r = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+      let c = gap * 0.1 + Math.abs(t - 0.5) * 3 + (flat && (g.sum ? b < 0 : b > 0) ? 2 : 0); for (const q of segs) c += hits(r, q) * 5; for (const q of taken) if (r[0] < q[2] + 3 && r[2] > q[0] - 3 && r[1] < q[3] + 2 && r[3] > q[1] - 2) c += 60;
+      if (r[0] < bx - 14 || r[2] > bx + bw + 14 || r[1] < by - 22 || r[3] > by + bh + 24) c += 40; if (!best || c < best.c) best = { c, r, cx, cy };
+    }
+    taken.push(best.r); const y = best.cy + s * 0.1;
+    if (g.sum) { txt(x, 'Σ', best.r[0], y, { s: s - 1, w: 700 }); sym(x, 'p', '', best.r[0] + s * 0.95, y, { s: s - 1 }); } else sym(x, 'p', g.sub, best.r[0], y, { s, c: g.c });
+  });
 }
 
 Kit.loop(dt => {
   const { x, W, H, nar } = Kit.fit($('view'), 0.78, 1, 700); Kit.back(x, W, H, false);
-  $('mao').textContent = f(val('ma')) + ' kg'; $('mbo').textContent = f(val('mb')) + ' kg'; $('vao').textContent = f(val('va')) + ' m/s'; $('boo').textContent = Math.round(val('bo') * 100) + '%';
-  const { A, B } = K, tH = H * (nar ? 0.55 : 0.64), T = table(x, 8, 30, W - 16, tH - 34), sc = T.u / L, S = p => [T.a + p.x * sc, T.b + T.v / 2 - p.y * sc];
+  $('mao').textContent = f(val('ma')) + ' kg'; $('mbo').textContent = f(val('mb')) + ' kg'; $('vao').textContent = f(val('va')) + ' m/s'; $('vbo').textContent = f(val('vb')) + ' m/s'; $('dbo').textContent = toDir(val('db')); if ($('dbx').hidden !== !val('vb')) $('dbx').hidden = !val('vb');
+  const { A, B } = K, tH = H * (nar ? 0.57 : 0.62), T = table(x, 8, 30, W - 16, tH - 34), sc = (drag.T = T).sc, S = p => [T.a + p.x * sc, T.b + T.v / 2 - p.y * sc];
   if (K.st === 'run') {
-    const n = 8, h = dt * (Kit.reduce ? 0.2 : 0.35) / n;
-    /* contact is known ahead: louder for a faster, more head-on hit */
-    if (!K.after) { const d = Math.sqrt((A.r + B.r) ** 2 - (A.y - B.y) ** 2); Sfx.soon('hit', K.type === 'I' ? 'stick' : 'clack', (B.x - d - A.x) / A.vx / (Kit.reduce ? 0.2 : 0.35) - dt, { k: A.vx * d / (A.r + B.r) / 6 }); }
-    for (let i = 0; i < n; i++) {
-      for (const P of [A, B]) { P.x += P.vx * h; P.y += P.vy * h; }
-      if (!K.after && Math.hypot(B.x - A.x, B.y - A.y) <= A.r + B.r) collide();
-    }
+    const s = K.start, was = K.t; const rate = Kit.reduce ? 0.2 : 0.35; K.t += dt * rate; if (!K.after && K.plan.tc !== null) Sfx.soon('hit', K.type === 'I' ? 'stick' : 'clack', (K.plan.tc - K.t) / rate, { k: Math.min(1, K.plan.hard / 6) }); if (!K.after && K.plan.tc !== null && K.t >= K.plan.tc) collide();
+    if (K.after) { const d = K.t - Math.max(was, K.plan.tc); [A, B].forEach(P => { P.x += P.vx * d; P.y += P.vy * d; }); } else { const t = Math.min(K.t, K.plan.tw); Object.assign(A, { x: s.A.x + s.A.vx * t, y: s.A.y + s.A.vy * t }); Object.assign(B, { x: s.B.x + s.B.vx * t, y: s.B.y + s.B.vy * t }); if (K.t >= K.plan.tw) K.st = 'done'; }
     [A, B].forEach((P, i) => K.trail[i].push([P.x, P.y]));
+    if (K.after) { /* it stops at the rail, or before an arrow leaves the table */
+      const out = (X, Y, m) => X > L - m || X < m || Math.abs(Y) > HALF - m, wall = P => (P.x >= L - P.r && P.vx > 0) || (P.x <= P.r && P.vx < 0) || (Math.abs(P.y) >= HALF - P.r && P.y * P.vy > 0);
+      const tip = P => { const v = Math.hypot(P.vx, P.vy); if (v < 0.02) return false; const l = P.r + v * REACH + 0.01; return out(P.x + P.vx / v * l, P.y + P.vy / v * l, 0); };
+      const gone = (P, o) => Math.hypot(P.x - o[0], P.y - o[1]) > 0.75 * P.r + 0.1 && tip(P);
+      if (wall(A) || wall(B) || (K.type === 'I' ? gone(pair(), K.mid) : gone(A, K.hit[0]) || gone(B, K.hit[1])) || K.t > K.plan.tc + 6) K.st = 'done';
+    }
   }
-  /* momentum scale, shared by the table and the diagram */
-  const p0 = K.start.m * K.start.vx, bs = val('bo'), hMax = 2 * B.m / (A.m + B.m) * p0 * Math.sqrt(1 - bs * bs) * bs, top = tH + 4, y0 = H - (nar ? 34 : 44),
-    ps = Math.min(W * 0.33 / p0, (y0 - top - (nar ? 52 : 62)) / Math.max(hMax, 1e-6)) * Math.pow(p0 / 24, nar ? 0.2 : 0.3);
-  /* length of a momentum arrow on the table; the motion stops before an arrow leaves the table */
-  const long = (P, v) => Math.max(12, P.m * Math.hypot(v.x, v.y) * ps * 0.62);
-  if (K.st === 'run' && K.after) {
-    const half = T.v / 2 / sc, wall = P => P.x > L - P.r || P.x < P.r || Math.abs(P.y) > half - P.r;
-    const tip = P => { const v = Math.hypot(P.vx, P.vy); if (v < 0.02 || K.type === 'I') return false; const l = P.r + (long(P, { x: P.vx, y: P.vy }) + 2) / sc, X = P.x + P.vx / v * l, Y = P.y + P.vy / v * l; return X > L + 0.02 || X < -0.02 || Math.abs(Y) > half + 0.02; };
-    const gone = (P, o) => Math.hypot(P.x - o[0], P.y - o[1]) > 0.75 * P.r + 0.08 && tip(P);
-    if (wall(A) || wall(B) || gone(A, K.hit[0]) || gone(B, K.hit[1])) K.st = 'done';
-  }
-  K.trail.forEach((tr, i) => { if (tr.length > 1) line(x, tr.map(p => S({ x: p[0], y: p[1] })), i ? B1 : A1, 2.5, [2, 5]); });
-  const mom = (P, v, col) => { const p = P.m * Math.hypot(v.x, v.y); if (p < 0.02 * p0) return; const [a, b] = S(P), g = Math.atan2(-v.y, v.x), r = P.r * sc + 2, l = long(P, v); arrow(x, a + r * Math.cos(g), b + r * Math.sin(g), a + (r + l) * Math.cos(g), b + (r + l) * Math.sin(g), col, 4); };
-  if (K.after) { puck(x, ...S(K.start), K.start.r * sc, A1, 'A', true); x.save(); x.globalAlpha = 0.4; mom(K.start, { x: K.start.vx, y: 0 }, A1); x.restore(); }
-  if (K.after && K.type === 'I') { const M = A.m + B.m, y = (A.m * A.y + B.m * B.y) / M, e = Math.max(A.x + A.r, B.x + B.r); mom({ x: e, y, m: M, r: 0 }, { x: A.vx, y: 0 }, AB1); }
-  else { mom(A, { x: A.vx, y: A.vy }, A1); mom(B, { x: B.vx, y: B.vy }, B1); }
+  x.save(); rr(x, T.X, T.Y, T.w, T.h, 20); x.clip();
+  K.trail.forEach((tr, i) => { if (tr.length > 1 && K.st !== 'ready') { const p = tr.map(q => S({ x: q[0], y: q[1] })), h = K.after ? [S({ x: K.start[i ? 'B' : 'A'].x, y: K.start[i ? 'B' : 'A'].y }), S({ x: K.hit[i][0], y: K.hit[i][1] }), p[p.length - 1]] : [p[0], p[p.length - 1]]; line(x, h, i ? B1 : A1, 2.5, [2, 5]); } });
+  /* a velocity arrow starts at the edge of its puck; returns its tip */
+  const vel = (P, v, col) => { const s = Math.hypot(v.x, v.y), [a, b] = S(P), g = Math.atan2(-v.y, v.x), r = P.r * sc + 2, l = s * REACH * sc; if (s >= 0.05) arrow(x, a + r * Math.cos(g), b + r * Math.sin(g), a + (r + l) * Math.cos(g), b + (r + l) * Math.sin(g), col, 4); return [a + (r + l) * Math.cos(g), b + (r + l) * Math.sin(g)]; };
+  const v0 = P => ({ x: P.vx, y: P.vy }), S0 = K.start, far = (P, Q) => Math.hypot(P.x - Q.x, P.y - Q.y) > 0.6 * P.r;
+  if (K.st !== 'ready') for (const [P, Q, c, n] of [[S0.A, A, A1, 'A'], [S0.B, B, B1, 'B']]) if (far(P, Q)) { puck(x, ...S(P), P.r * sc, c, n, true); x.save(); x.globalAlpha = 0.35; vel(P, v0(P), c); x.restore(); }
+  const stuck = K.after && K.type === 'I'; if (stuck && Math.hypot(A.vx, A.vy) > 0.05) vel(pair(), v0(A), AB1); /* one arrow, from the front of the pair */
   puck(x, ...S(A), A.r * sc, A1, 'A'); puck(x, ...S(B), B.r * sc, B1, 'B');
-  txt(x, K.st === 'ready' ? 'Press Collide' : K.after ? (K.type === 'I' ? 'Stuck together' : 'After the collision') : 'Before the collision', 14, 16, { w: 700, s: 14, c: K.after ? C.GN : C.TX });
+  if (K.st === 'ready') { const n = drag.on || drag.hover, P = K[n]; if (P) disc(x, ...S(P), P.r * sc, 'rgba(255,255,255,.2)', '#fff', 2.5); }
+  const over = (P, X, Y) => { const s = Math.hypot(P.vx, P.vy), [a, b] = S(P); if (s < 0.05) return false; const l = P.r * sc + 2 + s * REACH * sc, ux = P.vx / s, uy = -P.vy / s, t = Kit.clamp((X - a) * ux + (Y - b) * uy, 0, l); return Math.hypot(X - a - t * ux, Y - b - t * uy) < 15; };
+  if (!stuck) for (const [P, Q, c, n] of [[A, B, A1, 'A'], [B, A, B1, 'B']]) {
+    const v = v0(P), s = Math.hypot(v.x, v.y); vel(P, v, c); if (s < 0.05 || s * REACH * sc < 20) continue;
+    /* its name beside it, on the side away from the other puck and inside the table */
+    const [a, b] = S(P), ux = v.x / s, uy = -v.y / s, l = P.r * sc + 2 + s * REACH * sc * 0.5, [qa, qb] = S(Q); let best = null;
+    for (const k of [1, -1]) for (const m of [0, -10]) { const X = a + ux * (l + m) + k * uy * 16, Y = b + uy * (l + m) - k * ux * 16, d = Math.hypot(X - qa, Y - qb) - Q.r * sc, c = (d < 14 ? 50 : 0) + (m ? 3 : 0) + (X < T.a + 10 || X > T.a + T.u - 10 || Y < T.b + 12 || Y > T.b + T.v - 10 ? 60 : 0) + (over(Q, X, Y) ? 50 : 0) - (Y < b ? 1 : 0); if (!best || c < best[0]) best = [c, X, Y]; }
+    if (best[0] < 40) sym(x, 'v', n, best[1], best[2] + 2, { a: 'center', c, s: nar ? 14 : 15 });
+  }
+  x.restore();
+  const say = K.st === 'ready' ? (K.plan.still ? 'Give a puck some speed' : K.plan.tc === null ? 'These two will miss' : 'Press Collide') : K.after ? (stuck ? 'Stuck together' : 'After the collision') : K.st === 'done' ? 'They missed' : 'Before the collision';
+  txt(x, say, 14, 16, { w: 700, s: 14, c: K.after ? C.GN : say.includes('miss') ? C.YE : C.TX });
   txt(x, 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
-  /* the arrows added tip to tail */
-  Kit.panel(x, 8, top, W - 16, H - top - 8);
+  /* the arrows added tip to tail. The scale fits both sides, so it doesn't jump when they collide */
+  const top = tH + 4, bh0 = H - top - 8; Kit.panel(x, 8, top, W - 16, bh0);
   txt(x, nar ? 'Momentum, tip to tail' : 'Momentum arrows added tip to tail', 22, top + 17, { c: C.TM, s: 13, w: 700 });
-  const bx = W * 0.08, ax = W * 0.52, hy = top + (nar ? 37 : 42); txt(x, 'Before', bx, hy, { w: 700 }); txt(x, 'After', ax, hy, { w: 700 });
-  { const u = [.1, .2, .5, 1, 2, 5, 10].find(v => v * ps >= 22) || 10, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
-  const sum = (x0, x1, y1) => { arrow(x, x0, y0 + 6, x1, y1 + 6, '#fff', 3); const mx = (x0 + x1) / 2, w = 28; txt(x, 'Σ', mx - w / 2, y0 + (nar ? 19 : 25), { s: 15, w: 700 }); sym(x, 'p', '', mx - w / 2 + 13, y0 + (nar ? 19 : 25), { s: 15 }); };
-  arrow(x, bx, y0, bx + p0 * ps, y0, A2, 4); sym(x, 'p', 'A(i)', bx + p0 * ps / 2, y0 - 18, { a: 'center', c: A2 }); sum(bx, bx + p0 * ps, y0);
-  if (K.after) {
-    const a = K.after, pA = { x: A.m * a.A.x, y: A.m * a.A.y }, pB = { x: B.m * a.B.x, y: B.m * a.B.y };
-    if (K.type === 'I') { arrow(x, ax, y0, ax + (pA.x + pB.x) * ps, y0 - (pA.y + pB.y) * ps, AB, 4); sym(x, 'p', 'A+B(f)', ax + p0 * ps / 2, y0 - 18, { a: 'center', c: AB }); sum(ax, ax + p0 * ps, y0); }
-    else {
-      const e = [ax + pA.x * ps, y0 - pA.y * ps], g = [e[0] + pB.x * ps, e[1] - pB.y * ps], flat = hMax * ps < 14, back = pA.x < 0 && flat, up = back ? 8 : 0;
-      const n1 = Math.hypot(pA.x, pA.y) > 0.05 * p0, n2 = Math.hypot(pB.x, pB.y) > 0.05 * p0;
-      sum(ax, g[0], g[1]);
-      if (n1) arrow(x, ax, y0 - up, e[0], e[1] - up, A2, 4); if (n2) arrow(x, e[0], e[1], g[0], g[1], B2, 4);
-      if (n1) sym(x, 'p', 'A(f)', (ax + e[0]) / 2 - (flat ? 0 : 10), (y0 + e[1]) / 2 - (back ? 27 : flat ? 18 : pA.x < 0 ? -12 : 12), { a: flat ? 'center' : 'right', c: A2 });
-      if (n2) sym(x, 'p', 'B(f)', (e[0] + g[0]) / 2 + (flat ? (back ? 20 : 0) : 10), (e[1] + g[1]) / 2 - (flat ? 18 : 10), { a: flat ? 'center' : 'left', c: B2 });
-    }
-  } else txt(x, '?', ax + 14, y0 - 10, { w: 800, s: 22, c: C.TM });
+  const mv = (m, v) => ({ x: m * v.x, y: m * v.y }), add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), pA = mv(A.m, v0(S0.A)), pB = mv(B.m, v0(S0.B)), sum = add(pA, pB), after = K.plan.v && { A: mv(A.m, K.plan.v.A), B: mv(B.m, K.plan.v.B) };
+  const span = l => { let a = 0, b = 0, x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const v of l) { a += v.x; b += v.y; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); } return [x1 - x0, y1 - y0]; };
+  const bw = W * 0.5 - 62, bh = bh0 - (nar ? 88 : 104), by = top + (nar ? 56 : 62), all = [span([pA, pB]), ...(after ? [span([after.A, after.B])] : [])], big = Math.max(A.m * Math.hypot(S0.A.vx, S0.A.vy), B.m * Math.hypot(S0.B.vx, S0.B.vy), 1e-6);
+  const ps = Math.min(...all.map(([w, h]) => Math.min(bw / Math.max(w, 1e-6), bh / Math.max(h, 1e-6)))) * Math.pow(Math.min(1, big / 24), nar ? 0.2 : 0.3), hy = top + (nar ? 37 : 42), x2 = W * 0.5 + 14;
+  txt(x, 'Before', 22, hy, { w: 700 }); txt(x, 'After', x2, hy, { w: 700 }); line(x, [[W / 2, hy - 8], [W / 2, H - 18]], 'rgba(140,165,210,.22)', 1);
+  if (!K.plan.still) { const u = [.1, .2, .5, 1, 2, 5, 10, 20].find(v => v * ps >= 22) || 20, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
+  chain(x, [[pA, A2, 'A(i)'], [pB, B2, 'B(i)']], sum, ps, 36, by, bw, bh, nar ? 15 : 16);
+  if (K.st === 'done' && !K.after) chain(x, [[pA, A2, 'A(f)'], [pB, B2, 'B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); /* they missed: nothing changed */
+  else if (K.after) { if (K.type === 'I') chain(x, [[sum, AB, 'A+B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); else chain(x, [[after.A, A2, 'A(f)'], [after.B, B2, 'B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); }
+  else txt(x, '?', x2 + 22 + bw / 2, by + bh / 2, { a: 'center', w: 800, s: 24, c: C.TM });
   /* readings */
-  const u = 'kg·m/s', v0 = K.start.vx, rows = [['Σ<span class="v">p</span> before', f(p0, 2) + ' kg·m/s [E]'], ['ΣE<sub>k</sub> before', f(0.5 * K.start.m * v0 * v0, 2) + ' J']];
+  const say2 = (v, u) => { const s = Math.hypot(v.x, v.y); return f(s, 2) + ' ' + u + (s >= 0.005 ? ' ' + toDir(Math.atan2(v.y, v.x) / D) : ''); }, ke = (m, v) => 0.5 * m * (v.x * v.x + v.y * v.y);
+  const rows = [['Off-centre hit', K.plan.tc === null ? K.plan.still ? '—' : 'they miss' : Math.min(99, Math.round(aim() * 100)) + '%', 1], ['Σ<span class="v">p</span> before', say2(sum, 'kg·m/s')], ['ΣE<sub>k</sub> before', f(ke(A.m, v0(S0.A)) + ke(B.m, v0(S0.B)), 2) + ' J']];
+  if (window.Lab) { Lab.put('Direction of B', val('vb') ? toDir(val('db')) : '—'); }
   if (K.after) {
-    const a = K.after, px = A.m * a.A.x + B.m * a.B.x, py = A.m * a.A.y + B.m * a.B.y, vA = Math.hypot(a.A.x, a.A.y), vB = Math.hypot(a.B.x, a.B.y), gA = Math.atan2(a.A.y, a.A.x) / D, gB = Math.atan2(a.B.y, a.B.x) / D;
-    rows.push(['Σ<span class="v">p</span> after', f(Math.hypot(px, py), 2) + ' kg·m/s ' + dir(Math.atan2(py, px) / D)], ['ΣE<sub>k</sub> after', f(0.5 * A.m * vA * vA + 0.5 * B.m * vB * vB, 2) + ' J']);
+    const a = K.after, vA = Math.hypot(a.A.x, a.A.y), vB = Math.hypot(a.B.x, a.B.y);
+    rows.push(['Σ<span class="v">p</span> after', say2(add(mv(A.m, a.A), mv(B.m, a.B)), 'kg·m/s')], ['ΣE<sub>k</sub> after', f(ke(A.m, a.A) + ke(B.m, a.B), 2) + ' J']);
     if (K.type === 'E') {
-      rows.push(['A after', f(vA, 2) + ' m/s ' + (vA > 0.01 ? dir(gA) : '')], ['B after', f(vB, 2) + ' m/s ' + dir(gB)]);
-      if (vA > 0.01) { const q = Math.abs(gA - gB); rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
-    }
-  } else rows.push(['Σ<span class="v">p</span> after', '—'], ['ΣE<sub>k</sub> after', '—']);
+      rows.push(['A after', say2(a.A, 'm/s')], ['B after', say2(a.B, 'm/s')]);
+      if (vA > 0.01 && vB > 0.01) { const q = Math.abs(Math.atan2(a.A.y, a.A.x) - Math.atan2(a.B.y, a.B.x)) / D; rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
+    } else rows.push(['Both after', say2(a.A, 'm/s'), 1]);
+  } else rows.push(['Σ<span class="v">p</span> after', K.st === 'done' ? rows[1][1] : '—'], ['ΣE<sub>k</sub> after', K.st === 'done' ? rows[2][1] : '—']);
   Kit.tiles($('out'), rows, K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost.');
 });
 }
@@ -163,13 +254,13 @@ Kit.loop(dt => {
 Lab.setup({
   run: 'go',
   predict: [
-    { control: 'bo', from: 0.3, to: 0.7, base: { ma: 2, mb: 2, va: 3 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Two equal pucks collide elastically. The off-centre hit goes from 30% to 70%.' },
-    { control: 'mb', from: 1, to: 4, base: { ma: 2, va: 3, bo: 0.4 }, click: '#type [data-v=E]', run: true, read: 'B after', name: 'the speed of B after the collision', say: 'Puck B goes from 1.0 kg to 4.0 kg, in an elastic collision.' },
-    { control: 'va', from: 2, to: 4, base: { ma: 2, mb: 3, bo: 0.5 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Puck A goes twice as fast, from 2.0 m/s to 4.0 m/s, in an elastic collision.' },
+    { control: 'bo', from: 30, to: 70, base: { home: 1, ma: 2, mb: 2, va: 3 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Two equal pucks collide elastically, with B at rest. The off-centre hit goes from 30% to 70%.' },
+    { control: 'mb', from: 1, to: 4, base: { home: 1, ma: 2, va: 3, bo: 40 }, click: '#type [data-v=E]', run: true, read: 'B after', name: 'the speed of B after the collision', say: 'Puck B, at rest, goes from 1.0 kg to 4.0 kg, in an elastic collision.' },
+    { control: 'va', from: 2, to: 4, base: { home: 1, ma: 2, mb: 3, bo: 50 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Puck A goes twice as fast, from 2.0 m/s to 4.0 m/s, in an elastic collision with B at rest.' },
   ],
-  mystery: { control: 'mb', name: 'the mass of puck B', unit: 'kg', how: 'Collide the pucks and use the velocities after the collision to work it out.' },
+  mystery: { control: 'mb', base: { home: 1 }, lock: ['vb'], name: 'the mass of puck B', unit: 'kg', how: 'Puck B starts at rest. Collide the pucks and use the velocities after the collision to work it out.' },
   real: { 'A after': 0.02, 'B after': 0.02, 'Angle': { abs: 0.8 } }, calc: ['Σp', 'ΣEk'],
-  table: { first: [{ name: 'Type', get: () => Lab.picked('#type button') }], names: { bo: 'Off-centre hit' }, read: ['Σp before+', 'A after+', 'B after+', 'Angle', 'Σp after+', 'ΣEk before', 'ΣEk after'] },
+  table: { first: [{ name: 'Type', get: () => Lab.picked('#type button') }], names: { va: 'Speed of A', vb: 'Speed of B' }, skip: ['db'], read: ['Off-centre', 'Direction of B', 'Σp before+', 'A after+', 'B after+', 'Angle', 'Σp after+', 'ΣEk before', 'ΣEk after'] },
 });
 </script>
 </body>

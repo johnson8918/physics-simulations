@@ -11,7 +11,7 @@ button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sim{max-width:1280px;margin:0 auto;padding:4px 20px 30px;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:18px;align-items:start}
 @media(max-width:880px){.sim{grid-template-columns:minmax(0,1fr)}}
-.sim[hidden]{display:none}
+[hidden]{display:none!important}
 .stage{background:#05070d;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(5,10,20,.25)}
 .stage canvas{display:block;width:100%;touch-action:manipulation}
 /* the picture stays in view while the controls scroll */
