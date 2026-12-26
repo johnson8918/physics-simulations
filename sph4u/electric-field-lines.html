@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Electric field lines · SPH4U</title>
-<meta name="description" content="Drag charges around and probe the field and the potential.">
+<meta name="description" content="Drag charges of different sizes around, count their field lines, and probe the field and the potential.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -17,24 +17,26 @@
 <script src="../assets/site.js?v=16"></script>
 <section class="sim" id="p-efield">
   <div class="left">
-    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>Two equal positive charges sit side by side. Is there a spot where the field is zero?</span></p>
-      <p><b>Try</b> <span>Press Like charges and tap around to hunt for the weakest field. Then do the same with Dipole.</span></p>
-      <p><b>Explain</b> <span>Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
+      <p><b>Predict</b> <span>One charge is +2 µC and the other is −1 µC. If 8 field lines end on the −1, how many should leave the +2?</span></p>
+      <p><b>Try</b> <span>Press +2 and −1 and count the lines on each charge. Don’t miss the ones they share! Then hunt with the probe for the spot where the field is zero.</span></p>
+      <p><b>Explain</b> <span>Where do the lines that aren’t shared go? Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Electric field lines &amp; equipotentials</h1>
-    <p class="note">Drag the charges. Tap an empty spot to move the probe. Each charge is ±2.0&nbsp;µC and the area is 1.0&nbsp;m wide.</p>
+    <p class="note">Drag the charges. Tap one to change its size. Tap an empty spot to move the probe. The area is 1.0&nbsp;m wide.</p>
     <div class="row"><button class="btn" id="eP">Add +</button><button class="btn" id="eN">Add −</button><button class="btn" id="eC">Clear</button></div>
-    <div class="row"><button class="btn" id="eD">Dipole</button><button class="btn" id="eL">Like charges</button><button class="btn" id="eF">Parallel plates</button></div>
+    <div class="row"><button class="btn" id="eD">Dipole</button><button class="btn" id="eL">Like charges</button><button class="btn" id="eT">+2 and −1</button><button class="btn" id="eF">Parallel plates</button></div>
+    <div class="ctl" id="eQc"><label for="eQ">Size of the ringed charge q <output id="eQo"></output></label><input type="range" id="eQ" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
+    <label class="sw">Show the line count <input type="checkbox" id="eN8" autocomplete="off"></label>
     <label class="sw">Show equipotential lines <input type="checkbox" id="eV"></label>
     <div id="r4"></div>
   </div>
 </section>
-<footer><p>Uses k = 8.99 × 10⁹ N·m²/C².</p></footer>
+<footer><p>Uses k = 8.99 × 10⁹ N·m²/C². The picture is a flat slice through the charges’ real, 3D field. Every line shown is a true field line, and each charge gets lines in proportion to its size.</p></footer>
 
 <script>
 {
@@ -85,13 +87,87 @@ function dir8(deg){return dirS(deg,['E','N','W','S']);}
 function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 
 /* =========================== Ch 7 electric field =========================== */
-const KC=8.99e9,QC=2e-6;
-const EF={q:[],probe:{x:0.5,y:0.3},dirty:true,lines:[],eq:[],drag:-1,H:0};
-function efPreset(n){const h=EF.H||0.6;if(n==='F')EF.probe={x:0.5,y:h*0.45};if(n==='D')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];
-  if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}EF.dirty=true;}
-$('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];EF.dirty=true;};
-const efAdd=s=>{const h=EF.H||0.6;EF.q.push({x:0.35+Math.random()*0.3,y:h*(0.3+Math.random()*0.4),s});EF.dirty=true;};
+const KC=8.99e9,QC=1e-6; /* sizes are in whole microcoulombs */
+/* ---- field lines with counts in proportion to the charges
+   Each charge gets N lines per unit of charge. Lines are followed out from every charge to see which directions join which charges and
+   which run far away; the lines are then shared out so that every charge has exactly its number, and spread evenly inside each group.
+   Every line drawn is a true field line of the point charges (1/r²) in the plane of the page. A line that joins two charges is one line. */
+const FL=(()=>{
+  let Q=[],q0=0,mid=[0,0],size=1,Rf=1,deep=6;
+  const field=(px,py,o)=>{let ex=0,ey=0,dm=1e9,who=null;for(const c of Q){const dx=px-c.x,dy=py-c.y,r2=dx*dx+dy*dy,r=Math.sqrt(r2);if(r<dm){dm=r;who=c;}const f=c.s/(r2*r+1e-30);ex+=f*dx;ey+=f*dy;}const m=Math.hypot(ex,ey)||1e-30;o[0]=ex/m;o[1]=ey/m;o[2]=dm;o[3]=who;return o;};
+  const A=[0,0,0,null],B=[0,0,0,null],R0=0.0015;
+  /* follow the field from charge c, leaving it at angle a. pts: keep the points, close together inside the picture */
+  function trace(c,a,pts,Hm){const sg=Math.sign(c.s);let px=c.x+R0*Math.cos(a),py=c.y+R0*Math.sin(a);if(pts)pts.push([c.x,c.y],[px,py]);
+    for(let k=0;k<3000;k++){field(px,py,A);const d=A[2];
+      if(A[3]!==c&&A[3].s*sg<0&&d<R0*1.5){if(pts)pts.push([A[3].x,A[3].y]);return {to:A[3],b:Math.atan2(py-A[3].y,px-A[3].x)};}
+      const rx=px-mid[0],ry=py-mid[1],r=Math.hypot(rx,ry);if(r>Rf&&q0*sg>0&&(A[0]*rx+A[1]*ry)*sg>0.9*r||r>4000)return {to:null,b:Math.atan2(ry,rx)};
+      const out=px<-0.1||px>1.1||py<-0.1||py>Hm+0.1;let h=d*(pts?0.14:0.2);if(pts&&!out)h=Math.min(h,Q.length>6?0.014:0.009);else if(!out)h=Math.min(h,0.05);else h=Math.min(h,Math.max(0.03,r*0.1));
+      const e=A[0],f=A[1];let g=sg*h;field(px+g/2*e,py+g/2*f,B);for(let z=0;z<9&&e*B[0]+f*B[1]<(pts?0.9992:0.98);z++){g/=2;field(px+g/2*e,py+g/2*f,B);}/* shorter steps on sharp turns, as beside a spot with no field */let sx=e,sy=f;sx+=2*B[0];sy+=2*B[1];field(px+g/2*B[0],py+g/2*B[1],B);sx+=2*B[0];sy+=2*B[1];field(px+g*B[0],py+g*B[1],B);sx+=B[0];sy+=B[1];
+      const m=Math.hypot(sx,sy)||1;px+=g*sx/m;py+=g*sy/m;if(pts)pts.push([px,py]);}
+    return {to:null,b:0};}
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  /* the directions around charge c, in groups that end at the same place: [{to, p:[[angle, arrival angle]...]}] */
+  function groups(c,n,Hm){
+    /* start opposite to the push of the other charges: no group is ever split there by chance */
+    let ex=0,ey=0;for(const d of Q)if(d!==c){const dx=c.x-d.x,dy=c.y-d.y,r3=Math.hypot(dx,dy)**3;ex+=d.s*dx/r3;ey+=d.s*dy/r3;}
+    const a0=Math.hypot(ex,ey)>1e-9?Math.atan2(-ey*Math.sign(c.s),-ex*Math.sign(c.s)):0,ray=a=>{const t=trace(c,a,null,Hm);return {a,to:t.to,b:t.b};};
+    const S=[];for(let i=0;i<n;i++)S.push(ray(a0+TAU*(i+0.5)/n));const T=[];
+    const split=(u,v,k)=>{const jump=u.to!==v.to||u.to&&Math.abs(wrap(u.b-v.b))>0.6;if(!jump||k<=0){return;}const m=ray((u.a+v.a)/2);split(u,m,k-1);T.push(m);split(m,v,k-1);};
+    for(let i=0;i<n;i++){T.push(S[i]);if(i<n-1)split(S[i],S[i+1],deep);}
+    const last={...S[0],a:S[0].a+TAU};split(S[n-1],last,deep);
+    /* does a group run through the starting direction? then join its two ends */
+    const G=[];for(const r of T){const g=G[G.length-1];if(g&&g.to===r.to)g.p.push([r.a,r.b]);else G.push({to:r.to,p:[[r.a,r.b]]});}
+    if(G.length>1&&G[0].to===G[G.length-1].to){const z=G.pop();G[0].p=[...z.p.map(([a,b])=>[a-TAU,b]),...G[0].p];}else if(G.length===1)G[0].full=true;
+    /* each group reaches halfway to its neighbour */
+    G.forEach((g,i)=>{if(g.full){g.lo=a0;g.hi=a0+TAU;return;}const nx=G[(i+1)%G.length],hi=g.p[g.p.length-1][0];let b=nx.p[0][0];while(b<hi)b+=TAU;g.hi=(hi+b)/2;const pv=G[(i+G.length-1)%G.length];let e=pv.p[pv.p.length-1][0];while(e>g.p[0][0])e-=TAU;g.lo=(g.p[0][0]+e)/2;});
+    return G;}
+  /* share out the lines: supply from each + (and from far away), demand at each -, as close as possible to what the directions suggest */
+  function share(arcs,need){
+    const n=need.length,m=arcs.map(()=>0),left=need.slice(),cost=(a,k)=>((k+1-a.want)**2-(k-a.want)**2)/(a.want+0.6);
+    for(;;){const D=Array(n).fill(1e9),P=Array(n).fill(null);for(let i=0;i<n;i++)if(left[i]>0&&arcs.some(a=>a.i===i))D[i]=0;
+      for(let k=0,ch=true;ch&&k<n+2;k++){ch=false;arcs.forEach((a,z)=>{const u=cost(a,m[z]);if(D[a.i]+u<D[a.j]-1e-9){D[a.j]=D[a.i]+u;P[a.j]=[z,1];ch=true;}if(m[z]>0){const w=-cost(a,m[z]-1);if(D[a.j]+w<D[a.i]-1e-9){D[a.i]=D[a.j]+w;P[a.i]=[z,-1];ch=true;}}});}
+      let t=-1;for(let j=0;j<n;j++)if(left[j]>0&&P[j]&&arcs.some(a=>a.j===j)&&(t<0||D[j]<D[t]))t=j;if(t<0)break;
+      let s=t,g=0;const path=[];while(P[s]&&g++<n+2){const [z,d]=P[s];path.push([z,d]);s=d>0?arcs[z].i:arcs[z].j;if(D[s]===0&&left[s]>0&&!P[s])break;}
+      if(P[s]||!(left[s]>0))break;path.forEach(([z,d])=>m[z]+=d);left[s]--;left[t]--;}
+    return {m,left};}
+  function make(all,N,Hm,quick){/* quick: fewer looks around while many charges are being dragged */
+    Q=all.filter(c=>c.s);const out={lines:[],ends:new Map(all.map(c=>[c,0])),miss:0,shared:0};if(!Q.length)return out;
+    q0=Q.reduce((a,c)=>a+c.s,0);const abs=Q.reduce((a,c)=>a+Math.abs(c.s),0);mid=[0,0];for(const c of Q){const w=q0?c.s/q0:1/Q.length;mid[0]+=w*c.x;mid[1]+=w*c.y;}
+    size=Math.max(0.05,...Q.map(c=>Math.hypot(c.x-mid[0],c.y-mid[1])));Rf=Math.max(2.5,size*4*Math.sqrt(q0?abs/Math.abs(q0):1));
+    /* on one straight line the picture has a mirror line, so lines go in pairs */
+    const f=Q[0],e=Q.reduce((a,c)=>Math.hypot(c.x-f.x,c.y-f.y)>Math.hypot(a.x-f.x,a.y-f.y)?c:a,f),el=Math.hypot(e.x-f.x,e.y-f.y)||1,flat=Q.every(c=>Math.abs((c.x-f.x)*(e.y-f.y)-(c.y-f.y)*(e.x-f.x))/el<1e-3),two=flat?2:1,n0=Q.length>6?quick?12:18:48;deep=quick&&Q.length>6?3:6;
+    const GR=Q.map(c=>groups(c,n0,Hm)),far=Q.length,id=new Map(Q.map((c,i)=>[c,i])),pair=new Map();
+    GR.forEach((G,i)=>{for(const g of G){const j=g.to?id.get(g.to):far,a=Q[i].s>0?i:j,b=Q[i].s>0?j:i,key=a+'>'+b;let p=pair.get(key);if(!p)pair.set(key,p={i:a,j:b,at:{},w:{}});(p.at[i]=p.at[i]||[]).push(g);p.w[i]=(p.w[i]||0)+g.hi-g.lo;}});
+    const arcs=[...pair.values()].filter(a=>a.i===far?q0<0:a.j!==far||q0>0);for(const a of arcs){let s=0,k=0;for(const i of [a.i,a.j])if(i!==far){s+=N/two*Math.abs(Q[i].s)*(a.w[i]||0)/TAU;k++;}a.want=s/k;}
+    const need=Q.map(c=>N/two*Math.abs(c.s));need.push(N/two*Math.abs(q0));const {m,left}=share(arcs,need);out.miss=two*left.slice(0,far).reduce((a,b)=>a+b,0);
+    arcs.forEach((a,z)=>{const M=m[z]*two;if(!M)return;const i=[a.i,a.j].filter(k=>k!==far&&a.at[k]).sort((p,q)=>a.w[q]-a.w[p]||Math.abs(Q[p].s)-Math.abs(Q[q].s))[0],j=i===a.i?a.j:a.i,c=Q[i];
+      /* a running measure along each group: half from the angles at this end, half from the angles at the other end, or far away */
+      let at=a.at[i];if(a.w[i]>5.6&&j!==far&&Q.length>6){const g=at.reduce((p,q)=>q.hi-q.lo>p.hi-p.lo?q:p);at=[{...g,hi:g.lo+TAU}];}
+      const L=at.map(g=>{const p=[[g.lo,null],...g.p,[g.hi,null]],u=[0],v=[0];for(let k=1;k<p.length;k++){u.push(u[k-1]+p[k][0]-p[k-1][0]);const d=p[k][1]===null||p[k-1][1]===null?null:Math.abs(wrap(p[k][1]-p[k-1][1]));v.push(v[k-1]+(d===null||d>1.2?0:d));}return {p,u,v,lo:g.lo,hi:g.hi,full:g.full};});
+      const U=L.reduce((s,g)=>s+g.u[g.u.length-1],0),V=j===far&&Q.length<2?0:L.reduce((s,g)=>s+g.v[g.v.length-1],0);for(const g of L){g.w=g.u.map((x,k)=>V>0.3?x/U/2+g.v[k]/V/2:x/U);g.t=g.w[g.w.length-1];}
+      const goal=j===far?null:Q[j],cnt=L.map(g=>Math.floor(M*g.t+1e-6));let r=M-cnt.reduce((s,k)=>s+k,0);L.map((g,k)=>[M*g.t-cnt[k],k]).sort((p,q)=>q[0]-p[0]||p[1]-q[1]).slice(0,r).forEach(([,k])=>cnt[k]++);
+      L.forEach((g,k)=>{/* in a crowd, a charge whose lines all go to one partner sends one straight at it */let ph=0.5;if(g.hi-g.lo>5.6&&goal&&Q.length>6){let z=Math.atan2(goal.y-c.y,goal.x-c.x);while(z<g.lo)z+=TAU;while(z>g.hi)z-=TAU;let h=1;while(h<g.p.length-1&&g.p[h][0]<z)h++;ph=(g.w[h-1]+(z-g.p[h-1][0])/((g.p[h][0]-g.p[h-1][0])||1)*(g.w[h]-g.w[h-1]))/g.t*cnt[k]%1;}
+      for(let y=0;y<cnt[k];y++){let pts,t;
+        /* a start right beside the edge of a group can slip to the wrong side: move it a little toward the middle */
+        for(let e=0;e<16;e++){const y0=y+ph,w=g.t*(e<4?y0+(cnt[k]/2-y0)*0.12*e/cnt[k]:cnt[k]*(((e-3)*0.618+y0/cnt[k])%1))/cnt[k];let h=1;while(h<g.w.length-1&&g.w[h]<w)h++;const b=g.w[h]-g.w[h-1],an=g.p[h-1][0]+(b>1e-12?(w-g.w[h-1])/b:0.5)*(g.p[h][0]-g.p[h-1][0]);pts=[];t=trace(c,an,pts,Hm);if(t.to===goal)break;}
+        
+        pts.sg=Math.sign(c.s);pts.from=c;pts.end=t.to;pts.plan=goal;out.lines.push(pts);out.ends.set(c,out.ends.get(c)+1);if(t.to){out.ends.set(t.to,out.ends.get(t.to)+1);out.shared++;}}});});
+    return out;}
+  return {make};})();
+const EF={q:[],probe:{x:0.5,y:0.3},dirty:true,lines:[],eq:[],drag:-1,H:0,sel:null};
+function efPreset(n){const h=EF.H||0.6;if(n==='F')EF.probe={x:0.5,y:h*0.45};if(n==='D')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];if(n==='T'){EF.q=[{x:0.2,y:h/2,s:2},{x:0.4,y:h/2,s:-1}];EF.probe={x:0.66,y:h*0.3};}
+  if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}pick(n==='F'?null:EF.q[0]);EF.dirty=true;}
+function pick(c){EF.sel=c||null;$('eQc').hidden=!c;if(c){$('eQ').value=c.s;refill();}}
+$('eQ').addEventListener('input',()=>{if(EF.sel){EF.sel.s=+$('eQ').value;EF.dirty=true;}});
+const sgn=v=>v>0?'+'+v:v<0?'−'+-v:'0';
+$('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eT').onclick=()=>efPreset('T');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];pick(null);EF.dirty=true;};
+const gap=(x,y,me)=>EF.q.reduce((m,d)=>d===me?m:Math.min(m,Math.hypot(d.x-x,d.y-y)),9);
+/* a new charge goes to the emptiest of a few spots near the middle */
+const efAdd=s=>{if(EF.q.length>=20)return;const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);EF.dirty=true;};
 $('eP').onclick=()=>efAdd(1);$('eN').onclick=()=>efAdd(-1);$('eV').addEventListener('change',()=>{EF.dirty=true;});
+/* the count for each charge, or for each size when there are many */
+function efCount(){const e=EF.F.ends,few=EF.q.length<=4,seen=new Set(),T=[];for(const c of EF.q){if(!few&&seen.has(c.s))continue;seen.add(c.s);T.push(['Lines on '+(few?'the ':'each ')+sgn(c.s)+' µC',e.get(c)]);}
+  if(EF.F.shared)T.push([EF.q.length===2?'Shared by both':'Joining two charges',EF.F.shared]);return T;}
 function efE(px,py){let ex=0,ey=0;for(const c of EF.q){const dx=px-c.x,dy=py-c.y,r2=dx*dx+dy*dy+1e-6,r=Math.sqrt(r2),f=KC*QC*c.s/r2;ex+=f*dx/r;ey+=f*dy/r;}return [ex,ey];}
 function efV(px,py){let v=0;for(const c of EF.q){v+=KC*QC*c.s/(Math.hypot(px-c.x,py-c.y)+1e-4);}return v;}
 (function(){const cv=$('c4');
@@ -99,33 +175,22 @@ function efV(px,py){let v=0;for(const c of EF.q){v+=KC*QC*c.s/(Math.hypot(px-c.x
   const near=(e,px)=>{const p=at(e);let best=-1,bd=px/cv.clientWidth;EF.q.forEach((c,i)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;best=i;}});return best;};
   /* a finger on a charge drags it; anywhere else a swipe scrolls the page and a tap moves the probe */
   window.dragOn&&dragOn(cv,e=>near(e,30)>=0);
-  cv.addEventListener('pointerdown',e=>{const i=near(e,e.pointerType==='touch'?30:24);if(i>=0){EF.drag=i;EF.moved=true;cv.setPointerCapture(e.pointerId);}else EF.moved=false;});
+  cv.addEventListener('pointerdown',e=>{const i=near(e,e.pointerType==='touch'?30:24);if(i>=0){EF.drag=i;pick(EF.q[i]);EF.moved=true;cv.setPointerCapture(e.pointerId);}else EF.moved=false;});
   cv.addEventListener('click',e=>{if(!EF.moved)EF.probe=at(e);});
-  cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=at(e),q=EF.q[EF.drag];q.x=Math.min(0.98,Math.max(0.02,p.x));q.y=Math.min(EF.H-0.02,Math.max(0.02,p.y));EF.dirty=true;});
-  for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{EF.drag=-1;});})();
-const efStep=()=>EF.q.length>6?1e5:4e4;
-function efCompute(Wm,Hm){EF.lines=[];EF.eq=[];
-  const pos=EF.q.filter(c=>c.s>0),neg=EF.q.filter(c=>c.s<0),src=pos.length?pos:neg,sgn=pos.length?1:-1,step=0.004;
-  const far=(px,py)=>px<-1.2||px>Wm+1.2||py<-1.2||py>Hm+1.2,off=(px,py)=>px<-0.05||px>Wm+0.05||py<-0.05||py>Hm+0.05;
-  /* follow the field from a start point; stops at a charge of the other sign */
-  const trace=(c,a,sgn)=>{let px=c.x+0.022*Math.cos(a),py=c.y+0.022*Math.sin(a),end=null;const pts=[[px,py]];
-    for(let k=0;k<900;k++){const [ex,ey]=efE(px,py),m=Math.hypot(ex,ey);if(!m)break;const h=off(px,py)?step*3:step;px+=sgn*h*ex/m;py+=sgn*h*ey/m;pts.push([px,py]);
-      if(far(px,py))break;end=EF.q.find(d=>d.s===-c.s&&Math.hypot(px-d.x,py-d.y)<0.02);if(end)break;}
-    pts.end=end;pts.sg=sgn;pts.seen=pts.findIndex(p=>off(p[0],p[1]));if(pts.seen<0)pts.seen=pts.length;return pts;};
-  const nL=EF.q.length>6?6:14;
-  for(const c of src)for(let i=0;i<nL;i++)EF.lines.push(trace(c,TAU*(i+0.5)/nL,sgn));
-  /* the sides of each negative charge that no line has reached yet: these lines come in from far away */
-  if(pos.length)for(const c of neg){const got=EF.lines.filter(L=>L.end===c).map(L=>{const p=L[L.length-1];return Math.atan2(p[1]-c.y,p[0]-c.x);});
-    for(let i=0;i<nL;i++){const a=TAU*(i+0.5)/nL;if(got.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<TAU/nL*0.6))continue;
-      const L=trace(c,a,-1);if(!L.end)EF.lines.push(L);}}
+  cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=at(e),q=EF.q[EF.drag];const X=Math.min(0.98,Math.max(0.02,p.x)),Y=Math.min(EF.H-0.02,Math.max(0.02,p.y)),W=cv.clientWidth,min=d=>(efR(q.s)+efR(d.s)+5)/W;let a=X,b=Y;for(let n=0;n<3;n++)for(const d of EF.q)if(d!==q){const u=a-d.x,v=b-d.y,r=Math.hypot(u,v),m=min(d);if(r<m){const z=r>1e-6?m/r:0;a=z?d.x+u*z:d.x+m;b=z?d.y+v*z:d.y;}}/* charges can touch but not overlap */
+    if(a<0.01||a>0.99||b<0.01||b>EF.H-0.01||EF.q.some(d=>d!==q&&Math.hypot(a-d.x,b-d.y)<min(d)*0.98))return;q.x=a;q.y=b;EF.dirty=true;});
+  for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{if(EF.drag>=0)EF.dirty=true;EF.drag=-1;});})();
+const efStep=()=>EF.q.length>6?5e4:2e4,efN=()=>EF.q.length>6?6:8; /* lines for each microcoulomb */
+function efCompute(Wm,Hm){EF.eq=[];const F=EF.F=FL.make(EF.q,efN(),Hm,EF.drag>=0);EF.lines=F.lines;
   if($('eV').checked&&EF.q.length){const n=120,mm=Math.round(n*Hm/Wm),g=[];for(let j=0;j<=mm;j++){g.push([]);for(let i=0;i<=n;i++)g[j].push(efV(i/n*Wm,j/mm*Hm));}
-    const dV=efStep(),levels=[0];for(let i=1;i<=7;i++)levels.push(i*dV,-i*dV); /* equal steps of potential */
+    const dV=efStep(),levels=[0];for(let i=1;i<=9;i++)levels.push(i*dV,-i*dV); /* equal steps of potential */
     const cw=Wm/n,ch=Hm/mm;
     for(const L of levels){if(L===0&&!(EF.q.some(c=>c.s>0)&&EF.q.some(c=>c.s<0)))continue;
       for(let j=0;j<mm;j++)for(let i=0;i<n;i++){const v=[g[j][i],g[j][i+1],g[j+1][i+1],g[j+1][i]],P=[[i*cw,j*ch],[(i+1)*cw,j*ch],[(i+1)*cw,(j+1)*ch],[i*cw,(j+1)*ch]];
         const cut=[];for(let e=0;e<4;e++){const a=v[e]-L,b=v[(e+1)%4]-L;if((a<0)!==(b<0)){const t=a/(a-b),p=P[e],q=P[(e+1)%4];cut.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}
         if(cut.length===2)EF.eq.push(cut);if(cut.length===4){EF.eq.push([cut[0],cut[1]]);EF.eq.push([cut[2],cut[3]]);}}}}
   EF.dirty=false;}
+const efR=v=>EF.q.length>6?10:12+2.2*(Math.abs(v)-1||0);
 let efInit=false;
 function drawEfield(){
   const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
@@ -135,17 +200,20 @@ function drawEfield(){
   if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}
   x.strokeStyle='rgba(120,210,255,.8)';x.lineWidth=1.6;
   for(const L of EF.lines){x.beginPath();L.forEach(([a,b],i)=>i?x.lineTo(a*sc,b*sc):x.moveTo(a*sc,b*sc));x.stroke();
-    if(L.seen>40){const k=Math.min(L.length-2,Math.floor(L.seen*0.45)),a=L[k],b=L[k+1],sg=L.sg;
-      const g=Math.atan2(b[1]-a[1],b[0]-a[0])+(sg>0?0:Math.PI),cx=a[0]*sc,cy=a[1]*sc;x.fillStyle='rgba(120,210,255,.95)';x.beginPath();
-      x.moveTo(cx+7*Math.cos(g),cy+7*Math.sin(g));x.lineTo(cx+7*Math.cos(g+2.5),cy+7*Math.sin(g+2.5));x.lineTo(cx+7*Math.cos(g-2.5),cy+7*Math.sin(g-2.5));x.fill();}}
-  for(const c of EF.q){const px=c.x*sc,py=c.y*sc;ball(x,px,py,12,c.s>0?'#e5484d':'#3b82f6');x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(px-5,py);x.lineTo(px+5,py);if(c.s>0){x.moveTo(px,py-5);x.lineTo(px,py+5);}x.stroke();}
+    /* one arrow halfway along every stretch that shows */
+    let run=[],len=0;const cut=()=>{if(len>0.1){const [a,b]=run.find(r=>r[2]>=len*0.5),g=Math.atan2(b[1]-a[1],b[0]-a[0])+(L.sg>0?0:Math.PI),cx=b[0]*sc,cy=b[1]*sc;x.fillStyle='rgba(120,210,255,.95)';x.beginPath();
+        x.moveTo(cx+7*Math.cos(g),cy+7*Math.sin(g));x.lineTo(cx+7*Math.cos(g+2.5),cy+7*Math.sin(g+2.5));x.lineTo(cx+7*Math.cos(g-2.5),cy+7*Math.sin(g-2.5));x.fill();}run=[];len=0;};
+    for(let i=1;i<L.length;i++){const p=L[i],o=L[i-1];if(p[0]<0.01||p[0]>0.99||p[1]<0.01||p[1]>Hm-0.01)cut();else{len+=Math.hypot(p[0]-o[0],p[1]-o[1]);run.push([o,p,len]);}}cut();}
+  for(const c of EF.q){const px=c.x*sc,py=c.y*sc,r=efR(c.s);ball(x,px,py,r,c.s>0?'#e5484d':c.s?'#3b82f6':'#5b6880');if(c===EF.sel){x.strokeStyle='#ffd60a';x.lineWidth=2;x.beginPath();x.arc(px,py,r+4.5,0,TAU);x.stroke();}
+    txt(x,sgn(c.s),px,py+0.5,{a:'center',s:EF.q.length>6?11:13+Math.abs(c.s),w:800,c:'#fff'});}
   /* probe */
   const pr=EF.probe,[ex,ey]=efE(pr.x,pr.y),Em=Math.hypot(ex,ey),V=efV(pr.x,pr.y),P={x:pr.x*sc,y:pr.y*sc};
   if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
     const at=s=>[P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3];let s=ex>=0?1:-1;const near=([a,b])=>a<16||a>W-16||b<30||b>H-14;if(near(at(s))&&!near(at(-s)))s=-s;/* the other side of the arrow near an edge */const [la,lb]=at(s);vtx(x,'ε','',Math.max(16,Math.min(W-16,la)),Math.max(30,Math.min(H-14,lb)),{a:'center',c:YE});}
   x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
+  $('eQo').textContent=EF.sel?sgn(EF.sel.s)+'.0 µC'.replace('.0',EF.sel.s?'.0':''):'';
   const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
-  tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—']],
+  tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—'],...($('eN8').checked&&EF.F&&EF.q.length?efCount():[])],
     '<span class="v">ε</span> = kq / r² from each charge, added as vectors. Field lines leave + and end on −.'+($('eV').checked&&EF.q.length?' They are drawn every '+efStep()/1000+' kV.':''));
 }
 
