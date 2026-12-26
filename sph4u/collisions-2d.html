@@ -96,6 +96,7 @@ function kInit(){const mA=+$('ma').value,mB=+$('mb').value,rA=0.07+0.035*Math.sq
 function kReset(){K.st='ready';kInit();}
 $('kGo').onclick=()=>{kInit();K.st='run';};$('kRe').onclick=kReset;['ma','mb','va','bo'].forEach(i=>$(i).addEventListener('input',kReset));kInit();
 function kCollide(){const A=K.A,B=K.B;
+  A.x=B.x-Math.sqrt((A.r+B.r)**2-(A.y-B.y)**2); /* back to the exact point of contact */
   if(K.type==='I'){const M=A.m+B.m,vx=(A.m*A.vx+B.m*B.vx)/M,vy=(A.m*A.vy+B.m*B.vy)/M;A.vx=B.vx=vx;A.vy=B.vy=vy;K.stuck=true;}
   else{let nx=B.x-A.x,ny=B.y-A.y;const L=Math.hypot(nx,ny);nx/=L;ny/=L;const dv=(A.vx-B.vx)*nx+(A.vy-B.vy)*ny,M=A.m+B.m;
     A.vx-=2*B.m/M*dv*nx;A.vy-=2*B.m/M*dv*ny;B.vx+=2*A.m/M*dv*nx;B.vy+=2*A.m/M*dv*ny;}
