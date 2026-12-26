@@ -24,6 +24,10 @@ To show one page in both courses, add a second entry with the other course and t
 
 A preview picture is optional. Save it as `assets/previews/banked-curve.jpg` (640 by 400). Without one, the card shows the chapter number.
 
+Each entry lists its coursebook sections, as in `sections: ['2.3b', '2.3c']`. They show as a tag (SPH3U 2.3b, 2.3c)
+on the home page card and over the title of the page. A page in both courses has one entry per course, each with
+the sections of that course. With no `sections`, the tag shows only the chapter.
+
 ## The student note
 
 Every page has an **Investigate** box under the picture with three short lines, so students can explore on their own:

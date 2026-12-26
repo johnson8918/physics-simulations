@@ -50,7 +50,7 @@ h2 span{display:block;color:var(--mute);font-size:15px;font-weight:700;margin-bo
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .txt{padding:14px 18px 18px;display:grid;gap:6px;align-content:start}
 .txt b{font-size:18px;font-weight:750;line-height:1.25}
-.txt b span{color:var(--mute);font-weight:700;margin-right:6px;font-variant-numeric:tabular-nums}
+.tag{justify-self:start;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px 8px;font-size:13.5px;font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums}
 .txt p{color:var(--mute);font-size:15px}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .wrap{padding-block:20px 36px}
@@ -72,7 +72,7 @@ footer .wrap{padding-block:20px 36px}
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p></div></footer>
 
-<script src="catalogue.js?v=2"></script>
+<script src="catalogue.js?v=3"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9 */
@@ -99,7 +99,7 @@ function go(c, n) {
 function card(s, n) {
   const slug = s.page.split('/').pop().replace('.html', '');
   return `<a class="card" href="${simLink(s, n)}"><div class="pic"><img src="assets/previews/${slug}.jpg" alt="" loading="lazy" width="640" height="400"></div>
-    <div class="txt"><b>${s.section ? `<span>${esc(s.section)}</span>` : ''}${esc(s.title)}</b><p>${esc(s.about)}</p></div></a>`;
+    <div class="txt"><span class="tag">${esc(simTag(s))}</span><b>${esc(s.title)}</b><p>${esc(s.about)}</p></div></a>`;
 }
 function draw() {
   const mine = shown.filter(s => s.course === course);

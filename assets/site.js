@@ -50,7 +50,8 @@
 .sb-sims a{gap:7px;padding:0 12px;font-size:14.5px;border-radius:999px;border:1px solid #33405c}
 .sb-sims a:hover{border-color:#a9b5c9}
 .sb-sims a[aria-current]{background:#e9eef6;color:#0f1520;border-color:#e9eef6}
-.sb-sims span{font-size:13px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
+.sim-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:-4px}
+.sim-tags span{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:2px 8px;font-size:13.5px;font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums}
 .sb-end{max-width:1280px;margin:0 auto;padding:0 20px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif}
 .sb-end a{color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:12px;padding:10px 16px;min-height:44px}
 .sb-end .next{margin-left:auto;text-align:right}
@@ -70,7 +71,7 @@
   <nav class="sb-course" aria-label="Course">${Object.keys(CHAPTERS).map(c => `<a href="${root}index.html#${c.toLowerCase()}"${cur(c === course)}>${c}</a>`).join('')}</nav>
 </div>
 <nav class="sb-row sb-scroll sb-ch" aria-label="Chapters">${chapters.map(c => `<a href="${link(inChapter(c)[0], c)}"${cur(c === chapter)} title="${esc((CHAPTERS[course] || {})[c] || '')}">${c === chapter ? 'Chapter ' + c + ((CHAPTERS[course] || {})[c] ? ' · ' + esc(CHAPTERS[course][c]) : '') : 'Ch ' + c}</a>`).join('')}</nav>
-${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${s.section ? `<span>${esc(s.section)}</span>` : ''}${esc(s.short || s.title)}</a>`).join('')}</div></nav>` : ''}`;
+${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${esc(s.short || s.title)}</a>`).join('')}</div></nav>` : ''}`;
   document.body.prepend(bar);
   for (const row of bar.querySelectorAll('.sb-scroll')) {
     const a = row.querySelector('[aria-current]');
@@ -85,6 +86,14 @@ ${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div 
   addEventListener('DOMContentLoaded', () => {
     const i = mine.indexOf(now);
     if (i < 0) return;
+    /* the coursebook sections, over the title; this course first when it is in both */
+    const panel = document.querySelector('.panel');
+    if (panel) {
+      const tags = document.createElement('div');
+      tags.className = 'sim-tags';
+      tags.innerHTML = [now, ...same.filter(s => s !== now && !s.draft)].map(s => `<span>${esc(simTag(s))}</span>`).join('');
+      panel.prepend(tags);
+    }
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
