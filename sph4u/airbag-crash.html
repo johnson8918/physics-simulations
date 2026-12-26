@@ -43,7 +43,7 @@
 <script src="../assets/people.js?v=1"></script>
 <script>
 {
-const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, tiles, unit, set, loop, LS, LR, LP } = Kit;
+const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, tiles, unit, set, loop, width, LS, LR, LP } = Kit;
 /* lengths in metres from the left of each picture once the car has stopped at t = 0 */
 const CHEST = 0.65, GAP = 0.15, BAG = 0.62, DASH = CHEST + GAP + BAG, HOOD0 = 0.78, CRUSH = 0.36, NOSE = 1.76, WALL = NOSE + HOOD0 - CRUSH, OFF = 0.28, TEND = 0.185, FMAX = 115;
 const T0 = () => -0.44 / $('ve').value;
@@ -143,15 +143,17 @@ loop(dt => {
   if (run && !paused) { t += dt / (t < -CRUSH / v ? 12 : 30); if (t >= TEND) { t = TEND; run = false; done = true; } }
   const S = [stop(v, m, TA, GAP + BAG), stop(v, m, TB, GAP)]; back(x, W, H, false);
   const gp = nar ? 8 : 18, mg = nar ? 8 : 18, cw = (W - 2 * mg - gp) / 2, top = nar ? 52 : 40, sh = nar ? cw * 0.74 : Math.min(250, cw * 0.66), gT = top + sh + (nar ? 34 : 38), gB = H - (nar ? 58 : 60), pmax = 90 * 12;
+  /* the momentum label starts a clear gap after the longer title, measured in the font on screen, so the two arrows also start at the same place */
+  const titleW = width(x, 'No airbag', nar ? 14.5 : 18, 800), pAt = nar ? 14 : Math.max(cw * 0.36, titleW + 26 + 18), tEnd = width(x, 't (ms)', nar ? 12 : 12.5, 700);
   [0, 1].forEach(i => {
     const X0 = mg + i * (cw + gp), s = S[i], col = i ? C.CY : C.OR; txt(x, i ? 'Airbag' : 'No airbag', X0, nar ? 15 : 21, { s: nar ? 14.5 : 18, w: 800, c: col });
     /* momentum of the dummy */
-    const p = m * s.v(t), ax = nar ? X0 + 14 : X0 + cw * 0.36, ay = nar ? 38 : 22, room = nar ? cw - 20 : cw * 0.64 - 6; sym(x, 'p', '', ax - (nar ? 14 : 18), ay, { c: C.GN, s: nar ? 15 : 18, tail: p < 1 ? ' = 0' : '' }); if (p >= 1) arrow(x, ax, ay, ax + Math.max(3, p / pmax * room), ay, C.GN, nar ? 3.6 : 5);
+    const p = m * s.v(t), ax = X0 + pAt, ay = nar ? 38 : 22, room = cw - pAt - 6; sym(x, 'p', '', ax - (nar ? 14 : 18), ay, { c: C.GN, s: nar ? 15 : 18, tail: p < 1 ? ' = 0' : '' }); if (p >= 1) arrow(x, ax, ay, ax + Math.max(3, p / pmax * room), ay, C.GN, nar ? 3.6 : 5);
     scene(x, { x: X0, y: top, w: cw, h: sh, nar }, s, i === 1, v, m);
     /* force–time graph, the same scales on both sides */
     const gx = X0 + (nar ? 25 : 34), gw = cw - (nar ? 27 : 38), px = q => gx + q / 0.185 * gw, py = q => gB - q / FMAX * (gB - gT); x.fillStyle = 'rgba(140,165,210,.07)'; x.fillRect(gx, gT, gw, gB - gT);
     for (const q of [0, 50, 100]) { line(x, [[gx, py(q)], [gx + gw, py(q)]], q ? 'rgba(150,175,220,.18)' : '#8a9ab5', q ? 1 : 1.5); txt(x, q, gx - 5, py(q), { a: 'right', s: nar ? 12 : 12.5, c: C.TM }); } line(x, [[gx, gT], [gx, gB]], '#8a9ab5', 1.5);
-    for (const q of nar ? [0, 50, 100] : [0, 50, 100, 150]) { line(x, [[px(q / 1000), gB], [px(q / 1000), gB + 4]], '#8a9ab5', 1.3); txt(x, q, px(q / 1000), gB + 13, { a: 'center', s: nar ? 12 : 12.5, c: C.TM }); } txt(x, 't (ms)', gx + gw, gB + 13, { a: 'right', s: nar ? 12 : 12.5, w: 700, c: C.TM });
+    for (const q of [0, 50, 100, 150]) { if (q > 0 && px(q / 1000) + 24 > gx + gw - tEnd) continue; line(x, [[px(q / 1000), gB], [px(q / 1000), gB + 4]], '#8a9ab5', 1.3); txt(x, q, px(q / 1000), gB + 13, { a: 'center', s: nar ? 12 : 12.5, c: C.TM }); } txt(x, 't (ms)', gx + gw, gB + 13, { a: 'right', s: nar ? 12 : 12.5, w: 700, c: C.TM });
     txt(x, 'F (kN)', X0, gT - 14, { s: nar ? 12.5 : 14, w: 700, c: C.TM }); const end = s.tc + s.T, over = t >= end; if (over) txt(x, 'area = ' + f(LR(i ? 'Impulse, airbag' : 'Impulse, no airbag', s.J, 1), 0) + ' N·s', gx + gw, gT - 14, { a: 'right', s: nar ? 12.5 : 14.5, w: 700, c: col });
     const pts = []; for (let j = 0; j <= 60; j++) { const q = s.tc + s.T * j / 60; if (q > t) break; pts.push([px(q), py(s.F(q) / 1000)]); } if (t > s.tc && !over) pts.push([px(t), py(s.F(t) / 1000)]);
     if (pts.length > 1) { x.save(); x.globalAlpha = 0.4; x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], gB); pts.forEach(q => x.lineTo(...q)); x.lineTo(pts[pts.length - 1][0], gB); x.fill(); x.restore(); } if (t > 0) line(x, [[px(0), gB], ...(t > s.tc ? pts : []), [px(Math.max(0, over ? t : t > s.tc ? t : t)), py(s.F(t) / 1000)]], col, 2.8);

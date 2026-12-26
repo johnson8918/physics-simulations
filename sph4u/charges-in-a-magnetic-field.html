@@ -92,16 +92,18 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 
 const EQ=1.6e-19;
 /* =========================== Ch 8 charges in B =========================== */
-const MU=1.66e-27;const BF={dir:-1,qs:1,ions:[],predict:false};
+const MU=1.66e-27;const BF={dir:-1,qs:1,ions:[],s:0,predict:false};
 seg(['bIn','bOut'],id=>{BF.dir=id==='bIn'?-1:1;BF.ions=[];});seg(['q1','q2','qm'],id=>{BF.qs={q1:1,q2:2,qm:-1}[id];BF.ions=[];});
-const bLaunch=ms=>{BF.ions=ms.map((m,i)=>({m,t:0,trail:[],col:i?'#ff7ab8':'#5ad1ff'}));};
+/* BF.s is how far the ions have gone since launch, in picture widths */
+const bLaunch=ms=>{BF.s=0;BF.ions=ms.map((m,i)=>({m,col:i?'#ff7ab8':'#5ad1ff'}));};
+const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
 $('bGo').onclick=()=>bLaunch([+$('bm').value]);$('bIso').onclick=()=>bLaunch([+$('bm').value,+$('bm').value+2]);
 ['bm','bv','bB'].forEach(i=>$(i).addEventListener('input',()=>{BF.ions=[];}));
 function drawBfield(dt,t){
   const {x,W,H}=fit($('c6'),0.66,1.15,620);lab(x,W,H);
   const m=+$('bm').value,v=+$('bv').value*1e5,B=+$('bB').value,q=BF.qs*EQ,pred=$('bP').checked;
   $('bmo').textContent=m+' u';$('bvo').textContent=f1(+$('bv').value)+' × 10⁵ m/s';$('bBo').textContent=f2(B)+' T';
-  const y0=H*0.3,xs=W/2,scm=(W*0.44)/60; /* px per cm */
+  const y0=Math.max(H*0.3,Math.min(H*0.36,H-W/4-14)),xs=W/2,scm=(W*0.44)/60; /* px per cm */
   /* field region */
   x.fillStyle='rgba(120,90,255,.08)';x.fillRect(0,y0,W,H-y0);
   for(let i=0;i<14;i++)for(let j=0;j<8;j++){const px=(i+0.5)*W/14,py=y0+(j+0.5)*(H-y0)/8;const q=(B-0.05)/0.55,rb=3.5+5.5*q,cr=rb*0.66;x.strokeStyle='rgba(190,170,255,'+(0.28+0.4*q)+')';x.lineWidth=1+1.2*q;/* a stronger field draws bigger, bolder symbols */
@@ -109,32 +111,46 @@ function drawBfield(dt,t){
     else{x.beginPath();x.arc(px,py,rb,0,TAU);x.stroke();x.fillStyle='rgba(190,170,255,'+(0.4+0.4*q)+')';x.beginPath();x.arc(px,py,1.4+1.6*q,0,TAU);x.fill();}}
   txt(x,BF.dir<0?'[in]':'[out]',W-14,24,{a:'right',c:'#cbbcff',s:15});vtx(x,'B','',W-(BF.dir<0?46:56),24,{c:'#cbbcff',a:'right',s:17});
   /* detector plate + ruler */
-  for(const [a,b] of [[-4,xs-8],[xs+8,W+4]])Things.box(x,a,y0-4,b-a,8,1,'#4a5a75','#c9d3e2',1.1);
+  for(const [a,b] of [[-4,xs-12],[xs+12,W+4]])Things.box(x,a,y0-4,b-a,8,1,'#4a5a75','#c9d3e2',1.1);
   for(let c=-60;c<=60;c+=10){const px=xs+c*scm;if(Math.abs(c)<1)continue;x.strokeStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(px,y0-4);x.lineTo(px,y0-12);x.stroke();
     if(c%20===0)txt(x,Math.abs(c)+'',px,y0-20,{a:'center',s:11,c:TM});}
   txt(x,W<600?'distance (cm)':'detector: distance from the slit (cm)',14,24,{s:12,c:TM});
   /* source */
   Things.box(x,xs-9,40,18,9,2,'#5d6b82','#c9d3e2',1.2);Things.box(x,xs-40,10,80,32,6,'#7a4a1c','#e8c79a',1.4);txt(x,'ion source',xs,26.5,{a:'center',s:13,w:700,c:'#fff'});
   x.strokeStyle='rgba(255,255,255,.3)';x.setLineDash([3,4]);x.beginPath();x.moveTo(xs,46);x.lineTo(xs,y0);x.stroke();x.setLineDash([]);
-  /* the ion waiting to be fired: its size follows its mass, its arrow follows its speed */
-  const ri=mm=>4+6*Math.sqrt((LS('bm')?mm:20)/60);
-  if(!BF.ions.length){const r=ri(m),l=(y0-78)*(v/8e5)+8;arrow(x,xs,58+r,xs,Math.min(y0+6,58+r+l),GN,3);vtx(x,'v','',xs+9,58+r+l*0.55,{c:GN,s:14});ball(x,xs,58,r,'#5ad1ff');txt(x,BF.qs>1?'2+':BF.qs>0?'+':'−',xs-r-6,58,{a:'right',s:13,w:800,c:'#bfeaff'});}
   /* radius & side: force direction for downward velocity: F = q v × B  → x-component sign = -(q sign)*(dir)... */
   const side=(BF.qs>0?1:-1)*(BF.dir<0?1:-1);
   const rad=mm=>mm*MU*v/(Math.abs(q)*B)*100; /* cm */
   const r1=rad(m);
   if(!pred){x.save();x.setLineDash([6,6]);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.beginPath();x.arc(xs+side*r1*scm,y0,r1*scm,side>0?Math.PI:0,side>0?0:Math.PI,side>0);x.stroke();x.restore();}
-  for(const ion of BF.ions){const r=rad(ion.m),Tdur=1.6;ion.t=Math.min(1,ion.t+dt/Tdur);const a=ion.t*Math.PI;
-    const px=xs+side*(r-r*Math.cos(a))*scm,py=y0+r*Math.sin(a)*scm;ion.trail.push([px,py]);
-    x.save();x.strokeStyle=ion.col;x.lineWidth=2.5;x.shadowColor=ion.col;x.shadowBlur=8;x.beginPath();ion.trail.forEach(([a2,b],i)=>i?x.lineTo(a2,b):x.moveTo(a2,b));x.stroke();x.restore();
-    ball(x,px,py,ri(ion.m),ion.col);
-    if(ion.t<1&&BF.ions.length===1){const vx=side*Math.sin(a),vy=Math.cos(a);arrow(x,px,py,px+vx*44,py+vy*44,GN,3);vtx(x,'v','',px+vx*44+6,py+vy*44,{c:GN});
-      const fx=side*Math.cos(a),fy=-Math.sin(a);arrow(x,px,py,px+fx*44,py+fy*44,YE,3);vtx(x,'F','M',px+fx*50+(fx>0?4:-4),py+fy*50-6,{c:YE,a:fx>0?'left':'right'});}
-    if(ion.t>=1){const lx=xs+side*2*r*scm;if(lx>0&&lx<W){const near=Math.abs(lx-xs)<44;pill(x,f1(LR('Lands at',2*r,.1))+' cm',near?xs+side*10:Math.min(W-30,Math.max(30,lx)),y0-(ion.col==='#ff7ab8'?60:42),{a:near?(side>0?'left':'right'):'center',c:ion.col,s:13});}}}
+  /* The ion, waiting at the source or in flight. One distance s covers the straight part and the curve,
+     so nothing jumps at the slit. The speed on the picture is proportional to the real speed. */
+  const ys=58,Ls=y0-ys,ri=mm=>4+6*Math.sqrt((LS('bm')?mm:20)/60),fly=BF.ions.length>0,ions=fly?BF.ions:[{m,col:'#5ad1ff'}],one=ions.length===1;
+  if(fly)BF.s+=0.07*(v/1e5)*dt;
+  const s=fly?BF.s*W:0,go=ions.map(ion=>{const R=rad(ion.m)*scm;
+    const d=Math.max(0,s-Ls),a=Math.min(Math.PI,d/R),X=xs+side*R*(1-Math.cos(a)),Y=s<Ls?ys+s:y0+R*Math.sin(a);
+    return {ion,R,a,X,Y,r:ri(ion.m),out:X<-60||X>W+60||Y>H+60};});
+  for(const g of [...go].reverse()){if(s>0){x.save();x.strokeStyle=g.ion.col;x.lineWidth=2.5;x.shadowColor=g.ion.col;x.shadowBlur=8;x.beginPath();x.moveTo(xs,ys);x.lineTo(xs,Math.min(ys+s,y0));
+      if(g.a>0)x.arc(xs+side*g.R,y0,g.R,side>0?Math.PI:0,side>0?Math.PI-g.a:g.a,side>0);x.stroke();x.restore();}}
+  /* arrows: v keeps one length the whole way, F_M starts once the ion is inside the field */
+  {const g=go[0],{X,Y,a,r}=g,l=8+Math.min(76,y0-78)*(v/8e5),ux=side*Math.sin(a),uy=Math.cos(a),fx=side*Math.cos(a),fy=-Math.sin(a);
+   const al=one?1:1-ease(a/0.35),edge=(px,py)=>Math.max(0,Math.min(1,(Math.min(px,W-px,H-py)-12)/12));
+   if(!g.out&&a<Math.PI&&al>0){
+     /* on a tight circle (small) the letters sit outside it, and fade where they would meet the detector */
+     const Lf=W<600?38:44,small=g.R<70,clear=py=>small&&a>0?Math.max(0,Math.min(1,(py-y0-10)/8)):1;
+     if(one&&Y-y0>=Math.min(r,g.R*0.3)&&a>0){arrow(x,X,Y,X+fx*Lf,Y+fy*Lf,YE,3);const o=small?-(r+17):Lf+18,lx=X+fx*o,ly=small?Y+fy*o:Math.max(y0+20,Y+fy*(Lf+16));x.globalAlpha=edge(lx,ly)*clear(ly);vtx(x,'F','M',lx,ly,{c:YE,a:'center'});}
+     x.globalAlpha=al;arrow(x,X,Y,X+ux*(r+l),Y+uy*(r+l),GN,3);
+     /* the letter v starts on the right of its arrow, then slides round the tip to the outside of the curve */
+     const h=ease(a/0.9)*(small?Math.PI/2:side>0?Math.PI:0),late=ease(a/Math.PI*2-1),along=r+l*0.55+Math.sin(h)*(l*0.45+14),pe=Math.cos(h)*(14+r*late);
+     const lx=X+ux*along+uy*pe;let ly=Y+uy*along-ux*pe;if(!small&&a>Math.PI/2)ly=Math.max(y0+20,ly);
+     x.globalAlpha=al*edge(lx,ly)*clear(ly)*Math.max(0,Math.min(1,(Math.abs(ly-3-y0)-13)/7));/* gone while it passes the detector */vtx(x,'v','',lx,ly,{c:GN,s:14,a:'center'});x.globalAlpha=1;}}
+  for(const g of [...go].reverse())if(!g.out)ball(x,g.X,g.Y,g.r,g.ion.col);
+  const sg=1-ease(s/Ls*1.15);if(sg>0){x.globalAlpha=sg;txt(x,BF.qs>1?'2+':BF.qs>0?'+':'−',xs-go[0].r-6,go[0].Y,{a:'right',s:13,w:800,c:'#bfeaff'});x.globalAlpha=1;}
+  for(const {ion,a,R} of go)if(a>=Math.PI){const r=rad(ion.m),lx=xs+side*2*R;if(lx>0&&lx<W){const near=Math.abs(lx-xs)<44;pill(x,f1(LR('Lands at',2*r,.1))+' cm',near?xs+side*10:Math.min(W-30,Math.max(30,lx)),y0-(ion.col==='#ff7ab8'?60:42),{a:near?(side>0?'left':'right'):'center',c:ion.col,s:13});}}
   const r2=rad(m+2);
   const rows=[['Radius r = mv / qB',f1(r1)+' cm'],['Lands at 2r',f1(2*r1)+' cm '+(side>0?'right':'left')+(2*r1*scm>W/2?' (off the detector)':'')],['Force F<sub>M</sub> = qvB',sci(Math.abs(q)*v*B,2)+' N'],['Curves',side>0?'right':'left']];
   if(BF.ions.length===2)rows.push(['Isotope spacing',f1(2*(r2-r1))+' cm',1]);
-  tiles($('r6'),pred&&!BF.ions.length?[['Predict','Use RHR #3 to decide which way the ion curves, then launch.',1]]:rows,'qvB = mv² / r, so r = mv / qB.');
+  tiles($('r6'),pred&&s<Ls?[['Predict','Use RHR #3 to decide which way the ion curves, then launch.',1]]:rows,'qvB = mv² / r, so r = mv / qB.');
 }
 
 /* animation loop */

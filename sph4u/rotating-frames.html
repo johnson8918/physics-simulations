@@ -40,7 +40,7 @@
 <script src="../assets/kit.js?v=1"></script>
 <script>
 {
-const { $, C, TAU, D, f, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
+const { $, C, TAU, D, f, clamp, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
 const RD = 2, Q = { t: 0, off: false, t0: 0, view: 'G', path: [] };       /* deck radius 2 m */
 const reset = () => { Q.t = 0; Q.off = false; Q.path = []; $('go').disabled = false; };
 Kit.seg($('view1'), v => { Q.view = v; });
@@ -102,7 +102,7 @@ Kit.loop(dt => {
   if (seen) {
     const sx = uy, sy = -ux; /* sideways, clear of the rope and the legs */
     if (!Q.off) { const o = 0.3 * sc * k, x0 = P[0] + sx * o, y0 = P[1] + sy * o; two(x0, y0, x0 + ux * big, y0 + uy * big, '#ff6b78'); lab('F', 'c', x0 + ux * big * 0.6 + sx * 18, y0 + uy * big * 0.6 + sy * 18, '#ff8f99'); }
-    if (gnd) { const vv = Math.hypot(...v), hx = v[0] / vv, hy = -v[1] / vv, len = 14 + vv * sc * (nar ? 0.27 : 0.42), o = 0.3 * sc * k; two(P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + len), P[1] + hy * (o + len), C.GN); lab('v', '', P[0] + hx * (o + len + 14), P[1] + hy * (o + len + 14) + 3, C.GN); }
+    if (gnd) { const vv = Math.hypot(...v), hx = v[0] / vv, hy = -v[1] / vv, len = 14 + vv * sc * (nar ? 0.27 : 0.42), o = 0.3 * sc * k; two(P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + len), P[1] + hy * (o + len), C.GN); lab('v', '', clamp(P[0] + hx * (o + len + 14), 16, W - 16), clamp(P[1] + hy * (o + len + 14) + 3, 50, H - 14), C.GN); }
     else {
       /* fictitious forces in the turning frame: outward mω²d, and once the rider moves over the deck, Coriolis 2mωv */
       const dist = Math.hypot(...p), Fo = m * w * w * dist, lo = Math.min(4.8 * Math.sqrt(Fo) + 8, 84), c = Math.cos(turn), s = Math.sin(turn), ro = q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c];

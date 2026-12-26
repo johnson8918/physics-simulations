@@ -133,7 +133,7 @@ loop(dt => {
     disc(x, g.px(t), g.py(fn(t)), 5, col, '#fff', 1.8);
     sym(x, ch, '', L + 1, y - 10, { c: col, s: 14, tail: ' (' + u + ')' });
   });
-  txt(x, 't (s)', L + gw + (nar ? 9 : 12), top + 3 * gh + 2 * gap + 28, { s: nar ? 11.5 : 13, c: C.TM });
+  txt(x, 't (s)', L + gw + (nar ? 12 : 13), top + 3 * gh + 2 * gap + 28, { s: nar ? 11.5 : 13, c: C.TM });
 
   const still = Math.abs(vn) < (drag ? 0.12 : 0.05), say = ready ? 'waiting for you to drag the car' : still ? (Math.abs(a) > (drag ? 1 : 0) ? 'stopped for an instant' : 'at rest') : (vn > 0 ? 'moving east' : 'moving west') + (Math.abs(a) < (drag ? 0.6 : 1e-9) ? ' at constant velocity' : a * vn > 0 ? ', speeding up' : ', slowing down');
   const r = [['Position', unit(f(Math.abs(dn)), 'm' + dir(dn))], ['Velocity', unit(f(Math.abs(vn)), 'm/s' + dir(vn))], ['Right now', say, 1]];

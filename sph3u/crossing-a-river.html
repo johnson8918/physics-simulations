@@ -72,7 +72,7 @@ loop(dt => {
   /* a label every 40 m; the directions are written once, at the two ends */
   const st = 40, ly0 = yT - (nar ? 21 : 23), end = nar ? 44 : 56; txt(x, '[W]', nar ? 20 : 26, ly0, { s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, nar ? 17 : 22, ly0, 5, ly0, C.TX, 2); txt(x, '[E]', W - (nar ? 20 : 26), ly0, { a: 'right', s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, W - (nar ? 17 : 22), ly0, W - 5, ly0, C.TX, 2);
   for (let m = Math.floor((cam - x0 / k) / st) * st; m < cam + (W - x0) / k; m += st) { const px = X(m), s = Math.abs(m) + ' m', w = Kit.width(x, s, nar ? 12.5 : 14, 700); if (px - w / 2 > end && px + w / 2 < W - end) txt(x, s, px, ly0, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: m ? C.TX : C.YE }); }
-  x.fillStyle = '#9b7b4f'; rr(x, X(0) - 9, yB - 9, 18, 26, 2); x.fill(); x.strokeStyle = '#e3cda3'; x.lineWidth = 1.2; x.stroke(); if (X(0) > -20 && X(0) < W - 60) txt(x, 'dock', X(0) + 16, yB + 14, { s: 13, w: 700 });
+  x.fillStyle = '#9b7b4f'; rr(x, X(0) - 9, yB - 9, 18, 26, 2); x.fill(); x.strokeStyle = '#e3cda3'; x.lineWidth = 1.2; x.stroke(); if (X(0) > -20 && X(0) < W - 60) txt(x, 'dock', Math.max(8, X(0) + 16), yB + 14, { s: 13, w: 700 });
   line(x, [[X(0), yB - 10], [X(0), yT + 3]], 'rgba(255,214,10,.5)', 1.6, [3, 7]);
 
   const slip = Kit.mix(-6, nar ? 18 : 24, by / RW);

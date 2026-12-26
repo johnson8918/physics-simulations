@@ -66,12 +66,12 @@ const M = 1.45; /* how much a doorway's shadow is widened, because the gun is at
 const pick = p => { for (let i = 0; i < 4000; i++) { const u = Math.random() * 2 - 1; if (Math.random() < p(u)) return u; } return 0; };
 
 loop(dt => {
-  const { x, W, H, nar } = fit($('view'), 0.68, 1.36, 545), E = kind === 'e', Q = model(), show = $('pr').checked;
+  const { x, W, H, nar } = fit($('view'), Math.max(0.68, 460 / ($('view').parentElement.clientWidth || 800)), 1.36, 545), E = kind === 'e', Q = model(), show = $('pr').checked;
   $('veo').innerHTML = f($('ve').value, 2) + ' × 10⁷ m/s'; $('ddo').textContent = $('dd').value + ' nm'; $('vbo').textContent = $('vb').value + ' m/s'; $('dbo').textContent = f($('db').value) + ' m'; ['kv', 'kd'].forEach(i => $(i).hidden = !E); ['kb', 'kw'].forEach(i => $(i).hidden = E); set($('cvl'), E ? 'Cover one slit' : 'Close one doorway');
   ['f1', 'f2', 'f3'].forEach(i => $(i).disabled = hits.length + queue >= MAX);
   back(x, W, H, false);
   const mg = nar ? 14 : 26, X0 = mg, XW = W - 2 * mg, mid = W / 2, px = u => mid + u * XW / 2;
-  const yM = nar ? 126 : 142, yS = nar ? 192 : 216, sh = nar ? 104 : 128, yT = yS + 14, gB = H - (nar ? 40 : 42), gT = yT + sh + (nar ? 34 : 38), gh = gB - gT;
+  const yM = nar ? 126 : 142, yS = nar ? 192 : 216, sh = nar ? 104 : clamp(H - 392, 84, 128), yT = yS + 14, gB = H - (nar ? 40 : 42), gT = yT + sh + (nar ? 34 : 38), gh = gB - gT;
   const mW = nar ? 8 : 10, col = E ? '#7df0c0' : '#ff8a3d';
 
   /* openings in the mask: enlarged for electrons, to scale for paintballs */
