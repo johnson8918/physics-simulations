@@ -44,8 +44,8 @@ window.Game = (() => {
   G.put = (x, c, a, b) => { x.save(); const z = x.getTransform(); x.setTransform(1, 0, 0, 1, z.e, z.f); x.drawImage(c, Math.round(a * z.a), Math.round(b * z.a)); x.restore(); };
   G.banner = (x, W, nar, strip = 0) => {
     if (strip) { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, strip); }
-    if (!G.text) return; const s = nar ? 15.5 : 18, c = G.kind === 'win' ? '#ffe04a' : G.kind === 'miss' ? '#ffb3a7' : '#f4f7fb', w = width(x, G.text, s, 800), rows = [G.text];
-    if (w > W - 24) { const q = G.text.split(' '); let k = 1, best = 1e9; for (let i = 1; i < q.length; i++) { const d = Math.max(width(x, q.slice(0, i).join(' '), s, 800), width(x, q.slice(i).join(' '), s, 800)); if (d < best) { best = d; k = i; } } rows[0] = q.slice(0, k).join(' '); rows[1] = q.slice(k).join(' '); }
+    if (!G.text) return; let s = nar ? 15.5 : 18, c = G.kind === 'win' ? '#ffe04a' : G.kind === 'miss' ? '#ffb3a7' : '#f4f7fb', w = width(x, G.text, s, 800), rows = [G.text];
+    if (w > W - 24) { const q = G.text.split(' '); let k = 1, best = 1e9; for (let i = 1; i < q.length; i++) { const d = Math.max(width(x, q.slice(0, i).join(' '), s, 800), width(x, q.slice(i).join(' '), s, 800)); if (d < best) { best = d; k = i; } } rows[0] = q.slice(0, k).join(' '); rows[1] = q.slice(k).join(' '); if (strip && strip < 34) s = 13; }
     rows.forEach((t, i) => txt(x, t, W / 2, (strip ? strip / 2 + 1 - (rows.length - 1) * (s + 1) / 2 : nar ? 17 : 22) + i * (s + (strip ? 1 : 4)), { a: 'center', s, w: 800, c }));
   };
   function show(on) {

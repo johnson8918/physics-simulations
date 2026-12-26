@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=12"></script>
+<script src="../catalogue.js?v=13"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim" id="p-two-source">
   <div class="left">
@@ -168,7 +168,7 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawTwo(t);}catch(e){con
 </script>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=7"></script>
-<script src="../assets/game.js?v=3"></script>
+<script src="../assets/game.js?v=4"></script>
 <script>
 /* Duck crossing: a duck rides a nodal line between the waves of two frogs, out to a dock at P */
 {
@@ -233,14 +233,14 @@ function duck(x, a, b, L, dir, roll, tip, o = {}) {
 }
 const buf = { key: '' }, cv2 = document.createElement('canvas'), pads = []; { const r = rand(913); for (let i = 0; i < 400 && pads.length < 15; i++) { const p = [(r() - 0.5) * 22.4, 1.6 + r() * 17, 0.42 + r() * 0.28, r() * 6, i % 3 === 0]; if (pads.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 3)) pads.push(p); } }
 function draw(dt, now) {
-  const { x, W, H } = simFit($('c3'), 0.72, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, s = W / WIDE, bank = nar ? 26 : 34, y0 = strip + bank + 2.3 * s * TILT, lam = K.st === 'aim' ? +$('gl').value : K.lam, r = R, slow = Kit.reduce ? 0.4 : 1, amp = nar ? 5.5 : 8.5, X = m => W / 2 + m * s, Y = m => y0 + m * s * TILT;
+  const { x, W, H } = simFit($('c3'), 0.72, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, bank = nar ? 26 : 34, s = Math.min(W / WIDE, (H - strip - bank) / (TILT * 17.4)), y0 = strip + bank + 2.3 * s * TILT, lam = K.st === 'aim' ? +$('gl').value : K.lam, r = R, slow = Kit.reduce ? 0.4 : 1, amp = nar ? 5.5 : 8.5, X = m => W / 2 + m * s, Y = m => y0 + m * s * TILT;
   $('glo2').textContent = f($('gl').value, 2) + ' m'; if (K.st !== 'aim') K.t += dt * slow; const run = K.st !== 'aim', k = TAU / lam, w = k * SPEED, clock = now * slow, RMAX = 34, N = 2048, T = buf.T || (buf.T = new Float32Array(N + 1)), front = run ? 1.5 * lam + K.t * SPEED : 0;
   /* the height of the water at a distance from one frog: a table, looked up twice for every point */
   for (let i = 0; i <= N; i++) { const q = i / N * RMAX, near = clamp((1.75 * lam - q) / (0.7 * lam), 0, 1), e = run ? Math.max(near, clamp((front - q) / lam, 0, 1)) : near; T[i] = e * 0.62 * Math.cos(k * q - w * clock) / Math.sqrt(1 + q / 3); }
   const at = (a, b) => T[Math.min(N, Math.hypot(a + r.d / 2, b) * N / RMAX) | 0] + T[Math.min(N, Math.hypot(a - r.d / 2, b) * N / RMAX) | 0], fade = q => 0.62 / Math.sqrt(1 + q / 3);
   /* water that really rises and falls: each column is drawn from the back to the front, moved up by its height */
-  const z = nar ? 1.7 : 2.2, lw = Math.round(W / z), lh = Math.round((H - strip) / z), key = [lw, lh, r.d].join(), m0 = (strip - y0) / (s * TILT), m1 = (H - y0) / (s * TILT) + 0.9, nj = Math.round((m1 - m0) * s * TILT / z * 1.0), qx = WIDE / lw, qy = (m1 - m0) / nj;
-  if (buf.key !== key) { buf.key = key; cv2.width = lw; cv2.height = lh; buf.g = cv2.getContext('2d'); buf.im = buf.g.createImageData(lw, lh); buf.d = new Uint32Array(buf.im.data.buffer); buf.i1 = new Uint16Array(lw * nj); buf.i2 = new Uint16Array(lw * nj); for (let j = 0; j < nj; j++) for (let i = 0; i < lw; i++) { const a = (i + 0.5) * qx - WIDE / 2, b = m0 + (j + 0.5) * qy; buf.i1[j * lw + i] = Math.min(N, Math.hypot(a + r.d / 2, b) * N / RMAX); buf.i2[j * lw + i] = Math.min(N, Math.hypot(a - r.d / 2, b) * N / RMAX); } }
+  const z = nar ? 1.7 : 2.2, lw = Math.round(W / z), lh = Math.round((H - strip) / z), key = [lw, lh, r.d, s.toFixed(3)].join(), m0 = (strip - y0) / (s * TILT), m1 = (H - y0) / (s * TILT) + 0.9, nj = Math.round((m1 - m0) * s * TILT / z * 1.0), qx = W / s / lw, qy = (m1 - m0) / nj;
+  if (buf.key !== key) { buf.key = key; cv2.width = lw; cv2.height = lh; buf.g = cv2.getContext('2d'); buf.im = buf.g.createImageData(lw, lh); buf.d = new Uint32Array(buf.im.data.buffer); buf.i1 = new Uint16Array(lw * nj); buf.i2 = new Uint16Array(lw * nj); for (let j = 0; j < nj; j++) for (let i = 0; i < lw; i++) { const a = (i + 0.5) * qx - W / s / 2, b = m0 + (j + 0.5) * qy; buf.i1[j * lw + i] = Math.min(N, Math.hypot(a + r.d / 2, b) * N / RMAX); buf.i2[j * lw + i] = Math.min(N, Math.hypot(a - r.d / 2, b) * N / RMAX); } }
   if (!TONES.lut) { const c = TONES.map(([v, h]) => [v, parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]); TONES.lut = new Uint32Array(1025); for (let i = 0; i <= 1024; i++) { const v = i / 512 - 1; let q = c[0].slice(1); for (let n = 1; n < c.length; n++) { const u = clamp((v - c[n][0]) / 0.03 + 0.5, 0, 1); q = q.map((p, m) => p + (c[n][m + 1] - p) * u); } TONES.lut[i] = (255 << 24 | Math.round(q[2]) << 16 | Math.round(q[1]) << 8 | Math.round(q[0])) >>> 0; } }
   { const d = buf.d, lut = TONES.lut, i1 = buf.i1, i2 = buf.i2, g = amp / z, tilt = lam / TAU / qy * 0.5; d.fill(lut[512]); for (let i = 0; i < lw; i++) { let old = T[i1[i]] + T[i2[i]], low = 0; for (let j = 0; j < nj; j++) { const n = j * lw + i, h = T[i1[n]] + T[i2[n]], v = h * 0.5 + (old - h) * tilt * 1.3; old = h; const c = lut[v <= -1 ? 0 : v >= 1 ? 1024 : (v * 512 + 512) | 0]; let p = Math.round(j - h * g); const e = Math.min(lh, Math.max(p + 2, low + 1)); if (p < 0) p = 0; for (let q = Math.min(p, low); q < e; q++) if (q >= p) d[q * lw + i] = c; low = Math.max(low, e - 1); } } buf.g.putImageData(buf.im, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cv2, 0, strip, W, H - strip); }
   /* the far bank, with reeds */

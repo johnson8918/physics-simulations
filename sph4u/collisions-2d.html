@@ -14,7 +14,7 @@
 <style>.panel.pool .lab{display:none}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=12"></script>
+<script src="../catalogue.js?v=13"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim">
   <div class="left">
@@ -434,7 +434,7 @@ Kit.loop(dt => {
       rows.push(['A after', say2(a.A, 'm/s')], ['B after', say2(a.B, 'm/s')]);
       if (vA > 0.01 && vB > 0.01 && !flat1 && !pool) { const q = Math.abs(Math.atan2(a.A.y, a.A.x) - Math.atan2(a.B.y, a.B.x)) / D; rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
     } else rows.push(['Both after', say2(a.A, 'm/s'), 1]);
-  } else rows.push(['Σ<span class="v">p</span> after', K.st === 'done' ? rows[pool ? 0 : 1][1] : '—'], ['ΣE<sub>k</sub> after', K.st === 'done' ? rows[pool ? 1 : 2][1] : '—']);
+  } else rows.push(['Σ<span class="v">p</span> after', K.st === 'done' ? rows[pool ? 0 : 1][1] : '—'], ['ΣE<sub>k</sub> after', K.st === 'done' ? rows[pool ? 1 : 2][1] : '—'], ...(K.type === 'I' ? [['Both after', '—', 1]] : [['A after', '—'], ['B after', '—']])); /* the boxes are there from the start, so the buttons don't move when they fill */
   Kit.tiles($('out'), rows, pool ? 'Left out: friction and spin. “After” means just after A and B meet, before any cushion.' : K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved. “After” means just after A and B meet, before any wall.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost. “After” means just after A and B meet, before any wall.');
 });
 }

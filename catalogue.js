@@ -251,7 +251,7 @@ const SIMULATIONS = [
   // SPH4U, chapter 9
   { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Water waves",
     page: 'sph4u/water-waves.html',
-    about: "Send waves from deep into shallow water and compare v, f and λ." },
+    about: "Steer a wave to a surfer, or send waves from deep into shallow water and compare v, f and λ." },
   { course: 'SPH4U', chapters: [9], sections: ['9.2'], title: "Refraction and total internal reflection", short: "Refraction",
     page: 'sph4u/refraction.html',
     about: "Spear a fish that isn’t where it looks, or aim a laser and look for the critical angle." },
@@ -266,7 +266,7 @@ const SIMULATIONS = [
     about: "Lead a duck to the dock along a calm nodal line, or drag a probe through the pattern." },
   { course: 'SPH4U', chapters: [9], sections: ['9.5'], title: "Young’s double slit",
     page: 'sph4u/double-slit.html',
-    about: "Measure the fringes and find the wavelength of a mystery laser." },
+    about: "Match a fringe pattern to a suspect’s laser, or measure the fringes yourself." },
 
   // SPH4U, chapter 10
   { course: 'SPH4U', chapters: [10], sections: ['10.1a'], title: "Thin films",

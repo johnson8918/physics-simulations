@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Young’s double slit · SPH4U</title>
-<meta name="description" content="Measure the fringes and find the wavelength of a mystery laser.">
+<meta name="description" content="Match a fringe pattern to a suspect’s laser, or measure the fringes yourself.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,20 +13,37 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=12"></script>
+<script src="../catalogue.js?v=13"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim" id="p-double-slit">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG">
+      <p><b>Predict</b> <span>Will a laser with a longer wavelength make fringes closer together or farther apart?</span></p>
+      <p><b>Try</b> <span>Measure Δy across one gap, then across as many gaps as you can and divide. Work out λ both ways.</span></p>
+      <p><b>Explain</b> <span>Why does the longer measurement give a better λ? What would the photo look like with the slits closer together?</span></p>
+      </div>
+      <div class="forS" hidden>
       <p><b>Predict</b> <span>You swap a red laser for a violet one. Will the bright fringes be closer together or farther apart?</span></p>
       <p><b>Try</b> <span>Change λ, d and L one at a time and record Δy. Then turn on Mystery in Lab tools, and use the ruler to find λ.</span></p>
       <p><b>Explain</b> <span>How does Δy depend on each one? Why can’t the particle model explain more than two bright fringes?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Young’s double-slit experiment</h1>
+    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="game" aria-pressed="true">Laser detective</button><button data-v="sim" aria-pressed="false">Simulation</button></div>
+    <div class="forG">
+    <p class="note">A laser set off the museum alarm. The camera saw it shine through two slits, but only in black and white. Measure the bright fringes, work out λ, and accuse the suspect who owns that laser.</p>
+    <div class="ctl"><label for="gr">Slide the ruler</label><input type="range" id="gr" min="0" max="24" step="0.1" value="12"></div>
+    <div class="ctl" style="gap:6px;min-width:178px"><label id="gsl">Suspect’s laser, in nm</label><div class="seg" id="gs" style="gap:2px" role="group" aria-labelledby="gsl"></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Accuse</button><button class="btn" id="gnew">New case</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS" hidden>
     <p class="note">Laser light passes through two narrow slits onto a screen. The ruler is in millimetres.</p>
     <div class="ctl"><label for="yl">Wavelength λ <output id="ylo"></output></label><input type="range" id="yl" min="400" max="700" step="1" value="633"></div>
     <div class="ctl"><label for="yd">Slit separation d <output id="ydo"></output></label><input type="range" id="yd" min="0.10" max="0.30" step="0.005" value="0.20"></div>
@@ -34,9 +51,10 @@
     <div class="ctl dr"><label for="yL">Slit-to-screen distance L <output id="yLo"></output></label><input type="range" id="yL" min="1" max="3" step="0.05" value="2" data-unit="m"></div>
     <label class="sw">Show the particle-model prediction <input type="checkbox" id="part"></label>
     <div id="r4"></div>
+    </div>
   </div>
 </section>
-<footer><p>The setup diagram is not to scale.</p></footer>
+<footer><div class="forG"><p>The photo and the ruler are to the same scale, in millimetres. The bright fringes are drawn equally bright, as with very narrow slits. All the wavelengths are those of real lasers. The people are made up.</p></div><div class="forS" hidden><p>The setup diagram is not to scale.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -157,8 +175,93 @@ function drawYoung(t){
 }
 
 /* animation loop */
-function frame(t){try{drawYoung(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawYoung(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=7"></script>
+<script src="../assets/game.js?v=4"></script>
+<script>
+/* Laser detective: a black and white photo of a fringe pattern, and five suspects who each own a laser */
+{
+Sfx.use('tick', 'ding', 'thud');
+const { $, C, TAU, f, clamp, mix, txt, width, rr, line, disc, tiles, unit } = Kit, LASERS = [405, 445, 473, 505, 532, 561, 594, 635, 670], SPAN = 62; /* the photo is 62 mm wide */
+const WHO = [['Baker', '#e9edf3', '#6b4526'], ['Magician', '#4a3a78', '#15181f'], ['Pilot', '#2c4a78', '#8a5a34'], ['Gardener', '#3f8a55', '#b8763a'], ['Drummer', '#c4384a', '#3a2a20']];
+const K = { st: 'look', t: 0, pick: 0, out: [] }; let R = null;
+const gap = (r, lam) => lam * 1e-6 * r.L * 1000 / r.d; /* fringe spacing in mm */
+function fresh() {
+  for (let i = 0; i < 500; i++) {
+    /* five lasers, and at least one of them is the next one up or down from the right one */
+    const k = Math.floor(Game.random() * LASERS.length), near = Game.pick([k - 1, k + 1].filter(q => LASERS[q])), rest = LASERS.map((_, q) => q).filter(q => q !== k && q !== near); while (rest.length > 3) rest.splice(Math.floor(Game.random() * rest.length), 1);
+    const r = { set: [k, near, ...rest].sort((a, b) => a - b).map(q => LASERS[q]), lam: LASERS[k], d: Game.rnd(0.12, 0.25, 0.01), L: Game.rnd(1.5, 3, 0.1), mid: Game.rnd(-3, 3, 0.1) }; r.dy = gap(r, r.lam); if (r.dy < 4.5 || r.dy > 10.5 || (R && R.lam === r.lam)) continue; r.who = WHO.map((_, q) => q).sort(() => Game.random() - 0.5); R = r; break;
+  }
+  for (const k in strips) delete strips[k]; K.st = 'look'; K.t = 0; K.out = []; K.won = false; K.ruler = 0; Sfx.cut(); $('ggo').disabled = false; $('gnew').style.display = ''; $('ggo').textContent = 'Accuse'; $('gs').innerHTML = R.set.map((l, i) => `<button data-v="${i}" aria-pressed="false" style="padding:0 2px">${l}</button>`).join(''); [...$('gs').children].forEach((b, i) => { b.onclick = () => choose(i); }); choose(-1); Game.say('Whose laser made this pattern?');
+}
+function choose(i) { if (K.st === 'test') return; if (K.st === 'done') { if (K.won) return; K.st = 'look'; $('ggo').textContent = 'Accuse'; Game.say('Whose laser made this pattern?'); } K.pick = i; [...$('gs').children].forEach((b, q) => b.setAttribute('aria-pressed', q === i)); }
+function go() {
+  if (K.st === 'test') return; if (K.st === 'done' && K.won) { fresh(); return; } if (K.st === 'done') { choose(-1); return; }
+  if (K.pick < 0) { Game.say('Pick a suspect first', 'miss'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s laser`);
+}
+function over() {
+  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; Game.done(K.won); Sfx.play(K.won ? 'ding' : 'thud', { k: 0.4 }); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; if (K.won) $('gnew').style.display = 'none'; $('ggo').textContent = K.won ? 'New case' : 'Try again';
+  Game.say(K.won ? `Case closed: it was the ${n}!` : `No match: these fringes are too ${l > R.lam ? 'far apart' : 'close together'}`, K.won ? 'win' : 'miss');
+}
+$('ggo').onclick = go; $('gnew').onclick = fresh;
+
+const INK = '#120d0c', rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, poly = (x, q, c, e = INK, w = 1.5) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = c; x.fill(); if (e) { x.strokeStyle = e; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+function pin(x, a, b, c = '#e23d4d') { disc(x, a + 1.5, b + 2, 4.6, 'rgba(0,0,0,.35)', null); disc(x, a, b, 4.8, c, INK, 1.2); disc(x, a - 1.3, b - 1.4, 1.4, '#fff', null); }
+/* the office: a cork board with its frame on top, the line-up wall with its height marks below */
+function room(g, V) {
+  const { W, H, y1 } = V, r = rand(29); g.fillStyle = '#6a4a30'; g.fillRect(0, 0, W, y1); for (let i = 0; i < W * y1 / 130; i++) { g.fillStyle = ['#7c5839', '#5a3d27', '#8a6543'][i % 3]; g.beginPath(); g.ellipse(r() * W, r() * y1, 1 + r() * 1.8, 0.8 + r(), r() * 3, 0, TAU); g.fill(); }
+  g.fillStyle = '#33211a'; g.fillRect(0, 0, W, V.top - 4); g.fillRect(0, y1 - 8, W, 10); g.fillStyle = '#4d3428'; g.fillRect(0, y1 - 8, W, 2.5); g.fillRect(0, V.top - 6, W, 2.5);
+  g.fillStyle = '#39414f'; g.fillRect(0, y1 + 2, W, H); g.fillStyle = '#434c5c'; for (let k = 0; k < 9; k += 2) g.fillRect(0, y1 + 2 + k * (H - y1) / 9, W, (H - y1) / 9); g.fillStyle = '#20252f'; g.fillRect(0, H - V.floor, W, V.floor); g.fillStyle = '#2b323f'; g.fillRect(0, H - V.floor, W, 3);
+}
+/* hats and things that tell the five apart. (a, b) is the middle of the head, r its radius */
+function hat(x, who, a, b, r) {
+  const P = (u, v) => [a + u * r, b - v * r], Q = (u, v, s, t) => [...P(u, v), ...P(s, t)], w = Math.max(1.3, r * 0.1);
+  if (who === 0) { poly(x, [P(-0.95, 0.55), P(-0.95, 1.2), Q(-1.8, 1.5, -1.25, 2.1), Q(-0.9, 2.75, 0, 2.5), Q(0.9, 2.75, 1.25, 2.1), Q(1.8, 1.5, 0.95, 1.2), P(0.95, 0.55), Q(0, 0.75, -0.95, 0.55)], '#f4f6fa', INK, w); line(x, [P(-0.9, 1.15), P(0.9, 1.15)], '#b9c3d2', w, []); }
+  if (who === 1) { poly(x, [P(-0.85, 0.75), P(-1, 2.5), Q(0, 2.75, 1, 2.5), P(0.85, 0.75)], '#221a33', '#8d80b8', w); poly(x, [P(-0.88, 0.78), P(-0.91, 1.2), P(0.91, 1.2), P(0.88, 0.78)], '#c4384a', null); poly(x, [P(-1.6, 0.8), Q(0, 0.35, 1.6, 0.8), Q(0, 0.75, -1.6, 0.8)], '#221a33', '#8d80b8', w); }
+  if (who === 2) { poly(x, [P(-1, 0.6), Q(-1.7, 1.5, -1.2, 1.7), Q(0, 2.2, 1.2, 1.7), Q(1.7, 1.5, 1, 0.6)], '#24406b', '#c8d3e4', w); poly(x, [P(-1.02, 0.5), P(-1.02, 0.9), P(1.02, 0.9), P(1.02, 0.5)], '#ffc83d', INK, w * 0.8); poly(x, [P(-0.95, 0.52), Q(0, 0.72, 0.95, 0.52), Q(0, 0.02, -0.95, 0.52)], '#10161f', '#c8d3e4', w * 0.8); disc(x, ...P(0, 1.35), r * 0.22, '#ffc83d', INK, w * 0.7); }
+  if (who === 3) { poly(x, [P(-0.95, 0.7), Q(-0.95, 1.95, 0, 1.95), Q(0.95, 1.95, 0.95, 0.7)], '#e3b95c', INK, w); poly(x, [P(-0.97, 0.7), P(-0.95, 1.05), P(0.95, 1.05), P(0.97, 0.7)], '#3f8a55', null); poly(x, [P(-1.95, 0.55), Q(0, 1.0, 1.95, 0.55), Q(0, 0.25, -1.95, 0.55)], '#e3b95c', INK, w); }
+  if (who === 4) { x.beginPath(); x.arc(a, b, r * 1.25, Math.PI * 1.06, Math.PI * 1.94); x.strokeStyle = INK; x.lineWidth = r * 0.46; x.stroke(); x.strokeStyle = '#3fb6d8'; x.lineWidth = r * 0.27; x.stroke(); for (const k of [-1, 1]) { x.beginPath(); x.ellipse(...P(k * 1.18, -0.05), r * 0.27, r * 0.46, 0, 0, TAU); x.fillStyle = '#3fb6d8'; x.fill(); x.strokeStyle = INK; x.lineWidth = w; x.stroke(); } }
+}
+/* fringes as glowing spots: mid in mm from the middle of the strip */
+function fringes(x, a, b, w, h, dy, mid, col, upto = 1) {
+  const n = 1240, m = 40, key = [dy, mid, col].join(), c = strips[key] || (strips[key] = document.createElement('canvas'));
+  if (!c.done) { c.done = 1; c.width = n; c.height = m; const g = c.getContext('2d'), im = g.createImageData(n, m); for (let j = 0, k = 0; j < m; j++) { const v = Math.exp(-((((j + 0.5) / m - 0.5) / 0.24) ** 2)); for (let i = 0; i < n; i++, k += 4) { const u = ((i + 0.5) / n - 0.5) * SPAN - mid; im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255 * v * Math.cos(Math.PI * u / dy) ** 2; } } g.putImageData(im, 0, 0); }
+  if (upto > 0) x.drawImage(c, 0, 0, n * upto, m, a, b, w * upto, h);
+}
+const strips = {};
+const spots = { x: [], y: 0 };
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c4'), 0.75, 1.05, 680), nar = W < 600, r = R, head = nar ? 28 : 38, pad = nar ? 8 : 26, cardH = nar ? 24 : 32, top = head + 6, pw = W - 2 * pad, ph = nar ? H * 0.19 : H * 0.17, rh = nar ? 36 : 44, th = nar ? 40 : 54, py = top + cardH + (nar ? 5 : 10), ry = py + ph + 2, ty = ry + rh + (nar ? 5 : 9), y1 = ty + th + (nar ? 11 : 17), floor = nar ? 24 : 32, V = { W, H, y1, top, floor }, mm = pw / SPAN, X = m => W / 2 + m * mm;
+  if (K.st !== 'look') K.t += dt; K.ruler = +$('gr').value - 12; Game.put(x, Game.sheet(x, 'room', 'r', W, H, g => room(g, V)), 0, 0);
+  /* the evidence card and the photo */
+  const g = nar ? 14 : 16, card = `Slits: d = ${f(r.d, 2)} mm`, card2 = `Screen: L = ${f(r.L, 1)} m`, paper = (a, b, w, h, c) => { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, b + 3, w, h); x.fillStyle = c; x.fillRect(a, b, w, h); x.strokeStyle = INK; x.lineWidth = 1; x.strokeRect(a, b, w, h); };
+  { const w1 = width(x, card, g, 800) + 34, w2 = width(x, card2, g, 800) + 34, a = W / 2 - (w1 + w2 + 12) / 2; for (const [t, l, w] of [[card, a, w1], [card2, a + w1 + 12, w2]]) { paper(l, top, w, cardH, '#f3e3a8'); txt(x, t, l + w / 2 + 6, top + cardH / 2 + 1, { a: 'center', s: g, w: 800, c: '#2a1c10' }); pin(x, l + 11, top + cardH / 2); } }
+  paper(pad - 4, py - 4, pw + 8, ph + 4, '#e8e8e4'); Game.put(x, Game.sheet(x, 'photo', [r.lam, r.d, r.L, r.mid].join(), pw, ph, c => { c.fillStyle = '#101112'; c.fillRect(0, 0, pw, ph); fringes(c, 0, ph * 0.06, pw, ph * 0.88, r.dy, r.mid, [244, 244, 240]); const q = rand(97); for (let i = 0; i < pw * ph / 26; i++) { c.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.16)'; c.fillRect(q() * pw, q() * ph, 1.4, 1.4); } }), pad, py); txt(x, 'CAMERA 2', pad + 8, py + (nar ? 9 : 12), { s: nar ? 10.5 : 12, w: 700, c: '#c9c9c4' }); { const on = Math.sin(now * 4) > 0; disc(x, pad + pw - 11, py + (nar ? 9 : 12), nar ? 3 : 4, on ? '#d8d8d4' : '#77777a', null); }
+  /* the ruler lies just under the photo. Its marks and the fringes share one scale */
+  { x.save(); x.beginPath(); x.rect(0, ry - 2, W, rh + 8); x.clip(); const a = X(K.ruler - 40), b = X(K.ruler + 40); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, ry + 3, b - a, rh); x.fillStyle = '#e5c078'; x.fillRect(a, ry, b - a, rh); x.strokeStyle = INK; x.lineWidth = 1.3; x.strokeRect(a, ry, b - a, rh); x.fillStyle = '#cfa65c'; x.fillRect(a, ry + rh - 5, b - a, 4); x.beginPath(); for (let m = 0; m <= 80; m++) { const p = X(K.ruler - 40 + m); x.moveTo(p, ry); x.lineTo(p, ry + (m % 10 === 0 ? rh * 0.42 : m % 5 === 0 ? rh * 0.32 : rh * 0.19)); } x.strokeStyle = '#2a1c10'; x.lineWidth = nar ? 1 : 1.3; x.stroke(); for (let m = 0; m <= 80; m += 10) if (Math.abs(X(K.ruler - 40 + m) - W / 2) < W / 2 - (nar ? 22 : 26)) txt(x, m + ' mm', X(K.ruler - 40 + m), ry + rh * 0.65, { a: 'center', s: nar ? 12.5 : 14.5, w: 800, c: '#2a1c10' }); x.restore(); }
+  /* the test: the suspect's laser through the same slits */
+  paper(pad - 4, ty, pw + 8, th, '#0b0b0d'); if (K.st === 'look') txt(x, 'Test shot: the suspect’s laser, same slits, same screen', W / 2, ty + th / 2 + 1, { a: 'center', s: nar ? 12 : 14.5, w: 600, c: '#8d8f98' }); else { const l = r.set[K.pick], c = Kit.pure(l).match(/\d+/g).map(Number); x.save(); x.beginPath(); x.rect(pad, ty + 1, pw, th - 2); x.clip(); fringes(x, pad, ty + 1, pw, th - 2, gap(r, l), r.mid, c.map(v => Math.min(255, v + 25)), clamp(K.t / 0.9, 0, 1)); x.restore(); if (K.st === 'done') { /* thin marks where the photo's bright fringes are */ for (let k = -8; k <= 8; k++) { const p = X(r.mid + k * r.dy); if (p > pad && p < W - pad) line(x, [[p, ty - (nar ? 3 : 5)], [p, ty + (nar ? 5 : 8)]], '#fff', 2, []); } } }
+  /* the line-up */
+  const n = 5, cw = W / n, fy = H - floor + (nar ? 4 : 6), ph2 = Math.min(H - floor - y1 - (nar ? 18 : 26), cw * 1.5), on = K.pick; spots.y = y1; spots.w = cw;
+  if (on >= 0) { const c = cw * (on + 0.5); x.save(); x.beginPath(); x.rect(0, y1 + 2, W, H); x.clip(); x.fillStyle = 'rgba(255,236,170,.17)'; x.beginPath(); x.moveTo(c - cw * 0.14, y1); x.lineTo(c + cw * 0.14, y1); x.lineTo(c + cw * 0.5, fy + 4); x.lineTo(c - cw * 0.5, fy + 4); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,236,170,.25)'; x.beginPath(); x.ellipse(c, fy + 1, cw * 0.44, 7, 0, 0, TAU); x.fill(); x.restore(); }
+  r.set.forEach((l, i) => {
+    const w = r.who[i], [name, col, hair] = WHO[w], c = cw * (i + 0.5), gone = K.out.includes(i), guilty = K.st === 'done' && K.won && i === on, mood = guilty ? 'wow' : K.st === 'done' && !K.won && i === on ? 'smile' : 'flat', cy = 0.6, bw = Math.max(cw * 0.6, width(x, '532 nm', nar ? 14 : 16, 800) + 12), bh = nar ? 21 : 26, hx = bw / 2 / ph2 - 0.015;
+    x.save(); if (gone && i !== on) x.globalAlpha = 0.38; x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(c, fy, ph2 * 0.17, 5, 0, 0, TAU); x.fill(); People.stand(x, c, fy, ph2, 0, { top: col, pants: ['#7f8aa0', '#221a33', '#22385c', '#6b5638', '#333a4a'][w], shoe: '#1b1f29', hair, mood, near: [[hx + 0.02, 0.53], [hx, cy]], far: [[hx + 0.02, 0.53], [hx, cy]] }); hat(x, w, c, fy - 0.878 * ph2, 0.086 * ph2);
+    /* each holds a board with the wavelength */
+    x.fillStyle = '#f7f3e6'; rr(x, c - bw / 2, fy - cy * ph2 - bh / 2, bw, bh, 3); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); txt(x, l + ' nm', c, fy - cy * ph2 + 1, { a: 'center', s: nar ? 14 : 16, w: 800, c: '#1a1410' }); for (const k of [-1, 1]) disc(x, c + k * bw / 2, fy - cy * ph2 + bh * 0.1, ph2 * 0.03, People.SKIN, '#f4f7fb', 1.2);
+    x.restore(); txt(x, gone ? 'cleared' : name, c, H - (floor - (nar ? 4 : 6)) / 2, { a: 'center', s: nar ? 13 : 15, w: 700, c: guilty ? '#ffe04a' : gone ? '#9be8b4' : i === on ? '#fff' : '#d3d8e2' });
+  });
+  if (K.st === 'test' && K.t > 1.3) over(); Game.banner(x, W, nar);
+  const out = [['Slit separation d', unit(f(r.d, 2), 'mm')], ['Slits to screen, L', unit(f(r.L, 1), 'm')]]; if (K.st === 'done') out.push(['Δy of the laser you tested', unit(f(gap(r, r.set[K.pick]), 2), 'mm')]); if (K.st === 'done' && K.won) out.push(['Δy in the photo', unit(f(r.dy, 2), 'mm')]); tiles($('gout'), out, 'Δy = Lλ / d');
+}
+$('c4').addEventListener('click', e => { if (!Game.on || K.st === 'test' || (K.st === 'done' && K.won)) return; const b = $('c4').getBoundingClientRect(), k = spots.w * 5 / b.width, i = Math.floor((e.clientX - b.left) * k / spots.w); if ((e.clientY - b.top) * k > spots.y && i >= 0 && i < 5) choose(i); });
+fresh(); Game.setup({ canvas: 'c4', aria: 'A black and white photo of a row of bright fringes above a ruler, and five suspects who each hold a board with the wavelength of their laser.', draw });
+window.GameTest = { K, get R() { return R; }, gap, fresh, go, choose, LASERS, show() { choose(R.set.indexOf(R.lam)); go(); } };
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>
@@ -171,7 +274,7 @@ Lab.setup({
   ],
   mystery: { control: 'yl', name: 'the wavelength λ', unit: 'nm', min: 420, max: 680, hide: ['Δy', 'λ'], how: 'Measure Δy on the ruler, bright to bright, and use it to work out λ. Measure across several fringes and divide.' },
   real: { 'Δy': 0.02 },
-  table: { read: ['Δy'] },
+  table: { read: ['Δy'], skip: ['gr'] },
 });
 </script>
 </body>

@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=12"></script>
+<script src="../catalogue.js?v=13"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a cliff fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity. A wooden target lies on the ground."></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a cliff fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity. A wooden target lies on the ground, or on top of a cliff when the cliff height is below zero."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>One cannonball is fired horizontally from a cliff just as another is dropped. Which one lands first?</span></p>
@@ -27,10 +27,10 @@
   </div>
   <div class="panel">
     <h1>Projectile motion</h1>
-    <p class="note">Fire a cannonball from a cliff, or set the cliff to 0&nbsp;m for level ground. Work out a launch that hits the target, then fire to check it. Landing within 1&nbsp;m of the target’s centre is a hit. The dots are 0.2&nbsp;s apart.</p>
+    <p class="note">Fire a cannonball from a cliff, or set the cliff to 0&nbsp;m for level ground. Below 0&nbsp;m, the target is up on the cliff instead. Work out a launch that hits the target, then fire to check it. Landing within 1&nbsp;m of the target’s centre is a hit. The dots are 0.2&nbsp;s apart.</p>
     <div class="ctl"><label for="pv"><span>Launch speed v<sub>i</sub></span> <output id="pvo"></output></label><input type="range" id="pv" min="5" max="30" step="0.1" value="15"></div>
     <div class="ctl"><label for="pa">Launch angle θ <output id="pao"></output></label><input type="range" id="pa" min="0" max="80" step="1" value="30"></div>
-    <div class="ctl"><label for="ph">Cliff height <output id="pho"></output></label><input type="range" id="ph" min="0" max="40" step="1" value="20"></div>
+    <div class="ctl"><label for="ph">Cliff height <output id="pho"></output></label><input type="range" id="ph" min="-20" max="40" step="1" value="20"></div>
     <div class="ctl"><label for="pt"><span>Distance to the target Δd<sub>x</sub></span> <output id="pto"></output></label><input type="range" id="pt" min="10" max="80" step="1" value="45"></div>
     <label class="sw">Show the path before firing <input type="checkbox" id="pp"></label>
     <label class="sw">Show velocity components <input type="checkbox" id="pc" checked></label>
@@ -39,7 +39,7 @@
     <div id="out"></div>
   </div>
 </section>
-<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and the cannon and its ball are drawn larger than life. Heights are measured to the mouth of the cannon.</p></footer>
+<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and the cannon and its ball are drawn larger than life. Heights are measured to the mouth of the cannon. With the target on the cliff, the max height is measured up from the cannon, and the near edge of the cliff is placed so that the ball clears it.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
@@ -80,11 +80,12 @@ function ironBall(x, px, py, r, a) {
   for (const [i, j, k] of [[-0.3, -0.42, 0.1], [0.36, -0.28, 0.075], [0.02, -0.62, 0.06], [0.2, 0.55, 0.075]]) disc(x, i * r, j * r, k * r, '#7d8798', null); x.restore();
 }
 /* velocity and its two components, drawn from the edge of a ball of radius r. k is pixels per m/s, the same for every launch */
+let edge = -99, turf = null; const offTurf = (a, y) => turf && a + 36 > turf[0] && Math.abs(y + 2 - turf[1]) < 15 ? turf[1] + 19 : y, aside = px => px + 26 > edge - 4 && px < edge + 10 ? edge + 10 : px; /* edge: where the cliff starts. turf: its top, which the letters keep off */
 let spot = [0, 0, 0]; /* the target's middle, half-width and grass line */
 const over = (px, py) => Math.abs(px + 13 - spot[0]) < spot[1] + 17 && Math.abs(py - spot[2]) < 28 ? spot[2] - 29 : py;
 function velocity(x, b, r, vx, vy, k) {
   const v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = -vy / v, s = Math.sign(-vy), ex = b[0] + r + vx * k, ey = b[1] + s * r - vy * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k), both = Math.abs(vy) * k > 6 && vx * k > 6;
-  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', ex + 7, over(ex, b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7)), { c: C.GN, s: 16 }); }
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', aside(ex + 7), offTurf(ex, over(ex, b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7))), { c: C.GN, s: 16 }); }
   if (Math.abs(vy) * k > 6) { arrow(x, b[0], b[1] + s * r, b[0], ey, C.OR, 3); sym(x, 'v', 'y', b[0] - 9, vy > 0 ? ey - 2 : mix(b[1] + r, ey, 0.75) + 3, { c: C.OR, s: 16, a: 'right' }); }
   if (both) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (Math.abs(vy) * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, vy > 0 && over(ex, b[1] + 7) !== b[1] + 7 && Math.abs(tx - ex) < 24 ? Math.min(ty - 7, spot[2] - 55) : ty + (vy > 0 ? -7 : 0), { s: 16, a: 'center' }); }
 }
@@ -110,11 +111,16 @@ function landing(x, b, r, vx, vy, k, ry, low, tight) {
   if (-vy * k > 6) { arrow(x, b[0], b[1] + r, b[0], ey, C.OR, 3); let ly = mix(b[1] + r, ey, 0.75) + 3; if (ly < ry + 17) ly = ry + 17; if (tight) sym(x, 'v', 'y', b[0] - 3, Math.min(low, Math.max(ey, ry) + 17), { c: C.OR, s: 16, a: 'center' }); else sym(x, 'v', 'y', b[0] - 9, ly, { c: C.OR, s: 16, a: 'right' }); }
   if (-vy * k > 6 && vx * k > 6) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (-vy * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, Math.min(low, ty), { s: 16, a: 'center' }); }
 }
-let t = 0, on = false, done = false, past = [], after = 0, clock = 0, zoom = 0, wide = 0;
+let t = 0, on = false, done = false, past = [], after = 0, clock = 0, zoom = 0, wide = 0, rim = null;
 const rest = () => { t = 0; after = 0; on = done = false; Sfx.cut(); };
-const read = () => { const v = +$('pv').value, a = +$('pa').value * D, h = +$('ph').value, vx = v * Math.cos(a), vy = v * Math.sin(a), T = (vy + Math.sqrt(vy * vy + 2 * g * h)) / g; return { v, a, h, vx, vy, T, goal: +$('pt').value, won: Math.abs(vx * T - +$('pt').value) <= NEAR, R: vx * T, top: h + vy * vy / (2 * g), up: vy / g, Td: Math.sqrt(2 * h / g) }; };
+const read = () => { const v = +$('pv').value, a = +$('pa').value * D, h = +$('ph').value, vx = v * Math.cos(a), vy = v * Math.sin(a), rise = Math.max(0, -h), root = Math.sqrt(Math.max(0, vy * vy + 2 * g * h)), T = (vy + root) / g, first = rise ? vx * (vy - root) / g : 0, goal = +$('pt').value;
+  /* onto a cliff, a shot has to rise above the edge, come down again on top, and pass the edge before the target */
+  const bar = !rise ? '' : vy * vy <= 2 * g * rise ? 'low' : first > goal - 4 ? 'late' : vx * T - first < 3 || vx * T < 5 ? 'edge' : ''; return { rise, first, bar, ok: T > 0.02 && !bar, v, a, h, vx, vy, T, goal, won: !bar && Math.abs(vx * T - goal) <= NEAR, R: vx * T, top: h + vy * vy / (2 * g), up: vy / g, Td: Math.sqrt(2 * Math.max(0, h) / g) }; };
+/* can any speed on the slider land on the target at angle a, over the edge of the cliff? And at any angle at all? */
+const reaches = (a, h, d) => { const c = Math.cos(a), w = d * Math.tan(a) + h; if (w <= 0) return false; const v = Math.sqrt(g * d * d / (2 * c * c * w)), first = -h * d / w; return v >= 4.95 && v <= 30.05 && first < d - 4 && d - first >= 3; };
+let asked = '', some = true; const anyAngle = p => { const q = p.h + '|' + p.goal; if (q !== asked) { asked = q; some = false; for (let i = 1; i <= 80 && !some; i++) some = reaches(i * D, p.h, p.goal); } return some; };
 const at = (p, q) => [p.vx * q, p.h + p.vy * q - g * q * q / 2];
-$('go').onclick = () => { rest(); on = read().T > 0.02; if (on) Sfx.play('boom', { k: (read().v - 5) / 25 }); };
+$('go').onclick = () => { rest(); on = read().ok; if (on) Sfx.play('boom', { k: (read().v - 5) / 25 }); };
 $('re').onclick = () => { rest(); past = []; };
 const moved = () => { if (done) { const p = shot; past = past.filter(q => q.h === p.h && !(q.v === p.v && q.a === p.a)).concat(p).slice(-4); } rest(); };
 let shot = read(); ['pv', 'pa', 'pt'].forEach(i => $(i).addEventListener('input', moved)); $('ph').addEventListener('input', () => { rest(); past = []; });
@@ -142,25 +148,36 @@ function pallet(x, a, gy, w, broke, c, m) {
   const u = Math.min(1, broke / 0.12), len = w * 0.8, rise = m * 0.27 + 1, tip = Math.asin(Math.min(0.8, rise / len)); for (const q of [-1, 1]) { const px = mix(a + q * w, c + q * (1.12 * m + len * Math.cos(tip)), u); x.save(); x.translate(px, gy - mix(foot, 0, u) - 1.5); x.rotate(q * tip * u); if (q > 0) x.translate(-len, 0); q < 0 ? boards(0, 2) : boards(3, 5); x.restore(); }
   if (broke < 1.1 && !Kit.reduce) for (let i = 0; i < 9; i++) { const vx = (i - 4) * 26 + 14 * (seed(i + 31) - 0.5), up = 150 + 90 * seed(i + 17), y = -up * broke + 230 * broke * broke; if (y < 2) { x.save(); x.translate(c + vx * broke, gy - 6 + y); x.rotate(broke * (6 + 5 * seed(i)) * (i % 2 ? 1 : -1)); box(-w * 0.2, -1.8, w * 0.4, 3.6, [RD, WD, WH][i % 3], 1); x.restore(); } }
 }
+/* the cliff on the target's side: rock from its edge a to the right, a flat grassy top at gy and the cannon's ground at floor */
+function cliff(x, a, gy, floor, W, H) {
+  x.fillStyle = '#1d3f55'; x.fillRect(0, floor - 60, a + 9, 61); x.fillStyle = '#24452f'; x.fillRect(0, floor, W, H - floor); line(x, [[0, floor], [a + 5, floor]], '#6fbf83', 3);
+  const cg = x.createLinearGradient(0, gy, 0, H); cg.addColorStop(0, '#5d4d3d'); cg.addColorStop(0.6, '#3a3027'); cg.addColorStop(1, '#24452f'); const n = Math.max(1, Math.round((floor - gy) / 26)), ed = [[a, gy]]; for (let i = 1; i < n; i++) ed.push([a + 1 + 7 * seed(i), gy + (floor - gy) * i / n]); ed.push([a + 2, floor]);
+  x.fillStyle = cg; x.beginPath(); ed.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.lineTo(a + 2, H); x.lineTo(W, H); x.lineTo(W, gy); x.closePath(); x.fill(); line(x, ed, '#c4a884', 2); line(x, [[a, gy], [W, gy]], '#6fbf83', 4);
+}
 const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
 
 loop(dt => {
-  const { x, W, H } = view(0.68, 1.2, 620), nar = W < 600, p = shot = read(), two = $('pd').checked && p.h > 0; clock += dt;
-  $('pd').disabled = !p.h; $('pvo').textContent = f(p.v) + ' m/s'; $('pao').textContent = f(p.a / D, 0) + '°'; $('pho').textContent = p.h + ' m'; $('pto').textContent = p.goal + ' m'; const ahead = $('pp').checked, known = done || ahead; $('go').disabled = p.T < 0.02;
+  const { x, W, H } = view(0.68, 1.2, 620), nar = W < 600, p = shot = read(), two = $('pd').checked && p.h > 0, up = p.rise > 0; clock += dt;
+  $('pd').disabled = p.h <= 0; $('pvo').textContent = f(p.v) + ' m/s'; $('pao').textContent = f(p.a / D, 0) + '°'; $('pho').textContent = (up ? '−' + p.rise + ' m (target up)' : p.h + ' m'); $('pto').textContent = p.goal + ' m'; const ahead = $('pp').checked, known = done || ahead && p.ok; $('go').disabled = !p.ok;
   /* a ball that lands faster lands louder. The ball leaves when the boom is heard */
   if (on && (t || Sfx.wait() <= dt / 2)) { t += dt; if (two) Sfx.soon('dropped', 'thud', p.Td - t, { k: g * p.Td / 40 }); Sfx.soon('fired', 'thud', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 40 }); if (p.won) Sfx.soon('wood', 'knock', p.T - t, { k: 1, rate: 0.85 }); if (t >= p.T) { t = p.T; on = false; done = true; } } if (done) after += dt; set($('go'), t ? 'Fire again' : 'Fire');
   /* the strip under the ground line holds the landing arrows and the ruler. Heights are those of the ball's centre, so the grass is one ball radius lower. */
-  const x0 = nar ? 80 : 146, strip = 126, y0 = H - strip, all = [p, ...past], far = Math.max(p.R, 20, p.goal, ...past.map(q => q.R)), high = Math.max(p.top, 10, ...past.map(q => q.top)), room = W - x0 - (nar ? 84 : 100), lev = [48, 84, 135, 220].findIndex(m => far <= m && high * room / m <= y0 - 66), aim = room / [48, 84, 135, 220][lev < 0 ? 3 : lev];
+  const x0 = nar ? 80 : 146, strip = 126, low0 = H - strip, all = [p, ...past], far = Math.max(p.R, 20, p.goal, ...past.map(q => q.R)), high = Math.max(p.top, 10, ...past.map(q => q.top)), room = W - x0 - (nar ? 84 : 100), lev = [48, 84, 135, 220].findIndex(m => far <= m && (up ? (Math.max(high, 6) + p.rise) * room / m <= low0 - 66 : high * room / m <= low0 - 66)), aim = room / [48, 84, 135, 220][lev < 0 ? 3 : lev];
   /* three fixed zooms, so that a faster shot or a taller cliff really looks bigger. The camera glides from one to the next. */
   zoom = zoom && wide === W ? zoom + (aim - zoom) * (Math.abs(aim - zoom) < 0.02 ? 1 : Math.min(1, dt * 9)) : aim; wide = W;
-  const s = zoom, near = Math.pow(s * 48 / room, 0.45), cs = (nar ? 0.88 : 1.2) * near, k = nar ? 1.7 : 1.8, X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; };
-  const BR = nar ? 9 : 11, gy = y0 + BR, sky = x.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#0c1a33'); sky.addColorStop(1, '#2f5b86'); x.fillStyle = sky; x.fillRect(0, 0, W, gy);
+  const s = zoom, y0 = low0 - p.rise * s, near = Math.pow(s * 48 / room, 0.45), cs = (nar ? 0.88 : 1.2) * near, k = nar ? 1.7 : 1.8, X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; };
+  /* the edge of the cliff stands just past the place where the ball rises above the top, so nothing ever meets the rock. A shot that only just gets there is drawn with a smaller ball on a small screen */
+  const BR = Math.min(nar ? 9 : 11, up && p.ok ? Math.max(2.6, ((Math.min(p.R, p.goal - 1) - Math.max(p.first, 0)) * s - 4) / 2.2) : 99), gy = y0 + BR, hy = gy + p.rise * s, lim = X(p.goal) - Math.max(NEAR * s, BR * 1.15) - 4, fe = up ? Math.min(Math.max(X(Math.max(p.first, 0)) + BR + 3, X(0) + BR + 7), lim, p.ok ? X(p.R) - BR : 1e9) : -99;
+  /* while a slider moves, the edge glides to its new place. It is always there before the ball is */
+  if (!up) rim = null; else rim = rim === null || t > 0 ? (fe - x0) / s : rim + ((fe - x0) / s - rim) * Math.min(1, dt * 9);
+  const fx = up ? t > 0 ? fe : Math.min(Math.max(X(rim), X(0) + BR + 7), lim) : -99, sky = x.createLinearGradient(0, 0, 0, hy); sky.addColorStop(0, '#0c1a33'); sky.addColorStop(1, '#2f5b86'); x.fillStyle = sky; x.fillRect(0, 0, W, hy);
   disc(x, nar ? 24 : 40, nar ? 22 : 30, nar ? 10 : 13, '#f3e3b0', null); cloud(x, W * 0.5, nar ? 52 : 74, nar ? 0.6 : 0.95); cloud(x, W * 0.8, nar ? 88 : 126, nar ? 0.5 : 0.8); if (!nar) cloud(x, W * 0.67, 58, 0.6);
-  hills(x, W, gy, nar ? 56 : 88, '#21446b', 0.4); castle(x, W * (nar ? 0.6 : 0.56), gy - (nar ? 22 : 34), nar ? 0.62 : 0.95); hills(x, W, gy, nar ? 28 : 44, '#1d3f55', 2.2);
-  for (const [u, z] of [[0.31, 1], [0.35, 0.8], [0.72, 0.9], [0.95, 1.05], [0.985, 0.8]]) if (W * u > x0 + 20 && Math.abs(W * u - X(p.goal)) > (nar ? 26 : 40) && !all.some(q => W * u > X(q.R) - 50 && W * u < X(q.R) + 96)) tree(x, W * u, gy, z * (nar ? 0.62 : 0.95) * near);
+  hills(x, W, hy, nar ? 56 : 88, '#21446b', 0.4); if (p.rise * s < 30) { x.globalAlpha = 1 - p.rise * s / 30; castle(x, W * (nar ? 0.6 : 0.56), hy - (nar ? 22 : 34), nar ? 0.62 : 0.95); x.globalAlpha = 1; } hills(x, W, hy, nar ? 28 : 44, '#1d3f55', 2.2);
+  for (const [u, z] of [[0.31, 1], [0.35, 0.8], [0.72, 0.9], [0.95, 1.05], [0.985, 0.8]]) if (W * u > x0 + 20 && !(up && u < 0.9) && Math.abs(W * u - X(p.goal)) > (nar ? 26 : 40) && !all.some(q => W * u > X(q.R) - 50 && W * u < X(q.R) + 96)) tree(x, W * u, gy, z * (nar ? 0.62 : 0.95) * near);
 
   /* ground, then the cliff. The cannon's wheel stands a little below its mouth. */
   const mx = X(0), my = Y(p.h), floor = my + 41 * cs, face = mx - BR - 2;
+  if (up) cliff(x, fx, gy, floor, W, H); else {
   x.fillStyle = '#24452f'; x.fillRect(0, gy, W, H - gy); line(x, [[Math.max(0, face), gy], [W, gy]], '#6fbf83', 3);
   if (floor > gy) { x.fillStyle = '#1d3f55'; x.fillRect(0, gy - 1, face, floor - gy + 1); line(x, [[face, gy], [face, floor], [0, floor]], '#6fbf83', 3); }
   else {
@@ -168,19 +185,21 @@ loop(dt => {
     x.beginPath(); x.moveTo(0, floor); ed.forEach(q => x.lineTo(...q)); x.lineTo(0, gy); x.closePath(); x.fill(); line(x, ed, '#c4a884', 2);
     for (let i = 1; i < n; i++) { const b = floor + (gy - floor) * i / n, a = face * (0.12 + 0.5 * seed(i + 40)); line(x, [[a, b - 4], [a + face * 0.16, b], [a + face * (0.22 + 0.16 * seed(i + 9)), b - 2]], '#a58c70', 1.6); }
     line(x, [[0, floor], [face, floor]], '#6fbf83', 4);
-  }
+  } }
   /* ruler */
   const st = [5, 10, 20, 50, 100].find(v => v * s >= 38) || 100, ry = H - 28; line(x, [[mx, ry], [W - 34, ry]], 'rgba(255,255,255,.6)', 1.3); for (let m = 0; X(m) <= W - 44; m += st) { line(x, [[X(m), ry - 5], [X(m), ry + 5]], 'rgba(255,255,255,.6)', 1.3); txt(x, m, X(m), ry + 15, { a: 'center', s: 12.5, c: '#dbe7dc' }); } txt(x, 'm', W - 20, ry + 1, { a: 'center', s: 12.5, c: '#dbe7dc' });
 
+  if (up) line(x, [[mx, my - BR - 3], [mx, gy + (nar ? 27 : 30)]].map(q => [q[0], Math.min(q[1], my)]), done && p.rise * s > 45 ? 'rgba(255,214,10,.35)' : 'rgba(0,0,0,0)', 1.2);
   /* earlier shots, then the path ahead */
-  const path = (q, n = 80) => Array.from({ length: n + 1 }, (_, i) => P(q, q.T * i / n)), old = past.map(q => path(q)); /* a crater stays where each shot landed: wider for a faster landing, and grey for the earlier shots */
-  const hole = q => BR * mix(1.65, 2.5, clamp(Math.hypot(q.vx, q.vy - g * q.T) / 55, 0, 1)), sink = u => BR * 0.62 * clamp(u / 0.07, 0, 1), dz = P(p, p.T)[0]; past.forEach(q => crater(x, X(q.R), gy, hole(q) * 0.8, false)); if (done) crater(x, dz, gy, hole(p), true);
-  spot = [X(p.goal), Math.max(NEAR * s, BR * 1.15), gy]; pallet(x, X(p.goal), gy, spot[1], done && p.won ? after : -1, dz, hole(p));
+  const seen = up ? past.filter(q => !q.bar && X(q.first) + BR + 2 <= fx && X(q.R) - BR >= fx) : past; x.save(); if (up) { x.beginPath(); x.rect(fx, 0, W, H); x.clip(); }
+  const path = (q, n = 80) => Array.from({ length: n + 1 }, (_, i) => P(q, q.T * i / n)), old = seen.map(q => path(q)); /* a crater stays where each shot landed: wider for a faster landing, and grey for the earlier shots */
+  const hole = q => BR * mix(1.65, 2.5, clamp(Math.hypot(q.vx, q.vy - g * q.T) / 55, 0, 1)), sink = u => BR * 0.62 * clamp(u / 0.07, 0, 1), dz = P(p, p.T)[0]; seen.forEach(q => crater(x, X(q.R), gy, hole(q) * 0.8, false)); if (done) crater(x, dz, gy, hole(p), true); x.restore();
+  edge = up && my - gy > 20 ? fx : -99; turf = up && !t ? [fx, gy] : null; spot = [X(p.goal), Math.max(NEAR * s, BR * 1.15), gy]; pallet(x, X(p.goal), gy, spot[1], done && p.won ? after : -1, dz, hole(p));
   if (two && t > p.Td) { x.save(); x.beginPath(); x.rect(face + 1, 0, W, H); x.clip(); crater(x, mx, gy, BR * mix(1.5, 2, clamp(g * p.Td / 40, 0, 1)), true); x.restore(); }
   /* before firing, earlier paths leave room for the arrows and their letters */
   const vr = BR + p.v * k, tipX = mx + BR + p.vx * k, ax = mx + Math.cos(p.a) * vr, ay = my - Math.sin(p.a) * vr, off = !t && $('pc').checked ? covers([[[mx, my], [tipX, my]], [[mx, my], [mx, my - BR - p.vy * k]], [[mx, my], [ax, ay]]], [[tipX + 2, my - 20, tipX + 32, my + 20], [ax + 3, ay - 24, ax + 27, ay + 5]]) : null;
-  past.forEach(q => dotted(x, u => P(q, u), q.T, 'rgba(190,212,240,.5)', 1.2, 7, off));
-  dotted(x, u => P(p, u), ahead ? p.T : t, 'rgba(255,255,255,.62)', 1.5, 8.5);
+  seen.forEach(q => dotted(x, u => P(q, u), q.T, 'rgba(190,212,240,.5)', 1.2, 7, off));
+  dotted(x, u => P(p, u), ahead && p.ok ? p.T : t, 'rgba(255,255,255,.62)', 1.5, 8.5);
   for (let i = 0; i * STEP <= t + 1e-9; i++) { if (t) disc(x, ...P(p, i * STEP), nar ? 2.5 : 3.2, C.YE, null); if (two && t && i * STEP <= p.Td) disc(x, mx, Y(p.h - g * (i * STEP) ** 2 / 2), nar ? 2.5 : 3.2, C.CY, null); }
   /* people and cannon */
   const boom = t && t < 1.1 && !(done && p.T > 1.1), kick = t ? Math.exp(-t * 7) : 0, gh = (nar ? 46 : 64) * near, gx = mx - (nar ? 62 : 102) * near;
@@ -197,23 +216,25 @@ loop(dt => {
   if (done && after < 0.8 && !Kit.reduce) for (let i = 0; i < 8; i++) { const a = after, vx = (i - 3.5) * 20 + 8 * seed(i), up = 90 + 60 * seed(i + 5), cy = -up * a + 210 * a * a; if (cy < 2) disc(x, dz + (i - 3.5) * 2.5 + vx * a, gy - 3 + cy, 1.6 + 1.6 * seed(i + 11), '#8a6641', INK, 0.9); }
 
   /* how far away the target is, until the ball comes down on it; then the result */
-  if (!done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', Math.min(X(p.goal), W - (nar ? 46 : 50)), gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
-  if (!t && p.T > 0.02 && LS('pv')) { const reach = v => { const q = v * Math.sin(p.a); return v * Math.cos(p.a) * (q + Math.sqrt(q * q + 2 * g * p.h)) / g; }, no = reach(30) < p.goal - NEAR ? 'At this angle, even 30 m/s falls short of the target' : reach(5) > p.goal + NEAR ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2 - (nar ? 4 : 0), gy + 54, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
+  const words = nar ? 78 : 86, long = p.h ? (nar ? 114 : 124) : words, tip = mx + BR + p.vx * k, clear = up && !t && $('pc').checked && my - p.vy * k - BR < gy + 58 ? (my - gy < 64 ? aside(tip + 7) + 30 : tip + 10) : 0, tx = Math.min(Math.max(X(p.goal), up ? fx + long / 2 + 10 : 0, clear && clear + long / 2), W - long / 2 - 4); if (p.h && !done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'y', tx, gy + (nar ? 41 : 44), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + Math.abs(p.h) + ' m ' + (up ? '[U]' : '[D]') });
+  if (!done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', tx, gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
+  if (!t && up) { const no = !LS('pv') ? p.bar ? ['This shot can’t land on the cliff', 'Raise the angle'] : null : !anyAngle(p) ? ['No shot up to 30 m/s can land on this target', 'Move it, or change the cliff'] : !reaches(p.a, p.h, p.goal) ? ['At this angle, no speed up to 30 m/s', 'lands on the target'] : p.bar === 'low' ? ['This shot stays below the top of the cliff', 'Raise the angle or the speed'] : p.bar === 'late' ? ['This shot would meet the cliff on its way up', 'Raise the angle or the speed'] : p.bar ? ['This shot barely gets over the edge', 'Raise the angle or the speed'] : null; if (no) no.forEach((q, i) => txt(x, q, nar ? W / 2 : W * 0.29, (nar ? 114 : 34) + 20 * i, { a: 'center', s: nar ? 13.5 : 15, w: 700, c: i ? '#dbe7f5' : '#fff' })); }
+  if (!t && !up && p.T > 0.02 && LS('pv')) { const reach = v => { const q = v * Math.sin(p.a); return v * Math.cos(p.a) * (q + Math.sqrt(q * q + 2 * g * p.h)) / g; }, no = reach(30) < p.goal - NEAR ? 'At this angle, even 30 m/s falls short of the target' : reach(5) > p.goal + NEAR ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2 - (nar ? 4 : 0), gy + 65, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
   if (done) { const d0 = p.R - p.goal, m = Math.abs(d0) < 2 ? d0 : LR('Range', p.R, 0.1) - p.goal; txt(x, p.won ? 'Direct hit!' : `${f(Math.abs(m), Math.abs(d0) < 2 ? 2 : 1)} m ${d0 < 0 ? 'short of' : 'past'} the target`, W / 2, 23, { a: 'center', s: p.won ? nar ? 18 : 21 : nar ? 15 : 16.5, w: 800, c: p.won ? C.YE : '#fff' }); }
 
   /* measurements */
-  if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); line(x, [[mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], mx + w / 2 - 6, W - w / 2 - 12); let ly = q[1] - 20; const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - 20; txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
+  if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); line(x, [[mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top + p.rise, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], mx + w / 2 - 6, W - w / 2 - 12); let ly = q[1] - 20; const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - 20; txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
   const show = $('pc').checked;
-  if (done && p.R > 0.1) { const e = X(p.R), y = gy + (nar ? 22 : 25), s0 = 'range ' + f(LR('Range', p.R, 0.1)) + ' m'; line(x, [[mx, y], [e, y]], C.YE, 1.5); line(x, [[e, y - 5], [e, y + 5]], C.YE, 1.5); line(x, [[mx, y - 5], [mx, y + 5]], C.YE, 1.5); const e0 = e - (show ? 36 : 0); /* the words go under the line, or beside it when it is short, and lose the word range where there is no room */ const wd = q => Kit.width(x, q, 14, 700), s1 = s0.replace('range ', ''), rx = e + (show ? Math.max(p.vx * k + 56, 40) : 16), fit0 = [s0, s1].find(q => e0 - mx > wd(q) + 8); if (fit0) txt(x, fit0, show && fit0 === s0 && (mx + e) / 2 + wd(s0) / 2 < e0 - 6 ? (mx + e) / 2 : (mx + e0) / 2, y + 17, { a: 'center', s: 14, w: 700, c: C.YE }); else { const q = rx + wd(s0) < W - 8 ? s0 : s1; txt(x, q, Math.min(rx, W - wd(q) - 8), y + 17, { s: 14, w: 700, c: C.YE }); } }
+  if (done && p.R > 0.1) { const e = X(p.R), y = gy + (nar ? 22 : 25), s0 = 'range ' + f(LR('Range', p.R, 0.1)) + ' m'; line(x, [[mx, y], [e, y]], C.YE, 1.5); line(x, [[e, y - 5], [e, y + 5]], C.YE, 1.5); line(x, [[mx, y - 5], [mx, y + 5]], C.YE, 1.5); const e0 = e - (show ? 36 : 0), m0 = up ? fx + 4 : mx; /* the words go under the line, or beside it when it is short, and lose the word range where there is no room */ const wd = q => Kit.width(x, q, 14, 700), s1 = s0.replace('range ', ''), rx = e + (show ? Math.max(p.vx * k + 56, 40) : 16), fit0 = [s0, s1].find(q => e0 - m0 > wd(q) + 8); if (fit0) txt(x, fit0, show && fit0 === s0 && (m0 + e) / 2 + wd(s0) / 2 < e0 - 6 ? (m0 + e) / 2 : (m0 + e0) / 2, y + 17, { a: 'center', s: 14, w: 700, c: C.YE }); else { const q = rx + wd(s0) < W - 8 ? s0 : s1; txt(x, q, Math.min(rx, W - wd(q) - 8), y + 17, { s: 14, w: 700, c: C.YE }); } }
   if (two && (t || p.a / D < 25)) ironBall(x, mx, Y(Math.max(0, p.h - g * t * t / 2)) + (t > p.Td ? sink(t - p.Td) : 0), BR, 0);
   if (show) (done ? landing(x, B, BR, p.vx, vy, k, gy + (nar ? 22 : 25), H - 43, X(p.R) - mx < 38) : velocity(x, B, BR, p.vx, vy, k));
   if (t) ironBall(x, ...B, BR, t * 2.4);
   sym(x, 't', '', W - 14, 22, { vec: false, a: 'right', s: 16, tail: ' = ' + f(done ? LR('Time in the air', t, 0.01) : t, 2) + ' s' });
-  if (p.T < 0.02) txt(x, 'Raise the angle or the cliff to fire', W / 2 + 20, y0 - 70, { a: 'center', s: 15, w: 700, c: C.YE });
+  if (!up && p.T < 0.02) txt(x, 'Raise the angle or the cliff to fire', W / 2 + 20, y0 - 70, { a: 'center', s: 15, w: 700, c: C.YE });
 
   const vf = p.vy - g * p.T, ang = Math.round(Math.atan2(-vf, p.vx) / D), dir = p.T < 0.02 || !ang ? '[R]' : ang === 90 ? '[D]' : `[R${ang}D]`;
   const q = s0 => known ? s0 : '?'; LP('Full range', f(p.R) + ' m'); LP('Full time', f(p.T, 2) + ' s');
-  tiles($('out'), [['Time in the air Δt', q(unit(f(p.T, 2), 's'))], ['Range Δd<sub>x</sub>', q(unit(f(p.R), 'm'))], ['Max height', q(unit(f(p.top), 'm'))], ['Time to max height', q(p.vy > 0 ? unit(f(p.up, 2), 's') : '—')], ['Landing velocity <span class="v">v</span><sub>f</sub>', q(unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir)], ['v<sub>x</sub> (never changes)', unit(f(p.vx), 'm/s')]].concat(two ? [['Dropped ball’s time in the air', q(unit(f(p.Td, 2), 's')), 1]] : []),
+  tiles($('out'), [['Time in the air Δt', q(unit(f(p.T, 2), 's'))], ['Range Δd<sub>x</sub>', q(unit(f(p.R), 'm'))], ['Max height', q(unit(f(p.top + p.rise), 'm'))], ['Time to max height', q(p.vy > 0 ? unit(f(p.up, 2), 's') : '—')], ['Landing velocity <span class="v">v</span><sub>f</sub>', q(unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir)], ['v<sub>x</sub> (never changes)', unit(f(p.vx), 'm/s')]].concat(two ? [['Dropped ball’s time in the air', q(unit(f(p.Td, 2), 's')), 1]] : []),
     'Horizontal: Δd<sub>x</sub> = v<sub>x</sub>Δt. Vertical: Δd<sub>y</sub> = v<sub>iy</sub>Δt + ½a<sub>y</sub>Δt², with a<sub>y</sub> = 9.81 m/s² [down].' + (!p.h && p.vy > 0 ? ' Ground to ground: the top is at half the time and half the range.' : ''));
 });
 }
@@ -227,7 +248,7 @@ Lab.setup({
     { control: 'pa', from: 30, to: 60, base: { pv: 15, ph: 0, pd: false }, read: 'Full range', name: 'the range', say: 'The ball lands at the height it was fired from. The launch angle goes from 30° to 60°.' },
     { control: 'ph', from: 5, to: 35, base: { pv: 15, pa: 0, pd: false }, read: 'Full time', name: 'the time in the air', say: 'The ball is fired horizontally. The cliff goes from 5 m high to 35 m high.' },
   ],
-  mystery: { control: 'pv', name: 'the launch speed v<sub>i</sub>', unit: 'm/s', hide: ['Landing', 'vx'], how: 'Use the range and the time in the air to work it out.' },
+  mystery: { control: 'pv', base: { ph: 20 }, name: 'the launch speed v<sub>i</sub>', unit: 'm/s', hide: ['Landing', 'vx'], how: 'Use the range and the time in the air to work it out.' },
   real: { 'Time in the air': { abs: 0.03 }, 'Range': 0.01, 'Max height': 0.02, 'Time to max height': { abs: 0.03 }, 'Dropped ball': { abs: 0.03 }, 'Landing': 0.02 },
   table: { read: ['Time in the air', 'Range', 'Max height', 'Landing+', 'vx'] },
 });
