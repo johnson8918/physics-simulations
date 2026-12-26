@@ -17,11 +17,8 @@ window.Drag = (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = document.createElement('style');
   css.textContent = `
-.ctl.dr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;justify-content:flex-end}
-.ctl.dr label{flex:1 1 5.5em;justify-content:flex-start;gap:0;line-height:1.3}
-.dr-set{display:grid;gap:2px}
-.ctl.dr[hidden]{display:none}
-.ctl.dr output,.ctl.dr input[type=range],.ctl.dr .z0{display:none}
+.dr-x{align-self:center;color:var(--cy);font-weight:700;font-variant-numeric:tabular-nums}
+.dr-none .dr-hint{display:none!important}
 .dr-in{display:inline-flex;align-items:center;gap:5px;flex:none}
 .dr-in input{width:64px;height:40px;padding:0 7px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
 .dr-in input::-webkit-inner-spin-button,.dr-in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -71,9 +68,11 @@ window.Drag = (() => {
     i.addEventListener('keydown', k => { if (k.key === 'Enter') i.blur(); else if (fm && /^Arrow(Up|Down)$/.test(k.key)) { k.preventDefault(); i._typing = false; let v = +e.value + (k.key === 'ArrowUp' ? 1 : -1) * (+e.step || 1); if (v > 180) v -= 360; if (v < -180) v += 360; set(e.id, v); sync(); } });
     ['input', 'change'].forEach(n => e.addEventListener(n, sync)); boxes.push({ e, i, sync }); sync();
   }
-  document.querySelectorAll('.ctl.dr input[type=range]').forEach(box);
-  /* boxes that follow each other sit close together */
-  document.querySelectorAll('.ctl.dr').forEach(c => { const q = c.previousElementSibling; if (q && q.className === 'dr-set') q.append(c); else if (c.nextElementSibling && c.nextElementSibling.matches('.ctl.dr')) { const w = document.createElement('div'); w.className = 'dr-set'; c.before(w); w.append(c); } });
+  /* Johnson, Dec 26: back to sliders. Every value that has a slider is set with it, and nothing is drawn on the picture for it.
+     Only the three dots of the medium, which have no slider, are still dragged. */
+  const only = /wave-particles/.test(location.pathname);
+  document.documentElement.classList.add('dr-none');
+  for (const c of document.querySelectorAll('.ctl.dr')) { const s = [...c.querySelectorAll('input[type=range]')]; if (s.length > c.querySelectorAll('output').length) for (const e of s.filter(q => q.dataset.fmt)) { const o = document.createElement('output'); o.className = 'dr-x'; e.before(o); boxes.push({ e, i: o, sync() { const v = FMT[e.dataset.fmt].show(e.value); if (o.textContent !== v) o.textContent = v; } }); } }
   const MOVE = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2v18M2 11h18M8 5l3-3 3 3M8 17l3 3 3-3M5 8l-3 3 3 3M17 8l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   document.querySelectorAll('.dr-hint').forEach(p => { p.innerHTML = MOVE + '<span>' + p.innerHTML + '</span>'; });
   const tick = () => { for (const b of boxes) b.sync(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
@@ -122,7 +121,8 @@ window.Drag = (() => {
     x.restore();
   }
   function show(x, list) {
-    const c = x.canvas; c._dw = c.width / x.getTransform().a; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
+    const c = x.canvas; c._dw = c.width / x.getTransform().a; list = only ? list.filter(h => !Object.keys(h.set || {}).concat(h.ids || []).some(id => $(id) && $(id).closest('.ctl.dr'))) : [];
+    document.documentElement.classList.toggle('dr-none', !list.length); if (!list.length && !pics.has(c)) return; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
     P.list = list.filter(h => can(h) || (hold && hold.key === h.key)); const t = performance.now() / 1000; for (const h of P.list) knob(x, h, hold && hold.c === c && hold.key === h.key, P.over === h.key, t);
   }
   const api = { _list: c => (pics.get(c) || { list: [] }).list, show, set, held: null, toDir, fromDir, get used() { return used; } };

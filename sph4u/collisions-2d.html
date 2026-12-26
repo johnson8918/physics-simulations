@@ -21,7 +21,7 @@
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>Two equal pucks collide elastically, off-centre. What will the angle between their paths be?</span></p>
-      <p><b>Try</b> <span>Keep the masses equal and drag puck B up or down. Then make the masses different, or give B a velocity too.</span></p>
+      <p><b>Try</b> <span>Keep the masses equal and change the off-centre hit. Then make the masses different, or give B a velocity too.</span></p>
       <p><b>Explain</b> <span>When does the angle stay the same? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
     </div>
   </div>
@@ -44,7 +44,7 @@
 </section>
 <footer><p>The air under the pucks makes friction too small to matter. The motion is shown at about a third of its real speed. Off-centre hit: 0% is head-on, and at 100% the pucks just miss.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
-<script src="../assets/drag.js?v=3"></script>
+<script src="../assets/drag.js?v=4"></script>
 <script src="../assets/sound.js?v=5"></script>
 <script>
 {
@@ -208,7 +208,7 @@ Kit.loop(dt => {
   }
   x.restore();
   const held = Drag.held, hot = held && held.endsWith('tip');
-  const say = hot ? held[1].toUpperCase() + ': ' + f(val(held.slice(0, 2))) + ' m/s ' + Drag.toDir(val('d' + held[1])) : held ? (K.plan.tc === null ? 'These two will miss' : 'Off-centre hit ' + val('bo') + '%') : K.st === 'ready' ? (K.plan.still ? 'Pull an arrow to set a speed' : K.plan.tc === null ? 'These two will miss' : 'Press Collide') : K.after ? (stuck ? 'Stuck together' : 'After the collision') : K.st === 'done' ? 'They missed' : 'Before the collision';
+  const say = hot ? held[1].toUpperCase() + ': ' + f(val(held.slice(0, 2))) + ' m/s ' + Drag.toDir(val('d' + held[1])) : held ? (K.plan.tc === null ? 'These two will miss' : 'Off-centre hit ' + val('bo') + '%') : K.st === 'ready' ? (K.plan.still ? 'Give a puck some speed' : K.plan.tc === null ? 'These two will miss' : 'Press Collide') : K.after ? (stuck ? 'Stuck together' : 'After the collision') : K.st === 'done' ? 'They missed' : 'Before the collision';
   txt(x, say, 14, 16, { w: 700, s: 14, c: K.after ? C.GN : say.includes('miss') ? C.YE : held ? C.CY : C.TX });
   txt(x, 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
   /* the arrows added tip to tail. The scale fits both sides, so it doesn't jump when they collide */
