@@ -1,7 +1,8 @@
 /* Shared look of every simulation page. Change a colour here and it changes everywhere. */
 /* the raised 1, 2 and 3 are left out of this font so that powers like 10¹⁵ come from one font and line up */
 @font-face{font-family:"Hanken Grotesk";src:url("fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-B1,U+B4-B8,U+BA-2FFFF}
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#dde2ea,#273040);--mute:light-dark(#5a6475,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0}
+/* one look on every device; write "light dark" to follow the device's dark mode */
+:root{color-scheme:light;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#dde2ea,#273040);--mute:light-dark(#5a6475,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}

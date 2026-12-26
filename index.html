@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/icon.svg">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url("assets/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-B1,U+B4-B8,U+BA-2FFFF}
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#d5dbe5,#273040);--mute:light-dark(#556072,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0}
+:root{color-scheme:light;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#d5dbe5,#273040);--mute:light-dark(#556072,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
@@ -103,6 +103,8 @@ function draw() {
   $('course').innerHTML = courses.map(c => `<button data-c="${c}" aria-pressed="${c === course}">${c}</button>`).join('');
   $('chapters').innerHTML = `<button data-n="0" aria-pressed="${!chapter}">All chapters</button>` +
     all.map(n => `<button data-n="${n}" aria-pressed="${n === chapter}">Ch ${n}${name(course, n) ? ' · ' + esc(name(course, n)) : ''}</button>`).join('');
+  const bar = $('chapters'), sel = bar.querySelector('[aria-pressed=true]');
+  if (bar.scrollWidth > bar.clientWidth) bar.scrollLeft = sel.offsetLeft - bar.offsetLeft - 40;
   /* on the full list a simulation appears once, under its first chapter */
   $('list').innerHTML = (chapter ? [chapter] : all).map(n => {
     const sims = mine.filter(s => chapter ? s.chapters.includes(n) : s.chapters[0] === n);

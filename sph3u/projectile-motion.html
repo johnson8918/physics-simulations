@@ -108,7 +108,7 @@ function drawProjectile(dt){
   if($('pc').checked){const up=vyc>=0,ex=B.x+vx*k,ey=B.y-vyc*k,L=Math.hypot(ex-B.x,ey-B.y)||1;
     arrow(x,B.x,B.y,ex,B.y,GN,3);if(Math.abs(vyc)*k>4)arrow(x,B.x,B.y,B.x,ey,OR,3);arrow(x,B.x,B.y,ex,ey,'rgba(255,255,255,.9)',2.5);
     if(vx*k>14)vtx(x,'v','x',ex-4,B.y+(up?18:-16),{c:GN,s:15});if(Math.abs(vyc)*k>16)vtx(x,'v','y',B.x-10,B.y-vyc*k*0.62,{c:OR,s:15,a:'right'});
-    if(Math.abs(vyc)*k>16&&vx*k>14)vtx(x,'v','',ex+(ex-B.x)/L*12+4,ey+(ey-B.y)/L*8+4,{c:TX,s:15});}
+    if(Math.abs(vyc)*k>16&&vx*k>14)vtx(x,'v','',ex+(ex-B.x)/L*6+(ey-B.y)/L*15,ey+(ey-B.y)/L*6-(ex-B.x)/L*15+4,{c:TX,s:15,a:'center'});/* above the path */}
   ball(x,B.x,B.y,7,'#ff6b6b');
   pill(x,'t = '+f2(tc)+' s',W-14,22,{a:'right',s:15});
   if(T<0.02)pill(x,'Raise the angle or the cliff to launch',W/2,bottom-40,{a:'center',c:YE});
