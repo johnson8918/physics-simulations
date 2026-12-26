@@ -42,18 +42,19 @@
     <div id="out"></div>
   </div>
 </section>
-<footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, the road bends more than it would to scale, and the laps from above run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
+<footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, the road bends more than it would to scale, and the laps from above run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. The crash is only for show. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
 <script src="../assets/kit.js?v=3"></script>
 <script src="../assets/sound.js?v=7"></script>
-<script src="../assets/bank.js?v=1"></script>
+<script src="../assets/bank.js?v=2"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script>
 {
-Sfx.use('tires', 'gravel');
+Sfx.use('tires', 'gravel', 'bang', 'crunch', 'clunk', 'whump');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, disc, arrow, sym, tiles, unit, set, refill, loop, LS, LR, LP } = Kit;
 const g = 9.81, VM = 90;
 let s = 0, w = 0, off = 0, lap = 1.1; /* s: place across the road, -1 at the inner edge to 1 at the outer; off: which edge the car left by */
-let still = 0; const backOn = () => { s = w = off = still = 0; Sfx.cut(); };
+let hit = null; /* the crash: which side, how hard from 0 to 1, and how long ago */
+let still = 0; const backOn = () => { s = w = off = still = 0; hit = null; Sfx.cut(); };
 ['vv', 'th', 'rr', 'mm', 'mu', 'dk', 'fr', 'dn'].forEach(i => $(i).addEventListener('input', backOn)); $('re').onclick = backOn;
 $('ns').onclick = () => { $('vv').value = Math.sqrt(g * +$('rr').value * Math.tan(+$('th').value * D)); refill(); backOn(); };
 
@@ -73,17 +74,19 @@ loop(dt => {
   $('vvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; $('tho').textContent = th + '°'; $('rro').textContent = r + ' m'; $('mmo').textContent = m + ' kg'; $('muo').textContent = f(+$('mu').value, 2); $('dko').textContent = f(+$('dk').value) + ' kN';
   if (!off) {
     lap += v / r * dt * 4; run += v * dt * (nar ? 12 : 20);
-    if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; { const c = 0.25 + Math.min(2, more * 2), u = w * d, z = 1 - s * d; Sfx.soon('off', 'gravel', z > 0 ? (Math.sqrt(u * u + 2 * c * z) - u) / c : 0, { k: v / 60 }); } if (Math.abs(s) >= 1) { s = d; off = d; } }
+    if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; const c = 0.25 + Math.min(2, more * 2), u = w * d, z = Math.max(0, 1 - s * d), end = Math.sqrt(u * u + 2 * c * z), left = z ? (end - u) / c : 0, k = clamp((d > 0 ? 0.06 : 0.3) + 0.42 * (end - 0.7) / 1.7 + 0.5 * v / VM, 0.08, 1);
+      Sfx.soon('off', 'gravel', left, { k: v / 60 }); if (d < 0) Sfx.soon('hit', 'whump', left, { k, gain: 0.5 + 0.5 * k }); else if (k < 0.35) Sfx.soon('hit', 'clunk', left, { k, gain: 0.7 }); else { Sfx.soon('hit', 'bang', left, { k, gain: 0.5 + 0.5 * k }); Sfx.soon('fold', 'crunch', left - 0.02, { k, gain: 0.6 * k }); }
+      if (Math.abs(s) >= 1) { s = d; off = d; hit = { side: d, k, t: 0 }; } }
     /* tires sing when they need nearly all their grip, for a few seconds after a change, and squeal while they slide. Ice is silent */
     still += dt; if (fr && v) { const use = q.most ? Math.abs(q.need) / q.most : 0, z = 0.7 + v / 150; if (!q.holds) Sfx.hold('tires', 0.9, z * 1.08); else if (use > 0.8) Sfx.hold('tires', (use - 0.8) / 0.2 * 0.45 * clamp(3.5 - still, 0, 1), z); }
-  }
+  } else { /* it scrapes to a stop */ hit.t += dt; const go = Math.max(0, 1 - hit.t / 0.7); lap += v / r * dt * 4 * go; run += v * dt * (nar ? 12 : 20) * go; }
   back(x, W, H);
 
   /* the road, cut open along the front and running into the page, with the car seen from behind */
-  const S = nar ? { w: W, h: H * 0.41 } : { w: W * 0.6, h: Math.min(H * 0.7, H - 138) }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), x0 = edge, cA = Math.cos(a), sA = Math.sin(a), P = d => [x0 + d * cA, floor - d * sA], top = P(L), hw = 50 * cs, B0 = { w: S.w, h: S.h, x0, floor, L, a, bend: r * (nar ? 11 : 20), run, cs, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, ice: !fr, race: dn, boxes: LS('mm') ? (m - 1000) / 200 : 0, wing: dn ? (LS('dk') ? (+$('dk').value - 1) / 11 : 0.5) : 0 };
+  const S = nar ? { w: W, h: H * 0.41 } : { w: W * 0.6, h: Math.min(H * 0.7, H - 138) }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), x0 = edge, cA = Math.cos(a), sA = Math.sin(a), P = d => [x0 + d * cA, floor - d * sA], top = P(L), hw = 50 * cs, B0 = { w: S.w, h: S.h, x0, floor, L, a, bend: r * (nar ? 11 : 20), run, cs, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, ice: !fr, race: dn, hit, boxes: LS('mm') ? (m - 1000) / 200 : 0, wing: dn ? (LS('dk') ? (+$('dk').value - 1) / 11 : 0.5) : 0 };
   Bank.road(x, B0); Bank.cut(x, B0);
   if (fr) { /* a rougher road grips better */ x.save(); x.translate(x0, floor); x.rotate(-a); const u = LS('mu') ? p.u : 0.6, t = (nar ? 1 : 1.6) + u * (nar ? 2.4 : 4); x.fillStyle = '#c3cede'; x.beginPath(); for (let i = 3, n = 0; i < L - 3; i += nar ? 5 : 7, n++) { x.moveTo(i, 0.5); x.lineTo(i + (nar ? 1.6 : 2.4), -t * (n % 3 ? 1 : 0.65)); x.lineTo(i + (nar ? 3.2 : 4.8), 0.5); } x.fill(); x.restore(); }
-  Bank.car(x, B0);
+  Bank.car(x, B0); Bank.crash(x, B0);
   if (th) { const R = nar ? 40 : 58; line(x, [[x0, floor], [x0 + R + (nar ? 10 : 16), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.arc(x0, floor, R, -a, 0); x.stroke(); } txt(x, 'θ = ' + th + '°', x0 + (nar ? 4 : 8), floor + (nar ? 12 : 19), { s: nar ? 13 : 16, w: 700 });
   { const ax = x0 + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, ax + (nar ? 24 : 34), ay, ax, ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', ax + (nar ? 30 : 42), ay, { s: nar ? 12 : 14, w: 600 }); }
   const say = off ? [off > 0 ? 'Off the outside edge' : 'Off the inside edge', C.RD] : !q.holds ? [th ? q.need > 0 ? 'Too fast: slides up' : 'Too slow: slides down' : 'Too fast: slides outward', C.RD] : v ? ['Holds the curve', C.GN] : ['Stays put', C.GN]; txt(x, say[0], nar ? 10 : 20, nar ? 14 : 24, { s: nar ? 14 : 17, w: 700, c: say[1] });
@@ -103,7 +106,7 @@ loop(dt => {
   const M = nar ? { x: F.x + F.w + 5, y: F.y, w: W - F.x - F.w - 11, h: F.h } : { x: F.x, y: H * 0.6 + 4, w: F.w, h: H * 0.4 - 18 }; panel(x, M.x, M.y, M.w, M.h, nar ? '' : 'From above'); const rw = nar ? 9 : 14, k = (Math.min(M.w, M.h) / 2 - (nar ? 7 : 10) - rw / 2) / 300, mc = [M.x + M.w / 2, M.y + M.h / 2], R = r * k, ring = (rad, c, lw, ds) => { x.save(); x.strokeStyle = c; x.lineWidth = lw; if (ds) x.setLineDash(ds); x.beginPath(); x.arc(...mc, rad, 0, TAU); x.stroke(); x.restore(); };
   ring(R, '#dfe6f0', rw + 2); ring(R, fr ? '#3a4252' : '#6fb4d6', rw); const e = [Math.cos(lap), -Math.sin(lap)], cr = R + s * (rw / 2 + (off ? 4 : 0)), at = [mc[0] + e[0] * cr, mc[1] + e[1] * cr]; line(x, [mc, [mc[0] + e[0] * (R - rw / 2 - 1), mc[1] + e[1] * (R - rw / 2 - 1)]], C.TM, 1.4, [4, 3]); disc(x, ...mc, nar ? 2 : 2.6, '#fff', null);
   if (R > (nar ? 24 : 34)) { const o = [e[1], -e[0]], sg = o[1] > 0 ? -1 : 1; txt(x, 'r', mc[0] + e[0] * R * 0.45 + o[0] * sg * (nar ? 8 : 11), mc[1] + e[1] * R * 0.45 + o[1] * sg * (nar ? 8 : 11), { a: 'center', s: nar ? 12.5 : 15, w: 700 }); }
-  x.save(); x.translate(...at); x.rotate(-lap - TAU / 4); const cl = nar ? 12 : 18, cw = nar ? 6.5 : 9; x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.restore();
+  x.save(); x.translate(...at); x.rotate(-lap - TAU / 4 + (hit ? off * (0.15 + 0.5 * hit.k) * Math.min(1, hit.t / 0.3) : 0)); const cl = nar ? 12 : 18, cw = nar ? 6.5 : 9; x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.restore();
 
   /* every speed from 0 to 90 m/s: green where the car holds the curve */
   const B = nar ? { x: 16, y: H - 34, w: W - 32, h: 9 } : { x: 28, y: H - 62, w: S.w - 52, h: 16 }, X = u => B.x + clamp(u, 0, VM) / VM * B.w, known = LS('mu');
