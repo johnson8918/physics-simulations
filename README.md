@@ -188,4 +188,4 @@ Pages that load `kit.js` keep their Lab tools settings in the last script of the
 
 ## Credits
 
-Bounce and net sounds: Mixkit
+Bounce sound: Mixkit
