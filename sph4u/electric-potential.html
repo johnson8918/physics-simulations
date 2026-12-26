@@ -30,9 +30,8 @@
     <p class="note">The height of the surface is the electric potential V. The bead slides on a flat, frictionless table underneath, not on the hill itself.</p>
     <div class="ctl"><label>Large charges</label><div class="seg" role="group" aria-label="Large charges" id="src"><button data-v="p" aria-pressed="true">+</button><button data-v="n" aria-pressed="false">−</button><button data-v="d" aria-pressed="false">Dipole</button><button data-v="l" aria-pressed="false">Two +</button></div></div>
     <div class="ctl"><label>Bead</label><div class="seg" role="group" aria-label="Bead" id="q"><button data-v="1" aria-pressed="true">Positive</button><button data-v="-1" aria-pressed="false">Negative</button></div></div>
-    <p class="dr-hint">Drag the bead on the map. Drag the 3D picture to turn it.</p>
-    <div class="ctl dr"><label for="sx">Start, east (− for west) <output id="sxo"></output></label><input type="range" id="sx" min="-0.55" max="0.55" step="0.01" value="0.12" data-unit="m"></div>
-    <div class="ctl dr"><label for="sy">Start, north (− for south) <output id="syo"></output></label><input type="range" id="sy" min="-0.4" max="0.4" step="0.01" value="-0.06" data-unit="m"></div>
+    <div class="ctl"><label for="sx">Start, east or west <output id="sxo"></output></label><input type="range" id="sx" min="-0.55" max="0.55" step="0.01" value="0.12"></div>
+    <div class="ctl"><label for="sy">Start, north or south <output id="syo"></output></label><input type="range" id="sy" min="-0.4" max="0.4" step="0.01" value="-0.06"></div>
     <div class="ctl"><label for="ya">Turn the view <output id="yao"></output></label><input type="range" id="ya" min="-90" max="90" step="1" value="24"></div>
     <div class="row"><button class="btn acc" id="go">Let go</button><button class="btn" id="re">Reset</button></div>
     <label class="sw">Show equipotential lines <input type="checkbox" id="eq" checked></label>
@@ -41,7 +40,6 @@
 </section>
 <footer><p>Each large charge is a ball of radius 4.5 cm holding 4.0 nC. The bead has a mass of 1.0 mg and carries 1.0 nC. Uses <span class="nb">k = 8.99 × 10⁹ N·m²/C²</span>.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
-<script src="../assets/drag.js?v=5"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, seg, refill, loop, frame, turn , LS, LR, LP } = Kit;
@@ -90,7 +88,7 @@ loop(dt => {
   x.fillStyle = '#0a101d'; x.fillRect(M.x, M.y, M.w, M.h); x.save(); x.beginPath(); x.rect(M.x, M.y, M.w, M.h); x.clip();
   if (eq) for (const [L, p, q] of map) line(x, [m(...p), m(...q)], L === 0 ? '#ffffff' : L > 0 ? 'rgba(255,200,40,.8)' : 'rgba(110,160,255,.9)', L === 0 ? 2.2 : 1.2);
   S.forEach(([u, v, s]) => { const [px, py] = m(u, v), r = R0 * k; disc(x, px, py, r, s > 0 ? '#e5484d' : '#1d4fd8', '#fff', 1.8); line(x, [[px - r * 0.5, py], [px + r * 0.5, py]], '#fff', 2.2); if (s > 0) line(x, [[px, py - r * 0.5], [px, py + r * 0.5]], '#fff', 2.2); });
-  const [bx, by] = m(b.x, b.y); line(x, trail.map(p => m(...p)), '#fff', 2.4); if (em > 6) { const l = clamp(em / 40, 14, nar ? 30 : 46), ux = sg * e[0] / em, uy = -sg * e[1] / em; arrow(x, bx, by, bx + ux * l, by + uy * l, C.GN, nar ? 2.6 : 3.2); } disc(x, bx, by, nar ? 4.5 : 6, sg > 0 ? '#e5484d' : '#1d4fd8', '#fff', 1.8); x.restore(); x.strokeStyle = '#5b6b84'; x.lineWidth = 1.5; x.strokeRect(M.x, M.y, M.w, M.h);
+  line(x, trail.map(p => m(...p)), '#fff', 2.4); const [bx, by] = m(b.x, b.y); if (em > 6) { const l = clamp(em / 40, 14, nar ? 30 : 46), ux = sg * e[0] / em, uy = -sg * e[1] / em; arrow(x, bx, by, bx + ux * l, by + uy * l, C.GN, nar ? 2.6 : 3.2); } disc(x, bx, by, nar ? 4.5 : 6, sg > 0 ? '#e5484d' : '#1d4fd8', '#fff', 1.8); x.restore(); x.strokeStyle = '#5b6b84'; x.lineWidth = 1.5; x.strokeRect(M.x, M.y, M.w, M.h);
   if (!nar) { txt(x, 'From above', M.x, 24, { s: 14, w: 700, c: C.TM }); sym(x, 'F', 'E', M.x + M.w, 25, { a: 'right', c: C.GN, s: 16 }); txt(x, 'force on the bead', M.x + M.w - 28, 24, { a: 'right', s: 13, c: C.GN, w: 600 }); }
 
   /* energy bars with zero in the middle */
@@ -99,7 +97,6 @@ loop(dt => {
   [['E', 'E', EE, C.CY], ['E', 'k', Ek, C.OR], ['total', '', b.E, C.YE]].forEach(([s, sb, v, c], i) => { const y = top + rh * (i + (nar ? 0.66 : 0.5)), u = v * 1e6, l = clamp(u / mxE, -1, 1) * hw, bh = Math.min(nar ? 10 : 18, rh * 0.5); x.fillStyle = 'rgba(255,255,255,.06)'; rr(x, zx - hw, y - bh / 2, hw * 2, bh, 3); if (nar) x.fill(); x.fillStyle = c; if (Math.abs(l) > 0.8) { rr(x, Math.min(zx, zx + l), y - bh / 2, Math.abs(l), bh, 3); x.fill(); } const ly = nar ? y - bh / 2 - 9 : y, o = { s: nar ? 13 : 15, c, vec: false }; if (nar) { if (sb) sym(x, s, sb, Bx.x + 10, ly, o); else txt(x, s, Bx.x + 10, ly, { s: 12.5, w: 700, c }); if (LS('Energy')) txt(x, f(u, 2), Bx.x + Bx.w - 10, ly, { a: 'right', s: 12.5, w: 700 }); } else { const side = Bx.x + 12; if (sb) sym(x, s, sb, side, y, o); else txt(x, s, side, y, { s: 14, w: 700, c }); if (LS('Energy')) txt(x, f(u, 2), Bx.x + Bx.w - 12, y, { a: 'right', s: 14, w: 700 }); } });
 
   const say = end === 'hit' ? 'The bead reached the large charge.' : end === 'out' ? 'The bead left the picture.' : on ? 'Moving' : trail.length > 1 ? 'Paused' : still ? 'At rest: no force acts here' : 'Held at rest';
-  Drag.show(x, [{ key: 'bead', x: bx, y: by, look: 'body', R: nar ? 7 : 9, r: 26, dir: 'all', set: { sx: a => (a - M.cx) / k, sy: (a, c) => (M.cy - c) / k } }]);
   tiles($('out'), [['Potential V here', unit(f(Vb, 0), 'V')], ['Field <span class="v">ε</span> here', unit(f(em, 0), 'N/C')], ['Energy E<sub>E</sub>', unit(f(EE * 1e6, 2), 'µJ')], ['Speed', unit(f(sp, 2), 'm/s')], ['Bead', say, 1]], 'E<sub>E</sub> = qV, V = kq / r, ΔE<sub>k</sub> = −ΔE<sub>E</sub>');
 });
 }

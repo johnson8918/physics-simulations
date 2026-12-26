@@ -51,13 +51,13 @@ const { $, C, TAU, f, clamp, txt, rr, disc, line, arrow, sym, width, LS, LR } = 
 /* copy a hidden picture on whole screen pixels, also inside a view that is moved down the canvas */
 const put = (x, c, px, py, s) => { const m = x.getTransform(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c, Math.round(m.e + px * s), Math.round(m.f + py * s)); x.restore(); };
 const tile = (x, c, px, py, s, W) => { const m = x.getTransform(), w = c.width; let a = Math.round(px * s) % w; if (a > 0) a -= w; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); for (; a < W * s; a += w) x.drawImage(c, Math.round(m.e) + a, Math.round(m.f + py * s)); x.restore(); };
-const g = 9.81, M = 0.5, R = 0.22, HALF = 3, PAD = 0.24, QC = HALF - PAD - R, SOFT = 0.13, L = 0.8, CEIL = 2.3, VMAX = 12, ROAD = 17, FROM = 3.5, DAMP = 2 * 0.9 * Math.sqrt(g / L);
+const g = 9.81, M = 0.5, R = 0.22, HALF = 3, PAD = 0.24, QC = HALF - PAD - R, SOFT = 0.13, L = 0.8, CEIL = 2.3, VMAX = 12, ROAD = 17, FROM = 3.5, REST = 5.8, DAMP = 2 * 0.9 * Math.sqrt(g / L);
 const FIC = '#e2b8ff', ACC = '#ff8fc0', BUS = C.CY, BALL = C.YE, INK = '#0b1220', EDGE = '#dfe7f2';
 /* x: road position of the middle of the bus; q, u: the ball's place and velocity in the bus; th, w: the string's angle (forward is +) and how fast it changes */
 const S = { kind: 'F', side: 'B', run: true, go: 0, out: 0 };
 const setA = v => { const e = $('acc'); if (+e.value === v) return; S.own = true; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); S.own = false; };
-/* every run brings the bus in at the left, cruising; just after that it takes the acceleration go. The road is ROAD metres long in the picture */
-const start = () => { Object.assign(S, { t: 0, x: FROM, v: S.go > 0 ? 3 : 7, a: 0, q: 0, u: 0, th: 0, w: 0, crush: 0, wall: 0, marks: [], trail: [], tick: 0, hold: false, run: true, lead: S.go ? 0.15 : 0 }); setA(0); };
+/* every run brings the bus in at the left, cruising; just after that it takes the acceleration go. To speed up, it starts from rest: it stands for a moment, and then the ball stays put on the road until the back wall reaches it. The road is ROAD metres long in the picture */
+const start = () => { Object.assign(S, { t: 0, x: S.go > 0 ? REST : FROM, v: S.go > 0 ? 0 : 7, a: 0, q: 0, u: 0, th: 0, w: 0, crush: 0, wall: 0, marks: [], trail: [], tick: 0, hold: false, run: true, lead: S.go > 0 ? 0.5 : S.go ? 0.15 : 0 }); setA(0); };
 Kit.seg($('side'), v => { S.side = v; }); Kit.seg($('kind'), v => { S.kind = v; start(); });
 $('drive').querySelectorAll('button').forEach(b => { b.onclick = () => { S.go = +b.dataset.v; start(); }; });
 $('acc').addEventListener('input', () => { if (!S.own) { S.lead = 0; S.go = +$('acc').value; } });
@@ -192,14 +192,16 @@ function roadside(x, W, H, nar) {
   { const t = [o[0] - 3.32 * k, o[1] - 0.5 * k], on = S.a < 0; if (on) { const q = x.createRadialGradient(...t, 0, ...t, 0.45 * k); q.addColorStop(0, 'rgba(255,70,70,.75)'); q.addColorStop(1, 'rgba(255,70,70,0)'); x.fillStyle = q; x.beginPath(); x.arc(...t, 0.45 * k, 0, TAU); x.fill(); } box(x, t[0] - 0.06 * k, t[1] - 0.22 * k, 0.16 * k, 0.44 * k, 2); fill(x, on ? '#ff5252' : '#7a2430'); edge(x, EDGE, 1); box(x, o[0] + 4.05 * k, o[1] - 0.42 * k, 0.2 * k, 0.24 * k, 2); fill(x, '#ffe9a8'); edge(x, EDGE, 1); }
   rider(x, o, k, ballAt(x, o, k)); pads(x, o, k);
   if (fl) {
-    const r = nar ? 2.4 : 2.8, y1 = y + (nar ? 13 : 16), y2 = y + (nar ? 27 : 33), clear = 14 + width(x, 'ball, every 0.1 s', 12); for (const [a, b] of S.marks) { if (X(a) > clear) disc(x, X(a), y1, r, BALL, null); if (X(b) > clear) disc(x, X(b), y2, r, BUS, null); }
+    const r = nar ? 2.4 : 2.8, y1 = y + (nar ? 13 : 16), y2 = y + (nar ? 27 : 33), clear = 14 + width(x, 'ball, every 0.1 s', 12); let la = -99, lb = -99; for (const [a, b] of S.marks) { if (X(a) > clear && Math.abs(X(a) - la) > 0.5) disc(x, la = X(a), y1, r, BALL, null); if (X(b) > clear && Math.abs(X(b) - lb) > 0.5) disc(x, lb = X(b), y2, r, BUS, null); } /* standing still: one dot, not a pile */
     txt(x, 'ball, every 0.1 s', 8, y1, { s: 12, c: BALL }); txt(x, 'bus, every 0.1 s', 8, y2, { s: 12, c: BUS }); }
-  vec(x, o[0], o[1] + 0.36 * k, S.v * VK * k, BUS, 3.5, 'v', { s: 13.5, tail: true });
+  const zero = (a, b, c, s) => { x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) sym(x, 'v', '', a, b, { s, c, tail: ' = 0' }); x.restore(); };
+  if (S.v >= 0.05) vec(x, o[0], o[1] + 0.36 * k, S.v * VK * k, BUS, 3.5, 'v', { s: 13.5, tail: true });
   const p = ballAt(x, o, k);
   { /* the observer on the platform turns to follow the ball */
     const f = H - (nar ? 4 : 7), hh = nar ? 42 : 58, px = X(9.2), d = p[0] < px ? -1 : 1, e = [px + d * hh * 0.1, f - hh * 0.875]; gaze(x, e, p, (fl ? R : 0.15) * k + 2);
     People.stand(x, px, f, hh, d, { top: '#e0a800', pants: '#31508c', shoe: '#8a5530', hair: '#4a3322' }); const left = d > 0; x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', px + (left ? -1 : 1) * hh * 0.2, f - (nar ? 3 : 12), { s: nar ? 12 : 13, w: 700, a: left ? 'right' : 'left' }); x.restore(); }
-  if (S.v + rel() > 0.05) ballVec(x, p, k, S.v + rel()); drawBall(x, o, k); /* the ball last, on top of everything */
+  if (Math.abs(S.v + rel()) > 0.05) ballVec(x, p, k, S.v + rel()); else if (fl && p[0] + 46 < W) zero(p[0] + 9, y + (nar ? 13 : 16), BALL, 14); /* beside its dot on the road, clear of the bus */ else zero(p[0] + (fl ? R : 0.15) * k + 5, p[1], fl ? BALL : '#ffd9a8', 14);
+  if (S.v < 0.05) zero(o[0] - (nar ? 27 : 38), o[1] + 0.36 * k, BUS, 13.5); drawBall(x, o, k); /* the ball last, on top of everything */
   /* the bus's acceleration, from a post on the roof */
   const ak = nar ? 13 : 17, ay = o[1] - 2.52 * k - (nar ? 11 : 13), al = S.a * ak; disc(x, o[0], ay, 3.2, ACC, INK, 1); if (S.a) vec(x, o[0], ay, al, ACC, 4);
   sym(x, 'a', '', S.a ? o[0] - Math.sign(al) * (Math.abs(al) < 24 ? 32 : 12) : o[0] - 27, ay + 1, { a: S.a > 0 ? 'right' : S.a < 0 ? 'left' : 'right', c: ACC, s: 15, tail: S.a ? '' : ' = 0' });
@@ -225,7 +227,7 @@ function fbd(x, X, Y, W, H, bus, F, on, title, nar) {
   const room = W / 2 - bw / 2 - 8, side = (v, sub, col, hollow) => { const q = Math.sign(v), l = Math.min(room, Math.abs(v) * N), a = cx + q * bw / 2, m = a + q * room / 2; if (l > 2) { if (hollow) dashArrow(x, a, cy, q * l); else { arrow(x, a, cy, a + q * l, cy, col, 3.6); if (Math.abs(v) * N > room) { const z = a + q * l * 0.45; for (const c of [-3, 3]) line(x, [[z + c - 3, cy + 7], [z + c + 3, cy - 7]], C.PANEL, 2.5); } } }
     sym(x, 'F', sub, m, cy - (hollow ? 19 : 17), { a: 'center', s, c: col }); txt(x, f(Math.abs(v)) + ' N', m, cy + 19, { a: 'center', s: 13, c: col, w: 700 }); if (hollow && !nar) txt(x, 'fictitious', m, cy + 34, { a: 'center', s: 12, c: col }); };
   if (Math.abs(F.wall) > 0.02) side(F.wall, 'wall', C.RD);
-  if (fic) { if (S.a) side(F.fict, 'fict', FIC, true); else { const m = cx + bw / 2 + room / 2 + 2; sym(x, 'F', 'fict', m, cy - 1, { a: 'center', s, c: FIC, tail: ' = 0' }); } }
+  if (fic) { if (S.a) side(F.fict, 'fict', FIC, true); else { const m = cx + (nar ? -1 : 1) * (bw / 2 + room / 2 + 2); sym(x, 'F', 'fict', m, cy - (nar ? 19 : 1), { a: 'center', s, c: FIC, tail: ' = 0' }); } }
   box(x, cx - bw / 2, up, bw, bh, 3); fill(x, S.kind === 'H' ? '#8d5f33' : '#8a6a08'); edge(x, '#fff', 1.8); txt(x, '0.50 kg', cx, cy + 1, { a: 'center', s: 13.5, w: 700 });
   /* net force and acceleration of the ball in this view */
   const net = F.road + (fic ? F.fict : 0), a = (F.road + (bus ? F.fict : 0)) / M, z = v => Math.abs(v) < 0.05 ? '0' : null, sy = 14, l1 = Y + H - (nar ? 12 : 31), l2 = Y + H - 12;
@@ -241,7 +243,7 @@ Kit.loop(dt => {
   const cv = $('view'), { x, W, H, nar } = Kit.fit(cv, 0.66, 0.98, 620);
   if (S.run) { const T = dt * ($('slow').checked ? 0.35 : 1), n = Math.ceil(T / 0.002); for (let i = 0; i < n; i++) step(T / n); if (+$('acc').value !== S.a && !(window.Drag && Drag.held)) setA(0); } else { const a = +$('acc').value; S.a = (S.v <= 0 && a < 0) || (S.v >= VMAX && a > 0) ? 0 : a; if (S.kind === 'F' && Math.abs(S.q) >= QC && !S.crush) S.wall = -S.a * Math.sign(S.q) > 0 ? M * S.a : 0; }
   $('acco').textContent = f(+$('acc').value) + ' m/s²'; Kit.set($('go'), S.run ? 'Pause' : 'Play');
-  $('drive').querySelectorAll('button').forEach(b => { const q = +b.dataset.v, on = Math.sign(q) === Math.sign(S.lead > 0 ? S.go : S.a); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', on); if (!q) Kit.set(b, S.v <= 0 && !S.a ? 'Stopped' : 'Cruise'); });
+  $('drive').querySelectorAll('button').forEach(b => { const q = +b.dataset.v, on = Math.sign(q) === Math.sign(S.lead > 0 ? S.go : S.a); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', on); if (!q) Kit.set(b, S.v <= 0 && !S.a && !(S.lead > 0) ? 'Stopped' : 'Cruise'); });
   Kit.set($('fr'), S.kind === 'F' ? 'No friction between the ball and the floor.' : 'No floor under it, so friction plays no part.');
   if ($('side').hidden !== !nar) $('side').hidden = !nar;
   x.fillStyle = '#070c17'; x.fillRect(0, 0, W, H); const F = forces(), list = []; let I, O;
