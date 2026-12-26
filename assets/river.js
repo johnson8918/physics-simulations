@@ -2,7 +2,7 @@
    Everything is drawn once onto hidden pictures and then only slid along, so each frame costs a few copies.
    River.scene(x, o) draws it all. o: W, H (picture), yT, yB (the two water lines), foot (bottom of the south bank),
    k (pixels per metre), X (shore metres to pixels), flow (pixels the water has moved on screen), cur (current in m/s), nar (phone).
-   River.dock(x, px, yB, nar) draws the dock at px. The scenery is kept paler than the boat, paths and labels on purpose. */
+   River.dock(x, px, yB, nar) draws the dock at px. River.boat, River.wake and River.log draw what moves. The scenery is kept paler than the boat, paths and labels on purpose. */
 window.River = (() => {
   const TAU = Math.PI * 2, SPAN = 200, store = {};
   const G = { grass: '#23402f', light: '#294a36', dark: '#1e3829', tuft: '#3f6e4c', tree: '#2c6241', tree2: '#2a5a46', edge: '#4a8a61', vein: '#3d7a53', shade: '#193123',
@@ -109,5 +109,60 @@ window.River = (() => {
       c.strokeStyle = '#d9cfb4'; c.lineWidth = 1.1; for (const r of [2.6, 1.2]) { c.beginPath(); c.arc(17.6, 7.4, r, 0, TAU); c.stroke(); }
     }), px - w / 2, yB - 14, s);
   }
-  return { scene, dock };
+  /* The boat from above, bow toward -y, about its helm. pale draws the ghost boat of the still-water race. */
+  function boat(x, px, py, turn, size, pale) {
+    const c = pale ? { hull: '#8d9bb3', deck: '#a3b0c6', floor: '#5c6980', plank: '#4d5970', seat: '#b6c1d3', rim: '#dfe6f0', line: '#39445a', vest: '#7787a3', strap: '#dfe6f0', skin: '#c3ccd9', hair: '#465068', motor: '#48536a', trim: '#cfd8e6' }
+      : { hull: '#e08e2f', deck: '#efa94c', floor: '#8a5f36', plank: '#6d4827', seat: '#d9b680', rim: '#fff4df', line: '#3a2411', vest: '#d5402f', strap: '#ffd9a8', skin: '#e9b98f', hair: '#1c1817', motor: '#23282f', trim: '#e9eef6' };
+    const hull = q => { const b = 8.4 + q, f = -20.5 - q * 1.3, r = 13 + q; x.beginPath(); x.moveTo(0, f); x.bezierCurveTo(3.6 + q * 0.4, -16.5, b, -9.5, b, -1.5); x.bezierCurveTo(b, 4.5, b - 0.5, 9, b - 1.3, r); x.quadraticCurveTo(0, r + 1.1, 1.3 - b, r); x.bezierCurveTo(0.5 - b, 9, -b, 4.5, -b, -1.5); x.bezierCurveTo(-b, -9.5, -3.6 - q * 0.4, -16.5, 0, f); x.closePath(); };
+    x.save(); x.translate(px, py); x.rotate(turn); x.scale(size, size); x.lineJoin = x.lineCap = 'round';
+    hull(1.7); x.fillStyle = 'rgba(6,28,44,.5)'; x.fill();
+    /* outboard motor on the transom */
+    x.fillStyle = c.motor; x.strokeStyle = c.trim; x.lineWidth = 0.7; x.beginPath(); x.moveTo(-2.6, 13); x.lineTo(2.6, 13); x.quadraticCurveTo(3.5, 16.4, 2.3, 19); x.quadraticCurveTo(0, 20.2, -2.3, 19); x.quadraticCurveTo(-3.5, 16.4, -2.6, 13); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-1.6, 16.6); x.lineTo(1.6, 16.6); x.stroke();
+    hull(0); x.fillStyle = c.hull; x.fill(); x.strokeStyle = c.line; x.lineWidth = 2.5; x.stroke(); x.strokeStyle = c.rim; x.lineWidth = 1.35; x.stroke();
+    /* the open inside: floor boards, two benches, then the deck over the bow */
+    hull(-2.1); x.fillStyle = c.floor; x.fill(); x.save(); x.clip(); x.strokeStyle = c.plank; x.lineWidth = 0.55; x.beginPath(); for (const a of [-4.2, -2.1, 0, 2.1, 4.2]) { x.moveTo(a, -18); x.lineTo(a, 13); } x.stroke();
+    x.fillStyle = c.deck; x.strokeStyle = c.line; x.lineWidth = 0.8; x.beginPath(); x.moveTo(-9, -21); x.lineTo(9, -21); x.lineTo(9, -9.6); x.quadraticCurveTo(0, -6.6, -9, -9.6); x.closePath(); x.fill(); x.stroke(); x.beginPath(); x.moveTo(0, -20); x.lineTo(0, -8.2); x.lineWidth = 0.5; x.stroke();
+    for (const b of [-4.2, 9]) { x.fillStyle = c.seat; x.fillRect(-9, b, 18, 3.1); x.lineWidth = 0.65; x.beginPath(); x.moveTo(-9, b); x.lineTo(9, b); x.moveTo(-9, b + 3.1); x.lineTo(9, b + 3.1); x.stroke(); x.lineWidth = 0.35; x.beginPath(); x.moveTo(-9, b + 1.6); x.lineTo(9, b + 1.6); x.stroke(); } x.restore();
+    x.strokeStyle = c.trim; x.lineWidth = 0.9; x.beginPath(); x.moveTo(-1.5, -12.6); x.lineTo(1.5, -12.6); x.stroke();
+    /* the driver sits on the back bench in a life jacket, one hand on the tiller */
+    x.strokeStyle = c.line; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0.4, 14); x.lineTo(2.6, 9.6); x.stroke();
+    const limb = (...q) => { for (const [k, w] of [[c.line, 2.7], [c.skin, 1.7]]) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.moveTo(q[0], q[1]); x.quadraticCurveTo(q[2], q[3], q[4], q[5]); x.stroke(); } };
+    limb(-3.9, 6.2, -5.3, 3.8, -3.5, 1.9); limb(3.9, 6.4, 5.4, 8.6, 2.8, 9.9);
+    x.fillStyle = c.vest; x.strokeStyle = c.line; x.lineWidth = 0.8; x.beginPath(); x.ellipse(0, 6.4, 4.7, 2.9, 0, 0, TAU); x.fill(); x.stroke(); x.strokeStyle = c.strap; x.lineWidth = 0.9; x.beginPath(); x.moveTo(-3, 4.5); x.lineTo(-3, 8.3); x.moveTo(3, 4.5); x.lineTo(3, 8.3); x.stroke();
+    x.fillStyle = c.skin; x.strokeStyle = c.line; x.lineWidth = 0.7; x.beginPath(); x.arc(0, 5, 2.6, 0, TAU); x.fill(); x.stroke(); x.fillStyle = c.hair; x.beginPath(); x.arc(0, 5.5, 2.5, Math.PI * 1.08, Math.PI * 1.92, true); x.quadraticCurveTo(0, 2.6, -2.4, 4.8); x.closePath(); x.fill();
+    x.restore();
+  }
+
+  /* The wake lies in the water straight behind the boat, along its heading. It grows with v, the boat's speed through
+     the water, and is never longer than gone, the pixels the boat has moved through the water. */
+  function wake(x, px, py, turn, size, v, gone, show) {
+    const L = Math.min(gone, (14 + 11 * v) * size), a0 = 13 * size; if (L < 3 || show < 0.02) return;
+    x.save(); x.translate(px, py); x.rotate(turn); x.lineCap = 'round'; const y0 = -5 * size, y1 = a0 + L;
+    /* two arms that spread from the hull and fade out, each a wide soft line with a thin bright one on it */
+    for (const [w, a] of [[3.6, 0.2], [1.3, 0.6]]) { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(214,236,246,${a * show})`); g.addColorStop(0.45, `rgba(214,236,246,${a * 0.6 * show})`); g.addColorStop(1, 'rgba(214,236,246,0)'); x.strokeStyle = g; x.lineWidth = w * size; x.beginPath(); for (const q of [-1, 1]) { x.moveTo(q * 7 * size, y0); x.quadraticCurveTo(q * 9.4 * size, a0, q * (9 * size + L * 0.27), y1); } x.stroke(); }
+    /* churned water behind the motor */
+    const R = rnd(83); for (let i = 0; i < 9; i++) { const u = (i + 0.3) / 9, y = 20 * size + (L - 6) * u, b = (1.4 + 4.6 * u) * size, c = (R() - 0.5) * b, l = (2.2 + R() * 2.6) * size; if (y > a0 + L) break; x.strokeStyle = `rgba(226,242,250,${(0.55 * (1 - u) * show).toFixed(3)})`; x.lineWidth = 1.3 * size; x.beginPath(); x.moveTo(c - l / 2 - u * 2, y); x.quadraticCurveTo(c, y + 2.4 * size, c + l / 2 + u * 2, y); x.stroke(); }
+    x.restore();
+  }
+
+  /* a floating log, its right end at px: bark, a knot, a broken branch and a sawn end with rings */
+  function log(x, px, py, nar) {
+    const s = x.getTransform().a, w = 46, h = 26;
+    put(x, sheet('log', [s, nar].join(), w, h, s, c => {
+      const z = nar ? 0.88 : 1; c.translate(w - 7, h / 2); c.scale(z, z); c.rotate(-0.05); const L = 30, r = 5.2;
+      const body = q => { c.beginPath(); c.moveTo(0, -r - q); c.quadraticCurveTo(-L * 0.3, -r - 0.7 - q, -L * 0.55, -r + 0.2 - q); c.quadraticCurveTo(-L * 0.8, -r + 0.8 - q, -L, -r + 0.7 - q); c.quadraticCurveTo(-L - 3.4 - q, 0, -L, r - 0.7 + q); c.quadraticCurveTo(-L * 0.6, r + 0.5 + q, -L * 0.35, r - 0.2 + q); c.quadraticCurveTo(-L * 0.15, r - 0.3 + q, 0, r + q); c.ellipse(0, 0, 2.7 + q, r + q, 0, Math.PI / 2, -Math.PI / 2, true); c.closePath(); };
+      /* the part under the water, then curls of water against it */
+      c.translate(0, 1.5); body(1.4); c.fillStyle = 'rgba(6,28,44,.5)'; c.fill(); c.translate(0, -1.5);
+      c.strokeStyle = 'rgba(214,236,246,.55)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-L - 4, 5.5); c.quadraticCurveTo(-L + 5, 9.4, -L + 13, 8); c.moveTo(-10, 8.2); c.quadraticCurveTo(-3, 9.2, 3.6, 5.8); c.moveTo(4.6, -3.6); c.quadraticCurveTo(6, 0, 4.9, 3); c.stroke();
+      c.fillStyle = '#7b5433'; c.strokeStyle = '#3d2814'; c.lineWidth = 1; c.beginPath(); c.moveTo(-11.5, 4); c.lineTo(-13.4, 8.4); c.lineTo(-10.6, 8.7); c.lineTo(-8, 4); c.closePath(); c.fill(); c.stroke();
+      body(0); c.fillStyle = '#8d623c'; c.fill(); c.save(); c.clip(); c.fillStyle = '#6d4a2b'; c.fillRect(-L - 6, 2.1, L + 12, 6);
+      c.fillStyle = '#5f8a54'; c.beginPath(); c.moveTo(-26, -7); c.quadraticCurveTo(-25, -2.6, -21.5, -3.3); c.quadraticCurveTo(-18.5, -1.8, -16.5, -7); c.closePath(); c.fill();
+      c.strokeStyle = '#4b311b'; c.lineWidth = 0.75; c.beginPath(); for (const [a, b, l, d] of [[-29, -1.4, 9, 0.7], [-15, -3, 11, 0.6], [-30, 1.2, 12, -0.6], [-6, -1.2, 5, 0.5], [-14, 3.2, 10, 0.5], [-28, 3.6, 9, 0.4], [-4.5, 1.9, 3, -0.3]]) { c.moveTo(a, b); c.quadraticCurveTo(a + l / 2, b + d * 2, a + l, b); } c.stroke();
+      c.strokeStyle = '#b98a5c'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-15.5, -4.2); c.quadraticCurveTo(-9, -4.9, -3, -4.1); c.moveTo(-28.5, -2.8); c.lineTo(-26.4, -3); c.stroke();
+      c.strokeStyle = '#4b311b'; c.lineWidth = 0.7; for (const q of [2, 0.9]) { c.beginPath(); c.ellipse(-13, 0.4, q * 1.25, q, 0, 0, TAU); c.stroke(); } c.restore();
+      body(0); c.strokeStyle = '#3d2814'; c.lineWidth = 1; c.stroke();
+      c.beginPath(); c.ellipse(0, 0, 2.7, r, 0, 0, TAU); c.fillStyle = '#e2bf8b'; c.fill(); c.stroke(); c.strokeStyle = '#a77a48'; c.lineWidth = 0.6; for (const q of [0.7, 0.42, 0.16]) { c.beginPath(); c.ellipse(0, 0, 2.7 * q, r * q, 0, 0, TAU); c.stroke(); }
+    }), px - w + 7, py - h / 2, s);
+  }
+  return { scene, dock, boat, wake, log };
 })();

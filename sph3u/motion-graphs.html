@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=5"></script>
-<script src="../assets/site.js?v=9"></script>
+<script src="../assets/site.js?v=10"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -43,9 +43,10 @@
   </div>
 </section>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/scenery.js?v=2"></script>
 <script>
 {
-const { $, C, f, clamp, fit, back, txt, rr, line, arrow, sym, disc, nice, axes, tiles, unit, set, refill, loop, reduce , LS, LR, LP } = Kit;
+const { $, C, f, clamp, fit, back, txt, rr, line, arrow, sym, disc, nice, axes, tiles, unit, set, refill, loop, reduce , LS, LR, LP } = Kit, { Road } = Scenery;
 let T = 8, t = reduce ? 5 : 0, on = !reduce, way = 's', rec = [], live = false, held = false, aim = 0, soft = 0, RP = null;
 /* examples: start position, then stretches of [seconds, velocity at the start (null carries on), acceleration] */
 const EX = [
@@ -88,14 +89,15 @@ const way2 = (v, u) => unit(f(Math.abs(v)), u) + '<span class="dir">' + (dir(v) 
 const dir = v => Math.abs(v) < 0.005 ? '' : v > 0 ? ' [forwards]' : ' [backwards]';
 
 /* a sports car that always faces forwards, so it backs up to go backwards. Its middle is at its position, and the wheels roll with it */
-function car(x, cx, y, s, roll) {
+function car(x, cx, y, s, roll, brake, reverse) {
   x.save(); x.translate(cx, y); x.scale(s, s); x.lineJoin = 'round';
-  /* wing over the tail */
+  /* shadow on the road, then the wing over the tail */
+  x.fillStyle = 'rgba(4,8,16,.45)'; x.beginPath(); x.ellipse(1, 0.6, 37, 3.2, 0, 0, Math.PI * 2); x.fill();
   line(x, [[-28, -18], [-29.5, -23]], '#fff', 2.4); line(x, [[-34.5, -23.6], [-25.5, -22.6]], '#fff', 4.6); line(x, [[-34, -23.5], [-26, -22.7]], '#e6a23c', 2.4);
   x.fillStyle = '#e6a23c'; x.beginPath(); x.moveTo(-34, -6); x.lineTo(-34.5, -13); x.quadraticCurveTo(-34, -18, -29, -18.5); x.quadraticCurveTo(-21, -27.5, -11, -27.5); x.lineTo(-7, -27.5); x.quadraticCurveTo(0, -27, 8, -18.5); x.quadraticCurveTo(26, -17.5, 33, -11.5); x.quadraticCurveTo(37, -9, 36, -5.5); x.lineTo(33, -4.5); x.lineTo(-31, -4.5); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.stroke();
   x.fillStyle = '#16233a'; x.beginPath(); x.moveTo(-22, -18.8); x.quadraticCurveTo(-17, -25, -11.5, -25); x.lineTo(-11.5, -18.8); x.closePath(); x.fill(); x.beginPath(); x.moveTo(-9, -25); x.lineTo(-7, -25); x.quadraticCurveTo(-1.5, -24.6, 4.5, -18.8); x.lineTo(-9, -18.8); x.closePath(); x.fill();
   line(x, [[-9, -13.5], [-4.5, -13.5]], '#0b1220', 1.5); line(x, [[8, -8.5], [12, -13]], '#0b1220', 1.6);
-  x.fillStyle = '#fff6c2'; x.beginPath(); x.moveTo(27.5, -13.2); x.lineTo(32.6, -10.6); x.lineTo(27, -10.8); x.closePath(); x.fill(); x.fillStyle = '#ff5a6a'; x.fillRect(-33.6, -14.4, 3.4, 3.4);
+  x.fillStyle = '#fff6c2'; x.beginPath(); x.moveTo(27.5, -13.2); x.lineTo(32.6, -10.6); x.lineTo(27, -10.8); x.closePath(); x.fill(); if (brake) { x.fillStyle = 'rgba(255,60,70,.38)'; x.beginPath(); x.arc(-33, -12.6, 6.5, 0, Math.PI * 2); x.fill(); } x.fillStyle = brake ? '#ff3b4a' : '#a83a48'; x.fillRect(-34, -14.6, 3.8, 3.8); if (reverse) { x.fillStyle = 'rgba(255,255,255,.4)'; x.beginPath(); x.arc(-33.4, -8.4, 5, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.fillRect(-34, -9.8, 3.2, 2.8); }
   for (const w of [-20.5, 21]) { disc(x, w, -7, 6.8, '#0b1220', '#cfd8e6', 2); for (let i = 0; i < 5; i++) { const q = roll + i * Math.PI * 0.4; line(x, [[w, -7], [w + 5.6 * Math.cos(q), -7 + 5.6 * Math.sin(q)]], '#cfd8e6', 1.3); } disc(x, w, -7, 1.9, '#cfd8e6', null); }
   x.restore();
 }
@@ -111,14 +113,14 @@ loop(dt => {
   back(x, W, H, false);
 
   /* road */
-  const R = drag ? 10 : nice(big(d, 4)), sh = nar ? 122 : 140, ry = sh - (nar ? 34 : 38), L = nar ? 46 : 62, gw = W - L - (nar ? 36 : 44), rp = q => W / 2 + q / R * (W / 2 - (nar ? 34 : 52));
-  x.fillStyle = '#1b2436'; x.fillRect(0, ry, W, nar ? 10 : 12); line(x, [[0, ry], [W, ry]], '#7f8fab', 1.5);
-  for (let k = -2; k <= 2; k++) { const q = k * R / 2; line(x, [[rp(q), ry + 1], [rp(q), ry + 7]], '#cfd8e6', 2); if (!nar || k % 2 === 0) txt(x, f(Math.abs(q), q % 1 ? 1 : 0) + ' m' + (k === 2 ? ' forwards' : k === -2 ? ' backwards' : ''), nar && k ? (k < 0 ? 8 : W - 8) : rp(q), ry + (nar ? 22 : 25), { a: !nar || !k ? 'center' : k < 0 ? 'left' : 'right', s: nar ? 11.5 : 13, c: C.TM }); }
+  const R = drag ? 10 : nice(big(d, 4)), sh = nar ? 124 : 158, ry = sh - (nar ? 34 : 38), L = nar ? 46 : 62, gw = W - L - (nar ? 36 : 44), rp = q => W / 2 + q / R * (W / 2 - (nar ? 34 : 52));
+  Road.back(x, W, ry, nar); Road.lane(x, W, ry, sh - ry - 2, nar);
+  for (let k = -2; k <= 2; k++) { const q = k * R / 2; line(x, [[rp(q), ry + (nar ? 7 : 9)], [rp(q), ry + (nar ? 12 : 15)]], '#e9eef6', 2); const s = f(Math.abs(q), q % 1 ? 1 : 0) + ' m' + (k === 2 ? ' forwards' : k === -2 ? ' backwards' : ''), half = Kit.width(x, s, 13, 600) / 2 + 8; if (!nar || k % 2 === 0) txt(x, s, nar && k ? (k < 0 ? 8 : W - 8) : clamp(rp(q), half, W - half), ry + (nar ? 22 : 26), { a: !nar || !k ? 'center' : k < 0 ? 'left' : 'right', s: nar ? 11.5 : 13, c: C.TM }); }
   const cx = rp(dn), cs = nar ? 0.72 : 0.95;
   RP = { cx, ry, d: dn, off: RP ? RP.off : 0, inv: px => (px - W / 2) / (W / 2 - (nar ? 34 : 52)) * R };
-  car(x, cx, ry, cs, (cx - W / 2) / (6.8 * cs));
+  car(x, cx, ry, cs, (cx - W / 2) / (6.8 * cs), a * vn < -0.02 && Math.abs(vn) > 0.05, vn < -0.05);
   if (ready) { const ty = ry - 48 * cs; txt(x, 'Drag the car', clamp(cx, 70, W - 70), ty - (nar ? 12 : 14), { a: 'center', s: nar ? 14 : 16, w: 700, c: C.YE }); arrow(x, cx - 8, ty + 4, cx - 34, ty + 4, C.YE, 2.6); arrow(x, cx + 8, ty + 4, cx + 34, ty + 4, C.YE, 2.6); }
-  const vy = ry - 41 * cs, ay = vy - (nar ? 19 : 22), tag = (val, y, col, k, ch) => { const s = val < 0 ? -1 : 1; if (Math.abs(val) < 0.02) { sym(x, ch, '', cx, y, { a: 'center', c: col, s: 14, tail: ' = 0' }); return; } const len = Math.min(clamp(Math.abs(val) * k, 9, nar ? 62 : 110), (s > 0 ? W - cx : cx) - 8), room = s > 0 ? W - cx - len : cx - len; arrow(x, cx, y, cx + s * len, y, col, 3.5); if (room > 26) sym(x, ch, '', cx + s * (len + 9), y, { a: s > 0 ? 'left' : 'right', c: col, s: 14 }); else sym(x, ch, '', cx - s * 9, y, { a: s > 0 ? 'right' : 'left', c: col, s: 14 }); };
+  const vy = ry - 47 * cs, ay = vy - (nar ? 19 : 22), tag = (val, y, col, k, ch) => { const s = val < 0 ? -1 : 1; if (Math.abs(val) < 0.02) { sym(x, ch, '', cx, y, { a: 'center', c: col, s: 14, tail: ' = 0' }); return; } const len = Math.min(clamp(Math.abs(val) * k, 9, nar ? 62 : 110), (s > 0 ? W - cx : cx) - 8), room = s > 0 ? W - cx - len : cx - len; arrow(x, cx, y, cx + s * len, y, col, 3.5); if (room > 26) sym(x, ch, '', cx + s * (len + 9), y, { a: s > 0 ? 'left' : 'right', c: col, s: 14 }); else sym(x, ch, '', cx - s * 9, y, { a: s > 0 ? 'right' : 'left', c: col, s: 14 }); };
   if (!ready) { tag(vn, vy, C.CY, nar ? 5 : 8, 'v'); tag(a, ay, C.OR, drag ? 5 : nar ? 16 : 26, 'a'); }
 
   /* three graphs on one time axis */

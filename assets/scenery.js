@@ -137,7 +137,7 @@ window.Scenery = (() => {
       });
     },
     sway(x, cx, base, w, h, n, c, off) {
-      const M = City.M, TOP = City.TOP, s = scale(x), N = Math.max(20, n), W = c.width / s, last = off(1), slope = (last - off(1 - 1 / N)) / (h / N);
+      const M = City.M, TOP = City.TOP, s = scale(x), N = Math.max(10, n), W = c.width / s, last = off(1), slope = (last - off(1 - 1 / N)) / (h / N);
       const slice = (v0, v1, o0, o1) => { /* the part of the picture from v0 to v1 (pixels down from its top) leaned from o0 to o1 */ const a = Math.max(0, Math.floor(v0 * s)), b = Math.min(c.height, Math.ceil(v1 * s) + 1), y0 = base - h - TOP + a / s, dy = (b - a) / s; if (b <= a) return; const k = (o1 - o0) / (v1 - v0); x.save(); x.transform(1, 0, k, 1, cx - M - w / 2 + o0 + (a / s - v0) * k - k * y0, 0); x.drawImage(c, 0, a, c.width, b - a, 0, y0, W, dy); x.restore(); };
       for (let i = 0; i < N; i++) slice(TOP + h * (1 - (i + 1) / N), TOP + h * (1 - i / N) + (i ? 0 : 1), off((i + 1) / N), off(i / N));
       slice(0, TOP, last + slope * TOP, last);
@@ -174,5 +174,110 @@ window.Scenery = (() => {
     dust(x, cx, base, w, a, t) { if (a < 0.03) return; for (const d of [-1, 1]) for (let i = 0; i < 4; i++) { const k = (t * 0.7 + i * 0.25 + (d > 0 ? 0.12 : 0)) % 1; x.beginPath(); x.ellipse(cx + d * (w * 0.5 + 2 + 15 * k), base - 2 - 5 * k, 4 + 8 * k, 2.4 + 4 * k, 0, 0, TAU); fill(x, `rgba(176,180,190,${0.34 * a * (1 - k)})`); } },
   };
 
-  return { sheet, put, tile, scale, rnd, box, path, Glass, City };
+  /* ---- Spring bench: a coiled spring held by a lab stand, and a block on an air track ---- */
+  const Bench = {
+    /* a coiled metal spring along y from x0 to x1: n turns of radius r, wire w pixels thick. The far half of each turn is darker */
+    coil(x, x0, x1, y, r, w, n = 14) {
+      const lead = Math.min(8, (x1 - x0) * 0.08), a = x0 + lead, b = x1 - lead, p = (b - a) / n, e = Math.min(r * 0.7, p * 0.6 + 1), at = q => [a + (q / TAU) * p + e * Math.cos(q) - e, y - r * Math.sin(q)];
+      const arcs = from => { x.beginPath(); for (let i = 0; i <= n; i++) for (let k = 0; k <= 8; k++) { const q = TAU * i + from + Math.PI * k / 8, c = at(clamp(q, 0, TAU * n)); k ? x.lineTo(...c) : x.moveTo(...c); } };
+      x.lineCap = x.lineJoin = 'round'; arcs(Math.PI / 2); edge(x, INK, w + 1.6); arcs(Math.PI / 2); edge(x, '#7c8ca6', w * 0.92);
+      arcs(-Math.PI / 2); edge(x, INK, w + 2); arcs(-Math.PI / 2); edge(x, '#c6d1e0', w); if (w > 1.8) { arcs(-Math.PI / 2); edge(x, 'rgba(255,255,255,.75)', w * 0.3); }
+      /* the straight ends, hooked onto the stand and the block */
+      for (const [u, v] of [[x0, at(0)], [x1, at(TAU * n)]]) { x.beginPath(); x.moveTo(u, y); x.lineTo(...v); edge(x, INK, w + 1.8); x.beginPath(); x.moveTo(u, y); x.lineTo(...v); edge(x, '#c6d1e0', w); }
+    },
+    /* a lab stand on the track's left end: base, rod, and a clamp that holds the spring at y */
+    stand(x, px, y, floor, h, k) {
+      box(x, px - 11 * k, floor - 5 * k, 30 * k, 5 * k, 1.5); fill(x, '#46556e'); edge(x, '#a9b8ce', 1.2); box(x, px - 7 * k, floor - h, 5 * k, h - 5 * k, 2); fill(x, '#8b9ab3'); edge(x, '#d6dfec', 1);
+      box(x, px - 11 * k, y - 6 * k, 12 * k, 12 * k, 2); fill(x, '#39465d'); edge(x, '#c3cfe2', 1.3); x.beginPath(); x.arc(px - 5 * k, y - 10 * k, 3 * k, 0, TAU); fill(x, '#566a88'); edge(x, '#c3cfe2', 1.1);
+    },
+    /* an air track: a metal rail with a row of air holes and a foot at each end */
+    track(x, a, b, y, k) {
+      const s = scale(x); put(x, sheet('track' + Math.round(b - a), k, b - a, 14, s, (c, w) => { for (const q of [0.04, 0.96]) { c.fillStyle = '#2a3448'; c.fillRect(w * q - 9, 8, 18, 5 * k); } c.fillStyle = '#3b4a62'; c.fillRect(0, 0, w, 9 * k); c.fillStyle = '#93a3bd'; c.fillRect(0, 0, w, 2); c.fillStyle = '#2b364a'; c.fillRect(0, 6.6 * k, w, 1); c.fillStyle = '#111a29'; for (let q = 6; q < w; q += 11) { c.beginPath(); c.arc(q, 4.4 * k, 1.05, 0, TAU); c.fill(); } }), a, y, s);
+    },
+    /* the block: body, its slabs (n of them, each h high) and a post for the spring at height y */
+    block(x, cx, floor, bs, y, n, h, body, slab) {
+      const l = cx - bs / 2, low = bs * 0.38, f = floor - 1; box(x, l, y - 4, bs * 0.075, f - low - y + 6, 1); fill(x, '#8b9ab3'); edge(x, '#eef3fa', 1); 
+      let t = f - low; for (; n > 0.01; n--) { const q = h * Math.min(1, n); t -= q; box(x, cx - bs * 0.4, t, bs * 0.86, q, 1.6); fill(x, slab); edge(x, INK, 1); if (q > 2.4) { x.beginPath(); x.moveTo(cx - bs * 0.37, t + 1.3); x.lineTo(cx + bs * 0.43, t + 1.3); edge(x, 'rgba(255,255,255,.55)', 0.9); } }
+      box(x, l, f - low, bs, low, 4); fill(x, body); edge(x, '#fff', 1.9); x.beginPath(); x.arc(l + bs * 0.0375, y, 3, 0, TAU); fill(x, '#39465d'); edge(x, '#eef3fa', 1.2);
+    },
+  };
+
+  /* ---- Shared outdoor pieces ---- */
+  const leafy = (c, px, y, k, lit = '#2b5747', rim = '#437766') => { box(c, px - 1.5 * k, y - 14 * k, 3 * k, 14 * k, 1); fill(c, '#4d4038'); for (const [u, v, r] of [[-6, -18, 7.5], [6, -18, 7.5], [0, -26, 9]]) { c.beginPath(); c.arc(px + u * k, y + v * k, r * k, 0, TAU); fill(c, lit); } c.beginPath(); c.arc(px, y - 26 * k, 9 * k, Math.PI * 1.05, Math.PI * 1.75); edge(c, rim, 1); };
+  const pine = (c, px, y, k, lit = '#24493f', rim = '#3b6a5c') => { box(c, px - 1.2 * k, y - 5 * k, 2.4 * k, 5 * k, 0); fill(c, '#4d4038'); for (const [a, h, w] of [[4, 15, 10], [12, 14, 8], [20, 13, 6]]) { path(c, [[px - w * k, y - a * k], [px, y - (a + h) * k], [px + w * k, y - a * k]], true); fill(c, lit); edge(c, rim, 0.9); } };
+  const hills = (c, w, y, amp, col, seed) => { const a = rnd(seed)() * TAU; c.beginPath(); c.moveTo(0, y + 200); for (let i = 0; i <= 60; i++) { const u = i / 60 * TAU; c.lineTo(w * i / 60, y - amp * (0.5 + 0.32 * Math.sin(2 * u + a) + 0.18 * Math.sin(5 * u + 2 * a))); } c.lineTo(w, y + 200); c.closePath(); fill(c, col); };
+
+  /* ---- A road seen from the side ----
+     Road.back(x, W, y, nar)  sky, hills, houses, trees, fence and lamps behind the road, whose wheels line is y; drawn once
+     Road.lane(x, W, y, h)    the road itself and h pixels of dark verge under it for a ruler */
+  const Road = {
+    back(x, W, y, nar) {
+      const s = scale(x); put(x, sheet('roadside', nar, W, y, s, (c, w, h) => {
+        const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0e1930'); g.addColorStop(1, '#253a5c'); c.fillStyle = g; c.fillRect(0, 0, w, h); const k = nar ? 0.72 : 1, R = rnd(23), f = h - 6 * k;
+        hills(c, w, f - 14 * k, 30 * k, '#1f3252', 3); hills(c, w, f - 5 * k, 20 * k, '#1c3348', 9);
+        for (let a = 0; a < w; a += (7 + R() * 9) * k) pine(c, a, f - 1, (0.34 + R() * 0.2) * k, '#1d3b40', '#28505020');
+        c.fillStyle = '#234338'; c.fillRect(0, f - 2, w, h - f + 2);
+        const house = (px, m, wall, roof) => { const z = m * k; box(c, px, f - 17 * z, 30 * z, 17 * z, 0); fill(c, wall); edge(c, '#6b7d9a', 1); path(c, [[px - 3 * z, f - 17 * z], [px + 15 * z, f - 29 * z], [px + 33 * z, f - 17 * z]], true); fill(c, roof); edge(c, '#6b7d9a', 1); for (const q of [4, 20]) { c.fillStyle = '#c9ad6c'; c.fillRect(px + q * z, f - 13 * z, 6 * z, 5.5 * z); } c.fillStyle = '#2b3950'; c.fillRect(px + 12.4 * z, f - 10 * z, 5.2 * z, 10 * z); };
+        const n = Math.max(3, Math.round(w / (nar ? 150 : 190))); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * w; if (i % 2 === 0) { house(a - 22 * k, 0.95, i % 4 ? '#43506a' : '#4a4f63', i % 4 ? '#5c4148' : '#3c4d6b'); leafy(c, a + 28 * k, f, 0.76 * k, '#264d42', '#38655a'); } else { leafy(c, a - 24 * k, f, 0.8 * k, '#264d42', '#38655a'); pine(c, a - 2 * k, f, 0.7 * k); leafy(c, a + 22 * k, f, 0.62 * k, '#264d42', '#38655a'); } }
+        c.strokeStyle = '#5d6d86'; c.lineWidth = 1; c.beginPath(); for (let a = 5; a < w; a += 13 * k) { c.moveTo(a, f + 1); c.lineTo(a, f - 7 * k); } c.moveTo(0, f - 5.6 * k); c.lineTo(w, f - 5.6 * k); c.moveTo(0, f - 2.6 * k); c.lineTo(w, f - 2.6 * k); c.stroke();
+      }), 0, 0, s);
+    },
+    lane(x, W, y, h, nar) {
+      const s = scale(x), up = nar ? 6 : 8, low = nar ? 7 : 9; put(x, sheet('lane', nar, W, up + h, s, (c, w) => {
+        c.fillStyle = '#131d30'; c.fillRect(0, up + low, w, h); c.fillStyle = '#303b50'; c.fillRect(0, 0, w, up + low); c.fillStyle = '#6d7c95'; c.fillRect(0, 0, w, 1.6); c.fillStyle = '#8c9ab1'; c.fillRect(0, up + low - 1.6, w, 1.6); c.fillStyle = 'rgba(232,206,120,.75)'; for (let a = 8; a < w; a += nar ? 30 : 40) c.fillRect(a, up - (nar ? 3.4 : 4.2), nar ? 15 : 20, 1.8);
+      }), 0, y - up, s);
+    },
+  };
+
+  /* ---- A passenger train passing a station. y is the top of the rail, off how far the ground has slid to the left ---- */
+  const Rail = {
+    station(x, W, y, off, P, nar) {
+      const s = scale(x), top = y - 4; P = Math.round(P * s) / s;
+      x.save(); tile(x, sheet('railhills', nar, Math.round(W * s) / s, 90, s, (c, w) => { hills(c, w, 62, 44, '#1d335c', 5); hills(c, w, 84, 34, '#1b3052', 8); c.fillStyle = '#1b3052'; c.fillRect(0, 80, w, 12); }), -off * 0.12, top - 88, s, W); x.restore();
+      const h = nar ? 170 : 236; tile(x, sheet('station', nar, P, h, s, (c, w) => {
+        const k = nar ? 0.72 : 1, f = h - 6, LINE = '#5c73a0', wall = '#263b63', roof = '#34507f', glow = 'rgba(240,208,136,.42)', R = rnd(77); c.translate(0, 0);
+        for (let a = 4; a < w; a += (12 + R() * 14) * k) R() < 0.5 ? pine(c, a, f, (1 + R() * 0.5) * k, '#1b3a48', '#2b5460') : leafy(c, a, f, (0.9 + R() * 0.5) * k, '#1f4149', '#2f5a62');
+        /* the building, its clock tower and the canopy over the far platform */
+        const bx = w * 0.3, bw = 250 * k, bh = 104 * k; box(c, bx, f - bh, bw, bh, 0); fill(c, wall); edge(c, LINE, 1.3); path(c, [[bx - 8 * k, f - bh], [bx + 14 * k, f - bh - 30 * k], [bx + bw - 14 * k, f - bh - 30 * k], [bx + bw + 8 * k, f - bh]], true); fill(c, roof); edge(c, LINE, 1.3);
+        c.strokeStyle = 'rgba(92,115,160,.5)'; c.lineWidth = 0.8; c.beginPath(); for (let i = 1; i < 4; i++) { const q = i * 7.5 * k; c.moveTo(bx - 8 * k + q * 0.73, f - bh - q); c.lineTo(bx + bw + 8 * k - q * 0.73, f - bh - q); } c.stroke();
+        for (let i = 0; i < 6; i++) { const a = bx + (12 + i * 40) * k, u = 24 * k, v = 52 * k, b = f - 34 * k; if (i === 2) continue; c.beginPath(); c.moveTo(a, b); c.lineTo(a, b - v + u / 2); c.arc(a + u / 2, b - v + u / 2, u / 2, Math.PI, 0); c.lineTo(a + u, b); c.closePath(); fill(c, glow); edge(c, LINE, 1.1); c.beginPath(); c.moveTo(a + u / 2, b); c.lineTo(a + u / 2, b - v); c.moveTo(a, b - v * 0.45); c.lineTo(a + u, b - v * 0.45); edge(c, LINE, 0.9); }
+        const tx = bx + 84 * k, tw = 44 * k, th = 176 * k; box(c, tx, f - th, tw, th, 0); fill(c, '#2b426d'); edge(c, LINE, 1.3); path(c, [[tx - 5 * k, f - th], [tx + tw / 2, f - th - 34 * k], [tx + tw + 5 * k, f - th]], true); fill(c, roof); edge(c, LINE, 1.3); c.beginPath(); c.arc(tx + tw / 2, f - th + 24 * k, 14 * k, 0, TAU); fill(c, '#5a6c92'); edge(c, '#7087b3', 1.3); c.beginPath(); c.moveTo(tx + tw / 2, f - th + 14 * k); c.lineTo(tx + tw / 2, f - th + 24 * k); c.lineTo(tx + tw / 2 + 7 * k, f - th + 28 * k); edge(c, '#1b2a47', 1.6);
+        const cx = w * 0.12, cw = w * 0.62, cy = f - 74 * k; for (let a = cx + 14 * k; a < cx + cw; a += 62 * k) { c.fillStyle = '#4a6190'; c.fillRect(a - 1.6 * k, cy, 3.2 * k, 74 * k); c.beginPath(); c.moveTo(a - 13 * k, cy + 1); c.lineTo(a, cy + 13 * k); c.lineTo(a + 13 * k, cy + 1); edge(c, '#4a6190', 1.4); }
+        box(c, cx, cy - 7 * k, cw, 8 * k, 1); fill(c, '#3a5486'); edge(c, LINE, 1.1); c.fillStyle = '#30476f'; for (let a = cx + 3; a < cx + cw - 5; a += 8 * k) { path(c, [[a, cy + 1], [a + 4 * k, cy + 7 * k], [a + 8 * k, cy + 1]], true); c.fill(); }
+        for (let a = cx + 42 * k; a < cx + cw - 30 * k; a += 124 * k) { c.fillStyle = '#4a6190'; c.fillRect(a - 11 * k, f - 17 * k, 24 * k, 2.6 * k); c.fillRect(a - 11 * k, f - 24 * k, 24 * k, 2.6 * k); c.fillRect(a - 9 * k, f - 24 * k, 2 * k, 24 * k); c.fillRect(a + 9 * k, f - 24 * k, 2 * k, 24 * k); }
+        /* lamps along the rest of the line */
+        for (const q of [0.05, 0.8, 0.92]) { const a = w * q; c.beginPath(); c.moveTo(a, f); c.lineTo(a, f - 84 * k); edge(c, '#5a709d', 2.4 * k); c.beginPath(); c.moveTo(a - 12 * k, f - 84 * k); c.lineTo(a + 12 * k, f - 84 * k); edge(c, '#5a709d', 2 * k); for (const d of [-12, 12]) { c.beginPath(); c.arc(a + d * k, f - 79 * k, 4 * k, 0, TAU); fill(c, 'rgba(240,212,146,.6)'); } }
+        c.fillStyle = '#33486f'; c.fillRect(0, f, w, 6); c.fillStyle = '#51688f'; c.fillRect(0, f, w, 1.4);
+      }), -off, y - h + 1, s, W);
+    },
+    /* rails on sleepers, then the near platform from py down to H. Everything repeats every gap pixels */
+    track(x, W, H, y, py, off, gap, nar) {
+      const s = scale(x), G = Math.round(gap * 4 * s) / s, g = G / 4; tile(x, sheet('rails', nar, G, py - y + 6, s, (c, w, h) => { c.fillStyle = '#26324a'; c.fillRect(0, 2, w, h); const R = rnd(3); for (let i = 0; i < w * 0.7; i++) { c.fillStyle = R() < 0.5 ? '#3b4962' : '#1d273b'; c.fillRect(R() * w, 4 + R() * h, 2, 1.4); } for (let a = g / 6; a < w; a += g / 3) { c.fillStyle = '#5a4b40'; c.fillRect(a - g * 0.07, 3, g * 0.14, 5); } c.fillStyle = '#a9b6ca'; c.fillRect(0, 0, w, 3); c.fillStyle = '#5d6b83'; c.fillRect(0, 3, w, 1.2); }), -off, y, s, W);
+      tile(x, sheet('platform', nar, G, H - py, s, (c, w, h) => { c.fillStyle = '#3a475d'; c.fillRect(0, 0, w, h); c.fillStyle = '#76859e'; c.fillRect(0, 0, w, 3); c.fillStyle = '#a58a3f'; c.fillRect(0, nar ? 7 : 9, w, nar ? 3.5 : 5); c.fillStyle = '#8a7336'; for (let a = 0; a < w; a += g / 8) c.fillRect(a, nar ? 7 : 9, 1.4, nar ? 3.5 : 5); c.strokeStyle = '#333f55'; c.lineWidth = 1.1; c.beginPath(); for (let b = nar ? 15 : 20, v = nar ? 6 : 8; b < h; b += v, v *= 1.45) { c.moveTo(0, b); c.lineTo(w, b); } for (let a = g / 2; a < w; a += g) { c.moveTo(a, nar ? 15 : 20); c.lineTo(a, h); } c.stroke(); }), -off, py, s, W);
+    },
+    /* The leading coach with its side cut away, w long. floor is where people stand, ph a person's height, low the bottom of the body; and one plain coach behind it */
+    train(x, a, w, floor, ph, low, y, rolled, nar) {
+      const s = scale(x), roof = Rail.roof(floor, ph), F = floor - roof, B = low - roof, nose = w * (nar ? 0.095 : 0.12), m = 4, lw = nar ? 1.4 : 1.8, r = (y - low) * 0.62 + 3;
+      const wheels = b => { for (const q of [0.12, 0.23, 0.74, 0.85]) { const cx = b + w * q, cy = y - r; x.beginPath(); x.arc(cx, cy, r, 0, TAU); fill(x, '#27324a'); edge(x, '#a9b6ca', lw); x.beginPath(); for (let i = 0; i < 5; i++) { const t = rolled / r + i * TAU / 5; x.moveTo(cx, cy); x.lineTo(cx + r * 0.72 * Math.cos(t), cy + r * 0.72 * Math.sin(t)); } edge(x, '#8392ac', nar ? 1 : 1.4); } };
+      const under = (c, h) => { c.fillStyle = '#1a2437'; for (const q of [0.085, 0.705]) { box(c, w * q, h - 3, w * 0.18, r * 1.25, 3); fill(c, '#1f2a40'); edge(c, '#5d6d88', 1); } box(c, w * 0.36, h - 2, w * 0.25, r * 1.05, 3); fill(c, '#1f2a40'); edge(c, '#5d6d88', 1); };
+      if (a > -10) { /* the coach behind: closed, with lit windows */
+        put(x, sheet('coach2', [nar, r.toFixed(1)].join(), w + 2 * m, B + r * 2 + m, s, c => { c.translate(m, m); under(c, B); box(c, 0, 0, w, B, 7); fill(c, '#a7b4c8'); edge(c, '#e4ebf5', lw); c.fillStyle = '#8492aa'; c.fillRect(2, 2, w - 4, F * 0.09); const n = 7, g = w * 0.02, u = (w * 0.94 - g * (n - 1)) / n; for (let i = 0; i < n; i++) { box(c, w * 0.03 + i * (u + g), F * 0.2, u, F * 0.4, 4); fill(c, i === 0 || i === 6 ? '#31456b' : '#b49a62'); edge(c, '#5b6b84', 1.2); } c.fillStyle = '#22b8f0'; c.fillRect(1, F + (B - F) * 0.36, w - 2, Math.max(3, (B - F) * 0.12)); }), a - w - 9 - m, roof - m, s); wheels(a - w - 9);
+        x.fillStyle = '#39465d'; x.fillRect(a - 10, roof + F * 0.12, 11, F * 0.86); x.fillStyle = '#566580'; for (const q of [-8, -4.5, -1]) x.fillRect(a + q, roof + F * 0.12, 1.2, F * 0.86);
+      }
+      put(x, sheet('coach', [nar, r.toFixed(1)].join(), w + 2 * m, B + r * 2 + m, s, c => {
+        c.translate(m, m); under(c, B); path(c, [[7, 0], [w - nose, 0], [w - nose * 0.36, F * 0.03, w - nose * 0.12, F * 0.62], [w, F * 0.96, w, F + (B - F) * 0.35], [w - 1, B - 5], [w - 2, B, w - 8, B], [7, B], [0, B, 0, B - 7], [0, 7], [0, 0, 7, 0]], true); fill(c, '#c3cddc'); c.save(); c.clip(); c.fillStyle = '#98a5bb'; c.fillRect(0, 0, w, F * 0.06); c.fillStyle = '#22b8f0'; c.fillRect(0, F + (B - F) * 0.36, w, Math.max(3, (B - F) * 0.12)); c.fillStyle = '#98a5bb'; c.fillRect(0, B - (B - F) * 0.22, w, B); c.restore();
+        path(c, [[7, 0], [w - nose, 0], [w - nose * 0.36, F * 0.03, w - nose * 0.12, F * 0.62], [w, F * 0.96, w, F + (B - F) * 0.35], [w - 1, B - 5], [w - 2, B, w - 8, B], [7, B], [0, B, 0, B - 7], [0, 7], [0, 0, 7, 0]], true); edge(c, '#f4f7fb', lw);
+        /* inside: back wall, windows with the evening outside, a light strip, seats and poles */
+        const l = w * 0.014, u = w - nose * (nar ? 1.02 : 1.08) - l; c.save(); box(c, l, F * 0.085, u, F * 0.915, 5); fill(c, '#1b2741'); c.clip(); const n = 5, g = w * 0.022, v = (u - g * (n + 1)) / n; for (let i = 0; i < n; i++) { box(c, l + g + i * (v + g), F * 0.2, v, F * 0.38, 4); fill(c, '#2b4169'); edge(c, '#43587f', 1.1); }
+        c.fillStyle = '#e9d9a6'; c.fillRect(l + 6, F * 0.105, u - 12, nar ? 1.6 : 2.4); c.fillStyle = 'rgba(233,217,166,.07)'; c.fillRect(l, F * 0.085, u, F);
+        for (let q = l + u * 0.24; q < l + u * 0.93; q += ph * 0.5) { path(c, [[q, F], [q - ph * 0.045, F - ph * 0.5], [q - ph * 0.02, F - ph * 0.53, q + ph * 0.025, F - ph * 0.5], [q + ph * 0.06, F - ph * 0.27], [q + ph * 0.25, F - ph * 0.27], [q + ph * 0.27, F - ph * 0.21], [q + ph * 0.1, F - ph * 0.19], [q + ph * 0.1, F]], true); fill(c, '#34507f'); edge(c, '#4d6b9e', 1); }
+        c.fillStyle = '#51648a'; c.fillRect(l, F - 2.4, u, 3); c.restore(); box(c, l, F * 0.085, u, F * 0.915, 5); edge(c, '#5b6b84', 1.6);
+        /* driver's window and the lamp */
+        path(c, [[w - nose * 0.84, F * 0.17], [w - nose * 0.56, F * 0.17], [w - nose * 0.34, F * 0.27, w - nose * 0.25, F * 0.56], [w - nose * 0.84, F * 0.56]], true); fill(c, '#1d2c49'); edge(c, '#5b6b84', 1.3); c.beginPath(); c.moveTo(w - nose * 0.7, F * 0.48); c.lineTo(w - nose * 0.52, F * 0.26); edge(c, 'rgba(255,255,255,.4)', 1.6);
+      }), a - m, roof - m, s); wheels(a);
+    },
+    roof: (floor, ph) => floor - ph * 1.34,
+  };
+
+  return { sheet, put, tile, scale, rnd, box, path, Glass, City, Bench, Road, Rail };
 })();
