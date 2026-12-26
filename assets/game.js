@@ -13,7 +13,9 @@
    Game.set(id, v)               moves a slider as a hand would */
 window.Game = (() => {
   const { $, C, f, txt, width } = Kit, css = document.createElement('style');
-  css.textContent = '.forS,.forG{display:contents}.inv .forS,.inv .forG{display:grid;gap:8px}.panel.gm .lab{display:none}#score{font-weight:700;font-size:15px;margin:0}';
+  css.textContent = '.forS,.forG{display:contents}.inv .forS,.inv .forG{display:grid;gap:8px}.panel.gm .lab{display:none}#score{font-weight:700;font-size:15px;margin:0}' +
+    /* full screen: the same rules as for a page without a game. The picture already shows the readings */
+    'html.full.bare .panel>:is(.forS,.forG)>div:not([class]){display:none}html.full.bare .panel>.forG>.row,html.full.bare .panel>.forS>.row{order:-1;flex:none;gap:8px;margin:0}html.full.bare .panel>:is(.forS,.forG)>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>.forS>.two{flex:1 1 300px;max-width:460px}html.full.bare .panel>:is(.forS,.forG)>.seg{flex:0 1 auto;margin:0}html.full.bare .panel>.forS>.sw{flex:none;gap:9px;margin:0}@media(max-width:880px) and (orientation:portrait),(max-width:600px){html.full.bare .panel>:is(.forS,.forG)>.ctl{max-width:none}}';
   document.head.append(css);
   const G = { on: false, won: 0, tries: 0, text: '', kind: '' }; let cfg = null, last = 0, live = null, simAria = null;
   G.random = Math.random;
