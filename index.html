@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cr.on{background:#1f2a44;box-shadow:inset 4px 0 #ffd60a}
 .cr.on i{color:#ffd60a}.cr.on b{background:#33405f;color:#fff}
 .cl{color:#e9eef6;background:#0b1020;border:0;margin:0;padding:0;overflow:hidden}
-.cl nav{overflow-y:auto;overscroll-behavior:contain;padding:0 0 12px 12px;scrollbar-width:thin;scrollbar-color:#33405c transparent}
+.cl nav{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:0 0 calc(72px + env(safe-area-inset-bottom)) 12px;scrollbar-width:thin;scrollbar-color:#6b7da3 transparent}
 .cs :focus-visible,.cs>:focus-visible,.cb:focus-visible,.cl :focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
 @media(min-width:1000px){.cl .cb{display:none}.cl .navbar{height:68px;padding:12px;align-items:flex-start}}
 @media(max-width:999px){.navbar{padding:0 8px;gap:6px}.cb{width:94px;gap:6px}.cs{width:140px;height:44px}.cs>*{height:36px;font-size:14.5px}.cr{width:calc(100% - 8px)}}

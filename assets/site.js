@@ -67,7 +67,7 @@
 .cr.on{background:#1f2a44;box-shadow:inset 4px 0 #ffd60a}
 .cr.on i{color:#ffd60a}.cr.on b{background:#33405f;color:#fff}
 .cl{color:#e9eef6;background:#0b1020;border:0;margin:0;padding:0;overflow:hidden}
-.cl nav{overflow-y:auto;overscroll-behavior:contain;padding:0 0 12px 12px;scrollbar-width:thin;scrollbar-color:#33405c transparent}
+.cl nav{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:0 0 calc(72px + env(safe-area-inset-bottom)) 12px;scrollbar-width:thin;scrollbar-color:#6b7da3 transparent}
 .cs :focus-visible,.cs>:focus-visible,.cb:focus-visible,.cl :focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
 @media(min-width:1000px){.cl .cb{display:none}.cl .navbar{height:68px;padding:12px;align-items:flex-start}}
 @media(max-width:999px){.navbar{padding:0 8px;gap:6px}.cb{width:94px;gap:6px}.cs{width:140px;height:44px}.cs>*{height:36px;font-size:14.5px}.cr{width:calc(100% - 8px)}}
@@ -87,12 +87,12 @@
 .sb-tab{position:fixed;z-index:20;left:0;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;gap:8px;width:34px;height:112px;padding:0;border:0;border-radius:0 12px 12px 0;background:#ffd60a;color:#0f1520;font:700 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(5,10,20,.3)}
 .sb-tab:hover,.sb-top .cb:hover{background:#ffe14d}
 .sb-tab:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
-/* the simulations of the chosen chapter have a place of their own, so the chapter rows never move */
-.cl-sims{overflow-y:auto;overscroll-behavior:contain;background:#131b2d;padding:8px 12px 14px;scrollbar-width:thin;scrollbar-color:#33405c transparent}
-.cl-sims h2{margin:0;padding:6px 10px 8px;color:#a9b5c9;font:600 14.5px/1.35 "Hanken Grotesk",system-ui,sans-serif}
-.cl-sims a{display:block;padding:10px;border-radius:9px;color:#e9eef6;font:600 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none}
-.cl-sims a:hover{background:#1f2a44}
-.cl-sims a[aria-current]{background:#e9eef6;color:#0f1520}
+/* the simulations of a chapter open under its number, inside the same strip */
+.cr-in{margin:2px 0 8px 17px;padding-left:6px;border-left:2px solid #33405f}
+.cr-in[hidden]{display:none}
+.cr-in a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:9px;color:#dce4f2;font:600 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none}
+.cr-in a:hover{background:#1f2a44}
+.cr-in a[aria-current]{background:#e9eef6;color:#0f1520}
 .cl-x{display:none}
 html{scrollbar-gutter:stable}
 .notabs .sb-tab,.notabs .sb-list{display:none}
@@ -102,19 +102,16 @@ html{scrollbar-gutter:stable}
 .sb-top .cb{display:none}
 .sb-home{margin-left:0}
 .sim,.sb-row,.sb-end,footer{padding-left:max(20px,calc(46px - (100vw - 1280px)/2))}
-.cl:modal{width:640px;grid-template:68px minmax(0,1fr)/300px 340px}
+.cl:modal{width:300px;overflow:visible;grid-template:68px minmax(0,1fr)/300px}
 .cl[open]{display:grid}
-.cl-sims{grid-column:2;grid-row:1/3;padding-top:12px}
-.cl-sims h2{min-height:48px;margin-right:52px;display:flex;align-items:center}
-.cl-x{display:grid;place-items:center;position:absolute;right:12px;top:12px;width:46px;height:48px;border:0;border-radius:12px;background:#1f2a44;color:#e9eef6;cursor:pointer}
+.cl-x{display:grid;place-items:center;position:absolute;left:100%;top:12px;width:46px;height:48px;border:0;border-radius:0 12px 12px 0;background:#1a2338;color:#e9eef6;cursor:pointer}
 .cl-x:hover{background:#33405f}}
 /* the bar with the course switch stays while the page scrolls, and the picture stops just under it */
 @media(min-width:1000px) and (min-height:600px){.sb-top{position:sticky;top:0;z-index:10}.sim>.stage,.left{top:86px}}
 @media(max-width:999px){
 .sb-tab,.sb-name{display:none}
 .sb-list .sb-row{padding-left:10px;padding-right:10px}
-.cl[open]{display:grid;grid-template:60px minmax(0,1fr) 34%/minmax(0,1fr)}
-.cl-sims{border-top:1px solid #33405c}}
+.cl[open]{display:grid;grid-template:60px minmax(0,1fr)/minmax(0,1fr)}}
 @media(max-width:880px){.sb-list{margin-bottom:0}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){.sb-list{margin-bottom:10px}.sb-sims .sb-row{padding-top:4px;padding-bottom:4px}}
 @media(max-width:999px){.sb-top .tg{margin-left:0}}
@@ -156,35 +153,42 @@ html{scrollbar-gutter:stable}
     fade();
   }
 
-  /* the list of chapters: choosing one shows its simulations beside the list (under it on a phone) */
+  /* the list of chapters: a chapter opens and closes its own list of simulations, just under its number */
   const list = document.createElement('dialog');
   list.className = 'cl';
   list.setAttribute('aria-label', 'Chapters');
   const fill = (c, open) => {
-    const all = SIMULATIONS.filter(s => s.course === c && !s.draft), names = CHAPTERS[c] || {}, sims = all.filter(s => s.chapters.includes(open));
+    const all = SIMULATIONS.filter(s => s.course === c && !s.draft), names = CHAPTERS[c] || {};
     if (!list.firstChild) {
-      list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><div class="cs" role="group" aria-label="Course"></div></div><nav aria-label="Chapters"></nav><div class="cl-sims" aria-live="polite"></div><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
-      list.querySelector('nav').addEventListener('scroll', e => keep('chapters', e.target.scrollTop), { passive: true });
+      list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><div class="cs" role="group" aria-label="Course"></div></div><nav aria-label="Chapters"></nav><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
     }
     list.querySelector('.cs').innerHTML = Object.keys(CHAPTERS).map(k => `<button type="button" data-c="${k}" aria-pressed="${k === c}">${k}</button>`).join('');
-    list.querySelector('nav').innerHTML = `<a class="cr" href="${root}index.html#${c.toLowerCase()}"><i></i><span>All chapters</span><b>${all.length}</b></a>` + [...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map(n =>
-      `<button type="button" class="cr${n === open ? ' on' : ''}" data-n="${n}" aria-pressed="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${all.filter(s => s.chapters.includes(n)).length}</b></button>`).join('');
-    list.querySelector('.cl-sims').innerHTML = (open ? `<h2>Chapter ${open} · ${esc(names[open] || '')}</h2>` : `<h2>Choose a chapter to see its simulations.</h2>`) + sims.map(s => `<a href="${link(s, open)}"${s === now && open === chapter ? ' aria-current="page"' : ''}>${esc(s.title)}</a>`).join('');
+    list.querySelector('nav').innerHTML = `<a class="cr" href="${root}index.html#${c.toLowerCase()}"><i></i><span>All chapters</span><b>${all.length}</b></a>` + [...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map(n => {
+      const sims = all.filter(s => s.chapters.includes(n));
+      return `<button type="button" class="cr${n === open ? ' on' : ''}" data-n="${n}" aria-expanded="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${sims.length}</b></button>
+      <div class="cr-in"${n === open ? '' : ' hidden'}>${sims.map(s => `<a href="${link(s, n)}"${s === now && n === chapter ? ' aria-current="page"' : ''}>${esc(s.title)}</a>`).join('')}</div>`;
+    }).join('');
+    list.querySelector('nav').scrollTop = 0;
     list.course = c;
+  };
+  /* scroll just enough to show the whole list under a chapter, but never push the chapter itself out of sight */
+  const show = (row, smooth) => {
+    const nav = row.parentElement, end = row.nextElementSibling.offsetTop + row.nextElementSibling.offsetHeight + 20;
+    const top = Math.min(row.offsetTop, Math.max(nav.scrollTop, end - nav.clientHeight));
+    if (Math.abs(top - nav.scrollTop) > 1) nav.scrollTo({ top, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
   };
   for (const b of bar.querySelectorAll('.cb,.sb-tab')) b.onclick = () => {
     fill(course, chapter);
     list.showModal();
-    const nav = list.querySelector('nav'), on = list.querySelector('.on');
-    nav.scrollTop = +keep('chapters') || 0;
-    if (on) { on.focus({ preventScroll: true }); const y = on.offsetTop - nav.offsetTop; if (y < nav.scrollTop) nav.scrollTop = y; else if (y + 42 > nav.scrollTop + nav.clientHeight) nav.scrollTop = y + 42 - nav.clientHeight; }
+    const on = list.querySelector('.cr.on');
+    if (on) { on.focus({ preventScroll: true }); show(on); }
   };
   list.onclick = e => {
     const b = e.target.closest('button'), here = e.target.closest('a[aria-current]');
     if (here) { e.preventDefault(); list.close(); }
     else if (e.target === list || b && b.matches('.cb,.cl-x')) list.close();
     else if (b && b.dataset.c) { if (b.dataset.c !== list.course) fill(b.dataset.c, b.dataset.c === course ? chapter : 0); list.querySelector(`[data-c="${b.dataset.c}"]`).focus({ preventScroll: true }); }
-    else if (b) { fill(list.course, +b.dataset.n); list.querySelector(`[data-n="${b.dataset.n}"]`).focus({ preventScroll: true }); }
+    else if (b) { const open = b.classList.toggle('on'); b.setAttribute('aria-expanded', open); b.nextElementSibling.hidden = !open; if (open) show(b, true); }
   };
   /* back button: the page can return with the list still open */
   addEventListener('pagehide', () => list.open && list.close());
