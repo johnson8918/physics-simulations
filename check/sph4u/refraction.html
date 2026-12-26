@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=10"></script>
-<script src="../assets/site.js?v=15"></script>
+<script src="../catalogue.js?q=89&v=10"></script>
+<script src="../assets/site.js?q=89&v=15"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -41,7 +41,7 @@
   </div>
 </section>
 
-<script src="../assets/drag.js?v=4"></script>
+<script src="../assets/drag.js?q=89&v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -147,7 +147,7 @@ function frame(t){try{drawRefraction(t);}catch(e){console.error(e);}requestAnima
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?q=89&v=1"></script>
 <script>
 Lab.setup({
   predict: [

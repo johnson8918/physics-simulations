@@ -150,7 +150,7 @@ html.wide .panel>*{break-inside:avoid;margin:0 0 14px}html.wide .panel>[hidden]{
 html.wide .inv{grid-row:3}
 html.wide .vw~.panel .sim-tags{padding-right:0;min-height:0}
 /* full screen: only the simulation */
-html.full,html.full body{overflow:hidden}
+html.full,html.full body{overflow:hidden}html.full{scrollbar-gutter:auto}
 html.full .sim{position:fixed;inset:0;z-index:60;display:grid;max-width:none;margin:0;padding:10px;gap:10px;background:#0b1020;align-items:start;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 330px}
 html.full .left{display:contents}html.full .inv{display:none}
 html.full .sim .stage{position:relative;top:0;grid-area:1/1/3/2;margin:0;border-radius:14px;place-self:center;box-shadow:none}
@@ -170,7 +170,7 @@ html.full.bare .panel>:not(.vw-k),html.full.bare .panel :is(.dr-hint,.note,.form
 html.full.bare .panel>.row{order:-1;flex:none;gap:8px;margin:0}
 html.full.bare .panel>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>.flow{flex:0 1 auto;max-width:none}
 html.full.bare .panel>.two{flex:1 1 300px;max-width:460px}
-html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px}
+html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px;white-space:nowrap}
 html.full.bare .panel>.sw{flex:none;gap:9px;margin:0}html.full.bare .panel>select{flex:0 1 210px;width:auto}
 html.full.bare .panel .btn{min-height:42px;padding:0 14px}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){html.full.bare .sim{grid-template-columns:minmax(0,1fr) auto}html.full.bare .panel{max-height:62px;padding:6px 10px}}

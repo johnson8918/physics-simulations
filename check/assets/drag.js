@@ -69,8 +69,8 @@ window.Drag = (() => {
     ['input', 'change'].forEach(n => e.addEventListener(n, sync)); boxes.push({ e, i, sync }); sync();
   }
   /* Johnson, Dec 26: back to sliders. Every value that has a slider is set with it, and nothing is drawn on the picture for it.
-     Only the three dots of the medium, which have no slider, are still dragged. */
-  const only = /wave-particles/.test(location.pathname);
+     Still dragged: the three dots of the medium, and the four dots of a track you make yourself, which also move sideways. The page draws those dots. */
+  const only = /wave-particles|roller-coaster/.test(location.pathname), dots = /^b[1-4]$/;
   document.documentElement.classList.add('dr-none');
   for (const c of document.querySelectorAll('.ctl.dr')) { const s = [...c.querySelectorAll('input[type=range]')]; if (s.length > c.querySelectorAll('output').length) for (const e of s.filter(q => q.dataset.fmt)) { const o = document.createElement('output'); o.className = 'dr-x'; e.before(o); boxes.push({ e, i: o, sync() { const v = FMT[e.dataset.fmt].show(e.value); if (o.textContent !== v) o.textContent = v; } }); } }
   const MOVE = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2v18M2 11h18M8 5l3-3 3 3M8 17l3 3 3-3M5 8l-3 3 3 3M17 8l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -121,7 +121,7 @@ window.Drag = (() => {
     x.restore();
   }
   function show(x, list) {
-    const c = x.canvas; c._dw = c.width / x.getTransform().a; list = only ? list.filter(h => !Object.keys(h.set || {}).concat(h.ids || []).some(id => $(id) && $(id).closest('.ctl.dr'))) : [];
+    const c = x.canvas; c._dw = c.width / x.getTransform().a; list = only ? list.filter(h => !Object.keys(h.set || {}).concat(h.ids || []).some(id => !dots.test(id) && $(id) && $(id).closest('.ctl.dr'))).map(h => ({ ...h, look: 'none' })) : [];
     document.documentElement.classList.toggle('dr-none', !list.length); if (!list.length && !pics.has(c)) return; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
     P.list = list.filter(h => can(h) || (hold && hold.key === h.key)); const t = performance.now() / 1000; for (const h of P.list) knob(x, h, hold && hold.c === c && hold.key === h.key, P.over === h.key, t);
   }

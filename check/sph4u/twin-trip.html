@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=10"></script>
-<script src="../assets/site.js?v=15"></script>
+<script src="../catalogue.js?q=89&v=10"></script>
+<script src="../assets/site.js?q=89&v=15"></script>
 <section class="sim" id="p-twins">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -37,9 +37,9 @@
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
 
-<script src="../assets/people.js?v=1"></script>
-<script src="../assets/things.js?v=1"></script>
-<script src="../assets/drag.js?v=4"></script>
+<script src="../assets/people.js?q=89&v=1"></script>
+<script src="../assets/things.js?q=89&v=1"></script>
+<script src="../assets/drag.js?q=89&v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -110,7 +110,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?q=89&v=1"></script>
 <script>
 Lab.setup({
   run: 'go4',
