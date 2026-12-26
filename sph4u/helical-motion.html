@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helical motion · SPH4U</title>
+<meta name="description" content="Send a charge through parallel electric and magnetic fields and see a circle and a straight line combine into a helix.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=11"></script>
+<script src="../assets/site.js?v=16"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You set <span class="v">ε</span> to 0. Will the charge keep moving along the field, slow down, or only circle?</span></p>
+      <p><b>Try</b> <span>Launch with <span class="v">ε</span> at 0, then at 400&nbsp;N/C [right]. Record r, T and the pitch each time, then reverse each field and the charge.</span></p>
+      <p><b>Explain</b> <span>Which force bends the path, and which one changes E<sub>k</sub>? What happens to T when you change v<sub>⊥</sub>?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Helical motion</h1>
+    <p class="note">A charge moves through two uniform fields that point along the same line. Drag the picture to turn it.</p>
+    <div class="ctl"><label>View</label><div class="seg" role="group" aria-label="View" id="vw"><button data-v="-28,15" aria-pressed="true">3D</button><button data-v="-90,0" aria-pressed="false">From the end</button><button data-v="0,0" aria-pressed="false">From the side</button></div></div>
+    <div class="ctl"><label>Charge</label><div class="seg" role="group" aria-label="Charge" id="ch"><button data-v="1" aria-pressed="true">Proton (+)</button><button data-v="-1" aria-pressed="false">H⁻ ion (−)</button></div></div>
+    <div class="ctl"><label for="b">Magnetic field <span class="v">B</span> <output id="bo"></output></label><input type="range" id="b" min="-0.1" max="0.1" step="0.01" value="0.06"></div>
+    <div class="ctl"><label for="e">Electric field <span class="v">ε</span> <output id="eo"></output></label><input type="range" id="e" min="-400" max="400" step="50" value="150"></div>
+    <div class="ctl"><label for="vp">Speed across the field v<sub>⊥</sub> <output id="vpo"></output></label><input type="range" id="vp" min="0" max="4" step="0.1" value="3"></div>
+    <div class="ctl"><label for="vl">Starting speed along it v<sub>∥i</sub> <output id="vlo"></output></label><input type="range" id="vl" min="0" max="2" step="0.1" value="0.5"></div>
+    <label class="sw">Hide the path ahead <input type="checkbox" id="hp"></label>
+    <div class="row"><button class="btn acc" id="go">Launch</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Uses e = 1.60 × 10⁻¹⁹ C and m = 1.67 × 10⁻²⁷ kg. An H⁻ ion is a proton with two electrons, so its mass is almost the same. Slowed down 1.5 million times. <span class="nb"><span class="v">F</span><sub>E</sub></span> is far smaller than <span class="nb"><span class="v">F</span><sub>M</sub></span> here, so its arrow is drawn to a scale 100 times larger.</p></footer>
+<script src="../assets/kit.js?v=3"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, width, rr, line, arrow, sym, disc, carrier, tiles, unit, set, seg, loop, reduce, frame, turn, LS, LR } = Kit;
+/* colours go in pairs: each field and its own force */
+const MAG = '#b79cff', ELE = '#ffb020', VEL = C.GN, PATH = [86, 209, 255], FAR = [38, 92, 140];
+/* metres, seconds, coulombs, kilograms. x is [right] along the fields, y is [up], z is [out] */
+const Q0 = 1.6e-19, M0 = 1.67e-27, L = 0.60, RB = 0.09, SLOW = 1.5e6, VMAX = 1e5;
+const view = { yaw: -28, pitch: 15, go: null }, S = { t: 0, run: false, sign: 1 };
+let P = null; /* the settings and the whole flight */
+
+function plan() {
+  const B = +$('b').value, E = +$('e').value, vp = +$('vp').value * VMAX, vl = +$('vl').value * VMAX, q = S.sign * Q0;
+  const w = q * B / M0, a = q * E / M0, r = w ? vp / Math.abs(w) : Infinity, T = w ? TAU / Math.abs(w) : Infinity;
+  /* a force to the left starts the charge in the middle, so that it has room both ways */
+  const x0 = a < 0 ? L / 2 : 0, whole = r <= RB * 0.96, z0 = whole ? vp / (w || 1) : 0, y0 = whole || !vp ? 0 : -RB * 0.94;
+  const x = t => x0 + vl * t + a * t * t / 2, vx = t => vl + a * t;
+  const y = t => w ? y0 + vp / w * Math.sin(w * t) : y0 + vp * t, z = t => w ? z0 + vp / w * (Math.cos(w * t) - 1) : z0;
+  const vy = t => vp * Math.cos(w * t), vz = t => -vp * Math.sin(w * t);
+  /* when it leaves the fields: through an end, or through a side if the circle is too big */
+  let end = Infinity; const hit = c => { /* x0 + vl t + a t²/2 = c, first time after the launch */ const d = x0 - c; if (!a) return vl ? -d / vl : Infinity; const k = vl * vl - 2 * a * d; if (k < 0) return Infinity; const s = Math.sqrt(k), z = [(-vl - s) / a, (-vl + s) / a].filter(u => u > 1e-12).sort((m, n) => m - n); return z.length ? z[0] : Infinity; };
+  end = Math.min(...[hit(L), x0 > 0 ? hit(0) : Infinity].filter(u => u > 0));
+  if (!whole && vp) { const dt = 0.0005 / vp, out = t => Math.abs(y(t)) > RB || Math.abs(z(t)) > RB; let t = dt; while (!out(t) && t < 1e-4) t += dt; let lo = t - dt, hi = t; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; out(m) ? hi = m : lo = m; } end = Math.min(end, lo); }
+  P = { B, E, vp, vl, q, w, a, r, T, x, y, z, vx, vy, vz, end, whole, side: end < Infinity && x(end) > 0.001 && x(end) < L - 0.001 };
+}
+function reset() { S.t = 0; S.run = false; plan(); }
+['b', 'e', 'vp', 'vl'].forEach(i => $(i).addEventListener('input', reset));
+seg($('ch'), v => { S.sign = +v; reset(); }); seg($('vw'), v => { const [a, b] = v.split(',').map(Number); view.go = [a, b]; });
+$('go').onclick = () => { if (S.t >= P.end) S.t = 0; S.run = !S.run; }; $('re').onclick = reset; plan();
+const mark = () => $('vw').querySelectorAll('button').forEach(z => { const [a, b] = z.dataset.v.split(',').map(Number); z.setAttribute('aria-pressed', !view.go && Math.abs(a - view.yaw) < 1 && Math.abs(b - view.pitch) < 1); });
+turn($('view'), view, { y0: -90, y1: 90, p0: 0, p1: 80, turned: mark });
+
+/* small ⊥ and ∥ marks, drawn so that every device shows them: v with an arrow, then the mark */
+function vsym(x, kind, px, py, s, c) {
+  const w = sym(x, 'v', '', px, py, { c, s }), a = px + w + 2, b = py + s * 0.34, h = s * 0.42; x.strokeStyle = c; x.lineWidth = Math.max(1.3, s * 0.1); x.lineCap = 'butt'; x.beginPath();
+  if (kind === 'par') { x.moveTo(a + 1.5, b - h * 0.6); x.lineTo(a + 1.5, b + h * 0.6); x.moveTo(a + 1.5 + h * 0.5, b - h * 0.6); x.lineTo(a + 1.5 + h * 0.5, b + h * 0.6); } else { x.moveTo(a, b + h * 0.45); x.lineTo(a + h * 1.1, b + h * 0.45); x.moveTo(a + h * 0.55, b + h * 0.45); x.lineTo(a + h * 0.55, b - h * 0.6); }
+  x.stroke(); return w + 2 + h * 1.1;
+}
+const sci = (v, n = 2) => { if (!v) return '0'; const [m, e] = v.toExponential(n).split('e'); return m + ' × 10' + String(+e).replace('-', '⁻').replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); };
+const way = v => v > 0 ? ' [right]' : v < 0 ? ' [left]' : '';
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.72, 1, 600), p = P;
+  if (S.run) { S.t += dt * (reduce ? 0.5 : 1) / SLOW; if (S.t >= p.end) { S.t = p.end; S.run = false; } }
+  const t = S.t, done = t >= p.end, X = p.x(t), Y = p.y(t), Z = p.z(t), vx = p.vx(t), vy = p.vy(t), vz = p.vz(t), n = p.vp && p.T < Infinity ? Math.floor(t / p.T + 1e-9) : 0;
+  if (view.go) { const e = 1 - Math.exp(-dt * 6); view.yaw = mix(view.yaw, view.go[0], e); view.pitch = mix(view.pitch, view.go[1], e); if (Math.abs(view.yaw - view.go[0]) + Math.abs(view.pitch - view.go[1]) < 0.2) { [view.yaw, view.pitch] = view.go; view.go = null; } }
+  $('bo').textContent = f(Math.abs(p.B), 2) + ' T' + way(p.B); $('eo').textContent = Math.abs(p.E) + ' N/C' + way(p.E); $('vpo').textContent = f(p.vp / 1e5, 1) + ' × 10⁵ m/s'; $('vlo').textContent = f(p.vl / 1e5, 1) + ' × 10⁵ m/s';
+  set($('go'), S.run ? 'Pause' : done ? 'Launch again' : t > 0 ? 'Keep going' : 'Launch');
+
+  /* ---------- the 3D picture. Units there are 10 cm ---------- */
+  back(x, W, H, false);
+  const sh = Math.round(H * 0.40), top = nar ? 30 : 46, MH = H - sh, U = 10, hl = L * U / 2, hb = RB * U;
+  const box = []; for (const a of [-hl, hl]) for (const b of [-hb, hb]) for (const c of [-hb, hb]) box.push([a, b, c]);
+  const G = frame(view.yaw, view.pitch, box, nar ? 12 : 30, top, W - (nar ? 24 : 60), MH - top - (nar ? 8 : 16), 45), at3 = (a, b, c) => G(a * U - hl, b * U, c * U), xy = q => [q[0], q[1]];
+  const fs = nar ? 13 : 15, jobs = [], add = (d, fn) => jobs.push([d, fn]);
+  /* the space the fields fill: the edges behind first, the near ones last and fainter */
+  { const E8 = [[0, 1], [0, 2], [1, 3], [2, 3], [4, 5], [4, 6], [5, 7], [6, 7], [0, 4], [1, 5], [2, 6], [3, 7]], V = box.map(v => G(...v)), mid = G(0, 0, 0)[2]; E8.forEach(([a, b]) => line(x, [xy(V[a]), xy(V[b])], (V[a][2] + V[b][2]) / 2 > mid ? 'rgba(150,175,220,.17)' : 'rgba(150,175,220,.30)', 1.2)); }
+  /* the fields, as rows of arrows on the floor: a longer arrow is a stronger field */
+  const bs = LS('b') ? p.B / 0.1 : 0.7, es = p.E / 400, lift = clamp(1 - view.pitch / 9, 0, 1) * 0.022;
+  if (Math.abs(view.yaw) < 77) {
+    const cell = L / 3, row = (z, h, s, col, t) => { if (!s) return; for (let i = 0; i < 3; i++) { const m = (i + 0.5) * cell, l = (0.14 + 0.44 * Math.abs(s)) * cell * Math.sign(s), a = at3(m - l / 2, h - RB, z), b = at3(m + l / 2, h - RB, z); x.globalAlpha = 0.8; arrow(x, a[0], a[1], b[0], b[1], col, nar ? 1.7 : 2.4); x.globalAlpha = 1; } if (t && Math.abs(view.yaw) < 70) { const q = at3(t === 'B' ? cell * 0.12 : L - cell * 0.12, h - RB, z); sym(x, t, '', q[0], q[1] + 1, { a: 'center', c: col, s: nar ? 13 : 16 }); } };
+    if (lift < 0.012) row(-0.055, 0, bs, MAG, ''); row(0, lift, es, ELE, 'ε'); row(0.055, lift * 0.25, bs, MAG, 'B'); }
+  /* the path: what is done in blue, bright where it is near; what is ahead dashed */
+  const step = Math.min(p.T / 40, 0.012 / Math.max(p.vp, Math.abs(p.vl), 4e4)), loopOnly = p.end === Infinity, zc = G(0, 0, 0)[2], pt = u => at3(p.x(u), p.y(u), p.z(u));
+  const still = !p.vp && !p.vl && !p.a;
+  if (!$('hp').checked && !done && !still) { const to = Math.min(p.end, loopOnly ? t + p.T : Infinity), N = Math.max(2, Math.ceil((to - t) / step)), q = []; for (let i = 0; i <= N; i++) q.push(xy(pt(t + (to - t) * i / N))); line(x, q, 'rgba(205,220,240,.42)', nar ? 1.3 : 1.6, [4, 5]); }
+  const from = loopOnly ? Math.max(0, t - p.T) : 0, CH = 4, N = Math.ceil((t - from) / step / CH), h3 = hb, halo = 0.85 * clamp((74 - Math.abs(view.yaw)) / 18, 0, 1); /* seen from the end, every coil lies on the same circle */
+  for (let i = 0; i < N; i++) { const q = []; for (let k = 0; k <= CH; k++) q.push(pt(from + (t - from) * (i + k / CH) / N)); const d = q[CH >> 1][2], g = clamp((d - G(p.x(from + (t - from) * (i + 0.5) / N) * U - hl, 0, 0)[2]) / h3 / 1.4 + 0.5, 0, 1), c = `rgb(${PATH.map((v, j) => Math.round(mix(FAR[j], v, g)))})`, w = (nar ? 2 : 2.6) + g * (nar ? 0.8 : 1.4); add(d, () => { if (halo > 0.02) line(x, q.slice(1, CH).map(xy), `rgba(9,14,26,${halo})`, w + 4, [1e4]); line(x, q.map(xy), c, w); }); }
+  /* one white mark for each full turn */
+  const marks = [p.x(0)]; for (let i = 1; i <= n && i < 400; i++) marks.push(p.x(i * p.T)); const R = nar ? 8 : 10.5;
+  if (p.vp && n && !loopOnly) marks.forEach((a, i) => { const q = pt(i * p.T); add(q[2] + 0.2, () => disc(x, q[0], q[1], nar ? 2.6 : 3.6, '#fff', '#0a101d', 1.4)); });
+  /* the charge with its arrows, each in its true direction in 3D */
+  const FM = Math.abs(p.q) * p.vp * Math.abs(p.B), FE = p.q * p.E, sF = (nar ? 1.25 : 1) * 0.038 / 2.88e-15, vS = (nar ? 1.25 : 1) * 0.017 / 1e5, sg = Math.sign(p.w);
+  { const o = pt(t), aw = nar ? 2.4 : 3.2, ar = (dx, dy, dz, col) => { const e = at3(X + dx, Y + dy, Z + dz); add(Math.max(o[2], (o[2] + e[2]) / 2) + 0.32, () => { const g = Math.atan2(e[1] - o[1], e[0] - o[0]), l = Math.hypot(e[1] - o[1], e[0] - o[0]); if (l < R + 3) return; const u = o[0] + R * Math.cos(g), w = o[1] + R * Math.sin(g); line(x, [[u, w], [mix(u, e[0], 0.8), mix(w, e[1], 0.8)]], 'rgba(9,14,26,.7)', aw + 3); arrow(x, u, w, e[0], e[1], col, aw); }); };
+    if (!done) { const l = FM * sF; if (FM) ar(0, sg * vz / p.vp * l, -sg * vy / p.vp * l, MAG); if (FE) ar(FE * 100 * sF, 0, 0, ELE); if (vx || p.vp) ar(vx * vS, vy * vS, vz * vS, VEL); }
+    add(o[2] + 0.36, () => carrier(x, S.sign > 0 ? 'I' : 'e', o[0], o[1], 0, R)); }
+  jobs.sort((a, b) => a[0] - b[0]).forEach(j => j[1]());
+
+  /* the key, along the top */
+  { const y = nar ? 14 : 22; let a = W - (nar ? 10 : 20); const it = (s, u, w, col) => { const wt = nar ? 0 : width(x, w, 14, 650) + 6; a -= wt; if (!nar) txt(x, w, a + 6, y, { s: 14, w: 650, c: col }); x.font = '700 16px "Hanken Grotesk",system-ui,sans-serif'; const ws = u ? (nar ? 21 : 24) : (nar ? 9 : 10); a -= ws; sym(x, s, u, a, y + 2, { c: col, s: nar ? 14 : 16 }); a -= nar ? 20 : 30; arrow(x, a, y, a + (nar ? 16 : 24), y, col, nar ? 2.2 : 3); a -= nar ? 12 : 20; };
+    it('F', 'E', 'electric force', ELE); it('F', 'M', 'magnetic force', MAG); it('v', '', 'velocity', VEL);
+}
+
+  /* ---------- the two flat views ---------- */
+  const y0 = MH, ew = nar ? Math.round(W * 0.40) : Math.round(sh * 1.25); x.fillStyle = 'rgba(16,24,40,.94)'; x.fillRect(0, y0, W, sh); line(x, [[0, y0], [W, y0]], 'rgba(140,165,210,.3)', 1.2); line(x, [[ew, y0], [ew, H]], 'rgba(140,165,210,.3)', 1.2);
+  const ty = y0 + (nar ? 12 : 17), ts = nar ? 12.5 : 14.5, ss = nar ? 12 : 13.5, gap = nar ? 15 : 19;
+  const pv = (nar ? 7 : 10) / 1e5, pf = (nar ? 13 : 20) / 2.88e-15; /* one scale for v and one for the forces in both flat views */
+  /* from the end: the circle */
+  txt(x, 'From the right end', nar ? 8 : 14, ty, { s: ts, w: 700 }); txt(x, !FM ? 'no magnetic force' : 'magnetic force turns it', nar ? 8 : 14, ty + gap, { s: ss, w: 650, c: MAG });
+  { const cx = ew / 2, y1 = ty + gap + (nar ? 9 : 12), cy = (y1 + H - (nar ? 4 : 8)) / 2, k = (H - (nar ? 4 : 8) - y1) / 2 / 0.112, E2 = (y, z) => [cx - z * k, cy - y * k]; x.save(); x.beginPath(); x.rect(0, y1 - 2, ew - 1, H - y1 + 2); x.clip();
+    /* the magnetic field points at you or away from you */
+    if (bs) for (let i = -1; i <= 1; i += 2) for (let j = -1; j <= 1; j += 2) { const u = cx + i * (ew / 2 - (nar ? 12 : 20)), w = cy + j * 0.078 * k, r = nar ? 3.6 : 5; x.strokeStyle = x.fillStyle = MAG; x.globalAlpha = 0.75; x.lineWidth = 1.3; x.beginPath(); x.arc(u, w, r, 0, TAU); if (bs < 0) { const c = r * 0.68; x.moveTo(u - c, w - c); x.lineTo(u + c, w + c); x.moveTo(u + c, w - c); x.lineTo(u - c, w + c); } x.stroke(); if (bs > 0) { x.beginPath(); x.arc(u, w, r * 0.34, 0, TAU); x.fill(); } x.globalAlpha = 1; }
+    const arc = (a, b) => { const q = [], m = Math.max(2, Math.ceil((b - a) / step)); for (let i = 0; i <= m; i++) { const u = a + (b - a) * i / m; q.push(E2(p.y(u), p.z(u))); } return q; };
+    if (p.vp) { if (!$('hp').checked && !done) line(x, arc(t, p.whole && p.w ? t + p.T : p.end), 'rgba(205,220,240,.42)', 1.4, [4, 5]); if (t) line(x, arc(p.whole ? Math.max(0, t - p.T) : 0, t), `rgb(${PATH})`, nar ? 2.2 : 2.8); }
+    const [a, b] = E2(Y, Z), r = nar ? 6.5 : 8.5, ls = nar ? 13 : 15;
+    if (p.vp && !done) { const go = (ux, uy, l, col, name) => { if (l < 3) return; const e = r + l, far = 2 * p.r * k; let d = e + (nar ? 11 : 14); if (col === MAG && Math.abs(d - far) < 16) d = far + 17; /* clear of the far side of the circle */ arrow(x, a + ux * r, b + uy * r, a + ux * e, b + uy * e, col, nar ? 2.2 : 3); const u = clamp(a + ux * d, 14, ew - 20), w = clamp(b + uy * d, y1 + 8, H - 10); if (p.whole || Math.hypot(u - a - ux * d, w - b - uy * d) < 4) name(u, w); };
+      if (FM) go(sg * vy / p.vp, -sg * vz / p.vp, FM * pf, MAG, (u, w) => sym(x, 'F', 'M', u, w + 2, { a: 'center', c: MAG, s: ls }));
+      go(-vz / p.vp, -vy / p.vp, p.vp * pv, VEL, (u, w) => vsym(x, 'per', u - ls * 0.5, w + 2, ls, VEL)); }
+    carrier(x, S.sign > 0 ? 'I' : 'e', a, b, 0, r); x.restore(); }
+  /* along the field: the straight line, with one mark for each turn */
+  const push = !FE ? (p.vl ? 'no force this way, so it keeps its speed' : 'no force this way') : vx * FE < 0 ? 'electric force slows it down' : 'electric force speeds it up', lx0 = ew + (nar ? 8 : 16);
+  txt(x, 'Along the field', lx0, ty, { s: ts, w: 700 }); txt(x, done ? 'Left at ' + f(p.end * 1e6, 2) + ' µs' : t > 0 ? 't = ' + f(t * 1e6, 2) + ' µs' : 'Ready', W - (nar ? 8 : 18), ty, { a: 'right', s: ts, w: 700 }); txt(x, nar && !FE && p.vl ? 'no force, steady speed' : push, lx0, ty + gap, { s: ss, w: 650, c: ELE });
+  { const m0 = nar ? 14 : 26, xa = ew + m0, xb = W - (nar ? 30 : 74), k = (xb - xa) / L, ly = ty + gap + (H - ty - gap) * 0.45, sx = u => xa + u * k;
+    line(x, [[xa, ly], [xb, ly]], 'rgba(150,175,220,.35)', 2);
+    const tk = H - (nar ? 22 : 34); for (let c = 0; c <= 60; c += nar ? 20 : 10) { line(x, [[sx(c / 100), tk - 5], [sx(c / 100), tk]], 'rgba(150,175,220,.6)', 1.2); if (c % 20 === 0) txt(x, c + (c === 60 ? ' cm' : ''), sx(c / 100) + (c === 60 ? (nar ? 9 : 10) : 0), tk + (nar ? 9 : 11), { a: 'center', s: nar ? 11 : 12, c: C.TM }); } line(x, [[xa, tk - 5], [xb, tk - 5]], 'rgba(150,175,220,.6)', 1.2);
+    if (t) { let lo = Math.min(p.x(0), X), hi = Math.max(p.x(0), X); if (p.a && p.vl * p.a < 0 && t > -p.vl / p.a) hi = Math.max(hi, p.x(-p.vl / p.a)); line(x, [[sx(lo), ly], [sx(hi), ly]], `rgb(${PATH})`, nar ? 2.4 : 3); }
+    if (p.vp && n && !loopOnly) marks.forEach(u => disc(x, sx(u), ly, nar ? 2.6 : 3.6, '#fff', '#0a101d', 1.4));
+    const bx = sx(X), va = vx * pv, fe = FE * 100 * pf, up = nar ? 16 : 22, r = nar ? 6.5 : 8.5, ls = nar ? 13 : 15; x.save(); x.beginPath(); x.rect(ew + 1, y0, W - ew - 1, sh); x.clip();
+    /* the letters sit past the tip, or behind the tail where the tip is near the edge */
+    const lab = (l, y, w, draw) => { const s = Math.sign(l), tip = bx + l + s * 7; let a = s > 0 ? tip : tip - w; if (a < ew + 4 || a + w > W - 6) a = s > 0 ? bx - w - 6 : bx + 6; draw(a, y + 2); };
+    if (Math.abs(va) > 2.5 && !done) { arrow(x, bx, ly - up, bx + va, ly - up, VEL, nar ? 2.2 : 3); lab(va, ly - up, nar ? 15 : 18, (a, y) => vsym(x, 'par', a, y, ls, VEL)); }
+    if (FE && !done) { arrow(x, bx, ly + up, bx + fe, ly + up, ELE, nar ? 2.2 : 3); lab(fe, ly + up, nar ? 16 : 19, (a, y) => sym(x, 'F', 'E', a, y, { c: ELE, s: ls })); }
+    x.restore(); carrier(x, S.sign > 0 ? 'I' : 'e', bx, ly, 0, r); }
+
+  const pitch = n && !loopOnly ? Math.abs(p.x(n * p.T) - p.x((n - 1) * p.T)) * 100 : null, sp = Math.hypot(p.vp, vx);
+  tiles($('out'), [['Radius r', p.w ? unit(f(p.r * 100, 2), 'cm') : '—'], ['Period T', p.w && p.vp ? unit(f(p.T * 1e6, 2), 'µs') : '—'], ['Pitch of latest coil', pitch === null ? (loopOnly && n ? unit('0.00', 'cm') : '—') : unit(f(pitch, 1), 'cm')], ['Velocity along the field <span class="v">v</span><sub>∥</sub>', unit(f(Math.abs(vx) / 1e5, 2) + ' × 10⁵', 'm/s') + way(Math.abs(vx) < 500 ? 0 : vx), 1], ['E<sub>k</sub>', unit(sci(M0 * sp * sp / 2), 'J'), 1]], 'r = mv<sub>⊥</sub> / qB, T = 2πm / qB, a<sub>∥</sub> = qε / m');
+});
+window.__helix = { get plan() { return P; }, S, view }; /* for the checks */
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'vp', from: 1, to: 2, base: { b: 0.06, e: 200, vl: 0.5 }, run: false, read: 'Period', name: 'the time for one turn, T', say: 'The speed across the field v<sub>⊥</sub> doubles.' },
+    { control: 'e', from: 0, to: 400, base: { b: 0.06, vp: 3, vl: 0.5 }, run: false, read: 'Radius', name: 'the radius r', say: 'The electric field goes from 0 to 400 N/C [right].' },
+    { control: 'b', from: 0.04, to: 0.08, base: { e: 200, vp: 2, vl: 0.5 }, run: false, read: 'Radius', name: 'the radius r', say: 'The magnetic field goes from 0.04 T to 0.08 T.' },
+  ],
+  mystery: { control: 'b', name: 'the magnetic field strength B', unit: 'T', min: 0.04, max: 0.1, hide: ['Period'], how: 'Change v<sub>⊥</sub>, read the radius, and work it out.' },
+  real: { 'Radius': 0.02, 'Period': 0.02, 'Pitch': 0.02, 'Velocity along': 0.02 },
+  table: { first: [{ name: 'Charge', get: () => Lab.picked('#ch button') }, { name: 'B direction', get: () => ['[left]', '—', '[right]'][Math.sign(+document.getElementById('b').value) + 1] }, { name: 'ε direction', get: () => ['[left]', '—', '[right]'][Math.sign(+document.getElementById('e').value) + 1] }], read: ['Radius', 'Period', 'Pitch', 'Velocity along+', 'Ek'] },
+});
+</script>
+</body>
+</html>
