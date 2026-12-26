@@ -12,13 +12,20 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-length">
-  <div class="stage"><canvas id="c3"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c3"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A ship flies past Earth at 0.80c. What looks shorter from Earth: its length, its height or both?</span></p>
+      <p><b>Try</b> <span>Raise v slowly and watch Lₘ. Find the speed where the ship is half as long.</span></p>
+      <p><b>Explain</b> <span>Why don’t we notice this with cars and planes? Earth and the crew disagree on the length, so who is right?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Length contraction</h1>
     <p class="note">The crew measures their ship at rest: Lₛ = 100&nbsp;m. Earth measures it as it flies past.</p>
     <div class="ctl"><label for="b3">Ship speed v <output id="b3o"></output></label><input type="range" id="b3" min="0" max="0.995" step="0.005" value="0.8"></div>
     <div id="r3"></div>
-    <p class="try"><b>Notice:</b> only the length along the motion shrinks. The height stays the same.</p>
   </div>
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>

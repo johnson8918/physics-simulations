@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-wave-particle">
-  <div class="stage"><canvas id="c5"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c5"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Light bends toward the normal when it enters water. Does that mean it speeds up or slows down?</span></p>
+      <p><b>Try</b> <span>Change n and compare what the two models predict. Then show Foucault’s measurement.</span></p>
+      <p><b>Explain</b> <span>Both models explain the bending, so why couldn’t refraction alone settle the debate? What did settle it?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Light: particle or wave?</h1>
     <p class="note">Newton modelled light as tiny particles. Huygens modelled it as waves. Both models explain refraction, but they predict different speeds in water.</p>
@@ -20,7 +28,6 @@
     <div class="ctl"><label for="pa">Angle of incidence θ₁ <output id="pao"></output></label><input type="range" id="pa" min="10" max="70" step="1" value="45"></div>
     <label class="sw">Show Foucault’s 1850 measurement <input type="checkbox" id="fou"></label>
     <div id="r5"></div>
-    <p class="try"><b>Think:</b> both models bend the light toward the normal. So why couldn’t refraction alone settle the debate?</p>
   </div>
 </section>
 

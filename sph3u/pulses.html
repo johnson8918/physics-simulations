@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-pulses">
-  <div class="stage"><canvas id="c4"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A crest meets a trough of the same height. What will the rope look like when they overlap?</span></p>
+      <p><b>Try</b> <span>Set pulse B to a negative height, send the pulses and pause at the overlap. Then test a fixed end and a free end.</span></p>
+      <p><b>Explain</b> <span>How does each kind of end change the reflected pulse? At a fixed end, what force does the wall put on the rope?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Pulses: superposition &amp; reflection</h1>
     <p class="note">Send pulses along a rope and watch them pass through each other or bounce off the end.</p>
@@ -110,7 +118,7 @@ function drawPulses(dt){
   else pill(x,PZ.mode==='fix'?'Reflection is inverted':'Reflection is upright',14,22,{s:12});
   const sameSign=twoMode?A*Bm>0:PZ.mode==='free';
   tiles($('r4'),[['Biggest displacement now',f1(mx)+' units'],['While overlapping',overlap?(sameSign?'Constructive interference':'Destructive interference'):'Not overlapping']],
-    twoMode?'Superposition: the rope\u2019s displacement is the sum of the two pulses. The pulses pass through each other unchanged.':PZ.mode==='fix'?'A pulse reflected from a fixed end comes back upside down.':'A pulse reflected from a free end comes back upright.');
+    twoMode?'Superposition: the rope\u2019s displacement is the sum of the two pulses. The pulses pass through each other unchanged.':PZ.mode==='fix'?'The rope is tied to the wall at this end.':'The end of the rope can slide up and down.');
 }
 
 /* animation loop */

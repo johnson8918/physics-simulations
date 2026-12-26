@@ -24,6 +24,16 @@ The home page, the chapter buttons and the previous and next links update by the
 
 A preview picture is optional. Save it as `assets/previews/banked-curve.jpg` (640 by 400). Without one, the card shows the chapter number.
 
+## The student note
+
+Every page has an **Investigate** box under the picture with three short lines, so students can explore on their own:
+
+- **Predict:** something to guess before touching the controls. Aim it at a common misconception.
+- **Try:** which controls to change and what to record.
+- **Explain:** one or two questions about what they saw.
+
+Keep each line to two short sentences and leave the answers off the page. To change one, edit the `<div class="inv">` block in that page.
+
 ## Change or remove one
 
 - **Change:** edit or replace its file. The address stays the same, so links given to students keep working.

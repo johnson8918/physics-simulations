@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-muons">
-  <div class="stage"><canvas id="c2"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c2"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Most muons at rest decay within a few microseconds. Will any of them make it 10.0&nbsp;km to the ground?</span></p>
+      <p><b>Try</b> <span>Release the muons and compare the three groups. Repeat at 0.900c and 0.999c.</span></p>
+      <p><b>Explain</b> <span>How would a person on Earth explain the survivors? How would a muon explain them?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Muon race</h1>
     <p class="note">Cosmic rays make muons 10.0&nbsp;km up. At rest, a muon has a half-life h = 1.56&nbsp;µs. How many of 150 reach the ground? Compare the two relativity views with Newton.</p>
@@ -118,8 +126,7 @@ function drawMuons(dt,t){
     const nar2=colW<130;pill(x,mu?(nar2?'':(mu.p>=1?'reached ground: ':'alive: '))+alive[k]:(nar2?'–':'press Release'),x0+colW/2,gy+27,{a:'center',s:13,c:mu&&mu.p>=1?YE:TX});}
   const us=v=>f2(v*1e6)+' µs';
   tiles($('r2'),[['γ',f2(g)],['Trip, Earth frame Δtₘ',us(T)],['Trip, muon frame Δtₛ',us(pr)],['Atmosphere length Lₘ',f2(Lm/1000)+' km'],
-    ['Expected to survive',(pRel*100).toFixed(1)+'%'],['Newton predicts',(pNew*100<0.01?'< 0.01':(pNew*100).toFixed(2))+'%'],
-    ['Both relativity columns agree','Same muons, two frames. Earth says the muon\u2019s clock runs slow. The muon says the atmosphere is thinner. The same muons survive either way.',1]],'Δtₛ = Δtₘ / γ and Lₘ = Lₛ / γ');
+    ['Expected to survive',(pRel*100).toFixed(1)+'%'],['Newton predicts',(pNew*100<0.01?'< 0.01':(pNew*100).toFixed(2))+'%']],'Δtₛ = Δtₘ / γ and Lₘ = Lₛ / γ');
 }
 
 /* animation loop */

@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-photo">
-  <div class="stage"><canvas id="c7"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c7"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Red light can’t free electrons from sodium. Will it work if you make the light much brighter?</span></p>
+      <p><b>Try</b> <span>Test bright red light, then dim UV light. Next, raise the stopping voltage until the current is zero.</span></p>
+      <p><b>Explain</b> <span>What does the brightness change, and what does the wavelength change? Why can’t a wave model explain this?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>The photoelectric effect</h1>
     <p class="note">Light hits a metal plate in a vacuum tube. Do electrons come out? Can they reach the collector against the stopping voltage?</p>
@@ -21,7 +29,6 @@
     <div class="ctl"><label for="pI">Brightness (intensity) <output id="pIo"></output></label><input type="range" id="pI" min="0" max="100" step="1" value="50"></div>
     <div class="ctl"><label for="pV">Stopping voltage V <output id="pVo"></output></label><input type="range" id="pV" min="0" max="5" step="0.01" value="0"></div>
     <div id="r7"></div>
-    <p class="try"><b>Try it:</b> use red light on sodium and make it very bright. Then try dim UV light. Which one ejects electrons?</p>
   </div>
 </section>
 <footer><p>Uses h = 6.63 × 10⁻³⁴ J·s, e = 1.60 × 10⁻¹⁹ C and c = 3.00 × 10⁸ m/s.</p></footer>
@@ -118,7 +125,7 @@ function drawPhoto(dt,t){
   txt(x,'f₀',X(f0)-6,Y(0)-14,{a:'right',s:13,w:700,c:CY});txt(x,'−W',gx0-26,Y(-Wf),{a:'right',s:13,w:700,c:CY});
   const fy=Math.max(0,Ekm);glowDot(x,X(Math.min(f,fmax)),Y(fy),4.5,'rgba(255,214,10,.95)');
   tiles($('r7'),[['Photon energy E = hf',f2(Eph)+' eV'],['Work function W',f2(Wf)+' eV'],['E<sub>k</sub> max = hf − W',Ekm>0?f2(Ekm)+' eV':'no electrons'],['Stops all electrons at',Ekm>0?f2(Ekm)+' V':'—'],
-    ['Threshold frequency f₀',sci(f0,2)+' Hz'],['Threshold wavelength',Math.round(1240/Wf)+' nm']],'Brightness changes how many electrons, never their energy. Slope of the graph = h.');
+    ['Threshold frequency f₀',sci(f0,2)+' Hz'],['Threshold wavelength',Math.round(1240/Wf)+' nm']],'Slope of the graph = h.');
 }
 
 /* animation loop */

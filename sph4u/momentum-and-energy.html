@@ -12,13 +12,20 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-energy">
-  <div class="stage"><canvas id="c5"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c5"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You keep pushing an electron with a constant force. Will it ever move faster than light?</span></p>
+      <p><b>Try</b> <span>Push by 0.1&nbsp;MeV ten times, then by 1&nbsp;MeV. Compare the real speed with Newton’s prediction.</span></p>
+      <p><b>Explain</b> <span>Near c, the speed barely changes. What do the extra pushes change instead? How much work would it take to reach c?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Push an electron</h1>
     <p class="note">Each push does work on an electron (mc² = 0.511&nbsp;MeV) in an accelerator ring. Compare Newton’s prediction with what really happens.</p>
     <div class="row"><button class="btn acc" id="p01">+0.1&nbsp;MeV</button><button class="btn acc" id="p1">+1&nbsp;MeV</button><button class="btn" id="z5">Reset</button></div>
     <div id="r5"></div>
-    <p class="try"><b>Try it:</b> how much work would it take to reach c? Keep pushing and watch γ and p.</p>
   </div>
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>

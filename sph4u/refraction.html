@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-refraction">
-  <div class="stage"><canvas id="c1"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c1"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Light goes from glass into air. Will it bend toward the normal or away from it?</span></p>
+      <p><b>Try</b> <span>Put glass on top and air below, then raise θ₁ slowly from 0°. Swap the two media and repeat.</span></p>
+      <p><b>Explain</b> <span>What happens to the reflected beam near the critical angle? Why is there no critical angle from air into glass?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Refraction &amp; total internal reflection</h1>
     <p class="note">A laser beam hits the boundary between two media. Watch the bend, the reflected beam and the wavelength change.</p>
@@ -25,7 +33,6 @@
     <div class="ctl"><label for="th1">Angle of incidence θ₁ <output id="th1o"></output></label><input type="range" id="th1" min="0" max="89" step="0.5" value="30"></div>
     <label class="sw">Show wave fronts <input type="checkbox" id="wf" checked></label>
     <div id="r1"></div>
-    <p class="try"><b>Try it:</b> glass on top, air below. Slowly raise θ₁. What happens to the reflected beam as θ₁ passes θ<sub>c</sub>?</p>
   </div>
 </section>
 

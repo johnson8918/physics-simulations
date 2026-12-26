@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-collisions">
-  <div class="stage"><canvas id="c2"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c2"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Two equal pucks collide elastically, off-centre. What will the angle between their paths be?</span></p>
+      <p><b>Try</b> <span>Keep the masses equal and change the off-centre hit. Then make the masses different.</span></p>
+      <p><b>Explain</b> <span>When does the angle stay the same? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Collisions in two dimensions</h1>
     <p class="note">Puck A slides toward puck B, which is at rest (top view). Change the masses and how far off-centre A hits B.</p>
@@ -129,7 +137,7 @@ function drawCollisions(dt){
       rows.push(['A after',f2(vA)+' m/s '+(vA>0.01?dir8(Math.atan2(a.A.vy,a.A.vx)/D):'')],['B after',f2(vB)+' m/s '+dir8(Math.atan2(a.B.vy,a.B.vx)/D)]);
       if(vA>0.01&&vB>0.01){const ang=Math.abs(Math.atan2(a.A.vy,a.A.vx)-Math.atan2(a.B.vy,a.B.vx))/D;rows.push(['Angle between A and B',f1(ang>180?360-ang:ang)+'°',1]);}}}
   else rows.push(['Σ<span class="v">p</span> after','—'],['ΣE<sub>k</sub> after','—']);
-  tiles($('r2'),rows,K.type==='E'?'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved. Equal masses → 90° apart.':'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost.');
+  tiles($('r2'),rows,K.type==='E'?'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved.':'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost.');
 }
 
 /* animation loop */

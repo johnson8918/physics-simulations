@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-efield">
-  <div class="stage"><canvas id="c4"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Two equal positive charges sit side by side. Is there a spot where the field is zero?</span></p>
+      <p><b>Try</b> <span>Press Like charges and tap around to hunt for the weakest field. Then do the same with Dipole.</span></p>
+      <p><b>Explain</b> <span>Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Electric field lines &amp; equipotentials</h1>
     <p class="note">Drag the charges. Tap an empty spot to move the probe. Each charge is ±2.0&nbsp;µC and the area is 1.0&nbsp;m wide.</p>
@@ -130,7 +138,7 @@ function drawEfield(){
   x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
   const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
   tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—']],
-    '<span class="v">ε</span> = kq / r² from each charge, added as vectors. Field lines leave + and end on −. Equipotentials cross field lines at 90°.'+($('eV').checked&&EF.q.length?' They are drawn every '+efStep()/1000+' kV.':''));
+    '<span class="v">ε</span> = kq / r² from each charge, added as vectors. Field lines leave + and end on −.'+($('eV').checked&&EF.q.length?' They are drawn every '+efStep()/1000+' kV.':''));
 }
 
 /* animation loop */

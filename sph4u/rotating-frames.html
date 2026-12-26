@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-circular">
-  <div class="stage"><canvas id="c1"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c1"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You cut the string. Seen from above the ground, which way will the puck go?</span></p>
+      <p><b>Try</b> <span>Cut the string in the ground view. Reset, then cut it again in the turntable view.</span></p>
+      <p><b>Explain</b> <span>Does any real force push the puck outward? Why does its path look curved from the turntable?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Ground frame vs rotating frame</h1>
     <p class="note">A puck on a string spins on a turntable (top view). Cut the string, then watch from the ground and from the turntable.</p>
@@ -22,7 +30,6 @@
     <div class="ctl"><label for="cm">Mass m <output id="cmo"></output></label><input type="range" id="cm" min="0.1" max="2" step="0.1" value="0.5"></div>
     <div class="row"><button class="btn acc" id="cCut">Cut the string</button><button class="btn" id="cRe">Reset</button></div>
     <div id="r1"></div>
-    <p class="try"><b>Think:</b> in the turntable view the puck seems pushed outward. Is any real force pushing it outward?</p>
   </div>
 </section>
 
@@ -116,7 +123,7 @@ function drawCircular(dt,t){
   }else pill(x,'The puck has left the table. Press Reset.',W/2,H-16,{a:'center'});
   pill(x,C1.view==='G'?'Ground view: the table turns':'Turntable view: you turn with the table',14,22);if(C1.cut)pill(x,'slow motion',14,44,{s:12,c:YE});
   const vv=TAU*r/T,ac=vv*vv/r;
-  tiles($('r1'),[['Speed v = 2πr / T',f2(vv)+' m/s'],['Centripetal a<sub>c</sub>',f2(ac)+' m/s²'],['String tension F<sub>c</sub>',f2(m*ac)+' N'],['After the cut',C1.view==='G'?'Straight line (Newton\u2019s 1st law)':'Curves away (non-inertial frame)',1]],
+  tiles($('r1'),[['Speed v = 2πr / T',f2(vv)+' m/s'],['Centripetal a<sub>c</sub>',f2(ac)+' m/s²'],['String tension F<sub>c</sub>',f2(m*ac)+' N'],['After the cut',!C1.cut?'Not cut yet':C1.view==='G'?'Straight line':'Curved path',1]],
     'F<sub>c</sub> = mv² / r = 4π²mr / T²');
 }
 

@@ -12,14 +12,21 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-diffraction">
-  <div class="stage"><canvas id="c2"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c2"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>To make the waves spread out more, should the gap be wider or narrower?</span></p>
+      <p><b>Try</b> <span>Keep λ fixed and change w. Then keep w fixed and change λ. Record w / λ each time.</span></p>
+      <p><b>Explain</b> <span>Which values of w / λ give strong spreading? Why can you hear someone around a corner but not see them?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Diffraction through a gap</h1>
     <p class="note">Straight waves pass through an opening in a barrier.</p>
     <div class="ctl"><label for="gw">Gap width w <output id="gwo"></output></label><input type="range" id="gw" min="0.5" max="10" step="0.1" value="2"></div>
     <div class="ctl"><label for="gl">Wavelength λ <output id="glo"></output></label><input type="range" id="gl" min="0.6" max="4" step="0.05" value="1.6"></div>
     <div id="r2"></div>
-    <p class="try"><b>Try it:</b> keep λ fixed and widen the gap. Then keep the gap fixed and raise λ. When is the spreading greatest?</p>
   </div>
 </section>
 <footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
@@ -102,8 +109,7 @@ function drawDiffraction(t){
   pill(x,'Barrier',bx+bw+10,22);pill(x,'Waves in',14,22);
   const q=w/lam;
   tiles($('r2'),[['w / λ',f2(q)],['Spreading',q<=1?'Very strong':q<3?'Strong':'Small'],
-    ['What you see',q<=1?'λ ≥ w: waves spread out almost in a half circle.':q<3?'λ is close to w: strong spreading behind the gap.':'w is much larger than λ: mostly a straight "beam" with little spreading.',1]],
-    'Diffraction is greatest when λ / w is large.');
+    ['What you see',q<=1?'The waves spread out almost in a half circle.':q<3?'The waves spread out strongly behind the gap.':'Mostly a straight beam with little spreading.',1]]);
 }
 
 /* animation loop */

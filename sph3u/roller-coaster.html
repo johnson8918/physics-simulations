@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-coaster">
-  <div class="stage"><canvas id="c3"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c3"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>With no friction, can the cart get over a hill that is taller than its starting point?</span></p>
+      <p><b>Try</b> <span>Lower the starting height until the cart can’t finish the ride. Then raise F<sub>f</sub> a little at a time.</span></p>
+      <p><b>Explain</b> <span>With no friction, how do the speeds compare at two points of equal height? What changes once there is friction?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Roller coaster energy</h1>
     <p class="note">A 500&nbsp;kg cart is nudged off the top of the first hill at 0.6&nbsp;m/s. Watch its energy change form as it rolls.</p>
@@ -20,7 +28,6 @@
     <div class="ctl"><label for="cf"><span>Friction force F<sub>f</sub></span> <output id="cfo"></output></label><input type="range" id="cf" min="0" max="600" step="10" value="0"></div>
     <div class="row"><button class="btn acc" id="cGo">Release</button><button class="btn" id="cRe">Reset</button></div>
     <div id="r3"></div>
-    <p class="try"><b>Try it:</b> with no friction, can the cart make it over a hill taller than where it started? Lower the start and find out.</p>
   </div>
 </section>
 <footer><p>Uses g = 9.81&nbsp;m/s².</p></footer>

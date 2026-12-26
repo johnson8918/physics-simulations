@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-water">
-  <div class="stage"><canvas id="c0"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c0"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Waves slow down in shallow water. Will their wavelength get longer, get shorter or stay the same?</span></p>
+      <p><b>Try</b> <span>Lower v₂ and compare λ₁ with λ₂. Then change f and compare them again.</span></p>
+      <p><b>Explain</b> <span>Which of v, f and λ stays the same across the boundary, and why must it? Why do the waves change direction?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Water waves: deep to shallow</h1>
     <p class="note">Straight waves in a ripple tank cross from deep water into shallower water, where they slow down.</p>
@@ -21,7 +29,6 @@
     <div class="ctl"><label for="wa0">Angle of incidence θ₁ <output id="wa0o"></output></label><input type="range" id="wa0" min="0" max="70" step="1" value="35"></div>
     <label class="sw">Show ray and normal <input type="checkbox" id="wr0" checked></label>
     <div id="r0"></div>
-    <p class="try"><b>Try it:</b> change f. Which of v, f and λ change in each region? Does f change at the boundary?</p>
   </div>
 </section>
 <footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
@@ -103,7 +110,7 @@ function drawWater(t){
     if(th1>1*D)arcLbl(x,O,-Math.PI/2-th1,-Math.PI/2,'θ₁');
     if(th2>1*D)arcLbl(x,O,Math.PI/2-th2,Math.PI/2,'θ₂');
   }
-  tiles($('r0'),[['λ₁ (deep)',f2(l1)+' cm'],['λ₂ (shallow)',f2(l2)+' cm'],['f in both',f1(f)+' Hz'],['θ₂',f1(th2/D)+'°']],
+  tiles($('r0'),[['λ₁ (deep)',f2(l1)+' cm'],['λ₂ (shallow)',f2(l2)+' cm'],['f₁ (deep)',f1(f)+' Hz'],['f₂ (shallow)',f1(f)+' Hz'],['θ₂',f1(th2/D)+'°']],
     'v = fλ, and sin θ₁ / sin θ₂ = v₁ / v₂ = λ₁ / λ₂ = <b>'+f2(v1/v2)+'</b>');
 }
 

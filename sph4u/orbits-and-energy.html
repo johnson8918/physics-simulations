@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-orbits">
-  <div class="stage"><canvas id="c3"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c3"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You launch a little slower than the circular-orbit speed. What path will the satellite follow?</span></p>
+      <p><b>Try</b> <span>Launch below, at and above the circular-orbit speed, then at the escape speed. Record ΣE each time.</span></p>
+      <p><b>Explain</b> <span>What does the sign of ΣE tell you about the path? Why is E<sub>g</sub> always negative?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Orbits, escape and energy</h1>
     <p class="note">Launch a 1000&nbsp;kg satellite sideways from above Earth. Compare its speed with the circular-orbit and escape speeds. The dashed circle marks the launch altitude.</p>
@@ -20,7 +28,6 @@
     <div class="ctl"><label for="ov">Launch speed <output id="ovo"></output></label><input type="range" id="ov" min="3" max="12" step="0.05" value="6.9"></div>
     <div class="row"><button class="btn acc" id="oGo">Launch</button><button class="btn" id="oRe">Reset</button></div>
     <div id="r3"></div>
-    <p class="try"><b>Try it:</b> launch exactly at the escape speed. What is ΣE? Why is E<sub>g</sub> always negative?</p>
   </div>
 </section>
 <footer><p>Uses G = 6.67 × 10⁻¹¹ N·m²/kg².</p></footer>

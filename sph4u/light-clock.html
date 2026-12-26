@@ -12,14 +12,21 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-time">
-  <div class="stage"><canvas id="c1"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c1"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>The ship speeds up. Will its clock tick faster, slower or the same, as seen from Earth?</span></p>
+      <p><b>Try</b> <span>Raise v in steps and record γ. Reset the clocks each time and compare the number of ticks.</span></p>
+      <p><b>Explain</b> <span>The light’s path is longer in the moving clock, but its speed is still c. What must change? What would the crew see?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>The light clock</h1>
     <p class="note">One tick = light bouncing from the bottom mirror to the top mirror and back. The lower clock rides in a spaceship flying past Earth.</p>
     <div class="ctl"><label for="b1">Ship speed v <output id="b1o"></output></label><input type="range" id="b1" min="0" max="0.99" step="0.01" value="0.6"></div>
     <div class="row"><button class="btn" id="z1">Reset clocks</button></div>
     <div id="r1"></div>
-    <p class="try"><b>Try it:</b> light always travels at c. In the moving clock it follows a longer, diagonal path. What must happen to the time per tick?</p>
   </div>
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>

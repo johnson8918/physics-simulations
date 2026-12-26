@@ -12,7 +12,15 @@
 <script src="../catalogue.js"></script>
 <script src="../assets/site.js"></script>
 <section class="sim" id="p-bfield">
-  <div class="stage"><canvas id="c6"></canvas></div>
+  <div class="left">
+    <div class="stage"><canvas id="c6"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Turn on “Predict first”. Use RHR #3 to decide which way the ion will curve.</span></p>
+      <p><b>Try</b> <span>Launch it to check. Then change the sign of the charge and the direction of <span class="v">B</span>, predicting each time.</span></p>
+      <p><b>Explain</b> <span>How do mass, speed and field strength each change the radius? Does the magnetic force ever change the ion’s speed?</span></p>
+    </div>
+  </div>
   <div class="panel">
     <h1>Charges in a magnetic field</h1>
     <p class="note">An ion enters a uniform magnetic field and curves onto a detector. This is how a mass spectrometer sorts isotopes.</p>
@@ -116,7 +124,7 @@ function drawBfield(dt,t){
   const r2=rad(m+2);
   const rows=[['Radius r = mv / qB',f1(r1)+' cm'],['Lands at 2r',f1(2*r1)+' cm '+(side>0?'right':'left')+(2*r1*scm>W/2?' (off the detector)':'')],['Force F<sub>M</sub> = qvB',sci(Math.abs(q)*v*B,2)+' N'],['Curves',side>0?'right':'left']];
   if(BF.ions.length===2)rows.push(['Isotope spacing',f1(2*(r2-r1))+' cm',1]);
-  tiles($('r6'),pred&&!BF.ions.length?[['Predict','Use RHR #3 to decide which way the ion curves, then launch.',1]]:rows,'qvB = mv² / r, so r = mv / qB. Heavier ions make bigger circles.');
+  tiles($('r6'),pred&&!BF.ions.length?[['Predict','Use RHR #3 to decide which way the ion curves, then launch.',1]]:rows,'qvB = mv² / r, so r = mv / qB.');
 }
 
 /* animation loop */
