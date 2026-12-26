@@ -22,7 +22,7 @@ Interactive simulations for SPH3U and SPH4U, arranged by course and chapter. Eve
 
 To show one page in both courses, add a second entry with the other course and the same `page`. The home page, the chapter buttons and the previous and next links update by themselves. A new chapter appears as soon as it has a simulation, and its name goes in the `CHAPTERS` list at the top of `catalogue.js`.
 
-A preview picture is optional. Save it as `assets/previews/my-new-page.jpg` (640 by 400). Without one, the card shows the chapter number.
+A preview picture is optional. Save it as `assets/previews/my-new-page.webp` (640 by 400, WebP at about 80% quality, so the front page stays light). Without one, the card shows the chapter number.
 
 Each entry lists its coursebook sections, as in `sections: ['2.3b', '2.3c']`. They show as a tag (SPH3U 2.3b, 2.3c)
 on the home page card and over the title of the page. A page in both courses has one entry per course, each with

@@ -136,7 +136,7 @@ try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}
 catch(e){ /* no 3D graphics on this device: say so and show a picture of the wire instead */
   $('tag').textContent='This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.';
   stage.className+=' no3d';
-  const im=new Image();im.src='../assets/previews/right-hand-rules.jpg';im.alt='An open right hand between the poles of a magnet: fingers along the field, thumb along the current, palm pushing the way the force points';stage.appendChild(im);
+  const im=new Image();im.src='../assets/previews/right-hand-rules.webp';im.alt='An open right hand between the poles of a magnet: fingers along the field, thumb along the current, palm pushing the way the force points';stage.appendChild(im);
   $('rule').innerHTML=['wire','sol','force'].map(k=>'<h2>'+RULES[k].h+'</h2><p>'+RULES[k].p+'</p>').join('');
   document.querySelectorAll('.panel button,.panel input').forEach(b=>b.disabled=true);
   throw e;}
