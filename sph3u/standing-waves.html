@@ -90,7 +90,7 @@ function drawStanding(dt,t){
   const k=+$('sn').value,L=+$('sL').value,v=+$('sv').value,closed=SW.type==='C',n=closed?2*k-1:k;
   const lam=closed?4*L/n:2*L/n,f=v/lam;
   $('sno').textContent=closed?'n = '+n+(n===1?' (fundamental)':''):'n = '+n+(n===1?' (fundamental)':'');$('sLo').textContent=f2(L)+' m';$('svo').textContent=v+' m/s';
-  const x0=W*0.08,x1=W*0.92,y0=H*0.5,amp=H*0.22,ph=Math.cos(TAU*0.7*t/1000);
+  const fmin=W<600?0.62:0.4,half=W*0.42*(fmin+(1-fmin)*(L-0.2)/1.8),x0=W/2-half,x1=W/2+half,y0=H*0.5,amp=H*0.22,ph=Math.cos(TAU*0.7*t/1000);
   const env=X=>{const u=X/(x1-x0);if(SW.type==='S')return Math.sin(n*Math.PI*u);if(SW.type==='O')return Math.cos(n*Math.PI*u);return Math.sin(n*Math.PI*u/2);};
   if(SW.type==='S'){
     x.fillStyle='#4a5568';x.fillRect(x0-12,y0-amp*1.5,10,amp*3);x.fillRect(x1+2,y0-amp*1.5,10,amp*3);
@@ -103,7 +103,7 @@ function drawStanding(dt,t){
     for(const sgn of [1,-1]){x.strokeStyle='rgba(34,184,240,.75)';x.lineWidth=2;x.beginPath();for(let px=0;px<=x1-x0;px+=(x1-x0)/300){const yy=y0-sgn*Math.abs(env(px))*th*0.85;px?x.lineTo(x0+px,yy):x.moveTo(x0+px,yy);}x.stroke();}
     const cols=Math.round((x1-x0)/12);for(let i=0;i<=cols;i++){const bx=i*(x1-x0)/cols,disp=env(bx)*ph*Math.min(10,(x1-x0)/cols*0.9);
       for(let j=-3;j<=3;j++){x.fillStyle='rgba(255,214,10,'+(0.35+0.4*(1-Math.abs(j)/4))+')';x.beginPath();x.arc(x0+bx+disp,y0+j*th*0.27,2.2,0,TAU);x.fill();}}
-    if(W>=600)txt(x,'dots = air molecules moving back and forth',x0,y0+th+22,{s:12,c:TM});
+    if(W>=600)txt(x,'dots = air molecules moving back and forth',W-14,22,{a:'right',s:12,c:TM});
   }
   /* N / A labels */
   const pos=[];

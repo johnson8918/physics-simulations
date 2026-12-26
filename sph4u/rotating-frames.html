@@ -109,17 +109,18 @@ function drawCircular(dt,t){
   x.fillStyle='#4a5568';x.beginPath();x.arc(C.x,C.y,7,0,TAU);x.fill();
   if(!C1.cut){x.strokeStyle='#d8dee9';x.lineWidth=2;x.beginPath();x.moveTo(C.x,C.y);x.lineTo(P.x,P.y);x.stroke();}
   if(inView){
-    const ux=(C.x-P.x),uy=(C.y-P.y),ul=Math.hypot(ux,uy)||1;
+    const ux=(C.x-P.x),uy=(C.y-P.y),ul=Math.hypot(ux,uy)||1,Fc=m*w*w*r,
+      R=9+5.5*Math.sqrt(m),A=R+Math.min(75,16+16*Math.sqrt(Fc),Math.max(16,r*sc*0.95-R)),lb=R+(A-R)*0.6; /* a heavier puck is bigger and needs a bigger force */
     if(C1.view==='G'){
       const vs=S({x:p.x+v.x*0.18,y:p.y+v.y*0.18}),vl=Math.hypot(vs.x-P.x,vs.y-P.y),k=Math.max(40,Math.min(90,vl))/vl,hx=(vs.x-P.x)/vl,hy=(vs.y-P.y)/vl;
       arrow(x,P.x,P.y,P.x+(vs.x-P.x)*k,P.y+(vs.y-P.y)*k,GN,3);vtx(x,'v','',P.x+(vs.x-P.x)*k+hx*14,P.y+(vs.y-P.y)*k+hy*16+3,{c:GN,a:'center'});
-      if(!C1.cut){arrow(x,P.x,P.y,P.x+ux/ul*60,P.y+uy/ul*60,RD,3);vtx(x,'F','c',P.x+ux/ul*40-hx*20,P.y+uy/ul*40-hy*20+3,{c:'#ff7d8a',a:'center'});}
+      if(!C1.cut){arrow(x,P.x,P.y,P.x+ux/ul*A,P.y+uy/ul*A,RD,3);vtx(x,'F','c',P.x+ux/ul*lb-hx*20,P.y+uy/ul*lb-hy*20+3,{c:'#ff7d8a',a:'center'});}
     }else{
-      x.save();x.setLineDash([5,4]);arrow(x,P.x,P.y,P.x-ux/ul*60,P.y-uy/ul*60,OR,3);x.restore();
+      x.save();x.setLineDash([5,4]);arrow(x,P.x,P.y,P.x-ux/ul*A,P.y-uy/ul*A,OR,3);x.restore();
       pill(x,'dashed arrow: fictitious outward force',W/2,H-16,{a:'center',s:13,c:OR});
-      if(!C1.cut){arrow(x,P.x,P.y,P.x+ux/ul*55,P.y+uy/ul*55,RD,3);vtx(x,'F','c',P.x+ux/ul*40-uy/ul*20,P.y+uy/ul*40-Math.abs(ux/ul)*20+3,{c:'#ff7d8a',a:'center'});}
+      if(!C1.cut){arrow(x,P.x,P.y,P.x+ux/ul*A,P.y+uy/ul*A,RD,3);vtx(x,'F','c',P.x+ux/ul*lb-uy/ul*20,P.y+uy/ul*lb-Math.abs(ux/ul)*20+3,{c:'#ff7d8a',a:'center'});}
     }
-    ball(x,P.x,P.y,12,'#e5484d');txt(x,'m',P.x,P.y+1,{a:'center',w:800,s:12});
+    ball(x,P.x,P.y,R,'#e5484d');txt(x,'m',P.x,P.y+1,{a:'center',w:800,s:12});
   }else pill(x,'The puck has left the table. Press Reset.',W/2,H-16,{a:'center'});
   pill(x,C1.view==='G'?'Ground view: the table turns':'Turntable view: you turn with the table',14,22);if(C1.cut)pill(x,'slow motion',14,44,{s:12,c:YE});
   const vv=TAU*r/T,ac=vv*vv/r;

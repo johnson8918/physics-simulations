@@ -106,7 +106,7 @@ function drawYoung(t){
   const col=rgbOf(lam),cs='rgb('+col+')';
   const bgG=x.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#0b1220');bgG.addColorStop(1,'#060910');x.fillStyle=bgG;x.fillRect(0,0,W,H);
   /* setup */
-  const top=56,hS=Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=W*0.9;
+  const top=56,hS=Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=sx+W*0.52*(0.55+0.45*(L-1)/2);
   txt(x,'Setup (top view)',16,20,{c:TM,s:13,w:700});
   const lg=x.createLinearGradient(0,mid-15,0,mid+15);lg.addColorStop(0,'#737d92');lg.addColorStop(0.5,'#2c3342');lg.addColorStop(1,'#161b25');
   x.fillStyle=lg;rr(x,lx,mid-15,lw,30,6);x.fill();if(lw>80)txt(x,'LASER',lx+lw/2-6,mid,{a:'center',s:12,w:800,c:'#c9d2e0'});else txt(x,'laser',lx+lw/2,mid+28,{a:'center',s:12,c:TM});

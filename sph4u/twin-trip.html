@@ -84,7 +84,7 @@ function drawTwins(dt,t){
   $('d4o').textContent=f1(d)+' ly';$('b4o').textContent=f2(b)+'c';
   const T=2*d/b,Ts=T/g;if(trip&&trip.p<1)trip.p=Math.min(1,trip.p+dt/7);
   const p=trip?trip.p:0;space(x,W,H,t);
-  const ex=W*0.13,sx=W*0.87,ly=H*0.3,er=Math.min(30,W*0.06);
+  const fmin=W<600?0.62:0.45,half=W*0.37*(fmin+(1-fmin)*(d-1)/14),ex=W/2-half,sx=W/2+half,ly=H*0.3,er=Math.min(30,W*0.06);
   x.fillStyle='#2f6fd6';x.beginPath();x.arc(ex,ly,er,0,TAU);x.fill();
   x.save();x.beginPath();x.arc(ex,ly,er,0,TAU);x.clip();x.fillStyle='rgba(80,180,110,.85)';x.beginPath();x.ellipse(ex-er*0.3,ly-er*0.2,er*0.35,er*0.25,0.6,0,TAU);x.fill();x.beginPath();x.ellipse(ex+er*0.35,ly+er*0.3,er*0.3,er*0.2,-0.4,0,TAU);x.fill();x.restore();
   x.strokeStyle='#cfe1ff';x.lineWidth=2;x.beginPath();x.arc(ex,ly,er,0,TAU);x.stroke();

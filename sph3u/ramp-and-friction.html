@@ -93,7 +93,7 @@ function drawIncline(dt){
   $('iao').textContent=f1($('ia').value)+'°';$('imo').textContent=f1(m)+' kg';$('iso').textContent=f2(ms);$('iko').textContent=f2(mk);
   const Fg=m*g0,FN=Fg*Math.cos(th),Fpar=Fg*Math.sin(th),Fsmax=ms*FN,Lm=5;
   /* ramp geometry: top at left */
-  const nar=W<600,base=nar?H*0.42:H-40,bs=nar?42:52,rw=Math.min(nar?W*0.86:W*0.54,(base-66)/Math.max(Math.tan(th),0.01)),ox=W*0.04,Lpx=rw/Math.cos(th),top={x:ox,y:base-Lpx*Math.sin(th)},bot={x:ox+rw,y:base},sEnd=Lm-bs*1.45/(Lpx/Lm);
+  const nar=W<600,base=nar?H*0.42:H-40,bs=(nar?42:52)*(0.82+0.43*Math.sqrt((m-1)/19)),rw=Math.min(nar?W*0.86:W*0.54,(base-66)/Math.max(Math.tan(th),0.01)),ox=W*0.04,Lpx=rw/Math.cos(th),top={x:ox,y:base-Lpx*Math.sin(th)},bot={x:ox+rw,y:base},sEnd=Lm-bs*1.45/(Lpx/Lm);
   let a=0,Ff,state;
   if(IN.pause>0){IN.pause-=dt;if(IN.pause<=0){IN.s=0;IN.v=0;}}
   const slides=IN.v>0.001||Fpar>Fsmax+1e-9;
