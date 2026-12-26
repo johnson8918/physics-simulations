@@ -113,7 +113,7 @@ function drawMillikan(dt,t){
   const hov=Math.abs(net)<0.012;
   pill(x,hov?'Hovering! Forces balanced':net>0?(MK.y<=0.031?'At the top plate: lower the voltage':'Rising'):(MK.y>=0.969?'At the bottom plate: raise the voltage':'Falling'),14,24,{c:hov?GN:TX});
   tiles($('r5'),[['Drop mass m',sci(MK.m,2)+' kg'],['Field ε = V / d',sci(E,2)+' N/C'],['F<sub>g</sub> = mg',sci(Fg,2)+' N'],['Charge q',MK.rev?MK.n+'e = '+sci(q,2)+' C':'hidden: find it!']],
-    'When it hovers: qε = mg, so q = mgd / V. Then q / e tells you how many extra electrons the drop has.');
+    'When it hovers: qε = mg, so q = mgd / V. Divide q by e to count the extra electrons on the drop.');
 }
 
 /* animation loop */
