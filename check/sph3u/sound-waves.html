@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound waves in air · SPH3U</title>
+<meta name="description" content="Watch air particles wiggle in place while the sound wave travels past them.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=10"></script>
+<script src="../assets/site.js?v=15"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A sound travels from the speaker to your ear. Does the air near the speaker travel to your ear too?</span></p>
+      <p><b>Try</b> <span>Send one pulse and watch only the yellow particle. Then play a tone and follow a particle farther away.</span></p>
+      <p><b>Explain</b> <span>Which way do the particles move compared with the wave? What changes when you raise the frequency, and what stays the same?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Sound waves in air</h1>
+    <p class="note">A speaker pushes on the air in a 2.0 m tube. The yellow particle is one bit of air. C marks a compression and R a rarefaction.</p>
+    <div class="seg" role="group" aria-label="Sound" id="mode"><button data-v="tone" aria-pressed="true">Steady tone</button><button data-v="pulse" aria-pressed="false">One pulse</button></div>
+    <div class="ctl"><label for="fr">Frequency f <output id="fro"></output></label><input type="range" id="fr" min="200" max="900" step="20" value="400"></div>
+    <div class="ctl"><label for="am">Amplitude A <output id="amo"></output></label><input type="range" id="am" min="1" max="5" step="0.5" value="4"></div>
+    <p class="dr-hint">Drag the knob on the tube to pick the particle.</p>
+    <div class="ctl dr"><label for="ps">Yellow particle at <output id="pso"></output></label><input type="range" id="ps" min="0.2" max="1.8" step="0.05" value="0.8" data-unit="m"></div>
+    <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Start again</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Slowed down 600 times, with the wiggles drawn far larger than life. Air at 20 °C, so <span class="nb">v = 331.4 + 0.606T = 343.5 m/s</span>.</p></footer>
+<script src="../assets/kit.js?v=2"></script>
+<script src="../assets/drag.js?v=4"></script>
+<script>
+{
+const { $, C, TAU, f, clamp, fit, back, txt, rr, line, arrow, disc, nice, axes, tiles, unit, set, seg, loop, reduce , LS, LR, LP } = Kit;
+const V = 343.5, RHO = 1.2, LEN = 2, SLOW = 600; let mode = 'tone', t = 0.0045, on = !reduce;
+seg($('mode'), v => { mode = v; t = 0; on = true; });
+$('go').onclick = () => { if (mode === 'pulse' && t > LEN / V + 1.2 / +$('fr').value) t = 0; on = !on; }; $('re').onclick = () => { t = 0; on = true; };
+$('fr').oninput = () => { if (mode === 'pulse') t = 0; };
+const N = 490, DOTS = Array.from({ length: N }, (_, i) => { const c = 49, r = N / c; return [((i % c) - 0.5 + (Math.random() - 0.5) * 0.95) / 46, (Math.floor(i / c) + 0.5 + (Math.random() - 0.5) * 0.8) / r]; });
+/* displacement s and pressure change, at distance d and time t; u counts cycles since the wave arrived */
+const wave = (d, t, A, fr) => { const u = fr * (t - d / V); if (u <= 0) return [0, 0]; if (mode === 'pulse') return u >= 1 ? [0, 0] : [A * Math.sin(Math.PI * u) ** 2, RHO * V * A * Math.PI * fr * Math.sin(TAU * u)]; return [A * Math.sin(TAU * u), RHO * V * A * TAU * fr * Math.cos(TAU * u)]; };
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), fr = +$('fr').value, A = +$('am').value * 1e-6, d0 = +$('ps').value, lam = V / fr;
+  if (on) t += dt / SLOW; if (mode === 'pulse' && t > LEN / V + 1.6 / fr) on = false;
+  $('fro').textContent = f(fr, 0) + ' Hz'; $('amo').textContent = f(A * 1e6) + ' µm'; $('pso').textContent = f(d0, 2) + ' m'; set($('go'), on ? 'Pause' : 'Play');
+  back(x, W, H);
+  const L = nar ? 46 : 74, R = W - (nar ? 14 : 28), wd = R - L, X = d => L + d / LEN * wd, big = (nar ? 8.5 : 17) / 5e-6, top = nar ? 26 : 40, low = !nar && H < 460, th = H * (nar ? 0.27 : low ? 0.25 : 0.29), s = d => wave(d, t, A, fr);
+
+  /* tube, speaker and air */
+  x.fillStyle = 'rgba(120,160,230,.08)'; x.fillRect(L, top, wd, th); line(x, [[L, top], [R, top]], '#8a9ab5', 2.4); line(x, [[L, top + th], [R, top + th]], '#8a9ab5', 2.4);
+  const cone = X(0) + s(0)[0] * big, bw = nar ? 16 : 26; x.fillStyle = '#33415c'; x.strokeStyle = '#cfd8e6'; x.lineWidth = 1.8; rr(x, L - bw - (nar ? 18 : 30), top + th * 0.28, bw, th * 0.44, 4); x.fill(); x.stroke();
+  x.fillStyle = '#ff9f43'; x.beginPath(); x.moveTo(L - (nar ? 18 : 30), top + th * 0.34); x.lineTo(cone, top + 2); x.lineTo(cone, top + th - 2); x.lineTo(L - (nar ? 18 : 30), top + th * 0.66); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke();
+  const r = nar ? 2 : 2.9; x.fillStyle = '#7fd4f7'; x.beginPath(); for (const [u, v] of DOTS) { const d = u * LEN, px = X(d) + s(d)[0] * big, py = top + 6 + v * (th - 12); if (px > R - r || px < cone + r || Math.abs(d - d0) < 0.012) continue; x.moveTo(px + r, py); x.arc(px, py, r, 0, TAU); } x.fill();
+  const fx = X(d0), fy = top + th * 0.5, sx = s(d0)[0] * big, Ap = A * big;
+  line(x, [[fx, top + 3], [fx, top + th - 3]], 'rgba(255,214,10,.75)', 1.5, [4, 4]); disc(x, fx + sx, fy, nar ? 5 : 7, C.YE, '#0a101d', 1.8);
+  txt(x, nar ? 'Wave travels this way' : 'The wave travels this way', L, nar ? 13 : 20, { s: nar ? 12 : 14, w: 700, c: C.TM }); { const w = Kit.width(x, nar ? 'Wave travels this way' : 'The wave travels this way', nar ? 12 : 14, 700); arrow(x, L + w + 8, nar ? 13 : 20, L + w + (nar ? 44 : 70), nar ? 13 : 20, C.TM, 2.6); }
+  /* centres of compressions and rarefactions */
+  const cy = top + th + (nar ? 11 : 15); const mark = (u, c, col) => { const d = V * (t - u / fr); if (d > 0.02 && d < LEN - 0.02) txt(x, c, X(d), cy, { a: 'center', s: nar ? 13 : 16, w: 800, c: col }); };
+  if (mode === 'pulse') { mark(0.25, 'C', C.OR); mark(0.75, 'R', C.CY); } else for (let k = 0; k < fr * t; k++) { mark(k, 'C', C.OR); mark(k + 0.5, 'R', C.CY); }
+
+  /* pressure along the tube, lined up with it */
+  const pm = nice(RHO * V * 5e-6 * TAU * fr * 1.05 * (mode === 'pulse' ? 0.5 : 1)), gy = cy + (nar ? 27 : low ? 32 : 38), gh = H * (nar || low ? 0.17 : 0.18), g = axes(x, { x: L, y: gy, w: wd, h: gh, x0: 0, x1: LEN, y0: -pm, y1: pm, xt: 0.5, yt: pm, s: nar ? 10.5 : 12, fx: v => f(v, 1), fy: v => v ? f(v, pm < 2 || pm % 1 ? 1 : 0) : '0' });
+  txt(x, 'Pressure change (Pa)', L, gy - (nar ? 9 : 13), { s: nar ? 12 : 13, w: 700, c: C.TX }); txt(x, nar ? 'd (m)' : 'Distance (m)', R, gy - (nar ? 9 : 13), { a: 'right', s: nar ? 12 : 13, c: C.TM });
+  { const p = []; for (let i = 0; i <= 260; i++) { const d = LEN * i / 260; p.push([X(d), g.py(s(d)[1])]); } line(x, p, C.GN, 2.8); }
+
+  /* displacement of the yellow particle against time */
+  const y2 = gy + gh + (nar ? 40 : low ? 46 : 56), h2 = H - y2 - (nar ? 20 : 26), sp = 0.012, t1 = Math.max(sp, t), t0 = t1 - sp, am = 5, q = axes(x, { x: L, y: y2, w: wd, h: h2, x0: t0 * 1000, x1: t1 * 1000, y0: -am, y1: am, xt: 2, yt: 5, s: nar ? 10.5 : 12, fx: v => f(v, 0) });
+  txt(x, nar ? 'Yellow particle: displacement (µm)' : 'Displacement of the yellow particle (µm)', L, y2 - (nar ? 9 : 13), { s: nar ? 12 : 13, w: 700, c: C.YE }); txt(x, nar ? 't (ms)' : 'Time (ms)', R, y2 - (nar ? 9 : 13), { a: 'right', s: nar ? 12 : 13, c: C.TM });
+  { const p = []; for (let i = 0; i <= 260; i++) { const u = t0 + sp * i / 260; if (u > t) break; p.push([q.px(u * 1000), q.py(wave(d0, u, A, fr)[0] * 1e6)]); } if (p.length > 1) { line(x, p, C.YE, 2.8); const e = p[p.length - 1]; disc(x, e[0], e[1], nar ? 4 : 5, C.YE, '#fff', 1.6); } }
+
+  Drag.show(x, [{ x: fx, y: top + (nar ? 5 : 0), R: 8, dir: 'ew', set: { ps: a => (a - L) / wd * LEN } }]);
+  LP('Speed of the sound', f(V, 0) + ' m/s');
+  tiles($('out'), [['Wave has travelled', unit(f(Math.min(t * V, 99.9)), 'm')], ['Particle is off centre by', unit(f(Math.abs(s(d0)[0]) * 1e6), 'µm')], ['Wavelength λ', unit(f(lam, 2), 'm')], ['Period T', unit(f(1000 / fr, 2), 'ms')]], mode === 'tone' && LS('fr') ? `Speaker: y = ${f(A * 1e6)} sin(360° × ${f(fr, 0)}t), with y in µm` : 'v = f λ');
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'am', from: 1, to: 5, base: { pre: '#mode [data-v=tone]', fr: 400 }, read: 'Speed of the', name: 'the speed of the sound', say: 'The sound gets louder. Its amplitude goes from 1.0 µm to 5.0 µm.' },
+    { control: 'fr', from: 200, to: 800, base: { pre: '#mode [data-v=tone]', am: 4 }, read: 'Speed of the', name: 'the speed of the sound', say: 'The pitch goes up, from 200 Hz to 800 Hz.' },
+    { control: 'fr', from: 200, to: 800, base: { pre: '#mode [data-v=tone]', am: 4 }, read: 'Wavelength', name: 'the wavelength', say: 'The pitch goes up, from 200 Hz to 800 Hz.' },
+  ],
+  mystery: { control: 'fr', name: 'the frequency', unit: 'Hz', hide: ['Period'], base: { pre: '#mode [data-v=tone]' }, how: 'The air is at 20 °C. Use the wavelength or a graph to work it out.' },
+  real: { 'Wavelength': 0.02 },
+  table: { skip: ['ps'], read: ['Wavelength', 'Period'] },
+});
+</script>
+</body>
+</html>

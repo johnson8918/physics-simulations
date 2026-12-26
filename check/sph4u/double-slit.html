@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Young’s double slit · SPH4U</title>
+<meta name="description" content="Measure the fringes and find the wavelength of a mystery laser.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=10"></script>
+<script src="../assets/site.js?v=15"></script>
+<section class="sim" id="p-double-slit">
+  <div class="left">
+    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You swap a red laser for a violet one. Will the bright fringes be closer together or farther apart?</span></p>
+      <p><b>Try</b> <span>Change λ, d and L one at a time and record Δy. Then turn on Mystery in Lab tools, and use the ruler to find λ.</span></p>
+      <p><b>Explain</b> <span>How does Δy depend on each one? Why can’t the particle model explain more than two bright fringes?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Young’s double-slit experiment</h1>
+    <p class="note">Laser light passes through two narrow slits onto a screen. The ruler is in millimetres.</p>
+    <div class="ctl"><label for="yl">Wavelength λ <output id="ylo"></output></label><input type="range" id="yl" min="400" max="700" step="1" value="633"></div>
+    <div class="ctl"><label for="yd">Slit separation d <output id="ydo"></output></label><input type="range" id="yd" min="0.10" max="0.30" step="0.005" value="0.20"></div>
+    <p class="dr-hint">Drag the screen nearer or farther.</p>
+    <div class="ctl dr"><label for="yL">Slit-to-screen distance L <output id="yLo"></output></label><input type="range" id="yL" min="1" max="3" step="0.05" value="2" data-unit="m"></div>
+    <label class="sw">Show the particle-model prediction <input type="checkbox" id="part"></label>
+    <div id="r4"></div>
+  </div>
+</section>
+<footer><p>The setup diagram is not to scale.</p></footer>
+
+<script src="../assets/drag.js?v=4"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const span=a1-a0,up=a1<0,m=span>0.5?(a0+a1)/2:(up?a0-0.32:a0-0.32),r=span>0.5?66:62;
+  txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:700,s:17});}
+
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.5 Young's double slit ---------- */
+function rgbOf(l){let r=0,g=0,b=0;
+  if(l<440){r=-(l-440)/40;b=1;}else if(l<490){g=(l-440)/50;b=1;}else if(l<510){g=1;b=-(l-510)/20;}else if(l<580){r=(l-510)/70;g=1;}else if(l<645){r=1;g=-(l-645)/65;}else r=1;
+  const f=l<420?0.75+0.25*(l-400)/20:l>680?0.75+0.25*(700-l)/20:1;return [r*f,g*f,b*f].map(v=>Math.round(255*Math.pow(Math.max(0,v),0.8)));}
+function drawYoung(t){
+  const {x,W,H}=fit($('c4'),0.8,1.5,780);
+  const lam=+$('yl').value,d=+$('yd').value,L=+$('yL').value;
+  $('ylo').textContent=lam+' nm';$('ydo').textContent=(+d).toFixed(3)+' mm';$('yLo').textContent=f2(L)+' m';
+  const col=rgbOf(lam),cs='rgb('+col+')';
+  const bgG=x.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#0b1220');bgG.addColorStop(1,'#060910');x.fillStyle=bgG;x.fillRect(0,0,W,H);
+  /* setup */
+  const low=H<500,top=low?46:56,hS=low?H*(H<380?0.2:0.27):Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=sx+W*0.52*(0.55+0.45*(L-1)/2);
+  txt(x,low?'Top view, not to scale':'Setup (top view)',16,20,{c:TM,s:13,w:700});
+  const lg=x.createLinearGradient(0,mid-15,0,mid+15);lg.addColorStop(0,'#737d92');lg.addColorStop(0.5,'#2c3342');lg.addColorStop(1,'#161b25');
+  x.fillStyle=lg;rr(x,lx,mid-15,lw,30,6);x.fill();if(lw>80)txt(x,'LASER',lx+lw/2-6,mid,{a:'center',s:12,w:800,c:'#c9d2e0'});else txt(x,'laser',lx+lw/2,mid+28,{a:'center',s:12,c:TM});
+  x.fillStyle=cs;x.fillRect(lx+lw-6,mid-4,6,8);
+  beam(x,{x:lx+lw,y:mid},{x:sx,y:mid},cs,1,6);
+  const gap=10+(d-0.1)*150;/* the slits move apart with d (not to scale) */
+  const pg=x.createLinearGradient(sx-5,0,sx+5,0);pg.addColorStop(0,'#9aa3b5');pg.addColorStop(1,'#3b4252');x.fillStyle=pg;
+  x.fillRect(sx-4,top,8,mid-gap/2-2-top);x.fillRect(sx-4,mid-gap/2+2,8,gap-4);x.fillRect(sx-4,mid+gap/2+2,8,top+hS-(mid+gap/2+2));
+  x.save();x.beginPath();x.rect(sx,top,scX-sx,hS);x.clip();x.globalCompositeOperation='lighter';
+  for(const sg of [-1,1]){const g2=x.createRadialGradient(sx,mid+sg*gap/2,0,sx,mid+sg*gap/2,scX-sx);g2.addColorStop(0,'rgba('+col+',.35)');g2.addColorStop(1,'rgba('+col+',0)');
+    x.fillStyle=g2;x.beginPath();x.moveTo(sx,mid+sg*gap/2);x.lineTo(scX,top-20);x.lineTo(scX,top+hS+20);x.closePath();x.fill();}
+  x.restore();
+  /* small screen with fringes */
+  const dy=lam*1e-9*L/(d*1e-3)*1000;
+  for(let i=0;i<hS;i++){const y=(i/hS-0.5)*60,I=Math.cos(Math.PI*y/dy)**2;x.fillStyle='rgba('+col+','+(0.15+0.85*I)+')';x.fillRect(scX,top+i,6,1.2);}
+  x.fillStyle='#d8dee9';x.fillRect(scX+6,top,3,hS);
+  txt(x,'double slit',sx,top-12,{a:'center',c:TM,s:13});txt(x,'screen',Math.min(scX,W-34),top-12,{a:'center',c:TM,s:13});
+  const ay=top+hS+18;x.strokeStyle=TM;x.fillStyle=TM;x.lineWidth=1.5;x.beginPath();x.moveTo(sx,ay);x.lineTo(scX,ay);x.stroke();
+  for(const [p,dr] of [[sx,1],[scX,-1]]){x.beginPath();x.moveTo(p,ay);x.lineTo(p+dr*9,ay-5);x.lineTo(p+dr*9,ay+5);x.closePath();x.fill();}
+  txt(x,'L = '+f2(L)+' m',(sx+scX)/2,ay+16,{a:'center',w:700});txt(x,'d',sx+12,mid,{w:800,s:15});
+  if(!low)txt(x,'not to scale',lx,top+hS-6,{c:TM,s:12});
+  Drag.show(x,[{x:scX+4,y:ay,dir:'ew',set:{yL:a=>((a-4-sx)/(W*0.52)-0.55)/0.45*2+1}}]);
+  /* screen view */
+  const half=30,px0=W*0.05,pw=W*0.9,mm=v=>px0+(v+half)/(2*half)*pw;
+  const yTop=ay+(low?36:50);txt(x,'What you see on the screen',px0,yTop,{c:TM,s:13,w:700});
+  const gTop=yTop+(low?14:18),spare=H-gTop-68,gH=low?spare*0.53:Math.max(50,H*0.17),sTop=gTop+gH+(low?10:12),sH=low?spare*0.47:Math.max(44,H*0.13),rTop=sTop+sH+8;
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.beginPath();x.moveTo(px0,gTop+gH);x.lineTo(px0+pw,gTop+gH);x.stroke();
+  x.save();x.strokeStyle=cs;x.lineWidth=2.5;x.shadowColor=cs;x.shadowBlur=10;x.beginPath();
+  for(let i=0;i<=pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;const yy=gTop+gH-I*gH*0.92;i?x.lineTo(px0+i,yy):x.moveTo(px0+i,yy);}x.stroke();x.restore();
+  x.fillStyle='#03050a';rr(x,px0-6,sTop-6,pw+12,sH+12,10);x.fill();
+  x.save();x.globalCompositeOperation='lighter';
+  for(let i=0;i<pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;
+    const gg=x.createLinearGradient(0,sTop,0,sTop+sH);gg.addColorStop(0,'rgba('+col+',0)');gg.addColorStop(0.5,'rgba('+col+','+I+')');gg.addColorStop(1,'rgba('+col+',0)');
+    x.fillStyle=gg;x.fillRect(px0+i,sTop,1.3,sH);}
+  x.restore();
+  if($('part').checked){x.save();x.shadowColor='#fff';x.shadowBlur=12;x.fillStyle='#fff';for(const s of [-1,1]){const p=mm(s*d/2);x.fillRect(p-1.5,sTop+4,3,sH-8);}x.restore();
+    pill(x,W<680?'white = particle model: 2 bands, '+(+d).toFixed(2)+' mm apart':'white = particle model: two thin bands only '+(+d).toFixed(2)+' mm apart, so they look like one',px0,rTop+(low?40:44),{s:W<600?11.5:13});}
+  x.strokeStyle='#cfd6e2';x.fillStyle='#cfd6e2';x.lineWidth=1;x.beginPath();x.moveTo(px0,rTop);x.lineTo(px0+pw,rTop);x.stroke();
+  for(let v=-half;v<=half;v++){const p=mm(v),big=v%5===0;x.beginPath();x.moveTo(p,rTop);x.lineTo(p,rTop+(big?12:6));x.stroke();if(v%10===0)txt(x,v,p,rTop+22,{a:'center',s:12,c:'#cfd6e2'});}
+  txt(x,'mm',px0+pw,rTop+38,{a:'right',s:12,c:TM});
+  tiles($('r4'),[['Δy',f2(dy)+' mm'],['λ',lam+' nm']],'Δy = λL / d<br>Bright: d sin θ = mλ<br>Dark: d sin θ = (n − ½)λ');
+}
+
+/* animation loop */
+function frame(t){try{drawYoung(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'yd', from: 0.15, to: 0.30, base: { yl: 600, yL: 2 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The slits move apart, from 0.150 mm to 0.300 mm.' },
+    { control: 'yl', from: 450, to: 650, base: { yd: 0.2, yL: 2 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The light goes from 450 nm to 650 nm.' },
+    { control: 'yL', from: 1.5, to: 3, base: { yd: 0.2, yl: 600 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The screen moves back, from 1.5 m to 3.0 m.' },
+  ],
+  mystery: { control: 'yl', name: 'the wavelength λ', unit: 'nm', min: 420, max: 680, hide: ['Δy', 'λ'], how: 'Measure Δy on the ruler, bright to bright, and use it to work out λ. Measure across several fringes and divide.' },
+  real: { 'Δy': 0.02 },
+  table: { read: ['Δy'] },
+});
+</script>
+</body>
+</html>
