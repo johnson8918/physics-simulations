@@ -6,11 +6,15 @@
 <title>Electric field lines · SPH4U</title>
 <meta name="description" content="Drag charges around and probe the field and the potential.">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../assets/sim.css?v=5">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=6">
 </head>
 <body>
 <script src="../catalogue.js"></script>
-<script src="../assets/site.js?v=3"></script>
+<script src="../assets/site.js?v=4"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -42,10 +46,11 @@ const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY=
 const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
 const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
-function fit(c,rDesk,rPhone,maxH,minH){
-  const w=c.parentElement.clientWidth;let h=Math.round(w*(w<600?rPhone:rDesk));if(maxH)h=Math.min(h,maxH);if(minH)h=Math.max(h,minH);
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return {x,W:w,H:h};
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
 }
 function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
@@ -89,12 +94,15 @@ const efAdd=s=>{const h=EF.H||0.6;EF.q.push({x:0.35+Math.random()*0.3,y:h*(0.3+M
 $('eP').onclick=()=>efAdd(1);$('eN').onclick=()=>efAdd(-1);$('eV').addEventListener('change',()=>{EF.dirty=true;});
 function efE(px,py){let ex=0,ey=0;for(const c of EF.q){const dx=px-c.x,dy=py-c.y,r2=dx*dx+dy*dy+1e-6,r=Math.sqrt(r2),f=KC*QC*c.s/r2;ex+=f*dx/r;ey+=f*dy/r;}return [ex,ey];}
 function efV(px,py){let v=0;for(const c of EF.q){v+=KC*QC*c.s/(Math.hypot(px-c.x,py-c.y)+1e-4);}return v;}
-(function(){const cv=$('c4');let sc=1;
-  cv.addEventListener('pointerdown',e=>{const p=canvasPoint(cv,e);sc=cv.clientWidth;const wx=p.x/sc,wy=p.y/sc;let best=-1,bd=24/sc;
-    EF.q.forEach((c,i)=>{const d=Math.hypot(c.x-wx,c.y-wy);if(d<bd){bd=d;best=i;}});
-    if(best>=0){EF.drag=best;cv.setPointerCapture(e.pointerId);}else{EF.probe={x:wx,y:wy};}});
-  cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=canvasPoint(cv,e);sc=cv.clientWidth;const q=EF.q[EF.drag];q.x=Math.min(0.98,Math.max(0.02,p.x/sc));q.y=Math.min(EF.H-0.02,Math.max(0.02,p.y/sc));EF.dirty=true;});
-  cv.addEventListener('pointerup',()=>{EF.drag=-1;});})();
+(function(){const cv=$('c4');
+  const at=e=>{const p=canvasPoint(cv,e),s=cv.clientWidth;return {x:p.x/s,y:p.y/s};};
+  const near=(e,px)=>{const p=at(e);let best=-1,bd=px/cv.clientWidth;EF.q.forEach((c,i)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;best=i;}});return best;};
+  /* a finger on a charge drags it; anywhere else a swipe scrolls the page and a tap moves the probe */
+  window.dragOn&&dragOn(cv,e=>near(e,30)>=0);
+  cv.addEventListener('pointerdown',e=>{const i=near(e,e.pointerType==='touch'?30:24);if(i>=0){EF.drag=i;EF.moved=true;cv.setPointerCapture(e.pointerId);}else EF.moved=false;});
+  cv.addEventListener('click',e=>{if(!EF.moved)EF.probe=at(e);});
+  cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=at(e),q=EF.q[EF.drag];q.x=Math.min(0.98,Math.max(0.02,p.x));q.y=Math.min(EF.H-0.02,Math.max(0.02,p.y));EF.dirty=true;});
+  for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{EF.drag=-1;});})();
 const efStep=()=>EF.q.length>6?1e5:4e4;
 function efCompute(Wm,Hm){EF.lines=[];EF.eq=[];
   const pos=EF.q.filter(c=>c.s>0),neg=EF.q.filter(c=>c.s<0),src=pos.length?pos:neg,sgn=pos.length?1:-1,step=0.004;
@@ -121,7 +129,7 @@ function efCompute(Wm,Hm){EF.lines=[];EF.eq=[];
 let efInit=false;
 function drawEfield(){
   const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
-  if(Math.abs(EF.H-Hm)>1e-6){EF.H=Hm;EF.dirty=true;}
+  if(!(Math.abs(EF.H-Hm)<1e-6)){const s=EF.H?(Hm-EF.H)/2:0,y=v=>Math.min(Hm-0.03,Math.max(0.03,v+s));EF.q.forEach(c=>{c.y=y(c.y);});if(EF.probe)EF.probe.y=y(EF.probe.y);EF.H=Hm;EF.dirty=true;}/* keeps the charges centred when the phone is turned */
   if(!efInit){efInit=true;efPreset('D');EF.probe.y=Hm*(Hm>0.9?0.26:0.45);}
   if(EF.dirty)efCompute(1,Hm);
   if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}

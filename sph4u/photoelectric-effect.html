@@ -6,11 +6,15 @@
 <title>Photoelectric effect · SPH4U</title>
 <meta name="description" content="Test which light frees electrons, and what stops them.">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../assets/sim.css?v=5">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=6">
 </head>
 <body>
 <script src="../catalogue.js"></script>
-<script src="../assets/site.js?v=3"></script>
+<script src="../assets/site.js?v=4"></script>
 <section class="sim" id="p-photo">
   <div class="left">
     <div class="stage"><canvas id="c7"></canvas></div>
@@ -43,10 +47,11 @@ const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY=
 const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
 const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
-function fit(c,rDesk,rPhone,maxH,minH){
-  const w=c.parentElement.clientWidth;let h=Math.round(w*(w<600?rPhone:rDesk));if(maxH)h=Math.min(h,maxH);if(minH)h=Math.max(h,minH);
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return {x,W:w,H:h};
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
 }
 function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
@@ -91,7 +96,7 @@ function drawPhoto(dt,t){
   $('pLo').textContent=lam+' nm'+(lam<380?' (UV)':'');$('pIo').textContent=I+'%';$('pVo').textContent=f2(Vs)+' V';
   const uv=lam<380,col=uv?[176,110,255]:rgbOf(lam),cs='rgb('+col+')';
   /* tube */
-  const tH=H*0.5,tx=W*0.08,tw=W*0.84,ty=46,emX=tx+tw*0.16,coX=tx+tw*0.84,pyT=ty+tH*0.22,pyB=ty+tH*0.86;
+  const low=H<500,tH=H*(low?0.44:0.5),tx=W*0.08,tw=W*0.84,ty=low?38:46,emX=tx+tw*0.16,coX=tx+tw*0.84,pyT=ty+tH*0.22,pyB=ty+tH*(low?0.8:0.86);
   x.fillStyle='rgba(160,200,255,.06)';rr(x,tx,ty,tw,tH,tH*0.3);x.fill();x.strokeStyle='rgba(180,210,255,.35)';x.lineWidth=2;x.stroke();
   x.fillStyle='#c0c7d4';x.fillRect(emX-6,pyT,10,pyB-pyT);x.fillStyle='#8892a6';x.fillRect(coX-4,pyT,10,pyB-pyT);
   txt(x,'metal plate',emX,pyB+16,{a:'center',s:12,c:TM});txt(x,'collector',coX,pyB+16,{a:'center',s:12,c:TM});
@@ -111,12 +116,12 @@ function drawPhoto(dt,t){
   pill(x,'Current: '+f2(PH.cur)+' µA',tx+tw*0.62,ty+20,{a:'center',s:14,c:PH.cur>0.005?GN:TX});
   txt(x,'stopping voltage V = '+f2(Vs)+' V',tx+tw/2,ty+tH+16,{a:'center',s:12,c:TM});
   /* graph */
-  const gx0=Math.max(W*0.12,54),gw=W*0.92-gx0,gy0=ty+tH+64,gh=H-gy0-40,fmax=2e15,ymin=-5,ymax=6;
+  const gx0=Math.max(W*0.12,54),gw=W*0.92-gx0,gy0=ty+tH+(low?56:64),gh=H-gy0-(low?12:40),fmax=2e15,ymin=-5,ymax=6;
   const X=v=>gx0+v/fmax*gw,Y=v=>gy0+gh-(v-ymin)/(ymax-ymin)*gh;
   x.fillStyle='rgba(10,14,24,.85)';x.fillRect(0,gy0-30,W,H-gy0+30);
   x.strokeStyle='rgba(255,255,255,.08)';for(let v=-4;v<=6;v+=2){x.beginPath();x.moveTo(gx0,Y(v));x.lineTo(gx0+gw,Y(v));x.stroke();}
   x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.2;x.beginPath();x.moveTo(gx0,gy0);x.lineTo(gx0,gy0+gh);x.moveTo(gx0,Y(0));x.lineTo(gx0+gw,Y(0));x.stroke();
-  for(const v of [-4,-2,2,4,6])txt(x,v,gx0-8,Y(v),{a:'right',s:11,c:TM});txt(x,'0',gx0-8,Y(0),{a:'right',s:11,c:TM});
+  for(const v of gh<110?[-4,4]:[-4,-2,2,4,6])txt(x,v,gx0-8,Y(v),{a:'right',s:11,c:TM});txt(x,'0',gx0-8,Y(0),{a:'right',s:11,c:TM});
   for(let fv=0.5e15;fv<=2e15;fv+=0.5e15)txt(x,f1(fv/1e15),X(fv),Y(0)+12,{a:'center',s:11,c:TM});
   txt(x,'f (× 10¹⁵ Hz)',gx0+gw,(Y(-2)+Y(-4))/2+1,{a:'right',s:12,c:TM});txt(x,'E',gx0+6,gy0-12,{w:800,s:13,c:TM});txt(x,'k',gx0+15,gy0-8,{s:10,c:TM});txt(x,'max (eV)',gx0+25,gy0-12,{s:12,c:TM});
   const h=4.14e-15,f0=Wf/h;

@@ -6,11 +6,15 @@
 <title>Young’s double slit · SPH4U</title>
 <meta name="description" content="Measure the fringes and find the wavelength of a mystery laser.">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../assets/sim.css?v=5">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=6">
 </head>
 <body>
 <script src="../catalogue.js"></script>
-<script src="../assets/site.js?v=3"></script>
+<script src="../assets/site.js?v=4"></script>
 <section class="sim" id="p-double-slit">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -44,10 +48,11 @@ const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
 const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
 
 /* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
 function fit(c,rDesk,rPhone,maxH){
-  const w=c.parentElement.clientWidth;let h=Math.round(w*(w<600?rPhone:rDesk));if(maxH)h=Math.min(h,maxH);
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return {x,W:w,H:h};
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
 }
 function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
@@ -106,8 +111,8 @@ function drawYoung(t){
   const col=rgbOf(lam),cs='rgb('+col+')';
   const bgG=x.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#0b1220');bgG.addColorStop(1,'#060910');x.fillStyle=bgG;x.fillRect(0,0,W,H);
   /* setup */
-  const top=56,hS=Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=sx+W*0.52*(0.55+0.45*(L-1)/2);
-  txt(x,'Setup (top view)',16,20,{c:TM,s:13,w:700});
+  const low=H<500,top=low?46:56,hS=low?H*(H<380?0.2:0.27):Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=sx+W*0.52*(0.55+0.45*(L-1)/2);
+  txt(x,low?'Top view, not to scale':'Setup (top view)',16,20,{c:TM,s:13,w:700});
   const lg=x.createLinearGradient(0,mid-15,0,mid+15);lg.addColorStop(0,'#737d92');lg.addColorStop(0.5,'#2c3342');lg.addColorStop(1,'#161b25');
   x.fillStyle=lg;rr(x,lx,mid-15,lw,30,6);x.fill();if(lw>80)txt(x,'LASER',lx+lw/2-6,mid,{a:'center',s:12,w:800,c:'#c9d2e0'});else txt(x,'laser',lx+lw/2,mid+28,{a:'center',s:12,c:TM});
   x.fillStyle=cs;x.fillRect(lx+lw-6,mid-4,6,8);
@@ -127,11 +132,11 @@ function drawYoung(t){
   const ay=top+hS+18;x.strokeStyle=TM;x.fillStyle=TM;x.lineWidth=1.5;x.beginPath();x.moveTo(sx,ay);x.lineTo(scX,ay);x.stroke();
   for(const [p,dr] of [[sx,1],[scX,-1]]){x.beginPath();x.moveTo(p,ay);x.lineTo(p+dr*9,ay-5);x.lineTo(p+dr*9,ay+5);x.closePath();x.fill();}
   txt(x,'L = '+f2(L)+' m',(sx+scX)/2,ay+16,{a:'center',w:700});txt(x,'d',sx+12,mid,{w:800,s:15});
-  txt(x,'not to scale',lx,top+hS-6,{c:TM,s:12});
+  if(!low)txt(x,'not to scale',lx,top+hS-6,{c:TM,s:12});
   /* screen view */
   const half=30,px0=W*0.05,pw=W*0.9,mm=v=>px0+(v+half)/(2*half)*pw;
-  const yTop=ay+50;txt(x,'What you see on the screen',px0,yTop,{c:TM,s:13,w:700});
-  const gTop=yTop+18,gH=Math.max(50,H*0.17),sTop=gTop+gH+12,sH=Math.max(44,H*0.13),rTop=sTop+sH+8;
+  const yTop=ay+(low?36:50);txt(x,'What you see on the screen',px0,yTop,{c:TM,s:13,w:700});
+  const gTop=yTop+(low?14:18),spare=H-gTop-68,gH=low?spare*0.53:Math.max(50,H*0.17),sTop=gTop+gH+(low?10:12),sH=low?spare*0.47:Math.max(44,H*0.13),rTop=sTop+sH+8;
   x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.beginPath();x.moveTo(px0,gTop+gH);x.lineTo(px0+pw,gTop+gH);x.stroke();
   x.save();x.strokeStyle=cs;x.lineWidth=2.5;x.shadowColor=cs;x.shadowBlur=10;x.beginPath();
   for(let i=0;i<=pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;const yy=gTop+gH-I*gH*0.92;i?x.lineTo(px0+i,yy):x.moveTo(px0+i,yy);}x.stroke();x.restore();
@@ -142,7 +147,7 @@ function drawYoung(t){
     x.fillStyle=gg;x.fillRect(px0+i,sTop,1.3,sH);}
   x.restore();
   if($('part').checked){x.save();x.shadowColor='#fff';x.shadowBlur=12;x.fillStyle='#fff';for(const s of [-1,1]){const p=mm(s*d/2);x.fillRect(p-1.5,sTop+4,3,sH-8);}x.restore();
-    pill(x,W<600?'white = particle model: 2 bands, '+(+d).toFixed(2)+' mm apart':'white = particle model: two thin bands only '+(+d).toFixed(2)+' mm apart, so they look like one',px0,rTop+44,{s:W<600?11.5:13});}
+    pill(x,W<680?'white = particle model: 2 bands, '+(+d).toFixed(2)+' mm apart':'white = particle model: two thin bands only '+(+d).toFixed(2)+' mm apart, so they look like one',px0,rTop+(low?40:44),{s:W<600?11.5:13});}
   x.strokeStyle='#cfd6e2';x.fillStyle='#cfd6e2';x.lineWidth=1;x.beginPath();x.moveTo(px0,rTop);x.lineTo(px0+pw,rTop);x.stroke();
   for(let v=-half;v<=half;v++){const p=mm(v),big=v%5===0;x.beginPath();x.moveTo(p,rTop);x.lineTo(p,rTop+(big?12:6));x.stroke();if(v%10===0)txt(x,v,p,rTop+22,{a:'center',s:12,c:'#cfd6e2'});}
   txt(x,'mm',px0+pw,rTop+38,{a:'right',s:12,c:TM});

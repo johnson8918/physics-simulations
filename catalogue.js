@@ -21,6 +21,7 @@ const CHAPTERS = {
     13: "Electromagnetic induction",
   },
   SPH4U: {
+    2: "Dynamics",
     3: "Circular motion",
     5: "Momentum and collisions",
     6: "Gravitational fields",
@@ -37,11 +38,6 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [2], title: "Projectile motion",
     page: 'sph3u/projectile-motion.html',
     about: "Launch from the ground or a cliff and watch both velocity components." },
-
-  // SPH3U, chapter 3-4
-  { course: 'SPH3U', chapters: [3, 4], title: "Ramp and friction",
-    page: 'sph3u/ramp-and-friction.html',
-    about: "Tilt the ramp until the block slides, with a live free-body diagram." },
 
   // SPH3U, chapter 5
   { course: 'SPH3U', chapters: [5], title: "Roller coaster energy",
@@ -65,6 +61,11 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [12, 13], title: "DC motor and generator",
     page: 'sph3u/motor-and-generator.html',
     about: "Swap split rings for slip rings and see what the coil does." },
+
+  // SPH4U, chapter 2
+  { course: 'SPH4U', chapters: [2], title: "Ramp and friction",
+    page: 'sph4u/ramp-and-friction.html',
+    about: "Tilt the ramp until the block slides, with a live free-body diagram." },
 
   // SPH4U, chapter 3
   { course: 'SPH4U', chapters: [3], title: "Rotating frames",

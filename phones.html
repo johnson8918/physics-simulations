@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Phone sizes</title>
+<link rel="icon" href="assets/icon.svg">
+<style>
+body{margin:0;padding:14px;background:#dfe4ec;color:#0f1520;font:600 15px/1.4 system-ui,sans-serif}
+form{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+select{font:inherit;min-height:42px;padding:0 10px;border-radius:10px;border:1px solid #aab4c4;background:#fff;max-width:100%}
+#all{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0}figcaption{margin-bottom:4px}
+iframe{display:block;border:0;border-radius:16px;background:#fff;box-shadow:0 0 0 6px #0b1020}
+#all{padding:6px}
+</style>
+</head>
+<body>
+<form><select id="page" aria-label="Page"></select><select id="size" aria-label="Phone"></select></form>
+<div id="all"></div>
+<script src="catalogue.js"></script>
+<script>
+/* phones.html?page=sph4u/twin-trip.html&size=1&y=400 : one phone, scrolled down 400 */
+const SIZES = [['Small phone', 320, 480], ['Android phone', 360, 580], ['iPhone', 390, 664], ['Large phone', 430, 740], ['Turned sideways', 844, 340]];
+const ask = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+$('page').innerHTML = ['index.html', ...SIMULATIONS.map(s => s.page)].map(p => `<option>${p}</option>`).join('');
+$('size').innerHTML = '<option value="">All sizes</option>' + SIZES.map((s, i) => `<option value="${i}">${s[0]}, ${s[1]} × ${s[2]}</option>`).join('');
+$('page').value = ask.get('page') || 'index.html'; $('size').value = ask.get('size') || '';
+function draw() {
+  $('all').innerHTML = SIZES.filter((s, i) => $('size').value === '' || +$('size').value === i).map(s => `<figure><figcaption>${s[0]}, ${s[1]} × ${s[2]}</figcaption><iframe title="${s[0]}" src="${$('page').value}" width="${s[1]}" height="${s[2]}"></iframe></figure>`).join('');
+  for (const f of document.querySelectorAll('iframe')) f.onload = () => setTimeout(() => f.contentWindow.scrollTo(0, +ask.get('y') || 0), 300);
+}
+$('page').onchange = $('size').onchange = draw; draw();
+</script>
+</body>
+</html>

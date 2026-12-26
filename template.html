@@ -6,12 +6,16 @@
 <title>New simulation</title>
 <meta name="description" content="One sentence about it.">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../assets/sim.css?v=5">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=6">
 </head>
 <body>
 <!-- These two lines draw the course and chapter bar. Any page can use them. -->
 <script src="../catalogue.js"></script>
-<script src="../assets/site.js?v=3"></script>
+<script src="../assets/site.js?v=4"></script>
 
 <section class="sim">
   <div class="left">
@@ -34,10 +38,11 @@
 
 <script>
 {
-const $ = id => document.getElementById(id), canvas = $('view'), x = canvas.getContext('2d');
+const $ = id => document.getElementById(id), canvas = $('view');
 let d = 0, last = 0;
 function frame(t) {
-  const W = canvas.width = canvas.parentElement.clientWidth, H = canvas.height = Math.round(W * 0.5);
+  /* height / width: 0.5 on a computer, 0.9 on a phone, never over 560 high */
+  const { x, W, H } = simFit(canvas, 0.5, 0.9, 560);
   const v = +$('speed').value;
   $('speed').style.setProperty('--p', (v - 1) / 9 * 100 + '%');
   $('speedOut').textContent = v.toFixed(1) + ' m/s';

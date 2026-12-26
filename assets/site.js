@@ -51,6 +51,8 @@
 .sb-end{max-width:1280px;margin:0 auto;padding:0 20px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif}
 .sb-end a{color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:12px;padding:10px 16px;min-height:44px}
 .sb-end .next{margin-left:auto;text-align:right}
+@media(max-width:880px){.sb{margin-bottom:0}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.sb{margin-bottom:10px}.sb-top{padding-top:2px;padding-bottom:2px}.sb-sims .sb-row{padding-top:4px;padding-bottom:4px}}
 @media(max-width:520px){.sb-row{padding-left:16px;padding-right:16px}.sb-home{font-size:16px}.sb-course a{padding:0 11px}}
 @media print{.sb,.sb-end{display:none}}`;
   document.head.append(css);
@@ -86,6 +88,52 @@ ${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div 
     if (end.innerHTML) document.body.append(end);
   });
 })();
+
+/* Phones: how big a picture may be so that the sliders stay on the screen under it.
+   w is the width of the picture's box. rDesk and rPhone are height / width of the wide and
+   the narrow drawing, maxH the tallest it gets. Returns the height h to show it at and k:
+   draw on a w*k by h*k area, then shrink it to w by h. On a computer k is 1. On a phone the
+   drawing area is at least 384 wide and 370 high, so check a new drawing at that size. */
+{
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;top:0;left:-9px;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.append(probe);
+  const side = matchMedia('(max-width:960px) and (max-height:500px) and (orientation:landscape)');
+  window.phoneFit = (w, rDesk, rPhone, maxH) => {
+    const free = Math.min(maxH || 1e4, Math.round(w * (w < 600 ? rPhone : rDesk)));
+    if (innerWidth > 880 && !side.matches) return { k: 1, h: free };
+    const screen = probe.offsetHeight || innerHeight;
+    const cap = Math.round(side.matches ? screen - 16 : Math.max(screen * .55, 270));
+    if (free <= cap) return { k: 1, h: free };
+    if (w >= 600) return { k: 1, h: Math.max(cap, Math.round(w * rDesk * .85)) };
+    return { k: side.matches ? Math.min(1.3, Math.max(1, 600 / w)) : Math.max(Math.min(1.2, Math.sqrt(free / cap)), Math.min(1.37, 370 / cap)), h: cap };
+  };
+}
+
+/* Sizes a canvas that way and clears it. Call it at the start of every frame and draw inside W by H. */
+window.simFit = (c, rDesk, rPhone, maxH) => {
+  const w = c.parentElement.clientWidth, { k, h } = phoneFit(w, rDesk, rPhone, maxH), d = Math.min(devicePixelRatio || 1, 2);
+  const pw = Math.round(w * d), ph = Math.round(h * d), W = w * k, H = h * k;
+  if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; c.style.height = h + 'px'; }
+  const x = c.getContext('2d');
+  x.setTransform(d / k, 0, 0, d / k, 0, 0); x.clearRect(0, 0, W, H);
+  return { x, W, H };
+};
+
+/* Touch: a swipe on a picture scrolls the page. Where there is something to drag, call
+   dragOn(canvas, e => true when the finger e is on it) and only that spot holds the page still. */
+window.dragOn = (canvas, hit) => canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1 && hit(e.touches[0])) e.preventDefault();
+}, { passive: false });
+
+/* Saved to a home screen, the site can stay open for days. Coming back to it loads the newest version. */
+if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+  let left = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) left = Date.now();
+    else if (left && Date.now() - left > 36e5) location.reload();
+  });
+}
 
 /* Student note: a sentence that doesn't fit on the line starts on a new one. */
 document.addEventListener('DOMContentLoaded', () => {

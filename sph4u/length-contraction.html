@@ -6,11 +6,15 @@
 <title>Length contraction · SPH4U</title>
 <meta name="description" content="Measure a passing spaceship at different speeds.">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../assets/sim.css?v=5">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=6">
 </head>
 <body>
 <script src="../catalogue.js"></script>
-<script src="../assets/site.js?v=3"></script>
+<script src="../assets/site.js?v=4"></script>
 <section class="sim" id="p-length">
   <div class="left">
     <div class="stage"><canvas id="c3"></canvas></div>
@@ -39,10 +43,11 @@ const dpr=Math.min(devicePixelRatio||1,2);
 const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a';
 const G=b=>1/Math.sqrt(1-b*b);
 const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
 function fit(c,rDesk,rPhone,maxH){
-  const w=c.parentElement.clientWidth;let h=Math.round(w*(w<600?rPhone:rDesk));if(maxH)h=Math.min(h,maxH);
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
-  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return {x,W:w,H:h};
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
 }
 function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
@@ -80,24 +85,24 @@ function drawLength(dt,t){
   const {x,W,H}=fit($('c3'),0.86,1.75,740),b=+$('b3').value,g=G(b);
   $('b3o').textContent=f3(b)+'c';
   space(x,W,H,t);
-  const ht=Math.max(24,Math.min(72,(H-440)/3.6,W*0.62/4)),full=ht*4;
+  const low=H<520,ht=low?Math.max(20,Math.min(40,(H-330)/3.6)):Math.max(24,Math.min(72,(H-440)/3.6,W*0.62/4)),full=ht*4,hd=low?36:44;
   /* band layout: title 44 | ship 1.8ht | gap 14 | dimension line | label 40 | gap 16 */
-  const bandH=44+1.8*ht+14+40+16;
+  const bandH=low?hd+1.8*ht+50:hd+1.8*ht+14+40+16;
   const dim=(a,c,y,lab)=>{x.strokeStyle=CY;x.fillStyle=CY;x.lineWidth=1.5;x.beginPath();x.moveTo(a,y);x.lineTo(c,y);x.stroke();
     const out=c-a<30;if(out){x.beginPath();x.moveTo(a-22,y);x.lineTo(c+22,y);x.stroke();}
     for(const [p,dd] of [[a,1],[c,-1]]){const e=out?-dd:dd;x.beginPath();x.moveTo(p,y);x.lineTo(p+e*9,y-5);x.lineTo(p+e*9,y+5);x.closePath();x.fill();x.beginPath();x.moveTo(p,y-9);x.lineTo(p,y+9);x.stroke();}
-    pill(x,lab,(a+c)/2,y+26,{a:'center',c:CY});};
+    pill(x,lab,(a+c)/2,y+(low?21:26),{a:'center',c:CY});};
   pill(x,'Crew\u2019s frame (ship at rest)',14,22);
-  const c1y=44+0.9*ht;ship(x,W/2,c1y,full,ht,false,t);
+  const c1y=hd+0.9*ht;ship(x,W/2,c1y,full,ht,false,t);
   dim(W/2-full/2,W/2+full/2,c1y+0.9*ht+14,'Lₛ = 100 m');
   const y2=bandH;
   shift+=dt*b*900;
   x.save();x.beginPath();x.rect(0,y2,W,bandH);x.clip();x.fillStyle='rgba(0,0,0,.25)';x.fillRect(0,y2,W,bandH);space(x,W,H,t,{streak:b*60,shift});x.restore();
   x.strokeStyle='rgba(255,255,255,.14)';x.beginPath();x.moveTo(0,y2);x.lineTo(W,y2);x.stroke();
   pill(x,'Earth\u2019s frame · v = '+f3(b)+'c',14,y2+22);
-  const lm=full/g,c2y=y2+44+0.9*ht;ship(x,W/2,c2y,lm,ht,b>0.02,t);
+  const lm=full/g,c2y=y2+hd+0.9*ht;ship(x,W/2,c2y,lm,ht,b>0.02,t);
   dim(W/2-lm/2,W/2+lm/2,c2y+0.9*ht+14,'Lₘ = '+f1(100/g)+' m');
-  const gTop=2*bandH,gy0=gTop+34,gx0=58,gw=W-84,gh=H-gy0-40;
+  const gTop=2*bandH,gy0=gTop+(low?16:34),gx0=58,gw=W-84,gh=H-gy0-(low?28:40);
   x.fillStyle='rgba(10,14,24,.88)';x.fillRect(0,gTop,W,H-gTop);
   x.strokeStyle='rgba(255,255,255,.14)';x.beginPath();x.moveTo(0,gTop);x.lineTo(W,gTop);x.stroke();
   const X=v=>gx0+v*gw,Y=v=>gy0+gh-(Math.min(v,8)-1)/7*gh;

@@ -34,6 +34,21 @@ Every page has an **Investigate** box under the picture with three short lines, 
 
 Keep each line to two short sentences and leave the answers off the page. To change one, edit the `<div class="inv">` block in that page.
 
+## Phones
+
+On a phone the picture stays pinned to the top while the sliders scroll under it. Turned sideways, the picture sits on the left. A page gets this when it follows the template:
+
+- The picture is a `<canvas>` inside `<div class="stage">`, in the `left` block, and the controls are in `<div class="panel">`.
+- Every frame starts with `const { x, W, H } = simFit(canvas, 0.6, 0.95, 600);`. The numbers are height / width on a computer, height / width on a phone, and the greatest height. On a phone it makes the picture shorter and gives a slightly bigger drawing area, so always lay the drawing out from `W` and `H`. Below `W` = 600, use the narrow layout.
+- Check a new drawing at 432 by 370, 468 by 438 and 600 by 420. Those are close to what a small phone, a large phone and a phone turned sideways give.
+- A swipe on the picture scrolls the page. If something in the picture can be dragged, call `dragOn(canvas, e => …)` with a test that is true when the finger `e` (`clientX`, `clientY`) is on it. Accept about 30 px around it, and let a tap (`click`) do anything else. End the drag on `pointerup` and on `pointercancel`.
+
+`phones.html` shows any page at five phone sizes, side by side.
+
+Students can save the site to their home screen (Share, then Add to Home Screen on an iPhone, or the browser menu on Android). It opens like an app and always loads the current pages from the internet, so there is nothing to update on their side.
+
+After changing `assets/sim.css` or `assets/site.js`, raise the number after `?v=` in the pages that use them, so that browsers fetch the new file.
+
 ## Change or remove one
 
 - **Change:** edit or replace its file. The address stays the same, so links given to students keep working.
@@ -51,5 +66,7 @@ Keep each line to two short sentences and leave the answers off the page. To cha
 | `assets/sim.css` | Colours and layout shared by the simulations |
 | `assets/site.js` | The bar at the top of each page |
 | `template.html` | A starting point for a new simulation |
+| `phones.html` | Shows a page at phone sizes, for checking |
+| `manifest.webmanifest` | The name and icon used on a home screen |
 
 The 3D page uses [three.js](https://threejs.org) (MIT licence). The typeface is Hanken Grotesk (SIL Open Font License). Both are stored in `assets`.
