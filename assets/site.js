@@ -88,7 +88,7 @@
 .sb-tab:hover,.sb-top .cb:hover{background:#ffe14d}
 .sb-tab:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
 /* the simulations of a chapter open under its number, inside the same strip */
-.cr-in{margin:2px 0 8px 17px;padding-left:6px;border-left:2px solid #33405f}
+.cr-in{margin:2px 6px 8px 17px;padding-left:6px;border-left:2px solid #33405f}
 .cr-in[hidden]{display:none}
 .cr-in a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:9px;color:#dce4f2;font:600 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none}
 .cr-in a:hover{background:#1f2a44}
@@ -117,6 +117,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:999px){.sb-top .tg{margin-left:0}}
 @media(max-width:619px){.sb-home{font-size:0;gap:0}.sb-top .tg{width:40px}.sb-top .tg span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(max-width:339px){.sb-home{display:none}.sb-top .tg{margin-left:auto}}
+@media(max-width:350px){.cl[open]{width:96vw}.cr{font-size:14px;gap:6px}}
 @media print{.sb,.sb-end,.cl{display:none!important}}`;
   document.head.append(css);
 

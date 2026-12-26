@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=6"></script>
-<script src="../assets/site.js?v=13"></script>
+<script src="../catalogue.js?v=7"></script>
+<script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Top view of a boat crossing a river that flows east, with a vector triangle of its velocities."></canvas></div>
@@ -51,7 +51,7 @@ $('re').onclick = () => { t = 0; on = false; };
 ['vb', 'hd', 'vw'].forEach(i => $(i).oninput = () => { t = 0; on = false; });
 const P = () => { const v = +$('vb').value, h = +$('hd').value * D, w = +$('vw').value; return { v, h, w, bx: v * Math.sin(h), by: v * Math.cos(h) }; };
 const total = () => RW / P().by, done = () => t >= total() - 1e-6;
-const compass = (e, n) => { const a = Math.atan2(Math.abs(e), n) / D; return a < 0.5 ? '[N]' : a > 89.95 ? (e > 0 ? '[E]' : '[W]') : `[N&nbsp;${f(a, 0)}°&nbsp;${e > 0 ? 'E' : 'W'}]`; };
+const compass = (e, n) => { const a = Math.atan2(Math.abs(e), n) / D; return a < 0.5 ? '[N]' : a > 89.95 ? (e > 0 ? '[E]' : '[W]') : `[N${f(a, 0)}${e > 0 ? 'E' : 'W'}]`; };
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), p = P(), T = total();
@@ -111,7 +111,7 @@ Lab.setup({
   predict: [
     { control: 'vw', from: 0, to: 4, base: { vb: 3, hd: 0 }, read: 'Time to cross', name: 'the time to cross the river', say: 'The current goes from 0 m/s to 4.0 m/s [E]. The boat still points [N].' },
     { control: 'vb', from: 2, to: 6, base: { vw: 2, hd: 0 }, read: 'Drift at the far', name: 'how far the boat drifts by the far shore', say: 'The boat goes from 2.0 m/s to 6.0 m/s, still pointing [N].' },
-    { control: 'hd', from: 0, to: -40, base: { vb: 4, vw: 2 }, read: 'Time to cross', name: 'the time to cross the river', say: 'The boat turns from [N] to [N 40° W], partly into the current.' },
+    { control: 'hd', from: 0, to: -40, base: { vb: 4, vw: 2 }, read: 'Time to cross', name: 'the time to cross the river', say: 'The boat turns from [N] to [N40W], partly into the current.' },
   ],
   mystery: { control: 'vw', name: 'the speed of the current', unit: 'm/s', min: 0.5, max: 3.5, hide: ['Velocity seen'], how: 'Send the boat across. Use the time and the drift to work it out.' },
   real: { 'Time so far': { abs: 0.4 }, 'Drift along': 0.02 }, calc: ['Crossing'],

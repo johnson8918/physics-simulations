@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=6"></script>
-<script src="../assets/site.js?v=13"></script>
+<script src="../catalogue.js?v=7"></script>
+<script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
@@ -39,10 +39,10 @@
 </section>
 <footer><p><b>In:</b> the ball drops through the hoop from above, before it touches the floor. <b>Perfect:</b> it goes in without touching the rim or the backboard. The player lets go at the top of the jump, so the jump adds height but no launch speed. Distances are measured from the ball. Hoop, ball and line are full FIBA size, with <span class="nb">g = 9.81 m/s²</span> and no air resistance.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
-<script src="../assets/sound.js?v=3"></script>
+<script src="../assets/sound.js?v=4"></script>
 <script>
 {
-Sfx.use('flick', 'bounce', 'rim', 'board', 'swish', 'claps');
+Sfx.use('flick', 'bounce', 'rim', 'board', 'swish', 'claps', 'cheer');
 const { $, C, D, TAU, f, clamp, mix, fit, txt, rr, line, arrow, sym, disc, tiles, unit, set, loop, LS, LR, LP } = Kit;
 const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81;
 /* FIBA sizes in metres: the ring's top edge is 3.05 high, 0.45 across inside and 0.151 from the board; a size 7 ball is 0.76 around */
@@ -144,6 +144,54 @@ $('bh').addEventListener('input', () => { if (!hop && !Kit.reduce) { const J = j
 const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
 const pos = (r, q) => { const i = clamp(Math.max(0, q) * 240, 0, r.xs.length - 1), a = Math.floor(i), b = Math.min(a + 1, r.xs.length - 1), u = i - a; return [mix(r.xs[a], r.xs[b], u), mix(r.ys[a], r.ys[b], u)]; };
 
+/* the crowd, in shades of blue so that the ball and the path stand out. Each fan is [skin, hair colour, shirt, hair, top, holding, extra, where they look] */
+const SK = ['#93a9c8', '#7f95b7', '#6c82a6', '#a3b6d1'], HR = ['#1c2c45', '#283d5e', '#3b527a', '#5d7298'], SH = ['#4b678f', '#5b6f8f', '#3f5d86', '#66789a', '#34507a'], EDGE = '#1a2a44', PALE = '#9db3d3';
+const FANS = [[0, 0, 0, 'short', 'collar', '', '', 1], [1, 1, 3, 'long', 'plain', 'cup', '', 0], [2, 0, 2, 'curly', 'stripes', '', '', 1], [3, 2, 1, 'cap', 'jersey', '', '', 1], [0, 1, 4, 'bun', 'scarf', '', '', -1], [1, 0, 0, 'short', 'hood', 'folded', 'glasses', 1],
+  [2, 1, 3, 'toque', 'jacket', '', '', 0], [3, 3, 2, 'bald', 'collar', 'folded', 'beard', 1], [0, 2, 1, 'pony', 'stripes', '', '', 1], [1, 2, 4, 'side', 'plain', 'corn', '', -1], [2, 0, 1, 'long', 'jacket', '', 'glasses', 1], [0, 1, 2, 'cap', 'plain', 'flag', '', 1], [3, 0, 3, 'side', 'jersey', '', '', 0], [1, 0, 1, 'short', 'plain', '', 'beard', 1]];
+/* one fan in metres from the middle of the head, y down; up is the cheering pose */
+function fan(c, q, up, fine) {
+  const [sk, hc, sh, hair, top, hold, extra, look] = q, skin = SK[sk], H = HR[hc], S = SH[sh], lite = mixHex(S, PALE, 0.45), dark = mixHex(S, EDGE, 0.5), g = look * 0.016;
+  const fill = (col, f) => { c.fillStyle = col; c.beginPath(); f(); c.fill(); }, ink = (col, w, f) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); f(); c.stroke(); }, el = (a, b, r, r2 = r, u = 0, v = TAU) => c.ellipse(a, b, r, r2, 0, u, v), way = p => p.forEach((e, i) => i ? c.lineTo(...e) : c.moveTo(...e));
+  const arm = p => { ink(EDGE, 0.078, () => way(p)); ink(top === 'jersey' ? skin : S, 0.056, () => way(p)); const h = p[p.length - 1]; fill(EDGE, () => el(...h, 0.036)); fill(skin, () => el(...h, 0.027)); };
+  c.lineCap = c.lineJoin = 'round';
+  /* hair that hangs behind the shoulders */
+  if (hair === 'long') fill(H, () => { c.moveTo(-0.105, -0.03); c.quadraticCurveTo(-0.14, 0.1, -0.12, 0.17); c.lineTo(0.12, 0.17); c.quadraticCurveTo(0.14, 0.1, 0.105, -0.03); c.closePath(); }); if (hair === 'pony') fill(H, () => el(-0.115, 0.02, 0.035, 0.085)); if (hair === 'bun') fill(H, () => el(0, -0.135, 0.045)); if (top === 'hood') fill(dark, () => el(0, 0.1, 0.115, 0.06));
+  /* shoulders and chest */
+  const body = () => { c.moveTo(-0.05, 0.105); c.quadraticCurveTo(-0.15, 0.12, -0.16, 0.2); c.lineTo(-0.15, 0.56); c.lineTo(0.15, 0.56); c.lineTo(0.16, 0.2); c.quadraticCurveTo(0.15, 0.12, 0.05, 0.105); c.closePath(); };
+  fill(S, body); c.save(); c.beginPath(); body(); c.clip();
+  if (top === 'stripes') for (let i = 0; i < 5; i++) { c.fillStyle = lite; c.fillRect(-0.2, 0.17 + i * 0.075, 0.4, 0.032); } if (top === 'jersey') { c.fillStyle = lite; c.fillRect(-0.17, 0.1, 0.055, 0.5); c.fillRect(0.115, 0.1, 0.055, 0.5); ink(PALE, 0.022, () => way([[-0.032, 0.225], [0.032, 0.225], [-0.008, 0.32]])); }
+  if (top === 'jacket') { fill(lite, () => { way([[-0.055, 0.1], [0, 0.29], [0.055, 0.1]]); c.closePath(); }); ink(dark, 0.014, () => way([[-0.06, 0.1], [0, 0.29], [0.06, 0.1]])); ink(dark, 0.014, () => way([[0, 0.29], [0, 0.56]])); } if (top === 'hood') { ink(dark, 0.013, () => way([[-0.03, 0.15], [-0.035, 0.23]])); ink(dark, 0.013, () => way([[0.03, 0.15], [0.035, 0.23]])); }
+  c.restore(); ink(EDGE, 0.014, body);
+  /* neck, collar and scarf */
+  fill(mixHex(skin, EDGE, 0.22), () => c.rect(-0.036, 0.06, 0.072, 0.062)); fill(mixHex(skin, EDGE, 0.22), () => el(0, 0.118, 0.045, 0.024)); if (top === 'collar') for (const d of [-1, 1]) fill(lite, () => { way([[d * 0.05, 0.095], [0, 0.145], [d * 0.05, 0.175], [d * 0.085, 0.115]]); c.closePath(); }); if (top === 'scarf') { ink(EDGE, 0.062, () => way([[-0.06, 0.125], [0, 0.15], [0.06, 0.125]])); ink(PALE, 0.046, () => way([[-0.06, 0.125], [0, 0.15], [0.06, 0.125]])); ink(PALE, 0.042, () => way([[0.045, 0.16], [0.06, 0.29]])); ink(dark, 0.014, () => way([[0.035, 0.235], [0.075, 0.232]])); }
+  /* arms */
+  if (up) { arm([[-0.145, 0.2], [-0.215, 0.07], hold === 'folded' ? [-0.05, -0.17] : [-0.18, -0.13]]); arm([[0.145, 0.2], [0.215, 0.07], hold === 'folded' ? [0.05, -0.17] : [0.18, -0.13]]); if (hold === 'flag') { ink(EDGE, 0.034, () => way([[0.18, -0.12], [0.18, -0.335]])); ink(PALE, 0.016, () => way([[0.18, -0.12], [0.18, -0.335]])); fill(EDGE, () => way([[0.172, -0.342], [0.172, -0.218], [0.02, -0.28]])); fill(PALE, () => way([[0.17, -0.324], [0.17, -0.236], [0.055, -0.28]])); fill(skin, () => el(0.18, -0.13, 0.027)); } }
+  else if (hold === 'folded') { arm([[0.14, 0.21], [0.155, 0.31], [-0.05, 0.285]]); arm([[-0.14, 0.21], [-0.155, 0.31], [0.05, 0.275]]); }
+  else { arm([[-0.145, 0.2], [-0.175, 0.34], [-0.1, 0.45]]); if (hold === 'cup') { arm([[0.145, 0.2], [0.17, 0.32], [0.075, 0.27]]); fill(EDGE, () => c.rect(0.042, 0.185, 0.068, 0.1)); fill(PALE, () => { way([[0.05, 0.193], [0.102, 0.193], [0.095, 0.277], [0.057, 0.277]]); }); ink(PALE, 0.012, () => way([[0.08, 0.19], [0.09, 0.14]])); fill(skin, () => el(0.076, 0.262, 0.025)); }
+    else if (hold === 'corn') { arm([[0.145, 0.2], [0.17, 0.33], [0.03, 0.31]]); for (const [a, b] of [[-0.03, 0.2], [0.005, 0.187], [0.04, 0.2], [-0.012, 0.212], [0.022, 0.212]]) fill('#b9cae2', () => el(a, b, 0.021)); fill(EDGE, () => way([[-0.062, 0.208], [0.072, 0.208], [0.058, 0.35], [-0.048, 0.35]])); fill(PALE, () => way([[-0.052, 0.216], [0.062, 0.216], [0.05, 0.342], [-0.04, 0.342]])); for (const a of [-0.02, 0.018]) ink(S, 0.015, () => way([[a, 0.218], [a, 0.342]])); }
+    else arm([[0.145, 0.2], [0.175, 0.34], [0.1, 0.45]]); }
+  /* head and ears */
+  for (const d of [-1, 1]) { fill(EDGE, () => el(d * 0.092, 0.01, 0.022, 0.028)); fill(skin, () => el(d * 0.09, 0.01, 0.014, 0.02)); } fill(EDGE, () => el(0, 0, 0.098, 0.113)); fill(skin, () => el(0, 0, 0.09, 0.105));
+  if (extra === 'beard') { c.save(); c.beginPath(); el(0, 0, 0.09, 0.105); c.clip(); fill(H, () => { c.moveTo(-0.1, 0.01); c.quadraticCurveTo(-0.06, 0.05, -0.045 + g, 0.035); c.quadraticCurveTo(g, 0.02, 0.045 + g, 0.035); c.quadraticCurveTo(0.06, 0.05, 0.1, 0.01); c.lineTo(0.1, 0.12); c.lineTo(-0.1, 0.12); c.closePath(); }); c.restore(); }
+  /* face */
+  if (fine) { const E = '#14233c'; for (const d of [-1, 1]) { fill(E, () => el(d * 0.033 + g, -0.008, 0.0105, up ? 0.014 : 0.012)); if (hair !== 'cap' && hair !== 'toque') ink(E, 0.009, () => way([[d * 0.048 + g, up ? -0.043 : -0.034], [d * 0.02 + g, up ? -0.046 : -0.037]])); } ink(mixHex(skin, EDGE, 0.45), 0.009, () => way([[g * 1.5, 0.004], [g * 1.5 + 0.008 * (look || 1), 0.022]])); if (extra === 'glasses') { for (const d of [-1, 1]) ink(E, 0.011, () => el(d * 0.034 + g, -0.006, 0.026, 0.023)); ink(E, 0.01, () => way([[-0.008 + g, -0.008], [0.008 + g, -0.008]])); }
+    if (up) { fill(E, () => el(g, 0.052, 0.024, 0.023)); fill('#c3d2e6', () => c.rect(g - 0.016, 0.034, 0.032, 0.009)); } else ink(extra === 'beard' ? skin : E, 0.0115, () => el(g, 0.032, 0.027, 0.02, 0.35, Math.PI - 0.35)); }
+  else if (extra === 'glasses') ink('#14233c', 0.02, () => way([[-0.06 + g, -0.008], [0.06 + g, -0.008]]));
+  /* hair and hats */
+  const cap = (low, col) => fill(col, () => { c.moveTo(-0.1, low); c.quadraticCurveTo(-0.112, -0.122, 0, -0.122); c.quadraticCurveTo(0.112, -0.122, 0.1, low); });
+  if (['short', 'long', 'pony', 'bun', 'side'].includes(hair)) { const d = hair === 'side' ? 0.045 : hair === 'long' ? -0.015 : 0.01; fill(H, () => { c.moveTo(-0.1, 0.005); c.quadraticCurveTo(-0.115, -0.125, 0, -0.125); c.quadraticCurveTo(0.115, -0.125, 0.1, 0.005); c.quadraticCurveTo(0.09, -0.05, d + 0.03, -0.062); c.quadraticCurveTo(d, -0.08, d - 0.03, -0.055); c.quadraticCurveTo(-0.085, -0.045, -0.1, 0.005); }); ink(mixHex(H, PALE, 0.28), 0.01, () => { c.moveTo(-0.055, -0.088); c.quadraticCurveTo(-0.02, -0.11, 0.03, -0.103); }); }
+  if (hair === 'curly') for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + 0.96 * i / 8); fill(H, () => el(0.092 * Math.cos(a), -0.015 + 0.095 * Math.sin(a), 0.034)); } if (hair === 'bald') for (const d of [-1, 1]) fill(H, () => el(d * 0.09, -0.018, 0.016, 0.032));
+  if (hair === 'cap') { cap(-0.045, S === SH[2] ? SH[3] : SH[2]); fill(EDGE, () => el(0.02 + g, -0.047, 0.088, 0.019)); fill(PALE, () => el(g, -0.083, 0.019, 0.015)); } if (hair === 'toque') { cap(-0.04, SH[4]); ink(PALE, 0.032, () => { c.moveTo(-0.088, -0.048); c.quadraticCurveTo(0, -0.066, 0.088, -0.048); }); fill(PALE, () => el(0, -0.135, 0.028)); }
+}
+/* every fan is drawn once in each pose and then copied, so the crowd costs no more time than plain shapes. full: pixels per metre with no zoom */
+let fanArt = { key: '' };
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(mix(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('');
+function fans(x, full) {
+  const px = full * 1.06 * x.getTransform().a, key = Math.round(px * 4), w = 0.56, h = 0.94, y0 = 0.35;
+  if (fanArt.key !== key) { const cw = Math.ceil(w * px), ch = Math.ceil(h * px), cv = document.createElement('canvas'); cv.width = cw * FANS.length; cv.height = ch * 2; const c = cv.getContext('2d'); FANS.forEach((q, i) => [0, 1].forEach(up => { c.save(); c.beginPath(); c.rect(i * cw, up * ch, cw, ch); c.clip(); c.translate((i + 0.5) * cw, up * ch + y0 * px); c.scale(px, px); fan(c, q, up, full > 26); c.restore(); })); fanArt = { key, cv, cw, ch }; }
+  const { cv, cw, ch } = fanArt; return (a, b, s, i, up) => x.drawImage(cv, i * cw, up ? ch : 0, cw, ch, a - w / 2 * s, b - y0 * s, cw / px * s, ch / px * s);
+}
+
 loop(dt => {
   const { x, W, H } = view(0.62, 1.12, 580), nar = W < 600, p = set0(), an = p.deg * D; clock += dt;
   $('bdo').textContent = f(p.d, 2) + ' m'; $('bvo').textContent = f(p.v, 2) + ' m/s'; $('bao').textContent = p.deg + '°'; $('bho').textContent = f(p.h, 2) + ' m ' + (p.h > SET + 0.001 ? `(${f(jump(p.h) * 100, 0)} cm jump)` : '(no jump)'); set($('go'), shot ? 'Shoot again' : 'Shoot');
@@ -151,15 +199,16 @@ loop(dt => {
   { const gap = HX - p.d - at, v = clamp(gap * 7, -3.4, 3.4), m = Math.abs(gap) < 0.004 || Kit.reduce ? gap : v * dt; if (!(hop && hop.s > -rise(hop.J) - PUSH && jumpShot(hop.s, hop.J, 1).air)) { at += m; walked += m; } step = Math.min(1, Math.abs(HX - p.d - at) / 0.22); }
   if (hop) { hop.s += dt; if (hop.s > rise(hop.J) + ABSORB + 0.05) { const J = jump(p.h); hop = Math.abs(J - hop.J) > 0.001 ? { J, s: -ready(J) } : null; } }
   if (waiting && !hop && step < 0.02) { waiting = false; shot = shoot(p.v, p.deg, p.h, p.d); live = true; t = -ready(jump(p.h)); }
-  if (shot && live) { t += dt; Sfx.soon('flick', 'flick', -t, { k: (shot.v - 6) / 7 }); for (const e of shot.snd) Sfx.soon(e, e.what, e.t - t, { k: e.v / 7 }); if (shot.perfect && shot.three) Sfx.soon('claps', 'claps', shot.madeT + 0.12 - t); /* the crowd starts as the arms go up */ const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
+  if (shot && live) { t += dt; Sfx.soon('flick', 'flick', -t, { k: (shot.v - 6) / 7 }); for (const e of shot.snd) Sfx.soon(e, e.what, e.t - t, { k: e.v / 7 }); if (shot.made) { const w = shot.madeT + 0.12 - t; Sfx.soon('cheer', 'cheer', w, { k: shot.perfect ? shot.three ? 1 : 0.8 : 0.55 }); if (shot.perfect && shot.three) Sfx.soon('claps', 'claps', w); } /* the crowd cheers as its arms go up, only when the ball goes in */ const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
   /* the picture zooms out for a high shot */
   const head = 48, fl = nar ? 60 : 78, need = Math.max(4.35, p.h + (p.v * Math.sin(an)) ** 2 / (2 * g) + 0.25), want = Math.min(W / SPAN, (H - fl - head) / need); zoom = zoom && Math.abs(zoom - want) > 0.05 ? zoom + (want - zoom) * Math.min(1, dt * 7) : want;
   const s = Math.min(zoom || want, W / SPAN), mid = (W - SPAN * s) / 2, X = m => mid + (m + 2.77) * s, Y = m => H - fl - m * s, floor = Y(0), joy = told && shot && shot.perfect && shot.three, cheer = told && shot && shot.made;
 
   /* gym: wall, windows, crowd and floor */
   const wg = x.createLinearGradient(0, 0, 0, floor); wg.addColorStop(0, '#101c34'); wg.addColorStop(1, '#223a5e'); x.fillStyle = wg; x.fillRect(0, 0, W, floor);
-  { const step = 1.15 * s, r0 = 0.105 * s; for (let row = 2; row >= 0; row--) { const by = floor - (0.42 + row * 0.42) * s; x.fillStyle = ['#1b2e4c', '#192a47', '#172642'][row]; x.fillRect(0, by, W, floor - by); line(x, [[0, by], [W, by]], '#33507a', 1.2);
-    for (let i = 0; i * step * 0.42 < W + step; i++) { const k = i + row * 60; if (seed(k) < 0.16) continue; const a = (i + (row % 2) * 0.5) * step * 0.42, hop = cheer && !Kit.reduce ? Math.abs(Math.sin(clock * (7 + 3 * seed(k + 5)) + k)) * 0.1 * s : 0, cy = by - 0.3 * s - hop, col = ['#4b678f', '#5b6f8f', '#3f5d86', '#66789a'][Math.floor(seed(k + 9) * 4)]; if (cheer) { line(x, [[a - 0.1 * s, cy + 0.2 * s], [a - 0.15 * s, cy - 0.1 * s]], col, 0.05 * s); line(x, [[a + 0.1 * s, cy + 0.2 * s], [a + 0.15 * s, cy - 0.1 * s]], col, 0.05 * s); } x.fillStyle = col; rr(x, a - 0.14 * s, cy + 0.1 * s, 0.28 * s, 0.24 * s + hop, 0.09 * s); x.fill(); disc(x, a, cy, r0, '#8196b5', null); } } x.fillStyle = '#1b2e4c'; x.fillRect(0, floor - 0.42 * s, W, 0.42 * s); line(x, [[0, floor - 0.42 * s], [W, floor - 0.42 * s]], '#33507a', 1.2); }
+  { const step = 0.483 * s, art = fans(x, W / SPAN); for (let row = 2; row >= 0; row--) { const by = floor - (0.42 + row * 0.42) * s;
+    for (let i = 0; i * step < W + 2.4 * step; i++) { const k = i + row * 60; if (seed(k) < 0.16) continue; const hop = cheer && !Kit.reduce ? Math.abs(Math.sin(clock * (7 + 3 * seed(k + 5)) + k)) * 0.1 * s : 0; art((i + (row % 2) * 0.5) * step, by - 0.36 * s - hop, s * (0.94 + 0.12 * seed(k + 21)), (i * 5 + row * 4 + Math.floor(3 * seed(k + 9))) % FANS.length, cheer); }
+    x.fillStyle = ['#1b2e4c', '#192a47', '#172642'][row]; x.fillRect(0, by, W, floor - by); line(x, [[0, by], [W, by]], '#33507a', 1.2); } x.fillStyle = '#1b2e4c'; x.fillRect(0, floor - 0.42 * s, W, 0.42 * s); line(x, [[0, floor - 0.42 * s], [W, floor - 0.42 * s]], '#33507a', 1.2); }
   x.fillStyle = '#8b5f36'; x.fillRect(0, floor, W, fl); line(x, [[0, floor + 7], [W, floor + 7]], '#7a522d', 1); line(x, [[0, floor], [W, floor]], '#d9a766', 2.5);
   /* the painted three-point line never moves; the measured distance starts under the ball */
   { const S = nar ? 13 : 14.5, x0 = HX - p.d, r1 = floor + (nar ? 12 : 14), r2 = floor + (nar ? 28 : 35), r3 = floor + (nar ? 46 : 58), l = X(x0), e = X(HX), name = x0 > 0.01 && X(0) - 9 - Kit.width(x, 'three-point line', S, 700) < 6 ? '3-point line' : 'three-point line', dash = 'rgba(255,255,255,.8)'; x.fillStyle = '#fff'; x.fillRect(X(0), floor + 1, nar ? 4 : 5, nar ? 18 : 22); const nl = x0 > 0.01; txt(x, name, X(0) + (nl ? -9 : nar ? 12 : 14), r1, { a: nl ? 'right' : 'left', s: S, w: 700 });

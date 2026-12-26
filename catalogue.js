@@ -16,7 +16,7 @@
 const CHAPTERS = {
   SPH3U: {
     1: "Motion in 1D",
-    2: "Motion in two dimensions",
+    2: "Motion in 2D",
     3: "Forces",
     4: "Forces and friction",
     5: "Work, energy and power",

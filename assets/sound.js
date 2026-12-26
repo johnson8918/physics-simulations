@@ -85,6 +85,18 @@ const Sfx = (() => {
   const each = (list, fn) => list.forEach(fn);
   /* a squeal: a tone near f that wanders by the share w, with some of the octave above */
   function squeal(o, R, q, rnd) { let p = 0, u = 0; const m = 1 - Math.exp(-TAU * 7 / R), z = Math.sqrt(R / 28); for (let i = 0; i < o.length; i++) { u += m * (rnd() - u); p += TAU * q.f * (1 + q.w * u * z) / R; o[i] += q.a * (Math.sin(p) + 0.45 * Math.sin(2 * p) + 0.2 * Math.sin(3 * p)); } }
+  /* the notes of a struck thing, each [hertz, seconds to fade to a third, size], a little out of tune with each other */
+  const notes = (o, R, list, n, q = {}) => each(list, ([f, d, a]) => tone(o, R, { at: q.at, f: f * (1 + 0.004 * n()), d: d * (q.d || 1), a: a * (q.a || 1), up: 0.0006 }));
+  /* the air inside a basketball rings at these notes after a hit (measured by D. A. Russell, 2010). Two close ones beat a little */
+  const AIR = [[957, 0.075, 0.6], [966, 0.07, 0.6], [1565, 0.05, 0.55], [2111, 0.035, 0.32], [2664, 0.026, 0.2], [3170, 0.02, 0.12]];
+  /* a gym: the first echoes off the floor and walls, then a tail that fades by a thousand times in long seconds */
+  function gym(o, R, wet, long) {
+    const N = o.length, e = new Float32Array(N); let y = 0; const m = 1 - Math.exp(-TAU * 3200 / R);
+    for (const [ms, a] of [[13, 0.5], [21, -0.4], [34, 0.36], [47, -0.3], [62, 0.26]]) { const k = Math.round(ms * R / 1000); for (let i = k; i < N; i++) e[i] += a * o[i - k]; }
+    const w = new Float32Array(N); for (const ms of [29.7, 37.1, 41.1, 43.7, 53.3, 61.9]) { const k = Math.round(ms * R / 1000), g = 10 ** (-3 * ms / 1000 / long), b = new Float32Array(k); let l = 0; for (let i = 0, j = 0; i < N; i++) { const v = b[j]; l += m * (v - l); b[j] = o[i] + g * l; w[i] += v * 0.3; if (++j === k) j = 0; } }
+    for (const ms of [5.1, 1.7, 7.9]) { const k = Math.round(ms * R / 1000), b = new Float32Array(k); for (let i = 0, j = 0; i < N; i++) { const v = b[j], x = w[i] + 0.6 * v; b[j] = x; w[i] = v - 0.6 * x; if (++j === k) j = 0; } }
+    for (let i = 0; i < N; i++) { y += m * (e[i] + w[i] - y); o[i] += wet * y; }
+  }
   /* a soft bend that adds the overtones small speakers need to carry a deep sound */
   const warm = (o, g) => { for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * g); };
 
@@ -103,16 +115,42 @@ const Sfx = (() => {
     turf: { s: 0.35, top: 0.26, soft: 0.5, make(o, R, k, n) { tone(o, R, { f: 260, f1: 125, g: 0.02, d: 0.032, a: 1 }); hiss(o, R, { hi: 1500, hi1: 500, d: 0.03, a: 1.5 }, n); hiss(o, R, { at: 0.005, lo: 1800, hi: 5200, d: 0.05, a: 0.22 }, n); } },
     /* a basketball leaving the fingertips */
     flick: { s: 0.2, top: 0.08, soft: 0.7, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2200, up: 0.003, d: 0.045, a: 1 }, n); tone(o, R, { f: 190, f1: 130, d: 0.025, a: 0.35 }); } },
-    /* a basketball on the floor: a thump, and the air inside it ringing near 950 Hz */
-    bounce: { s: 0.4, top: 0.44, soft: 0.12, make(o, R, k, n) { tone(o, R, { f: 175, f1: 88, g: 0.02, d: 0.05, a: 1.1 }); tone(o, R, { f: 350, f1: 300, d: 0.03, a: 0.5 }); tone(o, R, { f: 946, d: 0.05, a: 0.14 + 0.16 * k }); hiss(o, R, { hi: 1500 + 1800 * k, hi1: 400, d: 0.014, a: 1 }, n); } },
-    /* the ball on the steel ring: a clank and a short rattle */
-    rim: { s: 0.65, top: 0.36, soft: 0.2, make(o, R, k, n) { tone(o, R, { f: 190, f1: 120, g: 0.02, d: 0.045, a: 0.7 }); each([[318, 0.13, 0.5], [552, 0.11, 0.45], [905, 0.09, 0.32], [1470, 0.07, 0.24], [2230, 0.045, 0.14]], ([f, d, a], i) => { tone(o, R, { f: f * (1 + 0.012 * n()), d, a }); tone(o, R, { at: 0.055, f: f * 1.006, d: d * 0.8, a: a * 0.3 }); }); hiss(o, R, { lo: 300, hi: 3000, d: 0.01, a: 0.8 }, n); } },
-    /* the ball on the backboard: a dull, wide knock */
-    board: { s: 0.45, top: 0.44, soft: 0.2, make(o, R, k, n) { each([[142, 0.07, 0.9], [236, 0.06, 0.6], [387, 0.045, 0.4], [640, 0.03, 0.2]], ([f, d, a]) => tone(o, R, { f, d, a })); hiss(o, R, { hi: 1300, d: 0.014, a: 1 }, n); } },
-    /* nothing but net */
-    swish: { s: 0.55, hit: 0.008, top: 0.24, soft: 0.5, make(o, R, k, n) { hiss(o, R, { lo: 1500, hi: 4200, hi1: 7200, g: 0.12, up: 0.016, stay: 0.03, d: 0.075, a: 1 }, n); hiss(o, R, { at: 0.09, lo: 1100, hi: 3600, up: 0.02, d: 0.06, a: 0.55 }, n); for (let i = 0; i < 9; i++) hiss(o, R, { at: 0.02 + 0.028 * i, lo: 2500, hi: 8000, d: 0.004, a: 0.35 * Math.abs(n()) }, n); } },
+    /* a basketball on a gym floor. The ball presses on the wood for 12 ms: one slow push of air, the boards under it, and the slap of the rubber. Then the air inside rings, far quieter, and the gym answers. A small bounce is duller and shorter */
+    bounce: { s: 0.95, top: 0.46, soft: 0.1, make(o, R, k, n) {
+      const len = Math.round(0.0123 * R); for (let i = 0; i < len; i++) o[i] += 0.5 * Math.sin(TAU * i / len);
+      hiss(o, R, { hi: 210 + 60 * k, up: 0.002, stay: 0.004, d: 0.022 + 0.008 * k, a: 2.6 }, n); notes(o, R, [[104, 0.042, 0.5], [151, 0.036, 0.5], [212, 0.028, 0.42], [297, 0.02, 0.3]], n, { d: 0.7 + 0.3 * k });
+      hiss(o, R, { lo: 380, hi: 1300 + 1500 * k, up: 0.0008, d: 0.0045, a: 0.5 + 0.7 * k }, n); notes(o, R, [[410, 0.014, 0.3], [564, 0.011, 0.24], [616, 0.011, 0.2]], n);
+      notes(o, R, AIR, n, { at: 0.002, a: 0.08 + 0.12 * k, d: 0.7 + 0.3 * k }); warm(o, 0.75); gym(o, R, 0.08 + 0.07 * k, 0.9); } },
+    /* the ball on the steel ring: a clang from the ring's own notes (a 46 cm hoop of 19 mm rod, each note split by its bracket), the ball's dull thump, and the hooks and bracket rattling */
+    rim: { s: 1.2, top: 0.4, soft: 0.2, make(o, R, k, n) {
+      notes(o, R, [[128, 0.06, 0.45], [196, 0.07, 0.45], [214, 0.065, 0.35], [331, 0.05, 0.3], [548, 0.085, 0.34], [583, 0.075, 0.3], [742, 0.04, 0.2], [1062, 0.075, 0.24], [1103, 0.07, 0.2], [1391, 0.04, 0.14], [1718, 0.055, 0.05 + 0.13 * k], [1766, 0.05, 0.04 + 0.1 * k], [2520, 0.04, 0.12 * k], [3470, 0.028, 0.07 * k]], n);
+      hiss(o, R, { hi: 260, up: 0.002, d: 0.028, a: 1.7 }, n); hiss(o, R, { lo: 500, hi: 2600, d: 0.005, a: 0.7 }, n); notes(o, R, AIR, n, { a: 0.05 });
+      for (let i = 0; i < 9; i++) { const u = (i + 0.5 * (n() + 1)) / 9, a = (0.1 + 0.16 * k) * (1 - u) ** 1.5; hiss(o, R, { at: 0.03 + 0.24 * u, lo: 1400, hi: 5200, d: 0.004, a }, n); notes(o, R, [[1390, 0.012, a * 0.4], [2270, 0.009, a * 0.3]], n, { at: 0.03 + 0.24 * u }); }
+      gym(o, R, 0.16, 1); } },
+    /* the ball on the glass backboard: a big hollow boom of many low notes close together, with the ring shaking on its bracket after it */
+    board: { s: 1.1, top: 0.46, soft: 0.2, make(o, R, k, n) {
+      notes(o, R, [[112, 0.085, 0.5], [148, 0.08, 0.55], [195, 0.07, 0.5], [257, 0.06, 0.42], [332, 0.05, 0.36], [398, 0.042, 0.3], [486, 0.034, 0.24], [612, 0.026, 0.17], [790, 0.02, 0.1]], n);
+      hiss(o, R, { hi: 340, up: 0.0015, d: 0.03, a: 1.8 }, n); hiss(o, R, { lo: 350, hi: 1100 + 900 * k, d: 0.005, a: 0.8 }, n); notes(o, R, AIR, n, { a: 0.07 });
+      notes(o, R, [[551, 0.1, 0.05], [1069, 0.08, 0.035], [1730, 0.06, 0.02]], n, { at: 0.012 }); for (let i = 0; i < 6; i++) { const u = (i + 0.5 * (n() + 1)) / 6; hiss(o, R, { at: 0.04 + 0.2 * u, lo: 1200, hi: 4200, d: 0.004, a: (0.05 + 0.1 * k) * (1 - u) }, n); }
+      warm(o, 0.8); gym(o, R, 0.15, 1); } },
+    /* nothing but net: the ball brushing down through the cords, then the net flicking back */
+    swish: { s: 0.7, hit: 0.008, top: 0.26, soft: 0.5, make(o, R, k, n) {
+      hiss(o, R, { lo: 900, hi: 3600, hi1: 5600, g: 0.1, up: 0.014, stay: 0.03, d: 0.05, a: 0.8 }, n);
+      for (let i = 0; i < 46; i++) { const u = Math.abs(n()), at = 0.004 + 0.13 * u; hiss(o, R, { at, lo: 1100, hi: 3000 + 4500 * Math.abs(n()), up: 0.001, d: 0.003 + 0.003 * Math.abs(n()), a: 0.75 * Math.abs(n()) * (1.1 - u) }, n); }
+      hiss(o, R, { at: 0.125, lo: 500, hi: 3400, up: 0.008, d: 0.022, a: 0.5 }, n); hiss(o, R, { at: 0.2, lo: 700, hi: 3000, up: 0.012, d: 0.03, a: 0.25 }, n); gym(o, R, 0.14, 0.9); } },
+    /* the crowd when a shot goes in: some fifty voices, each with its own pitch, start and length, shaped by the mouth into aah, yeah and woo, with a few whistles */
+    cheer: { s: 3.4, one: 1, top: 0.2, soft: 0.45, make(o, R, k, n) {
+      const N = o.length, B = 32, U = () => (n() + 1) / 2, mouths = [[720, 1150, 2500], [830, 1320, 2850], [570, 1850, 2620], [660, 1640, 2380], [410, 900, 2350], [480, 1040, 2700], [780, 1480, 3000]], S = [];
+      for (const m of mouths) { const v = new Float32Array(N), ev = new Float32Array(Math.ceil(N / B) + 1);
+        for (let j = 0; j < 7; j++) { const f = (j % 3 ? 190 : 115) * 2 ** (U() * 1.15), t0 = 0.02 + 0.45 * U() ** 1.5, len = 0.8 + 2.1 * U(), a = 0.4 + 0.6 * U(), top = 1.05 + 0.35 * U(), rate = 4.5 + 2.5 * U(), z = Math.min(N, Math.round((t0 + len) * R)); let p = U(), w = 0;
+          for (let i = Math.round(t0 * R / B) * B; i < z; i += B) { const t = i / R - t0, q = Math.max(0, t / len), e = a * Math.min(1, Math.max(0, t) / 0.1) * Math.min(1, (1 - q) * 1.6); w += 0.25 * (n() - w); ev[i / B] += e; const d = f * (1 + (top - 1) * Math.sin(Math.PI * Math.min(1, q * 1.3)) + 0.012 * Math.sin(TAU * rate * t) + 0.12 * w) / R; for (let c = 0; c < B && i + c < z; c++) { p += d; if (p >= 1) p -= 1; const s = p < 0.4 ? p * (0.4 - p) * 25 : 0; v[i + c] += e * (s - 0.27); } } }
+        const src = new Float32Array(N); let h = 0; for (let i = 0; i < N; i++) { const x = v[i] + 0.5 * ev[i >> 5] ** 0.5 * n(); src[i] = x - h; h = x; }
+        m.forEach((f, u) => { const q = Math.exp(-Math.PI * [130, 180, 300][u] * (0.8 + 0.4 * U()) / R), c1 = 2 * q * Math.cos(TAU * f / R), c2 = q * q, g = (1 - q) * [0.8, 1, 0.75][u]; let y1 = 0, y2 = 0; for (let i = 0; i < N; i++) { const y = g * src[i] + c1 * y1 - c2 * y2; y2 = y1; y1 = y; o[i] += y; } }); }
+      let m = 0; for (const e of o) m = Math.max(m, Math.abs(e)); for (let i = 0; i < N; i++) o[i] /= m;
+      hiss(o, R, { at: 0.02, lo: 400, hi: 1900, up: 0.2, stay: 0.8, d: 0.6, a: 0.16 }, n); for (const [at, f, f1] of [[0.45, 1900, 2700], [0.95, 2500, 2050]]) tone(o, R, { at, f, f1, g: 0.09, up: 0.03, stay: 0.16, d: 0.04, a: 0.04 });
+      for (let i = 0; i < N; i++) o[i] *= Math.min(1, Math.exp(-(i / R - 1.5) / 0.75)); gym(o, R, 0.3, 1.3); } },
     /* a small crowd clapping */
-    claps: { s: 2.4, top: 0.17, soft: 0.6, make(o, R, k, n) { for (let i = 0; i < 230; i++) { const u = Math.abs(n()), f = 900 + 1500 * Math.abs(n()); hiss(o, R, { at: 2.2 * u, lo: f * 0.6, hi: f * 1.5, d: 0.006, up: 0.0006, a: (0.35 + 0.65 * Math.abs(n())) * Math.min(1, u * 14) * Math.min(1, (1 - u) * 1.8) }, n); } } },
+    claps: { s: 2.4, one: 1, top: 0.17, soft: 0.6, make(o, R, k, n) { for (let i = 0; i < 230; i++) { const u = Math.abs(n()), f = 900 + 1500 * Math.abs(n()); hiss(o, R, { at: 2.2 * u, lo: f * 0.6, hi: f * 1.5, d: 0.006, up: 0.0006, a: (0.35 + 0.65 * Math.abs(n())) * Math.min(1, u * 14) * Math.min(1, (1 - u) * 1.8) }, n); } } },
     /* a car meeting a wall: the first hard blow, always at its own speed */
     bang: { s: 0.6, top: 0.42, soft: 0.5, make(o, R, k, n) { tone(o, R, { f: 125, f1: 48, g: 0.05, d: 0.14, a: 1.1 }); tone(o, R, { f: 330, f1: 170, g: 0.03, d: 0.05, a: 0.5 }); hiss(o, R, { hi: 3600 + 1800 * k, hi1: 500, g: 0.06, d: 0.07, a: 1.4 }, n); warm(o, 1.1); } },
     /* then the sheet metal folding, one crease after another, with bits of glass at the end */
@@ -189,10 +227,10 @@ const Sfx = (() => {
   let todo = []; const spare = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 400 }) : fn => setTimeout(fn, 40);
   const prepare = () => { const q = todo.shift(); if (!q || !ctx) return; store(...q); if (todo.length) spare(prepare); };
   /* gentle versions of every sound first, so that nothing is worked out in the middle of the action */
-  const use = (...names) => { if (document.querySelector('.panel h1')) place(); else document.addEventListener('DOMContentLoaded', place); for (const v of [0, 1]) for (const k of [0.5, 1]) names.forEach(n => { if (BANK[n].loop ? !v && k === 1 : true) todo.push([n, k, v]); }); if (on) spare(open); };
+  const use = (...names) => { if (document.querySelector('.panel h1')) place(); else document.addEventListener('DOMContentLoaded', place); for (const v of [0, 1]) for (const k of [0.5, 1]) names.forEach(n => { if (BANK[n].loop || BANK[n].one ? !v && k === 1 : true) todo.push([n, k, v]); }); if (on) spare(open); };
   const store = (name, k, v) => { const id = name + '|' + k + '|' + v; if (!kept[id]) { const q = make(name, ctx.sampleRate, { k, v }), b = ctx.createBuffer(1, q.length, ctx.sampleRate); b.getChannelData(0).set(q); kept[id] = b; } return kept[id]; };
   /* a version that is ready beats the right one that isn't: working one out now would hold up both sound and picture */
-  const pick = (name, k, v) => kept[name + '|' + k + '|' + v] || kept[name + '|' + k + '|' + (1 - v)] || kept[name + '|' + (1.5 - k) + '|' + v] || kept[name + '|' + (1.5 - k) + '|' + (1 - v)] || store(name, k, v);
+  const pick = (name, k, v) => BANK[name].one ? store(name, 1, 0) : kept[name + '|' + k + '|' + v] || kept[name + '|' + k + '|' + (1 - v)] || kept[name + '|' + (1.5 - k) + '|' + v] || kept[name + '|' + (1.5 - k) + '|' + (1 - v)] || store(name, k, v);
   const fade = (e, s = 0.02) => { if (e.off) return; e.off = true; const t = ctx.currentTime; e.g.gain.cancelScheduledValues(t); e.g.gain.setTargetAtTime(0, t, s); try { e.o.stop(t + s * 7); } catch (q) {} };
   /* seconds from asking for a sound to hearing it, as the browser reports them, less the frame that the picture itself takes to show */
   const lag = () => ctx ? Math.max(0, Math.min(0.35, (ctx.baseLatency || 0) + (ctx.outputLatency || 0) - 0.016)) : 0;
