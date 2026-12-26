@@ -87,8 +87,8 @@ const Sfx = (() => {
   function squeal(o, R, q, rnd) { let p = 0, u = 0; const m = 1 - Math.exp(-TAU * 7 / R), z = Math.sqrt(R / 28); for (let i = 0; i < o.length; i++) { u += m * (rnd() - u); p += TAU * q.f * (1 + q.w * u * z) / R; o[i] += q.a * (Math.sin(p) + 0.45 * Math.sin(2 * p) + 0.2 * Math.sin(3 * p)); } }
   /* the notes of a struck thing, each [hertz, seconds to fade to a third, size], a little out of tune with each other */
   const notes = (o, R, list, n, q = {}) => each(list, ([f, d, a]) => tone(o, R, { at: q.at, f: f * (1 + 0.004 * n()), d: d * (q.d || 1), a: a * (q.a || 1), up: 0.0006 }));
-  /* the air inside a basketball rings at these notes after a hit (measured by D. A. Russell, 2010). Two close ones beat a little */
-  const AIR = [[957, 0.075, 0.6], [966, 0.07, 0.6], [1565, 0.05, 0.55], [2111, 0.035, 0.32], [2664, 0.026, 0.2], [3170, 0.02, 0.12]];
+  /* a plain room: a few soft slaps back from the walls and a smooth fading hush. No repeats, so nothing in it can ring */
+  const room = (o, R, a, n) => { each([[0.019, 0.3], [0.031, 0.22], [0.047, 0.15]], ([at, v]) => hiss(o, R, { at, lo: 180, hi: 900, up: 0.003, d: 0.008, a: a * v * 4 }, n)); hiss(o, R, { at: 0.012, lo: 180, hi: 1000, up: 0.03, d: 0.13, a: a * 0.55 }, n); };
   /* a gym: the first echoes off the floor and walls, then a tail that fades by a thousand times in long seconds */
   function gym(o, R, wet, long) {
     const N = o.length, e = new Float32Array(N); let y = 0; const m = 1 - Math.exp(-TAU * 3200 / R);
@@ -109,30 +109,27 @@ const Sfx = (() => {
     thud: { s: 0.95, top: 0.46, soft: 0.45, make(o, R, k, n) { tone(o, R, { f: 135, f1: 48, g: 0.04, d: 0.13, a: 1.2 }); tone(o, R, { f: 230, f1: 110, g: 0.03, d: 0.06, a: 0.6 }); hiss(o, R, { hi: 900 + 1400 * k, hi1: 200, g: 0.04, d: 0.075, a: 1.5 }, n); warm(o, 1.5); for (let i = 0; i < 26; i++) { const u = (n() + 1) / 2; hiss(o, R, { at: 0.13 + 0.55 * u, lo: 500, hi: 1500 + 1500 * Math.abs(n()), d: 0.007, a: (0.05 + 0.09 * Math.abs(n())) * (1.1 - u) * (0.4 + 0.6 * k) }, n); } } },
     /* a golf club coming down: air, louder and higher up to the strike at 0.19 s */
     swing: { s: 0.3, hit: 0.19, top: 0.13, soft: 0.5, make(o, R, k, n) { hiss(o, R, { lo: 350, hi: 700, hi1: 3400, g: 0.16, up: 0.19, d: 0.03, a: 1 }, n); } },
-    /* the club face on the ball: a click with a short ring */
-    strike: { s: 0.28, top: 0.4, soft: 0.5, make(o, R, k, n) { hiss(o, R, { lo: 900, hi: 7000 + 4000 * k, d: 0.004, a: 1.7 }, n); each([[2850, 0.014, 0.5], [4400, 0.009, 0.32], [6300, 0.006, 0.16], [1250, 0.016, 0.42]], ([f, d, a]) => tone(o, R, { f, d, a, up: 0.0004 })); tone(o, R, { f: 420, f1: 230, g: 0.01, d: 0.022, a: 0.55 }); } },
-    /* a golf ball dropping on grass */
-    turf: { s: 0.35, top: 0.26, soft: 0.5, make(o, R, k, n) { tone(o, R, { f: 260, f1: 125, g: 0.02, d: 0.032, a: 1 }); hiss(o, R, { hi: 1500, hi1: 500, d: 0.03, a: 1.5 }, n); hiss(o, R, { at: 0.005, lo: 1800, hi: 5200, d: 0.05, a: 0.22 }, n); } },
+    /* the club face on the ball: a hard, dry crack. Contact lasts under half a thousandth of a second, and measured clubs peak near 2.5 to 3.6 kHz, so nearly everything is there and gone within 20 ms. Then the head brushes the grass */
+    strike: { s: 0.22, top: 0.44, soft: 0.45, make(o, R, k, n) { hiss(o, R, { lo: 1500, hi: 7500 + 2500 * k, up: 0.0002, d: 0.0014, a: 1.6 }, n); notes(o, R, [[2540, 0.0045, 0.5], [3420, 0.0055, 0.75], [4650, 0.0035, 0.35], [6100, 0.0025, 0.16], [1480, 0.004, 0.4], [820, 0.0045, 0.35], [430, 0.006, 0.3]], n, { d: 0.8 + 0.3 * k }); hiss(o, R, { at: 0.003, lo: 500, hi: 2600, up: 0.006, d: 0.022, a: 0.16 }, n); } },
+    /* a golf ball landing on grass: a small dull pat with no note in it, and the blades rustling */
+    turf: { s: 0.3, top: 0.3, soft: 0.3, make(o, R, k, n) { notes(o, R, [[112, 0.012, 0.55], [176, 0.01, 0.5], [262, 0.007, 0.35]], n); hiss(o, R, { lo: 90, hi: 480, up: 0.0012, d: 0.011, a: 1.3 }, n); hiss(o, R, { at: 0.001, lo: 900, hi: 2800, up: 0.002, d: 0.012, a: 0.22 + 0.15 * k }, n); for (let i = 0; i < 12; i++) { const u = Math.abs(n()); hiss(o, R, { at: 0.01 + 0.09 * u, lo: 1500, hi: 5000, up: 0.001, d: 0.003, a: 0.12 * (1.1 - u) * Math.abs(n()) }, n); } } },
     /* a basketball leaving the fingertips */
     flick: { s: 0.2, top: 0.08, soft: 0.7, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2200, up: 0.003, d: 0.045, a: 1 }, n); tone(o, R, { f: 190, f1: 130, d: 0.025, a: 0.35 }); } },
-    /* a basketball on a gym floor. The ball presses on the wood for 12 ms: one slow push of air, the boards under it, and the slap of the rubber. Then the air inside rings, far quieter, and the gym answers. A small bounce is duller and shorter */
-    bounce: { s: 0.95, top: 0.46, soft: 0.1, make(o, R, k, n) {
-      const len = Math.round(0.0123 * R); for (let i = 0; i < len; i++) o[i] += 0.5 * Math.sin(TAU * i / len);
-      hiss(o, R, { hi: 210 + 60 * k, up: 0.002, stay: 0.004, d: 0.022 + 0.008 * k, a: 2.6 }, n); notes(o, R, [[104, 0.042, 0.5], [151, 0.036, 0.5], [212, 0.028, 0.42], [297, 0.02, 0.3]], n, { d: 0.7 + 0.3 * k });
-      hiss(o, R, { lo: 380, hi: 1300 + 1500 * k, up: 0.0008, d: 0.0045, a: 0.5 + 0.7 * k }, n); notes(o, R, [[410, 0.014, 0.3], [564, 0.011, 0.24], [616, 0.011, 0.2]], n);
-      notes(o, R, AIR, n, { at: 0.002, a: 0.08 + 0.12 * k, d: 0.7 + 0.3 * k }); warm(o, 0.75); gym(o, R, 0.08 + 0.07 * k, 0.9); } },
-    /* the ball on the steel ring: a clang from the ring's own notes (a 46 cm hoop of 19 mm rod, each note split by its bracket), the ball's dull thump, and the hooks and bracket rattling */
-    rim: { s: 1.2, top: 0.4, soft: 0.2, make(o, R, k, n) {
-      notes(o, R, [[128, 0.06, 0.45], [196, 0.07, 0.45], [214, 0.065, 0.35], [331, 0.05, 0.3], [548, 0.085, 0.34], [583, 0.075, 0.3], [742, 0.04, 0.2], [1062, 0.075, 0.24], [1103, 0.07, 0.2], [1391, 0.04, 0.14], [1718, 0.055, 0.05 + 0.13 * k], [1766, 0.05, 0.04 + 0.1 * k], [2520, 0.04, 0.12 * k], [3470, 0.028, 0.07 * k]], n);
-      hiss(o, R, { hi: 260, up: 0.002, d: 0.028, a: 1.7 }, n); hiss(o, R, { lo: 500, hi: 2600, d: 0.005, a: 0.7 }, n); notes(o, R, AIR, n, { a: 0.05 });
+    /* a basketball on a gym floor, after measurements by Katz and Russell: one 12 ms push of air, the skin of the ball (410, 564 and 616 Hz) and the boards, all stopped by the rubber within a few hundredths of a second, the slap of the skin, and a trace of the air inside that is gone in 3 ms. Nothing here may ring: a ringing bounce sounds like metal. A small bounce is much quieter and duller */
+    bounce: { s: 0.7, top: 0.46, soft: 0.03, pow: 1.6, make(o, R, k, n) {
+      const len = Math.round(0.0123 * R); for (let i = 0; i < len; i++) o[i] += 0.4 * Math.sin(TAU * i / len);
+      notes(o, R, [[158, 0.021, 0.6], [221, 0.019, 0.7], [298, 0.016, 0.6], [410, 0.011, 0.6], [564, 0.009, 0.48], [616, 0.008, 0.38]], n, { d: 0.85 + 0.15 * k }); hiss(o, R, { lo: 130, hi: 620, up: 0.0008, d: 0.013, a: 1.3 }, n);
+      hiss(o, R, { lo: 800, hi: 2300 + 2200 * k, up: 0.0005, d: 0.0035, a: 0.35 + 0.6 * k }, n); notes(o, R, [[963, 0.003, 0.3], [1565, 0.0025, 0.2], [2111, 0.002, 0.14]], n, { a: k }); room(o, R, 0.06 + 0.05 * k, n); warm(o, 0.8); } },
+    /* the ball on the steel ring: the only one of the three that rings. Notes of a 46 cm hoop of 19 mm rod, each split in two by its bracket, then the hooks and bracket rattling */
+    rim: { s: 1.2, top: 0.22, soft: 0.2, make(o, R, k, n) {
+      notes(o, R, [[196, 0.05, 0.12], [331, 0.05, 0.12], [548, 0.15, 0.34], [583, 0.13, 0.3], [1062, 0.14, 0.38], [1103, 0.13, 0.32], [1391, 0.07, 0.16], [1718, 0.11, 0.18 + 0.12 * k], [1766, 0.1, 0.14 + 0.1 * k], [2520, 0.075, 0.1 + 0.12 * k], [3470, 0.05, 0.05 + 0.1 * k], [4560, 0.03, 0.07 * k]], n);
+      hiss(o, R, { lo: 700, hi: 5200, d: 0.004, a: 0.8 }, n);
       for (let i = 0; i < 9; i++) { const u = (i + 0.5 * (n() + 1)) / 9, a = (0.1 + 0.16 * k) * (1 - u) ** 1.5; hiss(o, R, { at: 0.03 + 0.24 * u, lo: 1400, hi: 5200, d: 0.004, a }, n); notes(o, R, [[1390, 0.012, a * 0.4], [2270, 0.009, a * 0.3]], n, { at: 0.03 + 0.24 * u }); }
-      gym(o, R, 0.16, 1); } },
-    /* the ball on the glass backboard: a big hollow boom of many low notes close together, with the ring shaking on its bracket after it */
-    board: { s: 1.1, top: 0.46, soft: 0.2, make(o, R, k, n) {
-      notes(o, R, [[112, 0.085, 0.5], [148, 0.08, 0.55], [195, 0.07, 0.5], [257, 0.06, 0.42], [332, 0.05, 0.36], [398, 0.042, 0.3], [486, 0.034, 0.24], [612, 0.026, 0.17], [790, 0.02, 0.1]], n);
-      hiss(o, R, { hi: 340, up: 0.0015, d: 0.03, a: 1.8 }, n); hiss(o, R, { lo: 350, hi: 1100 + 900 * k, d: 0.005, a: 0.8 }, n); notes(o, R, AIR, n, { a: 0.07 });
-      notes(o, R, [[551, 0.1, 0.05], [1069, 0.08, 0.035], [1730, 0.06, 0.02]], n, { at: 0.012 }); for (let i = 0; i < 6; i++) { const u = (i + 0.5 * (n() + 1)) / 6; hiss(o, R, { at: 0.04 + 0.2 * u, lo: 1200, hi: 4200, d: 0.004, a: (0.05 + 0.1 * k) * (1 - u) }, n); }
-      warm(o, 0.8); gym(o, R, 0.15, 1); } },
+      gym(o, R, 0.14, 0.9); } },
+    /* the ball on the backboard: a stiff, wooden double knock, higher and harder than the floor, as the board flexes and slaps its frame. No ring */
+    board: { s: 0.7, top: 0.34, soft: 0.15, make(o, R, k, n) {
+      for (const [at, a] of [[0, 1], [0.034, 0.42], [0.062, 0.2]]) { notes(o, R, [[392, 0.014, 0.4], [655, 0.015, 0.7], [840, 0.013, 0.7], [1130, 0.01, 0.5], [1480, 0.007, 0.32]], n, { at, a }); hiss(o, R, { at, lo: 500, hi: 1700, up: 0.0006, d: 0.008, a: 1.1 * a }, n); hiss(o, R, { at, lo: 1500, hi: 4200 + 1500 * k, up: 0.0004, d: 0.0025, a: 0.9 * a }, n); }
+      room(o, R, 0.1, n); } },
     /* nothing but net: the ball brushing down through the cords, then the net flicking back */
     swish: { s: 0.7, hit: 0.008, top: 0.26, soft: 0.5, make(o, R, k, n) {
       hiss(o, R, { lo: 900, hi: 3600, hi1: 5600, g: 0.1, up: 0.014, stay: 0.03, d: 0.05, a: 0.8 }, n);
@@ -239,7 +236,7 @@ const Sfx = (() => {
     const q = BANK[name], now = ctx.currentTime, due = now + wait - (q.hit || 0) / rate, t = Math.max(now, due); let skip = (t - due) * rate; if (skip < 0.008) skip = 0; if (skip >= q.s) return; k = Math.max(0, Math.min(1, +k || 0));
     if (Math.abs(t - (last[name] ?? -9)) < 0.03 && name !== 'thud') return; last[name] = t;
     live = live.filter(e => !e.done && !e.off); const same = live.filter(e => e.name === name); if (same.length > 2) fade(same[0]); if (live.length >= MOST) fade(live[0]);
-    const o = ctx.createBufferSource(), g = ctx.createGain(), a = gain * (q.soft + (1 - q.soft) * k); play.n = (play.n || 0) + 1; o.buffer = pick(name, k > 0.5 ? 1 : 0.5, play.n % 2); o.playbackRate.value = rate; if (skip) { g.gain.value = 0; g.gain.setTargetAtTime(a, t, 0.003); } else g.gain.value = a;
+    const o = ctx.createBufferSource(), g = ctx.createGain(), a = gain * (q.soft + (1 - q.soft) * k ** (q.pow || 1)); play.n = (play.n || 0) + 1; o.buffer = pick(name, k > 0.5 ? 1 : 0.5, play.n % 2); o.playbackRate.value = rate; if (skip) { g.gain.value = 0; g.gain.setTargetAtTime(a, t, 0.003); } else g.gain.value = a;
     o.connect(g).connect(out); const e = { name, o, g }; o.onended = () => { e.done = true; g.disconnect(); }; o.start(t, skip); live.push(e);
   }
   function play(name, q = {}) { if (!BANK[name] || !wake()) return; ready(0); fire(name, q, q.after || 0); }
