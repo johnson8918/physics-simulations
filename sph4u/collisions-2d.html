@@ -25,7 +25,7 @@
       <p class="forA"><b>Try</b> <span>Change one mass at a time, then pull B’s arrow so that they meet head on. Next, move puck B off the line, which makes it 2D.</span></p>
       <p class="forA"><b>Explain</b> <span>When equal pucks meet off-centre, what is the angle between their paths? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
       <p class="forP" hidden><b>Predict</b> <span>Which side of B must A touch to send it to the marked pocket? Will a faster shot change the path of B?</span></p>
-      <p class="forP" hidden><b>Try</b> <span>Aim A and shoot. After a miss, see which cushion B met first, turn the arrow a little and shoot again.</span></p>
+      <p class="forP" hidden><b>Try</b> <span>Aim A and shoot. After a miss, see which cushion B met first, turn the arrow a little and shoot again. Then raise the friction. How much faster must A go?</span></p>
       <p class="forP" hidden><b>Explain</b> <span>After a hit, look at the angle between the paths of A and B. How does it compare from shot to shot, and why?</span></p>
     </div>
   </div>
@@ -40,6 +40,7 @@
       <div class="ctl"><label for="mb"><span>m<sub>B</sub></span> <output id="mbo"></output></label><input type="range" id="mb" min="0.5" max="4" step="0.1" value="2"></div>
     </div>
     <div class="ctl"><label for="va">Velocity of A <output id="vao"></output></label><input type="range" id="va" aria-label="Speed of A" min="0" max="6" step="0.1" value="3"></div>
+    <div class="ctl forP" hidden><label for="mu"><span>Rolling friction, μ<sub>r</sub></span> <output id="muo"></output></label><input type="range" id="mu" aria-label="Coefficient of rolling friction" min="0" max="0.1" step="0.005" value="0.01"></div>
     <div class="ctl forA"><label for="vb">Velocity of B <output id="vbo"></output></label><input type="range" id="vb" aria-label="Speed of B" min="0" max="6" step="0.1" value="0"></div>
     <input type="hidden" id="home"><input type="hidden" id="bo" value="0"><input type="hidden" id="da" value="0"><input type="hidden" id="db" value="0">
     <div class="row"><button class="btn acc" id="go">Collide</button><button class="btn" id="re">Reset</button><button class="btn forP" id="new" hidden>New shot</button></div>
@@ -47,7 +48,7 @@
     <div id="out"></div>
   </div>
 </section>
-<footer><p class="forA">The air under the pucks makes friction too small to matter, and they lose no speed at the walls. The motion is shown at about a third of its real speed. Off-centre hit: 0% is head-on, and at 100% the pucks would just miss.</p><p class="forP" hidden>The balls have equal mass (0.17 kg) and collide elastically. Friction and spin are left out, and the balls lose no speed at the cushions. The table is a small one, so that the balls are easy to see. The motion is shown at about a third of its real speed.</p></footer>
+<footer><p class="forA">The air under the pucks makes friction too small to matter, and they lose no speed at the walls. The motion is shown at about a third of its real speed. Off-centre hit: 0% is head-on, and at 100% the pucks would just miss.</p><p class="forP" hidden>The balls have equal mass (0.17 kg) and collide elastically. Rolling friction is 0.005 to 0.015 on a real table. Sliding and spin are left out, and the balls lose no speed at the cushions, so they roll longer than real ones. The table is a small one, so that the balls are easy to see. The motion is shown at its real speed.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
@@ -104,36 +105,48 @@ function init() {
   K.A = mk(K.a, 'va', 'da', pool ? PL.m : val('ma'), rA()); K.B = mk(K.b, 'vb', 'db', pool ? PL.m : val('mb'), rB());
   K.start = { A: { ...K.A }, B: { ...K.B } }; K.after = null; K.t = 0; K.gone = {}; K.plan = run(K.A, K.B); Sfx.cut();
 }
-const RATE = Kit.reduce ? 0.2 : 0.35, LAST = 7, SWING = 0.5; /* the play speed, how many seconds the picture runs on after they meet, and how long the cue swings */
+/* pool: how fast a rolling ball slows, in m/s² */
+const slow = () => pool ? val('mu') * 9.81 : 0;
+const rate = () => pool ? (Kit.reduce ? 0.5 : 1) : Kit.reduce ? 0.2 : 0.35, LAST = 7, SWING = 0.5; /* the play speed (the pool table runs in real time), how many seconds the picture runs on after they meet, and how long the cue swings */
 /* when two discs that move in straight lines touch; null when they don't */
 function meet(A, B) {
   const dx = B.x - A.x, dy = B.y - A.y, ux = A.vx - B.vx, uy = A.vy - B.vy, R = A.r + B.r, u2 = ux * ux + uy * uy, p = dx * ux + dy * uy, q = p * p - u2 * (dx * dx + dy * dy - R * R);
   return u2 > 1e-9 && p > 0 && q > 0 ? Math.max(0, (p - Math.sqrt(q)) / u2) : null;
 }
-/* the whole run: straight legs between walls, pockets and collisions, up to the timer. tc: when they meet, if that is before any wall. v: the velocities just after it */
+/* how long a ball that slows by a m/s² takes for the way it would go in time t at a steady speed v; and how far it gets, and how fast it is, after time t */
+const later = (t, v, a) => { if (!a || t > 1e8) return t; const q = v * v - 2 * a * v * t; return q > 0 ? (v - Math.sqrt(q)) / a : 1e9; };
+function roll(p, t, a) { const v = Math.hypot(p.vx, p.vy); if (!a || v < 1e-9) return { x: p.x + p.vx * t, y: p.y + p.vy * t, vx: p.vx, vy: p.vy }; const u = Math.min(t, v / a), s = (v * u - a * u * u / 2) / v, k = t >= v / a ? 0 : 1 - a * u / v; return { x: p.x + p.vx * s, y: p.y + p.vy * s, vx: p.vx * k, vy: p.vy * k }; }
+/* when they touch, with friction. If only one of them rolls, it is the steady answer, later; if both do, it goes forward by steps too short to miss it */
+function touch(A, B, a, most) {
+  const va = Math.hypot(A.vx, A.vy), vb = Math.hypot(B.vx, B.vy); if (!a) return meet(A, B); if (vb < 1e-9 || va < 1e-9) { const m = meet(A, B); if (m === null) return null; const z = later(m, va + vb, a); return z > 1e8 ? null : z; }
+  const R = A.r + B.r, end = Math.min(most, Math.max(va, vb) / a), gap = t => { const p = roll(A, t, a), q = roll(B, t, a), dx = q.x - p.x, dy = q.y - p.y; return { g: Math.hypot(dx, dy) - R, v: Math.hypot(p.vx, p.vy) + Math.hypot(q.vx, q.vy), on: dx * (p.vx - q.vx) + dy * (p.vy - q.vy) > 0 }; };
+  for (let t = 0, n = 0; t < end && n < 4000; n++) { const c = gap(t); if (c.on && c.g < 1e-7) return t; t += Math.max(c.g / Math.max(c.v, 1e-6), c.on ? 1e-7 : 1e-4); } return null;
+}
+/* the whole run: straight legs between walls, pockets and collisions, up to the timer or, with friction, until everything has stopped. tc: when they meet, if that is before any wall. v: the velocities just after it */
 function run(A0, B0) {
   const P = [{ ...A0 }, { ...B0 }], o = { legs: [[], []], ev: [], tc: null, first: null, still: P.every(p => Math.hypot(p.vx, p.vy) < 1e-4) }, leg = (i, wall) => o.legs[i].push({ t, x: P[i].x, y: P[i].y, vx: P[i].vx, vy: P[i].vy, wall, hole: P[i].hole });
-  let t = 0, stuck = false; leg(0); leg(1); if (o.still) { o.te = 0; return o; }
-  const e0 = ends(P[0]), e1 = ends(P[1]), d0 = meet(...P), direct = d0 !== null && d0 <= Math.min(e0.t, e1.t); let stop = (direct ? d0 : Math.min(e0.t, e1.t, 1.5)) + LAST * RATE;
+  const a0 = o.a = slow(); let t = 0, stuck = false; leg(0); leg(1); if (o.still) { o.te = 0; return o; }
+  const e0 = ends(P[0]), e1 = ends(P[1]), d0 = meet(...P), direct = d0 !== null && d0 <= Math.min(e0.t, e1.t); o.aimed = direct; let stop = a0 ? 1e8 : (direct ? d0 : Math.min(e0.t, e1.t, 1.5)) + LAST * rate();
   for (let n = 0; n < 600; n++) {
-    const E = P.map(p => p.hole ? { t: 1e9 } : ends(p)), m = stuck || P[0].hole || P[1].hole ? null : meet(...P), hit = m !== null && m <= Math.min(E[0].t, E[1].t), i = E[0].t <= E[1].t ? 0 : 1, d = hit ? m : E[i].t;
-    if (!(t + d <= stop + 1.5 * RATE)) break; t += d; P.forEach(p => { if (!p.hole) { p.x += p.vx * d; p.y += p.vy * d; } });
+    const E = P.map(p => { if (p.hole) return { t: 1e9 }; const e = ends(p); e.t = later(e.t, Math.hypot(p.vx, p.vy), a0); return e; }), m = stuck || P[0].hole || P[1].hole ? null : touch(...P, a0, Math.min(E[0].t, E[1].t) + 1e-6), hit = m !== null && m <= Math.min(E[0].t, E[1].t), i = E[0].t <= E[1].t ? 0 : 1, d = hit ? m : E[i].t;
+    if (!(t + d <= stop + (a0 ? 0 : 1.5 * rate()))) break; t += d; P.forEach(p => { if (!p.hole) Object.assign(p, roll(p, d, a0)); });
     if (hit) {
-      const [a, b] = P, v = bounce(a, b), hard = ((a.vx - b.vx) * (b.x - a.x) + (a.vy - b.vy) * (b.y - a.y)) / (a.r + b.r); if (o.first === null) { o.first = t; if (direct) { o.tc = t; o.v = v; o.at = [[a.x, a.y], [b.x, b.y]]; } }
+      const [a, b] = P, v = bounce(a, b), hard = ((a.vx - b.vx) * (b.x - a.x) + (a.vy - b.vy) * (b.y - a.y)) / (a.r + b.r); if (o.first === null) { o.first = t; if (direct) { o.tc = t; o.v = v; o.u = { A: { x: a.vx, y: a.vy }, B: { x: b.vx, y: b.vy } }; o.at = [[a.x, a.y], [b.x, b.y]]; } }
       a.vx = v.A.x; a.vy = v.A.y; b.vx = v.B.x; b.vy = v.B.y; stuck = K.type === 'I'; o.ev.push({ t, k: 'hit', hard }); leg(0); leg(1);
     } else if (E[i].hole) {
-      const p = P[i]; o.ev.push({ t, k: 'drop', i, hole: E[i].hole, hard: Math.hypot(p.vx, p.vy) }); p.hole = E[i].hole; p.vx = p.vy = 0; leg(i); if (i) stop = Math.min(stop, t + 1.2 * RATE); /* B is down: the shot is over */
+      const p = P[i]; o.ev.push({ t, k: 'drop', i, hole: E[i].hole, hard: Math.hypot(p.vx, p.vy) }); p.hole = E[i].hole; p.vx = p.vy = 0; leg(i); if (i) stop = Math.min(stop, t + 1.2 * rate()); /* B is down: the shot is over */
     } else {
       const x = E[i].side === 'left' || E[i].side === 'right', hard = Math.abs(x ? P[i].vx : P[i].vy); o.ev.push({ t, k: 'wall', i, side: E[i].side, x: P[i].x, y: P[i].y, hard });
       (stuck ? [0, 1] : [i]).forEach(j => { if (x) P[j].vx *= -1; else P[j].vy *= -1; leg(j, true); });
     }
   }
+  if (a0) { o.te = Math.min(stop, t + Math.max(...P.map(p => Math.hypot(p.vx, p.vy))) / a0 + 0.3 * rate()); return o; }
   /* stop where both arrows are whole, if there is such a moment soon after the timer */
-  let best = 1e9; for (let z = stop; z <= stop + 1.45 * RATE; z += 0.01) { let c = (z - stop) * 0.3; [0, 1].forEach(i => { const p = where(o, i, z), s = Math.hypot(p.vx, p.vy); if (s < 0.05) return; const l = P[i].r + s * REACH + 0.01, X = p.x + p.vx / s * l, Y = p.y + p.vy / s * l; c += Math.max(0, X - L, -X) + Math.max(0, Math.abs(Y) - HALF); }); if (c < best - 1e-9) { best = c; o.te = z; } }
+  let best = 1e9; for (let z = stop; z <= stop + 1.45 * rate(); z += 0.01) { let c = (z - stop) * 0.3; [0, 1].forEach(i => { const p = where(o, i, z), s = Math.hypot(p.vx, p.vy); if (s < 0.05) return; const l = P[i].r + s * REACH + 0.01, X = p.x + p.vx / s * l, Y = p.y + p.vy / s * l; c += Math.max(0, X - L, -X) + Math.max(0, Math.abs(Y) - HALF); }); if (c < best - 1e-9) { best = c; o.te = z; } }
   return o;
 }
 /* puck or ball i at time t of a run */
-function where(o, i, t) { const G = o.legs[i]; let g = G[0]; for (const q of G) if (q.t <= t) g = q; const d = Math.max(0, t - g.t); return { x: g.x + g.vx * d, y: g.y + g.vy * d, vx: g.vx, vy: g.vy, hole: g.hole, since: d }; }
+function where(o, i, t) { const G = o.legs[i]; let g = G[0]; for (const q of G) if (q.t <= t) g = q; const d = Math.max(0, t - g.t); return { ...roll(g, d, o.a), hole: g.hole, since: d }; }
 /* its path up to the first wall after they meet: that is the part to look at */
 function path(o, i, t) { const p = []; for (const g of o.legs[i]) { if (g.t > t) break; p.push(g); if (g.wall) return p; } const w = where(o, i, t); if (!w.hole) p.push(w); return p; }
 const at = (P, t) => ({ ...P, x: P.x + P.vx * t, y: P.y + P.vy * t });
@@ -165,7 +178,7 @@ function newShot() {
     const g = Math.atan2(dy, dx), cut = rnd(14, 48) * D * (Math.random() < 0.5 ? -1 : 1), s = rnd(0.2, 0.44), gx = b.x - 2 * PL.r * Math.cos(g), gy = b.y - 2 * PL.r * Math.sin(g), a = { x: gx - s * Math.cos(g + cut), y: gy - s * Math.sin(g + cut) }; if (!far(a, 0.09)) continue;
     K.pocket = h; const go = q => shot({ ...a, vx: Math.cos(q * D), vy: Math.sin(q * D), r: PL.r, m: PL.m }, { ...b, vx: 0, vy: 0, r: PL.r, m: PL.m }), mid = Math.round((g + cut) / D * 10) / 10; if (!go(mid).in || go(mid).eA.hole) continue;
     let w = 0; for (const k of [1, -1]) for (let i = 1; i < 60 && go(mid + k * i / 10).in; i++) w++; const line = Math.atan2(b.y - a.y, b.x - a.x) / D; if (w < 12 || go(line).in) continue;
-    const lucky = [2, 3].some(v => run({ ...a, vx: v * Math.cos(line * D), vy: v * Math.sin(line * D), r: PL.r, m: PL.m }, { ...b, vx: 0, vy: 0, r: PL.r, m: PL.m }).ev.some(e => e.k === 'drop' && e.i && e.hole === h)); if (lucky) continue; /* aiming straight at B misses, off the cushions too */
+    const lucky = [0.8, 1, 1.2].some(v => run({ ...a, vx: v * Math.cos(line * D), vy: v * Math.sin(line * D), r: PL.r, m: PL.m }, { ...b, vx: 0, vy: 0, r: PL.r, m: PL.m }).ev.some(e => e.k === 'drop' && e.i && e.hole === h)); if (lucky) continue; /* aiming straight at B misses, off the cushions too */
     K.a = a; K.b = b; return;
   }
   K.pocket = PL.holes[1]; K.a = { x: 0.35, y: -0.1 }; K.b = { x: 0.72, y: 0.02 };
@@ -175,17 +188,17 @@ const straight = () => { $('da').value = Math.round(Math.atan2(K.b.y - K.a.y, K.
 const kept = {};
 function setMode(p) {
   if (p === pool) return; const ids = ['va', 'vb', 'da', 'db', 'bo'], me = pool ? 'pool' : 'air', to = p ? 'pool' : 'air';
-  kept[me] = { v: ids.map(i => $(i).value), a: K.a, b: K.b, type: K.type, keep: K.keep }; pool = p; L = p ? PL.L : 2.6; HALF = p ? PL.H : 0.55; REACH = p ? 0.05 : 0.08; drag.on = drag.hover = '';
-  const k = kept[to]; if (k) { ids.forEach((i, n) => i[0] === 'v' ? put(i, k.v[n]) : $(i).value = k.v[n]); K.a = k.a; K.b = k.b; K.type = k.type; K.keep = k.keep; } else { K.type = 'E'; put('vb', 0); $('db').value = 0; put('va', 2); newShot(); straight(); }
+  kept[me] = { v: ids.map(i => $(i).value), a: K.a, b: K.b, type: K.type, keep: K.keep }; pool = p; L = p ? PL.L : 2.6; HALF = p ? PL.H : 0.55; REACH = p ? 0.1 : 0.08; $('va').max = p ? 3 : 6; $('va').step = p ? 0.05 : 0.1; drag.on = drag.hover = '';
+  const k = kept[to]; if (k) { ids.forEach((i, n) => i[0] === 'v' ? put(i, k.v[n]) : $(i).value = k.v[n]); K.a = k.a; K.b = k.b; K.type = k.type; K.keep = k.keep; } else { K.type = 'E'; put('vb', 0); $('db').value = 0; put('va', 1); newShot(); straight(); }
   document.querySelectorAll('.forA').forEach(e => { e.hidden = p; }); document.querySelectorAll('.forP').forEach(e => { e.hidden = !p; }); document.querySelector('.panel').classList.toggle('pool', p);
   document.querySelectorAll('#mode button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'pool') === p)); $('go').textContent = p ? 'Shoot' : 'Collide'; ready();
 }
 /* how a shot goes, in a few words, as soon as it is known. ok: 1 made, 0.5 made by luck, 0 missed */
 function result(nar, t) {
-  const o = K.plan, ev = o.ev.filter(e => e.t <= t), over = K.st === 'done', drop = ev.find(e => e.k === 'drop' && e.i), scratch = ev.some(e => e.k === 'drop' && !e.i); if (o.tc === null && !drop) return over ? [scratch ? 'Missed B, and A went into a pocket' : 'A missed B: turn its arrow toward B', 0] : t < Math.min(...o.ev.map(e => e.t), 1e9) ? ['Before the collision'] : ['A missed B', 0];
+  const o = K.plan, ev = o.ev.filter(e => e.t <= t), over = K.st === 'done', drop = ev.find(e => e.k === 'drop' && e.i), scratch = ev.some(e => e.k === 'drop' && !e.i); if (o.tc === null && !drop) return over ? [scratch ? 'Missed B, and A went into a pocket' : o.aimed && !o.ev.length ? 'A stopped before it reached B' : 'A missed B: turn its arrow toward B', 0] : t < Math.min(...o.ev.map(e => e.t), 1e9) ? ['Before the collision'] : ['A missed B', 0];
   if (t < o.tc) return ['Before the collision']; const wall = ev.find(e => e.k === 'wall' && e.i), also = scratch ? ' But A went in too' : '';
   if (drop && drop.hole === K.pocket) { const n = ev.filter(e => e.k === 'wall' && e.i).length, hits = ev.filter(e => e.k === 'hit').length; if (o.tc !== null && n < 2 && hits < 2) return [(n ? 'In off one cushion: a bank shot!' : 'In the pocket!') + also, 1]; return [nar ? 'In by luck. Now try it directly' : 'In by luck, after a few bounces. Now try it directly', 0.5]; }
-  if (!wall) return drop ? ['Missed: B went into another pocket', 0] : over ? ['B is very slow: hit it more squarely', 0] : ['After the collision'];
+  if (!wall) return drop ? ['Missed: B went into another pocket', 0] : over ? [o.a ? 'B stopped on the way: shoot faster' : 'B is very slow: hit it more squarely', 0] : ['After the collision'];
   const h = K.pocket, near = wall.side === (h.i ? 'right' : 'left') || wall.side === (h.k > 0 ? 'top' : 'bottom'), s = /t.p|bot/.test(wall.side) ? Math.abs(wall.x - (h.i ? L : 0)) : Math.abs(wall.y - h.k * HALF);
   return [`Missed: B met the ${wall.side} cushion` + (near ? `, ${Math.max(1, Math.round((s - PL.nose) * 100))} cm ${nar ? 'off' : 'from the pocket'}` : ''), 0];
 }
@@ -200,8 +213,8 @@ const put = (id, v) => { $(id).value = v; $(id).style.setProperty('--p', (v - $(
 function home() { K.keep = true; put('vb', 0); $('da').value = 0; $('db').value = 0; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
 function fresh() { put('va', 3); $('bo').value = 0; home(); }
 Kit.seg($('type'), v => { K.type = v; ready(); });
-$('go').onclick = () => { init(); if (K.plan.still) return; K.st = 'run'; if (pool) { K.t = -SWING * RATE; Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
-$('re').onclick = () => { if (K.st === 'ready' && pool) { put('va', 2); straight(); ready(); } else if (K.st === 'ready') fresh(); else ready(); };
+$('go').onclick = () => { init(); if (K.plan.still) return; K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
+$('re').onclick = () => { if (K.st === 'ready' && pool) { put('va', 1); straight(); ready(); } else if (K.st === 'ready') fresh(); else ready(); };
 $('home').addEventListener('input', () => { setMode(false); home(); });
 Kit.seg($('mode'), v => setMode(v === 'pool'));
 $('new').onclick = () => { newShot(); straight(); ready(); };
@@ -209,6 +222,7 @@ $('new').onclick = () => { newShot(); straight(); ready(); };
 /* the off-centre hit stays the same while a mass or an arrow changes, unless the pucks were placed by hand */
 $('bo').addEventListener('input', () => { K.keep = true; offset(val('bo') / 100); ready(); });
 ['va', 'vb', 'da', 'db'].forEach(i => $(i).addEventListener('input', () => { const was = $('bo').value; ready(); show(aim()); K.keep = K.keep && $('bo').value === was; }));
+$('mu').addEventListener('input', ready);
 ['ma', 'mb'].forEach(i => $(i).addEventListener('input', () => { if (K.keep) offset(val('bo') / 100); inside(K.a, rA()); inside(K.b, rB()); apart(K.b, K.a); inside(K.b, rB()); if (!clear()) { apart(K.a, K.b); inside(K.a, rA()); } ready(); show(aim()); }));
 /* one dimension: both pucks move along the line through their centres */
 function oneD() { const x = K.b.x - K.a.x, y = K.b.y - K.a.y, l = Math.hypot(x, y) || 1; return [['va', 'da'], ['vb', 'db']].every(([v, d]) => { const u = vec(val(v), val(d)); return Math.abs(u.x * y - u.y * x) / l < 0.004 * val(v) + 1e-9; }); }
@@ -255,7 +269,7 @@ function arrowOf(n, T = drag.T) {
     /* the tip follows the pointer; where it was taken a little past the tip, that gap closes as it moves */
     const w = arrowOf(n), far = Math.hypot(x - drag.from[0], y - drag.from[1]); if (!drag.moved && far < 3) return; drag.moved = true;
     if (pool) { /* it turns with the pointer round A, to a tenth of a degree. Only the arrow itself sets the speed */
-      const g = Math.atan2(w.b - y, x - w.a) / D + drag.turn; if (drag.on === 'cA') { if (Math.hypot(x - w.a, y - w.b) < w.r) return; const s = Kit.clamp(drag.v0 + (Math.hypot(x - w.a, y - w.b) - Math.hypot(drag.from[0] - w.a, drag.from[1] - w.b)) / (PULL * T.sc), 0, 6); put('va', Math.round((Math.abs(s - Math.round(s)) < 0.13 ? Math.round(s) : s) * 10) / 10); } if (drag.on === 'vA') { let s = Math.max(0, Math.min(6, (Math.hypot(x - w.a, y - w.b) - w.r - (drag.slack > 0 ? drag.slack * Math.max(0, 1 - far / 24) : drag.slack)) / (REACH * T.sc))); s = Math.abs(s - Math.round(s)) < 0.13 ? Math.round(s) : s; put('va', Math.round(s * 10) / 10); if (s < 0.05) { ready(); return; } }
+      const g = Math.atan2(w.b - y, x - w.a) / D + drag.turn; if (drag.on === 'cA') { if (Math.hypot(x - w.a, y - w.b) < w.r) return; const s = Kit.clamp(drag.v0 + (Math.hypot(x - w.a, y - w.b) - Math.hypot(drag.from[0] - w.a, drag.from[1] - w.b)) / (PULL * T.sc), 0, 3); put('va', Math.round((Math.abs(s - Math.round(s)) < 0.07 ? Math.round(s) : s) * 20) / 20); } if (drag.on === 'vA') { let s = Math.max(0, Math.min(3, (Math.hypot(x - w.a, y - w.b) - w.r - (drag.slack > 0 ? drag.slack * Math.max(0, 1 - far / 24) : drag.slack)) / (REACH * T.sc))); s = Math.abs(s - Math.round(s)) < 0.07 ? Math.round(s) : s; put('va', Math.round(s * 20) / 20); if (s < 0.05) { ready(); return; } }
       $('da').value = Math.round(((g % 360) + 360) % 360 * 10) / 10; $('va').dispatchEvent(new Event('input', { bubbles: true })); return;
     }
     const gap = drag.slack > 0 ? drag.slack * Math.max(0, 1 - far / 24) : drag.slack; let s = (Math.hypot(x - w.a, y - w.b) - w.r - gap) / (REACH * T.sc), g = Math.atan2(w.b - y, x - w.a) / D;
@@ -327,12 +341,12 @@ function build(x, sc, u, v, q, w, h) {
   for (const o of PL.holes) { const [i, j, z] = at(o); disc(x, i, j, z, '#05070b', '#12161d', Math.max(1.5, z * 0.07)); }
 }
 /* the cue: in line with A's arrow, on the other side of A, drawn back farther for a faster shot. It swings, touches A at time 0, and gets out of the way */
-const PULL = 0.03, REST = 0.014, STICK = 0.62;
+const PULL = 0.06, REST = 0.014, STICK = 0.62;
 /* how far back the tip waits. Near a rail it comes closer, so that there is always some cue to see */
 function pulled(v, T) { const c = Math.cos(val('da') * D), s = Math.sin(val('da') * D), A = K.a, e = PL.rail, m = Math.min(c > 0.01 ? (A.x + e) / c : c < -0.01 ? (L + e - A.x) / -c : 9, s > 0.01 ? (A.y + HALF + e) / s : s < -0.01 ? (HALF + e - A.y) / -s : 9); return Math.max(REST, Math.min(REST + PULL * v, m - PL.r - 0.1)); }
 function cue(x, T, S, W, tH) {
-  if (K.st === 'done' || (K.st === 'run' && K.t > 0.5 * RATE)) return; const A = K.start.A, v = val('va'), d = val('da') * D, sc = T.sc, back = pulled(v, T), s = K.t / RATE; let gap = back, fade = 1;
-  if (K.st === 'run' && K.t < 0) { const u = 1 + s / SWING; gap = u < 0.4 ? back * (1 + 0.25 * Math.sin(Math.PI / 2 * u / 0.4)) : back * 1.25 * (1 - ((u - 0.4) / 0.6) ** 2); } else if (K.st === 'run') { gap = -Math.min(0.03, v * RATE * s * 0.8) + 0.25 * Math.max(0, s - 0.12); fade = Kit.clamp(1 - (s - 0.12) / 0.36, 0, 1); }
+  if (K.st === 'done' || (K.st === 'run' && K.t > 0.5 * rate())) return; const A = K.start.A, v = val('va'), d = val('da') * D, sc = T.sc, back = pulled(v, T), s = K.t / rate(); let gap = back, fade = 1;
+  if (K.st === 'run' && K.t < 0) { const u = 1 + s / SWING; gap = u < 0.4 ? back * (1 + 0.25 * Math.sin(Math.PI / 2 * u / 0.4)) : back * 1.25 * (1 - ((u - 0.4) / 0.6) ** 2); } else if (K.st === 'run') { gap = -Math.min(0.03, v * rate() * s * 0.8) + 0.25 * Math.max(0, s - 0.12); fade = Kit.clamp(1 - (s - 0.12) / 0.36, 0, 1); }
   const c = Math.cos(d), q = -Math.sin(d), [a, b] = S(A), at = l => [a - c * l, b - q * l], r0 = (A.r + gap) * sc, len = STICK * sc, w0 = Math.max(1.5, 0.0055 * sc), w1 = Math.max(2.8, 0.0125 * sc);
   /* it lets B and the marked pocket show through */
   const over = (p, r) => { const [i, j] = S(p), k = -(i - a) * c - (j - b) * q; return k > r0 - r && k < r0 + len + r && Math.abs((i - a) * q - (j - b) * c) < r + w1; }; if (over(K.b, PL.r * sc) || over(K.pocket, K.pocket.R * sc)) fade *= 0.45;
@@ -371,11 +385,11 @@ function chain(x, list, sum, ps, bx, by, bw, bh, s) {
 
 Kit.loop(dt => {
   const { x, W, H, nar } = Kit.fit($('view'), 0.78, 1, 700); Kit.back(x, W, H, false);
-  $('mao').textContent = f(val('ma')) + ' kg'; $('mbo').textContent = f(val('mb')) + ' kg'; for (const n of ['a', 'b']) $('v' + n + 'o').textContent = f(val('v' + n)) + ' m/s' + (val('v' + n) ? ' ' + toDir(val('d' + n)) : '');
+  $('muo').textContent = val('mu').toFixed(3); $('mao').textContent = f(val('ma')) + ' kg'; $('mbo').textContent = f(val('mb')) + ' kg'; for (const n of ['a', 'b']) $('v' + n + 'o').textContent = f(val('v' + n), pool ? 2 : 1) + ' m/s' + (val('v' + n) ? ' ' + toDir(val('d' + n)) : '');
   const { A, B } = K, tH = H * (nar ? (pool ? 0.62 : 0.57) : 0.62), T = table(x, 8, 30, W - 16, tH - 34), sc = (drag.T = T).sc, S = p => [T.a + p.x * sc, T.b + T.v / 2 - p.y * sc];
   if (K.st === 'run') {
-    const o = K.plan; K.t = Math.min(K.t + dt * RATE, o.te); const t = Math.max(0, K.t), soon = (id, n, at, q) => { const w = (at - K.t) / RATE; if (w > -0.1 && w < 1) Sfx.soon(id, n, w, q); };
-    if (pool) soon('cue', 'cue', 0, { k: Math.min(1, val('va') / 4) }); o.ev.forEach((e, i) => soon('e' + i, pool ? { hit: 'click', wall: 'cushion', drop: 'pocket' }[e.k] : e.k === 'wall' ? 'rail' : K.type === 'I' ? 'stick' : 'clack', e.t, { k: Math.min(1, e.hard / (pool ? 3 : 4)) }));
+    const o = K.plan; K.t = Math.min(K.t + dt * rate(), o.te); const t = Math.max(0, K.t), soon = (id, n, at, q) => { const w = (at - K.t) / rate(); if (w > -0.1 && w < 1) Sfx.soon(id, n, w, q); };
+    if (pool) soon('cue', 'cue', 0, { k: Math.min(1, val('va') / 2) }); o.ev.forEach((e, i) => soon('e' + i, pool ? { hit: 'click', wall: 'cushion', drop: 'pocket' }[e.k] : e.k === 'wall' ? 'rail' : K.type === 'I' ? 'stick' : 'clack', e.t, { k: Math.min(1, e.hard / (pool ? 1.5 : 4)) }));
     if (o.tc !== null && K.t >= o.tc) K.after = o.v; [A, B].forEach((P, i) => { const w = where(o, i, t); P.x = w.x; P.y = w.y; P.vx = w.vx; P.vy = w.vy; P.hole = w.hole; P.since = w.since; });
     if (K.t >= o.te) K.st = 'done';
   }
@@ -390,7 +404,7 @@ Kit.loop(dt => {
   const stuck = K.st !== 'ready' && K.type === 'I' && K.plan.first !== null && K.t >= K.plan.first; if (stuck && Math.hypot(A.vx, A.vy) > 0.05) vel(pair(), v0(A), AB1); /* one arrow, from the front of the pair */
   if (pool) { x.restore(); cue(x, T, S, W, tH); x.save(); rr(x, T.X, T.Y, T.w, T.h, 20); x.clip(); }
   /* a ball in a pocket rolls to the middle of the hole and sits lower, in its shade */
-  const put1 = (P, c, n) => { if (!P.hole) { if (pool) disc(x, S(P)[0] + 1.5, S(P)[1] + 2.5, P.r * sc, 'rgba(4,20,14,.3)', null); puck(x, ...S(P), P.r * sc, c, n); return; } const u = Math.min(1, P.since / 0.08), p = S({ x: P.x + (P.hole.x - P.x) * u, y: P.y + (P.hole.y - P.y) * u }), z = P.r * sc * (1 - 0.14 * u); puck(x, ...p, z, c, n); disc(x, ...p, z + 1, `rgba(4,7,13,${0.25 * u})`, null); };
+  const put1 = (P, c, n) => { if (!P.hole) { if (pool) disc(x, S(P)[0] + 1.5, S(P)[1] + 2.5, P.r * sc, 'rgba(4,20,14,.3)', null); puck(x, ...S(P), P.r * sc, c, n); return; } const u = Math.min(1, P.since / (0.23 * rate())), p = S({ x: P.x + (P.hole.x - P.x) * u, y: P.y + (P.hole.y - P.y) * u }), z = P.r * sc * (1 - 0.14 * u); puck(x, ...p, z, c, n); disc(x, ...p, z + 1, `rgba(4,7,13,${0.25 * u})`, null); };
   put1(A, cA, 'A'); put1(B, cB, 'B');
   if (K.st === 'ready') for (const n of pool ? ['A'] : ['A', 'B']) { /* the faint arrow of a puck at rest, and a light edge round the arrow in hand */
     const w = arrowOf(n, T), hot = (drag.on || drag.hover) === 'v' + n, c = Math.cos(w.d * D), s = -Math.sin(w.d * D), at = l => [w.a + c * (w.r + l), w.b + s * (w.r + l)]; if (w.faint && $(n === 'A' ? 'va' : 'vb').closest('.lab-gone')) continue;
@@ -413,29 +427,30 @@ Kit.loop(dt => {
   /* the arrows added tip to tail. The scale fits both sides, so it doesn't jump when they collide */
   const top = tH + 4, bh0 = H - top - 8; Kit.panel(x, 8, top, W - 16, bh0);
   txt(x, nar ? 'Momentum, tip to tail' : 'Momentum arrows added tip to tail', 22, top + 17, { c: C.TM, s: 13, w: 700 });
-  const mv = (m, v) => ({ x: m * v.x, y: m * v.y }), add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), pA = mv(A.m, v0(S0.A)), pB = mv(B.m, v0(S0.B)), sum = add(pA, pB), after = K.plan.v && { A: mv(A.m, K.plan.v.A), B: mv(B.m, K.plan.v.B) };
+  const mv = (m, v) => ({ x: m * v.x, y: m * v.y }), add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), u0 = K.plan.u || { A: v0(S0.A), B: v0(S0.B) }, pA = mv(A.m, u0.A), pB = mv(B.m, u0.B), sum = add(pA, pB), after = K.plan.v && { A: mv(A.m, K.plan.v.A), B: mv(B.m, K.plan.v.B) };
   const span = l => { let a = 0, b = 0, x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const v of l) { a += v.x; b += v.y; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); } return [x1 - x0, y1 - y0]; };
   const bw = W * 0.5 - 62, bh = bh0 - (nar ? 88 : 104), by = top + (nar ? 56 : 62), all = [span([pA, pB]), ...(after ? [span([after.A, after.B])] : [])], big = Math.max(A.m * Math.hypot(S0.A.vx, S0.A.vy), B.m * Math.hypot(S0.B.vx, S0.B.vy), 1e-6);
-  const ps = Math.min(...all.map(([w, h]) => Math.min(bw / Math.max(w, 1e-6), bh / Math.max(h, 1e-6)))) * Math.pow(Math.min(1, big / (pool ? 1.02 : 24)), nar ? 0.2 : 0.3), hy = top + (nar ? 37 : 42), x2 = W * 0.5 + 14;
+  const ps = Math.min(...all.map(([w, h]) => Math.min(bw / Math.max(w, 1e-6), bh / Math.max(h, 1e-6)))) * Math.pow(Math.min(1, big / (pool ? 0.51 : 24)), nar ? 0.2 : 0.3), hy = top + (nar ? 37 : 42), x2 = W * 0.5 + 14;
   txt(x, 'Before', 22, hy, { w: 700 }); txt(x, 'After', x2, hy, { w: 700 }); line(x, [[W / 2, hy - 8], [W / 2, H - 18]], 'rgba(140,165,210,.22)', 1);
-  if (!K.plan.still) { const u = [.02, .05, .1, .2, .5, 1, 2, 5, 10, 20].find(v => v * ps >= 22) || 20, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
+  if (!K.plan.still) { const u = [.005, .01, .02, .05, .1, .2, .5, 1, 2, 5, 10, 20].find(v => v * ps >= 22) || 20, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
   chain(x, [[pA, A2, 'A(i)'], [pB, B2, 'B(i)']], sum, ps, 36, by, bw, bh, nar ? 15 : 16);
   if (K.st === 'done' && !K.after) chain(x, [[pA, A2, 'A(f)'], [pB, B2, 'B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); /* they missed: nothing changed */
   else if (K.after) { if (K.type === 'I') chain(x, [[sum, AB, 'A+B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); else chain(x, [[after.A, A2, 'A(f)'], [after.B, B2, 'B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); }
   else txt(x, '?', x2 + 22 + bw / 2, by + bh / 2, { a: 'center', w: 800, s: 24, c: C.TM });
   /* readings */
-  const say2 = (v, u) => { const s = Math.hypot(v.x, v.y); return f(s, 2) + ' ' + u + (s >= 0.005 ? ' ' + toDir(Math.atan2(v.y, v.x) / D) : ''); }, ke = (m, v) => 0.5 * m * (v.x * v.x + v.y * v.y);
-  const rows = [...(pool ? [] : [['Off-centre hit', K.plan.tc === null ? K.plan.still ? '—' : 'they miss' : Math.min(99, Math.round(aim() * 100)) + '% ' + (flat1 ? '(one dimension)' : '(two dimensions)'), 1]]), ['Σ<span class="v">p</span> before', say2(sum, 'kg·m/s')], ['ΣE<sub>k</sub> before', f(ke(A.m, v0(S0.A)) + ke(B.m, v0(S0.B)), 2) + ' J']];
+  const say2 = (v, u) => { const s = Math.hypot(v.x, v.y); return f(s, pool && u !== 'm/s' ? 3 : 2) + ' ' + u + (s >= 0.005 ? ' ' + toDir(Math.atan2(v.y, v.x) / D) : ''); }, ke = (m, v) => 0.5 * m * (v.x * v.x + v.y * v.y);
+  const rows = [...(pool ? [] : [['Off-centre hit', K.plan.tc === null ? K.plan.still ? '—' : 'they miss' : Math.min(99, Math.round(aim() * 100)) + '% ' + (flat1 ? '(one dimension)' : '(two dimensions)'), 1]]), ['Σ<span class="v">p</span> before', say2(sum, 'kg·m/s')], ['ΣE<sub>k</sub> before', f(ke(A.m, u0.A) + ke(B.m, u0.B), pool ? 3 : 2) + ' J']];
   if (window.Lab) { Lab.put('Direction of A', val('va') ? toDir(val('da')) : '—'); Lab.put('Direction of B', val('vb') ? toDir(val('db')) : '—'); }
   if (K.after) {
     const a = K.after, vA = Math.hypot(a.A.x, a.A.y), vB = Math.hypot(a.B.x, a.B.y);
-    rows.push(['Σ<span class="v">p</span> after', say2(add(mv(A.m, a.A), mv(B.m, a.B)), 'kg·m/s')], ['ΣE<sub>k</sub> after', f(ke(A.m, a.A) + ke(B.m, a.B), 2) + ' J']);
+    rows.push(['Σ<span class="v">p</span> after', say2(add(mv(A.m, a.A), mv(B.m, a.B)), 'kg·m/s')], ['ΣE<sub>k</sub> after', f(ke(A.m, a.A) + ke(B.m, a.B), pool ? 3 : 2) + ' J']);
     if (K.type === 'E') {
       rows.push(['A after', say2(a.A, 'm/s')], ['B after', say2(a.B, 'm/s')]);
       if (vA > 0.01 && vB > 0.01 && !flat1 && !pool) { const q = Math.abs(Math.atan2(a.A.y, a.A.x) - Math.atan2(a.B.y, a.B.x)) / D; rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
     } else rows.push(['Both after', say2(a.A, 'm/s'), 1]);
   } else rows.push(['Σ<span class="v">p</span> after', K.st === 'done' ? rows[pool ? 0 : 1][1] : '—'], ['ΣE<sub>k</sub> after', K.st === 'done' ? rows[pool ? 1 : 2][1] : '—'], ...(K.type === 'I' ? [['Both after', '—', 1]] : [['A after', '—'], ['B after', '—']])); /* the boxes are there from the start, so the buttons don't move when they fill */
-  Kit.tiles($('out'), rows, pool ? 'Left out: friction and spin. “After” means just after A and B meet, before any cushion.' : K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved. “After” means just after A and B meet, before any wall.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost. “After” means just after A and B meet, before any wall.');
+  if (pool) rows.splice(4, 0, ['A before', K.plan.u ? say2(u0.A, 'm/s') : '—']);
+  Kit.tiles($('out'), rows, pool ? '“Before” and “after” are the moments just before and just after A and B touch. The touch is so short that friction has no time to change Σ<span class="v">p</span>. Left out: spin.' : K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved. “After” means just after A and B meet, before any wall.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost. “After” means just after A and B meet, before any wall.');
 });
 }
 </script>
@@ -451,7 +466,7 @@ Lab.setup({
   ],
   mystery: { control: 'mb', base: { home: 1, bo: 0 }, lock: ['vb'], name: 'the mass of puck B', unit: 'kg', how: 'Puck B starts at rest. Collide the pucks and use the velocities after the collision to work it out.' },
   real: { 'A after': 0.02, 'B after': 0.02, 'Angle': { abs: 0.8 } }, calc: ['Σp', 'ΣEk'],
-  table: { first: [{ name: 'Type', get: () => Lab.picked('#type button') }], names: { va: 'Speed of A', vb: 'Speed of B' }, read: ['Off-centre', 'Direction of A', 'Direction of B', 'Σp before+', 'A after+', 'B after+', 'Angle', 'Σp after+', 'ΣEk before', 'ΣEk after'] },
+  table: { skip: ['mu'], first: [{ name: 'Type', get: () => Lab.picked('#type button') }], names: { va: 'Speed of A', vb: 'Speed of B' }, read: ['Off-centre', 'Direction of A', 'Direction of B', 'Σp before+', 'A after+', 'B after+', 'Angle', 'Σp after+', 'ΣEk before', 'ΣEk after'] },
 });
 </script>
 </body>
