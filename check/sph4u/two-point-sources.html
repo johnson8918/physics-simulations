@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two-point-source interference · SPH4U</title>
+<meta name="description" content="Drag a probe through the pattern to find the nodal lines.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=5"></script>
+<script src="../assets/site.js?v=10"></script>
+<section class="sim" id="p-two-source">
+  <div class="left">
+    <div class="stage"><canvas id="c3"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You move the two sources farther apart. Will there be more nodal lines or fewer?</span></p>
+      <p><b>Try</b> <span>Count the nodal lines on one side, then switch them on to check. Repeat with a new d, then a new λ.</span></p>
+      <p><b>Explain</b> <span>Drag P along one nodal line. What stays the same? What happens at the centre when S₂ is out of phase?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Two-point-source interference</h1>
+    <p class="note">Two dippers vibrate together. Drag the probe P, or tap where you want it.</p>
+    <div class="ctl"><label for="sd">Source separation d <output id="sdo"></output></label><input type="range" id="sd" min="1" max="10" step="0.1" value="4"></div>
+    <div class="ctl"><label for="sl">Wavelength λ <output id="slo"></output></label><input type="range" id="sl" min="0.8" max="4" step="0.05" value="1.6"></div>
+    <label class="sw">Show nodal lines <input type="checkbox" id="nod"></label>
+    <label class="sw">S₂ out of phase with S₁ <input type="checkbox" id="oop"></label>
+    <div id="r3"></div>
+  </div>
+</section>
+<footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){const g=x.createRadialGradient(px,py,0,px,py,r*3);g.addColorStop(0,'#fff');g.addColorStop(0.25,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,r*3,0,TAU);x.fill();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const span=a1-a0,up=a1<0,m=span>0.5?(a0+a1)/2:(up?a0-0.32:a0-0.32),r=span>0.5?66:62;
+  txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:700,s:17});}
+
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.3 two-point source ---------- */
+let probe={x:27,y:22};
+function drawTwo(t){
+  const {x,W,H}=fit($('c3'),0.74,1.1,660),d=+$('sd').value,lam=+$('sl').value,oop=$('oop').checked,nod=$('nod').checked;
+  $('sdo').textContent=f1(d)+' cm';$('slo').textContent=f2(lam)+' cm';
+  const WW=40,HH=WW*H/W,k=TAU/lam,om=k*6,tt=reduce?0:t/1000,s1={x:20-d/2,y:5},s2={x:20+d/2,y:5},ph=oop?Math.PI:0;
+  ripple(x,W,H,WW,(px,py)=>{const r1=Math.hypot(px-s1.x,py-s1.y),r2=Math.hypot(px-s2.x,py-s2.y);
+      return (Math.cos(k*r1-om*tt)/Math.sqrt(1+r1/3)+Math.cos(k*r2-om*tt+ph)/Math.sqrt(1+r2/3))*0.8;},
+    null);
+  const sc=W/WW;probe.x=Math.min(WW-0.6,Math.max(0.6,probe.x));probe.y=Math.min(HH-0.6,Math.max(0.6,probe.y));
+  if(nod){x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.strokeStyle='#ff5470';x.lineWidth=2.5; /* each nodal line is a hyperbola with S1 and S2 as its foci */
+    const f0=d/2;for(let i=oop?0:1;;i++){const df=oop?i*lam:(i-0.5)*lam;if(df>=d-0.02)break;const a=df/2,bb=Math.sqrt(f0*f0-a*a);
+      for(const sg of (df===0?[1]:[1,-1])){x.beginPath();for(let j=0;j<=160;j++){const yy=-5+(HH+5)*j/160,px=(20+sg*a*Math.sqrt(1+(yy/bb)**2))*sc,py=(5+yy)*sc;j?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();}}x.restore();}
+  const P={x:probe.x*sc,y:probe.y*sc};
+  x.save();x.setLineDash([8,6]);x.strokeStyle='#ffd60a';x.lineWidth=2.5;x.shadowColor='#ffd60a';x.shadowBlur=8;
+  for(const s of [s1,s2]){x.beginPath();x.moveTo(s.x*sc,s.y*sc);x.lineTo(P.x,P.y);x.stroke();}x.restore();
+  for(const [s,n] of [[s1,'S₁'],[s2,'S₂']]){glowDot(x,s.x*sc,s.y*sc,6,'rgba(255,214,10,.9)');x.fillStyle='#ffd60a';x.beginPath();x.arc(s.x*sc,s.y*sc,5,0,TAU);x.fill();
+    txt(x,n,s.x*sc+(s===s1?-14:14),s.y*sc-16,{a:s===s1?'right':'left',w:800,s:16});}
+  x.strokeStyle='#ffd60a';x.lineWidth=2.5;x.beginPath();x.arc(P.x,P.y,13,0,TAU);x.stroke();
+  x.beginPath();for(const [a,b] of [[-20,-7],[7,20]]){x.moveTo(P.x+a,P.y);x.lineTo(P.x+b,P.y);x.moveTo(P.x,P.y+a);x.lineTo(P.x,P.y+b);}x.stroke();
+  x.fillStyle='#ffd60a';x.beginPath();x.arc(P.x,P.y,3,0,TAU);x.fill();
+  const pb=P.y>H-60;pill(x,'P · drag me',Math.min(W-60,Math.max(60,P.x)),pb?P.y-36:P.y+36,{a:'center',c:'#ffd60a'});
+  const r1=Math.hypot(probe.x-s1.x,probe.y-s1.y),r2=Math.hypot(probe.x-s2.x,probe.y-s2.y),pd=Math.abs(r1-r2),q=pd/lam;
+  let kind;
+  if(!oop){const n=Math.round(q+0.5);kind=Math.abs(q-(n-0.5))<0.1?'On nodal line n = '+n:Math.abs(q-Math.round(q))<0.1?'On an antinodal line':'Between lines';}
+  else{kind=Math.abs(q-Math.round(q))<0.1?'On a nodal line (out of phase)':Math.abs(q-(Math.round(q+0.5)-0.5))<0.1?'On an antinodal line (out of phase)':'Between lines';}
+  const N=Math.max(0,Math.ceil((d-0.02)/lam-(oop?0:0.5))-(oop?1:0));
+  const arr=[['PS₁',f1(r1)+' cm'],['PS₂',f1(r2)+' cm'],['|PS₁ − PS₂|',f2(q)+'λ'],['P is…',kind,1]];
+  if(nod)arr.splice(3,0,['Nodal lines each side',N]);
+  tiles($('r3'),arr,'Nodal lines: |PₙS₁ − PₙS₂| = (n − ½)λ');
+}
+(function(){const c=$('c3');let drag=false;
+  const at=e=>{const r=c.getBoundingClientRect(),s=40/r.width;return {x:(e.clientX-r.left)*s,y:(e.clientY-r.top)*s};};
+  const mv=e=>{const p=at(e),top=40*c.clientHeight/c.clientWidth;probe.x=Math.min(39.5,Math.max(0.5,p.x));probe.y=Math.min(top-0.5,Math.max(0.5,p.y));};
+  /* a finger on P drags it; anywhere else a swipe scrolls the page and a tap moves P */
+  const near=e=>{const p=at(e);return Math.hypot(p.x-probe.x,p.y-probe.y)*c.clientWidth/40<40;};
+  window.dragOn&&dragOn(c,near);
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!near(e))return;drag=true;c.setPointerCapture(e.pointerId);mv(e);});
+  c.addEventListener('pointermove',e=>{if(drag)mv(e);});c.addEventListener('click',mv);
+  for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>{drag=false;});})();
+
+/* animation loop */
+function frame(t){try{drawTwo(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'sl', from: 1.2, to: 2.4, base: { sd: 4 }, read: '|PS₁', name: 'the path difference at P, in wavelengths', say: 'P stays where it is. The wavelength goes from 1.2 cm to 2.4 cm.' },
+    { control: 'sl', from: 1.2, to: 2.4, base: { sd: 4 }, read: 'PS₁', name: 'the distance PS₁', say: 'P stays where it is. The wavelength goes from 1.2 cm to 2.4 cm.' },
+    { control: 'sd', from: 2, to: 6, base: { sl: 1.6 }, read: '|PS₁', name: 'the path difference at P, in wavelengths', say: 'P stays where it is. The sources move apart, from 2.0 cm to 6.0 cm.' },
+  ],
+  mystery: { control: 'sl', name: 'the wavelength λ', unit: 'cm', min: 1, max: 3, hide: ['|PS₁'], how: 'Drag P onto a nodal line, count which one it is, and use PS₁ and PS₂.', tol: 0.08 },
+  real: { 'PS₁': { abs: 0.1 }, 'PS₂': { abs: 0.1 } },
+  table: { read: ['PS₁', 'PS₂', '|PS₁', 'P is'] },
+});
+</script>
+</body>
+</html>

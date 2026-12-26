@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collisions on an air hockey table · SPH4U</title>
+<meta name="description" content="Send one puck into another, then watch the momentum arrows add up to the same total.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=5"></script>
+<script src="../assets/site.js?v=10"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table from above with two pucks, and a momentum diagram under it"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Two equal pucks collide elastically, off-centre. What will the angle between their paths be?</span></p>
+      <p><b>Try</b> <span>Keep the masses equal and change the off-centre hit. Then make the masses different.</span></p>
+      <p><b>Explain</b> <span>When does the angle stay the same? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Collisions on an air hockey table</h1>
+    <p class="note">Puck A slides toward puck B, which is at rest. A heavier puck is wider. The arrows on the pucks show momentum.</p>
+    <div class="seg" id="type" role="group" aria-label="Collision type"><button data-v="E" aria-pressed="true">Elastic</button><button data-v="I" aria-pressed="false">Completely inelastic</button></div>
+    <div class="two">
+      <div class="ctl"><label for="ma"><span>m<sub>A</sub></span> <output id="mao"></output></label><input type="range" id="ma" min="0.5" max="4" step="0.1" value="2"></div>
+      <div class="ctl"><label for="mb"><span>m<sub>B</sub></span> <output id="mbo"></output></label><input type="range" id="mb" min="0.5" max="4" step="0.1" value="2"></div>
+    </div>
+    <div class="ctl"><label for="va">Speed of A <output id="vao"></output></label><input type="range" id="va" min="1" max="6" step="0.1" value="3"></div>
+    <div class="ctl"><label for="bo">Off-centre hit <output id="boo"></output></label><input type="range" id="bo" min="0" max="0.9" step="0.05" value="0.5"></div>
+    <div class="row"><button class="btn acc" id="go">Collide</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>The air under the pucks makes friction too small to matter. The motion is shown at about a third of its real speed.</p></footer>
+<script src="../assets/kit.js?v=1"></script>
+<script>
+{
+const { $, C, TAU, D, f, txt, rr, disc, line, arrow, sym, set } = Kit;
+/* A and B on the white table, and the lighter shades that read on the dark diagram */
+const A1 = '#1668b8', B1 = '#c8560a', A2 = '#58b8ff', B2 = '#ffa24d', AB = '#c9a2ff', AB1 = '#7a3fc4';
+const L = 2.6;                       /* table length in metres */
+const K = { st: 'ready', type: 'E' };
+const val = id => +$(id).value;
+function init() {
+  const mA = val('ma'), mB = val('mb'), rA = 0.1 * Math.sqrt(mA), rB = 0.1 * Math.sqrt(!window.Lab || Lab.show('mb') ? mB : 2); /* a hidden mass doesn't show in the size */ /* same height and material: area follows mass */
+  K.A = { x: 0.36, y: val('bo') * (rA + rB) / 2, vx: val('va'), vy: 0, m: mA, r: rA };
+  K.B = { x: 1.35, y: -val('bo') * (rA + rB) / 2, vx: 0, vy: 0, m: mB, r: rB };
+  K.start = { ...K.A }; K.trail = [[], []]; K.after = null;
+}
+const reset = () => { K.st = 'ready'; init(); };
+Kit.seg($('type'), v => { K.type = v; reset(); });
+$('go').onclick = () => { init(); K.st = 'run'; }; $('re').onclick = reset;
+['ma', 'mb', 'va', 'bo'].forEach(i => $(i).addEventListener('input', reset)); init();
+function collide() {
+  const { A, B } = K, M = A.m + B.m;
+  A.x = B.x - Math.sqrt((A.r + B.r) ** 2 - (A.y - B.y) ** 2); /* back to the exact point of contact */
+  if (K.type === 'I') { A.vx = B.vx = (A.m * A.vx + B.m * B.vx) / M; A.vy = B.vy = (A.m * A.vy + B.m * B.vy) / M; }
+  else {
+    let nx = B.x - A.x, ny = B.y - A.y; const l = Math.hypot(nx, ny); nx /= l; ny /= l;
+    const dv = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny;
+    A.vx -= 2 * B.m / M * dv * nx; A.vy -= 2 * B.m / M * dv * ny; B.vx += 2 * A.m / M * dv * nx; B.vy += 2 * A.m / M * dv * ny;
+  }
+  K.hit = [[A.x, A.y], [B.x, B.y]]; K.after = { A: { x: A.vx, y: A.vy }, B: { x: B.vx, y: B.vy } };
+}
+const dir = deg => { const N = 'ENWS'; deg = ((deg % 360) + 360) % 360; const r = Math.round(deg); if (r % 90 === 0) return `[${N[(r / 90) % 4]}]`; const q = Math.floor(deg / 90); return `[${N[q]}${Math.round(deg - q * 90)}${N[(q + 1) % 4]}]`; };
+
+function puck(x, px, py, r, col, name, ghost) {
+  x.save(); if (ghost) x.globalAlpha = 0.28;
+  disc(x, px, py, r, col, '#0d1626', 2); disc(x, px, py, r * 0.7, 'rgba(255,255,255,0)', 'rgba(255,255,255,.55)', 1.5);
+  txt(x, name, px, py + 1, { a: 'center', w: 800, s: Math.max(12, Math.min(17, r * 1.05)), c: '#fff' }); x.restore();
+}
+function table(x, X, Y, w, h) {
+  const rail = 11; x.fillStyle = '#26324a'; rr(x, X, Y, w, h, 20); x.fill(); x.strokeStyle = '#5a6d90'; x.lineWidth = 1.5; x.stroke();
+  const a = X + rail, b = Y + rail, u = w - 2 * rail, v = h - 2 * rail; x.fillStyle = '#eef3f8'; rr(x, a, b, u, v, 10); x.fill();
+  x.save(); rr(x, a, b, u, v, 10); x.clip();
+  x.fillStyle = '#c3cedc'; const g = Math.max(17, u / 34); for (let i = a + g / 2; i < a + u; i += g) for (let j = b + v / 2 % g; j < b + v; j += g) { x.beginPath(); x.arc(i, j, 1.1, 0, TAU); x.fill(); }
+  x.lineWidth = 3; x.strokeStyle = '#eaa3a8'; x.beginPath(); x.moveTo(a + u / 2, b); x.lineTo(a + u / 2, b + v); x.stroke();
+  x.strokeStyle = '#a9c4e6'; x.beginPath(); x.arc(a + u / 2, b + v / 2, v * 0.2, 0, TAU); x.stroke();
+  for (const e of [a, a + u]) { x.beginPath(); x.arc(e, b + v / 2, v * 0.3, 0, TAU); x.stroke(); }
+  x.restore();
+  x.fillStyle = '#080d18'; for (const e of [X + 3, X + w - 8]) { rr(x, e, Y + h / 2 - h * 0.17, 5, h * 0.34, 2.5); x.fill(); }
+  return { a, b, u, v };
+}
+
+Kit.loop(dt => {
+  const { x, W, H, nar } = Kit.fit($('view'), 0.78, 1, 700); Kit.back(x, W, H, false);
+  $('mao').textContent = f(val('ma')) + ' kg'; $('mbo').textContent = f(val('mb')) + ' kg'; $('vao').textContent = f(val('va')) + ' m/s'; $('boo').textContent = Math.round(val('bo') * 100) + '%';
+  const { A, B } = K, tH = H * (nar ? 0.55 : 0.64), T = table(x, 8, 30, W - 16, tH - 34), sc = T.u / L, S = p => [T.a + p.x * sc, T.b + T.v / 2 - p.y * sc];
+  if (K.st === 'run') {
+    const n = 8, h = dt * (Kit.reduce ? 0.2 : 0.35) / n;
+    for (let i = 0; i < n; i++) {
+      for (const P of [A, B]) { P.x += P.vx * h; P.y += P.vy * h; }
+      if (!K.after && Math.hypot(B.x - A.x, B.y - A.y) <= A.r + B.r) collide();
+    }
+    [A, B].forEach((P, i) => K.trail[i].push([P.x, P.y]));
+  }
+  /* momentum scale, shared by the table and the diagram */
+  const p0 = K.start.m * K.start.vx, bs = val('bo'), hMax = 2 * B.m / (A.m + B.m) * p0 * Math.sqrt(1 - bs * bs) * bs, top = tH + 4, y0 = H - (nar ? 34 : 44),
+    ps = Math.min(W * 0.33 / p0, (y0 - top - (nar ? 52 : 62)) / Math.max(hMax, 1e-6)) * Math.pow(p0 / 24, nar ? 0.2 : 0.3);
+  /* length of a momentum arrow on the table; the motion stops before an arrow leaves the table */
+  const long = (P, v) => Math.max(12, P.m * Math.hypot(v.x, v.y) * ps * 0.62);
+  if (K.st === 'run' && K.after) {
+    const half = T.v / 2 / sc, wall = P => P.x > L - P.r || P.x < P.r || Math.abs(P.y) > half - P.r;
+    const tip = P => { const v = Math.hypot(P.vx, P.vy); if (v < 0.02 || K.type === 'I') return false; const l = P.r + (long(P, { x: P.vx, y: P.vy }) + 2) / sc, X = P.x + P.vx / v * l, Y = P.y + P.vy / v * l; return X > L + 0.02 || X < -0.02 || Math.abs(Y) > half + 0.02; };
+    const gone = (P, o) => Math.hypot(P.x - o[0], P.y - o[1]) > 0.75 * P.r + 0.08 && tip(P);
+    if (wall(A) || wall(B) || gone(A, K.hit[0]) || gone(B, K.hit[1])) K.st = 'done';
+  }
+  K.trail.forEach((tr, i) => { if (tr.length > 1) line(x, tr.map(p => S({ x: p[0], y: p[1] })), i ? B1 : A1, 2.5, [2, 5]); });
+  const mom = (P, v, col) => { const p = P.m * Math.hypot(v.x, v.y); if (p < 0.02 * p0) return; const [a, b] = S(P), g = Math.atan2(-v.y, v.x), r = P.r * sc + 2, l = long(P, v); arrow(x, a + r * Math.cos(g), b + r * Math.sin(g), a + (r + l) * Math.cos(g), b + (r + l) * Math.sin(g), col, 4); };
+  if (K.after) { puck(x, ...S(K.start), K.start.r * sc, A1, 'A', true); x.save(); x.globalAlpha = 0.4; mom(K.start, { x: K.start.vx, y: 0 }, A1); x.restore(); }
+  if (K.after && K.type === 'I') { const M = A.m + B.m, y = (A.m * A.y + B.m * B.y) / M, e = Math.max(A.x + A.r, B.x + B.r); mom({ x: e, y, m: M, r: 0 }, { x: A.vx, y: 0 }, AB1); }
+  else { mom(A, { x: A.vx, y: A.vy }, A1); mom(B, { x: B.vx, y: B.vy }, B1); }
+  puck(x, ...S(A), A.r * sc, A1, 'A'); puck(x, ...S(B), B.r * sc, B1, 'B');
+  txt(x, K.st === 'ready' ? 'Press Collide' : K.after ? (K.type === 'I' ? 'Stuck together' : 'After the collision') : 'Before the collision', 14, 16, { w: 700, s: 14, c: K.after ? C.GN : C.TX });
+  txt(x, 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
+  /* the arrows added tip to tail */
+  Kit.panel(x, 8, top, W - 16, H - top - 8);
+  txt(x, nar ? 'Momentum, tip to tail' : 'Momentum arrows added tip to tail', 22, top + 17, { c: C.TM, s: 13, w: 700 });
+  const bx = W * 0.08, ax = W * 0.52, hy = top + (nar ? 37 : 42); txt(x, 'Before', bx, hy, { w: 700 }); txt(x, 'After', ax, hy, { w: 700 });
+  { const u = [.1, .2, .5, 1, 2, 5, 10].find(v => v * ps >= 22) || 10, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
+  const sum = (x0, x1, y1) => { arrow(x, x0, y0 + 6, x1, y1 + 6, '#fff', 3); const mx = (x0 + x1) / 2, w = 28; txt(x, 'Σ', mx - w / 2, y0 + (nar ? 19 : 25), { s: 15, w: 700 }); sym(x, 'p', '', mx - w / 2 + 13, y0 + (nar ? 19 : 25), { s: 15 }); };
+  arrow(x, bx, y0, bx + p0 * ps, y0, A2, 4); sym(x, 'p', 'A(i)', bx + p0 * ps / 2, y0 - 18, { a: 'center', c: A2 }); sum(bx, bx + p0 * ps, y0);
+  if (K.after) {
+    const a = K.after, pA = { x: A.m * a.A.x, y: A.m * a.A.y }, pB = { x: B.m * a.B.x, y: B.m * a.B.y };
+    if (K.type === 'I') { arrow(x, ax, y0, ax + (pA.x + pB.x) * ps, y0 - (pA.y + pB.y) * ps, AB, 4); sym(x, 'p', 'A+B(f)', ax + p0 * ps / 2, y0 - 18, { a: 'center', c: AB }); sum(ax, ax + p0 * ps, y0); }
+    else {
+      const e = [ax + pA.x * ps, y0 - pA.y * ps], g = [e[0] + pB.x * ps, e[1] - pB.y * ps], flat = hMax * ps < 14, back = pA.x < 0 && flat, up = back ? 8 : 0;
+      const n1 = Math.hypot(pA.x, pA.y) > 0.05 * p0, n2 = Math.hypot(pB.x, pB.y) > 0.05 * p0;
+      sum(ax, g[0], g[1]);
+      if (n1) arrow(x, ax, y0 - up, e[0], e[1] - up, A2, 4); if (n2) arrow(x, e[0], e[1], g[0], g[1], B2, 4);
+      if (n1) sym(x, 'p', 'A(f)', (ax + e[0]) / 2 - (flat ? 0 : 10), (y0 + e[1]) / 2 - (back ? 27 : flat ? 18 : pA.x < 0 ? -12 : 12), { a: flat ? 'center' : 'right', c: A2 });
+      if (n2) sym(x, 'p', 'B(f)', (e[0] + g[0]) / 2 + (flat ? (back ? 20 : 0) : 10), (e[1] + g[1]) / 2 - (flat ? 18 : 10), { a: flat ? 'center' : 'left', c: B2 });
+    }
+  } else txt(x, '?', ax + 14, y0 - 10, { w: 800, s: 22, c: C.TM });
+  /* readings */
+  const u = 'kg·m/s', v0 = K.start.vx, rows = [['Σ<span class="v">p</span> before', f(p0, 2) + ' kg·m/s [E]'], ['ΣE<sub>k</sub> before', f(0.5 * K.start.m * v0 * v0, 2) + ' J']];
+  if (K.after) {
+    const a = K.after, px = A.m * a.A.x + B.m * a.B.x, py = A.m * a.A.y + B.m * a.B.y, vA = Math.hypot(a.A.x, a.A.y), vB = Math.hypot(a.B.x, a.B.y), gA = Math.atan2(a.A.y, a.A.x) / D, gB = Math.atan2(a.B.y, a.B.x) / D;
+    rows.push(['Σ<span class="v">p</span> after', f(Math.hypot(px, py), 2) + ' kg·m/s ' + dir(Math.atan2(py, px) / D)], ['ΣE<sub>k</sub> after', f(0.5 * A.m * vA * vA + 0.5 * B.m * vB * vB, 2) + ' J']);
+    if (K.type === 'E') {
+      rows.push(['A after', f(vA, 2) + ' m/s ' + (vA > 0.01 ? dir(gA) : '')], ['B after', f(vB, 2) + ' m/s ' + dir(gB)]);
+      if (vA > 0.01) { const q = Math.abs(gA - gB); rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
+    }
+  } else rows.push(['Σ<span class="v">p</span> after', '—'], ['ΣE<sub>k</sub> after', '—']);
+  Kit.tiles($('out'), rows, K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost.');
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'bo', from: 0.3, to: 0.7, base: { ma: 2, mb: 2, va: 3 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Two equal pucks collide elastically. The off-centre hit goes from 30% to 70%.' },
+    { control: 'mb', from: 1, to: 4, base: { ma: 2, va: 3, bo: 0.4 }, click: '#type [data-v=E]', run: true, read: 'B after', name: 'the speed of B after the collision', say: 'Puck B goes from 1.0 kg to 4.0 kg, in an elastic collision.' },
+    { control: 'va', from: 2, to: 4, base: { ma: 2, mb: 3, bo: 0.5 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Puck A goes twice as fast, from 2.0 m/s to 4.0 m/s, in an elastic collision.' },
+  ],
+  mystery: { control: 'mb', name: 'the mass of puck B', unit: 'kg', how: 'Collide the pucks and use the velocities after the collision to work it out.' },
+  real: { 'A after': 0.02, 'B after': 0.02, 'Angle': { abs: 0.8 } }, calc: ['Σp', 'ΣEk'],
+  table: { first: [{ name: 'Type', get: () => Lab.picked('#type button') }], names: { bo: 'Off-centre hit' }, read: ['Σp before+', 'A after+', 'B after+', 'Angle', 'Σp after+', 'ΣEk before', 'ΣEk after'] },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electric field lines · SPH4U</title>
+<meta name="description" content="Drag charges around and probe the field and the potential.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=5"></script>
+<script src="../assets/site.js?v=10"></script>
+<section class="sim" id="p-efield">
+  <div class="left">
+    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Two equal positive charges sit side by side. Is there a spot where the field is zero?</span></p>
+      <p><b>Try</b> <span>Press Like charges and tap around to hunt for the weakest field. Then do the same with Dipole.</span></p>
+      <p><b>Explain</b> <span>Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Electric field lines &amp; equipotentials</h1>
+    <p class="note">Drag the charges. Tap an empty spot to move the probe. Each charge is ±2.0&nbsp;µC and the area is 1.0&nbsp;m wide.</p>
+    <div class="row"><button class="btn" id="eP">Add +</button><button class="btn" id="eN">Add −</button><button class="btn" id="eC">Clear</button></div>
+    <div class="row"><button class="btn" id="eD">Dipole</button><button class="btn" id="eL">Like charges</button><button class="btn" id="eF">Parallel plates</button></div>
+    <label class="sw">Show equipotential lines <input type="checkbox" id="eV"></label>
+    <div id="r4"></div>
+  </div>
+</section>
+<footer><p>Uses k = 8.99 × 10⁹ N·m²/C².</p></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2,D=Math.PI/180;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a',RD='#ff4d5e',GN='#3ddc84',OR='#ff9f43',PU='#c084fc';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function ball(x,px,py,r,fill,stroke){x.fillStyle=fill;x.beginPath();x.arc(px,py,r,0,TAU);x.fill();x.strokeStyle=stroke||'rgba(255,255,255,.85)';x.lineWidth=2;x.stroke();}
+/* vector label: letter with an arrow over it, optional subscript */
+function vtx(x,t,sub,px,py,o){o=o||{};const s=o.s||16;x.font=(o.w||700)+' '+s+'px '+FONT;const w1=x.measureText(t).width;x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;const w2=sub?x.measureText(sub).width+1:0;
+  let a=o.a==='center'?px-(w1+w2)/2:o.a==='right'?px-w1-w2:px;const col=o.c||TX;
+  x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.font=(o.w||700)+' '+s+'px '+FONT;x.fillText(t,a,py);
+  if(sub){x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;x.fillText(sub,a+w1+1,py+s*0.32);}
+  const ay=py-s*0.62;x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();x.moveTo(a+1,ay);x.lineTo(a+w1-1,ay);x.stroke();
+  x.beginPath();x.moveTo(a+w1+1,ay);x.lineTo(a+w1-4,ay-3);x.lineTo(a+w1-4,ay+3);x.closePath();x.fill();return w1+w2;}
+function arrow(x,x0,y0,x1,y1,col,w,head){const L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const g=Math.atan2(y1-y0,x1-x0),h=head||Math.min(13,L*0.45);
+  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w||3;x.lineCap='round';x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-h*0.7*Math.cos(g),y1-h*0.7*Math.sin(g));x.stroke();
+  x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(g-0.42),y1-h*Math.sin(g-0.42));x.lineTo(x1-h*Math.cos(g+0.42),y1-h*Math.sin(g+0.42));x.closePath();x.fill();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t){const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(const s of STARS){x.fillStyle='rgba(220,230,255,'+(0.45+0.4*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();}}
+function lab(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1626');g.addColorStop(1,'#070b13');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let j=0;j<H;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke();}}
+function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const fills=[];document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+function seg(ids,cb){ids.forEach(id=>{$(id).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===id?'true':'false'));cb(id);};});}
+function dirS(deg,L){deg=((deg%360)+360)%360;const r=Math.round(deg);if(r%90===0)return '['+L[(r/90)%4]+']';const q=Math.floor(deg/90),a=deg-q*90;return '['+L[q]+Math.round(a)+L[(q+1)%4]+']';}
+function dir8(deg){return dirS(deg,['E','N','W','S']);}
+function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+
+/* =========================== Ch 7 electric field =========================== */
+const KC=8.99e9,QC=2e-6;
+const EF={q:[],probe:{x:0.5,y:0.3},dirty:true,lines:[],eq:[],drag:-1,H:0};
+function efPreset(n){const h=EF.H||0.6;if(n==='F')EF.probe={x:0.5,y:h*0.45};if(n==='D')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];
+  if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}EF.dirty=true;}
+$('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];EF.dirty=true;};
+const efAdd=s=>{const h=EF.H||0.6;EF.q.push({x:0.35+Math.random()*0.3,y:h*(0.3+Math.random()*0.4),s});EF.dirty=true;};
+$('eP').onclick=()=>efAdd(1);$('eN').onclick=()=>efAdd(-1);$('eV').addEventListener('change',()=>{EF.dirty=true;});
+function efE(px,py){let ex=0,ey=0;for(const c of EF.q){const dx=px-c.x,dy=py-c.y,r2=dx*dx+dy*dy+1e-6,r=Math.sqrt(r2),f=KC*QC*c.s/r2;ex+=f*dx/r;ey+=f*dy/r;}return [ex,ey];}
+function efV(px,py){let v=0;for(const c of EF.q){v+=KC*QC*c.s/(Math.hypot(px-c.x,py-c.y)+1e-4);}return v;}
+(function(){const cv=$('c4');
+  const at=e=>{const p=canvasPoint(cv,e),s=cv.clientWidth;return {x:p.x/s,y:p.y/s};};
+  const near=(e,px)=>{const p=at(e);let best=-1,bd=px/cv.clientWidth;EF.q.forEach((c,i)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;best=i;}});return best;};
+  /* a finger on a charge drags it; anywhere else a swipe scrolls the page and a tap moves the probe */
+  window.dragOn&&dragOn(cv,e=>near(e,30)>=0);
+  cv.addEventListener('pointerdown',e=>{const i=near(e,e.pointerType==='touch'?30:24);if(i>=0){EF.drag=i;EF.moved=true;cv.setPointerCapture(e.pointerId);}else EF.moved=false;});
+  cv.addEventListener('click',e=>{if(!EF.moved)EF.probe=at(e);});
+  cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=at(e),q=EF.q[EF.drag];q.x=Math.min(0.98,Math.max(0.02,p.x));q.y=Math.min(EF.H-0.02,Math.max(0.02,p.y));EF.dirty=true;});
+  for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{EF.drag=-1;});})();
+const efStep=()=>EF.q.length>6?1e5:4e4;
+function efCompute(Wm,Hm){EF.lines=[];EF.eq=[];
+  const pos=EF.q.filter(c=>c.s>0),neg=EF.q.filter(c=>c.s<0),src=pos.length?pos:neg,sgn=pos.length?1:-1,step=0.004;
+  const far=(px,py)=>px<-1.2||px>Wm+1.2||py<-1.2||py>Hm+1.2,off=(px,py)=>px<-0.05||px>Wm+0.05||py<-0.05||py>Hm+0.05;
+  /* follow the field from a start point; stops at a charge of the other sign */
+  const trace=(c,a,sgn)=>{let px=c.x+0.022*Math.cos(a),py=c.y+0.022*Math.sin(a),end=null;const pts=[[px,py]];
+    for(let k=0;k<900;k++){const [ex,ey]=efE(px,py),m=Math.hypot(ex,ey);if(!m)break;const h=off(px,py)?step*3:step;px+=sgn*h*ex/m;py+=sgn*h*ey/m;pts.push([px,py]);
+      if(far(px,py))break;end=EF.q.find(d=>d.s===-c.s&&Math.hypot(px-d.x,py-d.y)<0.02);if(end)break;}
+    pts.end=end;pts.sg=sgn;pts.seen=pts.findIndex(p=>off(p[0],p[1]));if(pts.seen<0)pts.seen=pts.length;return pts;};
+  const nL=EF.q.length>6?6:14;
+  for(const c of src)for(let i=0;i<nL;i++)EF.lines.push(trace(c,TAU*(i+0.5)/nL,sgn));
+  /* the sides of each negative charge that no line has reached yet: these lines come in from far away */
+  if(pos.length)for(const c of neg){const got=EF.lines.filter(L=>L.end===c).map(L=>{const p=L[L.length-1];return Math.atan2(p[1]-c.y,p[0]-c.x);});
+    for(let i=0;i<nL;i++){const a=TAU*(i+0.5)/nL;if(got.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<TAU/nL*0.6))continue;
+      const L=trace(c,a,-1);if(!L.end)EF.lines.push(L);}}
+  if($('eV').checked&&EF.q.length){const n=120,mm=Math.round(n*Hm/Wm),g=[];for(let j=0;j<=mm;j++){g.push([]);for(let i=0;i<=n;i++)g[j].push(efV(i/n*Wm,j/mm*Hm));}
+    const dV=efStep(),levels=[0];for(let i=1;i<=7;i++)levels.push(i*dV,-i*dV); /* equal steps of potential */
+    const cw=Wm/n,ch=Hm/mm;
+    for(const L of levels){if(L===0&&!(EF.q.some(c=>c.s>0)&&EF.q.some(c=>c.s<0)))continue;
+      for(let j=0;j<mm;j++)for(let i=0;i<n;i++){const v=[g[j][i],g[j][i+1],g[j+1][i+1],g[j+1][i]],P=[[i*cw,j*ch],[(i+1)*cw,j*ch],[(i+1)*cw,(j+1)*ch],[i*cw,(j+1)*ch]];
+        const cut=[];for(let e=0;e<4;e++){const a=v[e]-L,b=v[(e+1)%4]-L;if((a<0)!==(b<0)){const t=a/(a-b),p=P[e],q=P[(e+1)%4];cut.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}
+        if(cut.length===2)EF.eq.push(cut);if(cut.length===4){EF.eq.push([cut[0],cut[1]]);EF.eq.push([cut[2],cut[3]]);}}}}
+  EF.dirty=false;}
+let efInit=false;
+function drawEfield(){
+  const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
+  if(!(Math.abs(EF.H-Hm)<1e-6)){const s=EF.H?(Hm-EF.H)/2:0,y=v=>Math.min(Hm-0.03,Math.max(0.03,v+s));EF.q.forEach(c=>{c.y=y(c.y);});if(EF.probe)EF.probe.y=y(EF.probe.y);EF.H=Hm;EF.dirty=true;}/* keeps the charges centred when the phone is turned */
+  if(!efInit){efInit=true;efPreset('D');EF.probe.y=Hm*(Hm>0.9?0.26:0.45);}
+  if(EF.dirty)efCompute(1,Hm);
+  if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}
+  x.strokeStyle='rgba(120,210,255,.8)';x.lineWidth=1.6;
+  for(const L of EF.lines){x.beginPath();L.forEach(([a,b],i)=>i?x.lineTo(a*sc,b*sc):x.moveTo(a*sc,b*sc));x.stroke();
+    if(L.seen>40){const k=Math.min(L.length-2,Math.floor(L.seen*0.45)),a=L[k],b=L[k+1],sg=L.sg;
+      const g=Math.atan2(b[1]-a[1],b[0]-a[0])+(sg>0?0:Math.PI),cx=a[0]*sc,cy=a[1]*sc;x.fillStyle='rgba(120,210,255,.95)';x.beginPath();
+      x.moveTo(cx+7*Math.cos(g),cy+7*Math.sin(g));x.lineTo(cx+7*Math.cos(g+2.5),cy+7*Math.sin(g+2.5));x.lineTo(cx+7*Math.cos(g-2.5),cy+7*Math.sin(g-2.5));x.fill();}}
+  for(const c of EF.q){const px=c.x*sc,py=c.y*sc;ball(x,px,py,12,c.s>0?'#e5484d':'#3b82f6');x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(px-5,py);x.lineTo(px+5,py);if(c.s>0){x.moveTo(px,py-5);x.lineTo(px,py+5);}x.stroke();}
+  /* probe */
+  const pr=EF.probe,[ex,ey]=efE(pr.x,pr.y),Em=Math.hypot(ex,ey),V=efV(pr.x,pr.y),P={x:pr.x*sc,y:pr.y*sc};
+  if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
+    const s=ex>=0?1:-1;vtx(x,'ε','',P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3,{a:'center',c:YE});}
+  x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
+  const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
+  tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—']],
+    '<span class="v">ε</span> = kq / r² from each charge, added as vectors. Field lines leave + and end on −.'+($('eV').checked&&EF.q.length?' They are drawn every '+efStep()/1000+' kV.':''));
+}
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawEfield(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Water waves · SPH4U</title>
+<meta name="description" content="Send waves from deep into shallow water and compare v, f and λ.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=5"></script>
+<script src="../assets/site.js?v=10"></script>
+<section class="sim" id="p-water">
+  <div class="left">
+    <div class="stage"><canvas id="c0"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Waves slow down in shallow water. Will their wavelength get longer, get shorter or stay the same?</span></p>
+      <p><b>Try</b> <span>Lower v₂ and compare λ₁ with λ₂. Then change f and compare them again.</span></p>
+      <p><b>Explain</b> <span>Which of v, f and λ stays the same across the boundary, and why must it? Why do the waves change direction?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Water waves: deep to shallow</h1>
+    <p class="note">Straight waves in a ripple tank cross from deep water into shallower water, where they slow down.</p>
+    <div class="ctl"><label for="wf0">Frequency f <output id="wf0o"></output></label><input type="range" id="wf0" min="4" max="20" step="0.5" value="10"></div>
+    <div class="ctl"><label for="wd0">Shallow-water speed v₂ <output id="wd0o"></output></label><input type="range" id="wd0" min="8" max="24" step="0.5" value="14"></div>
+    <div class="ctl"><label for="wa0">Angle of incidence θ₁ <output id="wa0o"></output></label><input type="range" id="wa0" min="0" max="70" step="1" value="35"></div>
+    <label class="sw">Show ray and normal <input type="checkbox" id="wr0" checked></label>
+    <div id="r0"></div>
+  </div>
+</section>
+<footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=2.5;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const wide=a1-a0>0.75,m=wide?(a0+a1)/2:a0-0.4,r=wide?66:70;txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:800,s:17,h:1});}
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.1 water waves ---------- */
+function drawWater(t){
+  const {x,W,H}=fit($('c0'),0.66,1.0,640);
+  const f=+$('wf0').value,v1=24,v2=+$('wd0').value,th1=+$('wa0').value*D;
+  $('wf0o').textContent=f1(f)+' Hz';$('wd0o').textContent=f1(v2)+' cm/s';$('wa0o').textContent=$('wa0').value+'°';
+  const l1=v1/f,l2=v2/f,k1=TAU/l1,k2=TAU/l2,th2=Math.asin(v2/v1*Math.sin(th1)),om=TAU*f*0.22,tt=reduce?0:t/1000;
+  const WW=40,HH=WW*H/W,y0=HH*0.48,s1=Math.sin(th1),c1=Math.cos(th1),s2=Math.sin(th2),c2=Math.cos(th2);
+  ripple(x,W,H,WW,(px,py)=>py<y0?Math.cos(k1*(px*s1+py*c1)-om*tt):0.85*Math.cos(k2*(px*s2+(py-y0)*c2)+k1*y0*c1-om*tt));
+  const sc=W/WW,O={x:W/2,y:y0*sc},R=Math.min(W,H)*0.44;
+  const sand=x.createLinearGradient(0,O.y,0,H);sand.addColorStop(0,'rgba(214,180,120,.16)');sand.addColorStop(1,'rgba(214,180,120,.26)');x.fillStyle=sand;x.fillRect(0,O.y,W,H-O.y);
+  x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;x.beginPath();x.moveTo(0,O.y);x.lineTo(W,O.y);x.stroke();
+  const nr=W<600;pill(x,(nr?'Deep · v₁ = ':'Deep water · v₁ = ')+v1+' cm/s',W-14,22,{a:'right',s:nr?12:14});pill(x,LS('wd0')?(nr?'Shallow · v₂ = ':'Shallow water · v₂ = ')+f1(v2)+' cm/s':nr?'Shallow':'Shallow water',14,H-22,{s:nr?12:14});
+  if($('wr0').checked){
+    x.setLineDash([6,6]);x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.5;x.beginPath();x.moveTo(O.x,O.y-R);x.lineTo(O.x,O.y+R);x.stroke();x.setLineDash([]);
+    const P={x:O.x-R*s1,y:O.y-R*c1},T={x:O.x+R*s2,y:O.y+R*c2};
+    beam(x,P,O,'#ffd60a',1,5);beam(x,O,T,'#ffd60a',1,5);head(x,P,O,'#ffd60a',1);head(x,O,T,'#ffd60a',1);
+    if(th1>1*D)arcLbl(x,O,-Math.PI/2-th1,-Math.PI/2,'θ₁');
+    if(th2>1*D)arcLbl(x,O,Math.PI/2-th2,Math.PI/2,'θ₂');
+  }
+  tiles($('r0'),[['λ₁ (deep)',f2(l1)+' cm'],['λ₂ (shallow)',f2(l2)+' cm'],['f₁ (deep)',f1(f)+' Hz'],['f₂ (shallow)',f1(f)+' Hz'],['θ₂',f1(th2/D)+'°']],
+    'v = fλ, and sin θ₁ / sin θ₂ = v₁ / v₂ = λ₁ / λ₂ = <b>'+f2(v1/v2)+'</b>');
+}
+
+/* animation loop */
+function frame(t){try{drawWater(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'wd0', from: 10, to: 18, base: { wf0: 10, wa0: 35 }, read: 'f₂', name: 'the frequency in the shallow water', say: 'The speed in the shallow water goes from 10 cm/s to 18 cm/s.' },
+    { control: 'wf0', from: 8, to: 16, base: { wd0: 14, wa0: 35 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'The frequency goes from 8 Hz to 16 Hz.' },
+    { control: 'wf0', from: 8, to: 16, base: { wd0: 14, wa0: 35 }, read: 'λ₂', name: 'the wavelength in the shallow water', say: 'The frequency goes from 8 Hz to 16 Hz.' },
+  ],
+  mystery: { control: 'wd0', name: 'the speed in the shallow water v₂', unit: 'cm/s', how: 'Change the frequency and the angle, and use the readings to work it out.' },
+  real: { 'λ₁': 0.02, 'λ₂': 0.02, 'θ₂': { abs: 0.6 } },
+  table: { read: ['λ₁', 'λ₂', 'f₁', 'f₂', 'θ₂'] },
+});
+</script>
+</body>
+</html>
