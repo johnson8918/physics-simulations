@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-millikan">
   <div class="left">
@@ -29,7 +29,8 @@
     <h1>Millikan’s oil drop</h1>
     <p class="note">Adjust the voltage until the drop hovers. Then use your balance voltage to find the charge on the drop.</p>
     <div class="ctl"><label for="mV">Voltage V <output id="mVo"></output></label><input type="range" id="mV" min="0" max="2000" step="1" value="300"></div>
-    <div class="ctl"><label for="md">Plate separation d <output id="mdo"></output></label><input type="range" id="md" min="0.5" max="2" step="0.05" value="1"></div>
+    <p class="dr-hint">Drag the knob to move the plates apart.</p>
+    <div class="ctl dr"><label for="md">Plate separation d <output id="mdo"></output></label><input type="range" id="md" min="0.5" max="2" step="0.05" value="1" data-unit="cm"></div>
     <div class="row"><button class="btn acc" id="mNew">New drop</button><button class="btn" id="mRev">Reveal q</button></div>
     <div id="r5"></div>
   </div>
@@ -38,6 +39,7 @@
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/scenery.js?v=4"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -140,6 +142,7 @@ function drawMillikan(dt,t){
   x.fillStyle='#1b2333';x.fillRect(fx-bb/2,fy-bb/2,bb,bb);x.strokeStyle=TX;x.lineWidth=2;x.strokeRect(fx-bb/2,fy-bb/2,bb,bb);txt(x,'m',fx,fy+1,{a:'center',w:800,s:16});
   const hov=Math.abs(net)<0.012;
   pill(x,hov?'Hovering! Forces balanced':net>0?(MK.y<=0.031?'At the top plate: lower the voltage':'Rising'):(MK.y>=0.969?'At the bottom plate: raise the voltage':'Falling'),14,24,{c:hov?GN:TX});
+  Drag.show(x,[{x:dx,y:bot,R:nar?7:8,dir:'ns',set:{md:(a,b)=>(b-mid)*4/(bot0-top0)}}]);
   tiles($('r5'),[['Drop mass m',sci(MK.m,2)+' kg'],['Field ε = V / d',sci(E,2)+' N/C'],['F<sub>g</sub> = mg',sci(Fg,2)+' N'],['Charge q',MK.rev?MK.n+'e = '+sci(q,2)+' C':'hidden']],
     'When it hovers: qε = mg, so q = mgd / V. Divide q by e to count the extra electrons on the drop.');
 }

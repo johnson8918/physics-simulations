@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -28,7 +28,8 @@
   <div class="panel">
     <h1>Chain reaction</h1>
     <p class="note">A neutron can split a <span class="nb">uranium-235</span> nucleus, which releases energy and more neutrons. Control rods absorb neutrons.</p>
-    <div class="ctl"><label for="rd">Control rods lowered <output id="rdo"></output></label><input type="range" id="rd" min="0" max="100" step="1" value="45"></div>
+    <p class="dr-hint">Drag the control rods up or down.</p>
+    <div class="ctl dr"><label for="rd">Control rods lowered <output id="rdo"></output></label><input type="range" id="rd" min="0" max="100" step="1" value="45" data-unit="%"></div>
     <div class="row"><button class="btn acc" id="go">Fire neutrons</button><button class="btn" id="re">Reset</button></div>
     <label class="sw">Automatic shutdown <input type="checkbox" id="sd" checked></label>
     <div id="out"></div>
@@ -36,6 +37,7 @@
 </section>
 <footer><p>Simplified: a real core is far larger, changes k by tiny amounts, and holds far more U-238 than U-235. Used nuclei are replaced here so that the fuel doesn’t run out.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, line, disc, nice, axes, tiles, unit, loop , LS, LR, LP } = Kit;
@@ -85,6 +87,7 @@ loop(dt => {
   const gy = ky + (nar ? 42 : 44), G = { x: nar ? 42 : 60, y: gy, w: W - (nar ? 58 : 88), h: H - gy - 16 }, g = axes(x, { ...G, x0: -20, x1: 0, y0: 0, y1: 320, yt: 100, s: nar ? 11 : 12 });
   txt(x, 'Free neutrons, last 20 s', G.x, gy - 14, { s: 13, w: 700, c: C.YE });
   if (hist.length > 1) { x.save(); x.beginPath(); x.rect(G.x, G.y - 4, G.w + 4, G.h + 6); x.clip(); line(x, hist.map(p => [g.px(p[0] - t), g.py(p[1])]), C.YE, 2.5); x.restore(); const l = hist[hist.length - 1]; disc(x, g.px(0), g.py(Math.min(l[1], 320)), 4, C.YE, '#fff', 1.5); }
+  { const h = Y + $('rd').value / 100 * CH * u; Drag.show(x, RODS.map((r, i) => ({ key: 'rod' + i, x: px(r), y: h, look: i === 2 ? 'dot' : 'none', dir: 'ns', set: { rd: (a, b) => (b - Y) / (CH * u) * 100 } }))); } /* any rod works; one shows the knob */
   if (k) avg = avg ? avg + (k - avg) * Math.min(1, dt * 2) : k;
   if (!loop.c || t - loop.c > 0.25 || t < loop.c) { loop.c = t; tiles($('out'), [['Neutrons now', N.length], ['Fissions per second', f(fis / 2.2, 0)], ['Multiplication factor k', !N.length ? 'none' : avg ? f(avg, 2) : 'measuring', 1]], 'k = fissions in the next generation ÷ fissions in this generation'); }
 });

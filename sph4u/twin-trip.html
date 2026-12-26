@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-twins">
   <div class="left">
@@ -28,8 +28,9 @@
   <div class="panel">
     <h1>Twin trip</h1>
     <p class="note">Twins are both 16. One flies to a star and straight back. The distance is measured from Earth.</p>
-    <div class="ctl"><label for="d4">Distance to the star d <output id="d4o"></output></label><input type="range" id="d4" min="1" max="15" step="0.5" value="8"></div>
-    <div class="ctl"><label for="b4">Ship speed v <output id="b4o"></output></label><input type="range" id="b4" min="0.5" max="0.99" step="0.01" value="0.8"></div>
+    <p class="dr-hint">Drag the star, or the end of the green arrow.</p>
+    <div class="ctl dr"><label for="d4">Distance to the star d <output id="d4o"></output></label><input type="range" id="d4" min="1" max="15" step="0.5" value="8" data-unit="ly"></div>
+    <div class="ctl dr"><label for="b4">Ship speed v <output id="b4o"></output></label><input type="range" id="b4" min="0.5" max="0.99" step="0.01" value="0.8" data-unit="c"></div>
     <div class="row"><button class="btn acc" id="go4">Launch</button></div>
     <div id="r4"></div>
   </div>
@@ -38,6 +39,7 @@
 
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/things.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -93,6 +95,7 @@ function drawTwins(dt,t){
   x.save();x.translate(shx,ly);x.scale(dir,1);ship(x,0,0,Math.min(90,W*0.14),Math.min(22,W*0.035),moving,t);x.restore();
   {const l=(b*W*0.11)*dir,y=ly+27,s0=shx-l/2;x.strokeStyle=x.fillStyle='#3ddc84';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(s0,y);x.lineTo(s0+l-6*dir,y);x.stroke();x.beginPath();x.moveTo(s0+l+3*dir,y);x.lineTo(s0+l-8*dir,y-5);x.lineTo(s0+l-8*dir,y+5);x.closePath();x.fill();
     const lx=shx-4;txt(x,'v',lx,y+16,{s:15,w:700,c:'#3ddc84'});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,y+7);x.lineTo(lx+8,y+7);x.moveTo(lx+5,y+4.5);x.lineTo(lx+8,y+7);x.lineTo(lx+5,y+9.5);x.stroke();}
+  Drag.show(x,trip&&p<1?[]:[{key:'d4',x:sx,y:ly,look:'body',R:er*1.25,r:34,dir:'ew',set:{d4:q=>((q-W/2)/(W*0.37)-fmin)/(1-fmin)*14+1}},{key:'b4',x:ex+er+hl+12+b*W*0.055+14,y:ly+27,look:'ring',R:10,dir:'ew',avoid:180,off:!!trip,set:{b4:q=>(q-14-ex-er-hl-12)/(W*0.055)}}]);
   const by=H*0.58,cw=Math.min(240,W*0.4),chh=H*0.34;
   const card=(cx,name,age,col)=>{x.fillStyle='rgba(16,22,36,.85)';rr(x,cx-cw/2,by,cw,chh,16);x.fill();x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.stroke();
     txt(x,name,cx,by+chh*0.15,{a:'center',c:TM,w:700});const r=Math.min(cw*.135,chh*.19),nx=cx+cw*.2;Things.portrait(x,cx-cw*.24,by+chh*.93-r*2.25,r,age,name[0]==='E'?'#e07b39':'#2f8fc4');

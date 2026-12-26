@@ -85,6 +85,7 @@ After changing `assets/sim.css`, `assets/site.js` or `catalogue.js`, raise the n
 | `assets/kit.js` | Drawing and layout helpers used by many of the pages |
 | `assets/people.js`, `carts.js`, `things.js` | Drawn people, carts, tracks and other objects |
 | `assets/circuit.js`, `coil.js`, `sound.js` | The circuit board, the turning coil and the pure tones |
+| `assets/hands.js` | The 3D hands on the right-hand rules page: one mesh that opens and closes |
 | `template.html` | A starting point for a new simulation |
 | `phones.html` | Shows a page at phone sizes, for checking |
 | `manifest.webmanifest` | The name and icon used on a home screen |

@@ -151,6 +151,9 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4'], title: "From a wire to an electromagnet",
     page: 'sph3u/wire-to-electromagnet.html',
     about: "Turn on a current, watch the compasses swing, then coil the wire and add an iron core." },
+  { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4', '12.5'], title: "Right-hand rules in 3D",
+    page: 'sph3u/right-hand-rules.html',
+    about: "Turn a wire, a coil and a motor’s field around in 3D, then predict each direction with your hand." },
   { course: 'SPH3U', chapters: [12, 13], sections: ['12.5', '13.3'], title: "DC motor and generator",
     page: 'sph3u/motor-and-generator.html',
     about: "Swap split rings for slip rings and see what the coil does." },
@@ -235,9 +238,9 @@ const SIMULATIONS = [
     about: "Balance the drop, then work out its charge." },
 
   // SPH4U, chapter 8
-  { course: 'SPH4U', chapters: [8], sections: ['8.1'], title: "Right-hand rules in 3D",
+  { course: 'SPH4U', chapters: [8], sections: ['8.1', '8.2', '8.3'], title: "Right-hand rules in 3D",
     page: 'sph4u/right-hand-rules.html',
-    about: "Turn a wire and a solenoid around, and predict which way the field points." },
+    about: "Turn a wire, a coil and a motor’s field around in 3D, then predict each direction with your hand." },
   { course: 'SPH4U', chapters: [8], sections: ['8.2', '8.4'], title: "Charges in a magnetic field",
     page: 'sph4u/charges-in-a-magnetic-field.html',
     about: "Fire ions into a field and sort isotopes like a mass spectrometer." },

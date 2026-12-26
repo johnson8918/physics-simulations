@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -29,7 +29,8 @@
     <h1>Letting go on a merry-go-round</h1>
     <p class="note">A rider holds a rope tied to the centre pole (top view). Let go, then watch from the ground and from the turntable.</p>
     <div class="seg" id="view1" role="group" aria-label="View"><button data-v="G" aria-pressed="true">Ground view</button><button data-v="R" aria-pressed="false">Turntable view</button></div>
-    <div class="ctl"><label for="cr">Radius r <output id="cro"></output></label><input type="range" id="cr" min="0.7" max="1.7" step="0.05" value="1.2"></div>
+    <p class="dr-hint">Drag the knob in or out to move the rider.</p>
+    <div class="ctl dr"><label for="cr">Radius r <output id="cro"></output></label><input type="range" id="cr" min="0.7" max="1.7" step="0.05" value="1.2" data-unit="m"></div>
     <div class="ctl"><label for="cT">Period T <output id="cTo"></output></label><input type="range" id="cT" min="3" max="10" step="0.1" value="4"></div>
     <div class="ctl"><label for="cm">Mass of the rider m <output id="cmo"></output></label><input type="range" id="cm" min="20" max="70" step="1" value="40"></div>
     <div class="row"><button class="btn acc" id="go">Let go</button><button class="btn" id="re">Reset</button></div>
@@ -38,6 +39,7 @@
 </section>
 <footer><p>The deck is smooth, so friction is left out, and only the rope pulls the rider in. After the rider lets go, the path is drawn as if nothing slows them down.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const { $, C, TAU, D, f, clamp, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
@@ -118,6 +120,8 @@ Kit.loop(dt => {
     }
   }
   /* words on dark strips along the edges */
+  { const q = r * sc * Math.SQRT1_2; if (Drag.held) { x.save(); x.setLineDash([5, 6]); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(...O, r * sc, 0, TAU); x.stroke(); x.restore(); }
+    Drag.show(x, Q.off ? [] : [{ x: O[0] - q, y: O[1] + q, dir: 135, set: { cr: (i, j) => Math.hypot(i - O[0], j - O[1]) / sc } }]); } /* it stays put while the rider goes around */
   x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, 0, W, 30); txt(x, gnd ? 'Ground view: the deck turns' : 'Turntable view: you turn with the deck', 14, 16, { w: 700, s: nar ? 13 : 14 }); if (Q.off) txt(x, 'slow motion', W - 14, 16, { a: 'right', s: 12, w: 700, c: C.YE });
   if (!seen || !gnd) { x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, H - 28, W, 28); }
   if (!seen) txt(x, 'The rider is out of view. Press Reset.', W / 2, H - 13, { a: 'center', s: 13, w: 700 });

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-length">
   <div class="left">
@@ -28,13 +28,15 @@
   <div class="panel">
     <h1>Length contraction</h1>
     <p class="note">The crew measures their ship at rest: <span class="nb">Lₛ = 100&nbsp;m</span>. Earth measures it as it flies past.</p>
-    <div class="ctl"><label for="b3">Ship speed v <output id="b3o"></output></label><input type="range" id="b3" min="0" max="0.995" step="0.005" value="0.8"></div>
+    <p class="dr-hint">Drag the yellow dot along the graph.</p>
+    <div class="ctl dr"><label for="b3">Ship speed v <output id="b3o"></output></label><input type="range" id="b3" min="0" max="0.995" step="0.005" value="0.8" data-unit="c"></div>
     <div id="r3"></div>
   </div>
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
 
 <script src="../assets/things.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -104,6 +106,7 @@ function drawLength(dt,t){
   x.setLineDash([5,5]);x.strokeStyle='rgba(255,255,255,.3)';x.beginPath();x.moveTo(X(1),gy0);x.lineTo(X(1),gy0+gh);x.stroke();x.setLineDash([]);
   x.save();x.shadowColor=CY;x.shadowBlur=10;x.strokeStyle=CY;x.lineWidth=2.5;x.beginPath();let first=true;for(let v=0;v<=0.9925;v+=0.0025){const p=[X(v),Y(G(v))];first?x.moveTo(...p):x.lineTo(...p);first=false;}x.stroke();x.restore();
   if(LS('b3'))glowDot(x,X(b),Y(g),5,'rgba(255,214,10,.95)');
+  Drag.show(x,[{x:X(b),y:Y(g),look:'body',R:8,r:28,dir:'ew',set:{b3:a=>(a-gx0)/gw}}]);
   tiles($('r3'),[['γ',f3(g)],['Lₘ',f1(100/g)+' m']],LS('b3')?'Lₘ = Lₛ / γ = 100 m / '+f3(g):'Lₘ = Lₛ / γ');
 }
 

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
@@ -28,8 +28,9 @@
   <div class="panel">
     <h1>Orbits, escape and energy</h1>
     <p class="note">Launch a 1000&nbsp;kg satellite sideways from above Earth. Compare its speed with the circular-orbit and escape speeds. The dashed circle marks the launch altitude.</p>
-    <div class="ctl"><label for="oh">Launch altitude <output id="oho"></output></label><input type="range" id="oh" min="300" max="20000" step="100" value="2000"></div>
-    <div class="ctl"><label for="ov">Launch speed <output id="ovo"></output></label><input type="range" id="ov" min="3" max="12" step="0.05" value="6.9"></div>
+    <p class="dr-hint">Drag the satellite up or down, and the end of its green arrow.</p>
+    <div class="ctl dr"><label for="oh">Launch altitude <output id="oho"></output></label><input type="range" id="oh" min="300" max="20000" step="100" value="2000" data-unit="km"></div>
+    <div class="ctl dr"><label for="ov">Launch speed <output id="ovo"></output></label><input type="range" id="ov" min="3" max="12" step="0.05" value="6.9" data-unit="km/s"></div>
     <div class="row"><button class="btn acc" id="oGo">Launch</button><button class="btn" id="oRe">Reset</button></div>
     <div id="r3"></div>
   </div>
@@ -38,6 +39,7 @@
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/scenery.js?v=4"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -139,6 +141,8 @@ function drawOrbits(dt,t){
   pill(x,status,14,22);/* the captions step aside when the path or the satellite runs through them */
   if(!O.trail.some(p=>p.y>H-bb-48&&p.x<250)&&!(sp.x<350&&sp.x>-60&&sp.y>H-bb-130&&sp.y<H+60)){txt(x,'blue arrows: Earth’s gravitational field',14,H-bb-(nar?32:36),{s:12,c:'#8fb2ea'});txt(x,nar?'dashed: circle at launch height':'dashed: circle at the launch height',14,H-bb-(nar?14:16),{s:12,c:TM});}
   const a=Et<0?-GG*ME*MS/(2*Et):null,Tp=a?TAU*Math.sqrt(a**3/(GG*ME)):null;
+  /* before the launch: the satellite and the end of its velocity arrow */
+  {const q=nar?22:30,k=(nar?44:58)/11.2,on=O.status==='ready';Drag.show(x,on?[{key:'oh',x:sp.x,y:sp.y,look:'body',R:nar?17:22,r:30,dir:'ns',avoid:90,rel:true,set:{oh:(a,b)=>((cy-b)/sc-RE)/1000}},{key:'ov',x:sp.x+q+12+v0/1000*k+16,y:sp.y,look:'ring',R:10,dir:'ew',avoid:180,set:{ov:a=>(a-16-sp.x-q-12)/k}}]:[]);}
   tiles($('r3'),[['Height',kms(r)],['Speed',f2(vv/1000)+' km/s'],['Circular-orbit speed',f2(vc/1000)+' km/s'],['Escape speed',f2(ve/1000)+' km/s'],['E<sub>k</sub>',f2(Ek/1e9)+' GJ'],['E<sub>g</sub>',f2(Eg/1e9)+' GJ'],['ΣE',f2(Et/1e9)+' GJ'],['Orbit period',Tp&&O.status!=='crashed'?f1(Tp/3600)+' h':'—']],
     'E<sub>g</sub> = −GMm / r, v<sub>c</sub> = √(GM / r), v<sub>esc</sub> = √(2GM / r)');
 }

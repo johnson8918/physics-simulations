@@ -20,6 +20,7 @@ window.Drag = (() => {
 .ctl.dr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;justify-content:flex-end}
 .ctl.dr label{flex:1 1 5.5em;justify-content:flex-start;gap:0;line-height:1.3}
 .dr-set{display:grid;gap:2px}
+.ctl.dr[hidden]{display:none}
 .ctl.dr output,.ctl.dr input[type=range],.ctl.dr .z0{display:none}
 .dr-in{display:inline-flex;align-items:center;gap:5px;flex:none}
 .dr-in input{width:64px;height:40px;padding:0 7px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
@@ -28,7 +29,7 @@ window.Drag = (() => {
 .dr-in input:focus-visible{outline:3px solid var(--cy);outline-offset:1px}
 .dr-in input.on{border-color:var(--cy);box-shadow:0 0 0 2px var(--cy)}
 .dr-in input:disabled{opacity:.5}
-.dr-u{color:var(--mute);font-weight:600;font-size:15px;white-space:nowrap}
+.dr-u{color:var(--mute);font-weight:600;font-size:15px;white-space:nowrap;min-width:27px}
 .panel .dr-hint{display:flex;gap:9px;align-items:center;font-size:15px;font-weight:600;line-height:1.35;text-wrap:pretty}
 .dr-hint svg{flex:none}
 @media(pointer:coarse){.dr-in input{height:44px}}`;

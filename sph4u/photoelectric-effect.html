@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-photo">
   <div class="left">
@@ -29,7 +29,8 @@
     <h1>The photoelectric effect</h1>
     <p class="note">Light hits a metal plate in a vacuum tube. Do electrons come out? Can they reach the collector against the stopping voltage?</p>
     <select id="pM" aria-label="Metal"><option value="2.36">Sodium (W = 2.36&nbsp;eV)</option><option value="1.95">Cesium (W = 1.95&nbsp;eV)</option><option value="4.31" selected>Zinc (W = 4.31&nbsp;eV)</option><option value="5.10">Copper (W = 5.10&nbsp;eV)</option></select>
-    <div class="ctl"><label for="pL">Wavelength λ <output id="pLo"></output></label><input type="range" id="pL" min="150" max="700" step="1" value="250"></div>
+    <p class="dr-hint">Drag the yellow dot on the graph to change the light.</p>
+    <div class="ctl dr"><label for="pL">Wavelength λ <output id="pLo"></output></label><input type="range" id="pL" min="150" max="700" step="1" value="250" data-unit="nm"></div>
     <div class="ctl"><label for="pI">Brightness (intensity) <output id="pIo"></output></label><input type="range" id="pI" min="0" max="100" step="1" value="50"></div>
     <div class="ctl"><label for="pV">Stopping voltage V <output id="pVo"></output></label><input type="range" id="pV" min="0" max="5" step="0.01" value="0"></div>
     <div id="r7"></div>
@@ -38,6 +39,7 @@
 <footer><p>Uses h = 6.63 × 10⁻³⁴ J·s, e = 1.60 × 10⁻¹⁹ C and c = 3.00 × 10⁸ m/s.</p></footer>
 
 <script src="../assets/things.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -135,6 +137,7 @@ function drawPhoto(dt,t){
   x.save();x.strokeStyle=CY;x.lineWidth=2.5;x.shadowColor=CY;x.shadowBlur=8;x.beginPath();x.moveTo(X(f0),Y(0));x.lineTo(X(fmax),Y(h*fmax-Wf));x.stroke();x.restore();
   txt(x,'f₀',X(f0)-6,Y(0)-14,{a:'right',s:13,w:700,c:CY});txt(x,'−W',gx0-26,Y(-Wf),{a:'right',s:13,w:700,c:CY});
   const fy=Math.max(0,Ekm);glowDot(x,X(Math.min(f,fmax)),Y(fy),4.5,'rgba(255,214,10,.95)');}
+  Drag.show(x,LS('pM')?[{x:X(Math.min(f,fmax)),y:Y(Math.max(0,Ekm)),look:'body',R:8,r:26,dir:'ew',set:{pL:a=>3e17/Math.max(1e14,(a-gx0)/gw*fmax)}}]:[]);
   tiles($('r7'),[['Photon energy E = hf',f2(Eph)+' eV'],['Work function W',f2(Wf)+' eV'],['E<sub>k</sub> max = hf − W',Ekm>0?f2(Ekm)+' eV':'no electrons'],['Stops all electrons at',Ekm>0?f2(Ekm)+' V':'—'],
     ['Threshold frequency f₀',sci(f0,2)+' Hz'],['Threshold wavelength',Math.round(1240/Wf)+' nm']],'Slope of the graph = h.');
 }

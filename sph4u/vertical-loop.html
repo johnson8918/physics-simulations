@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -28,8 +28,9 @@
   <div class="panel">
     <h1>Riding a vertical loop</h1>
     <p class="note">A cart rolls from rest down a frictionless ramp and into a loop. The track can push on the cart, but it can’t pull.</p>
-    <div class="ctl"><label for="hh">Starting height h <output id="hho"></output></label><input type="range" id="hh" min="4" max="36" step="0.5" value="24"></div>
-    <div class="ctl"><label for="rr">Loop radius r <output id="rro"></output></label><input type="range" id="rr" min="4" max="10" step="0.5" value="8"></div>
+    <p class="dr-hint">Drag the cart up or down the ramp, and the knob to resize the loop.</p>
+    <div class="ctl dr"><label for="hh">Starting height h <output id="hho"></output></label><input type="range" id="hh" min="4" max="36" step="0.5" value="24" data-unit="m"></div>
+    <div class="ctl dr"><label for="rr">Loop radius r <output id="rro"></output></label><input type="range" id="rr" min="4" max="10" step="0.5" value="8" data-unit="m"></div>
     <div class="ctl"><label for="mm">Cart mass m <output id="mmo"></output></label><input type="range" id="mm" min="300" max="900" step="50" value="500"></div>
     <div class="row"><button class="btn acc" id="go">Release</button><button class="btn" id="re">Reset</button></div>
     <label class="sw">Show the net force toward the centre <input type="checkbox" id="nt"></label>
@@ -40,6 +41,7 @@
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/carts.js?v=1"></script>
 <script src="../assets/sound.js?v=5"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 Sfx.use('roll', 'clunk');
@@ -120,6 +122,7 @@ loop(dt => {
   if (!t) run(0, 360, 'rgba(34,184,240,.45)', 1.8, [4, 5]); if (top > 0.01) run(0, Math.min(360, top / D), C.CY, 3); if (onLoop) disc(x, q.px(th / D), q.py(FN / 1000), nar ? 4.5 : 5.5, C.CY, '#fff', 1.8);
   if ($('nt').checked && onLoop) { const Fc = m * v * v / r * fs; arrow(x, bxx, byy, bxx - Math.sin(th) * Fc, byy - Math.cos(th) * Fc, C.YE, 2.4); }
 
+  Drag.show(x, [!t ? { key: 'hh', x: cx, y: cy - 12 * cs, look: 'body', R: 15 * cs, r: 34, dir: 'ns', rel: true, set: { hh: (u, w) => (gy - w) / k } } : { key: 'hh', x: X(-L), y: Y(h), R: 5, rel: true, set: { hh: (u, w) => (gy - w) / k } }, { key: 'rr', x: X(r), y: Y(r), R: t ? 5 : 9, dir: t ? '' : 'ew', rel: true, set: { rr: u => (u - ox) / k } }]);
   LP('Lowest starting height', f(2.5 * r) + ' m'); LP('Speed at the bottom', f(Math.sqrt(2 * g * h)) + ' m/s');
   tiles($('out'), [['Speed', unit(f(sp), 'm/s')], ['Normal force F<sub>N</sub>', unit(f(done === 'fell' ? 0 : FN / 1000, 2), 'kN')], ['Weight F<sub>g</sub>', unit(f(Fg / 1000, 2), 'kN')], ['F<sub>c</sub> = mv² / r', onLoop ? unit(f(m * v * v / r / 1000, 2), 'kN') : '—']], 'In the loop, the forces along the line to the centre add up to F<sub>c</sub>.');
 });

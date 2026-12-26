@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -28,7 +28,8 @@
   <div class="panel">
     <h1>Two headlights or one?</h1>
     <p class="note">Light from both headlights diffracts as it enters the same round opening, such as the pupil of an eye.</p>
-    <div class="ctl"><label for="di">Distance to the car <output id="dio"></output></label><input type="range" id="di" min="2" max="20" step="0.5" value="4"></div>
+    <p class="dr-hint">Drag the car nearer or farther.</p>
+    <div class="ctl dr"><label for="di">Distance to the car <output id="dio"></output></label><input type="range" id="di" min="2" max="20" step="0.5" value="4" data-unit="km"></div>
     <div class="ctl"><label for="ww">Width of the opening w <output id="wwo"></output></label><input type="range" id="ww" min="2" max="8" step="0.5" value="5"></div>
     <div class="ctl"><label for="wl">Wavelength λ <output id="wlo"></output></label><input type="range" id="wl" min="400" max="700" step="10" value="580"></div>
     <div class="ctl"><label for="mg">Magnification of the picture <output id="mgo"></output></label><input type="range" id="mg" min="1" max="4" step="0.5" value="1"></div>
@@ -39,6 +40,7 @@
 </section>
 <footer><p>Only diffraction is included, so this is the best any opening of that width can do. A real eye resolves about 0.02°. The headlights are 1.5 m apart and drawn as points of one colour. The picture is scaled so the brightest spot always looks the same, and the view from above isn’t to scale.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const { $, C, TAU, D, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, axes, step, tiles, unit, loop, nm, srgb, pure, LS, LR, LP } = Kit, SEP = 1.5, HALF = 0.6e-3;
@@ -77,6 +79,7 @@ loop(() => {
   const plot = (fn, col, lw, dash) => { const p = []; for (let i = 0; i <= gw; i++) p.push([gx + i, g.py(fn((i / gw - 0.5) * 2 * half))]); line(x, p, col, lw, dash); }, one = s => t => spot(z * (t - s * a));
   const both = t => one(-1)(t) + one(1)(t), sep = $('ea').checked; plot(both, '#fff', sep ? 2 : 2.6);
   if (sep) { plot(one(-1), C.CY, 2.4, [7, 4]); plot(one(1), C.OR, 2.4, [7, 4]); let q = gx + gw; [['total', '#fff', 0], ['right light', C.OR, 1], ['left light', C.CY, 1]].forEach(([s, c, d]) => { q -= Kit.width(x, s, nar ? 12.5 : 14, 700); txt(x, s, q, gy - (nar ? 13 : 16), { s: nar ? 12.5 : 14, w: 700, c }); q -= nar ? 12 : 22; void d; }); }
+  Drag.show(x, [{ x: cx + 21 * k, y: my, look: 'body', R: 25 * k, r: 36, dir: 'ew', set: { di: q => (q - 21 * k - ox) / (x1 - ox) * 20 } }]);
   tiles($('out'), [['Angle between the headlights', unit(f(2 * a / D, 4) + '°', '').replace('&nbsp;', '')], ['Angle from a centre to its first dark ring', unit(f(Math.asin(1.22 * l / w) / D, 4) + '°', '').replace('&nbsp;', '')]]);
 });
 }

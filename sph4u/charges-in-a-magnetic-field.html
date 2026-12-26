@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=9"></script>
+<script src="../catalogue.js?v=10"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-bfield">
   <div class="left">
@@ -31,7 +31,8 @@
     <div class="seg" role="group" aria-label="Field direction"><button id="bIn" aria-pressed="true"><span class="v">B</span>&nbsp;into page</button><button id="bOut" aria-pressed="false"><span class="v">B</span>&nbsp;out of page</button></div>
     <div class="seg" role="group" aria-label="Charge"><button id="q1" aria-pressed="true">+1</button><button id="q2" aria-pressed="false">+2</button><button id="qm" aria-pressed="false">−1</button></div>
     <div class="ctl"><label for="bm">Ion mass <output id="bmo"></output></label><input type="range" id="bm" min="1" max="60" step="1" value="20"></div>
-    <div class="ctl"><label for="bv">Speed <output id="bvo"></output></label><input type="range" id="bv" min="1" max="8" step="0.1" value="4"></div>
+    <p class="dr-hint">Drag the end of the green arrow to change the speed.</p>
+    <div class="ctl dr"><label for="bv">Speed <output id="bvo"></output></label><input type="range" id="bv" min="1" max="8" step="0.1" value="4" data-unit="× 10⁵ m/s"></div>
     <div class="ctl"><label for="bB">Field strength <output id="bBo"></output></label><input type="range" id="bB" min="0.05" max="0.6" step="0.01" value="0.3"></div>
     <label class="sw">Hide the path <input type="checkbox" id="bP"></label>
     <div class="row"><button class="btn acc" id="bGo">Launch ion</button><button class="btn" id="bIso">Fire isotope pair (m and m + 2)</button></div>
@@ -41,6 +42,7 @@
 <footer><p>Uses e = 1.60 × 10⁻¹⁹ C.</p></footer>
 
 <script src="../assets/things.js?v=1"></script>
+<script src="../assets/drag.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -147,6 +149,9 @@ function drawBfield(dt,t){
   for(const g of [...go].reverse())if(!g.out)ball(x,g.X,g.Y,g.r,g.ion.col);
   const sg=1-ease(s/Ls*1.15);if(sg>0){x.globalAlpha=sg;txt(x,BF.qs>1?'2+':BF.qs>0?'+':'−',xs-go[0].r-6,go[0].Y,{a:'right',s:13,w:800,c:'#bfeaff'});x.globalAlpha=1;}
   for(const {ion,a,R} of go)if(a>=Math.PI){const r=rad(ion.m),lx=xs+side*2*R;if(lx>0&&lx<W){const near=Math.abs(lx-xs)<44;pill(x,f1(LR('Lands at',2*r,.1))+' cm',near?xs+side*10:Math.min(W-30,Math.max(30,lx)),y0-(ion.col==='#ff7ab8'?60:42),{a:near?(side>0?'left':'right'):'center',c:ion.col,s:13});}}
+  /* the end of the speed arrow at the source; faint once an ion has landed */
+  {const g=go[0],l0=ys+g.r+8,k=Math.min(76,y0-78)/8,l=l0+k*v/1e5,back=fly&&go.every(o=>o.out||o.a>=Math.PI);if(back){x.globalAlpha=.4;arrow(x,xs,ys,xs,l,GN,3);x.globalAlpha=1;}
+   Drag.show(x,fly&&!back?[]:[{x:xs,y:l+12,look:'ring',R:10,dir:'ns',avoid:270,dim:back,set:{bv:(a,b)=>(b-12-l0)/k}}]);}
   const r2=rad(m+2);
   const rows=[['Radius r = mv / qB',f1(r1)+' cm'],['Lands at 2r',f1(2*r1)+' cm '+(side>0?'right':'left')+(2*r1*scm>W/2?' (off the detector)':'')],['Force F<sub>M</sub> = qvB',sci(Math.abs(q)*v*B,2)+' N'],['Curves',side>0?'right':'left']];
   if(BF.ions.length===2)rows.push(['Isotope spacing',f1(2*(r2-r1))+' cm',1]);

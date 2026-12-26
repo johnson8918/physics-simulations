@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right-hand rules in 3D · SPH3U</title>
+<meta name="description" content="Turn a wire, a solenoid and a motor’s field around in 3D, and predict the directions with right-hand rules #1, #2 and #3.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+<style>
+#stage{position:relative;background:radial-gradient(circle at 34% 24%,#14203c,#070b16 78%);color:#e9eef6;height:min(68vh,640px);min-height:360px;touch-action:none;overflow:hidden}
+@media(max-width:880px){#stage{height:max(50vh,250px);height:max(50svh,250px);min-height:0}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){#stage{height:calc(100vh - 16px);height:calc(100svh - 16px);min-height:0}}
+#stage canvas{display:block;width:100%;height:100%}
+#tag{position:absolute;left:16px;top:14px;font-weight:700;font-size:15px}
+.rule h2{font-size:23px;font-weight:700;margin-bottom:8px}
+.rule p{margin:0 0 6px}
+.rule .q{color:var(--mute);font-size:15px}
+.checks{display:grid;gap:4px}
+.checks label{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;font-weight:600;font-size:15px}
+.checks input{width:20px;height:20px;accent-color:var(--cy)}
+#inv{display:grid;gap:8px}
+#stage.no3d{display:flex;flex-direction:column}
+#stage.no3d #tag{position:static;padding:14px 16px 10px}#stage.no3d img{flex:1;min-height:0;width:100%;object-fit:contain}
+.seg.mode{grid-auto-columns:auto}.mode button{padding:0 2px;white-space:nowrap;font-size:14px}
+.rule sub,.tile sub,.formula sub,.inv sub,label sub{font-size:.7em;line-height:0}
+.rule .small{font-size:15px}
+#forceBox{display:grid;gap:14px}#forceBox[hidden],.ctl[hidden],.checks label[hidden],#revB[hidden]{display:none}
+#forceBox .formula{margin:0}
+</style>
+</head>
+<body>
+<script src="../catalogue.js?v=10"></script>
+<script src="../assets/site.js?v=14"></script>
+<main class="sim">
+  <div class="left">
+    <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div id="inv">
+      <p><b>Predict</b> <span>Turn on “Predict first”. Use RHR #1 to find the direction of <span class="v">B</span> in front of the wire and behind it.</span></p>
+      <p><b>Try</b> <span>Show the field to check, then reverse the current. Do the same for the solenoid with RHR #2.</span></p>
+      <p><b>Explain</b> <span>What flips when the current reverses, and what stays the same? How is a solenoid like a bar magnet?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="seg mode" role="group" aria-label="Rule">
+      <button id="mWire" aria-pressed="true">Straight wire</button>
+      <button id="mSol" aria-pressed="false">Solenoid</button>
+      <button id="mForce" aria-pressed="false">Motor force</button>
+    </div>
+    <div class="rule" id="rule"></div>
+    <div class="ctl" id="whatBox" hidden><div class="seg" role="group" aria-label="What feels the force">
+      <button id="wWire" aria-pressed="true">Wire</button>
+      <button id="wCharge" aria-pressed="false">Moving charge</button>
+    </div></div>
+    <div class="ctl flow" id="flow"></div>
+    <div class="ctl" id="signBox" hidden><div class="seg" role="group" aria-label="Sign of the charge">
+      <button id="qPos" aria-pressed="true">Positive charge</button>
+      <button id="qNeg" aria-pressed="false">Electron</button>
+    </div></div>
+    <div id="forceBox" hidden>
+      <div class="ctl"><label for="ang"><span id="angName"></span> <output id="angOut"></output></label>
+        <input type="range" id="ang" min="0" max="180" step="5" value="90">
+        <p class="note">Away from 90°, your thumb follows the dashed part of the arrow.</p></div>
+      <div class="tiles"><div class="tile wide"><span id="fName"></span><b id="fOut"></b></div></div>
+      <p class="formula" id="fEq"></p>
+    </div>
+    <div class="row">
+      <button class="btn" id="rev">Reverse current</button>
+      <button class="btn" id="revB" hidden>Reverse field</button>
+      <button class="btn" id="onoff">Turn current off</button>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="hide"> <span id="hideName">Predict first: hide the field</span></label>
+      <label><input type="checkbox" id="hand" checked> <span>Show the hand</span></label>
+      <label><input type="checkbox" id="lines" checked> Field lines</label>
+      <label id="compBox"><input type="checkbox" id="comp" checked> Compasses</label>
+    </div>
+  </div>
+</main>
+<footer><p>Drag to rotate, and pinch or scroll to zoom. <span id="foot">Blue lines and arrows show <span class="nb"><span class="v">B</span>.</span> With no current, the compasses point to Earth’s north (into the screen).</span></p></footer>
+<script src="../assets/vendor/three.min.js"></script>
+<script src="../assets/vendor/OrbitControls.js"></script>
+<script src="../assets/hands.js?v=1"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* th, side, field and what are for RHR #3: the arrow (current, electron flow or velocity) is at the angle th to B,
+   turned to the side of the viewer when side is 1; field is 1 when B points right */
+const st={mode:'wire',flow:'I',s:1,on:true,lines:true,comp:true,hide:false,hand:{wire:true,sol:true,force:true},what:'wire',q:1,th:90,side:1,field:1};
+const RULES={
+  wire:{tag:'RHR #1 · straight wire',h:'RHR #1: straight conductor',
+    p:'Point your right thumb along <span class="v">I</span>. Your fingers curl the way <span class="v">B</span> circles the wire.</p><p class="small">For electron flow, use the same grip with your left hand.',
+    q:'Predict: hide the field, then decide which way the front compass needle will point. Reverse the current and predict again.'},
+  /* electron flow: the same grip with the left hand */
+  wireE:{tag:'Left hand · straight wire',h:'Straight conductor: left hand',
+    p:'Same grip as RHR #1, with your left hand. Point your left thumb along the electron flow. Your fingers curl the way <span class="v">B</span> circles the wire.',
+    q:'Predict: switch between Conventional and Electrons. What changes on the wire, and what happens to <span class="v">B</span>?'},
+  solE:{tag:'Left hand · solenoid',h:'Solenoid: left hand',
+    p:'Same grip as RHR #2, with your left hand. Curl your left fingers along the electron flow in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.',
+    q:'Predict: switch between Conventional and Electrons. Which end is N each time?'},
+  sol:{tag:'RHR #2 · solenoid',h:'RHR #2: solenoid',
+    p:'Curl your right fingers along <span class="v">I</span> in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.</p><p class="small">For electron flow, use the same grip with your left hand.',
+    q:'Predict: which end is N? Which way does the compass inside the coil point, and the one beside the coil?'},
+  force:{tag:'RHR #3 · motor force',h:'RHR #3: motor force',
+    p:'Open your right hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="v">I</span>. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">For electron flow, do the same with your left hand.',
+    q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'},
+  forceE:{tag:'Left hand · motor force',h:'Motor force: left hand',
+    p:'Same open hand as RHR #3, with your left hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along the electron flow. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">Or use your right hand and reverse the answer.',
+    q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'},
+  charge:{tag:'RHR #3 · positive charge',h:'RHR #3: positive charge',
+    p:'Open your right hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="v">v</span>. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">For an electron, do the same with your left hand.',
+    q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'},
+  chargeE:{tag:'Left hand · electron',h:'Electron: left hand',
+    p:'Same open hand as RHR #3, with your left hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="v">v</span>. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">Or use your right hand and reverse the answer.',
+    q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'}
+};
+const FM='<span class="nb"><span class="v">F</span><sub>M</sub></span>',INV={main:$('inv').innerHTML,
+  force:'<p><b>Predict</b> <span>Turn on “Predict first”. Use RHR #3 to find the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</span></p>'+
+    '<p><b>Try</b> <span>Show the force to check, then reverse the current or the field. Next, turn the angle until the force is gone.</span></p>'+
+    '<p><b>Explain</b> <span>What happens to <span class="nb"><span class="v">F</span><sub>M</sub></span> when both the current and the field reverse? Why do electrons use the other hand?</span></p>'},
+  FOOT={main:$('foot').innerHTML,force:'Blue arrows show <span class="nb"><span class="v">B</span>,</span> and the yellow arrow shows <span class="nb"><span class="nb"><span class="v">F</span><sub>M</sub></span>.</span>'};
+/* the student note puts each sentence that doesn't fit on a line of its own, as in site.js */
+const sentences=h=>h.replace(/<span>(.*?)<\/span><\/p>/g,(m,t)=>'<span>'+t.split(/(?<=[.?!])\s+(?=[A-Z])/).map(q=>'<span class="s">'+q+'</span>').join(' ')+'</span></p>');
+
+/* ---------- renderer, scene ---------- */
+const stage=$('stage');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}
+catch(e){ /* no 3D graphics on this device: say so and show a picture of the wire instead */
+  $('tag').textContent='This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.';
+  stage.className+=' no3d';
+  const im=new Image();im.src='../assets/previews/right-hand-rules.jpg';im.alt='An open right hand between the poles of a magnet: fingers along the field, thumb along the current, palm pushing the way the force points';stage.appendChild(im);
+  $('rule').innerHTML=['wire','sol','force'].map(k=>'<h2>'+RULES[k].h+'</h2><p>'+RULES[k].p+'</p>').join('');
+  document.querySelectorAll('.panel button,.panel input').forEach(b=>b.disabled=true);
+  throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,1,0.01,100);
+camera.position.set(2.9,2.0,3.8);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=1.5;controls.maxDistance=10;
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(3,5,4);scene.add(sun);
+const world=new THREE.Group();scene.add(world);
+const wireG=new THREE.Group(),solG=new THREE.Group(),forceG=new THREE.Group();world.add(wireG,solG,forceG);
+
+const UP=new THREE.Vector3(0,1,0);
+const copper=new THREE.MeshStandardMaterial({color:0xd9884c,metalness:0.45,roughness:0.4});
+const lineMat=new THREE.MeshBasicMaterial({color:0x3d8fe0});
+const arrowMat=new THREE.MeshBasicMaterial({color:0x7cc8ff});
+const dotMat=new THREE.MeshBasicMaterial({color:0xff5a4f}),eDark=new THREE.MeshBasicMaterial({color:0xdfe7f3});
+const coneGeo=new THREE.ConeGeometry(0.05,0.13,16);
+
+/* ---------- helpers ---------- */
+function track(curve,closed,k,parent){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,closed?180:60,0.009,6,closed),lineMat));
+  const arrows=[];
+  for(let i=0;i<k;i++){const c=new THREE.Mesh(coneGeo,arrowMat);g.add(c);arrows.push(c);}
+  parent.add(g);
+  return {curve,arrows,k,g};
+}
+function updTracks(list,phase){
+  for(const t of list)for(let i=0;i<t.k;i++){
+    const u=(((i/t.k+phase)%1)+1)%1;
+    const p=t.curve.getPointAt(u),d=t.curve.getTangentAt(u).multiplyScalar(st.s).normalize();
+    t.arrows[i].position.copy(p);t.arrows[i].quaternion.setFromUnitVectors(UP,d);
+  }
+}
+function label(text,color,vec){
+  const c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d');
+  x.fillStyle=color;x.strokeStyle=color;x.textAlign='center';x.textBaseline='middle';
+  x.font='700 150px "Hanken Grotesk", Arial, sans-serif';
+  x.fillText(text,128,160);
+  if(vec){x.lineWidth=12;x.beginPath();x.moveTo(78,52);x.lineTo(176,52);x.stroke();
+    x.beginPath();x.moveTo(190,52);x.lineTo(160,34);x.lineTo(160,70);x.closePath();x.fill();}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));
+  s.renderOrder=10;s.scale.setScalar(0.32);return s;
+}
+function compass(scale){
+  const g=new THREE.Group();
+  const disk=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.025,40),
+    new THREE.MeshStandardMaterial({color:0xcfcfc8,roughness:0.6}));
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.012,8,40),new THREE.MeshStandardMaterial({color:0x8794a8}));
+  rim.rotation.x=Math.PI/2;
+  const needle=new THREE.Group();needle.position.y=0.035;
+  const nG=new THREE.ConeGeometry(0.035,0.14,4);
+  const n=new THREE.Mesh(nG,new THREE.MeshStandardMaterial({color:0xd11f1f}));
+  n.rotation.z=-Math.PI/2;n.position.x=0.07;
+  const sP=new THREE.Mesh(nG,new THREE.MeshStandardMaterial({color:0x3b3b3b}));
+  sP.rotation.z=Math.PI/2;sP.position.x=-0.07;
+  needle.add(n,sP);g.add(disk,rim,needle);g.scale.setScalar(scale||1);
+  g.userData={needle,ang:-Math.PI/2,target:-Math.PI/2};
+  return g;
+}
+function bSum(loops,p){
+  const b=new THREE.Vector3(),dl=new THREE.Vector3(),r=new THREE.Vector3(),m=new THREE.Vector3(),c=new THREE.Vector3();
+  for(const pts of loops)for(let i=0;i<pts.length-1;i++){
+    dl.subVectors(pts[i+1],pts[i]);m.addVectors(pts[i+1],pts[i]).multiplyScalar(0.5);
+    r.subVectors(p,m);const d=r.length();if(d<1e-3)continue;
+    c.crossVectors(dl,r).divideScalar(d*d*d);b.add(c);
+  }
+  return b.multiplyScalar(st.s);
+}
+
+/* what moves in the wire: white arrowheads, electrons or imagined positive charges */
+const chargeMap=(fill,plus)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='#0a101d';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle=fill;x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();x.arc(64,64,51,0,7);x.fill();x.stroke();
+  x.lineWidth=13;x.beginPath();x.moveTo(37,64);x.lineTo(91,64);if(plus){x.moveTo(64,37);x.lineTo(64,91);}x.stroke();return new THREE.CanvasTexture(c);};
+const eMat=new THREE.SpriteMaterial({map:chargeMap('#101a2c',false)}),pMat=new THREE.SpriteMaterial({map:chargeMap('#d92b45',true)});
+const headGeo=new THREE.ConeGeometry(0.066,0.15,16),edgeGeo=new THREE.ConeGeometry(0.088,0.2,16),headMat=new THREE.MeshBasicMaterial({color:0xffffff}),edgeMat=new THREE.MeshBasicMaterial({color:0x0a101d,side:THREE.BackSide});
+function carrier(parent){const g=new THREE.Group(),I=new THREE.Group(),e=new THREE.Sprite(eMat),p=new THREE.Sprite(pMat);
+  I.add(new THREE.Mesh(headGeo,headMat),new THREE.Mesh(edgeGeo,edgeMat));e.scale.setScalar(0.15);p.scale.setScalar(0.15);g.add(I,e,p);g.userData={I,e,p};parent.add(g);return g;}
+/* puts one carrier at pos on the wire, heading along dir, with a round charge drawn just in front of the wire */
+const eye=new THREE.Vector3();
+function putCarrier(g,pos,dir){const u=g.userData;g.position.copy(pos);u.I.visible=st.flow==='I';u.e.visible=st.flow==='e';u.p.visible=st.flow==='p';
+  if(u.I.visible)u.I.quaternion.setFromUnitVectors(UP,dir);else{world.worldToLocal(eye.copy(camera.position)).sub(pos).normalize().multiplyScalar(0.05);u.e.position.copy(eye);u.p.position.copy(eye);}}
+
+/* ---------- straight wire (RHR #1) ---------- */
+const WL=2.6;
+wireG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,WL,20),copper));
+const wireTracks=[];
+[[0.35,0.7],[0.6,0],[0.85,-0.7]].forEach(([r,y])=>{
+  for(const rr of [r]){const p=[];for(let i=0;i<48;i++){const a=-2*Math.PI*i/48;p.push(new THREE.Vector3(rr*Math.cos(a),y,rr*Math.sin(a)));}
+    wireTracks.push(track(new THREE.CatmullRomCurve3(p,true),true,Math.round(rr*6)+2,wireG));}
+});
+const wireField=new THREE.Group();wireTracks.forEach(t=>{wireG.remove(t.g);wireField.add(t.g);});wireG.add(wireField);
+const wireDots=[];for(let i=0;i<10;i++)wireDots.push(carrier(wireG));
+const wireI=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.2,16),dotMat);wireI.position.set(0.17,1.05,0);wireG.add(wireI);
+const wireLoops=[[new THREE.Vector3(0,-WL/2,0),new THREE.Vector3(0,WL/2,0)]];
+const wireComps=[];
+for(let i=0;i<8;i++){const a=2*Math.PI*i/8,c=compass();c.position.set(0.58*Math.cos(a),-1.05,0.58*Math.sin(a));wireG.add(c);wireComps.push(c);}
+
+/* ---------- solenoid (RHR #2) ---------- */
+const R=0.42,L=1.7,N=9;
+const helix=new THREE.Curve();
+helix.getPoint=function(t,target){target=target||new THREE.Vector3();const a=2*Math.PI*N*t;return target.set(-L/2+L*t,R*Math.cos(a),R*Math.sin(a));};
+solG.add(new THREE.Mesh(new THREE.TubeGeometry(helix,700,0.028,8,false),copper));
+const solTracks=[],solField=new THREE.Group();solG.add(solField);
+for(const a of [0.24])for(let k=0;k<4;k++){
+  const ph=k*Math.PI/2;
+  const half=[[-0.85,a],[0,a],[0.85,a],[1.25,a+0.15],[1.5,0.55+a],[1.35,0.95+a],[0.7,1.15+a],[0,1.2+a],[-0.7,1.15+a],[-1.35,0.95+a],[-1.5,0.55+a],[-1.25,a+0.15]];
+  const pts=half.map(([x,r])=>new THREE.Vector3(x,r*Math.cos(ph),r*Math.sin(ph)));
+  solTracks.push(track(new THREE.CatmullRomCurve3(pts,true,'centripetal'),true,6,solField));
+}
+const solDots=[];for(let i=0;i<36;i++)solDots.push(carrier(solG));
+const topX=-L/2+L*4/N;
+const solI=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.2,16),dotMat);solI.position.set(topX,R+0.12,0);solG.add(solI);
+const solLoops=[];
+for(let j=0;j<N;j++){const x=-L/2+L*(j+0.5)/N,pts=[];for(let i=0;i<=60;i++){const a=2*Math.PI*i/60;pts.push(new THREE.Vector3(x,R*Math.cos(a),R*Math.sin(a)));}solLoops.push(pts);}
+const solComps=[];
+[[-1.8,0,0,1],[1.8,0,0,1],[0,0,0,0.85],[0,0,0.98,1],[0,0,-0.98,1]].forEach(([x,y,z,s])=>{const c=compass(s);c.position.set(x,y,z);solG.add(c);solComps.push(c);});
+
+/* ---------- motor force (RHR #3) ---------- */
+/* x is right, y is up and z is toward the viewer. The poles are left and right, so B points right or left, the
+   wire or the velocity turns in the horizontal plane, and the motor force is straight up or straight down. */
+const FW=0.92,GAP=1.42,ARM=1.15;
+const flat=c=>new THREE.MeshBasicMaterial({color:c});
+const COL={I:0xff5a4f,e:0xdfe7f3,v:0x3ddc84,B:0x7cc8ff,F:0xffd60a};
+/* an arrow from the origin along +y: set its length and its direction */
+function arrow3(col,r,parent){const g=new THREE.Group(),m=flat(col),shaft=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,18),m),head=new THREE.Mesh(new THREE.ConeGeometry(r*2.9,r*7,24),m);
+  g.add(shaft,head);parent.add(g);
+  g.userData.set=(from,dir,len)=>{const h=Math.min(r*7,len*0.6),k=h/(r*7);g.visible=len>0.02;if(!g.visible)return;
+    g.position.copy(from);g.quaternion.setFromUnitVectors(UP,dir);shaft.scale.set(1,len-h,1);shaft.position.y=(len-h)/2;head.scale.set(Math.max(k,0.45),k,Math.max(k,0.45));head.position.y=len-h/2;};
+  g.userData.mat=m;return g;}
+/* the two poles, with their letter on every side */
+const poleFace=(t,c)=>{const k=document.createElement('canvas');k.width=k.height=128;const x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,128,128);
+  x.fillStyle='#fff';x.font='700 64px "Hanken Grotesk", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,68);return new THREE.CanvasTexture(k);};
+const poleGeo=new THREE.BoxGeometry(0.62,1.24,1.24);
+/* the sides are half as wide as they are tall: keep the letter's shape there */
+{const uv=poleGeo.attributes.uv;for(let i=8;i<24;i++)uv.setX(i,0.5+(uv.getX(i)-0.5)*0.5);}
+let poleMat;
+const poles=[-1,1].map(k=>{const m=new THREE.Mesh(poleGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.7}));m.position.x=k*(GAP+0.31);forceG.add(m);return m;});
+/* field lines between the poles */
+const forceField=new THREE.Group();forceG.add(forceField);
+const forceHeads=[];
+const ROWS=[];for(const y of [-0.42,0.42])for(const z of [-0.5,0,0.5])ROWS.push([y,z]);
+/* each line is made of short pieces, so that it can break around a word instead of crossing it */
+const CUT=48,cutAt=(i,v)=>v.set(-GAP+(i%CUT+0.5)*2*GAP/CUT,...ROWS[Math.floor(i/CUT)]),pieces=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009,0.009,2*GAP/CUT,8),lineMat,CUT*ROWS.length);
+pieces.frustumCulled=false;forceField.add(pieces);
+{const m=new THREE.Matrix4().makeRotationZ(Math.PI/2),v=new THREE.Vector3();for(let i=0;i<pieces.count;i++)pieces.setMatrixAt(i,m.setPosition(cutAt(i,v)));}
+function breakLines(rects,scr){const m=new THREE.Matrix4(),v=new THREE.Vector3(),none=new THREE.Matrix4().makeScale(0,0,0);
+  for(let i=0;i<pieces.count;i++){cutAt(i,v);const p=rects.length?scr(v):null,off=p&&rects.some(r=>p[0]>r[0]-5&&p[0]<r[2]+5&&p[1]>r[1]-3&&p[1]<r[3]+3);pieces.setMatrixAt(i,off?none:m.makeRotationZ(Math.PI/2).setPosition(v));}
+  pieces.instanceMatrix.needsUpdate=true;}
+for(const [y,z] of ROWS)for(const x of [-0.8,0.8]){const c=new THREE.Mesh(coneGeo,arrowMat);c.position.set(x,y,z);forceField.add(c);forceHeads.push(c);}
+/* the wire, or the charge, in the middle */
+const forceWire=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,2*FW,20),copper);forceG.add(forceWire);
+const forceDots=[];for(let i=0;i<5;i++)forceDots.push(carrier(forceG));
+const ballE=new THREE.Sprite(eMat),ballP=new THREE.Sprite(pMat);ballE.scale.setScalar(0.3);ballP.scale.setScalar(0.3);ballE.renderOrder=ballP.renderOrder=3;forceG.add(ballE,ballP);
+const aM=arrow3(COL.I,0.034,forceG),aB=arrow3(COL.B,0.026,forceG),aF=arrow3(COL.F,0.04,forceG);
+/* a short arrow out of the palm, away from the wire's own force arrow */
+const aP=arrow3(COL.F,0.02,forceG),PALM=[-0.2,0.2,0.16],PUSH=0.34;aP.visible=false;
+/* at other angles: the part of the arrow at 90° to B, dashed, which the thumb follows */
+const part=new THREE.Group();forceG.add(part);const dash=[];for(let i=0;i<22;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,1,8),aM.userData.mat);part.add(d);dash.push(d);}
+let arcMesh=null;
+const mover=new THREE.Vector3(0,0,1),fieldDir=new THREE.Vector3(1,0,0),forceDir=new THREE.Vector3(0,1,0),O=new THREE.Vector3(),thumbDir=new THREE.Vector3(0,0,1);
+let fdrift=0,fSize=1;
+/* +1: positive charges or conventional current (right hand), -1: electrons (left hand) */
+const signOf=()=>st.what==='charge'?st.q:FLOW[st.flow].dir;
+
+/* ---------- the hands ---------- */
+/* One right hand and one left hand serve all three rules. goal says where the hand belongs (null hides it), and
+   moveHand brings it there: it lines up, moves in, and closes round the wire or the coil. To turn over it lets go first.
+   To change hands, one leaves and the other comes in. */
+const hands={right:new THREE.Group(),left:new THREE.Group()};
+hands.right.add(Hands.make(false));hands.left.add(Hands.make(true));
+for(const k in hands){hands[k].visible=false;world.add(hands[k]);}
+const basis=(x,y,z)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+const HOLD={ /* s: size, y and z: the point of the hand that sits at p, gap: how far the palm stays from it, away: how far it backs off */
+  force:{kind:'grip',s:0.8,y:0.62,z:0,gap:0.68,away:0.55},
+  wire:{kind:'grip',s:0.5,y:Hands.hole.grip[0],z:Hands.hole.grip[1],gap:0,away:0.42},
+  sol:{kind:'coil',s:1,y:Hands.hole.coil[0],z:Hands.hole.coil[1],gap:0,away:0.5}};
+const GRIPY=-0.36,GRIPX=0.45;
+let goal=null,handKey='',handOf='';               /* the hand on the screen, and the rule it is for */
+const hs={q:new THREE.Quaternion(),u:0,size:0,push:0,still:false};
+function applyHands(){
+  const m=st.mode,c=m==='force'?signOf():FLOW[st.flow].dir,left=c<0;
+  if(!st.on||st.hide||!st.hand[m]||(m==='force'&&!fSize)){goal=null;return;}
+  if(m==='force'){goal={left,q:basis(fieldDir.clone().cross(forceDir),fieldDir,forceDir),p:O};return;}
+  if(m==='wire'){ /* thumb along what moves; the fingers wrap around the front of the wire */
+    const x=new THREE.Vector3(0,st.s,0),z=new THREE.Vector3(0.35,0,1).normalize();goal={left,q:basis(x,z.clone().cross(x),z),p:new THREE.Vector3(0,GRIPY,0)};return;}
+  /* near the N end; thumb toward N, fingers down the front from above or up the front from below */
+  const x=new THREE.Vector3(st.s*c,0,0),z=new THREE.Vector3(0,-st.s*c,0);goal={left,q:basis(x,z.clone().cross(x),z),p:new THREE.Vector3(GRIPX*st.s,0,0)};
+}
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);},palm=new THREE.Vector3(),off=new THREE.Vector3();
+/* a new hand starts a little turned, so that you see it line up */
+const askew=(q,m)=>q.clone().multiply(new THREE.Quaternion().setFromEuler(m==='force'?new THREE.Euler(0.25,1.1,-0.5):new THREE.Euler(-0.2,0.45,0.35)));
+function moveHand(dt,calm){
+  if(!goal){if(handKey)hands[handKey].visible=false;handKey='';aP.visible=false;return;}
+  const want=goal.left?'left':'right',m=st.mode,h=HOLD[m];
+  if(handKey&&handOf!==m){hands[handKey].visible=false;handKey='';}
+  if(!handKey||(calm&&handKey!==want)){if(handKey)hands[handKey].visible=false;handKey=want;handOf=m;hs.q.copy(askew(goal.q,m));hs.u=hs.size=0;hs.p=goal.p.clone();}
+  if(calm){hs.q.copy(goal.q);hs.p.copy(goal.p);hs.u=hs.size=1;}
+  else if(handKey!==want){ /* the other hand is needed: this one leaves */
+    hs.u=Math.max(0,hs.u-dt*3);if(hs.u<0.4)hs.size-=dt*5;
+    if(hs.size<=0){hands[handKey].visible=false;handKey=want;hs.q.copy(askew(goal.q,m));hs.p.copy(goal.p);hs.u=hs.size=0;}
+  }else{
+    const a=hs.q.angleTo(goal.q),turned=a<0.02&&hs.p.distanceTo(goal.p)<0.02;hs.size=Math.min(1,hs.size+dt*5);
+    if(turned){hs.q.copy(goal.q);hs.p.copy(goal.p);hs.u=Math.min(1,hs.u+dt*1.5);}
+    else if(hs.u>0&&m!=='force')hs.u=Math.max(0,hs.u-dt*3.2);
+    else{hs.q.rotateTowards(goal.q,dt*(0.5+a*3.4));hs.p.lerp(goal.p,1-Math.exp(-dt*6));if(m==='force')hs.u=Math.min(1,hs.u+dt*1.1);}
+  }
+  const g=hands[handKey],inn=ease(m==='force'?hs.u:hs.u/0.55),s=h.s*Math.max(0.001,ease(hs.size));
+  const was=hs.still;hs.still=hs.u===1&&hs.size===1&&handKey===want&&hs.q.angleTo(goal.q)<1e-3;
+  if(hs.still!==was)layoutDue=true;
+  /* RHR #3: once it is in place, the palm gives two small pushes along the force */
+  hs.push=m==='force'&&hs.still&&!calm?Math.min(2,hs.push+dt*0.8):0;const nudge=0.07*Math.pow(Math.sin(Math.PI*hs.push),2);
+  palm.set(0,0,1).applyQuaternion(hs.q);
+  g.visible=true;g.quaternion.copy(hs.q);g.scale.setScalar(s);
+  g.position.set(0,h.y,h.z).multiplyScalar(-h.s).applyQuaternion(hs.q).add(hs.p).addScaledVector(palm,-h.gap-h.away*(1-inn)+nudge);
+  g.children[0].userData.bend(h.kind,m==='force'?0:ease((hs.u-0.4)/0.6));
+  if(m==='force'&&hs.still)aP.userData.set(palmAt(0,pa),palm,PUSH);else aP.visible=false;
+}
+const pa=new THREE.Vector3();
+/* a point on the palm of the open hand, lifted by d along its push */
+const palmAt=(d,v)=>v.set(PALM[0]*(handKey==='left'?-1:1),PALM[1],PALM[2]).multiplyScalar(HOLD.force.s).applyQuaternion(hs.q).add(hands[handKey].position).addScaledVector(off.set(0,0,1).applyQuaternion(hs.q),d);
+function applyForce(){
+  const t=st.th*Math.PI/180,sin=st.th%180===0?0:Math.sin(t),c=signOf(),ch=st.what==='charge';
+  fieldDir.set(st.field,0,0);
+  mover.set(Math.cos(t)*st.field,0,Math.sin(t)*st.side).normalize();
+  /* F = I L x B, or q v x B: the sign c turns electron flow into current, and an electron's push around */
+  forceDir.crossVectors(mover,fieldDir).multiplyScalar(c);fSize=st.on?forceDir.length():0;if(sin===0)fSize=0;
+  forceDir.set(0,forceDir.y>=0?1:-1,0);
+  thumbDir.set(0,0,st.side);
+  /* poles: the field runs from N to S */
+  if(!poleMat)poleMat={N:poleFace('N','#d11f1f'),S:poleFace('S','#2456c4')};
+  poles[0].material.map=st.field>0?poleMat.N:poleMat.S;poles[1].material.map=st.field>0?poleMat.S:poleMat.N;poles.forEach(p=>p.material.needsUpdate=true);
+  forceField.visible=st.lines;for(const h of forceHeads)h.quaternion.setFromUnitVectors(UP,fieldDir);
+  forceWire.visible=!ch;forceWire.quaternion.setFromUnitVectors(UP,mover);
+  forceDots.forEach(d=>d.visible=!ch&&st.on);ballE.visible=ch&&st.q<0;ballP.visible=ch&&st.q>0;
+  const mc=ch?COL.v:st.flow==='e'?COL.e:COL.I;aM.userData.mat.color.setHex(mc);
+  const r0=ch?0.155:0,from=d=>d.clone().multiplyScalar(r0); /* from the edge of the charge */
+  aM.userData.set(ch?from(mover):mover.clone().multiplyScalar(FW),mover,!st.on?0:ch?ARM-r0:0.42);
+  aB.userData.set(from(fieldDir),fieldDir,0.95-r0);
+  const showF=!st.hide;
+  aF.userData.set(from(forceDir),forceDir,showF?ARM*fSize:0);
+  /* the angle */
+  if(arcMesh){forceG.remove(arcMesh);arcMesh.geometry.dispose();arcMesh=null;}
+  if(sin>0&&st.on){const pts=[];for(let i=0;i<=24;i++){const a=t*i/24;pts.push(new THREE.Vector3(Math.cos(a)*st.field,0,Math.sin(a)*st.side).multiplyScalar(0.36));}
+    arcMesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,0.009,6),flat(0xc4cee0));forceG.add(arcMesh);}
+  const want=showF&&st.hand.force&&fSize>0;
+  /* dashed part */
+  const tip=ch?ARM:FW+0.42,off=want&&st.th!==90;part.visible=off;
+  if(off){const a=thumbDir.clone().multiplyScalar(tip*sin),b=mover.clone().multiplyScalar(tip),n1=13;
+    dash.forEach((d,i)=>{const first=i<n1,p=first?O:a,q=first?a:b,k=first?i:i-n1,n=first?n1:dash.length-n1,L=p.distanceTo(q)/n;d.position.copy(p).lerp(q,(k+0.5)/n);d.scale.y=Math.max(L*0.55,1e-3);d.quaternion.setFromUnitVectors(UP,q.clone().sub(p).normalize());});}
+  /* words */
+  const name=ch?'<span class="v">v</span>':st.flow==='e'?'electron flow':'<span class="v">I</span>';
+  $('angName').innerHTML='Angle θ from <span class="v">B</span> to '+name;$('angOut').textContent=st.th+'°';$('ang').value=st.th;$('ang').style.setProperty('--p',st.th/1.8+'%');
+  $('fName').innerHTML=(ch?'Magnetic':'Motor')+' force '+FM;$('fOut').textContent=st.hide?'Hidden. Make your prediction first.':!fSize?'0':(forceDir.y>0?'Up':'Down')+(st.th===90?', the largest it can be':', '+Math.round(fSize*100)+'% of the largest');
+  const g11=/\/sph3u\//.test(location.pathname);
+  $('fEq').innerHTML=ch?FM+' = q<span class="v">v</span><span class="v">B</span> sin θ':FM+' = <span class="v">I</span>L<span class="v">B</span> sin θ';
+  $('fEq').hidden=ch&&g11;
+  layoutDue=true;
+}
+/* ---------- words in the picture for RHR #3 ---------- */
+/* Each one keeps the same size on the screen and finds an open spot beside what it names, clear of the arrows,
+   the hand and the other words. */
+const FL={};let layoutDue=true,lastLayout=0,lastView='';
+function words(key,parts,color,big){
+  const px=big?25:17,k=4,c=document.createElement('canvas'),x=c.getContext('2d'),font=(s,w)=>w+' '+s*k+'px "Hanken Grotesk", Arial, sans-serif';
+  let w=0;for(const p of parts){x.font=font(p.sub?px*0.62:px,700);p.w=x.measureText(p.t).width/k;p.x=w;w+=p.w+(p.sub?0:0.5);}
+  const W=Math.ceil(w)+6,vec=parts.some(p=>p.vec),H=Math.ceil(px*(vec?1.42:1.12))+4;c.width=W*k;c.height=H*k;
+  x.fillStyle=x.strokeStyle=color;x.textBaseline='alphabetic';const base=(H-px*0.24-1)*k;
+  for(const p of parts){x.font=font(p.sub?px*0.62:px,700);x.fillText(p.t,(3+p.x)*k,base+(p.sub?px*0.2*k:0));
+    if(p.vec){const y=(3+px*0.13)*k,a=(3+p.x+0.5)*k,b=(3+p.x+Math.max(p.w,px*0.55))*k;x.lineWidth=px*0.085*k;x.beginPath();x.moveTo(a,y);x.lineTo(b-px*0.12*k,y);x.stroke();
+      x.beginPath();x.moveTo(b+px*0.1*k,y);x.lineTo(b-px*0.2*k,y-px*0.15*k);x.lineTo(b-px*0.2*k,y+px*0.15*k);x.closePath();x.fill();}}
+  const m=new THREE.CanvasTexture(c);m.minFilter=THREE.LinearFilter;m.generateMipmaps=false;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:m,depthTest:false,transparent:true}));s.renderOrder=20;
+  FL[key]={s,W,H,at:new THREE.Vector3(),dir:0,ox:0,oy:0,new:true};forceG.add(s);
+}
+function buildForceLabels(){
+  for(const k in FL)forceG.remove(FL[k].s);
+  if(poleMat){poleMat=null;}
+  words('I',[{t:'I',vec:1}],'#ff7a70',1);words('e',[{t:'e⁻ flow'}],'#e9eef6');words('v',[{t:'v',vec:1}],'#3ddc84',1);words('B',[{t:'B',vec:1}],'#8fd0ff',1);
+  words('F',[{t:'F',vec:1},{t:'M',sub:1}],'#ffd60a',1);words('F0',[{t:'F',vec:1},{t:'M',sub:1},{t:' = 0'}],'#ffd60a',1);
+  words('th',[{t:'θ'}],'#c4cee0',0);
+  words('fingers',[{t:'fingers'}],'#8fd0ff');words('thumb',[{t:'thumb'}],'#ff7a70');words('thumbE',[{t:'thumb'}],'#e9eef6');words('thumbV',[{t:'thumb'}],'#3ddc84');words('palm',[{t:'palm'}],'#ffd60a');
+  layoutDue=true;
+}
+const hp=new THREE.Vector3(),tmpR=new THREE.Vector3(),tmpU=new THREE.Vector3();
+const HANDPTS=[];{const p=hands.right.children[0].children[0].geometry.attributes.position;for(let i=0;i<p.count;i+=8)HANDPTS.push(new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)));for(let i=0;i<24;i++)HANDPTS.push(new THREE.Vector3(0.27*Math.cos(i*Math.PI/12),i%2?-0.6:-0.42,0.22*Math.sin(i*Math.PI/12)));}
+function forceLabels(){
+  const ch=st.what==='charge',on=st.on,hand=!!handKey&&hs.still,L=[],c=signOf(),tip=ch?ARM:FW+0.42;
+  const add=(k,v)=>{if(FL[k]){FL[k].at.copy(v);L.push(k);}};
+  if(on)add(ch?'v':st.flow==='e'?'e':'I',hp.copy(mover).multiplyScalar(tip));
+  add('B',hp.copy(fieldDir).multiplyScalar(0.95));
+  if(!st.hide){if(fSize>0)add('F',hp.copy(forceDir).multiplyScalar(ARM*fSize+(ch?0.155:0)));else add('F0',hp.set(0,0.12,0));}
+  if(on&&fSize>0&&(st.th!==90||stage.clientWidth>=520)){const a=st.th*Math.PI/360;add('th',hp.set(Math.cos(a)*st.field,0,Math.sin(a)*st.side).multiplyScalar(0.36));}
+  if(hand){const g=hands[handKey],m=c<0?-1:1,put=(k,x,y,z)=>add(k,hp.set(x*m,y,z).multiplyScalar(HOLD.force.s).applyQuaternion(g.quaternion).add(g.position));
+    put('fingers',0.1,1.9,0);put(ch?'thumbV':st.flow==='e'?'thumbE':'thumb',1.12,0.43,0.05);add('palm',palmAt(PUSH*0.6,hp));}
+  return L;
+}
+function placeLabels(t){
+  const all=Object.keys(FL);if(!all.length)return;
+  const show=forceLabels();for(const k of all)FL[k].s.visible=show.includes(k)&&!FL[k].off;
+  camera.updateMatrixWorld();
+  const W=stage.clientWidth,H=stage.clientHeight,tan=Math.tan(camera.fov*Math.PI/360)/camera.zoom,scr=v=>{const q=v.clone().project(camera);return [(q.x+1)/2*W,(1-q.y)/2*H];};
+  const small=W<520?0.8:W>900?1.2:1,A={};for(const k of show)A[k]=scr(FL[k].at);
+  const view=camera.position.toArray().map(n=>n.toFixed(3))+'/'+controls.target.toArray().map(n=>n.toFixed(3))+'/'+W+'x'+H;
+  if(layoutDue||(view!==lastView&&t-lastLayout>120)){lastLayout=t;lastView=view;layoutDue=false;
+    const segs=[],seg=(a,b,r)=>segs.push([...scr(a),...scr(b),r]),unit=1/(camera.position.length()*tan)*H/2,ch=st.what==='charge';
+    const tipM=mover.clone().multiplyScalar(ch?ARM:FW+0.42);
+    seg(ch?O:mover.clone().multiplyScalar(-FW),tipM,0.075*unit);seg(O,fieldDir.clone().multiplyScalar(0.95),0.06*unit);if(!st.hide&&fSize)seg(O,forceDir.clone().multiplyScalar(ARM*fSize+(ch?0.155:0)),0.09*unit);
+    if(part.visible){const a=thumbDir.clone().multiplyScalar(tipM.length()*Math.sin(st.th*Math.PI/180));seg(O,a,3);seg(a,tipM,3);}
+    const heads=st.lines?forceHeads.map(h=>scr(h.position)):[],hr=0.075*unit,hm=Math.max(6,0.055*unit); /* the hand is sampled at points: this fills the spaces between them */
+    if(arcMesh){const a=st.th*Math.PI/180,q=k=>new THREE.Vector3(Math.cos(a*k)*st.field,0,Math.sin(a*k)*st.side).multiplyScalar(0.36);for(let i=0;i<4;i++)segs.push([...scr(q(i/4)),...scr(q(i/4+0.25)),1,1]);}
+    if(handKey&&hs.still)seg(palmAt(0,new THREE.Vector3()),palmAt(PUSH,new THREE.Vector3()),0.05*unit);
+    if(ch)segs.push([...scr(O),...scr(O),0.17*unit]);
+    const pts=[];if(goal){ /* where the hand will rest, so the words don't jump while it moves */const h=HOLD.force,o=new THREE.Vector3(0,h.y,h.z).multiplyScalar(-h.s).applyQuaternion(goal.q).addScaledVector(forceDir,-h.gap),k=goal.left?-1:1;for(const p of HANDPTS)pts.push(scr(hp.set(p.x*k,p.y,p.z).multiplyScalar(h.s).applyQuaternion(goal.q).add(o)));}
+    /* the letters N and S: the outline of each pole counts a little, so words stay off them where they can */
+    const box=poles.map(p=>{const x=[],y=[];for(const a of [-1,1])for(const b of [-1,1])for(const d of [-1,1]){const q=scr(new THREE.Vector3(p.position.x+a*0.31,b*0.62,d*0.62));x.push(q[0]);y.push(q[1]);}return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];});
+    const pushY=-forceDir.y; /* on the screen, y goes down */
+    const done=[[0,0,W<520?190:230,44]];
+    const over=(a,b,m)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0])+m)*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1])+m);
+    const near=(s,r)=>{let d=1e9;const n=6;for(let i=0;i<=n;i++){const x=s[0]+(s[2]-s[0])*i/n,y=s[1]+(s[3]-s[1])*i/n;const dx=Math.max(r[0]-x,0,x-r[2]),dy=Math.max(r[1]-y,0,y-r[3]);d=Math.min(d,Math.hypot(dx,dy));}
+      /* the closest point of the line to the middle of the box */const vx=s[2]-s[0],vy=s[3]-s[1],L2=vx*vx+vy*vy,cx=(r[0]+r[2])/2,cy=(r[1]+r[3])/2,u=L2?Math.max(0,Math.min(1,((cx-s[0])*vx+(cy-s[1])*vy)/L2)):0,x=s[0]+vx*u,y=s[1]+vy*u;return Math.min(d,Math.hypot(Math.max(r[0]-x,0,x-r[2]),Math.max(r[1]-y,0,y-r[3])));};
+    for(const k of show){const f=FL[k],w=f.W*small,h=f.H*small,[ax,ay]=A[k];let best=null;
+      for(let ring=0;ring<8;ring++)for(let i=0;i<16;i++){const a=i*Math.PI/8,gap=(k==='th'?5:9)+ring*13*Math.max(1,W/620),ox=Math.cos(a)*(w/2+gap),oy=Math.sin(a)*(h/2+gap),x=ax+ox,y=ay+oy,r=[x-w/2,y-h/2,x+w/2,y+h/2];
+        let q=ring*(k==='th'?20:7);const out=Math.max(0,6-r[0],6-r[1],r[2]-W+6,r[3]-H+6);q+=out*60;
+        for(const d of done)q+=over(r,d,8)*0.9;for(const s of segs){const g=near(s,r)-s[4];if(g<3)q+=(3-g)*7+22;}for(const p of heads)if(p[0]>r[0]-hr&&p[0]<r[2]+hr&&p[1]>r[1]-hr&&p[1]<r[3]+hr)q+=14;
+        if(k==='palm'&&oy*pushY<0)q+=34;
+        let hit=0;for(const p of pts){if(p[0]>r[0]-hm&&p[0]<r[2]+hm&&p[1]>r[1]-hm&&p[1]<r[3]+hm)hit++;}if(hit)q+=60+Math.min(hit,6)*14;
+        for(const b of box)q+=Math.min(1,over(r,b,4)/(w*h))*95;
+        if(ring*16+i===f.dir&&!f.new)q-=10;
+        if(!best||q<best[0])best=[q,ring*16+i,ox,oy,r];}
+      if(k==='th'&&best[0]>45){f.s.visible=false;f.cost=0;f.rect=[-9,-9,-9,-9];f.off=true;f.tx=best[2];f.ty=best[3];continue;} /* no room: the slider names the angle */
+      f.off=false;f.dir=best[1];f.tx=best[2];f.ty=best[3];f.cost=best[0];f.rect=best[4];if(f.new){f.ox=f.tx;f.oy=f.ty;f.new=false;}done.push(best[4]);}
+    breakLines(done.slice(1),scr);forceHeads.forEach((h,i)=>{const p=heads[i];h.visible=!p||!done.slice(1).some(r=>p[0]>r[0]-hr&&p[0]<r[2]+hr&&p[1]>r[1]-hr&&p[1]<r[3]+hr);});
+    for(const k of all)if(!show.includes(k))FL[k].new=true;
+  }
+  tmpR.setFromMatrixColumn(camera.matrixWorld,0);tmpU.setFromMatrixColumn(camera.matrixWorld,1);
+  for(const k of show){const f=FL[k];f.ox+=(f.tx-f.ox)*0.2;f.oy+=(f.ty-f.oy)*0.2;
+    const d=-f.at.clone().applyMatrix4(camera.matrixWorldInverse).z,u=2*d*tan/H;
+    f.s.position.copy(f.at).addScaledVector(tmpR,f.ox*u).addScaledVector(tmpU,-f.oy*u);f.s.scale.set(f.W*small*u,f.H*small*u,1);}
+}
+
+/* ---------- labels ---------- */
+let lab={};
+function buildLabels(){
+  for(const k in lab)lab[k].parent&&lab[k].parent.remove(lab[k]);
+  lab.wI=label('I','#ff7a70',true);lab.wE=label('e⁻','#e9eef6',false);lab.wE.position.set(0.42,1.05,0);wireG.add(lab.wE);lab.sE=label('e⁻','#e9eef6',false);solG.add(lab.sE);lab.wI.position.set(0.42,1.05,0);wireG.add(lab.wI);
+  lab.wB=label('B','#8fd0ff',true);lab.wB.position.set(0,0.95,1.0);wireField.add(lab.wB);
+  lab.sI=label('I','#ff7a70',true);solG.add(lab.sI);
+  lab.sB=label('B','#8fd0ff',true);lab.sB.position.set(0,1.68,0);solField.add(lab.sB);
+  lab.p=label('N','#ff7a70',false);lab.p.position.set(2.28,0.02,0);solG.add(lab.p);
+  lab.m=label('S','#b9c6da',false);lab.m.position.set(-2.32,0.02,0);solG.add(lab.m);
+  setPoles();buildForceLabels();
+}
+let poleTex={};
+function setPoles(){
+  if(!lab.p)return;
+  if(!poleTex.N){poleTex.N=label('N','#ff7a70').material.map;poleTex.S=label('S','#b9c6da').material.map;}
+  lab.p.material.map=st.s>0?poleTex.N:poleTex.S;lab.m.material.map=st.s>0?poleTex.S:poleTex.N;
+  lab.p.material.needsUpdate=lab.m.material.needsUpdate=true;
+}
+
+/* ---------- state → scene ---------- */
+function targets(){
+  const list=st.mode==='wire'?wireComps:solComps,loops=st.mode==='wire'?wireLoops:solLoops;
+  for(const c of list){
+    let dx=0,dz=-1;
+    if(st.on){const b=bSum(loops,c.position);dx=b.x;dz=b.z;}
+    c.userData.target=Math.atan2(-dz,dx);
+  }
+}
+let noteFor=false;
+function apply(){
+  const w=st.mode==='wire',f=st.mode==='force',ch=f&&st.what==='charge';
+  wireG.visible=w;solG.visible=st.mode==='sol';forceG.visible=f;
+  $('mWire').setAttribute('aria-pressed',w);$('mSol').setAttribute('aria-pressed',st.mode==='sol');$('mForce').setAttribute('aria-pressed',f);
+  $('wWire').setAttribute('aria-pressed',!ch);$('wCharge').setAttribute('aria-pressed',ch);$('qPos').setAttribute('aria-pressed',st.q>0);$('qNeg').setAttribute('aria-pressed',st.q<0);
+  const r=RULES[(ch?'charge':st.mode)+((ch?st.q<0:st.flow==='e')?'E':'')];$('tag').textContent=r.tag;
+  $('rule').innerHTML='<h2>'+r.h+'</h2><p>'+r.p+'</p><p class="q">'+r.q+'</p>';
+  const showB=st.on&&!st.hide&&st.lines;
+  wireField.visible=solField.visible=showB;
+  [...wireComps,...solComps].forEach(c=>{c.visible=st.comp;c.userData.needle.visible=!st.hide;});
+  [...wireDots,...solDots,wireI,solI].forEach(d=>d.visible=st.on);
+  const el=st.flow==='e',go=st.s*FLOW[st.flow].dir;
+  if(f)applyForce();applyHands();
+  if(lab.wI){lab.wI.visible=lab.sI.visible=st.on&&!el;lab.wE.visible=lab.sE.visible=st.on&&el;lab.p.visible=lab.m.visible=st.on&&!st.hide;}
+  wireI.rotation.z=go>0?0:Math.PI;wireI.material=solI.material=el?eDark:dotMat;
+  const sx=-L/2+L*(st.s>0?2:7)/N;solI.position.x=sx;if(lab.sI){lab.sI.position.set(sx,R+0.42,0);lab.sE.position.copy(lab.sI.position);}
+  solI.rotation.x=go>0?Math.PI/2:-Math.PI/2;
+  $('onoff').textContent=ch?(st.on?'Stop the charge':'Move the charge'):st.on?'Turn current off':'Turn current on';
+  $('rev').textContent=ch?'Reverse velocity':'Reverse current';$('revB').hidden=!f;
+  $('whatBox').hidden=$('forceBox').hidden=!f;$('signBox').hidden=!ch;$('flow').hidden=ch;$('compBox').hidden=f;
+  $('hideName').textContent='Predict first: hide the '+(f?'force and the hand':st.hand[st.mode]?'field and the hand':'field');$('hand').checked=st.hand[st.mode];
+  if(noteFor!==f){noteFor=f;$('inv').innerHTML=sentences(f?INV.force:INV.main);$('foot').innerHTML=f?FOOT.force:FOOT.main;}
+  $('hide').checked=st.hide;$('lines').checked=st.lines;$('comp').checked=st.comp;
+  setPoles();targets();
+}
+
+/* ---------- controls ---------- */
+/* RHR #3 opens from its own viewpoint, and each view is kept when you come back to it */
+const views={main:null,force:[1.15,1.75,4.5]};
+function go3(m){const a=st.mode==='force'?'force':'main',b=m==='force'?'force':'main';st.mode=m;
+  if(a!==b){views[a]=camera.position.toArray();camera.position.fromArray(views[b]);controls.update();}apply();}
+$('mWire').onclick=()=>go3('wire');
+$('mSol').onclick=()=>go3('sol');
+$('mForce').onclick=()=>go3('force');
+$('wWire').onclick=()=>{st.what='wire';apply();};
+$('wCharge').onclick=()=>{st.what='charge';apply();};
+$('qPos').onclick=()=>{st.q=1;apply();};
+$('qNeg').onclick=()=>{st.q=-1;apply();};
+/* the angle is always measured from B to the arrow, so turning either one around makes it 180° - θ */
+const turn=()=>{st.th=180-st.th;st.side*=-1;};
+const revField=()=>{st.th=180-st.th;st.field*=-1;apply();};
+$('revB').onclick=revField;
+$('ang').oninput=e=>{st.th=+e.target.value;apply();};
+$('hand').onchange=e=>{st.hand[st.mode]=e.target.checked;apply();};
+const rev=()=>{if(st.mode==='force')turn();else st.s*=-1;apply();};
+$('rev').onclick=rev;
+$('onoff').onclick=()=>{st.on=!st.on;apply();};
+$('hide').onchange=e=>{st.hide=e.target.checked;apply();};
+$('lines').onchange=e=>{st.lines=e.target.checked;apply();};
+$('comp').onchange=e=>{st.comp=e.target.checked;apply();};
+
+/* ---------- loop ---------- */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const at=new THREE.Vector3(),way=new THREE.Vector3();
+let fph=0,cph=0,last=performance.now();
+renderer.setAnimationLoop(t=>{
+  const dt=Math.min(0.05,(t-last)/1000);last=t;
+  const sp=reduce?0.25:1;
+  if(st.on){fph+=dt*0.07*st.s*sp;cph+=dt*0.12*st.s*FLOW[st.flow].dir*sp;fdrift+=dt*0.16*sp;}
+  moveHand(dt,reduce);
+  const go=st.s*FLOW[st.flow].dir;
+  if(st.mode==='wire'){
+    updTracks(wireTracks,fph);
+    wireDots.forEach((d,i)=>{const u=(((i/10+cph)%1)+1)%1;putCarrier(d,at.set(0,-WL/2+WL*u,0),way.set(0,go,0));d.visible=st.on&&!(handKey&&handOf==='wire'&&hs.u>0.5&&Math.abs(at.y-GRIPY)<0.24);});
+  }else if(st.mode==='force'){
+    if(st.what==='wire')forceDots.forEach((d,i)=>{const u=(((i/5+fdrift)%1)+1)%1;putCarrier(d,at.copy(mover).multiplyScalar((u-0.5)*2*FW),way.copy(mover));});
+  }else{
+    updTracks(solTracks,fph*0.7);
+    solDots.forEach((d,i)=>{const u=(((i/36+cph*0.25)%1)+1)%1;helix.getPoint(u,at);helix.getTangent(u,way).multiplyScalar(go);putCarrier(d,at,way);});
+  }
+  if(st.mode!=='force')for(const c of (st.mode==='wire'?wireComps:solComps)){
+    const u=c.userData;let d=u.target-u.ang;d=Math.atan2(Math.sin(d),Math.cos(d));
+    u.ang+=d*Math.min(1,dt*(reduce?20:4));u.needle.rotation.y=u.ang;
+  }
+  controls.update();
+  if(st.mode==='force')placeLabels(t);
+  renderer.render(scene,camera);
+});
+
+/* ---------- start ---------- */
+function start(d){Object.assign(st,d&&d.mode?d:{});apply();}
+start({});
+/* the current in the wire stays the same when the switch changes, so the arrow for electron flow points the other way */
+flowControl($('flow'),v=>{if((v==='e')!==(st.flow==='e'))turn();st.flow=v;apply();});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>{buildLabels();apply();});
+}
+</script>
+</body>
+</html>
