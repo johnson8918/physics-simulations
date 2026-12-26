@@ -111,7 +111,7 @@
   document.body.prepend(bar);
   for (const row of bar.querySelectorAll('.sb-scroll')) {
     const a = row.querySelector('[aria-current]');
-    if (a) row.scrollLeft = a.offsetLeft - row.offsetLeft - 40;
+    if (a) row.scrollLeft = a.offsetLeft - row.offsetLeft - (innerWidth < 1100 ? 10 : 40);
     /* fade the right edge while there is more to scroll to */
     const fade = () => row.classList.toggle('more', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
     row.addEventListener('scroll', fade, { passive: true });

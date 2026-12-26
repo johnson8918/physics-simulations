@@ -80,7 +80,7 @@ After changing `assets/sim.css`, `assets/site.js` or `catalogue.js`, raise the n
 | `catalogue.js` | The list of courses, chapters and simulations |
 | `sph3u/`, `sph4u/` | One page for each simulation |
 | `assets/sim.css` | Colours and layout shared by the simulations |
-| `assets/site.js` | The bar at the top of each page |
+| `assets/site.js` | The bar at the top of each page and the list of chapters at the side |
 | `assets/lab.js` | The Lab tools box |
 | `assets/kit.js` | Drawing and layout helpers used by many of the pages |
 | `assets/people.js`, `carts.js`, `things.js` | Drawn people, carts, tracks and other objects |
