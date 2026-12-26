@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Diffraction through a gap · SPH4U</title>
-<meta name="description" content="Change the gap and the wavelength to see when waves spread most.">
+<meta name="description" content="Size a harbour gap so that the boats inside stay calm, or watch waves spread in a ripple tank.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,28 +13,45 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=11"></script>
+<script src="../catalogue.js?v=12"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim" id="p-diffraction">
   <div class="left">
     <div class="stage"><canvas id="c2"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG">
+      <p><b>Predict</b> <span>Through a narrower gap, will the waves spread over a wider angle or a smaller one?</span></p>
+      <p><b>Try</b> <span>Open the gate and look for the calm directions. Change w to turn them toward the boats, and compare w with λ.</span></p>
+      <p><b>Explain</b> <span>A narrower gap spreads the waves more. Why are the waves straight ahead smaller as well?</span></p>
+      </div>
+      <div class="forS" hidden>
       <p><b>Predict</b> <span>To make the waves spread out more, should the gap be wider or narrower?</span></p>
       <p><b>Try</b> <span>Keep λ fixed and change w. Then keep w fixed and change λ. Record w / λ each time.</span></p>
       <p><b>Explain</b> <span>Which values of w / λ give strong spreading? Why can you hear someone around a corner but not see them?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Diffraction through a gap</h1>
+    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="game" aria-pressed="true">Calm harbour</button><button data-v="sim" aria-pressed="false">Simulation</button></div>
+    <div class="forG">
+    <p class="note">The ferry needs a gap of at least 12 m. Choose the gap so that the waves at every sailboat stay under 10 cm high, then open the gate. Outside, the waves are 1.00 m high.</p>
+    <div class="ctl"><label for="gg"><span>Gap width w</span> <output id="ggo2"></output></label><input type="range" id="gg" min="12" max="45" step="0.5" value="38"></div>
+    <div class="row"><button class="btn acc" id="ggo">Open the gate</button><button class="btn" id="gnew">New harbour</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS" hidden>
     <p class="note">Straight waves pass through an opening in a barrier.</p>
     <p class="dr-hint">Drag the edges of the gap.</p>
     <div class="ctl dr"><label for="gw">Gap width w <output id="gwo"></output></label><input type="range" id="gw" min="0.5" max="10" step="0.1" value="2" data-unit="cm"></div>
     <div class="ctl"><label for="gl">Wavelength λ <output id="glo"></output></label><input type="range" id="gl" min="0.6" max="4" step="0.05" value="1.6"></div>
     <div id="r2"></div>
+    </div>
   </div>
 </section>
-<footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
+<footer><div class="forG"><p>Calm means under 10&nbsp;cm from trough to crest at the boat, one tenth of the height outside. The waves behind the gap are added up from many small sources across it (Huygens). All the waves have one wavelength here, but real seas mix many, so real harbours are never this calm. Waves reflected by the breakwater and the shore are left out. The boats are drawn larger than life, and the waves move about four times as fast as real ones.</p></div><div class="forS" hidden><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -121,8 +138,117 @@ function drawDiffraction(t){
 }
 
 /* animation loop */
-function frame(t){try{drawDiffraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawDiffraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=7"></script>
+<script src="../assets/game.js?v=1"></script>
+<script>
+/* Calm harbour: the gap in a breakwater decides which way the waves spread, and how much of them gets in */
+{
+Sfx.use('clunk', 'ding', 'thud');
+const { $, C, D, TAU, f, clamp, mix, txt, line, arrow, disc, tiles, unit } = Kit, CALM = 0.1, ROW = [60, 75, 90], SPEED = 22, SEA = 38, WIDE = 200;
+const TONES = [[-1, '#1c2947'], [-0.62, '#22335a'], [-0.3, '#293f66'], [-0.115, '#304970'], [0.115, '#3d5c86'], [0.3, '#5478a2'], [0.6, '#7b9fc3'], [0.93, '#d5e4f0']];
+const K = { st: 'aim', t: 0 }; let R = null;
+/* waves behind a gap w wide, as the sum of small sources across it: H0 written out for points more than a fraction of a wavelength away. [cos part, sin part], 1 is the height outside */
+function field(px, py, w, lam) {
+  const k = TAU / lam, M = Math.max(24, Math.ceil(w / lam * 14)); let a = 0, b = 0;
+  for (let i = 0; i < M; i++) { const r = Math.max(0.12 * lam, Math.hypot(px - w * ((i + 0.5) / M - 0.5), py)), z = k * r, q = Math.sqrt(2 / (Math.PI * z)), e = z - Math.PI / 4 - 1 / (8 * z); a += q * Math.cos(e); b += q * Math.sin(e); }
+  return [a * k * w / M / 2, b * k * w / M / 2];
+}
+const high = (r, q, w, lam) => Math.hypot(...field(r * Math.sin(q * D), r * Math.cos(q * D), w, lam)); /* wave height in metres, when it is 1 m outside */
+const worst = (r, w) => Math.max(...ROW.map(m => high(m, r.q, w, r.lam)));
+const line1 = (w, lam) => lam < w ? Math.asin(lam / w) / D : null; /* the first calm direction */
+function fresh() {
+  for (let i = 0; i < 300; i++) {
+    const r = { lam: Game.rnd(12, 22, 1), q: Game.rnd(38, 58, 1) }, ok = []; for (let w = 12; w <= 45; w += 0.5) if (worst(r, w) < CALM - 0.004) ok.push(w);
+    /* the smallest gap must not be calm already, and the calm range must be at least 3 m wide */
+    if (ok.length < 6 || ok[0] < 13.5 || (R && r.lam === R.lam) || (R && Math.abs(r.q - R.q) < 4)) continue; r.ok = ok; R = r; break;
+  }
+  K.won = false; aim(); if (worst(R, +$('gg').value) < 0.14) { Game.set('gg', R.ok[0] > 26 ? 14 : 42); }
+}
+function aim() { K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
+function go() {
+  if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
+  K.w = +$('gg').value; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('clunk', { k: 0.6 }); K.h = ROW.map(m => high(m, R.q, K.w, R.lam)); K.max = Math.max(...K.h); K.mid = high(75, 0, K.w, R.lam); $('ggo').disabled = true; Game.say('');
+}
+function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; Game.done(K.won); if (K.won) Sfx.play('ding'); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
+$('ggo').onclick = go; $('gnew').onclick = fresh; $('gg').addEventListener('input', () => { if (K.st !== 'aim') { if (K.won) fresh(); else aim(); } });
+
+const rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, INK = '#0d1626';
+/* a round tree seen from above */
+function tree(g, a, b, r, z) { g.beginPath(); for (let i = 0; i <= 36; i++) { const t = i / 36 * TAU, q = r * (1 + 0.09 * Math.cos(7 * t + z)); g[i ? 'lineTo' : 'moveTo'](a + q * Math.cos(t), b + q * Math.sin(t)); } g.closePath(); g.fillStyle = '#356b48'; g.fill(); g.strokeStyle = '#5a9a6c'; g.lineWidth = 1.2; g.stroke(); g.beginPath(); g.arc(a - r * 0.25, b - r * 0.25, r * 0.42, 2.6, 5.2); g.stroke(); }
+function house(g, a, b, w, h, c, t) { g.save(); g.translate(a, b); g.rotate(t); g.fillStyle = c; g.strokeStyle = '#141b29'; g.lineWidth = 1.3; g.beginPath(); g.rect(-w / 2, -h / 2, w, h); g.fill(); g.stroke(); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-w / 2, 0, w, h / 2); g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke(); g.fillStyle = '#d9dee6'; g.fillRect(w * 0.18, -h * 0.34, w * 0.13, w * 0.13); g.restore(); }
+/* the coast, the town and the ferry wharf: everything but the water */
+function coast(g, V) {
+  const { X, Y, s, W, H } = V, bot = (H - Y(0)) / s, ax = 106, by = bot - 7, r = rand(77), edge = (k, n = 90) => { const q = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI, c = Math.cos(t), u = Math.sin(t), m = 1 / Math.pow(Math.abs(c) ** 3 + u ** 3, 1 / 3), w = 1 + 0.012 * Math.sin(t * 9) + 0.008 * Math.sin(t * 21); q.push([X(c * m * ax * k * w), Y(u * m * (by + (k - 1) * ax) * w)]); } return q; };
+  const land = (k, c) => { const q = edge(k); g.beginPath(); g.moveTo(W + 40, Y(0)); q.forEach(p => g.lineTo(...p)); g.lineTo(-40, Y(0)); g.lineTo(-40, H + 40); g.lineTo(W + 40, H + 40); g.closePath(); g.fillStyle = c; g.fill(); };
+  land(0.985, '#7c6f52'); land(1, '#b6a374'); land(1.045, '#2f5540'); V.inland = (a, b) => { const u = Math.abs((a - X(0)) / s) / ax, v = (b - Y(0)) / s / by; return v > 0 && u ** 3 + v ** 3 > 1.42; };
+  const n = Math.round(W * H / 5200), spots = []; for (let i = 0; i < 900 && spots.length < n; i++) { const a = r() * W, b = Y(0) + r() * (H - Y(0)), q = 6 + r() * 6; if (V.inland(a, b) && V.inland(a + (a < W / 2 ? q : -q) * 1.6, b - q) && spots.every(p => Math.hypot(p[0] - a, p[1] - b) > (p[2] + q) * 1.05)) spots.push([a, b, q]); }
+  spots.forEach(([a, b, q], i) => { if (i % 4 === 1 && q > 7) house(g, a, b, q * 2.1, q * 1.7, ['#a8483f', '#c08a4a', '#5e7290'][i % 3], a < W / 2 ? 0.7 : -0.7); else tree(g, a, b, q * 0.9, i); });
+  /* the wharf */
+  const wy = Y(by) - 2, w = 26 * s; g.fillStyle = '#8b98a8'; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.rect(X(0) - w / 2, wy - 4 * s, w, H - wy + 5 * s); g.fill(); g.stroke(); g.strokeStyle = '#e9c94b'; g.setLineDash([6, 5]); g.lineWidth = 2; g.beginPath(); g.moveTo(X(0), wy - 2 * s); g.lineTo(X(0), H); g.stroke(); g.setLineDash([]);
+}
+/* one arm of the breakwater, its end at (0, 0) and going right: piled rock */
+function rocks(g, L, T) {
+  const r = rand(19), stone = (a, b, q, c) => { g.beginPath(); const n = 6 + Math.floor(r() * 2), z = r() * 6; for (let i = 0; i < n; i++) { const t = z + i / n * TAU, m = q * (0.82 + 0.3 * r()); g[i ? 'lineTo' : 'moveTo'](a + m * Math.cos(t), b + m * Math.sin(t) * 0.86); } g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = '#2a3240'; g.lineWidth = 1.1; g.stroke(); };
+  const shades = ['#76818f', '#8b96a4', '#66717f', '#98a3b0'], q = T * 0.24; g.fillStyle = '#47515f'; g.fillRect(q, T * 0.16, L, T * 0.68); for (const b of [0.2, 0.82, 0.42, 0.62]) for (let a = q * 0.6; a < L; a += q * 1.55) stone(a + r() * q * 0.5, T * b + (r() - 0.5) * q * 0.4, q * (0.85 + 0.35 * r()), shades[Math.floor(r() * 4)]);
+}
+function tower(x, a, b, r, c, on) { disc(x, a, b, r, '#c9d1db', INK, 1.5); disc(x, a, b, r * 0.72, c, INK, 1.3); disc(x, a, b, r * 0.4, '#f4f7fb', INK, 1.1); disc(x, a, b, r * 0.2, on ? '#fff3a8' : c, null); }
+/* a sailboat seen from above, L long, bow along ang. h: how high the water lifts it, roll from -1 to 1 */
+function boat(x, a, b, L, ang, h, roll, c) {
+  const k = 1 + 0.16 * h; x.save(); x.translate(a, b); x.fillStyle = 'rgba(8,14,28,.35)'; x.beginPath(); x.ellipse(2 + 3 * Math.max(0, h), 3 + 4 * Math.max(0, h), L * 0.4, L * 0.4, 0, 0, TAU); x.globalAlpha = 0; x.fill(); x.globalAlpha = 1; x.rotate(ang + roll * 0.22); x.scale(k, k * (1 - 0.14 * Math.abs(roll)));
+  const hull = m => { x.beginPath(); x.moveTo(L * 0.52 * m, 0); x.quadraticCurveTo(L * 0.2 * m, -L * 0.22 * m, -L * 0.32 * m, -L * 0.17 * m); x.lineTo(-L * 0.46 * m, -L * 0.13 * m); x.lineTo(-L * 0.46 * m, L * 0.13 * m); x.lineTo(-L * 0.32 * m, L * 0.17 * m); x.quadraticCurveTo(L * 0.2 * m, L * 0.22 * m, L * 0.52 * m, 0); x.closePath(); };
+  x.lineJoin = 'round'; hull(1); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); hull(0.78); x.fillStyle = '#d8b27c'; x.fill(); x.lineWidth = 1; x.stroke(); x.fillStyle = '#f4f7fb'; x.beginPath(); x.rect(-L * 0.14, -L * 0.075, L * 0.26, L * 0.15); x.fill(); x.stroke(); x.fillStyle = '#3d5577'; x.fillRect(L * 0.02, -L * 0.05, L * 0.06, L * 0.1);
+  line(x, [[L * 0.14, 0], [-L * 0.38, 0]], '#f4f7fb', Math.max(2.4, L * 0.075)); line(x, [[L * 0.14, 0], [-L * 0.38, 0]], c, Math.max(1, L * 0.028)); disc(x, L * 0.14, 0, Math.max(1.5, L * 0.04), '#e9eef6', INK, 1); x.restore();
+}
+/* the ferry seen from above, bow down the picture, B wide */
+function ferry(x, a, b, B) {
+  const L = B * 3; x.save(); x.translate(a, b); const hull = m => { x.beginPath(); x.moveTo(0, L * 0.5 * m); x.quadraticCurveTo(B * 0.5 * m, L * 0.4 * m, B * 0.5 * m, L * 0.18 * m); x.lineTo(B * 0.5 * m, -L * 0.44 * m); x.quadraticCurveTo(0, -L * 0.52 * m, -B * 0.5 * m, -L * 0.44 * m); x.lineTo(-B * 0.5 * m, L * 0.18 * m); x.quadraticCurveTo(-B * 0.5 * m, L * 0.4 * m, 0, L * 0.5 * m); x.closePath(); };
+  x.lineJoin = 'round'; x.strokeStyle = INK; hull(1); x.fillStyle = '#c4384a'; x.fill(); x.lineWidth = 1.6; x.stroke(); hull(0.86); x.fillStyle = '#eef2f7'; x.fill(); x.lineWidth = 1; x.stroke(); x.fillStyle = '#c3ccd8'; x.fillRect(-B * 0.3, -L * 0.36, B * 0.6, L * 0.56); x.strokeRect(-B * 0.3, -L * 0.36, B * 0.6, L * 0.56); x.fillStyle = '#2d4364'; x.fillRect(-B * 0.32, L * 0.2, B * 0.64, L * 0.05); disc(x, 0, -L * 0.2, B * 0.13, '#ffd23f', INK, 1.2); disc(x, 0, -L * 0.2, B * 0.065, '#1b2333', null); for (const k of [-1, 1]) for (const m of [-0.3, -0.2, -0.1]) { x.fillStyle = '#ff9a3f'; x.beginPath(); x.ellipse(k * B * 0.385, L * m, B * 0.045, L * 0.035, 0, 0, TAU); x.fill(); } x.restore();
+}
+const grid = { key: '' };
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c2'), 0.7, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, s = W / WIDE, y0 = strip + SEA * s, X = m => W / 2 + m * s, Y = m => y0 + m * s, V = { X, Y, s, W, H }, lam = R.lam, w = K.st === 'aim' ? +$('gg').value : K.w, slow = Kit.reduce ? 0.35 : 1;
+  $('ggo2').textContent = f($('gg').value, 1) + ' m'; if (K.st !== 'aim') K.t += dt * slow; const ph = TAU * SPEED / lam * now * slow, T = 7;
+  const lw = Math.round(W / (nar ? 2 : 2.7)), lh = Math.round(lw * (H - strip) / W), q = WIDE / lw, front = K.st === 'aim' ? -1 : Math.max(0, K.t) * SPEED, key = [lw, lh, K.st === 'aim' ? 'shut' : w, lam].join();
+  if (grid.key !== key) { /* the pattern is worked out once for each gap, then only turned in time */
+    grid.key = key; const n = lw * lh; grid.a = new Float32Array(n); grid.b = new Float32Array(n); grid.r = new Float32Array(n); for (let j = 0, k = 0; j < lh; j++) for (let i = 0; i < lw; i++, k++) { const a = (i + 0.5 - lw / 2) * q, b = (j + 0.5) * q - SEA; if (b <= 0) { grid.a[k] = Math.cos(TAU / lam * b); grid.b[k] = Math.sin(TAU / lam * b); grid.r[k] = -1; } else { grid.r[k] = Math.hypot(Math.max(0, Math.abs(a) - w / 2), b); if (K.st !== 'aim') { const u = field(a, b, w, lam); grid.a[k] = u[0]; grid.b[k] = u[1]; } } }
+  }
+  const c0 = Math.cos(ph), s0 = Math.sin(ph), A = grid.a, B = grid.b, Q = grid.r;
+  const lift = (k, r) => { let v = A[k] * c0 + B[k] * s0; if (r >= 0) v *= clamp((front - r) / (lam * 0.8), 0, 1); return v < 0 ? -Math.pow(-v, 0.8) : Math.pow(v, 0.8); };
+  Game.water(x, 0, strip, W, H - strip, lw, lh, (i, j, k) => lift(k, Q[k]), TONES);
+  Game.put(x, Game.sheet(x, 'coast', 'c', W, H, g => coast(g, V)), 0, 0);
+  /* two rows of boats, one on each side, each beside a floating walkway */
+  const up = Math.cos(R.q * D), sd = Math.sin(R.q * D), BL = Math.max(15 * s, 32), rowAt = (k, m, o = 0) => [X(k * (m * sd + o * up)), Y(m * up - o * sd)]; let far = 100; while (far < 170 && (far * sd / 106) ** 3 + (far * up / ((H - Y(0)) / s - 7)) ** 3 < 1.1) far += 2; /* the walkways reach the beach */
+  for (const k of [-1, 1]) { const o = BL / s * 0.36, p = [rowAt(k, 50, o), rowAt(k, far, o)]; line(x, p, INK, 7.5, []); line(x, p, '#c79f68', 5, []); for (let m = 52; m < far; m += 5) { const a = rowAt(k, m, o - 2.3 / s), b = rowAt(k, m, o + 2.3 / s); line(x, [a, b], '#7a5a34', 1, []); } }
+  const hue = ['#e8edf4', '#f0b43c', '#5fb3a1'];
+  for (const k of [-1, 1]) ROW.forEach((m, i) => { const [a, b] = rowAt(k, m), u = K.st === 'aim' ? [0, 0] : field(m * sd, m * up, w, lam), on = K.st === 'aim' ? 0 : clamp((front - m) / lam, 0, 1), h = (u[0] * c0 + u[1] * s0) * on * 3.6, r = (u[1] * c0 - u[0] * s0) * on * 3.6; boat(x, a, b, BL, Math.atan2(-up, -k * sd), clamp(h, -1.4, 1.4), clamp(r, -1.4, 1.4), hue[i]); });
+  /* the breakwater, its lights and the gate */
+  const TH = 9 * s, arm = Game.sheet(x, 'rocks', 'r', W * 0.5, TH, g => rocks(g, W * 0.5, TH)), top = Y(0) - TH / 2, gap = w * s / 2; x.save(); Game.put(x, arm, W / 2 + gap, top); x.translate(W / 2 - gap, top); x.scale(-1, 1); x.drawImage(arm, 0, 0, W * 0.5, TH); x.restore();
+  if (K.st === 'aim' || K.t < 0.35) { const u = K.st === 'aim' ? 0 : clamp(K.t / 0.35, 0, 1), half = gap * (1 - u); for (const k of [-1, 1]) { const a = X(0) + k * gap, b = X(0) + k * (gap - half); line(x, [[a, Y(0)], [b, Y(0)]], INK, 8, []); line(x, [[a, Y(0)], [b, Y(0)]], '#f4f7fb', 5.4, []); line(x, [[a, Y(0)], [b, Y(0)]], '#e23d4d', 5.4, [7, 7]); } }
+  const TR = Math.max(4.6 * s, 9); tower(x, X(0) - gap - TR * 0.8, Y(0), TR, '#2fae6b', true); tower(x, X(0) + gap + TR * 0.8, Y(0), TR, '#e23d4d', true);
+  /* once it is calm, the ferry comes in */
+  if (K.st === 'done' && K.won) { const u = clamp((K.t - K.end) / 5, 0, 1), e = 1 - (1 - u) ** 1.7; ferry(x, X(0), mix(strip - 20 * s, Y((H - Y(0)) / s - 7 - 17 - 5), e), 10 * s); }
+  /* what is known: wavelength, gap and where the boats lie */
+  const g = nar ? 14 : 15.5, lx = nar ? 20 : 30, ly = Y(0) - TH / 2 - 5, dim = (a, b, c, d) => { for (const [u, v, w1, z] of [[a, b, c, d], [c, d, a, b]]) { x.save(); arrow(x, (u + w1) / 2, (v + z) / 2, w1, z, INK, 5.5); arrow(x, (u + w1) / 2, (v + z) / 2, w1, z, '#fff', 2.4); x.restore(); } };
+  dim(lx, ly, lx, ly - lam * s); Game.label(x, 'λ = ' + lam + ' m', lx + 9, ly - lam * s / 2, { a: 'left', s: g });
+  if (K.st === 'aim') { const gy = Y(0) + TH / 2 + 12; dim(X(0) - gap, gy, X(0) + gap, gy); Game.label(x, 'w = ' + f(w, 1) + ' m', X(0), gy + 16, { s: g }); }
+  if (K.st !== 'run') {
+    const c1 = K.st === 'done' ? line1(w, lam) : null, O = [X(0), Y(0)], r0 = 46, from = K.st === 'aim' ? 24 + 14 / s : 14, ray = (z, a, b, c) => { const p = m => [X(m * Math.sin(z * D)), Y(m * Math.cos(z * D))]; line(x, [p(a), p(b)], INK, 4, [7, 6]); line(x, [p(a), p(b)], c, 2.2, [7, 6]); return p; };
+    if (!(K.st === 'done' && K.won)) { ray(0, from + 8 / s, r0 + 16, '#fff'); const p = ray(R.q, from, 50, '#fff'); x.lineWidth = 4.5; x.strokeStyle = INK; x.beginPath(); x.arc(...O, r0 * s, Math.PI / 2 - R.q * D, Math.PI / 2); x.stroke(); x.lineWidth = 2.2; x.strokeStyle = '#fff'; x.stroke(); const m = r0 + 7 + 6 / s, z = R.q * 0.5; Game.label(x, R.q + '°', X(m * Math.sin(z * D)), Y(m * Math.cos(z * D)), { s: g }); }
+    if (c1 !== null && !K.won && Math.abs(c1 - R.q) > 2.5) { const p = m => [X(-m * Math.sin(c1 * D)), Y(m * Math.cos(c1 * D))], q1 = Math.min(96, ((H - Y(0)) / s - 17) / Math.cos(c1 * D)); line(x, [p(16), p(q1)], INK, 4, [3, 6]); line(x, [p(16), p(q1)], '#7df0d0', 2.4, [3, 6]); const t = `calm at ${Math.round(c1)}°`, tw = Kit.width(x, t, g, 800), segs = [[p(16), p(q1)], [rowAt(-1, 50, BL / s * 0.36), rowAt(-1, far, BL / s * 0.36)], [[X(0), Y(0)], [X(0), Y(70)]], ...ROW.map(m => { const [a, b] = rowAt(-1, m); return [a - BL * 0.42, b - BL * 0.42, a + BL * 0.42, b + BL * 0.42]; })], spots = [];
+      for (const m of [q1 - 3, 82, 72, 62, 52, 42, 34].filter(z => z <= q1)) for (const k of [1, -1]) { const [a, b] = p(m); spots.push([a + k * (tw / 2 + 11), b]); } Game.label(x, t, ...Game.place(tw, g, spots, segs, W, H), { s: g, c: '#8ff5d8' }); }
+  }
+  if (K.st === 'done') for (const k of [-1, 1]) { const j = K.h.indexOf(K.max), p = rowAt(k, ROW[j], BL / s * 0.36 + (nar ? 15 : 13)); Game.label(x, Math.round(K.max * 100) + ' cm', clamp(p[0], 26, W - 26), p[1], { s: g, c: K.won ? '#ffe04a' : '#ffb3a7' }); }
+  if (K.st === 'run' && K.t > T) over(); Game.banner(x, W, nar, strip);
+  const out = [['Wavelength λ', unit(lam, 'm')], ['Boats, from straight ahead', R.q + '°'], ['w / λ', f(+$('gg').value / lam, 2)]]; if (K.st === 'done') { const c1 = line1(w, lam); out.push(['First calm direction', c1 === null ? 'none' : f(c1, 0) + '°'], ['Waves at the boats', unit(f(K.max * 100, 0), 'cm')], ['Waves straight ahead', unit(f(K.mid * 100, 0), 'cm')]); }
+  tiles($('gout'), out);
+}
+fresh(); Game.setup({ canvas: 'c2', aria: 'A harbour seen from above. Waves come in through a gap in a breakwater, and two rows of sailboats lie inside, one on each side.', draw });
+window.GameTest = { K, get R() { return R; }, field, high, worst, fresh, go, set: r => { R = r; } };
 }
 </script>
 </body>

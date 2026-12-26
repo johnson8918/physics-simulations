@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Refraction and total internal reflection · SPH4U</title>
-<meta name="description" content="Aim a laser at a boundary and look for the critical angle.">
+<meta name="description" content="Spear a fish that isn’t where it looks, or aim a laser at a boundary and look for the critical angle.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,20 +13,37 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=11"></script>
+<script src="../catalogue.js?v=12"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG">
+      <p><b>Predict</b> <span>Should you aim the spear above the fish you see, right at it or below it?</span></p>
+      <p><b>Try</b> <span>Sketch the ray from the fish to the eye. Work out where the fish really is, then find the angle that reaches it.</span></p>
+      <p><b>Explain</b> <span>Switch to the laser pointer. Why does it need a different aim from the spear?</span></p>
+      </div>
+      <div class="forS" hidden>
       <p><b>Predict</b> <span>Light goes from glass into air. Will it bend toward the normal or away from it?</span></p>
       <p><b>Try</b> <span>Put glass on top and air below, then raise θ₁ slowly from 0°. Swap the two media and repeat.</span></p>
       <p><b>Explain</b> <span>What happens to the reflected beam near the critical angle? Why is there no critical angle from air into glass?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Refraction &amp; total internal reflection</h1>
+    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="game" aria-pressed="true">Spear a fish</button><button data-v="sim" aria-pressed="false">Simulation</button></div>
+    <div class="forG">
+    <p class="note">You see the fish by light that bends as it leaves the water. Set the angle of your throw, then let go. The spear leaves from eye level and flies in a straight line. Every throw is a new fish.</p>
+    <div class="seg" id="gt" role="group" aria-label="What you aim"><button data-v="spear" aria-pressed="true">Spear</button><button data-v="laser" aria-pressed="false">Laser pointer</button></div>
+    <div class="ctl"><label for="ga"><span>Aim, from the vertical</span> <output id="gao"></output></label><input type="range" id="ga" min="20" max="75" step="0.5" value="25"></div>
+    <div class="row"><button class="btn acc" id="ggo">Throw</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS" hidden>
     <p class="note">A laser beam hits the boundary between two media. Watch the bend, the reflected beam and the wavelength change.</p>
     <div class="two">
       <div class="ctl"><label for="n1">Top medium</label>
@@ -38,8 +55,10 @@
     <div class="ctl dr"><label for="th1">Angle of incidence θ₁ <output id="th1o"></output></label><input type="range" id="th1" min="0" max="89" step="0.5" value="30" data-unit="°"></div>
     <label class="sw">Show wave fronts <input type="checkbox" id="wf" checked></label>
     <div id="r1"></div>
+    </div>
   </div>
 </section>
+<footer><div class="forG"><p>Water has <span class="nb">n = 1.33</span> and air has <span class="nb">n = 1.00</span>. A throw that passes within 10&nbsp;cm of the middle of the fish hits it. The spear’s drop and the drag of the water are left out. The fish is drawn where two eyes side by side would see it, straight above where it really is.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -143,8 +162,140 @@ function drawRefraction(t){
 }
 
 /* animation loop */
-function frame(t){try{drawRefraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawRefraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=7"></script>
+<script src="../assets/game.js?v=1"></script>
+<script>
+/* Spear a fish: the fish is drawn where the eye sees it, and the throw shows where it really is */
+{
+Sfx.use('swing', 'thud', 'ding', 'tick');
+const { $, C, D, TAU, f, clamp, mix, txt, width, line, arrow, disc, tiles, unit } = Kit, N = 1.33, NEAR = 0.1, BED = 2.15, MAN = 1.75, EYE = 0.875 * MAN;
+const FISH = [['#e08a3c', '#f6d9a8', '#8a4a1c'], ['#6fae52', '#e4efc0', '#33602a'], ['#c65a6b', '#f7d3cf', '#7a2a3b'], ['#5f9fd0', '#dcecf7', '#2a5580']];
+const K = { st: 'aim', kind: 'spear', t: 0, s: 0, n: 0 }; let R = null;
+/* one fish. h: eye above the water, a: angle of the light that reaches the eye, d: real depth. The rest follows from Snell's law */
+function fish(h, a, d) {
+  const b = Math.asin(Math.sin(a * D) / N), xs = h * Math.tan(a * D), x = xs + d * Math.tan(b); return { h, a, d, b: b / D, xs, x, up: (x - xs) / Math.tan(a * D), aim: Math.atan(x / (h + d)) / D };
+}
+/* how far from the middle of the fish a throw passes (plus: under it), for a spear or for light */
+function pass(r, a, kind) {
+  const q = a * D; if (kind === 'spear') return ((r.x / Math.tan(q)) - r.h - r.d) * Math.sin(q);
+  const xs = r.h * Math.tan(q), b = Math.asin(Math.sin(q) / N); return ((r.x - xs) / Math.tan(b) - r.d) * Math.sin(b);
+}
+function fresh() {
+  for (let i = 0; i < 500; i++) {
+    const deck = Game.rnd(0.3, 0.7, 0.05), r = fish(+(deck + EYE).toFixed(2), Game.rnd(40, 60, 1), Game.rnd(0.8, 1.7, 0.05)); r.deck = r.h - EYE;
+    /* only fish where aiming at what you see misses by a clear margin, and that fit in the picture */
+    if (r.x > 2.3 && r.x < 5 && Math.abs(pass(r, r.a, 'spear')) > 0.24 && (!R || Math.abs(r.a - R.a) > 3)) { R = r; break; }
+  }
+  K.st = 'aim'; K.t = 0; K.n++; Sfx.cut(); $('ggo').textContent = K.kind === 'spear' ? 'Throw' : 'Shine'; Game.say(K.kind === 'spear' ? 'Spear the fish' : 'Light up the fish');
+}
+function go() {
+  if (K.st === 'fly') return; if (K.st === 'done') { fresh(); return; }
+  K.a = +$('ga').value; K.miss = pass(R, K.a, K.kind); K.hit = Math.abs(K.miss) <= NEAR; K.st = 'fly'; K.t = -Sfx.wait(); K.s = 0; Game.say(''); if (K.kind === 'spear') Sfx.play('swing', { k: 0.6 }); else Sfx.play('tick', { k: 0.5 });
+  const q = K.a * D, air = R.h / Math.cos(q); K.air = air; K.end = K.kind === 'spear' ? (K.hit ? Math.hypot(R.x, R.h + R.d) + 0.14 : (R.h + BED - 0.02) / Math.cos(q)) : 0;
+}
+function over() {
+  K.st = 'done'; K.t = 0; Game.done(K.hit); if (K.hit) Sfx.play('ding'); const cm = Math.round(Math.abs(K.miss) * 100), it = K.kind === 'spear' ? 'spear' : 'beam';
+  Game.say(K.hit ? (K.kind === 'spear' ? 'Got it!' : 'The fish lights up!') : `Missed: the ${it} passed ${cm} cm ${K.miss > 0 ? 'below' : 'above'} the fish`, K.hit ? 'win' : 'miss'); $('ggo').textContent = 'Next fish';
+}
+$('ggo').onclick = go; Kit.seg($('gt'), v => { K.kind = v; if (K.st !== 'fly') fresh(); });
+$('ga').addEventListener('input', () => { if (K.st === 'done') fresh(); });
+
+/* a fish L long, facing left. ghost: only its outline */
+function drawFish(x, px, py, L, c, wig, o = {}) {
+  const h = L * 0.21, P = q => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(p[0] * L, p[1] * L, p[2] * L, p[3] * L) : x.lineTo(p[0] * L, p[1] * L) : x.moveTo(p[0] * L, p[1] * L)); x.closePath(); };
+  const w = Math.sin(wig) * 0.035, INK = '#10202b', body = [[-0.5, 0.01], [-0.36, -0.17, -0.1, -0.18], [0.16, -0.17, 0.32, -0.05], [0.34, 0], [0.32, 0.06], [0.14, 0.17, -0.1, 0.17], [-0.38, 0.16, -0.5, 0.01]], tail = [[0.29, 0], [0.42, -0.06 + w, 0.52, -0.17 + w], [0.47, 0 + w, 0.51, 0.17 + w], [0.42, 0.07 + w, 0.29, 0]];
+  x.save(); x.translate(px, py); x.lineJoin = 'round'; x.lineWidth = Math.max(1.3, L * 0.022);
+  if (o.ghost) { x.globalAlpha = o.a ?? 0.8; x.setLineDash([5, 4]); x.strokeStyle = '#cfe6ee'; P(tail); x.stroke(); P(body); x.stroke(); x.restore(); return; }
+  x.globalAlpha = o.a ?? 1; x.strokeStyle = INK;
+  P(tail); x.fillStyle = c[2]; x.fill(); x.stroke(); P([[-0.14, -0.16], [-0.02, -0.29, 0.13, -0.24], [0.12, -0.18, 0.16, -0.13]]); x.fill(); x.stroke(); P([[-0.02, 0.15], [0.04, 0.25, 0.13, 0.24], [0.12, 0.18, 0.12, 0.14]]); x.fill(); x.stroke();
+  P(body); x.fillStyle = c[0]; x.fill(); x.save(); x.clip(); P([[-0.52, 0.05], [-0.2, 0.1, 0.36, 0.03], [0.36, 0.3], [-0.52, 0.3]]); x.fillStyle = c[1]; x.fill(); x.strokeStyle = c[2]; x.lineWidth = Math.max(1.2, L * 0.03); x.beginPath(); for (const q of [-0.08, 0.02, 0.12, 0.21]) { x.moveTo(q * L, -h); x.quadraticCurveTo((q + 0.03) * L, -h * 0.4, (q - 0.005) * L, 0.02 * L); } x.stroke(); x.restore(); P(body); x.strokeStyle = INK; x.lineWidth = Math.max(1.3, L * 0.022); x.stroke();
+  x.beginPath(); x.moveTo(-0.24 * L, -0.12 * L); x.quadraticCurveTo(-0.18 * L, 0, -0.25 * L, 0.12 * L); x.stroke(); P([[-0.17, 0.03], [-0.06, 0.0, -0.02, 0.08], [-0.1, 0.12, -0.17, 0.03]]); x.fillStyle = c[2]; x.fill();
+  disc(x, -0.36 * L, -0.035 * L, L * 0.045, '#fff', INK, 1); disc(x, -0.37 * L, -0.035 * L, L * (o.wow ? 0.014 : 0.024), INK, null); x.beginPath(); if (o.wow) { x.ellipse(-0.465 * L, 0.05 * L, L * 0.016, L * 0.024, 0, 0, TAU); x.fillStyle = INK; x.fill(); } else { x.moveTo(-0.49 * L, 0.025 * L); x.quadraticCurveTo(-0.45 * L, 0.05 * L, -0.42 * L, 0.04 * L); x.stroke(); }
+  x.restore();
+}
+/* the lake at sunset, cut open: all of it stands still, so it is drawn once */
+const sheet = { key: '' }; const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+function lake(x, W, H, V) {
+  const k = [W, H, V.s, V.yw, V.x0, x.getTransform().a].map(v => v.toFixed(2)).join(); if (!sheet.c) sheet.c = document.createElement('canvas');
+  if (sheet.key !== k) {
+    sheet.key = k; const z = x.getTransform().a; sheet.c.width = Math.ceil(W * z); sheet.c.height = Math.ceil(H * z); const g = sheet.c.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); const { yw, s } = V, r = rnd(41), top = yw, poly = (q, c) => { g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = c; g.fill(); };
+    ['#231a3f', '#33224f', '#4c2b5d', '#613158', '#7d3c56', '#95484f'].forEach((c, i, A) => { g.fillStyle = c; const y = top * (i ? 0.18 + 0.82 * (i / A.length) ** 1.05 : 0); g.fillRect(0, y, W, top - y); });
+    disc(g, W * 0.965, yw - 0.3 * s, 0.42 * s, '#f3b45f', null); g.fillStyle = '#93455c'; g.globalAlpha = 0.75; for (const [a, b, w] of [[0.3, 0.42, 0.2], [0.55, 0.26, 0.26], [0.9, 0.4, 0.22], [0.72, 0.52, 0.14]]) { g.beginPath(); g.ellipse(W * a, top * b, W * w * 0.5, 5, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(W * (a + 0.04), top * b - 5, W * w * 0.28, 4, 0, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    /* the far bank */
+    const hill = [[0, yw]]; for (let a = 0; a <= W + 6; a += 6) hill.push([a, yw - s * (0.36 + 0.07 * Math.sin(a / 73) + 0.03 * Math.sin(a / 29 + 1))]); hill.push([W, yw]); poly(hill, '#3d2547');
+    for (let a = 4; a < W; a += 8 + r() * 13) { const h = s * (0.26 + r() * 0.26), b = yw - s * 0.24, w = h * 0.23; g.fillStyle = '#331f40'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(a, b - h + i * h * 0.24); g.lineTo(a - w * (0.6 + i * 0.25), b - h * 0.45 + i * h * 0.24); g.lineTo(a + w * (0.6 + i * 0.25), b - h * 0.45 + i * h * 0.24); g.fill(); } }
+    /* water in flat layers, then the bed */
+    const deep = BED * s; ['#1d5a68', '#184e5d', '#144252', '#103746'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); const y = yw + deep * [0, 0.2, 0.46, 0.74][i]; g.moveTo(0, H); g.lineTo(0, y); for (let a = 0; a <= W + 8; a += 8) g.lineTo(a, y + (i ? 4 * Math.sin(a / 47 + i * 2) : 0)); g.lineTo(W + 8, H); g.fill(); });
+    const bed = a => yw + deep + 3 * Math.sin(a / 38) + 2 * Math.sin(a / 13), sand = [[0, H]]; for (let a = 0; a <= W + 5; a += 5) sand.push([a, bed(a)]); sand.push([W, H]); poly(sand, '#5d5348'); g.strokeStyle = '#8c7d68'; g.lineWidth = 2; g.beginPath(); sand.slice(1, -1).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+    for (let i = 0; i < W / 16; i++) { g.fillStyle = r() < 0.5 ? '#75695a' : '#4a4238'; g.beginPath(); g.ellipse(r() * W, bed(0) + 8 + r() * (H - yw - deep - 8), 2 + r() * 3, 1.3, 0, 0, TAU); g.fill(); }
+    for (let i = 0; i < W / 85; i++) { const a = (i + 0.2 + 0.6 * r()) * 85, b = bed(a) + 2, q = 5 + r() * 8; g.beginPath(); g.ellipse(a, b, q, q * 0.62, 0, Math.PI, TAU); g.fillStyle = '#6f7a80'; g.fill(); g.strokeStyle = '#a3b0b5'; g.lineWidth = 1.2; g.stroke(); }
+    V.bed = null; const weeds = sheet.weeds = []; for (let i = 0; i < W / 60; i++) { const a = (i + 0.15 + 0.7 * r()) * 60; weeds.push([a, bed(a) + 2, s * (0.22 + 0.3 * r()), r() * 6, r() < 0.5 ? '#2f7a5a' : '#3f8f5c']); }
+  }
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(sheet.c, 0, 0); x.restore();
+}
+function dock(x, V, r) {
+  const { X, Y, s } = V, y = Y(r.deck), w = 0.1 * s, INK = '#2a1a12', post = a => { x.fillStyle = '#6a4630'; x.fillRect(X(a), y, w, Y(-BED) - y + 4); x.strokeStyle = INK; x.lineWidth = 1.3; x.strokeRect(X(a), y, w, Y(-BED) - y + 4); x.fillStyle = 'rgba(16,55,70,.45)'; x.fillRect(X(a), Y(0), w, Y(-BED) - Y(0) + 4); };
+  post(0.18); post(-1.74); x.fillStyle = '#8a5f3e'; x.strokeStyle = INK; x.lineWidth = 1.4; x.beginPath(); x.rect(-4, y, X(0.36) + 4, 0.1 * s); x.fill(); x.stroke(); x.fillStyle = '#6a4630'; x.fillRect(-4, y + 0.1 * s, X(0.3) + 4, 0.06 * s); x.beginPath(); for (let a = 0.22; X(a) > 0; a -= 0.24) { x.moveTo(X(a), y); x.lineTo(X(a), y + 0.1 * s); } x.stroke();
+}
+/* a spear with its tip at (px, py), pointing at angle q from straight down, L long */
+function spear(x, px, py, q, L) {
+  const u = Math.sin(q), v = Math.cos(q), P = (a, b) => [px - a * u + b * v, py - a * v - b * u]; line(x, [P(L * 0.12, 0), P(L, 0)], '#1c130c', 6); line(x, [P(L * 0.12, 0), P(L, 0)], '#d9a562', 3.4); line(x, [P(L * 0.42, 0), P(L * 0.55, 0)], '#c4384a', 4.4, []);
+  x.beginPath(); [[0, 0], [L * 0.11, L * 0.026], [L * 0.09, 0.012 * L], [L * 0.16, 0.012 * L], [L * 0.16, -0.012 * L], [L * 0.09, -0.012 * L], [L * 0.11, -L * 0.026]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P(...p))); x.closePath(); x.fillStyle = '#e6edf5'; x.fill(); x.strokeStyle = '#1c2430'; x.lineWidth = 1.2; x.stroke();
+}
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c1'), 0.7, 1.05, 640), nar = W < 600, s = Math.min(W / 7.45, H / 5.9), x0 = 1.75 * s, yw = H - (BED + 0.28) * s, X = m => x0 + m * s, Y = m => yw - m * s, V = { X, Y, s, x0, yw }, r = R, a0 = +$('ga').value;
+  $('gao').textContent = f(a0, 1) + '°'; if (K.st === 'fly') K.t += dt; else if (K.st === 'done') K.t += dt;
+  const st = K.st, a = st === 'aim' ? a0 : K.a, q = a * D, su = Math.sin(q), cu = Math.cos(q), E = [X(0), Y(r.h)], at = m => [E[0] + m * s * su, E[1] + m * s * cu], c = FISH[K.n % 4], LEN = 1.75, HOLD = 0.24, spears = K.kind === 'spear';
+  lake(x, W, H, V); const wave = m => 2.2 * Math.sin(m / 26 + now * 1.6) + 1.2 * Math.sin(m / 11 - now * 2.1);
+  for (const [p, b, h, z, col] of sheet.weeds) { x.strokeStyle = col; x.lineWidth = 3; x.lineCap = 'round'; for (const k of [-0.5, 0, 0.55]) { const g = Kit.reduce ? 0 : Math.sin(now * 1.1 + z + k * 2) * 0.12; x.beginPath(); x.moveTo(p + k * 7, b); x.quadraticCurveTo(p + k * 14 - g * h * 0.5, b - h * 0.5, p + k * 18 + g * h, b - h * (1 - Math.abs(k) * 0.4)); x.stroke(); } }
+  dock(x, V, r);
+  /* how far the throw has come */
+  let tip = LEN - HOLD * 1.6, beamS = 0; const tip0 = tip;
+  if (st !== 'aim' && spears) { const v1 = 6, v2 = 3.6, t = st === 'fly' ? Math.max(0, K.t) : 1e9, d1 = K.air - tip0, t1 = d1 / v1; tip = Math.min(K.end, t < t1 ? tip0 + v1 * t : K.air + v2 * (t - t1)); if (st === 'fly') { if (K.hit) Sfx.soon('hit', 'thud', t1 + (K.end - K.air) / v2 - t, { k: 0.3 }); if (tip >= K.end) over(); } }
+  if (st !== 'aim' && !spears) { beamS = st === 'fly' ? clamp(K.t / 0.5, 0, 1) : 1; if (beamS >= 1 && st === 'fly') over(); }
+  const done = K.st === 'done', show = done ? clamp(K.t / 0.35, 0, 1) : 0, sp = [X(r.xs), Y(0)], see = [X(r.x), Y(-r.up)], real = [X(r.x), Y(-r.d)], FL = Math.max(0.52 * s, 34), wig = now * 5;
+  /* the line of sight, and where it says the fish is */
+  line(x, [E, sp], 'rgba(255,224,138,.85)', 2, [7, 6]); line(x, [sp, [mix(sp[0], see[0], 0.93), mix(sp[1], see[1], 0.93)]], 'rgba(255,224,138,.5)', 2, [3, 6]);
+  const nh = 0.62 * s; line(x, [[sp[0], sp[1] - nh], [sp[0], sp[1] + (done ? nh : 0)]], 'rgba(240,244,250,.65)', 1.5, [5, 5]); x.strokeStyle = '#ffe08a'; x.lineWidth = 2; x.beginPath(); x.arc(sp[0], sp[1], nh * 0.62, -Math.PI / 2 - r.a * D, -Math.PI / 2); x.stroke();
+  /* the angle goes to whichever side the aiming line leaves free */
+  { const lab = r.a + '°', w = width(x, lab, 15, 800), clear = ([a1, b1]) => { if (st !== 'aim' && !(K.st === 'fly' || done)) return 99; const dx = a1 - E[0], dy = b1 - E[1]; return Math.abs(dx * cu - dy * su); }, best = [[sp[0] + 10 + w / 2, sp[1] - nh * 0.55], [sp[0] + 10 + w / 2, sp[1] - nh * 0.95], [sp[0], sp[1] - nh - 12]].map(p => [clear(p), p]), p = (best.find(b => b[0] > w / 2 + 6) || best.sort((u, v) => v[0] - u[0])[0])[1]; txt(x, lab, ...p, { a: 'center', s: 15, w: 800, c: '#ffe08a' }); }
+  if (!done) drawFish(x, ...see, FL, c, wig);
+  else {
+    drawFish(x, ...see, FL, c, 0, { ghost: 1, a: 0.85 * show });
+    /* the real way the light came: from the fish, bending at the surface, to the eye */
+    x.save(); x.globalAlpha = show; const go = (p, z) => { line(x, [p, z], '#ffd23f', 3); const m = [mix(p[0], z[0], 0.55), mix(p[1], z[1], 0.55)]; arrow(x, p[0], p[1], m[0], m[1], '#ffd23f', 3); }; go(real, sp); go(sp, E); x.restore();
+    if (spears && K.hit) spear(x, ...at(tip), q, LEN * s); drawFish(x, ...real, FL, c, K.hit ? 0 : wig * 1.6, { wow: 1, a: show }); if (spears && K.hit) { /* the point comes out on the near side */ x.save(); x.beginPath(); x.rect(real[0] - 2, real[1], W, H); x.clip(); spear(x, ...at(tip), q, LEN * s); x.restore(); }
+  }
+  /* aiming, the flight and the beam */
+  if (st === 'aim') { const e = at(r.h / cu); line(x, [at(spears ? tip : 0.35), e], '#ffffff', 2, [2, 6]); disc(x, ...e, 3.5, '#fff', null); }
+  if (spears && !(done && K.hit)) spear(x, ...at(tip), q, LEN * s);
+  if (!spears && beamS) { const e = [X(r.h * Math.tan(q)), Y(0)], b = Math.asin(su / N), len = Math.min((BED + 0.02) / Math.cos(b), K.hit ? Math.hypot(r.x - r.h * Math.tan(q), r.d) - 0.04 : 9), L1 = r.h / cu, tot = L1 + len, now1 = beamS * tot, p1 = at(Math.min(now1, L1)); line(x, [at(0.35), p1], 'rgba(90,255,150,.28)', 8); line(x, [at(0.35), p1], '#6dffa0', 3); if (now1 > L1) { const z = now1 - L1, p2 = [e[0] + z * s * Math.sin(b), e[1] + z * s * Math.cos(b)]; line(x, [e, p2], 'rgba(90,255,150,.28)', 8); line(x, [e, p2], '#6dffa0', 3); } if (done && K.hit) disc(x, ...real, 6 + 2 * Math.sin(now * 8), '#b6ffd0', '#fff', 1.5); }
+  /* the surface */
+  x.beginPath(); for (let m = 0; m <= W + 6; m += 6) x[m ? 'lineTo' : 'moveTo'](m, yw + (Kit.reduce ? 0 : wave(m))); x.strokeStyle = '#a8dbe2'; x.lineWidth = 2.4; x.stroke();
+  if (st !== 'aim' && spears && tip > K.air) { const e = at(K.air), u = st === 'fly' ? (tip - K.air) / 1.2 : 9; if (u < 1.6) for (const k of [0, 0.35]) if (u > k) { x.globalAlpha = Math.max(0, 1 - (u - k)); x.strokeStyle = '#e4f6fa'; x.lineWidth = 2; x.beginPath(); x.ellipse(e[0], yw, 10 + 46 * (u - k), 3 + 5 * (u - k), 0, 0, TAU); x.stroke(); x.globalAlpha = 1; } }
+  /* the thrower: the far hand holds the spear behind the head, so that the spear lies along the line of sight */
+  const mh = MAN * s, feet = [E[0] - 0.062 * mh, Y(r.deck)], hold = HOLD / MAN, hx = 0.062 - hold * su, hy = 0.875 + hold * cu, thrown = st !== 'aim' && spears, far = thrown ? [[0.12, 0.7], [0.22, 0.6]] : spears ? [[hx * 0.5 - 0.085, (0.722 + hy) / 2 - 0.02], [hx, hy]] : [[0.1, 0.7], [0.062 + 0.17 * su, 0.86 - 0.17 * cu]];
+  People.stand(x, ...feet, mh, 1, { top: '#d8a531', pants: '#35606b', shoe: '#20343d', hair: '#3a2a20', toque: '#b8404c', mood: done && K.hit ? 'smile' : 'flat', far, near: [[0.03, 0.6], [0.09, 0.5]] });
+  if (!spears) { const g = at(0.17 * MAN + 0.03), k = at(0.36); line(x, [g, k], '#0e1622', 8, []); line(x, [g, k], '#8fa0b8', 5, []); }
+  /* what is known: the height of the eye and the depth of the fish */
+  const dx = X(-0.62), dim = (y1, y2, t, right) => { arrow(x, dx, (y1 + y2) / 2, dx, y1, '#fff', 2); arrow(x, dx, (y1 + y2) / 2, dx, y2, '#fff', 2); line(x, [[dx - 6, y1], [dx + 6, y1]], '#fff', 1.5); line(x, [[dx - 6, y2], [dx + 6, y2]], '#fff', 1.5); txt(x, t, dx + (right ? 9 : -9), (y1 + y2) / 2, { a: right ? 'left' : 'right', s: nar ? 14 : 15.5, w: 700 }); };
+  line(x, [[dx + 6, E[1]], [feet[0] - 0.1 * mh, E[1]]], 'rgba(255,255,255,.45)', 1.3, [4, 4]); dim(E[1], Y(0), f(r.h, 2) + ' m', false); dim(Y(0), Y(-r.d), f(r.d, 2) + ' m', false);
+  if (done && show > 0.9) {
+    const g = nar ? 13 : 14.5, hf = FL * 0.52, hh = FL * 0.24, tail = at(Math.max(0, tip - LEN)), segs = [[E, sp], [sp, real], [see[0] - hf, see[1] - hh, see[0] + hf, see[1] + hh], [real[0] - hf, real[1] - hh, real[0] + hf, real[1] + hh], [[0, yw], [W, yw]]]; if (spears) segs.push([tail, at(tip)]); else segs.push([sp, at(R.h / cu)]);
+    const put = (t, p, col) => { const w = width(x, t, g, 700), off = hf + 8 + w / 2, q = Game.place(w, g, [[p[0] + off, p[1]], [p[0] - off, p[1]], [p[0], p[1] + hh + 12], [p[0] - off * 0.75, p[1] + hh + 8], [p[0] + off * 0.75, p[1] + hh + 8], [p[0] + off * 0.75, p[1] - hh - 8], [p[0] - off * 0.75, p[1] - hh - 8], [p[0] - off * 1.4, p[1]], [p[0] + off * 1.5, p[1]], [p[0], p[1] - hh - 14], [p[0] + off * 0.6, p[1] + hh + 26], [p[0] - off * 0.6, p[1] + hh + 26]], segs, W, H); segs.push([q[0] - w / 2, q[1] - g / 2, q[0] + w / 2, q[1] + g / 2]); txt(x, t, ...q, { a: 'center', s: g, w: 700, c: col }); };
+    put('where it was', real, '#ffe08a'); put('where you saw it', see, '#cfe6ee');
+  }
+  Game.banner(x, W, nar);
+  tiles($('gout'), [['Eye above the water', unit(f(r.h, 2), 'm')], ['Real depth of the fish', unit(f(r.d, 2), 'm')], ['Light to the eye, from the vertical', r.a + '°'], ['n of the water', '1.33']]);
+}
+fresh(); Game.setup({ canvas: 'c1', aria: 'A person on a dock at sunset aims a spear at a fish under the water. The height of the eye, the depth of the fish and the angle of the light are marked.', draw });
+window.GameTest = { K, get R() { return R; }, fish, pass, fresh, go, set: r => { R = r; } };
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>
@@ -157,7 +308,7 @@ Lab.setup({
   ],
   mystery: { control: 'n2', name: 'the bottom medium', not: ['1.00'], hide: ['Critical', 'n₁'], base: { n1: '1.00', th1: 40 }, how: 'Change θ₁ and use θ₂ to find n₂, then pick the medium.' },
   real: { 'θ₂': { abs: 0.5 } }, calc: ['Critical'],
-  table: { read: ['θ₂', 'Critical', 'n₁ / n₂', 'Reflected'] },
+  table: { read: ['θ₂', 'Critical', 'n₁ / n₂', 'Reflected'], skip: ['ga'] },
 });
 </script>
 </body>
