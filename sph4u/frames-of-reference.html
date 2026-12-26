@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-frames">
   <div class="left">
@@ -29,8 +29,9 @@
     <h1>A ball and a flash on a train</h1>
     <p class="note">A passenger on a train throws a ball forward while the headlight flashes. The side of the train is cut away so that you can see inside. Compare what a passenger and a person on the platform measure.</p>
     <div class="seg" role="group" aria-label="Frame of reference"><button id="vP" aria-pressed="true">Platform’s view</button><button id="vT" aria-pressed="false">Train’s view</button></div>
-    <div class="ctl"><label for="tv">Train speed v <output id="tvo"></output></label><input type="range" id="tv" min="0" max="60" step="1" value="30"></div>
-    <div class="ctl"><label for="bu">Ball speed u (relative to the train) <output id="buo"></output></label><input type="range" id="bu" min="0" max="40" step="1" value="20"></div>
+    <p class="dr-hint">Drag the end of each arrow.</p>
+    <div class="ctl dr"><label for="tv">Train speed v <output id="tvo"></output></label><input type="range" id="tv" min="0" max="60" step="1" value="30" data-unit="m/s"></div>
+    <div class="ctl dr"><label for="bu">Ball speed u, from the train <output id="buo"></output></label><input type="range" id="bu" min="0" max="40" step="1" value="20" data-unit="m/s"></div>
     <div class="row"><button class="btn acc" id="go0">Throw and flash</button></div>
     <div id="r0"></div>
   </div>
@@ -39,6 +40,7 @@
 
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/scenery.js?v=4"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id),{Rail}=Scenery;
@@ -116,11 +118,12 @@ function drawFrames(dt,t){
     pill(x,'ball: '+(view==='P'?(u+v):u)+' m/s',ballX+(ballX<tx0+tw*(nar?0.62:0.5)?10:-10),hand.y,{a:ballX<tx0+tw*(nar?0.62:0.5)?'left':'right',c:YE});
     if(Tc<0.6)pill(x,'flash: c',Math.min(W-60,lamp.x+40),lamp.y-22,{a:'center',c:'#fff3b0'});}
   /* velocity arrows, as long as the speeds */
-  const va=(ax,ay,l,col,t)=>{const d=Math.sign(l);if(Math.abs(l)<5)return;x.strokeStyle=x.fillStyle=col;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+l-6*d,ay);x.stroke();x.beginPath();x.moveTo(ax+l+3*d,ay);x.lineTo(ax+l-8*d,ay-5);x.lineTo(ax+l-8*d,ay+5);x.closePath();x.fill();
-    const lx=ax+l+(d>0?9:-17);txt(x,t,lx,ay,{s:15,w:700,c:col});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,ay-9);x.lineTo(lx+8,ay-9);x.moveTo(lx+5,ay-11.5);x.lineTo(lx+8,ay-9);x.lineTo(lx+5,ay-6.5);x.stroke();};
-  if(view==='P')va(px-0.1*ph,Rail.roof(deck,ph)-(nar?13:16),v*W*0.0026,CY,'v');else va(W*0.94,deck-15,-v*W*0.0026,'#ffb347','v');
-  if(throwT===null){x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(hand.x+6,hand.y,6,0,TAU);x.fill();x.stroke();va(hand.x+16,hand.y,u*W*0.0026,YE,'u');}
+  const hs=[],va=(ax,ay,l,col,t,id,s0,dim)=>{const d=s0||Math.sign(l);hs.push({x:ax+l+15*d,y:ay,look:'ring',R:11,dir:'ew',avoid:d>0?180:0,dim,set:{[id]:a=>(a-15*d-ax)*d/(W*0.0026)}});if(Math.abs(l)<5)return;x.strokeStyle=x.fillStyle=col;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+l-6*d,ay);x.stroke();x.beginPath();x.moveTo(ax+l+3*d,ay);x.lineTo(ax+l-8*d,ay-5);x.lineTo(ax+l-8*d,ay+5);x.closePath();x.fill();
+    const lx=ax+l+(d>0?46:-54);txt(x,t,lx,ay,{s:15,w:700,c:col});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,ay-9);x.lineTo(lx+8,ay-9);x.moveTo(lx+5,ay-11.5);x.lineTo(lx+8,ay-9);x.lineTo(lx+5,ay-6.5);x.stroke();};
+  if(view==='P')va(px-0.1*ph,Rail.roof(deck,ph)-(nar?13:16),v*W*0.0026,CY,'v','tv',1);else va(W*0.94,deck-15,-v*W*0.0026,'#ffb347','v','tv',-1);
+  if(throwT===null){x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(hand.x+6,hand.y,6,0,TAU);x.fill();x.stroke();va(hand.x+16,hand.y,u*W*0.0026,YE,'u','bu',1);}else if(throwT>4.4&&u*k*4.2>u*W*0.0026+150){x.globalAlpha=.4;va(hand.x+16,hand.y,u*W*0.0026,YE,'u','bu',1,true);x.globalAlpha=1;}
   pill(x,view==='P'?'Platform\u2019s view: the train moves at '+v+' m/s':'Train\u2019s view: the platform moves back at '+v+' m/s',14,22);
+  Drag.show(x,hs);
   tiles($('r0'),[['Ball, passenger measures',u+' m/s'],['Ball, platform measures',(u+v)+' m/s'],['Flash, passenger measures','c'],['Flash, platform measures','c']],
     'Postulate 1: the laws of physics are the same in every inertial frame.<br>Postulate 2: light travels at c in every inertial frame.');
 }

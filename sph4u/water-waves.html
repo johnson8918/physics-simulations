@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-water">
   <div class="left">
@@ -30,13 +30,15 @@
     <p class="note">Straight waves in a ripple tank cross from deep water into shallower water, where they slow down.</p>
     <div class="ctl"><label for="wf0">Frequency f <output id="wf0o"></output></label><input type="range" id="wf0" min="4" max="20" step="0.5" value="10"></div>
     <div class="ctl"><label for="wd0">Shallow-water speed v₂ <output id="wd0o"></output></label><input type="range" id="wd0" min="8" max="24" step="0.5" value="14"></div>
-    <div class="ctl"><label for="wa0">Angle of incidence θ₁ <output id="wa0o"></output></label><input type="range" id="wa0" min="0" max="70" step="1" value="35"></div>
+    <p class="dr-hint">Drag the start of the yellow ray to turn the waves.</p>
+    <div class="ctl dr"><label for="wa0">Angle of incidence θ₁ <output id="wa0o"></output></label><input type="range" id="wa0" min="0" max="70" step="1" value="35" data-unit="°"></div>
     <label class="sw">Show ray and normal <input type="checkbox" id="wr0" checked></label>
     <div id="r0"></div>
   </div>
 </section>
 <footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
 
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -116,6 +118,7 @@ function drawWater(t){
     if(th1>1*D)arcLbl(x,O,-Math.PI/2-th1,-Math.PI/2,'θ₁');
     if(th2>1*D)arcLbl(x,O,Math.PI/2-th2,Math.PI/2,'θ₂');
   }
+  Drag.show(x,[{x:O.x-R*s1,y:O.y-R*c1,dir:-th1/D,dim:!$('wr0').checked,set:{wa0:(a,b)=>Math.atan2(O.x-a,O.y-b)/D}}]);
   tiles($('r0'),[['λ₁ (deep)',f2(l1)+' cm'],['λ₂ (shallow)',f2(l2)+' cm'],['f₁ (deep)',f1(f)+' Hz'],['f₂ (shallow)',f1(f)+' Hz'],['θ₂',f1(th2/D)+'°']],
     'v = fλ, and sin θ₁ / sin θ₂ = v₁ / v₂ = λ₁ / λ₂ = <b>'+f2(v1/v2)+'</b>');
 }

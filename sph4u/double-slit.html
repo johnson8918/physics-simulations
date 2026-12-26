@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-double-slit">
   <div class="left">
@@ -30,13 +30,15 @@
     <p class="note">Laser light passes through two narrow slits onto a screen. The ruler is in millimetres.</p>
     <div class="ctl"><label for="yl">Wavelength λ <output id="ylo"></output></label><input type="range" id="yl" min="400" max="700" step="1" value="633"></div>
     <div class="ctl"><label for="yd">Slit separation d <output id="ydo"></output></label><input type="range" id="yd" min="0.10" max="0.30" step="0.005" value="0.20"></div>
-    <div class="ctl"><label for="yL">Slit-to-screen distance L <output id="yLo"></output></label><input type="range" id="yL" min="1" max="3" step="0.05" value="2"></div>
+    <p class="dr-hint">Drag the screen nearer or farther.</p>
+    <div class="ctl dr"><label for="yL">Slit-to-screen distance L <output id="yLo"></output></label><input type="range" id="yL" min="1" max="3" step="0.05" value="2" data-unit="m"></div>
     <label class="sw">Show the particle-model prediction <input type="checkbox" id="part"></label>
     <div id="r4"></div>
   </div>
 </section>
 <footer><p>The setup diagram is not to scale.</p></footer>
 
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -132,6 +134,7 @@ function drawYoung(t){
   for(const [p,dr] of [[sx,1],[scX,-1]]){x.beginPath();x.moveTo(p,ay);x.lineTo(p+dr*9,ay-5);x.lineTo(p+dr*9,ay+5);x.closePath();x.fill();}
   txt(x,'L = '+f2(L)+' m',(sx+scX)/2,ay+16,{a:'center',w:700});txt(x,'d',sx+12,mid,{w:800,s:15});
   if(!low)txt(x,'not to scale',lx,top+hS-6,{c:TM,s:12});
+  Drag.show(x,[{x:scX+4,y:ay,dir:'ew',set:{yL:a=>((a-4-sx)/(W*0.52)-0.55)/0.45*2+1}}]);
   /* screen view */
   const half=30,px0=W*0.05,pw=W*0.9,mm=v=>px0+(v+half)/(2*half)*pw;
   const yTop=ay+(low?36:50);txt(x,'What you see on the screen',px0,yTop,{c:TM,s:13,w:700});

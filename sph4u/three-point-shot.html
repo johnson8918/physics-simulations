@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -28,10 +28,11 @@
   <div class="panel">
     <h1>Three-point shot</h1>
     <p class="note">Sink a perfect three-pointer: nothing but net. The hoop is 3.05 m high, and the three-point line is 6.75 m from its centre.</p>
-    <div class="ctl"><label for="bd"><span>Distance to the hoop Δd<sub>x</sub></span> <output id="bdo"></output></label><input type="range" id="bd" min="5" max="8.5" step="0.25" value="6.75"></div>
-    <div class="ctl"><label for="bv"><span>Launch speed v<sub>i</sub></span> <output id="bvo"></output></label><input type="range" id="bv" min="6" max="13.4" step="0.02" value="8"></div>
-    <div class="ctl"><label for="ba">Launch angle θ <output id="bao"></output></label><input type="range" id="ba" min="30" max="75" step="1" value="45"></div>
-    <div class="ctl"><label for="bh">Release height <output id="bho"></output></label><input type="range" id="bh" min="2.15" max="2.75" step="0.05" value="2.45"></div>
+    <p class="dr-hint">Drag the ring to aim, the ball up or down, and the player’s line nearer or farther.</p>
+    <div class="ctl dr"><label for="bd"><span>Distance to the hoop Δd<sub>x</sub></span> <output id="bdo"></output></label><input type="range" id="bd" min="5" max="8.5" step="0.25" value="6.75" data-unit="m"></div>
+    <div class="ctl dr"><label for="bv"><span>Launch speed v<sub>i</sub></span> <output id="bvo"></output></label><input type="range" id="bv" min="6" max="13.4" step="0.02" value="8" data-unit="m/s"></div>
+    <div class="ctl dr"><label for="ba">Launch angle θ <output id="bao"></output></label><input type="range" id="ba" min="30" max="75" step="1" value="45" data-unit="°"></div>
+    <div class="ctl dr"><label for="bh">Release height <output id="bho"></output></label><input type="range" id="bh" min="2.15" max="2.75" step="0.05" value="2.45" data-unit="m"></div>
     <label class="sw">Show velocity components <input type="checkbox" id="bc"></label>
     <div class="row"><button class="btn acc" id="go">Shoot</button><button class="btn" id="re">Reset score</button></div>
     <div id="out"></div>
@@ -40,6 +41,7 @@
 <footer><p><b>In:</b> the ball drops through the hoop from above, before it touches the floor. <b>Perfect:</b> it goes in without touching the rim or the backboard. The player lets go at the top of the jump, so the jump adds height but no launch speed. Distances are measured from the ball. Hoop, ball and line are full FIBA size, with <span class="nb">g = 9.81 m/s²</span> and no air resistance.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/sound.js?v=4"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 Sfx.use('flick', 'bounce', 'rim', 'board', 'swish', 'claps', 'cheer');
@@ -224,7 +226,7 @@ loop(dt => {
 
   /* earlier shots: the whole path, from where the ball left the hand */
   const start = [X(HX - p.d), Y(p.h)], A = (nar ? 58 : 84) * p.v / 9, trail = (r, T, ...o) => dotted(x, u => [X(HX - r.dist + r.v * Math.cos(r.deg * D) * u), Y(r.h + r.v * Math.sin(r.deg * D) * u - g * u * u / 2)], T, ...o);
-  const rT = Math.max(A * 0.55 + 13, 16 / Math.sin(an / 2)), hx = start[0] + rT * Math.cos(an / 2), hy = start[1] - rT * Math.sin(an / 2), end = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], vl = [end[0] - Math.sin(an) * 14 - 2, end[1] - Math.cos(an) * 14], hr = Math.max(BALL * s, nar ? 8 : 9);
+  const rT = Math.min(A - 10, Math.max(A * 0.42 + 12, 16 / Math.sin(an / 2))), hx = start[0] + rT * Math.cos(an / 2), hy = start[1] - rT * Math.sin(an / 2), end = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], vl = [end[0] - Math.sin(an) * 14 - 2, end[1] - Math.cos(an) * 14], hr = Math.max(BALL * s, nar ? 8 : 9);
   /* while aiming, they leave room for the arrow and the words */
   const off = shot || waiting ? null : covers([[start, end], [start, [start[0] + A * 0.92, start[1]]]], [[start[0] - hr - 4, start[1] - hr - 4, start[0] + hr + 4, start[1] + hr + 4], [vl[0] - 22, vl[1] - 18, vl[0] + 5, vl[1] + 14], [hx - 11, hy - 12, hx + 11, hy + 12], [start[0] + hr - 1, start[1] + 2, start[0] + hr + 62, start[1] + (nar ? 23 : 27)]]);
   past.forEach(r => trail(r, r.freeEnd, 'rgba(190,212,240,.5)', 1.2, 7, off)); if (shot && t > 0) trail(shot, Math.min(t, shot.freeEnd), 'rgba(255,255,255,.62)', nar ? 1.3 : 1.5, nar ? 7 : 8.5); if (shot) for (let i = 1; t > 0 && i * 0.1 <= Math.min(t, shot.freeEnd) + 1e-9; i++) { const e = pos(shot, i * 0.1); if (t - i * 0.1 > 0.045 || t >= shot.freeEnd) disc(x, X(e[0]), Y(e[1]), nar ? 2.6 : 3.2, C.YE, null); }
@@ -246,11 +248,16 @@ loop(dt => {
 
   if (!shot && !waiting) {
     x.save(); x.setLineDash([3, 3]); x.strokeStyle = '#ffb066'; x.lineWidth = 1.8; x.beginPath(); x.arc(...start, r1, 0, TAU); x.stroke(); x.restore(); txt(x, f(p.h, 2) + ' m', start[0] + r1 + 3, start[1] + (nar ? 13 : 16), { s: nar ? 13 : 14.5, w: 700, c: '#ffb066' });
-    const e = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], o = r1 + 3, c = Math.cos(an), z = Math.sin(an); line(x, [[start[0] + o, start[1]], [start[0] + A * 0.92, start[1]]], 'rgba(255,255,255,.55)', 1.3); x.strokeStyle = C.YE; x.lineWidth = 2.2; x.beginPath(); x.arc(...start, A * 0.55, -an, 0); x.stroke(); arrow(x, start[0] + o * c, start[1] - o * z, ...e, '#fff', 3.2); sym(x, 'v', 'i', e[0] - z * 14 - 2, e[1] - c * 14, { a: 'right', s: 17 }); txt(x, 'θ', hx, hy, { a: 'center', s: 16, w: 700, c: C.YE });
+    const e = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], o = r1 + 3, c = Math.cos(an), z = Math.sin(an); line(x, [[start[0] + o, start[1]], [start[0] + A * 0.92, start[1]]], 'rgba(255,255,255,.55)', 1.3); x.strokeStyle = C.YE; x.lineWidth = 2.2; x.beginPath(); x.arc(...start, A * 0.42, -an, 0); x.stroke(); arrow(x, start[0] + o * c, start[1] - o * z, ...e, '#fff', 3.2); sym(x, 'v', 'i', e[0] - z * 14 - 2, e[1] - c * 14, { a: 'right', s: 17 }); txt(x, 'θ', hx, hy, { a: 'center', s: 16, w: 700, c: C.YE });
   } else if (flying && $('bc').checked && t < shot.freeEnd) {
     velocity(x, q, rb, shot.v * Math.cos(shot.deg * D), shot.v * Math.sin(shot.deg * D) - g * t, nar ? 4.8 : 6.5);
   }
   if (joy && !Kit.reduce) { const u = t - shot.madeT; for (let i = 0; i < 70; i++) { const a = seed(i) * W, v0 = 70 + 90 * seed(i + 90), yy = -20 - 120 * seed(i + 33) + v0 * u * 1.5; if (yy > 40 && yy < floor) { x.save(); x.translate(a + 10 * Math.sin(u * 4 + i), yy); x.rotate(u * 5 + i); x.fillStyle = [C.YE, C.CY, C.GN, '#ff8fa0', '#fff'][i % 5]; x.fillRect(-3.5, -2, 7, 4); x.restore(); } } }
+  /* aim with the ring, lift the ball, or slide the player's end of the distance line */
+  if (!waiting && (!shot || !live) && !hop || (Drag.held && !shot && !waiting)) {
+    const c = Math.cos(an), z = Math.sin(an), K2 = (nar ? 58 : 84) / 9, dim = !!shot, l = X(HX - p.d); if (dim) { x.save(); x.globalAlpha = 0.45; line(x, [[start[0] + (r1 + 3) * c, start[1] - (r1 + 3) * z], [end[0], end[1]]], '#fff', 1.6, [4, 4]); x.restore(); }
+    Drag.show(x, [{ key: 'aim', x: start[0] + (A + 12) * c, y: start[1] - (A + 12) * z, look: 'ring', R: 11, dim, rel: true, set: { bv: (a, b) => (Math.hypot(a - start[0], start[1] - b) - 12) / K2, ba: (a, b) => Math.atan2(start[1] - b, a - start[0]) / D } }, { key: 'up', x: start[0], y: start[1], look: 'body', R: r1, dir: 'ns', dim, rel: true, set: { bh: (a, b) => -b / s } }, { key: 'far', x: l, y: floor + (nar ? 28 : 35), R: nar ? 8 : 9, dir: 'ew', dim, rel: true, set: { bd: a => -a / s } }]);
+  } else Drag.show(x, []);
   const word = told && shot ? say(shot) : [shot || waiting ? '' : 'Set the shot, then press Shoot', '#fff']; if (word[0]) txt(x, word[0], W / 2, 24, { a: 'center', s: nar ? 15 : 19, w: 800, c: word[1] });
 
   const d = p.h < HY ? HY - p.h : 0, far = shot && told ? shot : null;

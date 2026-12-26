@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-wave-particle">
   <div class="left">
@@ -29,12 +29,14 @@
     <h1>Light: particle or wave?</h1>
     <p class="note">Newton modelled light as tiny particles. Huygens modelled it as waves. Both models explain refraction, but they predict different speeds in water.</p>
     <div class="ctl"><label for="pn">Index of refraction of the water n <output id="pno"></output></label><input type="range" id="pn" min="1.1" max="2" step="0.01" value="1.33"></div>
-    <div class="ctl"><label for="pa">Angle of incidence θ₁ <output id="pao"></output></label><input type="range" id="pa" min="10" max="70" step="1" value="45"></div>
+    <p class="dr-hint">Drag the start of either yellow ray.</p>
+    <div class="ctl dr"><label for="pa">Angle of incidence θ₁ <output id="pao"></output></label><input type="range" id="pa" min="10" max="70" step="1" value="45" data-unit="°"></div>
     <label class="sw">Show Foucault’s 1850 measurement <input type="checkbox" id="fou"></label>
     <div id="r5"></div>
   </div>
 </section>
 
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -132,6 +134,8 @@ function drawWP(t){
   if(!nar){pill(x,'air',hw-12,yb-20,{a:'right',s:12});pill(x,'water',hw-12,yb+58,{a:'right',s:12});}
   if(fou){pill(x,nar?'✗ disagrees':'✗ Foucault: light is slower in water',hw/2,H-62,{a:'center',bg:'rgba(255,59,79,.92)',s:nar?12:13});
     pill(x,nar?'✓ agrees':'✓ matches Foucault\u2019s result',hw+hw/2,H-62,{a:'center',bg:'rgba(40,170,90,.92)',s:nar?12:13});}
+  /* on the ray, clear of the edge and the title */
+  Drag.show(x,[[S,O,0],[P2,Q,hw]].map(([p,o,l],i)=>{const f=Math.min(1,(o.x-l-15)/(o.x-p.x),(o.y-48)/(o.y-p.y));return {key:'pa'+i,x:o.x+(p.x-o.x)*f,y:o.y+(p.y-o.y)*f,dir:-th1/D,set:{pa:(a,b)=>Math.atan2(o.x-a,o.y-b)/D}};}));
   tiles($('r5'),[['θ₂ (both models)',f1(th2/D)+'°'],['Particle model, in water',(n).toFixed(2)+'c'],['Wave model, in water',(1/n).toFixed(2)+'c'],
     ['Measured (Foucault, 1850)',fou?'slower than c':'hidden']],'n = sin θ₁ / sin θ₂, and the wave model gives v = c / n');
 }

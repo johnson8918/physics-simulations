@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
@@ -34,12 +34,14 @@
       <div class="ctl"><label for="n2">Bottom medium</label>
         <select id="n2"><option value="1.00" selected>Air · 1.00</option><option value="1.33">Water · 1.33</option><option value="1.50">Glass · 1.50</option><option value="2.42">Diamond · 2.42</option></select></div>
     </div>
-    <div class="ctl"><label for="th1">Angle of incidence θ₁ <output id="th1o"></output></label><input type="range" id="th1" min="0" max="89" step="0.5" value="30"></div>
+    <p class="dr-hint">Drag the laser to turn it.</p>
+    <div class="ctl dr"><label for="th1">Angle of incidence θ₁ <output id="th1o"></output></label><input type="range" id="th1" min="0" max="89" step="0.5" value="30" data-unit="°"></div>
     <label class="sw">Show wave fronts <input type="checkbox" id="wf" checked></label>
     <div id="r1"></div>
   </div>
 </section>
 
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -134,6 +136,7 @@ function drawRefraction(t){
   if(!tir&&th2>0.5*D)arcLbl(x,O,Math.PI/2-th2,Math.PI/2,'θ₂');
   glowDot(x,O.x,O.y,4,'rgba(255,90,100,.9)');
   if(tir)pill(x,'Total internal reflection',W-14,H-22,{a:'right',bg:'rgba(255,59,79,.9)'});
+  Drag.show(x,[{x:P.x-29*Math.sin(th1),y:P.y-29*Math.cos(th1),look:'body',R:26,r:36,dir:-th1/D,set:{th1:(a,b)=>Math.atan2(O.x-a,O.y-b)/D}}]);
   const crit=n1>n2?Math.asin(n2/n1)/D:null;
   tiles($('r1'),[['θ₂',tir?'none':f1(th2/D)+'°'],['Critical angle θ<sub>c</sub>',crit!==null?f1(crit)+'°':'none'],['n₁ / n₂',f2(n1/n2)],['Reflected',Math.round(Rf*100)+'%']],
     'n₁ sin θ₁ = n₂ sin θ₂, and n₁ / n₂ = v₂ / v₁ = λ₂ / λ₁');

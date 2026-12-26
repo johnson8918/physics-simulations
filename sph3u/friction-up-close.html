@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -29,7 +29,8 @@
     <h1>Friction up close</h1>
     <p class="note">The box starts at rest and each book on top adds 1.0 kg. The graph draws itself as you pull.</p>
     <style>#sur button{font-size:14px;line-height:1.15;padding:5px 4px}.row .btn{flex:1 1 130px}</style>
-    <div class="ctl"><label for="fa"><span>Applied force <span class="v">F</span><sub>a</sub></span> <output id="fao"></output></label><input type="range" id="fa" min="0" max="120" step="0.5" value="0"></div>
+    <p class="dr-hint">Pull the ring to the right to pull harder.</p>
+    <div class="ctl dr"><label for="fa"><span>Applied force <span class="v">F</span><sub>a</sub></span> <output id="fao"></output></label><input type="range" id="fa" min="0" max="120" step="0.5" value="0" data-unit="N"></div>
     <div class="row"><button class="btn acc" id="ramp">Pull harder and harder</button><button class="btn" id="again">Start again</button></div>
     <div class="ctl"><label for="ma">Total mass m, box and books <output id="mao"></output></label><input type="range" id="ma" min="2" max="10" step="1" value="6"></div>
     <div class="ctl"><label>Surfaces</label><div class="seg" role="group" aria-label="Surfaces" id="sur"><button data-v="wood" aria-pressed="true">Wood on wood</button><button data-v="rub" aria-pressed="false">Rubber on asphalt</button><button data-v="ice" aria-pressed="false">Steel on ice</button></div></div>
@@ -40,6 +41,7 @@
 <footer><p>The magnified view is a model and isn’t to scale. Real contact points are microscopic. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/sound.js?v=4"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 Sfx.use('scrape');
@@ -74,6 +76,7 @@ loop(dt => {
   const scale = (nar ? W * 0.3 : W * 0.31) / s.max, ay = gy - bs * 0.36, L1 = Fa * scale, L2 = Ff * scale; line(x, [[cx + bs / 2, ay], [W, ay]], '#8a9ab5', 2);
   if (L1 > 3) arrow(x, cx + bs / 2, ay, cx + bs / 2 + Math.max(L1, 7), ay, C.YE, nar ? 5 : 6); if (L2 > 1) arrow(x, cx - bs / 2, gy - 8, cx - bs / 2 - Math.max(L2, 7), gy - 8, FA, nar ? 5 : 6);
   const o = { s: nar ? 15 : 19 }; if (Fa > 0) { sym(x, 'F', 'a', cx + bs / 2 + 8, ay - (nar ? 18 : 25), { ...o, c: C.YE, tail: ' = ' + f(Fa) + ' N' }); sym(x, 'F', slid ? 'k' : 's', cx - bs / 2 - 8, gy - (nar ? 25 : 35), { ...o, c: FA, a: 'right', tail: ' = ' + f(LR(slid ? 'Kinetic friction' : 'Static friction', Ff, 0.1)) + ' N' }); }
+  Drag.show(x, over ? [] : [{ x: cx + bs / 2 + (L1 > 3 ? Math.max(L1, 7) : 0) + 15, y: ay, look: 'ring', R: 12, dir: 'ew', avoid: 180, set: { fa: a => (a - 15 - cx - bs / 2) / scale } }]);
   txt(x, over ? 'Paused at 8.0 m/s' : slid ? 'Sliding: v = ' + f(v) + ' m/s' : 'At rest', nar ? 12 : 24, nar ? 13 : 26, { s: nar ? 14 : 18, w: 800, c: slid ? C.OR : C.CY });
   if (over) txt(x, 'Press Start again', W - (nar ? 14 : 24), nar ? 13 : 26, { a: 'right', s: nar ? 13 : 16, w: 700, c: C.TM });
 

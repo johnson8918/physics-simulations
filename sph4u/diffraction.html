@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-diffraction">
   <div class="left">
@@ -28,13 +28,15 @@
   <div class="panel">
     <h1>Diffraction through a gap</h1>
     <p class="note">Straight waves pass through an opening in a barrier.</p>
-    <div class="ctl"><label for="gw">Gap width w <output id="gwo"></output></label><input type="range" id="gw" min="0.5" max="10" step="0.1" value="2"></div>
+    <p class="dr-hint">Drag the edges of the gap.</p>
+    <div class="ctl dr"><label for="gw">Gap width w <output id="gwo"></output></label><input type="range" id="gw" min="0.5" max="10" step="0.1" value="2" data-unit="cm"></div>
     <div class="ctl"><label for="gl">Wavelength λ <output id="glo"></output></label><input type="range" id="gl" min="0.6" max="4" step="0.05" value="1.6"></div>
     <div id="r2"></div>
   </div>
 </section>
 <footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
 
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -112,6 +114,7 @@ function drawDiffraction(t){
   const sc=W/WW,bx=xb*sc,bw=0.7*sc,g=x.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#8a93a6');g.addColorStop(0.5,'#4a5263');g.addColorStop(1,'#2a303c');
   x.fillStyle=g;x.fillRect(bx,0,bw,(yc-w/2)*sc);x.fillRect(bx,(yc+w/2)*sc,bw,H-(yc+w/2)*sc);
   pill(x,'Barrier',bx+bw+10,22);pill(x,'Waves in',14,22);
+  Drag.show(x,[-1,1].map(s=>({key:'gap'+s,x:bx+bw/2,y:(yc+s*w/2)*sc+s*16,dir:'ns',set:{gw:(a,b)=>2*s*((b-s*16)/sc-yc)}})));
   const q=w/lam;
   tiles($('r2'),[['w / λ',f2(q)],['Spreading',q<=1?'Very strong':q<3?'Strong':'Small'],
     ['What you see',q<=1?'The waves spread out almost in a half circle.':q<3?'The waves spread out strongly behind the gap.':'Mostly a straight beam with little spreading.',1]]);

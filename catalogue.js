@@ -107,6 +107,9 @@ const SIMULATIONS = [
     about: "Run a reactor core with control rods and keep the chain reaction steady." },
 
   // SPH3U, chapter 8
+  { course: 'SPH3U', chapters: [8], sections: ['8.2'], title: "How the medium moves",
+    page: 'sph3u/wave-particles.html',
+    about: "Follow three dots of the medium as transverse, longitudinal and complex waves pass through it." },
   { course: 'SPH3U', chapters: [8], sections: ['8.2', '8.3b'], title: "Sound waves in air",
     page: 'sph3u/sound-waves.html',
     about: "Watch air particles wiggle in place while the sound wave travels past them." },

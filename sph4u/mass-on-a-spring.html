@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -30,7 +30,8 @@
     <p class="note">The block slides on a frictionless air track. The block and each slab on it are 0.5 kg. Here x is how far the spring is stretched or squeezed from its natural length.</p>
     <div class="ctl"><label for="kk">Spring constant k <output id="kko"></output></label><input type="range" id="kk" min="20" max="120" step="5" value="60"></div>
     <div class="ctl"><label for="mm">Mass m <output id="mmo"></output></label><input type="range" id="mm" min="0.5" max="4" step="0.1" value="1.5"></div>
-    <div class="ctl"><label for="aa">Pulled back A <output id="aao"></output></label><input type="range" id="aa" min="0.05" max="0.3" step="0.01" value="0.24"></div>
+    <p class="dr-hint">Pull the block to the right and let go.</p>
+    <div class="ctl dr"><label for="aa">Pulled back A <output id="aao"></output></label><input type="range" id="aa" min="0.05" max="0.3" step="0.01" value="0.24" data-unit="m"></div>
     <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Reset</button></div>
     <label class="sw">Race a block pulled half as far <input type="checkbox" id="rc"></label>
     <div id="out"></div>
@@ -39,10 +40,11 @@
 <footer><p>Shown at half speed. The spring has no mass and obeys Hooke’s law.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/scenery.js?v=4"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, axes, tiles, unit, set, loop, reduce , LS, LR, LP } = Kit, { Bench } = Scenery;
-let t = 0, on = !reduce;
+let t = 0, on = !reduce, was = false, grip = null;
 $('go').onclick = () => on = !on; $('re').onclick = () => { t = 0; on = false; };
 ['kk', 'mm', 'aa'].forEach(i => $(i).oninput = () => { t = 0; });
 $('rc').onchange = () => { t = 0; };
@@ -60,10 +62,13 @@ loop(dt => {
     const z = nar ? 0.85 : 1; Bench.track(x, 0, W, fl, nar ? 0.9 : 1); Bench.stand(x, wall, cy, fl, bs + (nar ? 4 : 12), z);
     line(x, [[x0, fl - bs + 2], [x0, fl + 8]], 'rgba(255,255,255,.4)', 1.4, [4, 4]); Bench.coil(x, wall, cx - bs * 0.46, cy, bs * 0.27, (0.9 + k / 120 * 3) * (nar ? 0.78 : 1), nar ? 13 : 16);
     Bench.block(x, cx, fl, bs, cy, (m - 0.5) / 0.5, bs * 0.6 / 7, i ? '#c084fc' : '#e6a23c', i ? '#8f6bd0' : '#b9c4d6'); txt(x, f(m) + ' kg', cx, fl - bs * 0.19 - 0.5, { a: 'center', s: bs < 40 ? 10 : nar ? 12 : 14, w: 800, c: '#141b29' });
+    if (!i) grip = { key: 'aa', y: cy, look: 'body', R: bs * 0.62, dir: 'ew', r: bs * 0.7 };
     if (!race) { const vm = A * w, Fm = k * A, ar = (val, mx, most, y, col, ch, sub) => { const L = Math.abs(val) / Math.sqrt(mx * most) * (nar ? 84 : 140), s = Math.sign(val); if (L < 4) { sym(x, ch, sub, cx, y, { a: 'center', c: col, s: 15, tail: ' = 0' }); return; } arrow(x, cx, y, cx + s * L, y, col, 3.6); const room = s > 0 ? W - cx - L : cx - L; room > 34 ? sym(x, ch, sub, cx + s * (L + 8), y, { a: s > 0 ? 'left' : 'right', c: col, s: 15 }) : sym(x, ch, sub, cx - s * 8, y, { a: s > 0 ? 'right' : 'left', c: col, s: 15 }); }; ar(F, Fm, 36, cy - bs / 2 - 14, C.RD, 'F', 's'); ar(v, vm, 4.6, cy - bs / 2 - (nar ? 35 : 38), C.CY, 'v', ''); }
     else txt(x, 'A = ' + f(a, 3).replace(/0$/, '') + ' m', wall + 8, fl - bs - 9, { s: nar ? 12.5 : 14, w: 700, c: i ? C.PU : C.OR });
     if (i === lanes - 1) { txt(x, 'x = 0', x0, fl + (nar ? 19 : 21), { a: 'center', s: 13, c: C.TM }); if (!race) for (const s of [-1, 1]) { const q = x0 + s * A * px; line(x, [[q, fl + 1], [q, fl + 10]], '#e9eef6', 2); if (A * px > 44) txt(x, (s > 0 ? '+' : '−') + 'A', q, fl + (nar ? 19 : 21), { a: 'center', s: 13, c: C.TM }); } }
   }
+  /* pulling the block holds it still; letting go starts it, if it was moving before */
+  if (grip) Drag.show(x, [{ ...grip, x: x0 + X * px, set: { aa: a => (a - x0) / px }, grab: () => { was = on || !t && !reduce; on = false; t = 0; }, drop: () => { on = was; t = 0; } }]);
   const y1 = top + lh * lanes + (nar ? 22 : 24);
 
   /* energy against position */

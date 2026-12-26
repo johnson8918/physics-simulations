@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -29,8 +29,9 @@
     <h1>Slits and gratings</h1>
     <p class="note">Light passes through slits and lands on a screen 1.0 m away. Start with one slit, then add more.</p>
     <div class="ctl"><label for="ns">Number of slits N <output id="nso"></output></label><input type="range" id="ns" min="1" max="20" step="1" value="1"></div>
-    <div class="ctl"><label for="ww">Slit width w <output id="wwo"></output></label><input type="range" id="ww" min="3" max="12" step="0.5" value="10"></div>
-    <div class="ctl" id="dbox"><label for="dd">Slit spacing d <output id="ddo"></output></label><input type="range" id="dd" min="25" max="60" step="1" value="30"></div>
+    <p class="dr-hint">Drag the knobs on the mask to change w and d.</p>
+    <div class="ctl dr"><label for="ww">Slit width w <output id="wwo"></output></label><input type="range" id="ww" min="3" max="12" step="0.5" value="10" data-unit="µm"></div>
+    <div class="ctl dr" id="dbox"><label for="dd">Slit spacing d <output id="ddo"></output></label><input type="range" id="dd" min="25" max="60" step="1" value="30" data-unit="µm"></div>
     <div class="ctl"><label for="wl">Wavelength λ <output id="wlo"></output></label><input type="range" id="wl" min="400" max="700" step="5" value="630"></div>
     <div>
       <label class="sw">White light <input type="checkbox" id="wh"></label>
@@ -41,6 +42,7 @@
 </section>
 <footer><p>The graph is scaled so that the central maximum always has the same height. A real pattern gets dimmer with fewer or narrower slits.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, axes, tiles, unit, loop, nm, srgb, pure , LS, LR, LP } = Kit;
@@ -62,8 +64,9 @@ loop(() => {
   txt(x, 'The mask, enlarged', G.x, 17, { s: 14, w: 700 }); if (show < N) txt(x, 'middle ' + show + ' of ' + N + ' slits', G.x + G.w, 17, { a: 'right', s: 13, c: C.TM });
   x.fillStyle = '#4a5872'; rr(x, G.x, my, G.w, bh, 5); x.fill(); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.4; x.stroke();
   const lc = wh ? '#ffffff' : pure(l * 1000), cx = i => mid + (i - (show - 1) / 2) * d * sc; for (let i = 0; i < show; i++) { x.fillStyle = lc; x.fillRect(cx(i) - w * sc / 2, my + 1, w * sc, bh - 2); }
-  const dim = (a, b, y, s, side) => { line(x, [[a, y - 6], [a, y + 6]], '#fff', 1.6); line(x, [[b, y - 6], [b, y + 6]], '#fff', 1.6); if (b - a > 26) { arrow(x, (a + b) / 2, y, a, y, '#fff', 1.6); arrow(x, (a + b) / 2, y, b, y, '#fff', 1.6); } else line(x, [[a, y], [b, y]], '#fff', 1.6); if (!side) txt(x, s, (a + b) / 2, y + 17, { a: 'center', s: 13.5, w: 700 }); else { const left = b + 96 > W; txt(x, s, left ? a - 8 : b + 8, y, { a: left ? 'right' : 'left', s: 13.5, w: 700 }); } };
-  const last = cx(show - 1); dim(last - w * sc / 2, last + w * sc / 2, my - 11, 'w = ' + f(w) + ' µm', 1); if (show > 1) dim(cx(0), cx(1), my + bh + 13, 'd = ' + f(d, 0) + ' µm');
+  const dim = (a, b, y, s, side) => { line(x, [[a, y - 6], [a, y + 6]], '#fff', 1.6); line(x, [[b, y - 6], [b, y + 6]], '#fff', 1.6); if (b - a > 26) { arrow(x, (a + b) / 2, y, a, y, '#fff', 1.6); arrow(x, (a + b) / 2, y, b, y, '#fff', 1.6); } else line(x, [[a, y], [b, y]], '#fff', 1.6); if (!side) txt(x, s, (a + b) / 2, y + 17, { a: 'center', s: 13.5, w: 700 }); else { const left = b + 116 > W; txt(x, s, left ? a - 8 : b + 28, y, { a: left ? 'right' : 'left', s: 13.5, w: 700 }); } };
+  const last = cx(show - 1); dim(last - w * sc / 2, last + w * sc / 2, my - 11, 'w = ' + f(w) + ' µm', 1); if (show > 1) dim(cx(show - 2), last, my + bh + 13, 'd = ' + f(d, 0) + ' µm');
+  Drag.show(x, [{ x: last + w * sc / 2, y: my - 11, R: 8, dir: 'ew', rel: true, set: { ww: a => 2 * (a - last) / sc } }].concat(show > 1 ? [{ x: last, y: my + bh + 13, R: 8, dir: 'ew', rel: true, set: { dd: a => (a - mid) / sc * 2 / (show - 1) } }] : []));
 
   /* brightness graph over the screen */
   const sy = H - (nar ? 88 : 98), sh = nar ? 44 : 52, gy = mh + (nar ? 28 : 34), g = axes(x, { x: G.x, y: gy, w: G.w, h: sy - gy - 10, x0: -Y * 100, x1: Y * 100, y0: 0, y1: 1.06, xt: nar ? 4 : 2, fx: null });

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim">
   <div class="left">
@@ -29,13 +29,15 @@
     <h1>Thin films</h1>
     <p class="note">Light reflects from the front and the back of a film. The two reflected waves add together, so the thickness decides which colours you see.</p>
     <div class="seg" role="group" aria-label="Film" id="mode"><button data-v="soap" aria-pressed="true">Soap film in air</button><button data-v="coat" aria-pressed="false">Coated lens</button></div>
-    <div class="ctl"><label for="th">Film thickness t <output id="tho"></output></label><input type="range" id="th" min="0" max="600" step="1" value="310"></div>
+    <p class="dr-hint">Drag the bottom of the film, or the knob on the colour strip.</p>
+    <div class="ctl dr"><label for="th">Film thickness t <output id="tho"></output></label><input type="range" id="th" min="0" max="600" step="1" value="310" data-unit="nm"></div>
     <div class="ctl"><label for="wl">Wavelength in air λ <output id="wlo"></output></label><input type="range" id="wl" min="400" max="700" step="5" value="550"></div>
     <div id="out"></div>
   </div>
 </section>
 <footer><p>Light hits the film straight on. The rays are drawn at an angle so that they can be told apart, and the thickness is not to scale.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, tiles, unit, set, seg, loop, nm, srgb, pure, reduce , LS, LR, LP } = Kit;
@@ -77,6 +79,7 @@ loop(dt => {
   for (let v = 0; v <= 600; v += nar ? 200 : 100) txt(x, v + (v === 600 ? ' nm' : ''), Q.x + v / 600 * Q.w + (v === 0 ? 0 : v === 600 ? 4 : 0), Q.y + Q.h + 14, { a: v === 0 ? 'left' : v === 600 ? 'right' : 'center', s: 12, c: C.TM });
   const mx = Q.x + t / 600 * Q.w; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(mx, Q.y + 3); x.lineTo(mx - 6, Q.y - 6); x.lineTo(mx + 6, Q.y - 6); x.fill(); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#0a0f1a', 4); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#fff', 2);
 
+  { const ox = nar ? 10 : 14, oy = nar ? 10 : 17, lo = 2, hi = nar ? S.h * 0.33 : 104; Drag.show(x, [{ key: 'strip', x: mx, y: Q.y + Q.h / 2, dir: 'ew', set: { th: a => (a - Q.x) / Q.w * 600 } }, { key: 'film', x: ox + S.w - (fits ? 26 : 54), y: oy + y1, R: nar ? 8 : 9, dir: 'ns', set: { th: (a, b) => (b - oy - y0 - lo) / (hi - lo) * 600 } }]); }
   tiles($('out'), [['Wavelength in the film', unit(f(l / M.n, 0), 'nm')], ['Extra distance 2t', unit(f(2 * t, 0), 'nm')], ['Reflected brightness', Math.min(100, Math.round(LR('Brightness', Math.round(r * 100), 0))) + '%'], ['In white light', `<span style="display:inline-block;width:64px;height:24px;border-radius:6px;vertical-align:-5px;border:1px solid var(--line);background:${colour(t, M)}"></span>`]],
     'λ<sub>film</sub> = λ/n, and each inversion acts like an extra ½λ');
 });

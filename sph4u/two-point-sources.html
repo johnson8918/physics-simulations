@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=8"></script>
+<script src="../catalogue.js?v=9"></script>
 <script src="../assets/site.js?v=14"></script>
 <section class="sim" id="p-two-source">
   <div class="left">
@@ -28,7 +28,8 @@
   <div class="panel">
     <h1>Two-point-source interference</h1>
     <p class="note">Two dippers vibrate together. Drag the probe P, or tap where you want it.</p>
-    <div class="ctl"><label for="sd">Source separation d <output id="sdo"></output></label><input type="range" id="sd" min="1" max="10" step="0.1" value="4"></div>
+    <p class="dr-hint">Drag the sources S₁ and S₂ apart.</p>
+    <div class="ctl dr"><label for="sd">Source separation d <output id="sdo"></output></label><input type="range" id="sd" min="1" max="10" step="0.1" value="4" data-unit="cm"></div>
     <div class="ctl"><label for="sl">Wavelength λ <output id="slo"></output></label><input type="range" id="sl" min="0.8" max="4" step="0.05" value="1.6"></div>
     <label class="sw">Show nodal lines <input type="checkbox" id="nod"></label>
     <label class="sw">S₂ out of phase with S₁ <input type="checkbox" id="oop"></label>
@@ -37,6 +38,7 @@
 </section>
 <footer><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></footer>
 
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -121,6 +123,7 @@ function drawTwo(t){
   x.beginPath();for(const [a,b] of [[-20,-7],[7,20]]){x.moveTo(P.x+a,P.y);x.lineTo(P.x+b,P.y);x.moveTo(P.x,P.y+a);x.lineTo(P.x,P.y+b);}x.stroke();
   x.fillStyle='#ffd60a';x.beginPath();x.arc(P.x,P.y,3,0,TAU);x.fill();
   const pb=P.y>H-60;pill(x,'P · drag me',Math.min(W-60,Math.max(60,P.x)),pb?P.y-36:P.y+36,{a:'center',c:'#ffd60a'});
+  Drag.show(x,[[s1,-1],[s2,1]].map(([s,g])=>({key:'s'+g,x:s.x*sc,y:s.y*sc,look:'body',R:10,r:24,dir:'ew',set:{sd:a=>2*g*(a/sc-20)}})));
   const r1=Math.hypot(probe.x-s1.x,probe.y-s1.y),r2=Math.hypot(probe.x-s2.x,probe.y-s2.y),pd=Math.abs(r1-r2),q=pd/lam;
   let kind;
   if(!oop){const n=Math.round(q+0.5);kind=Math.abs(q-(n-0.5))<0.1?'On nodal line n = '+n:Math.abs(q-Math.round(q))<0.1?'On an antinodal line':'Between lines';}
