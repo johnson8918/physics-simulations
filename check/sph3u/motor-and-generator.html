@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim" id="p-motor">
   <div class="left">
     <div class="stage"><canvas id="c7" role="img" aria-label="A coil turning between two magnets, seen from a raised corner with its rings, brushes and circuit, beside an end view of the same coil, above a graph against time."></canvas></div>
@@ -36,8 +36,8 @@
   </div>
 </section>
 
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/coil.js?q=789&v=1"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/coil.js?q=7520&v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -91,7 +91,7 @@ const g0=9.81;
 const MG={mode:'M',ring:'split',phi:0.3,w:0,hist:[],run:{c:0.2,w:0.12}};
 seg(['oM','oG'],id=>{MG.mode=id==='oM'?'M':'G';MG.hist=[];MG.w=0;});seg(['oSplit','oSlip'],id=>{MG.ring=id==='oSplit'?'split':'slip';MG.hist=[];MG.w=0;});
 /* what the dots and crosses show; the forces, the field and the graph never depend on it */
-let flow='I';flowControl($('flow'),v=>{flow=v;const w={I:'current',e:'electrons moving',p:'positive charges moving'}[v];$('kOut').textContent=w+' out of the page';$('kIn').textContent=w+' into the page';});
+let flow='I';flowControl($('flow'),v=>{flow=v;const w={I:'current',e:'electrons moving'}[v];$('kOut').textContent=w+' out of the page';$('kIn').textContent=w+' into the page';});
 function drawMotor(dt,t){
   const {x,W,H}=fit($('c7'),0.72,1.25,620);lab(x,W,H);
   const k=+$('ow').value;$('owl').textContent=MG.mode==='M'?'Current':'Spin rate';$('owo').textContent=MG.mode==='M'?'× '+f2(k):f2(k)+' turns/s';
@@ -122,7 +122,7 @@ function drawMotor(dt,t){
     if(MG.ring==='split')for(const [q,c] of [[-MG.phi,Coil.A],[Math.PI-MG.phi,Coil.B]]){x.strokeStyle=c;x.beginPath();x.arc(cx,cy,ir-a*0.06,q-Math.PI/2+0.26,q+Math.PI/2-0.26);x.stroke();}
     else for(const [r,c] of [[ir-a*0.05,Coil.A],[ir-a*0.17,Coil.B]]){x.lineWidth=a*0.08;x.strokeStyle=c;x.beginPath();x.arc(cx,cy,r,0,TAU);x.stroke();}
     x.fillStyle='#66748c';x.beginPath();x.arc(cx,cy,a*0.075,0,TAU);x.fill();}
-  const sym=(p,s,edge)=>{s*=FLOW[flow].dir;const z=dot/13;ball(x,p.x,p.y,dot,flow==='p'?'#d92b45':flow==='e'?'#101a2c':'#2a3140',edge);if(s>0){x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,3.5*z,0,TAU);x.fill();}else if(s<0){x.strokeStyle='#fff';x.lineWidth=2.2*z;x.beginPath();x.moveTo(p.x-6*z,p.y-6*z);x.lineTo(p.x+6*z,p.y+6*z);x.moveTo(p.x+6*z,p.y-6*z);x.lineTo(p.x-6*z,p.y+6*z);x.stroke();}};
+  const sym=(p,s,edge)=>{s*=FLOW[flow].dir;const z=dot/13;ball(x,p.x,p.y,dot,flow==='e'?'#101a2c':'#d92b45',edge);if(s>0){x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,3.5*z,0,TAU);x.fill();}else if(s<0){x.strokeStyle='#fff';x.lineWidth=2.2*z;x.beginPath();x.moveTo(p.x-6*z,p.y-6*z);x.lineTo(p.x+6*z,p.y+6*z);x.moveTo(p.x+6*z,p.y-6*z);x.lineTo(p.x-6*z,p.y+6*z);x.stroke();}};
   sym(p1,k>0?s1:0,Coil.A);sym(p2,k>0?-s1:0,Coil.B);
   const g0=dot+3,fs=nar?13:16;
   if(MG.mode==='M'&&k>0){const F=(nar?7:9)+a*(nar?0.55:0.66)*k/2,fw=(nar?2:2.5)+k*(nar?0.6:1);arrow(x,p1.x,p1.y-g0*s1,p1.x,p1.y-(g0+F)*s1,YE,fw);arrow(x,p2.x,p2.y+g0*s1,p2.x,p2.y+(g0+F)*s1,YE,fw);

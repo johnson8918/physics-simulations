@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two skaters on ice pushing each other apart, with force arrows and graphs of force and velocity for each skater."></canvas></div>
@@ -32,16 +32,14 @@
     <div class="ctl"><label>Who does the pushing</label><div class="seg" role="group" aria-label="Who does the pushing" id="who"><button data-v="1" aria-pressed="true">Skater 1</button><button data-v="2" aria-pressed="false">Skater 2</button><button data-v="b" aria-pressed="false">Both</button></div></div>
     <div class="ctl"><label for="m1">Skater 1 mass m₁ <output id="m1o"></output></label><input type="range" id="m1" min="30" max="100" step="5" value="55"></div>
     <div class="ctl"><label for="m2">Skater 2 mass m₂ <output id="m2o"></output></label><input type="range" id="m2" min="30" max="100" step="5" value="65"></div>
-    <p class="dr-hint">Drag the end of the blue arrow to push harder.</p>
-    <div class="ctl dr"><label for="ff">Push F <output id="ffo"></output></label><input type="range" id="ff" min="20" max="160" step="5" value="85" data-unit="N"></div>
+    <div class="ctl"><label for="ff">Push F <output id="ffo"></output></label><input type="range" id="ff" min="20" max="160" step="5" value="85"></div>
     <div class="row"><button class="btn acc" id="go">Push</button><button class="btn" id="re">Reset</button></div>
     <div id="out"></div>
   </div>
 </section>
 <footer><p>Shown at half speed. The push lasts until the arms are straight, 0.45 m, and is drawn as a steady force.</p></footer>
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/people.js?q=789&v=1"></script>
-<script src="../assets/drag.js?q=789&v=5"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/people.js?q=7520&v=1"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, line, arrow, sym, disc, step, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
@@ -90,9 +88,8 @@ loop(dt => {
   const ly = ice + (nar ? 19 : 26); txt(x, f(m1, 0) + ' kg', x1 + k * 0.17, ly, { a: 'right', s: nar ? 13 : 15, w: 700, c: C.OR }); if (!wall) txt(x, (LS('m2') ? f(m2, 0) : '?') + ' kg', x2 - k * 0.17, ly, { a: 'left', s: nar ? 13 : 15, w: 700, c: '#7fdcfb' });
 
   /* equal arrows during the push, velocity arrows afterwards */
-  const fy = ice - k * 1.78 - (nar ? 20 : 30), L = F / 160 * (nar ? 74 : 150) + 12; if (pushing || !t) { if (!t) x.globalAlpha = 0.38; const s1 = x1 - k * 0.12, s2 = wall ? mid + 8 : x2 + k * 0.12; arrow(x, s1, fy, s1 - L, fy, C.OR, nar ? 4 : 5); arrow(x, s2, fy, s2 + L, fy, C.CY, nar ? 4 : 5); const o = { s: nar ? 15 : 17 }; sym(x, 'F', wall ? 'wall on 1' : '2 on 1', s1 - L / 2, fy - (nar ? 22 : 23), { ...o, a: 'center', c: C.OR }); sym(x, 'F', wall ? '1 on wall' : '1 on 2', s2 + L / 2, fy - (nar ? 22 : 23), { ...o, a: 'center', c: C.CY }); x.globalAlpha = 1; }
+  const fy = ice - k * 1.78 - (nar ? 20 : 30), L = F / 160 * (nar ? 74 : 150) + 12; if (pushing || !t) { if (!t) x.globalAlpha = 0.38; const s1 = x1 - k * 0.12, s2 = wall ? mid + 8 : x2 + k * 0.12; arrow(x, s1, fy, s1 - L, fy, C.OR, nar ? 4 : 5); arrow(x, s2, fy, s2 + L, fy, C.CY, nar ? 4 : 5); const o = { s: nar ? 15 : 17 }; sym(x, 'F', wall ? 'wall on 1' : '2 on 1', s1 - L / 2, fy - (nar ? 16 : 20), { ...o, a: 'center', c: C.OR }); sym(x, 'F', wall ? '1 on wall' : '1 on 2', s2 + L / 2, fy - (nar ? 16 : 20), { ...o, a: 'center', c: C.CY }); x.globalAlpha = 1; }
   else if (after) { const vs = Math.min(nar ? 42 : 90, (nar ? 66 : 120) / Math.max(V1, V2)), a = (px, v, d, col) => { const l = Math.max(8, v * vs); arrow(x, px - d * l / 2, fy, px + d * l / 2, fy, col, nar ? 3.4 : 4); sym(x, 'v', '', px, fy - (nar ? 13 : 17), { a: 'center', s: nar ? 14 : 17, c: col }); }; a(x1, V1, -1, C.OR); if (!wall) a(x2, V2, 1, C.CY); }
-  Drag.show(x, t ? [] : [{ x: (wall ? mid + 8 : x2 + k * 0.12) + L + 14, y: fy, look: 'ring', R: 11, dir: 'ew', avoid: 180, set: { ff: a => (a - 14 - (wall ? mid + 8 : x2 + k * 0.12) - 12) / (nar ? 74 : 150) * 160 } }]);
   const say = !t ? 'Ready: faint arrows show the push to come' : pushing ? 'Pushing: a force on each of them' : wall ? 'Gliding: no forces along the ice' : 'Gliding apart: no forces along the ice'; txt(x, say, W / 2, nar ? 13 : 20, { a: 'center', s: nar ? 13 : 15, w: 700, c: pushing ? C.YE : C.TM });
 
   /* graphs: force on each, velocity of each */
@@ -108,7 +105,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?q=789&v=1"></script>
+<script src="../assets/lab.js?q=7520&v=1"></script>
 <script>
 Lab.setup({
   run: 'rerun',

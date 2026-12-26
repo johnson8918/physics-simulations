@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Top view of a boat crossing a river that flows east, with a vector triangle of its velocities."></canvas></div>
@@ -28,9 +28,8 @@
   <div class="panel">
     <h1>Crossing the river</h1>
     <p class="note">The Ottawa River here is 120 m wide and flows east. The boat (B) moves through the water (W), and the water moves past the shore (S).</p>
-    <p class="dr-hint">Drag the ring to steer. Farther from the boat is faster.</p>
-    <div class="ctl dr"><label for="vb"><span>Boat speed in the water v<sub>BW</sub></span> <output id="vbo"></output></label><input type="range" id="vb" min="2" max="6" step="0.5" value="3" data-unit="m/s"></div>
-    <div class="ctl dr"><label for="hd">Heading, east of north <output id="hdo"></output></label><input type="range" id="hd" min="-60" max="60" step="1" value="0" data-unit="°"></div>
+    <div class="ctl"><label for="vb"><span>Boat speed in the water v<sub>BW</sub></span> <output id="vbo"></output></label><input type="range" id="vb" min="2" max="6" step="0.5" value="3"></div>
+    <div class="ctl"><label for="hd">Heading <output id="hdo"></output></label><input type="range" id="hd" min="-60" max="60" step="1" value="0"></div>
     <div class="ctl"><label for="vw"><span>Current v<sub>WS</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="4" step="0.1" value="1.2"></div>
     <div class="row"><button class="btn acc" id="go">Go</button><button class="btn" id="re">Reset</button></div>
     <div class="ctl"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="S" aria-pressed="true">The shore</button><button data-v="W" aria-pressed="false">The water</button></div></div>
@@ -38,9 +37,8 @@
     <div id="out"></div>
   </div>
 </section>
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/river.js?q=789&v=3"></script>
-<script src="../assets/drag.js?q=789&v=5"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/river.js?q=7520&v=3"></script>
 <script>
 {
 const GRADE = 12;
@@ -82,13 +80,10 @@ loop(dt => {
   foam = !t ? 0 : foam + ((done() ? 0 : 1) - foam) * Math.min(1, dt * 5); x.save(); x.beginPath(); x.rect(0, yT, W, yB - yT); x.clip(); River.wake(x, X(bx), hy, p.h, size, p.v, p.v * t * k, foam); x.restore();
   River.log(x, lx - 15, ly, nar);
   const wl = (27 + 11 * p.v) * size, dry = foam < 0.05 || hy + wl * Math.cos(p.h) + 14 < ly - 24 || Math.abs(X(bx) - lx + 50) > 62 + wl;
-  if (dry && (t || p.h > -0.35) && p.w && lx > 91 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
+  if (dry && p.w && lx > 91 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
   if ($('gh').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
   const ox = view === 'W' ? wx : 0; line(x, [[X(ox), Y(0)], [X(bx), Y(by) + slip]], C.GN, 3, [8, 6]); River.boat(x, X(bx), hy, p.h, size);
 
-  /* at the dock: the ring sits on the line of the heading, farther out for a faster boat */
-  { const D0 = nar ? 34 : 50, K1 = nar ? 9 : 14, l = D0 + K1 * p.v, c = Math.sin(p.h), z = -Math.cos(p.h), X0 = X(0), Y0 = Y(0) - 6; if (!t) line(x, [[X0 + c * (D0 - 6), Y0 + z * (D0 - 6)], [X0 + c * (l - 11), Y0 + z * (l - 11)]], C.YE, 2.4, [6, 5]);
-    Drag.show(x, t ? [] : [{ x: X0 + c * l, y: Y0 + z * l, look: 'ring', R: 11, dir: 'all', set: { vb: (a, b) => (Math.hypot(a - X0, b - Y0) - D0) / K1, hd: (a, b) => Math.atan2(a - X0, Y0 - b) / D } }]); }
   /* vector triangle, joined tip to tail */
   const I = nar ? { x: 0, y: H - inset, w: W, h: inset } : { x: W - 236, y: yT + 14, w: 222, h: yB - yT - 28 }; if (nar) { x.fillStyle = '#0c1526'; x.fillRect(I.x, I.y, I.w, I.h); } else panel(x, I.x, I.y, I.w, I.h);
   txt(x, 'Velocities, tip to tail', I.x + 14, I.y + 18, { s: 13, w: 700, c: C.TM });
@@ -109,7 +104,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?q=789&v=1"></script>
+<script src="../assets/lab.js?q=7520&v=1"></script>
 <script>
 Lab.setup({
   run: 'go',

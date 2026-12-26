@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A battery connected to bulbs, with moving charges, ammeters and wires coloured by energy per charge."></canvas></div>
@@ -30,7 +30,7 @@
     <p class="note">A faster stream means more current. Wire colour shows the energy per charge, from yellow (high) to blue (low).</p>
     <style>.flow{gap:6px}.flow .seg{grid-auto-columns:auto}.flow .seg button,#mode button{font-size:14px;padding:0 3px;white-space:nowrap}.panel .flow p{text-wrap:pretty}.vir{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.vir th,.vir td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.vir th:first-child,.vir td:first-child{text-align:left;font-weight:600}.vir thead th{color:var(--mute);font-size:13px;font-weight:600}</style>
     <div class="seg" role="group" aria-label="Circuit" id="mode"><button data-v="one" aria-pressed="false">One bulb</button><button data-v="ser" aria-pressed="true">Series</button><button data-v="par" aria-pressed="false">Parallel</button><button data-v="mix" aria-pressed="false">Mixed</button></div>
-    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
     <div class="ctl"><label for="vs"><span>Battery V<sub>s</sub></span> <output id="vso"></output></label><input type="range" id="vs" min="3" max="12" step="1.5" value="12"></div>
     <div class="ctl" id="k1"><label for="r1">Bulb 1 resistance <output id="r1o"></output></label><input type="range" id="r1" min="2" max="12" step="1" value="6"></div>
     <div class="ctl" id="k2"><label for="r2">Bulb 2 resistance <output id="r2o"></output></label><input type="range" id="r2" min="2" max="12" step="1" value="6"></div>
@@ -41,7 +41,7 @@
     <p class="formula">V = IR and P = IV. A brighter bulb has more power, not just more current.</p>
   </div>
 </section>
-<script src="../assets/kit.js?q=789&v=2"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, FLOW, carrier, unit, set, seg, loop , LS, LR, LP } = Kit;
@@ -77,7 +77,7 @@ loop((dt, now) => {
 
   w.forEach(s => line(x, s.path, '#0a101d', nar ? 11 : 14)); w.forEach(s => line(x, s.path, q(s.a), nar ? 6 : 8));
   /* paths run with the conventional current; electrons run backward along them */
-  const F = FLOW[flow], gap = nar ? 24 : 31; w.forEach(s => { const L = len(s.path); ph[s.id] = (((ph[s.id] || 0) + F.dir * s.I * (nar ? 15 : 22) * dt) % gap + gap) % gap; for (let d = ph[s.id]; d < L; d += gap) { const p = along(s.path, d); if (p) carrier(x, flow, p[0], p[1], p[2], flow === 'I' ? (nar ? 4.6 : 6) : (nar ? 5.4 : 7)); } });
+  const F = FLOW[flow], gap = nar ? 24 : 31; w.forEach(s => { const L = len(s.path); ph[s.id] = (((ph[s.id] || 0) + F.dir * s.I * (nar ? 15 : 22) * dt) % gap + gap) % gap; for (let d = ph[s.id]; d < L; d += gap) { const p = along(s.path, d); if (p) carrier(x, flow, p[0], p[1], p[2], nar ? 5.4 : 7); } });
   txt(x, F.cap, W / 2, H - (nar ? 13 : 15), { a: 'center', s: nar ? 13 : 14.5, w: 700, c: C.TX }); set($('say'), F.say + (flow === 'e' ? ' They are negative, so they lose energy going from blue to yellow.' : ''));
 
   /* battery: long line is the positive end */
@@ -104,7 +104,7 @@ loop((dt, now) => {
 });
 }
 </script>
-<script src="../assets/lab.js?q=789&v=1"></script>
+<script src="../assets/lab.js?q=7520&v=1"></script>
 <script>
 Lab.setup({
   predict: [

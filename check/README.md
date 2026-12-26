@@ -22,7 +22,7 @@ Interactive simulations for SPH3U and SPH4U, arranged by course and chapter. Eve
 
 To show one page in both courses, add a second entry with the other course and the same `page`. The home page, the chapter buttons and the previous and next links update by themselves. A new chapter appears as soon as it has a simulation, and its name goes in the `CHAPTERS` list at the top of `catalogue.js`.
 
-A preview picture is optional. Save it as `assets/previews/my-new-page.jpg` (640 by 400). Without one, the card shows the chapter number.
+A preview picture is optional. Save it as `assets/previews/my-new-page.webp` (640 by 400, WebP at about 80% quality, so the front page stays light). Without one, the card shows the chapter number.
 
 Each entry lists its coursebook sections, as in `sections: ['2.3b', '2.3c']`. They show as a tag (SPH3U 2.3b, 2.3c)
 on the home page card and over the title of the page. A page in both courses has one entry per course, each with
@@ -40,13 +40,12 @@ Keep each line to two short sentences and leave the answers off the page. To cha
 
 ## Pages that show a current
 
-Put `<div class="ctl flow" id="flow"></div>` with the controls and call `flowControl(box, v => …)`. It draws the switch **What moves in the wires** with three buttons, and calls back with `'I'`, `'e'` or `'p'`. The wording is in `FLOW` in `assets/site.js`, one place for the whole site.
+Put `<div class="ctl flow" id="flow"></div>` with the controls and call `flowControl(box, v => …)`. It draws the switch **What moves in the wires** with two buttons, and calls back with `'I'` or `'e'`. The wording is in `FLOW` in `assets/site.js`, one place for the whole site.
 
 | Button | Moves | Drawn as | Hand |
 | --- | --- | --- | --- |
-| Conventional (default) | + to − | white arrowheads, dark edge | right |
-| Electrons | − to + | dark discs, white outline and minus sign | left, same grip |
-| Positive (imagined charges) | + to − | red discs, white outline and plus sign | right |
+| Conventional flow (default) | + to − | red discs, white outline and plus sign | right |
+| Electron flow | − to + | dark discs, white outline and minus sign | left, same grip |
 
 Only the moving marks, their labels and the hand rule may change. Forces, fields, poles, rotation, meters and brightness stay the same.
 
@@ -188,4 +187,4 @@ Pages that load `kit.js` keep their Lab tools settings in the last script of the
 
 ## Credits
 
-Bounce and net sounds: Mixkit
+Bounce sound: Mixkit

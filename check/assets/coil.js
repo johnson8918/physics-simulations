@@ -17,7 +17,7 @@ const Coil = (() => {
     const { a, phi, rings, nar } = o, LZ = nar ? 0.95 : 1.2, MX = nar ? 1.84 : 2.07, r0 = LZ + 0.9, ringZ = rings === 'split' ? { A: [r0, r0 + 0.4], B: [r0, r0 + 0.4] } : { A: [r0 + 0.32, r0 + 0.56], B: [r0 - 0.2, r0 + 0.04] }, P = p => [o.cx + a * (0.906 * p[0] - 0.423 * p[2]), o.cy + a * (0.26 * p[0] - 0.788 * p[1] + 0.558 * p[2])];
     const poly = (ps, fill, edge = '#0a101d', lw = 1) => { x.beginPath(); ps.map(P).forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
     const box = (x0, x1, y0, y1, z0, z1, col, e) => { poly([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], shade(col, 1.22), e); poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], shade(col, 0.72), e); poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col, e); };
-    const L3 = (ps, col, w) => line(x, ps.map(P), col, w), ww = Math.max(4.6, a * 0.085), mr = o.flow === 'I' ? Math.max(3.3, a * 0.066) : Math.max(3.9, a * 0.074), F = FLOW[o.flow];
+    const L3 = (ps, col, w) => line(x, ps.map(P), col, w), ww = Math.max(4.6, a * 0.085), mr = Math.max(3.9, a * 0.074), F = FLOW[o.flow];
 
     /* magnets and field */
     box(-MX, -1.5, -0.6, 0.6, -LZ, LZ, '#d23c4c', '#ffffff66'); box(1.5, MX, -0.6, 0.6, -LZ, LZ, '#2f63cf', '#ffffff66');
@@ -28,7 +28,7 @@ const Coil = (() => {
     const Z = ringZ, pA = phi, pB = phi + Math.PI, pts = [at(RM, pA, Z.A[1]), at(RM, pA, LZ), at(1, pA, LZ), at(1, pA, -LZ), at(1, pB, -LZ), at(1, pB, LZ), at(RM, pB, LZ), at(RM, pB, Z.B[1])];
     const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), S = [0]; for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + len(pts[i], pts[i - 1]));
     const g = nar ? 0.5 : 0.43, off = ((o.run.c % g) + g) % g;
-    const still = !o.I && o.flow === 'I'; const marks = (s0, s1, p0, p1) => { if (still) return; const u = P(p0), v = P(p1), L = Math.hypot(v[0] - u[0], v[1] - u[1]); if (L < a * 0.05) return; const an = Math.atan2(v[1] - u[1], v[0] - u[0]) + (-(o.I || o.last || 1) * F.dir < 0 ? Math.PI : 0); for (let s = Math.ceil((s0 - off) / g - 1e-9) * g + off; s < s1; s += g) { const k = (s - s0) / (s1 - s0), e = Math.min(k, 1 - k) * L; if (e > mr * 0.5) carrier(x, o.flow, mix(u[0], v[0], k), mix(u[1], v[1], k), an, mr); } };
+    const marks = (s0, s1, p0, p1) => { const u = P(p0), v = P(p1), L = Math.hypot(v[0] - u[0], v[1] - u[1]); if (L < a * 0.05) return; const an = Math.atan2(v[1] - u[1], v[0] - u[0]) + (-(o.I || o.last || 1) * F.dir < 0 ? Math.PI : 0); for (let s = Math.ceil((s0 - off) / g - 1e-9) * g + off; s < s1; s += g) { const k = (s - s0) / (s1 - s0), e = Math.min(k, 1 - k) * L; if (e > mr * 0.5) carrier(x, o.flow, mix(u[0], v[0], k), mix(u[1], v[1], k), an, mr); } };
     const wire = (p, q, col) => { L3([p, q], '#0a101d', ww + 4); L3([p, q], col, ww); };
     const axle = (u, v, cap) => { const p = P([0, 0, u - 0.01]), q = P([0, 0, v + 0.01]), w = a * 0.12; for (const [col, k] of [['#0a101d', w + 3], ['#66748c', w]]) { x.strokeStyle = col; x.lineWidth = k; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...p); x.lineTo(...q); x.stroke(); if (cap) { const e = cap === 'front' ? q : p; x.fillStyle = col; x.beginPath(); x.arc(e[0], e[1], k / 2, 0, TAU); x.fill(); } } };
     const mid = [0, 0, -LZ], jobs = [];
@@ -42,7 +42,7 @@ const Coil = (() => {
     const sp = side(phi), cA = rings === 'split' ? (sp > 0 ? 0 : Math.PI) : 0, zl = r0 + (rings === 'split' ? 0.2 : -0.08), zr = r0 + (rings === 'split' ? 0.2 : 0.44);
     const bl = P([-RO - 0.36, 0, zl]), br = P([RO + 0.36, 0, zr]), sy = o.cy + a * (nar ? 2.3 : 2.4), sx = o.cx - a * (nar ? 0.9 : 1), hw = a * (o.source === 'battery' ? 0.44 : 0.27);
     const lw = [[sx - hw, sy], [bl[0], sy], bl], rw = [br, [br[0], sy], [sx + hw, sy]], ow = Math.max(4.5, a * 0.066);
-    const out = (p, k) => { line(x, p, '#0a101d', ow + 4); line(x, p, '#93a2bb', ow); if (!o.J && o.flow === 'I') return; const G = a * (nar ? 0.48 : 0.4), L = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])), T = L.reduce((m, n) => m + n, 0); for (let s = (((o.run.w * a + k) % G) + G) % G; s < T; s += G) { let r = s, i = 0; while (r > L[i]) r -= L[i++]; if (Math.min(s, T - s) < mr * 1.9) continue; const q = r / L[i]; carrier(x, o.flow, mix(p[i][0], p[i + 1][0], q), mix(p[i][1], p[i + 1][1], q), Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]) + ((o.J || o.lastJ || 1) * F.dir < 0 ? Math.PI : 0), mr); } };
+    const out = (p, k) => { line(x, p, '#0a101d', ow + 4); line(x, p, '#93a2bb', ow); const G = a * (nar ? 0.48 : 0.4), L = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])), T = L.reduce((m, n) => m + n, 0); for (let s = (((o.run.w * a + k) % G) + G) % G; s < T; s += G) { let r = s, i = 0; while (r > L[i]) r -= L[i++]; if (Math.min(s, T - s) < mr * 1.9) continue; const q = r / L[i]; carrier(x, o.flow, mix(p[i][0], p[i + 1][0], q), mix(p[i][1], p[i + 1][1], q), Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]) + ((o.J || o.lastJ || 1) * F.dir < 0 ? Math.PI : 0), mr); } };
     out(lw, 0);
     /* rings and brushes */
     const brush = (d, z) => box(d > 0 ? RO : -RO - 0.36, d > 0 ? RO + 0.36 : -RO, -0.1, 0.1, z - 0.11, z + 0.11, '#c3ccd9');

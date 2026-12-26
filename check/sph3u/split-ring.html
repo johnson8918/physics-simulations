@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two motors seen from a raised corner. Each has a coil between magnet poles N and S, rings, brushes and a battery. One has a split ring and the other has two plain rings."></canvas></div>
@@ -34,13 +34,13 @@
     <p id="cap" aria-live="polite"></p>
     <div class="ctl"><label for="sp">Speed <output id="spo"></output></label><input type="range" id="sp" min="0.1" max="1" step="0.05" value="0.35"></div>
     <div class="ctl"><label for="an">Turn both coils by hand <output id="ano"></output></label><input type="range" id="an" min="0" max="360" step="1" value="0"></div>
-    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
     <div id="out"></div>
     <p class="formula">Right-hand rule #3 on each side of the coil: fingers from N to S, thumb along the conventional current, palm faces the force.</p>
   </div>
 </section>
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/coil.js?q=789&v=1"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/coil.js?q=7520&v=2"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, back, width, txt, line, FLOW, set, seg, loop, reduce } = Kit, { draw, turn, onGap, side, wrap } = Coil;

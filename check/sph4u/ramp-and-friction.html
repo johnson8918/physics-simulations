@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -30,8 +30,7 @@
     <p class="note">Tilt the ramp. The crate stays put until gravity’s pull down the ramp beats the maximum static friction. Add sand to make it heavier.</p>
     <div class="ctl"><label id="sfl">Surfaces that touch <output id="pair"></output></label>
       <div class="seg" id="surf" role="group" aria-labelledby="sfl"><button data-v="ice">Ice</button><button data-v="wood">Wood</button><button data-v="rubber">Rubber</button><button data-v="own">My own</button></div></div>
-    <p class="dr-hint">Drag the top of the ramp to tilt it.</p>
-    <div class="ctl dr"><label for="ia">Ramp angle θ <output id="iao"></output></label><input type="range" id="ia" min="0" max="60" step="0.5" value="20" data-unit="°"></div>
+    <div class="ctl"><label for="ia">Ramp angle θ <output id="iao"></output></label><input type="range" id="ia" min="0" max="60" step="0.5" value="20"></div>
     <div class="ctl"><label for="im">Mass m <output id="imo"></output></label><input type="range" id="im" min="1" max="20" step="0.5" value="5"></div>
     <div class="two">
       <div class="ctl"><label for="is"><span>μ<sub>S</sub></span> <output id="iso"></output></label><input type="range" id="is" min="0" max="1" step="0.01" value="0.5"></div>
@@ -42,9 +41,8 @@
   </div>
 </section>
 <footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.</p></footer>
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/sound.js?q=789&v=6"></script>
-<script src="../assets/drag.js?q=789&v=5"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/sound.js?q=7520&v=7"></script>
 <script>
 {
 Sfx.use('scrape', 'knock');
@@ -101,7 +99,7 @@ Kit.loop(dt => {
   $('iao').textContent = f(val('ia')) + '°'; $('imo').textContent = f(m) + ' kg'; $('iso').textContent = f(ms, 2); $('iko').textContent = f(mk, 2); $('pair').textContent = SURF[IN.k][2];
   const Fg = m * g0, FN = Fg * Math.cos(th), Fp = Fg * Math.sin(th), Fmax = ms * FN, Lm = 5;
   /* ramp: top at the left */
-  const base = nar ? H * 0.38 : H - 42, bs = nar ? 44 : 66, rw = Math.min(nar ? W * 0.86 : W * 0.55, (base - bs * 1.25 - (nar ? 6 : 26)) / Math.max(Math.tan(th), 0.01)), ox = W * 0.04, len = rw / Math.cos(th), bot = { x: ox + (nar ? W * 0.86 : W * 0.55), y: base }, top = { x: bot.x - rw, y: base - len * Math.sin(th) }; /* the bottom corner stays put, so the ramp turns about it */
+  const base = nar ? H * 0.38 : H - 42, bs = nar ? 44 : 66, rw = Math.min(nar ? W * 0.86 : W * 0.55, (base - bs * 1.25 - (nar ? 6 : 26)) / Math.max(Math.tan(th), 0.01)), ox = W * 0.04, len = rw / Math.cos(th), top = { x: ox, y: base - len * Math.sin(th) }, bot = { x: ox + rw, y: base };
   const s0 = bs * 0.62 + Math.sin(th) * 4, sEnd = Math.max(0.05, Lm - (s0 + bs * 0.6) / (len / Lm));
   let a = 0, Ff, st;
   if (IN.wait > 0) { IN.wait -= dt; if (IN.wait <= 0) IN.s = IN.v = 0; }
@@ -114,7 +112,7 @@ Kit.loop(dt => {
   const along = IN.s / sEnd * (len - s0 - bs * 0.6) + s0; x.save(); x.translate(top.x + Math.cos(th) * along, top.y + Math.sin(th) * along); x.rotate(th); crate(x, bs, m, IN.k); x.restore();
   if (th > 2 * D) { const r = Math.min(40, rw * 0.55); x.strokeStyle = C.TX; x.lineWidth = 1.6; x.beginPath(); x.arc(bot.x, bot.y, r, Math.PI, Math.PI + th); x.stroke(); if (th > 20 * D && rw > 84) txt(x, 'θ', bot.x - 56 * Math.cos(th / 2), bot.y - 56 * Math.sin(th / 2) + 2, { a: 'center', w: 700, s: 15 }); else { const a0 = bot.x + (th > 40 * D ? 16 : 10), b0 = bot.y - (th > 40 * D ? -4 : 9); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#0b1322'; x.font = '700 15px "Hanken Grotesk",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.strokeText('θ', a0, b0); txt(x, 'θ', a0, b0, { w: 700, s: 15 }); } }
   const say = st === 'S' ? (Fp < 0.05 ? 'At rest on a level ramp' : 'At rest: static friction holds it') : mk > 0 ? 'Sliding: kinetic friction' : 'Sliding with no friction';
-  const left = top.x > (nar ? W * 0.4 : W * 0.2); txt(x, say, left ? 14 : nar ? W - 14 : W * 0.62, nar ? 16 : 22, { a: left ? 'left' : 'right', s: 14, w: 700, c: st === 'S' ? C.GN : C.YE });
+  txt(x, say, nar ? W - 14 : W * 0.62, nar ? 16 : 22, { a: 'right', s: 14, w: 700, c: st === 'S' ? C.GN : C.YE });
   /* free-body diagram */
   const P = nar ? { x: 8, y: H * 0.38 + 24, w: W - 16, h: H * 0.62 - 32 } : { x: W * 0.64, y: 40, w: W * 0.34, h: H - 60 }, bb = nar ? 42 : 54, q = Math.sqrt((m - 1) / 19), fx = P.x + P.w / 2, fy = P.y + P.h * (nar ? 0.48 : 0.5);
   const sc = Math.min(P.h * 0.5 - bb * 0.62 - (nar ? 15 : 52), P.w * 0.42) / Fg * (nar ? mix(0.76, 1, q) : mix(0.58, 1, q)); /* a heavier crate draws longer arrows */
@@ -130,14 +128,13 @@ Kit.loop(dt => {
   const en = put(n[0] * FN * sc, n[1] * FN * sc, C.CY); sym(x, 'F', 'N', en[0] + 8, en[1] + 2, { c: C.CY, s: 15 });
   const ef = put(-u[0] * Ff * sc, -u[1] * Ff * sc, C.RD); if (ef) sym(x, 'F', st, ef[0] - 8, ef[1] - (th > 40 * D ? 2 : 12), { c: C.RD, s: 15, a: 'right' });
   x.save(); x.translate(fx, fy); x.rotate(th); x.fillStyle = '#1b2333'; x.fillRect(-bb / 2, -bb / 2, bb, bb); x.strokeStyle = C.TX; x.lineWidth = 2; x.strokeRect(-bb / 2, -bb / 2, bb, bb); txt(x, f(m) + ' kg', 0, 1, { a: 'center', w: 800, s: 12 }); x.restore();
-  Drag.show(x, [{ x: top.x, y: top.y, dir: 90 + val('ia'), set: { ia: (a, b) => Math.atan2(base - b, bot.x - a) / D } }]);
   Kit.tiles($('out'), [['F<sub>g</sub> = mg', f(Fg) + ' N'], ['F<sub>N</sub> = mg cos θ', f(FN) + ' N'], ['F<sub>g∥</sub> = mg sin θ', f(Fp) + ' N'], ['F<sub>S,max</sub> = μ<sub>S</sub>F<sub>N</sub>', f(Fmax) + ' N'],
     ['Friction now', f(Ff) + ' N (F<sub>' + st + '</sub>)'], ['Acceleration', st === 'S' ? '0 m/s²' : f(Math.max(0, a), 2) + ' m/s² [down the ramp]'], ['Starts sliding above', f(Math.atan(ms) / D) + '°', 1]],
     'It slides when mg sin θ > μ<sub>S</sub>F<sub>N</sub>. Then ΣF = mg sin θ − μ<sub>K</sub>F<sub>N</sub> = ma.');
 });
 }
 </script>
-<script src="../assets/lab.js?q=789&v=1"></script>
+<script src="../assets/lab.js?q=7520&v=1"></script>
 <script>
 Lab.setup({
   predict: [

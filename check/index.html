@@ -114,7 +114,7 @@ footer .wrap{padding-block:20px 36px}
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p></div></footer>
 </div>
 
-<script src="catalogue.js?q=789&v=10"></script>
+<script src="catalogue.js?q=7520&v=10"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9 */
@@ -141,7 +141,7 @@ function go(c, n) {
 }
 function card(s, n) {
   const slug = s.page.split('/').pop().replace('.html', '');
-  return `<a class="card" href="${simLink(s, n)}"><div class="pic"><img src="assets/previews/${slug}.jpg" alt="" loading="lazy" width="640" height="400"></div>
+  return `<a class="card" href="${simLink(s, n)}"><div class="pic"><img src="assets/previews/${slug}.webp" alt="" loading="lazy" width="640" height="400"></div>
     <div class="txt"><span class="tag">${esc(simTag(s))}</span><b>${esc(s.title)}</b><p>${esc(s.about)}</p></div></a>`;
 }
 function draw() {
@@ -171,7 +171,7 @@ $('chapters').onclick = e => {
   top();
 };
 /* far down a long list: go back to where the new list starts */
-function top() { if ($('list').getBoundingClientRect().top < 0) $('list').scrollIntoView({ behavior: 'auto' }); }
+function top() { if ($('list').getBoundingClientRect().top < 0) $('list').scrollIntoView({ behavior: 'instant' }); }
 $('tab').onclick = () => { $('side').showModal(); back(); $('chapters').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
 $('shut').onclick = () => $('side').close();
 $('side').onclick = e => { if (e.target === $('side') && $('side').open) $('side').close(); };

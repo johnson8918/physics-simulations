@@ -10,18 +10,18 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>A banked road is covered in black ice, so there is no friction at all. Can a car still make the turn?</span></p>
-      <p><b>Try</b> <span>With friction off, find a speed that holds the curve. Turn on friction and find the slowest and fastest speeds, then add downforce.</span></p>
+      <p><b>Predict</b> <span>This road is covered in black ice, so there is no friction, yet the car holds the curve. What will it do if it goes a little faster, or a little slower?</span></p>
+      <p><b>Try</b> <span>Change the bank angle, then find the new speed that holds the curve. Turn on friction and find the slowest and fastest speeds, then add downforce.</span></p>
       <p><b>Explain</b> <span>Which way does friction point when the car goes slowly, and when it goes fast? Does downforce help when there is no friction?</span></p>
     </div>
   </div>
@@ -29,24 +29,24 @@
     <h1>Banked curves</h1>
     <p class="note">A car goes around a banked curve, seen from behind. The centre of the curve is on the left. Start with no friction, then turn on friction and downforce.</p>
     <p class="dr-hint">Drag the top of the bank, the speed marker, and the curve seen from above.</p>
-    <div class="ctl dr"><label for="vv">Speed v <output id="vvo"></output></label><input type="range" id="vv" min="0" max="90" step="0.1" value="20" data-unit="m/s"></div>
-    <div class="ctl dr"><label for="th">Bank angle θ <output id="tho"></output></label><input type="range" id="th" min="0" max="35" step="1" value="20" data-unit="°"></div>
-    <div class="ctl dr"><label for="rr">Radius of the curve r <output id="rro"></output></label><input type="range" id="rr" min="100" max="300" step="10" value="200" data-unit="m"></div>
-    <div class="ctl"><label for="mm">Mass of the car m <output id="mmo"></output></label><input type="range" id="mm" min="1000" max="2000" step="50" value="1200"></div>
-    <label class="sw">Friction <input type="checkbox" id="fr"></label>
-    <div class="ctl" id="muc" hidden><label for="mu"><span>Static friction μ<sub>S</sub></span> <output id="muo"></output></label><input type="range" id="mu" min="0.1" max="1.2" step="0.05" value="0.6"></div>
-    <label class="sw">Downforce <input type="checkbox" id="dn"></label>
-    <div class="ctl" id="dkc" hidden><label for="dk">Downforce at 50 m/s <output id="dko"></output></label><input type="range" id="dk" min="1" max="12" step="0.5" value="8"></div>
+    <div class="ctl dr"><label for="vv">Speed v <output id="vvo"></output></label><input type="range" id="vv" autocomplete="off" min="0" max="90" step="0.1" value="26.7" data-unit="m/s"></div>
+    <div class="ctl dr"><label for="th">Bank angle θ <output id="tho"></output></label><input type="range" id="th" autocomplete="off" min="0" max="35" step="1" value="20" data-unit="°"></div>
+    <div class="ctl dr"><label for="rr">Radius of the curve r <output id="rro"></output></label><input type="range" id="rr" autocomplete="off" min="100" max="300" step="10" value="200" data-unit="m"></div>
+    <div class="ctl"><label for="mm">Mass of the car m <output id="mmo"></output></label><input type="range" id="mm" autocomplete="off" min="1000" max="2000" step="50" value="1200"></div>
+    <label class="sw">Friction <input type="checkbox" id="fr" autocomplete="off"></label>
+    <div class="ctl" id="muc" hidden><label for="mu"><span>Static friction μ<sub>S</sub></span> <output id="muo"></output></label><input type="range" id="mu" autocomplete="off" min="0.1" max="1.2" step="0.05" value="0.6"></div>
+    <label class="sw">Downforce <input type="checkbox" id="dn" autocomplete="off"></label>
+    <div class="ctl" id="dkc" hidden><label for="dk">Downforce at 50 m/s <output id="dko"></output></label><input type="range" id="dk" autocomplete="off" min="1" max="12" step="0.5" value="8"></div>
     <label class="sw">Show components <input type="checkbox" id="cm"></label>
     <div class="row"><button class="btn acc" id="ns">Use the no-friction speed</button><button class="btn" id="re">Put the car back</button></div>
     <div id="out"></div>
   </div>
 </section>
 <footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, the road bends more than it would to scale, and the laps from above run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/sound.js?q=789&v=6"></script>
-<script src="../assets/bank.js?q=789&v=1"></script>
-<script src="../assets/drag.js?q=789&v=5"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/sound.js?q=7520&v=7"></script>
+<script src="../assets/bank.js?q=7520&v=1"></script>
+<script src="../assets/drag.js?q=7520&v=5"></script>
 <script>
 {
 Sfx.use('tires', 'gravel');
@@ -123,7 +123,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?q=789&v=1"></script>
+<script src="../assets/lab.js?q=7520&v=1"></script>
 <script>
 Lab.setup({
   predict: [

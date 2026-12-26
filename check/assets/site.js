@@ -402,15 +402,14 @@ if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
 /* What moves in a wire: one wording and look on every page that shows a current.
    dir is 1 for the way conventional current goes, -1 for the other way. */
 window.FLOW = {
-  I: { dir: 1, cap: 'Conventional current: + to −', say: '<b>Conventional current:</b> the direction used in circuit problems and with the right hand.' },
-  e: { dir: -1, cap: 'Electron flow: − to +', say: '<b>Electron flow:</b> what really moves in a wire. For hand rules, use the left hand.' },
-  p: { dir: 1, cap: 'Imagined positive charges: + to −', say: '<b>Positive charge flow:</b> imagined positive charges, moving the same way as conventional current. Real protons stay in the nuclei.' },
+  I: { dir: 1, cap: 'Conventional current: + to −', say: '<b>Conventional flow:</b> positive charges moving from + to −, the direction we agree on. In a metal wire, only electrons really move. For hand rules, use the right hand.' },
+  e: { dir: -1, cap: 'Electron flow: − to +', say: '<b>Electron flow:</b> what really moves in a metal wire. For hand rules, use the left hand.' },
 };
-/* Fills <div class="ctl flow" id="flow"> with the three buttons and calls back with 'I', 'e' or 'p'. */
+/* Fills <div class="ctl flow" id="flow"> with the two buttons and calls back with 'I' or 'e'. */
 window.flowControl = (box, change) => {
   box.innerHTML = '<label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires">' +
-    '<button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button>' +
-    '<button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note"></p>';
+    '<button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button>' +
+    '</div><p class="note"></p>';
   const all = [...box.querySelectorAll('button')], say = box.querySelector('p');
   const pick = v => { for (const b of all) b.setAttribute('aria-pressed', b.dataset.v === v); say.innerHTML = FLOW[v].say; change(v); };
   for (const b of all) b.onclick = () => pick(b.dataset.v);

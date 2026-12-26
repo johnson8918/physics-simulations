@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A working circuit beside a meter with a display, ready to be dragged into place. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -34,12 +34,12 @@
     <div class="see" aria-live="polite"><b>What you see</b><p id="see"></p></div>
     <div class="two"><button class="btn" id="show">Show me</button><button class="btn" id="again">Start again</button></div>
     <button class="btn acc" id="next" hidden></button>
-    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
   </div>
 </section>
 <footer><p>OL means “over the limit”: the value is too big for the meter to show. Meters here can’t be damaged, but real ones can.</p></footer>
-<script src="../assets/kit.js?q=789&v=2"></script>
-<script src="../assets/circuit.js?q=789&v=2"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/circuit.js?q=7520&v=4"></script>
 <script>
 {
 const { $, C, TAU, FLOW, set, seg, loop, txt, rr, line, disc } = Kit, { NAME, METER, LEAD, across, ends } = Circuit;

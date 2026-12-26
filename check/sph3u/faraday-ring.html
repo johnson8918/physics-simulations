@@ -10,11 +10,11 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=8">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=789&v=10"></script>
-<script src="../assets/site.js?q=789&v=15"></script>
+<script src="../catalogue.js?q=7520&v=10"></script>
+<script src="../assets/site.js?q=7520&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An iron ring with a primary coil and a secondary coil, above graphs of the field and the voltage against time."></canvas></div>
@@ -36,12 +36,12 @@
     <div class="ctl" id="ks"><label for="ns"><span>Secondary turns N<sub>s</sub></span> <output id="nso"></output></label><input type="range" id="ns" min="25" max="200" step="25" value="75"></div>
     <div class="ctl" id="kv"><label for="vp"><span>Primary voltage V<sub>p</sub></span> <output id="vpo"></output></label><input type="range" id="vp" min="10" max="120" step="10" value="120"></div>
     <div class="ctl" id="kr"><label for="rl">Bulb resistance <output id="rlo"></output></label><input type="range" id="rl" min="10" max="100" step="2" value="12"></div>
-    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
     <div id="out"></div>
   </div>
 </section>
 <footer><p>Slowed down a lot: a real field builds up in a fraction of a second, and AC from an outlet repeats 60 times a second. The transformer is ideal, so it wastes no energy. In the transformer, each loop drawn stands for 25 turns. Marks move faster where the current is larger, but not in exact proportion.</p></footer>
-<script src="../assets/kit.js?q=789&v=2"></script>
+<script src="../assets/kit.js?q=7520&v=4"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, FLOW, carrier, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
@@ -69,7 +69,6 @@ function step(dt) {
 const at = (G, side, h, q) => { const o = Math.abs(h) - (G.hh - G.rc); let px = G.hw, nx = 1, ny = 0; if (o > 0) { const a = Math.asin(Math.min(1, o / G.rc)); nx = Math.cos(a); ny = Math.sin(a) * Math.sign(h); px = G.hw - G.rc + G.rc * nx; } return [G.cx + side * (px + nx * q), G.cy + h + ny * q]; };
 /* walk along a list of pieces [points, visible], placing marks every gap */
 function march(x, pieces, off, gap, r, dir, still) {
-  if (still && flow === 'I') return;
   let s = ((off % gap) + gap) % gap; for (const [p, vis, small] of pieces) for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], L = Math.hypot(dx, dy); while (s < L) { if (vis) carrier(x, flow, p[i - 1][0] + dx * s / L, p[i - 1][1] + dy * s / L, Math.atan2(dy, dx) + (dir < 0 ? Math.PI : 0), small || r); s += gap; } s -= L; }
 }
 function bulb(x, px, py, r, g) { if (g > 0.01) { const R = r * (1.3 + 1.2 * g), q = x.createRadialGradient(px, py, r * 0.7, px, py, R); q.addColorStop(0, `rgba(255,224,110,${0.15 + 0.6 * g})`); q.addColorStop(1, 'rgba(255,214,10,0)'); x.fillStyle = q; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill(); } disc(x, px, py, r, '#0c1526', null); disc(x, px, py, r, `rgba(255,220,90,${0.05 + 0.9 * g})`, '#fff', 2.4); const c = g > 0.45 ? '#5a3a00' : '#ffd98a', k = r * 0.62; line(x, [[px - k, py - k], [px + k, py + k]], c, 2.2); line(x, [[px - k, py + k], [px + k, py - k]], c, 2.2); }
@@ -143,7 +142,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?q=789&v=1"></script>
+<script src="../assets/lab.js?q=7520&v=1"></script>
 <script>
 Lab.setup({
   predict: [
