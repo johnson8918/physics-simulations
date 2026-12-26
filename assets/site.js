@@ -118,7 +118,71 @@ html{scrollbar-gutter:stable}
 @media(max-width:619px){.sb-home{font-size:0;gap:0}.sb-top .tg{width:40px}.sb-top .tg span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(max-width:339px){.sb-home{display:none}.sb-top .tg{margin-left:auto}}
 @media(max-width:350px){.cl[open]{width:96vw}.cr{font-size:14px;gap:6px}}
-@media print{.sb,.sb-end,.cl{display:none!important}}`;
+@media print{.sb,.sb-end,.cl,.vw{display:none!important}}
+/* Expand and Full screen: beside the picture, never on it */
+.vw{display:flex;gap:8px}
+.vw button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:56px;min-height:58px;margin:0;padding:5px 2px;border:1px solid var(--line,#dde2ea);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0f1520);font:700 11.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;text-align:center;cursor:pointer}
+.vw button:hover{background:#ffe98a}.vw button:focus-visible{outline:3px solid #22b8f0;outline-offset:1px}
+.vw svg{flex:none}.vw .vw-c{display:none}
+.vw svg path+path,.wide .vw-x path,.full .vw-f path{display:none}.wide .vw-x path+path,.full .vw-f path+path{display:inline}
+@media(min-width:881px){
+.sim{grid-template-columns:minmax(0,1.85fr) 56px minmax(0,1fr);gap:18px 9px}
+.vw{position:sticky;top:14px;flex-direction:column}}
+@media(min-width:1000px) and (min-height:600px){.vw{top:86px}}
+/* a phone: beside the title, just under the picture */
+@media(max-width:880px){.vw{position:relative;align-self:flex-end;margin:16px 12px -74px 0;z-index:2}
+.vw button{width:44px;min-height:44px;font-size:0;gap:0;background:var(--bg,#f3f5f8)}
+.panel{position:relative}.vw~.panel .sim-tags{order:-2;min-height:44px;align-content:center;padding-right:52px}.vw-x{display:none!important}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){
+.sim{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.vw{position:static;grid-column:2;grid-row:1;justify-self:end;align-self:start;margin:14px 14px 0 0;z-index:2;flex-direction:row}
+.vw button{width:44px;min-height:44px;font-size:0;gap:0;background:var(--bg,#f3f5f8)}
+.vw-x{display:flex!important}.vw~.panel .sim-tags{order:-2;min-height:44px;align-content:center;padding-right:104px}}
+/* expanded: the picture across the page, the controls under it */
+html.wide .sb-top{position:relative}html.wide .sb-list{display:none}
+html.wide .sim{display:grid;max-width:none;grid-template-columns:minmax(0,1fr) auto 56px minmax(0,1fr);gap:18px 9px;padding:8px 12px 30px}
+html.wide .left{display:contents}
+html.wide .sim .stage{position:relative;top:0;grid-area:1/2;margin:0;border-radius:18px;justify-self:center}
+html.wide .vw{position:static;align-self:start;grid-area:1/3;flex-direction:column;margin:0;justify-self:start}
+html.wide .panel,html.wide .inv{grid-column:1/-1;width:100%;max-width:1280px;justify-self:center}
+html.wide .panel{grid-row:2;display:block;columns:330px 3;column-gap:36px}
+html.wide .panel>*{break-inside:avoid;margin:0 0 14px}html.wide .panel>[hidden]{display:none}
+html.wide .inv{grid-row:3}
+html.wide .vw~.panel .sim-tags{padding-right:0;min-height:0}
+/* full screen: only the simulation */
+html.full,html.full body{overflow:hidden}html.full{scrollbar-gutter:auto}
+html.full .sim{position:fixed;inset:0;z-index:60;display:grid;max-width:none;margin:0;padding:10px;gap:10px;background:#0b1020;align-items:start;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 330px}
+html.full .left{display:contents}html.full .inv{display:none}
+html.full .sim .stage{position:relative;top:0;grid-area:1/1/3/2;margin:0;border-radius:14px;place-self:center;box-shadow:none}
+html.full .vw{position:static;align-self:start;grid-area:1/2;flex-direction:row;margin:0;justify-self:stretch}
+html.full .vw button{flex:1;flex-direction:row;gap:8px;width:auto;min-height:44px;padding:0 12px;font-size:14px;border-color:#33405f;background:#1a2338;color:#e9eef6;white-space:nowrap}
+html.full .vw button:hover{background:#33405f}
+html.full .vw .vw-x{display:none!important}html.full .vw .vw-c{display:flex}
+html.full .panel{grid-area:2/2;max-height:100%;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:14px;padding:16px;scrollbar-width:thin}
+html.full .vw~.panel .sim-tags{display:none}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){html.full .sim{grid-template-columns:minmax(0,1fr) 270px;padding:6px;gap:6px}html.full .vw button{padding:0 6px;font-size:12.5px;gap:5px}html.full .panel{padding:12px}}
+/* full screen to start with: a slim strip under the picture with everything that can't be dragged on it */
+html.full.bare .sim{grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto}
+html.full.bare .sim .stage{grid-area:1/1/2/3}
+html.full.bare .vw{grid-area:2/2;align-self:start}
+html.full.bare .panel{grid-area:2/1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 22px;max-height:32vh;padding:8px 14px}
+html.full.bare .panel>:not(.vw-k),html.full.bare .panel :is(.dr-hint,.note,.formula,h1){display:none}
+html.full.bare .panel>.row{order:-1;flex:none;gap:8px;margin:0}
+html.full.bare .panel>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>.flow{flex:0 1 auto;max-width:none}
+html.full.bare .panel>.two{flex:1 1 300px;max-width:460px}
+html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px;white-space:nowrap}
+html.full.bare .panel>.sw{flex:none;gap:9px;margin:0}html.full.bare .panel>select{flex:0 1 210px;width:auto}
+html.full.bare .panel .btn{min-height:42px;padding:0 14px}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){html.full.bare .sim{grid-template-columns:minmax(0,1fr) auto}html.full.bare .panel{max-height:62px;padding:6px 10px}}
+@media(max-width:880px) and (orientation:portrait),(max-width:600px){
+html.full .sim{padding:0 0 8px;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
+html.full .sim .stage{grid-area:1/1;border-radius:0 0 14px 14px}
+html.full .vw{grid-area:2/1;padding:0 10px}html.full .panel{grid-area:3/1;margin:0 10px;height:100%}
+html.full.bare .sim{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
+html.full.bare .sim .stage{grid-area:1/1}
+html.full.bare .vw{grid-area:2/1}html.full.bare .panel{grid-area:3/1;height:auto;max-height:100%;align-self:start}
+html.full.bare .panel>.ctl{max-width:none}}
+`;
   document.head.append(css);
 
   /* remembered until the tab is closed: where a list was scrolled to */
@@ -191,6 +255,49 @@ html{scrollbar-gutter:stable}
     else if (b && b.dataset.c) { if (b.dataset.c !== list.course) fill(b.dataset.c, b.dataset.c === course ? chapter : 0); list.querySelector(`[data-c="${b.dataset.c}"]`).focus({ preventScroll: true }); }
     else if (b) { const open = b.classList.toggle('on'); b.setAttribute('aria-expanded', open); b.nextElementSibling.hidden = !open; if (open) show(b, true); }
   };
+  /* Expand: the picture fills the page and the controls move under it. Full screen: only the simulation, with
+     a slim strip of controls under it, or the whole panel beside it. The strip leaves out the notes, the
+     readings and the Lab tools. The picture's size comes from bigBox, below. */
+  const views = panel => {
+    const stage = document.querySelector('.stage'), root = document.documentElement, on = c => root.classList.contains(c);
+    if (!stage || !panel.parentElement.matches('.sim')) return;
+    const ico = (a, b) => `<svg width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${a}"/><path d="${b}"/></svg>`;
+    const box = document.createElement('div');
+    box.className = 'vw'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Size of the picture');
+    box.innerHTML = `<button type="button" class="vw-x">${ico('M6 5L1 10l5 5M14 5l5 5-5 5M1 10h18', 'M2 5l5 5-5 5M18 5l-5 5 5 5M0 10h7M13 10h7')}<span></span></button><button type="button" class="vw-f">${ico('M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5', 'M7 2v5H2M18 7h-5V2M13 18v-5h5M2 13h5v5')}<span></span></button><button type="button" class="vw-c"><span></span></button>`;
+    panel.before(box);
+    const [bx, bf, bc] = box.children;
+    const say = () => {
+      for (const [b, s, tip] of [[bx, on('wide') ? 'Shrink' : 'Expand', on('wide') ? 'Put the picture back beside the controls' : 'Make the picture as wide as the page'], [bf, on('full') ? 'Exit' : 'Full screen', on('full') ? 'Leave full screen (Esc)' : 'Show only the simulation'], [bc, on('bare') ? 'Show all' : 'Show less', on('bare') ? 'Show every control, the readings and the Lab tools beside the picture' : 'Back to the slim strip under the picture']]) { b.lastChild.textContent = s; b.title = tip; b.setAttribute('aria-label', s); }
+    };
+    /* pages that draw only after a change hear about the new size too */
+    const side = () => matchMedia('(max-width:960px) and (max-height:500px) and (orientation:landscape)').matches;
+    const redraw = () => { const go = () => { dispatchEvent(new Event('resize')); if (!stage.querySelector('canvas')) bigFit(0.68, 1, 1e4); }; go(); requestAnimationFrame(() => { go(); requestAnimationFrame(go); }); };
+    let from = 0;
+    const set = (c, v) => {
+      const was = on('wide') || on('full');
+      if (!was && v) from = scrollY;
+      root.classList.toggle(c, v);
+      if (c === 'full') { root.classList.toggle('bare', v && !side()); for (const e of panel.children) e.classList.toggle('vw-k', !e.matches('.lab,details') && (e.matches('button,select') || !!e.querySelector('button,select,input:not([type=hidden])'))); for (const e of document.body.children) if (!e.contains(panel) && !e.matches('script,style,dialog')) e.inert = v; }
+      if (!on('wide') && !on('full')) { stage.style.width = ''; stage.style.removeProperty('--bh'); }
+      say(); redraw();
+      if (on('wide') && !on('full')) requestAnimationFrame(() => scrollTo({ top: stage.getBoundingClientRect().top + scrollY - 8, behavior: 'auto' }));
+      else if (was && !on('full')) scrollTo({ top: from, behavior: 'auto' });
+    };
+    const leave = () => { if (!on('full')) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); set('full', false); };
+    bx.onclick = () => set('wide', !on('wide'));
+    bf.onclick = () => {
+      if (on('full')) return leave();
+      set('full', true);
+      /* an iPhone has no full screen for a page: there the simulation still fills the window */
+      if (root.requestFullscreen) { const p = root.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
+    };
+    bc.onclick = () => { root.classList.toggle('bare'); say(); redraw(); };
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) leave(); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return; if (on('full')) leave(); else if (on('wide')) set('wide', false); });
+    say();
+  };
+
   /* back button: the page can return with the list still open */
   addEventListener('pagehide', () => list.open && list.close());
   bar.after(list);
@@ -205,6 +312,7 @@ html{scrollbar-gutter:stable}
       tags.className = 'sim-tags';
       tags.innerHTML = [now, ...same.filter(s => s !== now && !s.draft)].map(s => `<span>${esc(simTag(s))}</span>`).join('');
       panel.prepend(tags);
+      views(panel);
     }
     const end = document.createElement('nav');
     end.className = 'sb-end';
@@ -224,7 +332,38 @@ html{scrollbar-gutter:stable}
   probe.style.cssText = 'position:fixed;top:0;left:-9px;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
   document.body.append(probe);
   const side = matchMedia('(max-width:960px) and (max-height:500px) and (orientation:landscape)');
+  /* Expanded or full screen: the room there is for the picture, and the picture's box set to it. The drawing
+     keeps close to its usual shape (down to 0.85 of its height) and is at most 860 wide, then made bigger. */
+  const big = () => document.documentElement.classList.contains('full') ? 'full' : document.documentElement.classList.contains('wide') ? 'wide' : '';
+  const bigBox = m => {
+    const vw = document.documentElement.clientWidth, q = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; };
+    if (m === 'wide') return [vw - 24 - 2 * 65, (probe.offsetHeight || innerHeight) - 40];
+    const vh = innerHeight, bare = document.documentElement.classList.contains('bare'), tall = vw <= 600 || vw <= 880 && vh > vw;
+    if (tall) return [vw, Math.round(Math.max(vh * .56, bare ? vh - 215 : 0))]; /* 215: Exit, the main buttons and one slider */
+    const p = side.matches ? 6 : 10;
+    return bare ? [vw - 2 * p, vh - 3 * p - Math.max(q('.vw'), q('.panel'))] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p];
+  };
+  const bigFit = (m, rDesk, rPhone, maxH) => {
+    const [bw, bh] = bigBox(m);
+    let w, h, k;
+    if (bw < 600 && !side.matches) {
+      const free = Math.min(maxH || 1e4, bw * rPhone);
+      w = bw; h = Math.min(free, bh); k = free <= bh ? 1 : Math.max(Math.min(1.2, Math.sqrt(free / bh)), Math.min(1.37, 370 / bh));
+      if (rPhone > 1.05 && free > bh) { w = Math.min(bw, bh / Math.min(rPhone, 1.3)); k = Math.max(1, 360 / w); }
+    } else {
+      const top = Math.min(rDesk, (maxH || 1e4) / Math.min(860, bw), .8), r = Math.max(.85 * top, Math.min(side.matches ? Math.max(top, .72) : top, bh / bw));
+      w = Math.min(bw, bh / r); h = w * r;
+      k = Math.min(860, Math.max(w, 420 / r, 600)) / w;
+    }
+    w = Math.floor(w); h = Math.round(h);
+    const s = document.querySelector('.stage');
+    if (s && s._bw !== w + 'x' + h || s && !s.style.width) { s._bw = w + 'x' + h; s.style.width = w + 'px'; s.style.setProperty('--bh', h + 'px'); }
+    return { k, h };
+  };
+  window.bigFit = (...a) => big() ? bigFit(big(), ...a) : null;
   window.phoneFit = (w, rDesk, rPhone, maxH) => {
+    const m = big();
+    if (m) return bigFit(m, rDesk, rPhone, maxH);
     const free = Math.min(maxH || 1e4, Math.round(w * (w < 600 ? rPhone : rDesk)));
     if (innerWidth > 880 && !side.matches) return { k: 1, h: free };
     const screen = probe.offsetHeight || innerHeight;

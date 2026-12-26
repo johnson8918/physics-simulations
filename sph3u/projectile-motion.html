@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=11"></script>
-<script src="../assets/site.js?v=16"></script>
+<script src="../assets/site.js?v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a cliff fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity. A wooden target lies on the ground."></canvas></div>
@@ -40,7 +40,7 @@
   </div>
 </section>
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and the cannon and its ball are drawn larger than life. Heights are measured to the mouth of the cannon.</p></footer>
-<script src="../assets/kit.js?v=3"></script>
+<script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
 {
@@ -197,8 +197,8 @@ loop(dt => {
   if (done && after < 0.8 && !Kit.reduce) for (let i = 0; i < 8; i++) { const a = after, vx = (i - 3.5) * 20 + 8 * seed(i), up = 90 + 60 * seed(i + 5), cy = -up * a + 210 * a * a; if (cy < 2) disc(x, dz + (i - 3.5) * 2.5 + vx * a, gy - 3 + cy, 1.6 + 1.6 * seed(i + 11), '#8a6641', INK, 0.9); }
 
   /* how far away the target is, until the ball comes down on it; then the result */
-  if (!done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', X(p.goal), gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
-  if (!t && p.T > 0.02 && LS('pv')) { const reach = v => { const q = v * Math.sin(p.a); return v * Math.cos(p.a) * (q + Math.sqrt(q * q + 2 * g * p.h)) / g; }, no = reach(30) < p.goal - NEAR ? 'At this angle, even 30 m/s falls short of the target' : reach(5) > p.goal + NEAR ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2, gy + 54, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
+  if (!done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', Math.min(X(p.goal), W - (nar ? 46 : 50)), gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
+  if (!t && p.T > 0.02 && LS('pv')) { const reach = v => { const q = v * Math.sin(p.a); return v * Math.cos(p.a) * (q + Math.sqrt(q * q + 2 * g * p.h)) / g; }, no = reach(30) < p.goal - NEAR ? 'At this angle, even 30 m/s falls short of the target' : reach(5) > p.goal + NEAR ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2 - (nar ? 4 : 0), gy + 54, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
   if (done) { const d0 = p.R - p.goal, m = Math.abs(d0) < 2 ? d0 : LR('Range', p.R, 0.1) - p.goal; txt(x, p.won ? 'Direct hit!' : `${f(Math.abs(m), Math.abs(d0) < 2 ? 2 : 1)} m ${d0 < 0 ? 'short of' : 'past'} the target`, W / 2, 23, { a: 'center', s: p.won ? nar ? 18 : 21 : nar ? 15 : 16.5, w: 800, c: p.won ? C.YE : '#fff' }); }
 
   /* measurements */

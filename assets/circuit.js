@@ -184,6 +184,9 @@ const Circuit = (() => {
     const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;top:0;left:-9px;width:1px;height:100vh;height:100svh;visibility:hidden;pointer-events:none'; document.body.append(probe);
     const sideways = matchMedia('(max-width:960px) and (max-height:500px) and (orientation:landscape)');
     function fit() {
+      /* expanded or full screen (site.js): the board is drawn at its usual size and then made bigger, and the tray's buttons with it */
+      const b = window.bigFit && bigFit(0.64, 1.3, opts.maxH || 510); pal.style.cssText = b ? `position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;transform:scale(${1 / b.k})` : '';
+      if (b) { const cw = stage.clientWidth, w = Math.round(cw * dpr), h = Math.round(b.h * dpr), W = cw * b.k, H = b.h * b.k; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.height = b.h + 'px'; } const x = cv.getContext('2d'); x.setTransform(dpr / b.k, 0, 0, dpr / b.k, 0, 0); x.clearRect(0, 0, W, H); return { x, W, H, nar: W < 599 }; }
       const W = stage.clientWidth, scr = probe.offsetHeight || innerHeight, [share, least] = opts.tall || [0.68, 384];
       const H = Math.round(sideways.matches ? Math.max(scr - 16, 270) : W < 600 ? clamp(scr * share, least, W * 1.3) : Math.min(W * 0.64, opts.maxH || 510));
       const w = Math.round(W * dpr), h = Math.round(H * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.height = H + 'px'; }

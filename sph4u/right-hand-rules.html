@@ -48,7 +48,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=11"></script>
-<script src="../assets/site.js?v=16"></script>
+<script src="../assets/site.js?v=17"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
@@ -115,7 +115,7 @@ const $=id=>document.getElementById(id);
 const st={mode:'wire',flow:'I',s:1,on:true,lines:true,comp:true,hide:false,hand:{wire:true,sol:true,force:true},what:'wire',q:1,th:90,side:1,field:1};
 const RULES={
   wire:{tag:'RHR #1 · straight wire',h:'RHR #1: straight conductor',
-    p:'Point your right thumb along <span class="v">I</span>. Your fingers curl the way <span class="v">B</span> circles the wire.</p><p class="small">For electron flow, use the same grip with your left hand.',
+    p:'Point your right thumb along <span class="nb"><span class="v">I</span>.</span> Your fingers curl the way <span class="v">B</span> circles the wire.</p><p class="small">For electron flow, use the same grip with your left hand.',
     q:'Predict: hide the field, then decide which way the front compass needle will point. Reverse the current and predict again.'},
   /* electron flow: the same grip with the left hand */
   wireE:{tag:'Left hand · straight wire',h:'Straight conductor: left hand',
@@ -128,16 +128,16 @@ const RULES={
     p:'Curl your right fingers along <span class="v">I</span> in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.</p><p class="small">For electron flow, use the same grip with your left hand.',
     q:'Predict: which end is N? Which way does the compass inside the coil point, and the one beside the coil?'},
   force:{tag:'RHR #3 · motor force',h:'RHR #3: motor force',
-    p:'Open your right hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="v">I</span>. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">For electron flow, do the same with your left hand.',
+    p:'Open your right hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="nb"><span class="v">I</span>.</span> Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">For electron flow, do the same with your left hand.',
     q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'},
   forceE:{tag:'Left hand · motor force',h:'Motor force: left hand',
     p:'Same open hand as RHR #3, with your left hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along the electron flow. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">Or use your right hand and reverse the answer.',
     q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'},
   charge:{tag:'RHR #3 · positive charge',h:'RHR #3: positive charge',
-    p:'Open your right hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="v">v</span>. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">For an electron, do the same with your left hand.',
+    p:'Open your right hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="nb"><span class="v">v</span>.</span> Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">For an electron, do the same with your left hand.',
     q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'},
   chargeE:{tag:'Left hand · electron',h:'Electron: left hand',
-    p:'Same open hand as RHR #3, with your left hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="v">v</span>. Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">Or use your right hand and reverse the answer.',
+    p:'Same open hand as RHR #3, with your left hand. Point your fingers along <span class="v">B</span> <span class="nb">(N to S)</span> and your thumb along <span class="nb"><span class="v">v</span>.</span> Your palm pushes in the direction of <span class="nb"><span class="v">F</span><sub>M</sub></span>.</p><p class="small">Or use your right hand and reverse the answer.',
     q:'Predict: hide the force and picture your own hand. Which way does <span class="nb"><span class="v">F</span><sub>M</sub></span> point?'}
 };
 const FM='<span class="nb"><span class="v">F</span><sub>M</sub></span>',INV={main:$('inv').innerHTML,

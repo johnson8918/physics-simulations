@@ -10,7 +10,7 @@ const Kit = (() => {
 
   /* canvas sized to its column; ratios are height / width for wide and narrow columns. A page with a phone layout passes narrow = 1 or less, and the site's simFit does the sizing. A taller page keeps its old size and isn't pinned on phones. nar: use the narrow layout (W < 600) */
   function fit(c, wide, narrow, maxH) {
-    if (window.simFit && narrow <= 1) { const r = simFit(c, wide, narrow, maxH); c.W = r.W; return { ...r, nar: r.W < 599 }; }
+    if (window.simFit && (narrow <= 1 || document.documentElement.matches('.wide,.full'))) { const r = simFit(c, wide, narrow, maxH); c.W = r.W; return { ...r, nar: r.W < 599 }; }
     c.parentElement.style.position = 'static';
     const w = c.parentElement.clientWidth, h = Math.round(Math.min(w * (w < 600 ? narrow : wide), maxH || 1e9));
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + 'px'; }
