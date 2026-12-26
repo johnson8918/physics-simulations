@@ -33,7 +33,7 @@
     <div id="r6"></div>
   </div>
 </section>
-<footer><p>Speed of sound in air: v = 331&nbsp;m/s + (0.59&nbsp;m/s/°C)T.</p></footer>
+<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.</p></footer>
 
 <script>
 {
@@ -89,9 +89,9 @@ const DP={x:0,t:0,fronts:[],last:0};
 ['dm','dT'].forEach(i=>$(i).addEventListener('input',()=>{DP.fronts=[];DP.x=0;DP.t=0;DP.last=0;}));
 function drawDoppler(dt,t){
   const {x,W,H}=fit($('c6'),0.6,1.0,560);lab(x,W,H);
-  const M=+$('dm').value,T=+$('dT').value,vs=331+0.59*T,vsrc=M*vs,f=440;
+  const M=+$('dm').value,T=+$('dT').value,vs=331.4+0.606*T,vsrc=M*vs,f=440;
   $('dmo').textContent=f2(M);$('dTo').textContent=T+' °C';
-  const band=W<900?66:44,c=W*0.13*vs/342.8,/* warmer air: the fronts travel faster */y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
+  const band=W<900?66:44,c=W*0.13*vs/343.5,/* warmer air: the fronts travel faster */y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
   x.save();x.beginPath();x.rect(0,0,W,H-band);x.clip();
   DP.t+=dt;DP.x=x0+c*M*DP.t;
   if(DP.x>W*0.92||(M===0&&DP.t>8)){DP.t=0;DP.x=x0;DP.fronts=[];DP.last=0;}
