@@ -132,12 +132,12 @@ html{scrollbar-gutter:stable}
 /* a phone: beside the title, just under the picture */
 @media(max-width:880px){.vw{position:relative;align-self:flex-end;margin:16px 12px -74px 0;z-index:2}
 .vw button{width:44px;min-height:44px;font-size:0;gap:0;background:var(--bg,#f3f5f8)}
-.panel{position:relative}.vw~.panel .sim-tags{min-height:44px;align-content:center;padding-right:52px}.vw-x{display:none!important}}
+.panel{position:relative}.vw~.panel .sim-tags{order:-2;min-height:44px;align-content:center;padding-right:52px}.vw-x{display:none!important}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){
 .sim{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
 .vw{position:static;grid-column:2;grid-row:1;justify-self:end;align-self:start;margin:14px 14px 0 0;z-index:2;flex-direction:row}
 .vw button{width:44px;min-height:44px;font-size:0;gap:0;background:var(--bg,#f3f5f8)}
-.vw-x{display:flex!important}.vw~.panel .sim-tags{min-height:44px;align-content:center;padding-right:104px}}
+.vw-x{display:flex!important}.vw~.panel .sim-tags{order:-2;min-height:44px;align-content:center;padding-right:104px}}
 /* expanded: the picture across the page, the controls under it */
 html.wide .sb-top{position:relative}html.wide .sb-list{display:none}
 html.wide .sim{display:grid;max-width:none;grid-template-columns:minmax(0,1fr) auto 56px minmax(0,1fr);gap:18px 9px;padding:8px 12px 30px}
