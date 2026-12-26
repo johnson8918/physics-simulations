@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charges in a magnetic field · SPH4U</title>
+<meta name="description" content="Fire ions into a field and sort isotopes like a mass spectrometer.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site-next.js?v=1"></script>
+<section class="sim" id="p-bfield">
+  <div class="left">
+    <div class="stage"><canvas id="c6"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Turn on “Predict first”. Use RHR #3 to decide which way the ion will curve.</span></p>
+      <p><b>Try</b> <span>Launch it to check. Then change the sign of the charge and the direction of <span class="v">B</span>, predicting each time.</span></p>
+      <p><b>Explain</b> <span>How do mass, speed and field strength each change the radius? Does the magnetic force ever change the ion’s speed?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Charges in a magnetic field</h1>
+    <p class="note">An ion enters a uniform magnetic field and curves onto a detector. This is how a mass spectrometer sorts isotopes.</p>
+    <div class="seg" role="group" aria-label="Field direction"><button id="bIn" aria-pressed="true"><span class="v">B</span>&nbsp;into page</button><button id="bOut" aria-pressed="false"><span class="v">B</span>&nbsp;out of page</button></div>
+    <div class="seg" role="group" aria-label="Charge"><button id="q1" aria-pressed="true">+1</button><button id="q2" aria-pressed="false">+2</button><button id="qm" aria-pressed="false">−1</button></div>
+    <div class="ctl"><label for="bm">Ion mass <output id="bmo"></output></label><input type="range" id="bm" min="1" max="60" step="1" value="20"></div>
+    <div class="ctl"><label for="bv">Speed <output id="bvo"></output></label><input type="range" id="bv" min="1" max="8" step="0.1" value="4"></div>
+    <div class="ctl"><label for="bB">Field strength <output id="bBo"></output></label><input type="range" id="bB" min="0.05" max="0.6" step="0.01" value="0.3"></div>
+    <label class="sw">Hide the path <input type="checkbox" id="bP"></label>
+    <div class="row"><button class="btn acc" id="bGo">Launch ion</button><button class="btn" id="bIso">Fire isotope pair (m and m + 2)</button></div>
+    <div id="r6"></div>
+  </div>
+</section>
+<footer><p>Uses e = 1.60 × 10⁻¹⁹ C.</p></footer>
+
+<script src="../assets/things.js?v=1"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2,D=Math.PI/180;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a',RD='#ff4d5e',GN='#3ddc84',OR='#ff9f43',PU='#c084fc';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function ball(x,px,py,r,fill,stroke){x.fillStyle=fill;x.beginPath();x.arc(px,py,r,0,TAU);x.fill();x.strokeStyle=stroke||'rgba(255,255,255,.85)';x.lineWidth=2;x.stroke();}
+/* vector label: letter with an arrow over it, optional subscript */
+function vtx(x,t,sub,px,py,o){o=o||{};const s=o.s||16;x.font=(o.w||700)+' '+s+'px '+FONT;const w1=x.measureText(t).width;x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;const w2=sub?x.measureText(sub).width+1:0;
+  let a=o.a==='center'?px-(w1+w2)/2:o.a==='right'?px-w1-w2:px;const col=o.c||TX;
+  x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.font=(o.w||700)+' '+s+'px '+FONT;x.fillText(t,a,py);
+  if(sub){x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;x.fillText(sub,a+w1+1,py+s*0.32);}
+  const ay=py-s*0.62;x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();x.moveTo(a+1,ay);x.lineTo(a+w1-1,ay);x.stroke();
+  x.beginPath();x.moveTo(a+w1+1,ay);x.lineTo(a+w1-4,ay-3);x.lineTo(a+w1-4,ay+3);x.closePath();x.fill();return w1+w2;}
+function arrow(x,x0,y0,x1,y1,col,w,head){const L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const g=Math.atan2(y1-y0,x1-x0),h=head||Math.min(13,L*0.45);
+  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w||3;x.lineCap='round';x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-h*0.7*Math.cos(g),y1-h*0.7*Math.sin(g));x.stroke();
+  x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(g-0.42),y1-h*Math.sin(g-0.42));x.lineTo(x1-h*Math.cos(g+0.42),y1-h*Math.sin(g+0.42));x.closePath();x.fill();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t){const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(const s of STARS){x.fillStyle='rgba(220,230,255,'+(0.45+0.4*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();}}
+function lab(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1626');g.addColorStop(1,'#070b13');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let j=0;j<H;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke();}}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const fills=[];document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+function seg(ids,cb){ids.forEach(id=>{$(id).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===id?'true':'false'));cb(id);};});}
+function dirS(deg,L){deg=((deg%360)+360)%360;const r=Math.round(deg);if(r%90===0)return '['+L[(r/90)%4]+']';const q=Math.floor(deg/90),a=deg-q*90;return '['+L[q]+Math.round(a)+L[(q+1)%4]+']';}
+function dir8(deg){return dirS(deg,['E','N','W','S']);}
+function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+
+const EQ=1.6e-19;
+/* =========================== Ch 8 charges in B =========================== */
+const MU=1.66e-27;const BF={dir:-1,qs:1,ions:[],s:0,predict:false};
+seg(['bIn','bOut'],id=>{BF.dir=id==='bIn'?-1:1;BF.ions=[];});seg(['q1','q2','qm'],id=>{BF.qs={q1:1,q2:2,qm:-1}[id];BF.ions=[];});
+/* BF.s is how far the ions have gone since launch, in picture widths */
+const bLaunch=ms=>{BF.s=0;BF.ions=ms.map((m,i)=>({m,col:i?'#ff7ab8':'#5ad1ff'}));};
+const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+$('bGo').onclick=()=>bLaunch([+$('bm').value]);$('bIso').onclick=()=>bLaunch([+$('bm').value,+$('bm').value+2]);
+['bm','bv','bB'].forEach(i=>$(i).addEventListener('input',()=>{BF.ions=[];}));
+function drawBfield(dt,t){
+  const {x,W,H}=fit($('c6'),0.66,1.15,620);lab(x,W,H);
+  const m=+$('bm').value,v=+$('bv').value*1e5,B=+$('bB').value,q=BF.qs*EQ,pred=$('bP').checked;
+  $('bmo').textContent=m+' u';$('bvo').textContent=f1(+$('bv').value)+' × 10⁵ m/s';$('bBo').textContent=f2(B)+' T';
+  const y0=Math.max(H*0.3,Math.min(H*0.36,H-W/4-14)),xs=W/2,scm=(W*0.44)/60; /* px per cm */
+  /* field region */
+  x.fillStyle='rgba(120,90,255,.08)';x.fillRect(0,y0,W,H-y0);
+  for(let i=0;i<14;i++)for(let j=0;j<8;j++){const px=(i+0.5)*W/14,py=y0+(j+0.5)*(H-y0)/8;const q=(B-0.05)/0.55,rb=3.5+5.5*q,cr=rb*0.66;x.strokeStyle='rgba(190,170,255,'+(0.28+0.4*q)+')';x.lineWidth=1+1.2*q;/* a stronger field draws bigger, bolder symbols */
+    if(BF.dir<0){x.beginPath();x.arc(px,py,rb,0,TAU);x.moveTo(px-cr,py-cr);x.lineTo(px+cr,py+cr);x.moveTo(px+cr,py-cr);x.lineTo(px-cr,py+cr);x.stroke();}
+    else{x.beginPath();x.arc(px,py,rb,0,TAU);x.stroke();x.fillStyle='rgba(190,170,255,'+(0.4+0.4*q)+')';x.beginPath();x.arc(px,py,1.4+1.6*q,0,TAU);x.fill();}}
+  txt(x,BF.dir<0?'[in]':'[out]',W-14,24,{a:'right',c:'#cbbcff',s:15});vtx(x,'B','',W-(BF.dir<0?46:56),24,{c:'#cbbcff',a:'right',s:17});
+  /* detector plate + ruler */
+  for(const [a,b] of [[-4,xs-12],[xs+12,W+4]])Things.box(x,a,y0-4,b-a,8,1,'#4a5a75','#c9d3e2',1.1);
+  for(let c=-60;c<=60;c+=10){const px=xs+c*scm;if(Math.abs(c)<1)continue;x.strokeStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(px,y0-4);x.lineTo(px,y0-12);x.stroke();
+    if(c%20===0)txt(x,Math.abs(c)+'',px,y0-20,{a:'center',s:11,c:TM});}
+  txt(x,W<600?'distance (cm)':'detector: distance from the slit (cm)',14,24,{s:12,c:TM});
+  /* source */
+  Things.box(x,xs-9,40,18,9,2,'#5d6b82','#c9d3e2',1.2);Things.box(x,xs-40,10,80,32,6,'#7a4a1c','#e8c79a',1.4);txt(x,'ion source',xs,26.5,{a:'center',s:13,w:700,c:'#fff'});
+  x.strokeStyle='rgba(255,255,255,.3)';x.setLineDash([3,4]);x.beginPath();x.moveTo(xs,46);x.lineTo(xs,y0);x.stroke();x.setLineDash([]);
+  /* radius & side: force direction for downward velocity: F = q v × B  → x-component sign = -(q sign)*(dir)... */
+  const side=(BF.qs>0?1:-1)*(BF.dir<0?1:-1);
+  const rad=mm=>mm*MU*v/(Math.abs(q)*B)*100; /* cm */
+  const r1=rad(m);
+  if(!pred){x.save();x.setLineDash([6,6]);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.beginPath();x.arc(xs+side*r1*scm,y0,r1*scm,side>0?Math.PI:0,side>0?0:Math.PI,side>0);x.stroke();x.restore();}
+  /* The ion, waiting at the source or in flight. One distance s covers the straight part and the curve,
+     so nothing jumps at the slit. The speed on the picture is proportional to the real speed. */
+  const ys=58,Ls=y0-ys,ri=mm=>4+6*Math.sqrt((LS('bm')?mm:20)/60),fly=BF.ions.length>0,ions=fly?BF.ions:[{m,col:'#5ad1ff'}],one=ions.length===1;
+  if(fly)BF.s+=0.07*(v/1e5)*dt;
+  const s=fly?BF.s*W:0,go=ions.map(ion=>{const R=rad(ion.m)*scm;
+    const d=Math.max(0,s-Ls),a=Math.min(Math.PI,d/R),X=xs+side*R*(1-Math.cos(a)),Y=s<Ls?ys+s:y0+R*Math.sin(a);
+    return {ion,R,a,X,Y,r:ri(ion.m),out:X<-60||X>W+60||Y>H+60};});
+  for(const g of [...go].reverse()){if(s>0){x.save();x.strokeStyle=g.ion.col;x.lineWidth=2.5;x.shadowColor=g.ion.col;x.shadowBlur=8;x.beginPath();x.moveTo(xs,ys);x.lineTo(xs,Math.min(ys+s,y0));
+      if(g.a>0)x.arc(xs+side*g.R,y0,g.R,side>0?Math.PI:0,side>0?Math.PI-g.a:g.a,side>0);x.stroke();x.restore();}}
+  /* arrows: v keeps one length the whole way, F_M starts once the ion is inside the field */
+  {const g=go[0],{X,Y,a,r}=g,l=8+Math.min(76,y0-78)*(v/8e5),ux=side*Math.sin(a),uy=Math.cos(a),fx=side*Math.cos(a),fy=-Math.sin(a);
+   const al=one?1:1-ease(a/0.35),edge=(px,py)=>Math.max(0,Math.min(1,(Math.min(px,W-px,H-py)-12)/12));
+   if(!g.out&&a<Math.PI&&al>0){
+     /* on a tight circle (small) the letters sit outside it, and fade where they would meet the detector */
+     const Lf=W<600?38:44,small=g.R<70,clear=py=>small&&a>0?Math.max(0,Math.min(1,(py-y0-10)/8)):1;
+     if(one&&Y-y0>=Math.min(r,g.R*0.3)&&a>0){arrow(x,X,Y,X+fx*Lf,Y+fy*Lf,YE,3);const o=small?-(r+17):Lf+18,lx=X+fx*o,ly=small?Y+fy*o:Math.max(y0+20,Y+fy*(Lf+16));x.globalAlpha=edge(lx,ly)*clear(ly);vtx(x,'F','M',lx,ly,{c:YE,a:'center'});}
+     x.globalAlpha=al;arrow(x,X,Y,X+ux*(r+l),Y+uy*(r+l),GN,3);
+     /* the letter v starts on the right of its arrow, then slides round the tip to the outside of the curve */
+     const h=ease(a/0.9)*(small?Math.PI/2:side>0?Math.PI:0),late=ease(a/Math.PI*2-1),along=r+l*0.55+Math.sin(h)*(l*0.45+14),pe=Math.cos(h)*(14+r*late);
+     const lx=X+ux*along+uy*pe;let ly=Y+uy*along-ux*pe;if(!small&&a>Math.PI/2)ly=Math.max(y0+20,ly);
+     x.globalAlpha=al*edge(lx,ly)*clear(ly)*Math.max(0,Math.min(1,(Math.abs(ly-3-y0)-13)/7));/* gone while it passes the detector */vtx(x,'v','',lx,ly,{c:GN,s:14,a:'center'});x.globalAlpha=1;}}
+  for(const g of [...go].reverse())if(!g.out)ball(x,g.X,g.Y,g.r,g.ion.col);
+  const sg=1-ease(s/Ls*1.15);if(sg>0){x.globalAlpha=sg;txt(x,BF.qs>1?'2+':BF.qs>0?'+':'−',xs-go[0].r-6,go[0].Y,{a:'right',s:13,w:800,c:'#bfeaff'});x.globalAlpha=1;}
+  for(const {ion,a,R} of go)if(a>=Math.PI){const r=rad(ion.m),lx=xs+side*2*R;if(lx>0&&lx<W){const near=Math.abs(lx-xs)<44;pill(x,f1(LR('Lands at',2*r,.1))+' cm',near?xs+side*10:Math.min(W-30,Math.max(30,lx)),y0-(ion.col==='#ff7ab8'?60:42),{a:near?(side>0?'left':'right'):'center',c:ion.col,s:13});}}
+  const r2=rad(m+2);
+  const rows=[['Radius r = mv / qB',f1(r1)+' cm'],['Lands at 2r',f1(2*r1)+' cm '+(side>0?'right':'left')+(2*r1*scm>W/2?' (off the detector)':'')],['Force F<sub>M</sub> = qvB',sci(Math.abs(q)*v*B,2)+' N'],['Curves',side>0?'right':'left']];
+  if(BF.ions.length===2)rows.push(['Isotope spacing',f1(2*(r2-r1))+' cm',1]);
+  tiles($('r6'),pred&&s<Ls?[['Predict','Use RHR #3 to decide which way the ion curves, then launch.',1]]:rows,'qvB = mv² / r, so r = mv / qB.');
+}
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawBfield(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'bGo',
+  predict: [
+    { control: 'bB', from: 0.2, to: 0.4, base: { bm: 20, bv: 4 }, read: 'Lands at', name: 'the distance to where it lands', say: 'The field strength goes from 0.20 T to 0.40 T.' },
+    { control: 'bm', from: 10, to: 30, base: { bv: 4, bB: 0.4 }, read: 'Force', name: 'the magnetic force on the ion', say: 'The ion’s mass goes from 10 u to 30 u.' },
+    { control: 'bv', from: 2, to: 6, base: { bm: 20, bB: 0.4 }, read: 'Lands at', name: 'the distance to where it lands', say: 'The ion’s speed triples.' },
+  ],
+  mystery: { control: 'bm', name: 'the mass of the ion', unit: 'u', min: 4, max: 40, hide: ['Radius', 'Isotope'], how: 'Launch the ion at different speeds and fields. Use where it lands to work out the mass.' },
+  real: { 'Lands at': 0.02, 'Isotope': { abs: 0.2 } },
+  table: { first: [{ name: 'Field', get: () => Lab.picked('bIn') }, { name: 'Charge', get: () => Lab.picked('q1') }], read: ['Radius', 'Lands at', 'Force', 'Isotope'] },
+});
+</script>
+</body>
+</html>
