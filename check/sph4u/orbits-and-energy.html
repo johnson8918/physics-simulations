@@ -20,8 +20,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?q=30750&v=11"></script>
-<script src="../assets/site.js?q=30750&v=17"></script>
+<script src="../catalogue.js?q=23159&v=11"></script>
+<script src="../assets/site.js?q=23159&v=17"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -46,9 +46,9 @@
 </section>
 <footer><p>Uses G = 6.67 × 10⁻¹¹ N·m²/kg². The satellite is drawn far larger than to scale.</p></footer>
 
-<script src="../assets/things.js?q=30750&v=1"></script>
-<script src="../assets/scenery.js?q=30750&v=4"></script>
-<script src="../assets/drag.js?q=30750&v=5"></script>
+<script src="../assets/things.js?q=23159&v=1"></script>
+<script src="../assets/scenery.js?q=23159&v=5"></script>
+<script src="../assets/drag.js?q=23159&v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -193,7 +193,7 @@ function drawOrbits(dt,t){
   /* velocity and the force of gravity on the satellite, each to its own scale */
   if(O.status!=='crashed'&&O.status!=='escaped'&&sp.x<W-gw-(nar?0:24)&&sp.x>0&&sp.y>0&&sp.y<H-bb){const seen=(a,b)=>a>14&&a<W-gw-(nar?14:30)&&b>24&&b<H-bb-14,tag=(t,u,a,b,c)=>{if(seen(a,b))vtx(x,t,u,a,b,{c,a:'center',s:fs,h:1});}, vx=O.v.x/vv,vy=-O.v.y/vv,ux=-O.p.x/r,uy=O.p.y/r,q=nar?22:30,lv=12+vv/11200*(nar?44:58),lg=10+(nar?34:44)*(RE/r)**2,q2=nar?14:18,fs=nar?15:17;
     x.save();x.beginPath();x.rect(0,0,W-gw-(nar?0:14),H-bb);x.clip();if(vv>1){arrow(x,sp.x+vx*q,sp.y+vy*q,sp.x+vx*(q+lv),sp.y+vy*(q+lv),GN,3);tag('v','',sp.x+vx*(q+lv)-ux*15,sp.y+vy*(q+lv)-uy*15+3,GN);}
-    arrow(x,sp.x+ux*q2,sp.y+uy*q2,sp.x+ux*(q2+lg),sp.y+uy*(q2+lg),OR,3);tag('F','g',sp.x+ux*(q2+lg*0.6)-vx*17,sp.y+uy*(q2+lg*0.6)-vy*17+2,OR);x.restore();}
+    arrow(x,sp.x+ux*q2,sp.y+uy*q2,sp.x+ux*(q2+lg),sp.y+uy*(q2+lg),OR,3);tag('F','g',sp.x+ux*(nar?12:20)-vx*(nar?36:41),sp.y+uy*(nar?12:20)-vy*(nar?36:41)+3,OR);x.restore();}
   /* energy bars */
   const Ek=0.5*MS*vv*vv,Eg=-GG*ME*MS/r,Et=Ek+Eg,E0=GG*ME*MS/RE;
   const drawBars=(bx,by,bw,bh)=>{x.fillStyle='rgba(10,14,24,.85)';rr(x,bx,by,bw,bh,12);x.fill();
@@ -224,7 +224,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?q=30750&v=1"></script>
+<script src="../assets/lab.js?q=23159&v=1"></script>
 <script>
 Lab.setup({
   run: 'oGo',
