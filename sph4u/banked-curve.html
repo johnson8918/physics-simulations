@@ -41,9 +41,10 @@
     <div id="out"></div>
   </div>
 </section>
-<footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, and its laps run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
+<footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, the road bends more than it would to scale, and the laps from above run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
 <script src="../assets/kit.js?v=1"></script>
 <script src="../assets/sound.js?v=4"></script>
+<script src="../assets/bank.js?v=1"></script>
 <script>
 {
 Sfx.use('tires', 'gravel');
@@ -63,37 +64,24 @@ function forces(p) {
   return { Fc, FD, FN, need, most, v0, hi, lo, holds, Ff: !u ? 0 : holds ? need : Math.sign(need) * most };
 }
 
-/* the car from behind, its wheels on y = 0 and its middle at x = 0; 100 wide */
-function car(x, n, wing, crates) {
-  const box = (a, b, c, d, r, fill, edge = '#f1f5fb', lw = 2) => { x.fillStyle = fill; rr(x, a, b, c, d, r); x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } }, poly = (q, fill, edge = '#f1f5fb', lw = 2) => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
-  for (const q of [-46, 28]) box(q, -20, 18, 20, 4, '#0b1220');
-  /* boxes on the roof: three below, two above, a part of one drawn thinner */
-  if (crates) for (let i = 0; n > 0.01; i++, n--) { const h = 14 * Math.min(1, n), low = i < 3, cx = low ? (i - 1) * 21 : (i - 3.5) * 21, y = -62 - (low ? 0 : 14) - h; box(cx - 10, y, 20, h, 1.5, '#c9a066', '#3a2a12', 1.4); if (h > 7) { x.fillStyle = '#e9d3a6'; x.fillRect(cx - 2, y + 1, 4, h - 2); } }
-  poly([[-33, -38], [-25, -59], [25, -59], [33, -38]], '#2f5fb8'); poly([[-26, -40], [-21, -54], [21, -54], [26, -40]], '#0e1a30', '#9fb4d8', 1.4); box(-27, -62, 54, 4, 1.5, '#5d6b82', null);
-  box(-47, -40, 94, 29, 8, '#3f74d6'); x.fillStyle = '#2b55a5'; x.fillRect(-44, -20, 88, 6);
-  for (const q of [-42, 27]) box(q, -35, 15, 8, 3, '#ff5a6a', '#f1f5fb', 1.4); box(-13, -31, 26, 10, 2, '#e9eef6', '#0b1220', 1.2); x.fillStyle = '#0b1220'; x.fillRect(-8, -27.4, 16, 2.6);
-  /* the wing stands on two posts; more downforce means a deeper wing */
-  if (wing) { const d = mix(5, 17, wing), y = -51; for (const q of [-24, 21]) { x.fillStyle = '#f1f5fb'; x.fillRect(q, y, 3, 12); } box(-50, y - d / 2 - 2, 100, d, 2, '#c084fc'); for (const q of [-53, 48]) box(q, y - d / 2 - 6, 5, d + 9, 1.5, '#8b4fd0', '#f1f5fb', 1.4); }
-}
-
+let run = 0; /* distance driven, for the road that comes toward you */
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), fr = $('fr').checked, dn = $('dn').checked, th = +$('th').value, p = { v: +$('vv').value, r: +$('rr').value, m: +$('mm').value, a: th * D, u: fr ? +$('mu').value : 0, k: dn ? +$('dk').value * 1000 / 2500 : 0 }, q = forces(p), { v, r, m, a } = p, Fg = m * g;
   $('muc').hidden = !fr; $('dkc').hidden = !dn; $('ns').disabled = !th;
   $('vvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; $('tho').textContent = th + '°'; $('rro').textContent = r + ' m'; $('mmo').textContent = m + ' kg'; $('muo').textContent = f(+$('mu').value, 2); $('dko').textContent = f(+$('dk').value) + ' kN';
   if (!off) {
-    lap += v / r * dt * 4;
+    lap += v / r * dt * 4; run += v * dt * (nar ? 12 : 20);
     if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; { const c = 0.25 + Math.min(2, more * 2), u = w * d, z = 1 - s * d; Sfx.soon('off', 'gravel', z > 0 ? (Math.sqrt(u * u + 2 * c * z) - u) / c : 0, { k: v / 60 }); } if (Math.abs(s) >= 1) { s = d; off = d; } }
     /* tires sing when they need nearly all their grip, for a few seconds after a change, and squeal while they slide. Ice is silent */
     still += dt; if (fr && v) { const use = q.most ? Math.abs(q.need) / q.most : 0, z = 0.7 + v / 150; if (!q.holds) Sfx.hold('tires', 0.9, z * 1.08); else if (use > 0.8) Sfx.hold('tires', (use - 0.8) / 0.2 * 0.45 * clamp(3.5 - still, 0, 1), z); }
   }
   back(x, W, H);
 
-  /* the road, cut across, with the car seen from behind */
-  const S = nar ? { w: W, h: H * 0.41 } : { w: W * 0.6, h: Math.min(H * 0.7, H - 138) }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), x0 = edge, cA = Math.cos(a), sA = Math.sin(a), P = d => [x0 + d * cA, floor - d * sA], top = P(L);
-  x.fillStyle = '#1b2b2a'; x.fillRect(0, floor, S.w, S.h - floor); x.beginPath(); x.moveTo(x0, floor); x.lineTo(...top); x.lineTo(top[0] + (nar ? 12 : 18), top[1]); x.lineTo(Math.min(S.w - 2, top[0] + (nar ? 12 : 18) + (floor - top[1]) * 0.35), floor); x.closePath(); x.fillStyle = '#24362f'; x.fill(); line(x, [[0, floor], [x0, floor]], '#5f8f6d', 2); line(x, [top, [top[0] + (nar ? 12 : 18), top[1]], [Math.min(S.w - 2, top[0] + (nar ? 12 : 18) + (floor - top[1]) * 0.35), floor], [S.w, floor]], '#5f8f6d', 2);
-  { const h = nar ? 7 : 11; x.save(); x.translate(x0, floor); x.rotate(-a); x.fillStyle = fr ? '#3a4252' : '#9fd8f2'; x.fillRect(0, 0, L, h); x.strokeStyle = fr ? '#8a9ab5' : '#e6f7ff'; x.lineWidth = nar ? 1.6 : 2.2; x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.stroke();
-    if (fr) { /* a rougher road grips better */ const u = LS('mu') ? p.u : 0.6, t = (nar ? 1 : 1.6) + u * (nar ? 2.4 : 4); x.fillStyle = '#c3cede'; x.beginPath(); for (let i = 3, n = 0; i < L - 3; i += nar ? 5 : 7, n++) { x.moveTo(i, 0.5); x.lineTo(i + (nar ? 1.6 : 2.4), -t * (n % 3 ? 1 : 0.65)); x.lineTo(i + (nar ? 3.2 : 4.8), 0.5); } x.fill(); } else { x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.beginPath(); for (let i = 14; i < L - 24; i += nar ? 34 : 52) { x.moveTo(i, h * 0.55); x.lineTo(i + (nar ? 12 : 20), h * 0.55); } x.stroke(); }
-    const hw = 50 * cs, c = L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)); x.translate(c, fr ? -1 : 0); x.scale(cs, cs); car(x, LS('mm') ? (m - 1000) / 200 : 0, dn ? (LS('dk') ? (+$('dk').value - 1) / 11 : 0.5) : 0, true); x.restore(); }
+  /* the road, cut open along the front and running into the page, with the car seen from behind */
+  const S = nar ? { w: W, h: H * 0.41 } : { w: W * 0.6, h: Math.min(H * 0.7, H - 138) }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), x0 = edge, cA = Math.cos(a), sA = Math.sin(a), P = d => [x0 + d * cA, floor - d * sA], top = P(L), hw = 50 * cs, B0 = { w: S.w, h: S.h, x0, floor, L, a, bend: r * (nar ? 11 : 20), run, cs, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, ice: !fr, race: dn, boxes: LS('mm') ? (m - 1000) / 200 : 0, wing: dn ? (LS('dk') ? (+$('dk').value - 1) / 11 : 0.5) : 0 };
+  Bank.road(x, B0); Bank.cut(x, B0);
+  if (fr) { /* a rougher road grips better */ x.save(); x.translate(x0, floor); x.rotate(-a); const u = LS('mu') ? p.u : 0.6, t = (nar ? 1 : 1.6) + u * (nar ? 2.4 : 4); x.fillStyle = '#c3cede'; x.beginPath(); for (let i = 3, n = 0; i < L - 3; i += nar ? 5 : 7, n++) { x.moveTo(i, 0.5); x.lineTo(i + (nar ? 1.6 : 2.4), -t * (n % 3 ? 1 : 0.65)); x.lineTo(i + (nar ? 3.2 : 4.8), 0.5); } x.fill(); x.restore(); }
+  Bank.car(x, B0);
   if (th) { const R = nar ? 40 : 58; line(x, [[x0, floor], [x0 + R + (nar ? 10 : 16), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.arc(x0, floor, R, -a, 0); x.stroke(); } txt(x, 'θ = ' + th + '°', x0 + (nar ? 4 : 8), floor + (nar ? 12 : 19), { s: nar ? 13 : 16, w: 700 });
   { const ax = x0 + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, ax + (nar ? 24 : 34), ay, ax, ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', ax + (nar ? 30 : 42), ay, { s: nar ? 12 : 14, w: 600 }); }
   const say = off ? [off > 0 ? 'Off the outside edge' : 'Off the inside edge', C.RD] : !q.holds ? [th ? q.need > 0 ? 'Too fast: slides up' : 'Too slow: slides down' : 'Too fast: slides outward', C.RD] : v ? ['Holds the curve', C.GN] : ['Stays put', C.GN]; txt(x, say[0], nar ? 10 : 20, nar ? 14 : 24, { s: nar ? 14 : 17, w: 700, c: say[1] });

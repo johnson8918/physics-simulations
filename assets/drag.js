@@ -9,6 +9,7 @@
         dir:  'ew', 'ns', 'all' or an angle in degrees on the screen: which way the small arrowheads point
         r:    how close the pointer must be; to(px, py) is called instead of set when a page needs its own rule; grab() runs first, drop() last
         dim:  true to draw it faintly; avoid: an angle where no arrowhead is drawn
+        rel:  true where the drawing refits itself while the value changes: the value then follows how far the pointer moves, not where it is
         off:  true while it can't be dragged. A handle is also off while the Lab tools hide or lock one of its controls.
    Drag.set(id, value) sets a control the same way. Drag.held is the handle in hand, or null. */
 window.Drag = (() => {
@@ -17,7 +18,8 @@ window.Drag = (() => {
   const css = document.createElement('style');
   css.textContent = `
 .ctl.dr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;justify-content:flex-end}
-.ctl.dr label{flex:1 1 auto;justify-content:flex-start;gap:0}
+.ctl.dr label{flex:1 1 5.5em;justify-content:flex-start;gap:0;line-height:1.3}
+.dr-set{display:grid;gap:2px}
 .ctl.dr output,.ctl.dr input[type=range],.ctl.dr .z0{display:none}
 .dr-in{display:inline-flex;align-items:center;gap:5px;flex:none}
 .dr-in input{width:64px;height:40px;padding:0 7px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
@@ -69,12 +71,13 @@ window.Drag = (() => {
     ['input', 'change'].forEach(n => e.addEventListener(n, sync)); boxes.push({ e, i, sync }); sync();
   }
   document.querySelectorAll('.ctl.dr input[type=range]').forEach(box);
+  /* boxes that follow each other sit close together */
+  document.querySelectorAll('.ctl.dr').forEach(c => { const q = c.previousElementSibling; if (q && q.className === 'dr-set') q.append(c); else if (c.nextElementSibling && c.nextElementSibling.matches('.ctl.dr')) { const w = document.createElement('div'); w.className = 'dr-set'; c.before(w); w.append(c); } });
   const MOVE = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2v18M2 11h18M8 5l3-3 3 3M8 17l3 3 3-3M5 8l-3 3 3 3M17 8l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   document.querySelectorAll('.dr-hint').forEach(p => { p.innerHTML = MOVE + '<span>' + p.innerHTML + '</span>'; });
   const tick = () => { for (const b of boxes) b.sync(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
 
   /* ---------- the picture ---------- */
-  if (window.simFit) { const f = window.simFit; window.simFit = (c, ...a) => { const r = f(c, ...a); c._dw = r.W; return r; }; }
   const scale = c => { const b = c.getBoundingClientRect(); return [b, (c._dw || c.W || b.width) / b.width]; };
   const at = (c, e) => { const [b, k] = scale(c); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
   const pics = new Map(); let hold = null, used = false;
@@ -94,7 +97,9 @@ window.Drag = (() => {
       if (h.grab) h.grab(); c.style.cursor = 'grabbing'; boxes.forEach(b => b.i.classList.toggle('on', b.e.id in (h.set || {}) || (h.ids || []).includes(b.e.id)));
     }, true);
     box.addEventListener('pointermove', e => {
-      if (hold && hold.id === e.pointerId) { e.stopPropagation(); const [px, py] = at(c, e), h = P.list.find(q => q.key === hold.key) || hold.h, a = px - hold.ox, b = py - hold.oy; if (!can(h)) return; if (h.to) h.to(a, b, e); else for (const id in h.set) set(id, h.set[id](a, b)); return; }
+      if (hold && hold.id === e.pointerId) { e.stopPropagation(); const [px, py] = at(c, e), h = P.list.find(q => q.key === hold.key) || hold.h, a = px - hold.ox, b = py - hold.oy; if (!can(h)) return; if (h.to) h.to(a, b, e); else for (const id in h.set) { if (!h.rel) { set(id, h.set[id](a, b)); continue; }
+          const el = $(id), was = hold.last || [hold.h.x, hold.h.y]; hold.acc = hold.acc || {}; hold.acc[id] = clamp((hold.acc[id] ?? +el.value) + h.set[id](a, b) - h.set[id](...was), +el.min, +el.max); set(id, hold.acc[id]); }
+        hold.last = [a, b]; return; }
       if (e.target === c && e.pointerType !== 'touch' && !e.buttons) { const f = find(c, e); P.over = f ? f[0].key : null; const want = f ? 'grab' : ''; if (c._cur !== want) { c._cur = want; c.style.cursor = want; } }
     }, true);
     const end = e => { if (!hold || hold.id !== e.pointerId) return; e.stopPropagation(); const h = P.list.find(q => q.key === hold.key) || hold.h; hold = null; api.held = null; c.style.cursor = c._cur = ''; boxes.forEach(b => b.i.classList.remove('on')); if (h.drop) h.drop(); };
@@ -106,7 +111,7 @@ window.Drag = (() => {
   const chev = (x, px, py, g, s) => { x.beginPath(); x.moveTo(px + s * Math.cos(g + 2.2), py + s * Math.sin(g + 2.2)); x.lineTo(px + s * 0.6 * Math.cos(g), py + s * 0.6 * Math.sin(g)); x.lineTo(px + s * Math.cos(g - 2.2), py + s * Math.sin(g - 2.2)); };
   const both = (x, w, col, draw) => { draw(); x.strokeStyle = 'rgba(8,13,24,.85)'; x.lineWidth = w + 2.6; x.stroke(); x.strokeStyle = col; x.lineWidth = w; x.stroke(); };
   function knob(x, h, on, hot, t) {
-    const { x: px, y: py } = h, look = h.look || 'dot'; if (look === 'none') return; const R = look === 'body' ? h.R : look === 'ring' ? 13 : 9, col = on || hot ? '#22b8f0' : '#fff';
+    const { x: px, y: py } = h, look = h.look || 'dot'; if (look === 'none') return; const R = h.R || (look === 'ring' ? 13 : 9), col = on || hot ? '#22b8f0' : '#fff';
     x.save(); x.lineCap = x.lineJoin = 'round'; x.setLineDash([]); x.globalAlpha = h.dim && !on && !hot ? 0.5 : 1;
     if (!used && !on && !h.dim) { const q = still ? 0.45 : (t * 0.7) % 1; x.strokeStyle = `rgba(34,184,240,${0.75 * (1 - q)})`; x.lineWidth = 2.5; x.beginPath(); x.arc(px, py, R + 3 + q * 10, 0, TAU); x.stroke(); }
     if (look === 'ring') both(x, 2.2, col, () => { x.beginPath(); x.arc(px, py, R + (on ? 2 : 0), 0, TAU); });
@@ -116,7 +121,7 @@ window.Drag = (() => {
     x.restore();
   }
   function show(x, list) {
-    const c = x.canvas; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
+    const c = x.canvas; c._dw = c.width / x.getTransform().a; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
     P.list = list.filter(h => can(h) || (hold && hold.key === h.key)); const t = performance.now() / 1000; for (const h of P.list) knob(x, h, hold && hold.c === c && hold.key === h.key, P.over === h.key, t);
   }
   const api = { _list: c => (pics.get(c) || { list: [] }).list, show, set, held: null, toDir, fromDir, get used() { return used; } };

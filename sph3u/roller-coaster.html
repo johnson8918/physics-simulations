@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=8">
+<style>#own:not([hidden]){display:grid;gap:10px}#own .dr-set{grid-template-columns:1fr 1fr;gap:2px 16px}#own .ctl.dr label{flex:1 1 1.5em}#own .dr-n{display:inline-grid;place-items:center;width:24px;height:24px;border:2.5px solid var(--cy);border-radius:50%;background:#fff;color:#0b1020;font-size:13px;font-weight:800;line-height:1}</style>
 </head>
 <body>
 <script src="../catalogue.js?v=7"></script>
@@ -23,12 +24,22 @@
       <p><b>Predict</b> <span>With no friction, can the cart get over a hill that is taller than its starting point?</span></p>
       <p><b>Try</b> <span>Lower the starting height until the cart can’t finish the ride. Then raise F<sub>f</sub> a little at a time.</span></p>
       <p><b>Explain</b> <span>With no friction, how do the speeds compare at two points of equal height? What changes once there is friction?</span></p>
+      <p><b>Build</b> <span>Make your own track. How tall can the last hill be before the cart rolls back? Does it matter how deep the dips are?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Roller coaster energy</h1>
     <p class="note">A 500&nbsp;kg cart is nudged off the top of the first hill at 0.6&nbsp;m/s. Watch its energy change form as it rolls.</p>
-    <div class="ctl"><label for="ch">Starting height <output id="cho"></output></label><input type="range" id="ch" min="20" max="40" step="0.5" value="32"></div>
+    <div class="ctl"><label>Track</label><div class="seg" role="group" aria-label="Track"><button id="tA" aria-pressed="true">Ready-made</button><button id="tB" aria-pressed="false">Make your own</button></div></div>
+    <p class="dr-hint">Drag the white dot to change the starting height.</p>
+    <div class="ctl dr"><label for="ch">Starting height <output id="cho"></output></label><input type="range" id="ch" min="20" max="40" step="0.5" value="32" data-unit="m"></div>
+    <div id="own" hidden>
+      <div class="ctl dr"><label for="b1"><span class="dr-n" aria-label="Height at dot 1">1</span> <output id="b1o"></output></label><input type="range" id="b1" min="2.5" max="40" step="0.5" value="3" data-unit="m"></div>
+      <div class="ctl dr"><label for="b2"><span class="dr-n" aria-label="Height at dot 2">2</span> <output id="b2o"></output></label><input type="range" id="b2" min="2.5" max="40" step="0.5" value="25" data-unit="m"></div>
+      <div class="ctl dr"><label for="b3"><span class="dr-n" aria-label="Height at dot 3">3</span> <output id="b3o"></output></label><input type="range" id="b3" min="2.5" max="40" step="0.5" value="7" data-unit="m"></div>
+      <div class="ctl dr"><label for="b4"><span class="dr-n" aria-label="Height at dot 4">4</span> <output id="b4o"></output></label><input type="range" id="b4" min="2.5" max="40" step="0.5" value="17" data-unit="m"></div>
+      <button class="btn" id="tR">Back to the ready-made shape</button>
+    </div>
     <div class="ctl"><label for="cf"><span>Friction force F<sub>f</sub></span> <output id="cfo"></output></label><input type="range" id="cf" min="0" max="600" step="10" value="0"></div>
     <div class="row"><button class="btn acc" id="cGo">Release</button><button class="btn" id="cRe">Reset</button></div>
     <div id="r3"></div>
@@ -39,6 +50,7 @@
 <script src="../assets/carts.js?v=1"></script>
 <script src="../assets/scenery.js?v=4"></script>
 <script src="../assets/sound.js?v=4"></script>
+<script src="../assets/drag.js?v=2"></script>
 <script>
 {
 Sfx.use('roll', 'scrape');
@@ -91,25 +103,36 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 const g0=9.81;
 
 /* =========================== Ch 5 roller coaster =========================== */
-const CM=500;let CT=null,CTh=0;const CS={s:0,dir:1,run:false,Wf:0,v0:0.6,stop:false,turns:[]};
-function buildTrack(h0){const P=[[0,h0],[8,h0],[22,3],[38,25],[52,7],[66,17],[82,2.5],[100,2.5]],pts=[];
+const CM=500;let CT=null,CTh=0;const CS={s:0,dir:1,run:false,Wf:0,v0:0.6,stop:false,back:false,turns:[]};
+/* the ready-made track, and one that students shape: four dots that move up, down and sideways between the start and the station */
+const READY=[[22,3],[38,25],[52,7],[66,17]],DOTS=['b1','b2','b3','b4'],GAP=12,own={on:false,x:READY.map(q=>q[0]),h:32,h0:32};
+const shape=h0=>[[0,h0],[8,h0],...(own.on?own.x.map((q,i)=>[q,+$(DOTS[i]).value]):READY),[82,2.5],[100,2.5]];
+function useTrack(on){if(on===own.on)return;const h=+$('ch').value;if(on)own.h0=h;else own.h=h;own.on=on;$('own').hidden=!on;Drag.set('ch',on?own.h:own.h0);
+  document.querySelector('.dr-hint span').textContent=on?'Drag the dots to shape the track: up, down or sideways.':'Drag the white dot to change the starting height.';skip.length=0;if(!on)skip.push(...DOTS);}
+const skip=window.trackSkip=[...DOTS]; /* the data table leaves the dots out while the ready-made track is in use */
+seg(['tA','tB'],id=>useTrack(id==='tB'));
+$('tR').onclick=()=>{own.x=READY.map(q=>q[0]);READY.forEach((q,i)=>Drag.set(DOTS[i],q[1]));Drag.set('ch',32);};
+function buildTrack(P){const pts=[];
   for(let i=0;i<P.length-1;i++){const p1=P[i],p2=P[i+1];
     for(let k=0;k<40;k++){const t=k/40,e=(1-Math.cos(Math.PI*t))/2;pts.push([p1[0]+(p2[0]-p1[0])*t,p1[1]+(p2[1]-p1[1])*e]);}}
   pts.push(P[P.length-1]);const s=[0];for(let i=1;i<pts.length;i++)s.push(s[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return {pts,s,L:s[s.length-1]};}
 function trackAt(s){const T=CT;let lo=0,hi=T.s.length-1;s=Math.max(0,Math.min(T.L,s));while(hi-lo>1){const m=(lo+hi)>>1;if(T.s[m]<=s)lo=m;else hi=m;}
   const f=(s-T.s[lo])/((T.s[hi]-T.s[lo])||1),a=T.pts[lo],b=T.pts[hi];return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,ang:Math.atan2(b[1]-a[1],b[0]-a[0])};}
-function cReset(){Sfx.cut();CS.s=CT?CT.s[40]:0;CS.dir=1;CS.run=false;CS.Wf=0;CS.stop=false;CS.turns=[];}
+function cReset(){Sfx.cut();CS.s=CT?CT.s[40]:0;CS.dir=1;CS.run=false;CS.Wf=0;CS.stop=false;CS.back=false;CS.turns=[];}
 $('cGo').onclick=()=>{cReset();CS.run=true;};$('cRe').onclick=cReset;['ch','cf'].forEach(i=>$(i).addEventListener('input',()=>{CT=null;}));
 function drawCoaster(dt){
   const {x,W,H}=fit($('c3'),0.62,1.1,600);
   const h0=+$('ch').value,Ff=+$('cf').value;$('cho').textContent=f1(h0)+' m';$('cfo').textContent=Ff+' N';
-  if(!CT||CTh!==h0){CT=buildTrack(h0);CTh=h0;cReset();}
+  DOTS.forEach(i=>{$(i+'o').textContent=f1($(i).value)+' m';});
+  const P=shape(h0),key=P.join();if(!CT||CTh!==key){CT=buildTrack(P);CTh=key;cReset();}
   const E0=CM*g0*h0+0.5*CM*CS.v0*CS.v0;
   const Ek=s=>E0-CM*g0*trackAt(s).y-CS.Wf;
   if(CS.run&&!CS.stop){const n=20,hh=dt/n;for(let i=0;i<n;i++){const ek=Math.max(0,Ek(CS.s)),v=Math.sqrt(2*ek/CM),ds=CS.dir*Math.max(v,0.05)*hh,ns=CS.s+ds;
       const wf=Ff*Math.abs(ds),ekn=E0-CM*g0*trackAt(ns).y-CS.Wf-wf;
       if(ekn<0){CS.dir*=-1;CS.turns.push(CS.s);if(CS.turns.length>=2&&Math.abs(CS.turns[CS.turns.length-1]-CS.turns[CS.turns.length-2])<0.6){CS.stop=true;break;}}
       else{CS.s=ns;CS.Wf+=wf;}
+      /* back over the top of the first hill, where it was let go */
+      if(CS.dir<0&&CS.s<=CT.s[40]){CS.s=CT.s[40];CS.stop=CS.back=true;break;}
       if(CS.s>=CT.L-0.5){CS.s=CT.L-0.5;CS.stop=true;break;}}}
   const nar=W<600,bh=nar?110:0,left=44,bottom=H-30-bh,s=Math.min((W-left-14)/104,(bottom-70)/42),S=(px,py)=>({x:left+px*s,y:bottom-py*s});
   /* the park behind the track, with a line at every 10 m */
@@ -117,7 +140,7 @@ function drawCoaster(dt){
   for(let hh=0;hh<=40;hh+=10)txt(x,hh+' m',left-6,S(0,hh).y,{a:'right',s:nar?12:12.5,c:'#c6d4e6'});
   /* tubular track on braced steel columns; cs is the size of the car, d the depth of the track */
   const cs=nar?.52:.62,d=nar?4.5:7,rail=nar?2.2:3,at=q=>{const r=trackAt(q);if(q>CT.L){r.x+=q-CT.L;r.ang=0;}return r;};
-  Scenery.Park.steel(x,view,h0,m=>{const P=CT.pts;let i=1;while(i<P.length-1&&P[i][0]<m)i++;const a=P[i-1],b=P[i],q=(b[1]-a[1])/(b[0]-a[0]);return [a[1]+q*(m-a[0]),q];},100,d);
+  Scenery.Park.steel(x,view,key,m=>{const P=CT.pts;let i=1;while(i<P.length-1&&P[i][0]<m)i++;const a=P[i-1],b=P[i],q=(b[1]-a[1])/(b[0]-a[0]);return [a[1]+q*(m-a[0]),q];},100,d);
   Carts.tube(x,[...Array(481)].map((_,i)=>{const r=trackAt(CT.L*i/480),p=S(r.x,r.y);return [p.x,p.y,Math.sin(r.ang),Math.cos(r.ang)];}).concat([[W,S(100,2.5).y,0,1]]),d,rail);
   /* friction: the rougher the track, the longer the ridges under the rail */
   if(Ff>0){x.strokeStyle='#ff9aa4';x.lineWidth=2;x.lineCap='round';x.beginPath();for(let q=1.2;q<CT.L;q+=1.7){const r=trackAt(q),p=S(r.x,r.y),n={x:Math.sin(r.ang),y:Math.cos(r.ang)},l=4+9*Ff/600;x.moveTo(p.x+n.x*(d+3),p.y+n.y*(d+3));x.lineTo(p.x+n.x*(d+l),p.y+n.y*(d+l));}x.stroke();}
@@ -134,7 +157,15 @@ function drawCoaster(dt){
     if(b){txt(x,a,bx+lw-6,y+rowH/2,{a:'right',w:800,s:13});txt(x,b,bx+lw-6,y+rowH/2+5,{w:800,s:9});}else txt(x,a,bx+lw+2,y+rowH/2,{a:'right',w:800,s:13});
     x.fillStyle=col;rr(x,bx+lw+8,y+4,Math.max(3,len),rowH-8,Math.min(4,Math.max(3,len)/2));x.fill();if(LS('bars'))txt(x,f1(v/1000)+' kJ',bx+lw+14+Math.max(2,len),y+rowH/2,{s:11,c:TM});});
   const v=Math.sqrt(2*ek/CM);
-  pill(x,CS.stop?(CS.s>=CT.L-0.6?'Made it to the end!':'Stopped: not enough energy'):CS.run?'Rolling':'Press Release',left+6,22,{s:13});
+  const n=CS.turns.length;
+  pill(x,CS.stop?(CS.back?'Back at the start: that hill is too high':CS.s>=CT.L-0.6?'Made it to the end!':'Stopped: not enough energy'):CS.run?(n>1?'Stuck between two hills':n?'Not enough energy: rolling back':'Rolling'):'Press Release',left+6,22,{s:13});
+  /* the dots to drag, small once the cart has been let go. In a track of their own, students see each height under its dot */
+  const ran=CS.run,ho=Drag.held,small=ran?{R:5}:{},hs=[{key:'ch',...S(3.5,h0),dir:ran?'':'ns',...small,set:{ch:(a,b)=>(bottom-b)/s}}];if(nar)hs[0].y+=d+11;
+  if(own.on)DOTS.forEach((id,i)=>{const q=S(own.x[i],+$(id).value);hs.push({key:id,x:q.x,y:q.y,R:10,dir:ran?'':'all',...small,ids:[id],to:(a,b)=>{const lo=(i?own.x[i-1]:8)+GAP,hi=(i<3?own.x[i+1]:82)-GAP;own.x[i]=Math.round(Math.max(lo,Math.min(hi,(a-left)/s))*2)/2;Drag.set(id,(bottom-b)/s);}});});
+  if(ho){const h=+$(ho).value,q=ho==='ch'?S(8,h):S(own.x[DOTS.indexOf(ho)],h);x.strokeStyle='#22b8f0';x.lineWidth=1.5;x.setLineDash([5,5]);x.beginPath();x.moveTo(left,q.y);x.lineTo(q.x,q.y);x.stroke();x.setLineDash([]);const low=ho==='ch'||(!nar&&q.x>W-232&&q.y<190);txt(x,f1(h)+' m',ho==='ch'?left+5:q.x,q.y+(low?(nar?d+32:34):nar?-40:-46),{a:ho==='ch'?'left':'center',s:nar?14:16,w:800,h:1});}
+  if(own.on)hs.forEach((h,i)=>{const id=h.key,on=id===ho;txt(x,(+$(id).value)+(nar?'':' m'),i?h.x:S(4,0).x,bottom+17,{a:'center',s:nar?11.5:13,w:on?800:650,c:on?'#7fdcff':'#dbe6f4'});});
+  Drag.show(x,hs);
+  if(own.on&&!ran)hs.slice(1).forEach((h,i)=>txt(x,i+1,h.x,h.y+.5,{a:'center',s:12.5,w:800,c:'#0b1020'}));
   tiles($('r3'),[['Height h',f1(c.y)+' m'],['Speed v',f1(v)+' m/s'],['E<sub>g</sub> = mgh',f1(eg/1000)+' kJ'],['E<sub>k</sub> = ½mv²',f1(ek/1000)+' kJ'],['W<sub>f</sub> (heat)',f1(CS.Wf/1000)+' kJ'],['ΣE',f1(E0/1000)+' kJ']],
     'ΣE = E<sub>g</sub> + E<sub>k</sub> + W<sub>f</sub> stays the same the whole ride.');
 }
@@ -150,7 +181,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 Lab.setup({
   run: 'cGo',
   real: { 'Height': 0.02, 'Speed': 0.03 }, calc: ['bars'],
-  table: { read: ['Height', 'Speed', 'Eg', 'Ek', 'Wf', 'ΣE'] },
+  table: { skip: window.trackSkip, names: { b1: 'Dot 1', b2: 'Dot 2', b3: 'Dot 3', b4: 'Dot 4' }, read: ['Height', 'Speed', 'Eg', 'Ek', 'Wf', 'ΣE'] },
 });
 </script>
 </body>

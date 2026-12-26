@@ -21,7 +21,7 @@
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>A crest meets a trough of the same height. What will the rope look like when they overlap?</span></p>
-      <p><b>Try</b> <span>Set pulse B to a negative height, send the pulses and pause at the overlap. Then test a fixed end and a free end.</span></p>
+      <p><b>Try</b> <span>Set pulse B to a negative height, send the pulses and pause at the overlap. Then try a fixed end and a free end, with two pulses in a row.</span></p>
       <p><b>Explain</b> <span>How does each kind of end change the reflected pulse? At a fixed end, what force does the wall put on the rope?</span></p>
     </div>
   </div>
@@ -33,7 +33,7 @@
       <div class="ctl"><label for="aA">Pulse A height <output id="aAo"></output></label><input type="range" id="aA" min="-1" max="1" step="0.1" value="1"></div>
       <div class="ctl"><label for="aB">Pulse B height <output id="aBo"></output></label><input type="range" id="aB" min="-1" max="1" step="0.1" value="1"></div>
     </div>
-    <div class="row"><button class="btn acc" id="uGo">Send pulses</button><button class="btn" id="uPause">Pause</button></div>
+    <div class="row"><button class="btn acc" id="uGo">Send pulses</button><button class="btn" id="uPause">Pause</button><button class="btn" id="uRe">Reset</button></div>
     <div id="r4"></div>
   </div>
 </section>
@@ -89,41 +89,53 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 const g0=9.81;
 
 /* =========================== Ch 8 pulses =========================== */
-const PZ={mode:'two',t:0,run:false,paused:false};
-seg(['mTwo','mFix','mFree'],id=>{PZ.mode={mTwo:'two',mFix:'fix',mFree:'free'}[id];PZ.t=0;PZ.run=false;$('aB').disabled=PZ.mode!=='two';});
-$('uGo').onclick=()=>{PZ.t=0;PZ.run=true;PZ.paused=false;$('uPause').textContent='Pause';};
+/* P: the pulses on the rope, oldest first. Each keeps the heights A and B it was sent with, and t, the seconds since it set off.
+   A press adds one. If it comes too soon after the last one, t starts below 0: the pulse waits past the edge until there is room,
+   so that quick presses still make separate pulses. With a wall, B is not used: the reflection is worked out from A. */
+const PZ={mode:'two',P:[],paused:false,gap:1,next:0};
+const clearP=()=>{PZ.P=[];PZ.paused=false;$('uPause').textContent='Pause';};
+seg(['mTwo','mFix','mFree'],id=>{PZ.mode={mTwo:'two',mFix:'fix',mFree:'free'}[id];clearP();const two=PZ.mode==='two';$('aB').disabled=!two;$('uGo').textContent=two?'Send pulses':'Send pulse';});
+$('uGo').onclick=()=>{const A=+$('aA').value,B=PZ.mode==='two'?+$('aB').value:0,q=PZ.P[PZ.P.length-1];PZ.paused=false;PZ.next=0;$('uPause').textContent='Pause';
+  if((A||B)&&PZ.P.filter(p=>p.t<0).length<2)PZ.P.push({A,B,t:q?Math.min(0,q.t-PZ.gap):0});};
 $('uPause').onclick=()=>{PZ.paused=!PZ.paused;$('uPause').textContent=PZ.paused?'Resume':'Pause';};
+$('uRe').onclick=clearP;
+['aA','aB'].forEach(i=>$(i).addEventListener('input',()=>{PZ.next=2.5;}));
 function drawPulses(dt){
   const {x,W,H}=fit($('c4'),0.5,0.85,480);lab(x,W,H);
   const A=+$('aA').value,Bm=+$('aB').value;$('aAo').textContent=f1(A);$('aBo').textContent=f1(Bm);
-  if(PZ.run&&!PZ.paused)PZ.t+=dt;
-  const y0=H*0.55,amp=H*0.28,w=Math.max(28,W*0.05),v=W*0.16,x0=-w*2.5,wall=W-46,twoMode=PZ.mode==='two';
+  const y0=H*0.53,amp=H*0.2,w=Math.max(28,W*0.05),v=W*0.16,x0=-w*2,wall=W-46,twoMode=PZ.mode==='two';
   const g=(xx,c)=>Math.exp(-(((xx-c)/w)**2));
-  const cA=x0+v*PZ.t,cB=W-x0-v*PZ.t;
-  const yA=xx=>PZ.run?A*g(xx,cA):0;
-  let yB;
-  if(twoMode)yB=xx=>PZ.run?Bm*g(xx,cB):0;
-  else{const img=2*wall-cA,sg=PZ.mode==='fix'?-1:1;yB=xx=>PZ.run?sg*A*g(xx,img):0;}
+  /* two pulses of height 1 on top of each other, or one at a free end, reach 2 units: the picture leaves room for that */
+  /* right-going pulses (blue) and left-going ones (orange). At a wall the left-going one is the mirror image of the right-going one:
+     upside down if the end is tied, upright if it slides. The rope is always the sum of all of them */
+  PZ.gap=5*w/v;PZ.next=Math.max(0,PZ.next-dt);
+  if(!PZ.paused)for(const p of PZ.P)p.t+=dt;
+  PZ.P=PZ.P.filter(p=>x0+v*p.t<(twoMode?W:2*wall)-x0);
+  const run=PZ.P.length>0,sg=PZ.mode==='fix'?-1:1;
+  const R=PZ.P.map(p=>({a:p.A,c:x0+v*p.t})),L=PZ.P.map(p=>twoMode?{a:p.B,c:W-x0-v*p.t}:{a:sg*p.A,c:2*wall-x0-v*p.t});
+  const sum=l=>xx=>{let s=0;for(const q of l)if(Math.abs(xx-q.c)<4*w)s+=q.a*g(xx,q.c);return s;},yA=sum(R),yB=sum(L);
   const xEnd=twoMode?W:wall;
   /* wall */
-  if(!twoMode){Things.wall(x,wall+12,y0-amp*1.65,y0+amp*1.45,W,y0,PZ.mode==='fix');
+  if(!twoMode){Things.wall(x,wall+12,y0-amp*2.15,y0+amp*2.2,W,y0,PZ.mode==='fix');
     pill(x,PZ.mode==='fix'?(W<600?'Fixed end':'Fixed end (tied to the wall)'):(W<600?'Free end':'Free end (ring slides on a pole)'),W-14,22,{a:'right',s:13});}
   x.strokeStyle='rgba(255,255,255,.15)';x.setLineDash([4,6]);x.beginPath();x.moveTo(0,y0);x.lineTo(xEnd,y0);x.stroke();x.setLineDash([]);
   const draw=(f,col,lw,dash)=>{x.save();if(dash)x.setLineDash(dash);x.strokeStyle=col;x.lineWidth=lw;x.beginPath();for(let px=0;px<=xEnd;px+=2){const yy=y0-f(px)*amp;px?x.lineTo(px,yy):x.moveTo(px,yy);}x.stroke();x.restore();};
-  if(PZ.run){draw(yA,'rgba(34,184,240,.85)',2,[6,5]);draw(yB,'rgba(255,159,67,.85)',2,[6,5]);}
-  else{draw(xx=>A*g(xx,w*2.6),'rgba(34,184,240,.85)',2,[6,5]);if(twoMode)draw(xx=>Bm*g(xx,W-w*2.6),'rgba(255,159,67,.85)',2,[6,5]);}/* the pulses as they will be sent */
+  if(run){draw(yA,'rgba(34,184,240,.85)',2,[6,5]);draw(yB,'rgba(255,159,67,.85)',2,[6,5]);}
+  /* the pulses as they will be sent: on a still rope, and for a moment after a height is changed */
+  if(!run||PZ.next){const n=run?[2,4]:[6,5],at=w*2.6,k=run?.6:.85;draw(xx=>xx<at*2?A*g(xx,at):0,'rgba(34,184,240,'+k+')',2,n);if(twoMode)draw(xx=>xx>W-at*2?Bm*g(xx,W-at):0,'rgba(255,159,67,'+k+')',2,n);}
   const tot=xx=>yA(xx)+yB(xx);
-  if(PZ.mode==='free'&&!twoMode)Things.pole(x,wall,y0-amp*1.55,y0+amp*1.35,wall+12,y0-tot(wall)*amp);
+  if(PZ.mode==='free'&&!twoMode)Things.pole(x,wall,y0-amp*2.12,y0+amp*2.12,wall+12,y0-tot(wall)*amp);
   Things.rope(x,px=>y0-tot(px)*amp,0,twoMode?W:PZ.mode==='fix'?wall-1:wall-7);
   let mx=0,mxx=0;for(let px=0;px<=xEnd;px+=2){const v2=tot(px);if(Math.abs(v2)>Math.abs(mx)){mx=v2;mxx=px;}}
-  const overlap=PZ.run&&Math.abs(yA(mxx))>0.15&&Math.abs(yB(mxx))>0.15;
+  /* every right-going pulse that is on top of a left-going one, somewhere on the rope */
+  let same=false,opp=false;for(const p of R)for(const q of L){const m=(p.c+q.c)/2;if(p.a*q.a&&Math.abs(p.c-q.c)<2.4*w&&m>-w&&m<xEnd+w){if(p.a*q.a>0)same=true;else opp=true;}}
   const legend=twoMode?'dashed: pulse A (blue) and pulse B (orange)':'dashed: incoming (blue) and reflected (orange)';
   txt(x,legend,14,H-18,{s:13,c:TM});
-  if(!PZ.run)pill(x,'Press Send pulses',14,22,{s:14});
-  else if(twoMode)pill(x,'Two pulses on one rope',14,22,{s:13});
+  const n=twoMode?R.concat(L).filter(q=>q.a).length:PZ.P.length,cA=run?R[0].c:0;
+  if(!run)pill(x,twoMode?'Press Send pulses':'Press Send pulse',14,22,{s:14});
+  else if(twoMode||n>1)pill(x,n===1?'One pulse on the rope':(['','','Two','Three','Four','Five','Six'][n]||n)+' pulses on the rope',14,22,{s:13});
   else pill(x,cA<wall-w*1.2?'On its way to the end':cA<wall+w*1.2?'At the end now':PZ.mode==='fix'?'Reflected pulse: upside down':'Reflected pulse: upright',14,22,{s:13});
-  const sameSign=twoMode?A*Bm>0:PZ.mode==='free';
-  tiles($('r4'),[['Biggest displacement now',f1(mx)+' units'],['While overlapping',overlap?(sameSign?'Constructive interference':'Destructive interference'):'Not overlapping']],
+  tiles($('r4'),[['Biggest displacement now',f1(mx)+' units'],['While overlapping',same&&opp?'Constructive in one place, destructive in another':same?'Constructive interference':opp?'Destructive interference':'Not overlapping']],
     twoMode?'Superposition: the rope\u2019s displacement is the sum of the two pulses. The pulses pass through each other unchanged.':PZ.mode==='fix'?'The rope is tied to the wall at this end.':'The end of the rope can slide up and down.');
 }
 
