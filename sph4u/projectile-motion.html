@@ -17,34 +17,36 @@
 <script src="../assets/site.js?v=16"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a cliff fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity."></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a cliff fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity. A wooden target lies on the ground."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>One cannonball is fired horizontally from a cliff just as another is dropped. Which one lands first?</span></p>
-      <p><b>Try</b> <span>Set θ to 0°, turn on the dropped ball and fire at two speeds. Then set the cliff to 0 m and compare the range at five angles.</span></p>
-      <p><b>Explain</b> <span>Which pairs of angles give the same range on level ground? Is the cannonball’s velocity ever zero while it is in the air?</span></p>
+      <p><b>Try</b> <span>Set θ to 0°, turn on the dropped ball and fire at two speeds. Then set a target and a cliff height, work out a v<sub>i</sub> that hits it, and fire to check.</span></p>
+      <p><b>Explain</b> <span>On level ground, which pairs of angles hit the same target at the same speed? Is the cannonball’s velocity ever zero while it is in the air?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Projectile motion</h1>
-    <p class="note">Fire a cannonball from a cliff, or set the cliff to 0 m for level ground. The dots show where it is every 0.2&nbsp;s.</p>
-    <div class="ctl"><label for="pv"><span>Launch speed v<sub>i</sub></span> <output id="pvo"></output></label><input type="range" id="pv" min="5" max="30" step="0.5" value="15"></div>
+    <p class="note">Fire a cannonball from a cliff, or set the cliff to 0 m for level ground. Work out a launch that hits the target, then fire to check it. Landing within 1 m of the target’s centre is a hit. The dots are 0.2&nbsp;s apart.</p>
+    <div class="ctl"><label for="pv"><span>Launch speed v<sub>i</sub></span> <output id="pvo"></output></label><input type="range" id="pv" min="5" max="30" step="0.1" value="15"></div>
     <div class="ctl"><label for="pa">Launch angle θ <output id="pao"></output></label><input type="range" id="pa" min="0" max="80" step="1" value="30"></div>
     <div class="ctl"><label for="ph">Cliff height <output id="pho"></output></label><input type="range" id="ph" min="0" max="40" step="1" value="20"></div>
+    <div class="ctl"><label for="pt"><span>Distance to the target Δd<sub>x</sub></span> <output id="pto"></output></label><input type="range" id="pt" min="10" max="80" step="1" value="45"></div>
+    <label class="sw">Show the path before firing <input type="checkbox" id="pp"></label>
     <label class="sw">Show velocity components <input type="checkbox" id="pc" checked></label>
     <label class="sw">Drop a second ball too <input type="checkbox" id="pd"></label>
     <div class="row"><button class="btn acc" id="go">Fire</button><button class="btn" id="re">Reset</button></div>
     <div id="out"></div>
   </div>
 </section>
-<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and the cannon is drawn larger than life. Heights are measured to the mouth of the cannon.</p></footer>
+<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and the cannon and its ball are drawn larger than life. Heights are measured to the mouth of the cannon.</p></footer>
 <script src="../assets/kit.js?v=3"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
 {
-Sfx.use('boom', 'thud');
+Sfx.use('boom', 'thud', 'knock');
 const { $, C, D, TAU, f, clamp, fit, txt, line, arrow, sym, disc, tiles, unit, set, loop, mix, LS, LR, LP } = Kit;
-const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81, STEP = 0.2;
+const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81, STEP = 0.2, NEAR = 1; /* a ball whose centre lands within NEAR metres of the target's centre is a hit */
 /* a side-on cartoon person. Lengths are fractions of the height h, y is up, and (px, py) is the ground under the hips.
    o: { h, hands: [near, far], feet: [near, far], hip, lean, shirt, shorts, skin, hair, mood } */
 const INK = '#0a101d';
@@ -78,11 +80,13 @@ function ironBall(x, px, py, r, a) {
   for (const [i, j, k] of [[-0.3, -0.42, 0.1], [0.36, -0.28, 0.075], [0.02, -0.62, 0.06], [0.2, 0.55, 0.075]]) disc(x, i * r, j * r, k * r, '#7d8798', null); x.restore();
 }
 /* velocity and its two components, drawn from the edge of a ball of radius r. k is pixels per m/s, the same for every launch */
+let spot = [0, 0, 0]; /* the target's middle, half-width and grass line */
+const over = (px, py) => Math.abs(px + 13 - spot[0]) < spot[1] + 17 && Math.abs(py - spot[2]) < 28 ? spot[2] - 29 : py;
 function velocity(x, b, r, vx, vy, k) {
   const v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = -vy / v, s = Math.sign(-vy), ex = b[0] + r + vx * k, ey = b[1] + s * r - vy * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k), both = Math.abs(vy) * k > 6 && vx * k > 6;
-  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', ex + 7, b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7), { c: C.GN, s: 16 }); }
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', ex + 7, over(ex, b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7)), { c: C.GN, s: 16 }); }
   if (Math.abs(vy) * k > 6) { arrow(x, b[0], b[1] + s * r, b[0], ey, C.OR, 3); sym(x, 'v', 'y', b[0] - 9, vy > 0 ? ey - 2 : mix(b[1] + r, ey, 0.75) + 3, { c: C.OR, s: 16, a: 'right' }); }
-  if (both) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (Math.abs(vy) * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, ty + (vy > 0 ? -7 : 0), { s: 16, a: 'center' }); }
+  if (both) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (Math.abs(vy) * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, vy > 0 && over(ex, b[1] + 7) !== b[1] + 7 && Math.abs(tx - ex) < 24 ? Math.min(ty - 7, spot[2] - 55) : ty + (vy > 0 ? -7 : 0), { s: 16, a: 'center' }); }
 }
 /* a path as a row of small round dots, gap pixels apart along the curve at(u), u from 0 to T. Every dot is worked out from the motion itself, with no lines between them; skip(p) leaves out the ones that would cover something */
 function dotted(x, at, T, col, r = 1.5, gap = 8, skip) {
@@ -102,18 +106,18 @@ function crater(x, px, gy, w, fresh) {
 /* the arrows at landing. The letter of v_y keeps off the range line at height ry, which runs right up to the landing point */
 function landing(x, b, r, vx, vy, k, ry, low, tight) {
   const v = Math.hypot(vx, vy), ux = vx / v, uy = -vy / v, ey = b[1] + r - vy * k, ex = b[0] + r + vx * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k);
-  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', ex + 7, b[1] - 7, { c: C.GN, s: 16 }); }
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', ex + 7, over(ex, b[1] - 7), { c: C.GN, s: 16 }); }
   if (-vy * k > 6) { arrow(x, b[0], b[1] + r, b[0], ey, C.OR, 3); let ly = mix(b[1] + r, ey, 0.75) + 3; if (ly < ry + 17) ly = ry + 17; if (tight) sym(x, 'v', 'y', b[0] - 3, Math.min(low, Math.max(ey, ry) + 17), { c: C.OR, s: 16, a: 'center' }); else sym(x, 'v', 'y', b[0] - 9, ly, { c: C.OR, s: 16, a: 'right' }); }
   if (-vy * k > 6 && vx * k > 6) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (-vy * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, Math.min(low, ty), { s: 16, a: 'center' }); }
 }
 let t = 0, on = false, done = false, past = [], after = 0, clock = 0, zoom = 0, wide = 0;
 const rest = () => { t = 0; after = 0; on = done = false; Sfx.cut(); };
-const read = () => { const v = +$('pv').value, a = +$('pa').value * D, h = +$('ph').value, vx = v * Math.cos(a), vy = v * Math.sin(a), T = (vy + Math.sqrt(vy * vy + 2 * g * h)) / g; return { v, a, h, vx, vy, T, R: vx * T, top: h + vy * vy / (2 * g), up: vy / g, Td: Math.sqrt(2 * h / g) }; };
+const read = () => { const v = +$('pv').value, a = +$('pa').value * D, h = +$('ph').value, vx = v * Math.cos(a), vy = v * Math.sin(a), T = (vy + Math.sqrt(vy * vy + 2 * g * h)) / g; return { v, a, h, vx, vy, T, goal: +$('pt').value, won: Math.abs(vx * T - +$('pt').value) <= NEAR, R: vx * T, top: h + vy * vy / (2 * g), up: vy / g, Td: Math.sqrt(2 * h / g) }; };
 const at = (p, q) => [p.vx * q, p.h + p.vy * q - g * q * q / 2];
 $('go').onclick = () => { rest(); on = read().T > 0.02; if (on) Sfx.play('boom', { k: (read().v - 5) / 25 }); };
 $('re').onclick = () => { rest(); past = []; };
 const moved = () => { if (done) { const p = shot; past = past.filter(q => q.h === p.h && !(q.v === p.v && q.a === p.a)).concat(p).slice(-4); } rest(); };
-let shot = read(); ['pv', 'pa'].forEach(i => $(i).addEventListener('input', moved)); $('ph').addEventListener('input', () => { rest(); past = []; });
+let shot = read(); ['pv', 'pa', 'pt'].forEach(i => $(i).addEventListener('input', moved)); $('ph').addEventListener('input', () => { rest(); past = []; });
 
 function hills(x, W, y, amp, col, k) { x.fillStyle = col; x.beginPath(); x.moveTo(0, y); for (let i = 0; i <= W; i += 8) x.lineTo(i, y - amp * (0.55 + 0.3 * Math.sin(i / 97 + k) + 0.15 * Math.sin(i / 41 + 2 * k))); x.lineTo(W, y); x.closePath(); x.fill(); }
 function cloud(x, a, b, s) { x.fillStyle = '#2b4a72'; x.beginPath(); for (const [i, j, r] of [[0, 0, 13], [17, -8, 16], [36, -2, 14], [52, 2, 10]]) { x.moveTo(a + (i + r) * s, b + j * s); x.arc(a + i * s, b + j * s, r * s, 0, TAU); } x.fill(); x.fillRect(a, b, 52 * s, 12 * s); }
@@ -128,22 +132,32 @@ function cannon(x, a, b, ang, s, kick) {
   x.beginPath(); x.rect(-7 * s, -10.5 * s, 7 * s, 21 * s); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-L * 0.62, -10 * s); x.lineTo(-L * 0.62, 10 * s); x.stroke(); x.restore();
   disc(x, ...hub, 14.5 * s, 'rgba(10,16,29,.45)', INK, 5.2 * s); disc(x, ...hub, 14.5 * s, 'rgba(0,0,0,0)', '#c08a52', 3.2 * s); for (let i = 0; i < 4; i++) { const c = Math.cos(i * TAU / 8 + 0.2) * 13 * s, q = Math.sin(i * TAU / 8 + 0.2) * 13 * s; line(x, [[hub[0] - c, hub[1] - q], [hub[0] + c, hub[1] + q]], '#c08a52', 2.4 * s); } disc(x, ...hub, 3.8 * s, '#e6ecf5', INK, 1.4);
 }
+/* the target: a low wooden platform with painted boards, w half its width. broke: seconds since it was hit, or -1 */
+function pallet(x, a, gy, w, broke, c, m) {
+  const h = Math.min(7.5, w * 0.46), foot = Math.min(5, w * 0.32), box = (l, t, b, d, c, k = 1.4) => { x.fillStyle = c; x.strokeStyle = INK; x.lineWidth = k; x.lineJoin = 'round'; x.beginPath(); x.rect(l, t, b, d); x.fill(); x.stroke(); }, RD = '#e23d4d', WH = '#f4f6fa', WD = '#c08a52';
+  /* boards i to j of five, with a foot under the outer end, drawn from their own left end */
+  const boards = (i, j) => { for (let q = i; q < j; q++) box((q - i) * w * 0.4, -h, w * 0.4, h, q % 2 ? WH : RD); };
+  if (broke < 0) { for (const q of [-0.86, -0.14, 0.58]) box(a + q * w, gy - 1.5 - foot, w * 0.28, foot + 1.5, WD); x.save(); x.translate(a - w, gy - 1.5 - foot); boards(0, 5); x.restore(); return; }
+  /* broken: the two halves come to rest on the lips of the crater, and splinters fly. c is the middle of the crater and m half its width */
+  const u = Math.min(1, broke / 0.12), len = w * 0.8, rise = m * 0.27 + 1, tip = Math.asin(Math.min(0.8, rise / len)); for (const q of [-1, 1]) { const px = mix(a + q * w, c + q * (1.12 * m + len * Math.cos(tip)), u); x.save(); x.translate(px, gy - mix(foot, 0, u) - 1.5); x.rotate(q * tip * u); if (q > 0) x.translate(-len, 0); q < 0 ? boards(0, 2) : boards(3, 5); x.restore(); }
+  if (broke < 1.1 && !Kit.reduce) for (let i = 0; i < 9; i++) { const vx = (i - 4) * 26 + 14 * (seed(i + 31) - 0.5), up = 150 + 90 * seed(i + 17), y = -up * broke + 230 * broke * broke; if (y < 2) { x.save(); x.translate(c + vx * broke, gy - 6 + y); x.rotate(broke * (6 + 5 * seed(i)) * (i % 2 ? 1 : -1)); box(-w * 0.2, -1.8, w * 0.4, 3.6, [RD, WD, WH][i % 3], 1); x.restore(); } }
+}
 const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
 
 loop(dt => {
   const { x, W, H } = view(0.68, 1.2, 620), nar = W < 600, p = shot = read(), two = $('pd').checked && p.h > 0; clock += dt;
-  $('pd').disabled = !p.h; $('pvo').textContent = f(p.v) + ' m/s'; $('pao').textContent = f(p.a / D, 0) + '°'; $('pho').textContent = p.h + ' m'; $('go').disabled = p.T < 0.02;
+  $('pd').disabled = !p.h; $('pvo').textContent = f(p.v) + ' m/s'; $('pao').textContent = f(p.a / D, 0) + '°'; $('pho').textContent = p.h + ' m'; $('pto').textContent = p.goal + ' m'; const ahead = $('pp').checked, known = done || ahead; $('go').disabled = p.T < 0.02;
   /* a ball that lands faster lands louder. The ball leaves when the boom is heard */
-  if (on && (t || Sfx.wait() <= dt / 2)) { t += dt; if (two) Sfx.soon('dropped', 'thud', p.Td - t, { k: g * p.Td / 40 }); Sfx.soon('fired', 'thud', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 40 }); if (t >= p.T) { t = p.T; on = false; done = true; } } if (done) after += dt; set($('go'), t ? 'Fire again' : 'Fire');
+  if (on && (t || Sfx.wait() <= dt / 2)) { t += dt; if (two) Sfx.soon('dropped', 'thud', p.Td - t, { k: g * p.Td / 40 }); Sfx.soon('fired', 'thud', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 40 }); if (p.won) Sfx.soon('wood', 'knock', p.T - t, { k: 1, rate: 0.85 }); if (t >= p.T) { t = p.T; on = false; done = true; } } if (done) after += dt; set($('go'), t ? 'Fire again' : 'Fire');
   /* the strip under the ground line holds the landing arrows and the ruler. Heights are those of the ball's centre, so the grass is one ball radius lower. */
-  const x0 = nar ? 80 : 146, strip = 126, y0 = H - strip, all = [p, ...past], far = Math.max(p.R, 20, ...past.map(q => q.R)), high = Math.max(p.top, 10, ...past.map(q => q.top)), room = W - x0 - (nar ? 84 : 100), lev = [45, 80, 135, 220].findIndex(m => far <= m && high * room / m <= y0 - 66), aim = room / [45, 80, 135, 220][lev < 0 ? 3 : lev];
+  const x0 = nar ? 80 : 146, strip = 126, y0 = H - strip, all = [p, ...past], far = Math.max(p.R, 20, p.goal, ...past.map(q => q.R)), high = Math.max(p.top, 10, ...past.map(q => q.top)), room = W - x0 - (nar ? 84 : 100), lev = [48, 84, 135, 220].findIndex(m => far <= m && high * room / m <= y0 - 66), aim = room / [48, 84, 135, 220][lev < 0 ? 3 : lev];
   /* three fixed zooms, so that a faster shot or a taller cliff really looks bigger. The camera glides from one to the next. */
   zoom = zoom && wide === W ? zoom + (aim - zoom) * (Math.abs(aim - zoom) < 0.02 ? 1 : Math.min(1, dt * 9)) : aim; wide = W;
-  const s = zoom, near = Math.pow(s * 45 / room, 0.45), cs = (nar ? 0.88 : 1.2) * near, k = nar ? 1.7 : 1.8, X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; };
+  const s = zoom, near = Math.pow(s * 48 / room, 0.45), cs = (nar ? 0.88 : 1.2) * near, k = nar ? 1.7 : 1.8, X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; };
   const BR = nar ? 9 : 11, gy = y0 + BR, sky = x.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#0c1a33'); sky.addColorStop(1, '#2f5b86'); x.fillStyle = sky; x.fillRect(0, 0, W, gy);
-  disc(x, nar ? 24 : 40, nar ? 22 : 30, nar ? 10 : 13, '#f3e3b0', null); cloud(x, W * 0.5, nar ? 52 : 74, nar ? 0.6 : 0.95); cloud(x, W * 0.8, nar ? 88 : 126, nar ? 0.5 : 0.8); if (!nar) cloud(x, W * 0.26, 108, 0.6);
+  disc(x, nar ? 24 : 40, nar ? 22 : 30, nar ? 10 : 13, '#f3e3b0', null); cloud(x, W * 0.5, nar ? 52 : 74, nar ? 0.6 : 0.95); cloud(x, W * 0.8, nar ? 88 : 126, nar ? 0.5 : 0.8); if (!nar) cloud(x, W * 0.67, 58, 0.6);
   hills(x, W, gy, nar ? 56 : 88, '#21446b', 0.4); castle(x, W * (nar ? 0.6 : 0.56), gy - (nar ? 22 : 34), nar ? 0.62 : 0.95); hills(x, W, gy, nar ? 28 : 44, '#1d3f55', 2.2);
-  for (const [u, z] of [[0.31, 1], [0.35, 0.8], [0.72, 0.9], [0.95, 1.05], [0.985, 0.8]]) if (W * u > x0 + 20 && !all.some(q => W * u > X(q.R) - 50 && W * u < X(q.R) + 96)) tree(x, W * u, gy, z * (nar ? 0.62 : 0.95) * near);
+  for (const [u, z] of [[0.31, 1], [0.35, 0.8], [0.72, 0.9], [0.95, 1.05], [0.985, 0.8]]) if (W * u > x0 + 20 && Math.abs(W * u - X(p.goal)) > (nar ? 26 : 40) && !all.some(q => W * u > X(q.R) - 50 && W * u < X(q.R) + 96)) tree(x, W * u, gy, z * (nar ? 0.62 : 0.95) * near);
 
   /* ground, then the cliff. The cannon's wheel stands a little below its mouth. */
   const mx = X(0), my = Y(p.h), floor = my + 41 * cs, face = mx - BR - 2;
@@ -161,11 +175,12 @@ loop(dt => {
   /* earlier shots, then the path ahead */
   const path = (q, n = 80) => Array.from({ length: n + 1 }, (_, i) => P(q, q.T * i / n)), old = past.map(q => path(q)); /* a crater stays where each shot landed: wider for a faster landing, and grey for the earlier shots */
   const hole = q => BR * mix(1.65, 2.5, clamp(Math.hypot(q.vx, q.vy - g * q.T) / 55, 0, 1)), sink = u => BR * 0.62 * clamp(u / 0.07, 0, 1), dz = P(p, p.T)[0]; past.forEach(q => crater(x, X(q.R), gy, hole(q) * 0.8, false)); if (done) crater(x, dz, gy, hole(p), true);
+  spot = [X(p.goal), Math.max(NEAR * s, BR * 1.15), gy]; pallet(x, X(p.goal), gy, spot[1], done && p.won ? after : -1, dz, hole(p));
   if (two && t > p.Td) { x.save(); x.beginPath(); x.rect(face + 1, 0, W, H); x.clip(); crater(x, mx, gy, BR * mix(1.5, 2, clamp(g * p.Td / 40, 0, 1)), true); x.restore(); }
   /* before firing, earlier paths leave room for the arrows and their letters */
   const vr = BR + p.v * k, tipX = mx + BR + p.vx * k, ax = mx + Math.cos(p.a) * vr, ay = my - Math.sin(p.a) * vr, off = !t && $('pc').checked ? covers([[[mx, my], [tipX, my]], [[mx, my], [mx, my - BR - p.vy * k]], [[mx, my], [ax, ay]]], [[tipX + 2, my - 20, tipX + 32, my + 20], [ax + 3, ay - 24, ax + 27, ay + 5]]) : null;
   past.forEach(q => dotted(x, u => P(q, u), q.T, 'rgba(190,212,240,.5)', 1.2, 7, off));
-  dotted(x, u => P(p, u), p.T, 'rgba(255,255,255,.62)', 1.5, 8.5);
+  dotted(x, u => P(p, u), ahead ? p.T : t, 'rgba(255,255,255,.62)', 1.5, 8.5);
   for (let i = 0; i * STEP <= t + 1e-9; i++) { if (t) disc(x, ...P(p, i * STEP), nar ? 2.5 : 3.2, C.YE, null); if (two && t && i * STEP <= p.Td) disc(x, mx, Y(p.h - g * (i * STEP) ** 2 / 2), nar ? 2.5 : 3.2, C.CY, null); }
   /* people and cannon */
   const boom = t && t < 1.1 && !(done && p.T > 1.1), kick = t ? Math.exp(-t * 7) : 0, gh = (nar ? 46 : 64) * near, gx = mx - (nar ? 62 : 102) * near;
@@ -181,6 +196,11 @@ loop(dt => {
   /* clods of soil thrown out of the crater */
   if (done && after < 0.8 && !Kit.reduce) for (let i = 0; i < 8; i++) { const a = after, vx = (i - 3.5) * 20 + 8 * seed(i), up = 90 + 60 * seed(i + 5), cy = -up * a + 210 * a * a; if (cy < 2) disc(x, dz + (i - 3.5) * 2.5 + vx * a, gy - 3 + cy, 1.6 + 1.6 * seed(i + 11), '#8a6641', INK, 0.9); }
 
+  /* how far away the target is, until the ball comes down on it; then the result */
+  if (!done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', X(p.goal), gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
+  if (!t && p.T > 0.02 && LS('pv')) { const reach = v => { const q = v * Math.sin(p.a); return v * Math.cos(p.a) * (q + Math.sqrt(q * q + 2 * g * p.h)) / g; }, no = reach(30) < p.goal - NEAR ? 'At this angle, even 30 m/s falls short of the target' : reach(5) > p.goal + NEAR ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2, gy + 54, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
+  if (done) { const d0 = p.R - p.goal, m = Math.abs(d0) < 2 ? d0 : LR('Range', p.R, 0.1) - p.goal; txt(x, p.won ? 'Direct hit!' : `${f(Math.abs(m), Math.abs(d0) < 2 ? 2 : 1)} m ${d0 < 0 ? 'short of' : 'past'} the target`, W / 2, 23, { a: 'center', s: p.won ? nar ? 18 : 21 : nar ? 15 : 16.5, w: 800, c: p.won ? C.YE : '#fff' }); }
+
   /* measurements */
   if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); line(x, [[mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], mx + w / 2 - 6, W - w / 2 - 12); let ly = q[1] - 20; const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - 20; txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
   const show = $('pc').checked;
@@ -192,7 +212,8 @@ loop(dt => {
   if (p.T < 0.02) txt(x, 'Raise the angle or the cliff to fire', W / 2 + 20, y0 - 70, { a: 'center', s: 15, w: 700, c: C.YE });
 
   const vf = p.vy - g * p.T, ang = Math.round(Math.atan2(-vf, p.vx) / D), dir = p.T < 0.02 || !ang ? '[R]' : ang === 90 ? '[D]' : `[R${ang}D]`;
-  tiles($('out'), [['Time in the air Δt', unit(f(p.T, 2), 's')], ['Range Δd<sub>x</sub>', unit(f(p.R), 'm')], ['Max height', unit(f(p.top), 'm')], ['Time to max height', p.vy > 0 ? unit(f(p.up, 2), 's') : '—'], ['Landing velocity <span class="v">v</span><sub>f</sub>', unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir], ['v<sub>x</sub> (never changes)', unit(f(p.vx), 'm/s')]].concat(two ? [['Dropped ball’s time in the air', unit(f(p.Td, 2), 's'), 1]] : []),
+  const q = s0 => known ? s0 : '?'; LP('Full range', f(p.R) + ' m'); LP('Full time', f(p.T, 2) + ' s');
+  tiles($('out'), [['Time in the air Δt', q(unit(f(p.T, 2), 's'))], ['Range Δd<sub>x</sub>', q(unit(f(p.R), 'm'))], ['Max height', q(unit(f(p.top), 'm'))], ['Time to max height', q(p.vy > 0 ? unit(f(p.up, 2), 's') : '—')], ['Landing velocity <span class="v">v</span><sub>f</sub>', q(unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir)], ['v<sub>x</sub> (never changes)', unit(f(p.vx), 'm/s')]].concat(two ? [['Dropped ball’s time in the air', q(unit(f(p.Td, 2), 's')), 1]] : []),
     'Horizontal: Δd<sub>x</sub> = v<sub>x</sub>Δt. Vertical: Δd<sub>y</sub> = v<sub>iy</sub>Δt + ½a<sub>y</sub>Δt², with a<sub>y</sub> = 9.81 m/s² [down].' + (!p.h && p.vy > 0 ? ' Ground to ground: the top is at half the time and half the range.' : ''));
 });
 }
@@ -202,9 +223,9 @@ loop(dt => {
 Lab.setup({
   run: 'go',
   predict: [
-    { control: 'pv', from: 5, to: 25, base: { pa: 0, ph: 20, pd: false }, read: 'Time in the air', name: 'the time in the air', say: 'The ball is fired horizontally off a 20 m cliff. Its launch speed goes from 5 m/s to 25 m/s.' },
-    { control: 'pa', from: 30, to: 60, base: { pv: 15, ph: 0, pd: false }, read: 'Range', name: 'the range', say: 'The ball lands at the height it was fired from. The launch angle goes from 30° to 60°.' },
-    { control: 'ph', from: 5, to: 35, base: { pv: 15, pa: 0, pd: false }, read: 'Time in the air', name: 'the time in the air', say: 'The ball is fired horizontally. The cliff goes from 5 m high to 35 m high.' },
+    { control: 'pv', from: 5, to: 25, base: { pa: 0, ph: 20, pd: false }, read: 'Full time', name: 'the time in the air', say: 'The ball is fired horizontally off a 20 m cliff. Its launch speed goes from 5 m/s to 25 m/s.' },
+    { control: 'pa', from: 30, to: 60, base: { pv: 15, ph: 0, pd: false }, read: 'Full range', name: 'the range', say: 'The ball lands at the height it was fired from. The launch angle goes from 30° to 60°.' },
+    { control: 'ph', from: 5, to: 35, base: { pv: 15, pa: 0, pd: false }, read: 'Full time', name: 'the time in the air', say: 'The ball is fired horizontally. The cliff goes from 5 m high to 35 m high.' },
   ],
   mystery: { control: 'pv', name: 'the launch speed v<sub>i</sub>', unit: 'm/s', hide: ['Landing', 'vx'], how: 'Use the range and the time in the air to work it out.' },
   real: { 'Time in the air': { abs: 0.03 }, 'Range': 0.01, 'Max height': 0.02, 'Time to max height': { abs: 0.03 }, 'Dropped ball': { abs: 0.03 }, 'Landing': 0.02 },
