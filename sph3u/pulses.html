@@ -111,6 +111,7 @@ function drawPulses(dt){
   x.strokeStyle='rgba(255,255,255,.15)';x.setLineDash([4,6]);x.beginPath();x.moveTo(0,y0);x.lineTo(xEnd,y0);x.stroke();x.setLineDash([]);
   const draw=(f,col,lw,dash)=>{x.save();if(dash)x.setLineDash(dash);x.strokeStyle=col;x.lineWidth=lw;x.beginPath();for(let px=0;px<=xEnd;px+=2){const yy=y0-f(px)*amp;px?x.lineTo(px,yy):x.moveTo(px,yy);}x.stroke();x.restore();};
   if(PZ.run){draw(yA,'rgba(34,184,240,.85)',2,[6,5]);draw(yB,'rgba(255,159,67,.85)',2,[6,5]);}
+  else{draw(xx=>A*g(xx,w*2.6),'rgba(34,184,240,.85)',2,[6,5]);if(twoMode)draw(xx=>Bm*g(xx,W-w*2.6),'rgba(255,159,67,.85)',2,[6,5]);}/* the pulses as they will be sent */
   const tot=xx=>yA(xx)+yB(xx);
   x.save();x.shadowColor='#fff';x.shadowBlur=6;draw(tot,'#f4f7fb',4);x.restore();
   for(let px=10;px<xEnd;px+=22){ball(x,px,y0-tot(px)*amp,3.5,'#f4f7fb','rgba(0,0,0,.3)');}

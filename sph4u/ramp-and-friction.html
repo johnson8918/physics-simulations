@@ -107,6 +107,8 @@ function drawIncline(dt){
   else{a=0;Ff=Fpar;state='rest';}
   const rg=x.createLinearGradient(0,top.y,0,base);rg.addColorStop(0,'#5b6b84');rg.addColorStop(1,'#323b4c');x.fillStyle=rg;x.beginPath();x.moveTo(top.x,top.y);x.lineTo(bot.x,bot.y);x.lineTo(top.x,base);x.closePath();x.fill();
   x.strokeStyle='#9fb0c8';x.lineWidth=2;x.beginPath();x.moveTo(top.x,top.y);x.lineTo(bot.x,bot.y);x.stroke();
+  /* the rougher the surface, the taller its bumps */
+  {const r=(ms+mk)/2*7;if(r>0){x.fillStyle='#c3cede';x.beginPath();for(let q=4;q<Lpx-6;q+=9){const px=top.x+Math.cos(th)*q,py=top.y+Math.sin(th)*q;x.moveTo(px,py);x.lineTo(px+Math.cos(th)*3.5+Math.sin(th)*r,py+Math.sin(th)*3.5-Math.cos(th)*r);x.lineTo(px+Math.cos(th)*7,py+Math.sin(th)*7);}x.fill();}}
   if(th>2*D){x.strokeStyle=TX;x.lineWidth=1.5;x.beginPath();const ar=Math.min(40,rw*0.55);x.arc(bot.x,bot.y,ar,Math.PI,Math.PI+th);x.stroke();if(th>20*D&&rw>84)txt(x,'θ',bot.x-56*Math.cos(th/2),bot.y-56*Math.sin(th/2)+2,{a:'center',w:700});else txt(x,'θ',bot.x+10,bot.y-8,{w:700});}
   /* block */
   const u={x:Math.cos(th),y:Math.sin(th)},nrm={x:Math.sin(th),y:-Math.cos(th)},sp=Lpx/Lm,pos={x:top.x+u.x*(IN.s*sp+bs*0.9),y:top.y+u.y*(IN.s*sp+bs*0.9)};
@@ -114,7 +116,7 @@ function drawIncline(dt){
   txt(x,f1(m)+' kg',0,1,{a:'center',w:800,s:nar?11.5:12.5,c:'#1b1b1b'});x.restore();
   pill(x,state==='rest'?(Fpar<0.05?'At rest on a level ramp':'At rest: static friction holds it'):mk>0?'Sliding: kinetic friction':'Sliding with no friction',nar?W-14:W*0.62,22,{a:'right',c:state==='rest'?GN:YE});
   /* FBD */
-  const Pn=nar?{x:8,y:H*0.405,w:W-16,h:H*0.58}:{x:W*0.64,y:40,w:W*0.34,h:H-60},bb=nar?47:54,fx=Pn.x+Pn.w/2,fy=Pn.y+Pn.h*0.5,sc=Math.min(Pn.h*0.5-bb*0.62-(nar?30:52),Pn.w*0.42)/Fg;
+  const Pn=nar?{x:8,y:H*0.405,w:W-16,h:H*0.58}:{x:W*0.64,y:40,w:W*0.34,h:H-60},bb=nar?47:54,fx=Pn.x+Pn.w/2,fy=Pn.y+Pn.h*0.5,sc=Math.min(Pn.h*0.5-bb*0.62-(nar?30:52),Pn.w*0.42)/Fg*(nar?0.72+0.28*Math.sqrt((m-1)/19):0.58+0.42*Math.sqrt((m-1)/19));/* a heavier block draws longer arrows */
   x.fillStyle='rgba(10,14,24,.85)';rr(x,Pn.x,Pn.y,Pn.w,Pn.h,14);x.fill();
   txt(x,'Free-body diagram',Pn.x+14,Pn.y+18,{c:TM,s:13,w:700});
   const Fgv={x:0,y:Fg*sc},FNv={x:nrm.x*FN*sc,y:nrm.y*FN*sc},Ffv={x:-u.x*Ff*sc,y:-u.y*Ff*sc};

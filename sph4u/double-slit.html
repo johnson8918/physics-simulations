@@ -117,7 +117,7 @@ function drawYoung(t){
   x.fillStyle=lg;rr(x,lx,mid-15,lw,30,6);x.fill();if(lw>80)txt(x,'LASER',lx+lw/2-6,mid,{a:'center',s:12,w:800,c:'#c9d2e0'});else txt(x,'laser',lx+lw/2,mid+28,{a:'center',s:12,c:TM});
   x.fillStyle=cs;x.fillRect(lx+lw-6,mid-4,6,8);
   beam(x,{x:lx+lw,y:mid},{x:sx,y:mid},cs,1,6);
-  const gap=Math.max(10,d*80);
+  const gap=10+(d-0.1)*150;/* the slits move apart with d (not to scale) */
   const pg=x.createLinearGradient(sx-5,0,sx+5,0);pg.addColorStop(0,'#9aa3b5');pg.addColorStop(1,'#3b4252');x.fillStyle=pg;
   x.fillRect(sx-4,top,8,mid-gap/2-2-top);x.fillRect(sx-4,mid-gap/2+2,8,gap-4);x.fillRect(sx-4,mid+gap/2+2,8,top+hS-(mid+gap/2+2));
   x.save();x.beginPath();x.rect(sx,top,scX-sx,hS);x.clip();x.globalCompositeOperation='lighter';

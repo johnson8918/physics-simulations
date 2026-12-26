@@ -28,7 +28,7 @@
   <div class="panel">
     <h1>Doppler effect &amp; the Mach cone</h1>
     <p class="note">A source moves to the right and sends out sound waves at 440&nbsp;Hz. Push it past the speed of sound.</p>
-    <div class="ctl"><label for="dm">Source speed (Mach number M) <output id="dmo"></output></label><input type="range" id="dm" min="0" max="2.5" step="0.01" value="0.5"></div>
+    <div class="ctl"><label for="dm">Mach number M of the source <output id="dmo"></output></label><input type="range" id="dm" min="0" max="2.5" step="0.01" value="0.5"></div>
     <div class="ctl"><label for="dT">Air temperature <output id="dTo"></output></label><input type="range" id="dT" min="-30" max="40" step="1" value="20"></div>
     <div id="r6"></div>
   </div>
@@ -86,12 +86,12 @@ const g0=9.81;
 
 /* =========================== Ch 9 Doppler =========================== */
 const DP={x:0,t:0,fronts:[],last:0};
-$('dm').addEventListener('input',()=>{DP.fronts=[];DP.x=0;DP.t=0;DP.last=0;});
+['dm','dT'].forEach(i=>$(i).addEventListener('input',()=>{DP.fronts=[];DP.x=0;DP.t=0;DP.last=0;}));
 function drawDoppler(dt,t){
   const {x,W,H}=fit($('c6'),0.6,1.0,560);lab(x,W,H);
   const M=+$('dm').value,T=+$('dT').value,vs=331+0.59*T,vsrc=M*vs,f=440;
   $('dmo').textContent=f2(M);$('dTo').textContent=T+' °C';
-  const band=W<900?66:44,c=W*0.13,y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
+  const band=W<900?66:44,c=W*0.13*vs/342.8,/* warmer air: the fronts travel faster */y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
   x.save();x.beginPath();x.rect(0,0,W,H-band);x.clip();
   DP.t+=dt;DP.x=x0+c*M*DP.t;
   if(DP.x>W*0.92||(M===0&&DP.t>8)){DP.t=0;DP.x=x0;DP.fronts=[];DP.last=0;}
@@ -107,6 +107,9 @@ function drawDoppler(dt,t){
   x.save();x.translate(DP.x,y0);x.fillStyle='#e9eef6';x.beginPath();x.moveTo(16,0);x.lineTo(-10,-7);x.lineTo(-14,0);x.lineTo(-10,7);x.closePath();x.fill();
   x.fillStyle='#93a0b4';x.beginPath();x.moveTo(0,-3);x.lineTo(-8,-14);x.lineTo(-11,-3);x.closePath();x.fill();x.beginPath();x.moveTo(0,3);x.lineTo(-8,14);x.lineTo(-11,3);x.closePath();x.fill();x.restore();
   x.restore();
+  /* thermometer */
+  {const tx=26,t0=24,tl=64,q=(T+30)/70,col=T<0?'#5ab4ff':T<20?'#ffb347':RD;x.fillStyle='#1b2436';x.strokeStyle='#cbd5e1';x.lineWidth=2;rr(x,tx-6,t0-6,12,tl+10,6);x.fill();x.stroke();x.beginPath();x.arc(tx,t0+tl+8,10,0,TAU);x.fill();x.stroke();
+    x.fillStyle=col;x.beginPath();x.arc(tx,t0+tl+8,7,0,TAU);x.fill();x.fillRect(tx-3,t0+tl-(4+q*(tl-8)),6,8+q*(tl-8));txt(x,T+' °C',tx+16,t0+tl+4,{s:13,w:700,h:1});txt(x,'v = '+Math.round(vs)+' m/s',tx+16,t0+tl+22,{s:12,c:'#c6d4e6',h:1});}
   let ahead,behind=f*vs/(vs+vsrc);
   if(M<0.995)ahead=Math.round(f*vs/(vs-vsrc))+' Hz';else if(M<=1.005)ahead='shock wave';else ahead='hears a sonic boom';
   /* what two listeners on the path hear */

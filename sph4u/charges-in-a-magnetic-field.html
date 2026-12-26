@@ -102,9 +102,9 @@ function drawBfield(dt,t){
   const y0=H*0.3,xs=W/2,scm=(W*0.44)/60; /* px per cm */
   /* field region */
   x.fillStyle='rgba(120,90,255,.08)';x.fillRect(0,y0,W,H-y0);
-  for(let i=0;i<14;i++)for(let j=0;j<8;j++){const px=(i+0.5)*W/14,py=y0+(j+0.5)*(H-y0)/8;x.strokeStyle='rgba(190,170,255,.35)';x.lineWidth=1.3;
-    if(BF.dir<0){x.beginPath();x.arc(px,py,6,0,TAU);x.moveTo(px-4,py-4);x.lineTo(px+4,py+4);x.moveTo(px+4,py-4);x.lineTo(px-4,py+4);x.stroke();}
-    else{x.beginPath();x.arc(px,py,6,0,TAU);x.stroke();x.fillStyle='rgba(190,170,255,.6)';x.beginPath();x.arc(px,py,2,0,TAU);x.fill();}}
+  for(let i=0;i<14;i++)for(let j=0;j<8;j++){const px=(i+0.5)*W/14,py=y0+(j+0.5)*(H-y0)/8;const q=(B-0.05)/0.55,rb=3.5+5.5*q,cr=rb*0.66;x.strokeStyle='rgba(190,170,255,'+(0.28+0.4*q)+')';x.lineWidth=1+1.2*q;/* a stronger field draws bigger, bolder symbols */
+    if(BF.dir<0){x.beginPath();x.arc(px,py,rb,0,TAU);x.moveTo(px-cr,py-cr);x.lineTo(px+cr,py+cr);x.moveTo(px+cr,py-cr);x.lineTo(px-cr,py+cr);x.stroke();}
+    else{x.beginPath();x.arc(px,py,rb,0,TAU);x.stroke();x.fillStyle='rgba(190,170,255,'+(0.4+0.4*q)+')';x.beginPath();x.arc(px,py,1.4+1.6*q,0,TAU);x.fill();}}
   txt(x,BF.dir<0?'[in]':'[out]',W-14,24,{a:'right',c:'#cbbcff',s:15});vtx(x,'B','',W-(BF.dir<0?46:56),24,{c:'#cbbcff',a:'right',s:17});
   /* detector plate + ruler */
   x.fillStyle='#3a4252';x.fillRect(0,y0-4,xs-8,8);x.fillRect(xs+8,y0-4,W-xs-8,8);
@@ -114,6 +114,9 @@ function drawBfield(dt,t){
   /* source */
   x.fillStyle='#2b3342';rr(x,xs-36,12,72,34,8);x.fill();txt(x,'ion source',xs,29,{a:'center',s:12,c:TX});
   x.strokeStyle='rgba(255,255,255,.3)';x.setLineDash([3,4]);x.beginPath();x.moveTo(xs,46);x.lineTo(xs,y0);x.stroke();x.setLineDash([]);
+  /* the ion waiting to be fired: its size follows its mass, its arrow follows its speed */
+  const ri=mm=>4+6*Math.sqrt(mm/60);
+  if(!BF.ions.length){const r=ri(m),l=(y0-78)*(v/8e5)+8;arrow(x,xs,58+r,xs,Math.min(y0+6,58+r+l),GN,3);vtx(x,'v','',xs+9,58+r+l*0.55,{c:GN,s:14});ball(x,xs,58,r,'#5ad1ff');txt(x,BF.qs>1?'2+':BF.qs>0?'+':'−',xs-r-6,58,{a:'right',s:13,w:800,c:'#bfeaff'});}
   /* radius & side: force direction for downward velocity: F = q v × B  → x-component sign = -(q sign)*(dir)... */
   const side=(BF.qs>0?1:-1)*(BF.dir<0?1:-1);
   const rad=mm=>mm*MU*v/(Math.abs(q)*B)*100; /* cm */
@@ -122,7 +125,7 @@ function drawBfield(dt,t){
   for(const ion of BF.ions){const r=rad(ion.m),Tdur=1.6;ion.t=Math.min(1,ion.t+dt/Tdur);const a=ion.t*Math.PI;
     const px=xs+side*(r-r*Math.cos(a))*scm,py=y0+r*Math.sin(a)*scm;ion.trail.push([px,py]);
     x.save();x.strokeStyle=ion.col;x.lineWidth=2.5;x.shadowColor=ion.col;x.shadowBlur=8;x.beginPath();ion.trail.forEach(([a2,b],i)=>i?x.lineTo(a2,b):x.moveTo(a2,b));x.stroke();x.restore();
-    glowDot(x,px,py,4,ion.col);
+    ball(x,px,py,ri(ion.m),ion.col);
     if(ion.t<1&&BF.ions.length===1){const vx=side*Math.sin(a),vy=Math.cos(a);arrow(x,px,py,px+vx*44,py+vy*44,GN,3);vtx(x,'v','',px+vx*44+6,py+vy*44,{c:GN});
       const fx=side*Math.cos(a),fy=-Math.sin(a);arrow(x,px,py,px+fx*44,py+fy*44,YE,3);vtx(x,'F','M',px+fx*50+(fx>0?4:-4),py+fy*50-6,{c:YE,a:fx>0?'left':'right'});}
     if(ion.t>=1){const lx=xs+side*2*r*scm;if(lx>0&&lx<W){const near=Math.abs(lx-xs)<44;pill(x,f1(2*r)+' cm',near?xs+side*10:Math.min(W-30,Math.max(30,lx)),y0-(ion.col==='#ff7ab8'?60:42),{a:near?(side>0?'left':'right'):'center',c:ion.col,s:13});}}}

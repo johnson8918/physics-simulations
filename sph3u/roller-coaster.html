@@ -113,13 +113,17 @@ function drawCoaster(dt){
   x.strokeStyle='rgba(200,210,225,.35)';x.lineWidth=2;for(let i=0;i<CT.pts.length;i+=8){const p=S(...CT.pts[i]);x.beginPath();x.moveTo(p.x,p.y);x.lineTo(p.x,bottom);x.stroke();}
   x.strokeStyle='#e9eef6';x.lineWidth=5;x.lineJoin='round';x.beginPath();CT.pts.forEach((p,i)=>{const q=S(...p);i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y);});x.stroke();
   x.strokeStyle=RD;x.lineWidth=2;x.beginPath();CT.pts.forEach((p,i)=>{const q=S(...p);i?x.lineTo(q.x,q.y):x.moveTo(q.x,q.y);});x.stroke();
+  /* friction: the rougher the track, the longer the ridges under the rail */
+  if(Ff>0){x.strokeStyle='#ff9aa4';x.lineWidth=2;x.lineCap='round';x.beginPath();for(let q=1.2;q<CT.L;q+=1.7){const r=trackAt(q),p=S(r.x,r.y),n={x:Math.sin(r.ang),y:Math.cos(r.ang)},l=4+9*Ff/600;x.moveTo(p.x+n.x*4,p.y+n.y*4);x.lineTo(p.x+n.x*l,p.y+n.y*l);}x.stroke();}
+  txt(x,Ff>0?'rough track':'smooth track: no friction',left+6,nar?40:44,{s:12,c:Ff>0?'#ffb3ba':'#c6d4e6'});
   const c=trackAt(CS.s),C=S(c.x,c.y);x.save();x.translate(C.x,C.y);x.rotate(-c.ang);const cw=Math.max(26,s*4);
   x.fillStyle='#ffd60a';rr(x,-cw/2,-cw*0.55-4,cw,cw*0.55,6);x.fill();x.fillStyle='#222';x.beginPath();x.arc(-cw*0.28,-3,4,0,TAU);x.arc(cw*0.28,-3,4,0,TAU);x.fill();x.restore();
+  if(CS.run&&!CS.stop&&Ff>0){const l=16+44*Ff/600,d=-CS.dir,ux=Math.cos(c.ang)*d,uy=-Math.sin(c.ang)*d,ox=C.x-Math.sin(c.ang)*cw*.45+ux*cw*.6,oy=C.y-Math.cos(c.ang)*cw*.45+uy*cw*.6;arrow(x,ox,oy,ox+ux*l,oy+uy*l,RD,3);vtx(x,'F','f',ox+ux*(l+10),oy+uy*(l+10)-8,{c:'#ff9aa4',s:14,a:ux<0?'right':'left'});}
   /* energy bars */
   const ek=Math.max(0,E0-CM*g0*c.y-CS.Wf),eg=CM*g0*c.y,bars=[['E','g',eg,'#3b82f6'],['E','k',ek,GN],['W','f',CS.Wf,RD],['ΣE','',E0,YE]];
   const bx=nar?14:W-200,by=nar?H-bh+6:14,bw=nar?W-28:186,bH=nar?bh-14:118;
   x.fillStyle='rgba(10,14,24,.85)';rr(x,bx,by,bw,bH,12);x.fill();
-  const rowH=(bH-12)/4;bars.forEach(([a,b,v,col],i)=>{const y=by+8+i*rowH,lw=34,len=(bw-lw-76)*v/E0;
+  const rowH=(bH-12)/4;bars.forEach(([a,b,v,col],i)=>{const y=by+8+i*rowH,lw=34,len=(bw-lw-76)*v/(CM*g0*40.02);/* same scale for every starting height */
     if(b){txt(x,a,bx+lw-6,y+rowH/2,{a:'right',w:800,s:13});txt(x,b,bx+lw-6,y+rowH/2+5,{w:800,s:9});}else txt(x,a,bx+lw+2,y+rowH/2,{a:'right',w:800,s:13});
     x.fillStyle=col;rr(x,bx+lw+8,y+4,Math.max(3,len),rowH-8,Math.min(4,Math.max(3,len)/2));x.fill();txt(x,f1(v/1000)+' kJ',bx+lw+14+Math.max(2,len),y+rowH/2,{s:11,c:TM});});
   const v=Math.sqrt(2*ek/CM);

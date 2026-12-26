@@ -120,6 +120,11 @@ function drawFrames(dt,t){
     const lx=lamp.x+Tc*W*3;if(lx<W+40){x.save();const lg=x.createLinearGradient(lamp.x,0,lx,0);lg.addColorStop(0,'rgba(255,240,180,0)');lg.addColorStop(1,'rgba(255,250,220,.95)');x.strokeStyle=lg;x.lineWidth=4;x.shadowColor='#fff3b0';x.shadowBlur=16;x.beginPath();x.moveTo(lamp.x,lamp.y);x.lineTo(lx,lamp.y);x.stroke();x.restore();}
     pill(x,'ball: '+(view==='P'?(u+v):u)+' m/s',Math.min(W-50,ballX),hand.y-26,{a:'center',c:YE});
     if(Tc<0.6)pill(x,'flash: c',Math.min(W-60,lamp.x+40),lamp.y-22,{a:'center',c:'#fff3b0'});}
+  /* velocity arrows, as long as the speeds */
+  const va=(ax,ay,l,col,t)=>{const d=Math.sign(l);if(Math.abs(l)<5)return;x.strokeStyle=x.fillStyle=col;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+l-6*d,ay);x.stroke();x.beginPath();x.moveTo(ax+l+3*d,ay);x.lineTo(ax+l-8*d,ay-5);x.lineTo(ax+l-8*d,ay+5);x.closePath();x.fill();
+    const lx=ax+l+(d>0?9:-17);txt(x,t,lx,ay,{s:15,w:700,c:col});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,ay-9);x.lineTo(lx+8,ay-9);x.moveTo(lx+5,ay-11.5);x.lineTo(lx+8,ay-9);x.lineTo(lx+5,ay-6.5);x.stroke();};
+  if(view==='P')va(tx0+tw*0.8,deck-15,v*W*0.0026,CY,'v');else va(W*0.94,deck-15,-v*W*0.0026,'#ffb347','v');
+  if(throwT===null){x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(hand.x+6,hand.y,6,0,TAU);x.fill();x.stroke();va(hand.x+16,hand.y,u*W*0.0026,YE,'u');}
   pill(x,view==='P'?'Platform\u2019s view: the train moves at '+v+' m/s':'Train\u2019s view: the platform moves back at '+v+' m/s',14,22);
   tiles($('r0'),[['Ball, passenger measures',u+' m/s'],['Ball, platform measures',(u+v)+' m/s'],['Flash, passenger measures','c'],['Flash, platform measures','c']],
     'Postulate 1: the laws of physics are the same in every inertial frame.<br>Postulate 2: light travels at c in every inertial frame.');

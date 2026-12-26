@@ -87,9 +87,11 @@ $('go4').onclick=()=>{trip={p:0};};['d4','b4'].forEach(i=>$(i).addEventListener(
 function drawTwins(dt,t){
   const {x,W,H}=fit($('c4'),0.62,1.15,560),d=+$('d4').value,b=+$('b4').value,g=G(b);
   $('d4o').textContent=f1(d)+' ly';$('b4o').textContent=f2(b)+'c';
-  const T=2*d/b,Ts=T/g;if(trip&&trip.p<1)trip.p=Math.min(1,trip.p+dt/7);
+  const T=2*d/b,Ts=T/g,fmin=W<600?0.62:0.45,half=W*0.37*(fmin+(1-fmin)*(d-1)/14),er=Math.min(30,W*0.06),hl=Math.min(90,W*0.14)/2;
+  /* the ship crosses the picture at a speed that follows v */
+  if(trip&&trip.p<1)trip.p=Math.min(1,trip.p+dt*W*0.15*b/(2*Math.max(20,2*half-2.25*er-2*hl-24)));
   const p=trip?trip.p:0;space(x,W,H,t);
-  const fmin=W<600?0.62:0.45,half=W*0.37*(fmin+(1-fmin)*(d-1)/14),ex=W/2-half,sx=W/2+half,ly=H*0.3,er=Math.min(30,W*0.06);
+  const ex=W/2-half,sx=W/2+half,ly=H*0.3;
   x.fillStyle='#2f6fd6';x.beginPath();x.arc(ex,ly,er,0,TAU);x.fill();
   x.save();x.beginPath();x.arc(ex,ly,er,0,TAU);x.clip();x.fillStyle='rgba(80,180,110,.85)';x.beginPath();x.ellipse(ex-er*0.3,ly-er*0.2,er*0.35,er*0.25,0.6,0,TAU);x.fill();x.beginPath();x.ellipse(ex+er*0.35,ly+er*0.3,er*0.3,er*0.2,-0.4,0,TAU);x.fill();x.restore();
   x.strokeStyle='#cfe1ff';x.lineWidth=2;x.beginPath();x.arc(ex,ly,er,0,TAU);x.stroke();
@@ -98,8 +100,10 @@ function drawTwins(dt,t){
   txt(x,'Earth',ex,ly+er+22,{a:'center',w:700});txt(x,'Star',sx,ly+er+22,{a:'center',w:700});
   x.setLineDash([4,8]);x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1.5;x.beginPath();x.moveTo(ex+er+10,ly);x.lineTo(sx-er-10,ly);x.stroke();x.setLineDash([]);
   pill(x,'d = '+f1(d)+' ly',(ex+sx)/2,ly-48,{a:'center'});
-  const f=p<0.5?p*2:2-p*2,hl=Math.min(90,W*0.14)/2,a=ex+er+hl+12,bb=sx-er*1.25-hl-12,shx=a+f*(bb-a),dir=p<0.5?1:-1,moving=trip&&p>0&&p<1;
+  const f=p<0.5?p*2:2-p*2,a=ex+er+hl+12,bb=sx-er*1.25-hl-12,shx=a+f*(bb-a),dir=p<0.5?1:-1,moving=trip&&p>0&&p<1;
   x.save();x.translate(shx,ly);x.scale(dir,1);ship(x,0,0,Math.min(90,W*0.14),Math.min(22,W*0.035),moving,t);x.restore();
+  {const l=(b*W*0.11)*dir,y=ly+27,s0=shx-l/2;x.strokeStyle=x.fillStyle='#3ddc84';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(s0,y);x.lineTo(s0+l-6*dir,y);x.stroke();x.beginPath();x.moveTo(s0+l+3*dir,y);x.lineTo(s0+l-8*dir,y-5);x.lineTo(s0+l-8*dir,y+5);x.closePath();x.fill();
+    const lx=shx-4;txt(x,'v',lx,y+16,{s:15,w:700,c:'#3ddc84'});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,y+7);x.lineTo(lx+8,y+7);x.moveTo(lx+5,y+4.5);x.lineTo(lx+8,y+7);x.lineTo(lx+5,y+9.5);x.stroke();}
   const by=H*0.58,cw=Math.min(240,W*0.4),chh=H*0.34;
   const card=(cx,name,age,col)=>{x.fillStyle='rgba(16,22,36,.85)';rr(x,cx-cw/2,by,cw,chh,16);x.fill();x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.stroke();
     txt(x,name,cx,by+chh*0.2,{a:'center',c:TM,w:700});txt(x,f1(age),cx,by+chh*0.53,{a:'center',w:800,s:Math.min(52,chh*0.36),c:col});txt(x,'years old',cx,by+chh*0.82,{a:'center',c:TM,s:14});};

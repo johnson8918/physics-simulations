@@ -86,7 +86,7 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 const g0=9.81;
 
 /* =========================== Ch 8-9 standing waves =========================== */
-const SW={type:'S'};
+const SW={type:'S',ph:0};
 seg(['sS','sO','sC'],id=>{SW.type={sS:'S',sO:'O',sC:'C'}[id];if(SW.type==='S'){$('sv').value=200;}else $('sv').value=343;refill();});
 const NOTES=['A','A♯','B','C','C♯','D','D♯','E','F','F♯','G','G♯'];
 function noteOf(f){const n=Math.round(12*Math.log2(f/440));const name=NOTES[((n%12)+12)%12],oct=4+Math.floor((n+9)/12);return name+oct;}
@@ -95,7 +95,7 @@ function drawStanding(dt,t){
   const k=+$('sn').value,L=+$('sL').value,v=+$('sv').value,closed=SW.type==='C',n=closed?2*k-1:k;
   const lam=closed?4*L/n:2*L/n,f=v/lam;
   $('sno').textContent=closed?'n = '+n+(n===1?' (fundamental)':''):'n = '+n+(n===1?' (fundamental)':'');$('sLo').textContent=f2(L)+' m';$('svo').textContent=v+' m/s';
-  const fmin=W<600?0.62:0.4,half=W*0.42*(fmin+(1-fmin)*(L-0.2)/1.8),x0=W/2-half,x1=W/2+half,y0=H*0.5,amp=H*0.22,ph=Math.cos(TAU*0.7*t/1000);
+  const fmin=W<600?0.62:0.4,half=W*0.42*(fmin+(1-fmin)*(L-0.2)/1.8),x0=W/2-half,x1=W/2+half,y0=H*0.5,amp=H*0.22,ph=Math.cos(TAU*(SW.ph+=dt*Math.min(3,Math.max(.2,.6*Math.sqrt(f/264)))));/* slow motion, but faster when f is higher */
   const env=X=>{const u=X/(x1-x0);if(SW.type==='S')return Math.sin(n*Math.PI*u);if(SW.type==='O')return Math.cos(n*Math.PI*u);return Math.sin(n*Math.PI*u/2);};
   if(SW.type==='S'){
     x.fillStyle='#4a5568';x.fillRect(x0-12,y0-amp*1.5,10,amp*3);x.fillRect(x1+2,y0-amp*1.5,10,amp*3);

@@ -113,6 +113,7 @@ function drawCollisions(dt){
     const out=P=>{const s=S(P),r=P.r*sc+2;return s.x>W-10-r||s.x<10+r||s.y<10+r||s.y>tH-10-r;};if(K.after&&(out(K.A)||out(K.B)))K.st='done';for(const P of [K.A,K.B]){const r=P.r*sc+2,s=S(P);P.x+=(Math.min(s.x,W-10-r)-s.x)/sc;P.y-=(Math.max(10+r,Math.min(s.y,tH-10-r))-s.y)/sc;}}
   x.save();x.beginPath();rr(x,10,10,W-20,tH-20,14);x.clip();
   [[K.trail[0],'rgba(34,184,240,.55)'],[K.trail[1],'rgba(255,159,67,.55)']].forEach(([tr,c])=>{x.strokeStyle=c;x.lineWidth=2;x.setLineDash([2,5]);x.beginPath();tr.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();});x.setLineDash([]);
+  for(const [P,n] of [[K.A,'A'],[K.B,'B']]){const v=Math.hypot(P.vx,P.vy);if(v>0.05){const s=S(P),ux=P.vx/v,uy=-P.vy/v,r=P.r*sc+3,l=10+v*W*0.013;arrow(x,s.x+ux*r,s.y+uy*r,s.x+ux*(r+l),s.y+uy*(r+l),GN,3);if(K.st==='ready')vtx(x,'v',n,s.x+ux*(r+l)+8,s.y+uy*(r+l),{c:GN,s:15});}}
   for(const [P,c,n] of [[K.A,'#1f8fd6','A'],[K.B,'#e07b1a','B']]){const s=S(P);ball(x,s.x,s.y,P.r*sc,c);txt(x,n,s.x,s.y+1,{a:'center',w:800,s:14});}
   x.restore();
   pill(x,K.st==='ready'?'Press Collide':K.after?(K.type==='I'?'Stuck together':'After the collision'):'Before the collision',22,28);
@@ -121,8 +122,10 @@ function drawCollisions(dt){
   txt(x,'Momentum diagram (tip to tail)',14,top+18,{c:TM,s:13,w:700});
   const mA=K.A.m,mB=K.B.m,v0=+$('va').value,p0=mA*v0,bs=+$('bo').value,y0=H-46;
   /* tallest point of the triangle, so that it always fits under the headings */
-  const hMax=2*mB/(mA+mB)*p0*Math.sqrt(1-bs*bs)*bs,ps=Math.min(W*0.3/p0,(y0-top-70)/Math.max(hMax,1e-6)),bx=W*0.08,ax=W*0.52;
+  const hMax=2*mB/(mA+mB)*p0*Math.sqrt(1-bs*bs)*bs,ps=Math.min(W*0.3/p0,(y0-top-70)/Math.max(hMax,1e-6))*Math.pow(p0/24,W<600?0.15:0.3),bx=W*0.08,ax=W*0.52;
   txt(x,'Before',bx,top+42,{w:700,s:14});txt(x,'After',ax,top+42,{w:700,s:14});
+  /* the scale of the arrows */
+  {const u=[.1,.2,.5,1,2,5,10].find(v=>v*ps>=22)||10,tw=txt(x,u+' kg·m/s',W-14,top+18,{a:'right',s:12,c:TM}),e=W-22-tw;x.strokeStyle=TM;x.lineWidth=2;x.beginPath();x.moveTo(e-u*ps,top+13);x.lineTo(e-u*ps,top+23);x.moveTo(e-u*ps,top+18);x.lineTo(e,top+18);x.moveTo(e,top+13);x.lineTo(e,top+23);x.stroke();}
   const sumP=(cx)=>{txt(x,'Σ',cx-2,y0+22,{a:'right',s:15,w:700,c:TM});vtx(x,'p','',cx,y0+22,{s:15,c:TM});};
   arrow(x,bx,y0,bx+p0*ps,y0,'#1f8fd6',4);vtx(x,'p','A(i)',bx+p0*ps/2,y0-20,{a:'center',c:'#7cc8ff'});
   if(K.after){const a=K.after,pA={x:mA*a.A.vx,y:mA*a.A.vy},pB={x:mB*a.B.vx,y:mB*a.B.vy};

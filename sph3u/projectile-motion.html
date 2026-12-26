@@ -98,7 +98,7 @@ function drawProjectile(dt){
   const T=(viy+Math.sqrt(viy*viy+2*g0*h))/g0,R=vx*T,Hm=h+viy*viy/(2*g0),tTop=viy/g0,vfy=viy-g0*T,vf=Math.hypot(vx,vfy);
   const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0d1b33');sky.addColorStop(1,'#1d3a5f');x.fillStyle=sky;x.fillRect(0,0,W,H);
   /* the ground strip is deep enough to hold the velocity arrows at landing and the ruler under them */
-  const left=nar?48:70,strip=116,bottom=H-strip,s=Math.min((W-left-(nar?84:100))/Math.max(R,20),(bottom-66)/Math.max(Hm,10)),k=70/Math.max(vf,vi,10);
+  const left=nar?48:70,strip=116,bottom=H-strip,s=Math.min((W-left-(nar?84:100))/Math.max(R,20),(bottom-66)/Math.max(Hm,10)),k=1.4+14/Math.max(vf,vi)/* faster launches draw longer arrows; one scale for the whole flight */;
   const S=(px,py)=>({x:left+px*s,y:bottom-py*s});
   x.fillStyle='#24452f';x.fillRect(0,bottom,W,strip);x.strokeStyle='#5fa36f';x.lineWidth=2;x.beginPath();x.moveTo(0,bottom);x.lineTo(W,bottom);x.stroke();
   if(h>0){const c=S(0,h);const cg=x.createLinearGradient(0,c.y,0,bottom);cg.addColorStop(0,'#6b5a48');cg.addColorStop(1,'#3c3127');x.fillStyle=cg;x.fillRect(0,c.y,c.x,bottom-c.y);
@@ -120,8 +120,8 @@ function drawProjectile(dt){
     if(R*s>170)pill(x,'range '+f1(R)+' m',(left+e.x)/2-12,y+20,{a:'center',s:13,c:YE});else pill(x,'range '+f1(R)+' m',e.x+vx*k+(nar?30:36),y+20,{s:13,c:YE});}
   if($('pc').checked){const up=vyc>=0,ex=B.x+vx*k,ey=B.y-vyc*k,L=Math.hypot(ex-B.x,ey-B.y)||1;
     arrow(x,B.x,B.y,ex,B.y,GN,3);if(Math.abs(vyc)*k>4)arrow(x,B.x,B.y,B.x,ey,OR,3);arrow(x,B.x,B.y,ex,ey,'rgba(255,255,255,.9)',2.5);
-    if(vx*k>14)vtx(x,'v','x',ex-4,B.y+(up?18:-16),{c:GN,s:15});if(Math.abs(vyc)*k>16)vtx(x,'v','y',B.x-10,B.y-vyc*k*0.62,{c:OR,s:15,a:'right'});
-    if(Math.abs(vyc)*k>16&&vx*k>14)vtx(x,'v','',ex+(ex-B.x)/L*6+(ey-B.y)/L*15,ey+(ey-B.y)/L*6-(ex-B.x)/L*15+4,{c:TX,s:15,a:'center'});/* above the path */}
+    if(vx*k>9)vtx(x,'v','x',ex-4,B.y+(up?18:-16),{c:GN,s:15});if(Math.abs(vyc)*k>14)vtx(x,'v','y',B.x-10,B.y-vyc*k*0.62,{c:OR,s:15,a:'right'});
+    if(Math.abs(vyc)*k>10&&vx*k>9)vtx(x,'v','',ex+(ex-B.x)/L*6+(ey-B.y)/L*15,ey+(ey-B.y)/L*6-(ex-B.x)/L*15+4,{c:TX,s:15,a:'center'});/* above the path */}
   ball(x,B.x,B.y,7,'#ff6b6b');
   pill(x,'t = '+f2(tc)+' s',W-14,22,{a:'right',s:15});
   if(T<0.02)pill(x,'Raise the angle or the cliff to launch',W/2,bottom-40,{a:'center',c:YE});
