@@ -130,12 +130,12 @@ html{scrollbar-gutter:stable}
 .vw{position:sticky;top:14px;flex-direction:column}}
 @media(min-width:1000px) and (min-height:600px){.vw{top:86px}}
 /* a phone: beside the title, just under the picture */
-@media(max-width:880px){.vw{position:absolute;right:26px;margin-top:16px;z-index:2}
+@media(max-width:880px){.vw{position:relative;align-self:flex-end;margin:16px 12px -74px 0;z-index:2}
 .vw button{width:44px;min-height:44px;font-size:0;gap:0;background:var(--bg,#f3f5f8)}
 .panel{position:relative}.vw~.panel .sim-tags{min-height:44px;align-content:center;padding-right:52px}.vw-x{display:none!important}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){
 .sim{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
-.vw{position:static;grid-column:2;grid-row:1;justify-self:end;margin:14px 14px 0 0;z-index:2;flex-direction:row}
+.vw{position:static;grid-column:2;grid-row:1;justify-self:end;align-self:start;margin:14px 14px 0 0;z-index:2;flex-direction:row}
 .vw button{width:44px;min-height:44px;font-size:0;gap:0;background:var(--bg,#f3f5f8)}
 .vw-x{display:flex!important}.vw~.panel .sim-tags{min-height:44px;align-content:center;padding-right:104px}}
 /* expanded: the picture across the page, the controls under it */
@@ -143,7 +143,7 @@ html.wide .sb-top{position:relative}html.wide .sb-list{display:none}
 html.wide .sim{display:grid;max-width:none;grid-template-columns:minmax(0,1fr) auto 56px minmax(0,1fr);gap:18px 9px;padding:8px 12px 30px}
 html.wide .left{display:contents}
 html.wide .sim .stage{position:relative;top:0;grid-area:1/2;margin:0;border-radius:18px;justify-self:center}
-html.wide .vw{position:static;grid-area:1/3;flex-direction:column;margin:0;justify-self:start}
+html.wide .vw{position:static;align-self:start;grid-area:1/3;flex-direction:column;margin:0;justify-self:start}
 html.wide .panel,html.wide .inv{grid-column:1/-1;width:100%;max-width:1280px;justify-self:center}
 html.wide .panel{grid-row:2;display:block;columns:330px 3;column-gap:36px}
 html.wide .panel>*{break-inside:avoid;margin:0 0 14px}html.wide .panel>[hidden]{display:none}
@@ -154,7 +154,7 @@ html.full,html.full body{overflow:hidden}html.full{scrollbar-gutter:auto}
 html.full .sim{position:fixed;inset:0;z-index:60;display:grid;max-width:none;margin:0;padding:10px;gap:10px;background:#0b1020;align-items:start;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 330px}
 html.full .left{display:contents}html.full .inv{display:none}
 html.full .sim .stage{position:relative;top:0;grid-area:1/1/3/2;margin:0;border-radius:14px;place-self:center;box-shadow:none}
-html.full .vw{position:static;grid-area:1/2;flex-direction:row;margin:0;justify-self:stretch}
+html.full .vw{position:static;align-self:start;grid-area:1/2;flex-direction:row;margin:0;justify-self:stretch}
 html.full .vw button{flex:1;flex-direction:row;gap:8px;width:auto;min-height:44px;padding:0 12px;font-size:14px;border-color:#33405f;background:#1a2338;color:#e9eef6;white-space:nowrap}
 html.full .vw button:hover{background:#33405f}
 html.full .vw .vw-x{display:none!important}html.full .vw .vw-c{display:flex}
