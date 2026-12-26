@@ -185,3 +185,7 @@ Pages that load `kit.js` keep their Lab tools settings in the last script of the
 | Twin trip | ✓ | ship speed | no: a calculation | ✓ |
 | Momentum and energy | no: every push is a fresh step | no | no | ✓ |
 | Photoelectric effect | ✓ | metal | ✓ | ✓ |
+
+## Credits
+
+Bounce and net sounds: Mixkit
