@@ -131,7 +131,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 10
   { course: 'SPH3U', chapters: [10], sections: ['9.4', 'Nelson 10.4'], title: "Resonance in buildings",
     page: 'sph3u/resonance.html',
-    about: "Shake three buildings on one table and find out which one sways most." },
+    about: "Shake three buildings on the same street and find out which one sways most." },
 
   // SPH3U, chapter 11
   { course: 'SPH3U', chapters: [11], sections: ['11.1 to 11.9'], title: "Circuit builder",

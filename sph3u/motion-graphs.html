@@ -11,23 +11,24 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=8">
+<style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=4"></script>
+<script src="../catalogue.js?v=5"></script>
 <script src="../assets/site.js?v=9"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>A car moving east slows down, stops and then backs up. What is its acceleration at the instant it stops?</span></p>
-      <p><b>Try</b> <span>Set <span class="nb">v<sub>i</sub> = 6 m/s</span> and <span class="nb">a = −1.5 m/s²</span>. Drag the time slider to the moment the car starts to go backward. Then choose Drag car and try to make the same graphs yourself.</span></p>
+      <p><b>Predict</b> <span>A car moving forwards slows down, stops and then backs up. What is its acceleration at the instant it stops?</span></p>
+      <p><b>Try</b> <span>Set <span class="nb">v<sub>i</sub> = 6 m/s [forwards]</span> and <span class="nb">a = 1.5 m/s² [backwards]</span>. Drag the time slider to the moment the car starts to go backwards. Then choose Drag car and try to make the same graphs yourself.</span></p>
       <p><b>Explain</b> <span>When is the car speeding up even though its acceleration is negative? How does each graph show it?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Motion graphs</h1>
-    <p class="note">One motion, shown three ways. Use the sliders, pick an example, or drag the car and make your own graphs. The car always faces east [E], the positive direction, so it drives west in reverse.</p>
+    <p class="note">One motion, shown three ways. Use the sliders, pick an example, or drag the car and make your own graphs. The car always faces forwards, the positive direction, so it reverses to go backwards.</p>
     <div class="ctl"><label>Make the motion with</label><div class="seg" role="group" aria-label="Make the motion with" id="way"><button data-v="s" aria-pressed="true">Sliders</button><button data-v="x" aria-pressed="false">Examples</button><button data-v="g" aria-pressed="false">Drag car</button></div></div>
     <div class="ctl" id="kx" style="display:none"><label for="ex" id="exl">Example</label><select id="ex" aria-label="Example"></select></div>
     <div class="ctl" id="kv"><label for="vi"><span>Initial velocity v<sub>i</sub></span> <output id="vio"></output></label><input type="range" id="vi" min="-8" max="8" step="1" value="6"></div>
@@ -48,12 +49,12 @@ const { $, C, f, clamp, fit, back, txt, rr, line, arrow, sym, disc, nice, axes, 
 let T = 8, t = reduce ? 5 : 0, on = !reduce, way = 's', rec = [], live = false, held = false, aim = 0, soft = 0, RP = null;
 /* examples: start position, then stretches of [seconds, velocity at the start (null carries on), acceleration] */
 const EX = [
-  ['At rest, east of the origin', 6, [[8, 0, 0]]],
-  ['Constant velocity [E]', 0, [[8, 2, 0]]],
-  ['Constant velocity [W], past the origin', 8, [[8, -2, 0]]],
-  ['Speeding up from rest [E]', 0, [[8, 0, 1]]],
+  ['At rest, in front of the origin', 6, [[8, 0, 0]]],
+  ['Constant velocity forwards', 0, [[8, 2, 0]]],
+  ['Constant velocity backwards, past the origin', 8, [[8, -2, 0]]],
+  ['Speeding up forwards from rest', 0, [[8, 0, 1]]],
   ['Slowing down to a stop', 0, [[8, 8, -1]]],
-  ['Speeding up from rest [W]', 0, [[8, 0, -1]]],
+  ['Speeding up backwards from rest', 0, [[8, 0, -1]]],
   ['Slowing down, then backing up', 0, [[8, 6, -1.5]]],
   ['At rest, then backing up at constant velocity', 6, [[3, 0, 0], [5, -2.4, 0]]],
   ['Out, a rest, then home at half the speed', 0, [[2, 4, 0], [2, 0, 0], [4, -2, 0]]],
@@ -82,9 +83,11 @@ $('vi').oninput = $('ac').oninput = () => { t = 0; on = true; };
   cv.addEventListener('pointermove', e => { if (held) aim = clamp(RP.inv(Kit.at(cv, e)[0] - RP.off), -10, 10); else cv.style.cursor = onCar(e) ? 'grab' : ''; });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { held = false; }); }
 function drive(dt) { let [q, d, v, a] = rec[rec.length - 1]; const n = Math.ceil(dt / 0.004), h = dt / n, w = 8; for (let i = 0; i < n; i++) { soft += (aim - soft) * Math.min(1, h * 12); a = w * w * (soft - d) - 2 * w * v; v += a * h; d += v * h; q += h; } rec.push([q, d, v, a]); t = q; if (q >= DRAG) { live = held = false; t = DRAG; } }
-const dir = v => Math.abs(v) < 0.005 ? '' : v > 0 ? ' [E]' : ' [W]';
+/* a reading with its direction on a line of its own */
+const way2 = (v, u) => unit(f(Math.abs(v)), u) + '<span class="dir">' + (dir(v) || '&nbsp;') + '</span>';
+const dir = v => Math.abs(v) < 0.005 ? '' : v > 0 ? ' [forwards]' : ' [backwards]';
 
-/* a sports car that always faces [E], so it backs up toward [W]. Its middle is at its position, and the wheels roll with it */
+/* a sports car that always faces forwards, so it backs up to go backwards. Its middle is at its position, and the wheels roll with it */
 function car(x, cx, y, s, roll) {
   x.save(); x.translate(cx, y); x.scale(s, s); x.lineJoin = 'round';
   /* wing over the tail */
@@ -103,14 +106,14 @@ loop(dt => {
   const { d, v, a: acc, d0, breaks } = motion(), a = acc(t), goal = drag && +$('ex').value >= 0 ? match(+$('ex').value) : null;
   set($('go'), live ? 'Recording' : on ? 'Pause' : t >= T ? 'Replay' : 'Play'); $('go').disabled = live || ready; $('tm').disabled = live || ready;
   $('tm').value = t; refill();
-  $('vio').textContent = f(vi, 0) + ' m/s' + dir(vi); $('aco').textContent = f(+$('ac').value) + ' m/s²' + dir(+$('ac').value); $('tmo').textContent = f(t) + ' s';
+  $('vio').textContent = f(Math.abs(vi), 0) + ' m/s' + dir(vi); $('aco').textContent = f(Math.abs(+$('ac').value)) + ' m/s²' + dir(+$('ac').value); $('tmo').textContent = f(t) + ' s';
   const dn = d(t), vn = v(t), big = (fn, lo, to = T) => { let m = lo; for (let q = 0; q <= to + 1e-6; q += T / 160) m = Math.max(m, Math.abs(fn(q))); return m; };
   back(x, W, H, false);
 
   /* road */
   const R = drag ? 10 : nice(big(d, 4)), sh = nar ? 122 : 140, ry = sh - (nar ? 34 : 38), L = nar ? 46 : 62, gw = W - L - (nar ? 36 : 44), rp = q => W / 2 + q / R * (W / 2 - (nar ? 34 : 52));
   x.fillStyle = '#1b2436'; x.fillRect(0, ry, W, nar ? 10 : 12); line(x, [[0, ry], [W, ry]], '#7f8fab', 1.5);
-  for (let k = -2; k <= 2; k++) { const q = k * R / 2; line(x, [[rp(q), ry + 1], [rp(q), ry + 7]], '#cfd8e6', 2); if (!nar || k % 2 === 0) txt(x, k ? f(Math.abs(q), q % 1 ? 1 : 0) + ' m' + (k < 0 ? ' [W]' : ' [E]') : '0 m', rp(q), ry + (nar ? 22 : 25), { a: 'center', s: nar ? 11.5 : 13, c: C.TM }); }
+  for (let k = -2; k <= 2; k++) { const q = k * R / 2; line(x, [[rp(q), ry + 1], [rp(q), ry + 7]], '#cfd8e6', 2); if (!nar || k % 2 === 0) txt(x, f(Math.abs(q), q % 1 ? 1 : 0) + ' m' + (k === 2 ? ' forwards' : k === -2 ? ' backwards' : ''), nar && k ? (k < 0 ? 8 : W - 8) : rp(q), ry + (nar ? 22 : 25), { a: !nar || !k ? 'center' : k < 0 ? 'left' : 'right', s: nar ? 11.5 : 13, c: C.TM }); }
   const cx = rp(dn), cs = nar ? 0.72 : 0.95;
   RP = { cx, ry, d: dn, off: RP ? RP.off : 0, inv: px => (px - W / 2) / (W / 2 - (nar ? 34 : 52)) * R };
   car(x, cx, ry, cs, (cx - W / 2) / (6.8 * cs));
@@ -135,8 +138,8 @@ loop(dt => {
   });
   txt(x, 't (s)', L + gw + (nar ? 12 : 13), top + 3 * gh + 2 * gap + 28, { s: nar ? 11.5 : 13, c: C.TM });
 
-  const still = Math.abs(vn) < (drag ? 0.12 : 0.05), say = ready ? 'waiting for you to drag the car' : still ? (Math.abs(a) > (drag ? 1 : 0) ? 'stopped for an instant' : 'at rest') : (vn > 0 ? 'moving east' : 'moving west') + (Math.abs(a) < (drag ? 0.6 : 1e-9) ? ' at constant velocity' : a * vn > 0 ? ', speeding up' : ', slowing down');
-  const r = [['Position', unit(f(Math.abs(dn)), 'm' + dir(dn))], ['Velocity', unit(f(Math.abs(vn)), 'm/s' + dir(vn))], ['Right now', say, 1]];
+  const still = Math.abs(vn) < (drag ? 0.12 : 0.05), say = ready ? 'waiting for you to drag the car' : still ? (Math.abs(a) > (drag ? 1 : 0) ? 'stopped for an instant' : 'at rest') : (vn > 0 ? 'moving forwards' : 'moving backwards') + (Math.abs(a) < (drag ? 0.6 : 1e-9) ? ' at constant velocity' : a * vn > 0 ? ', speeding up' : ', slowing down');
+  const r = [['Position', way2(dn, 'm')], ['Velocity', way2(vn, 'm/s')], ['Right now', say, 1]];
   if ($('sl').checked) r.push(['Slope of d–t', unit(f(vn), 'm/s')], ['Slope of v–t', unit(f(a), 'm/s²')]);
   if ($('ar').checked) r.push(['Area under v–t so far', unit(f(dn - d0), 'm'), 1]);
   if (goal && !live && rec.length > 2) { let s = 0; for (let q = 0; q <= 8; q += 0.1) s += Math.abs(d(q) - goal.d(q)); r.push(['Average miss from the graph to match', unit(f(s / 81), 'm'), 1]); }
@@ -149,11 +152,11 @@ loop(dt => {
 <script>
 Lab.setup({
   predict: [
-    { control: 'vi', from: -4, to: 6, base: { pre: '#way [data-v=s]', ac: 1, sl: true }, read: 'Slope of v', name: 'the slope of the v–t graph', say: 'The initial velocity goes from 4 m/s [W] to 6 m/s [E]. The acceleration is 1.0 m/s² [E] both times.' },
-    { control: 'ac', from: -2, to: 1, base: { pre: '#way [data-v=s]', vi: 4, sl: true }, read: 'Starting slope', name: 'the slope of the d–t graph at t = 0', say: 'The acceleration goes from 2.0 m/s² [W] to 1.0 m/s² [E]. The car starts at 4 m/s [E] both times.' },
-    { control: 'ac', from: -2, to: 1, base: { pre: '#way [data-v=s]', vi: 4, sl: true }, read: 'Velocity at 6', name: 'the velocity at 6 s, with [E] positive', say: 'The acceleration goes from 2.0 m/s² [W] to 1.0 m/s² [E]. The car starts at 4 m/s [E] both times.' },
+    { control: 'vi', from: -4, to: 6, base: { pre: '#way [data-v=s]', ac: 1, sl: true }, read: 'Slope of v', name: 'the slope of the v–t graph', say: 'The initial velocity goes from 4 m/s [backwards] to 6 m/s [forwards]. The acceleration is 1.0 m/s² [forwards] both times.' },
+    { control: 'ac', from: -2, to: 1, base: { pre: '#way [data-v=s]', vi: 4, sl: true }, read: 'Starting slope', name: 'the slope of the d–t graph at t = 0', say: 'The acceleration goes from 2.0 m/s² [backwards] to 1.0 m/s² [forwards]. The car starts at 4 m/s [forwards] both times.' },
+    { control: 'ac', from: -2, to: 1, base: { pre: '#way [data-v=s]', vi: 4, sl: true }, read: 'Velocity at 6', name: 'the velocity at 6 s, with forwards positive', say: 'The acceleration goes from 2.0 m/s² [backwards] to 1.0 m/s² [forwards]. The car starts at 4 m/s [forwards] both times.' },
   ],
-  mystery: { control: 'ac', name: 'the acceleration, with [E] positive', unit: 'm/s²', min: 0.5, max: 2, hide: ['Slope of v'], base: { pre: '#way [data-v=s]', vi: -4 }, lock: ['#way'], how: 'Drag the time slider. Use the readings or a graph to work it out.' },
+  mystery: { control: 'ac', name: 'the acceleration, with forwards positive', unit: 'm/s²', min: 0.5, max: 2, hide: ['Slope of v'], base: { pre: '#way [data-v=s]', vi: -4 }, lock: ['#way'], how: 'Drag the time slider. Use the readings or a graph to work it out.' },
   real: { 'Position': { abs: 0.2 }, 'Velocity': { abs: 0.1 } },
   table: { skip: ['ex', 'vi', 'ac'], first: [{ name: 'Motion', get: () => { const g = id => document.getElementById(id), w = Lab.picked('#way button'); return w === 'Sliders' ? 'v_i ' + g('vio').textContent + ', a ' + (Lab.show('ac') ? g('aco').textContent : '?') : w === 'Examples' ? g('ex').selectedOptions[0].textContent : 'Dragged'; } }], read: ['Position+', 'Velocity+', 'Slope of v'] },
 });

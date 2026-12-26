@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=4"></script>
+<script src="../catalogue.js?v=5"></script>
 <script src="../assets/site.js?v=9"></script>
 <section class="sim">
   <div class="left">
@@ -38,6 +38,7 @@
   </div>
 </section>
 <script src="../assets/kit.js?v=1"></script>
+<script src="../assets/river.js?v=1"></script>
 <script>
 {
 const GRADE = 12;
@@ -52,7 +53,6 @@ const P = () => { const v = +$('vb').value, h = +$('hd').value * D, w = +$('vw')
 const total = () => RW / P().by, done = () => t >= total() - 1e-6;
 const compass = (e, n) => { const a = Math.atan2(Math.abs(e), n) / D; return a < 0.5 ? '[N]' : a > 89.95 ? (e > 0 ? '[E]' : '[W]') : `[N&nbsp;${f(a, 0)}°&nbsp;${e > 0 ? 'E' : 'W'}]`; };
 function boat(x, px, py, a, s, col) { x.save(); x.translate(px, py); x.rotate(a); x.scale(s, s); x.fillStyle = col; x.beginPath(); x.moveTo(0, -20); x.quadraticCurveTo(10, -8, 8.5, 13); x.lineTo(-8.5, 13); x.quadraticCurveTo(-10, -8, 0, -20); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke(); x.fillStyle = 'rgba(8,14,26,.55)'; rr(x, -5, -4, 10, 12, 2.5); x.fill(); x.fillStyle = '#e9eef6'; x.fillRect(-3, 13, 6, 5); x.restore(); }
-function tree(x, px, py, s) { disc(x, px, py, 8 * s, '#2f7d4a', '#4fae70', 1.2); disc(x, px + 7 * s, py + 3 * s, 6 * s, '#286b40', '#4fae70', 1.2); }
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), p = P(), T = total();
@@ -60,20 +60,17 @@ loop(dt => {
   $('vbo').textContent = f(p.v) + ' m/s'; $('hdo').innerHTML = compass(p.bx, p.by); $('vwo').textContent = f(p.w) + ' m/s' + (p.w ? ' [E]' : ''); set($('go'), on ? 'Pause' : done() ? 'Go again' : t ? 'Resume' : 'Go');
   const inset = nar ? 128 : 0, yT = nar ? 50 : 58, yB = H - inset - (nar ? 54 : 58), k = (yB - yT) / RW, sx = p.bx + p.w, bx = sx * t, by = p.by * t, wx = p.w * t;
   /* camera in shore metres: follow the boat only when it nears the edge; in the water view, move with the water */
-  const x0 = nar ? W * 0.4 : W * 0.36, lim = (nar ? W * 0.8 : W * 0.6) - x0, limL = x0 - (nar ? W * 0.16 : W * 0.12); let want = Math.max(0, bx * k - lim) / k + Math.min(0, bx * k + limL) / k; if (view === 'W') want = wx;
+  const x0 = nar ? W * 0.4 : W * 0.36, lim = (nar ? W * 0.8 : Math.min(W * 0.6, W - 278)) - x0, limL = x0 - (nar ? W * 0.16 : W * 0.12); let want = Math.max(0, bx * k - lim) / k + Math.min(0, bx * k + limL) / k; if (view === 'W') want = wx;
   cam = !t && view === 'S' ? 0 : view === 'W' ? wx : want;
   const X = m => x0 + (m - cam) * k, Y = m => yB - m * k;
 
-  /* river and banks */
-  x.fillStyle = '#12405c'; x.fillRect(0, yT, W, yB - yT);
-  const flow = (p.w * t - cam) * k, gap = nar ? 70 : 96; x.strokeStyle = 'rgba(190,230,255,.26)'; x.lineWidth = 2; x.lineCap = 'round';
-  for (let r = 0; r < 7; r++) { const y = yT + (yB - yT) * (r + 0.5) / 7, off = ((flow + r * 37) % gap + gap) % gap; for (let a = off - gap; a < W + gap; a += gap) { x.beginPath(); x.moveTo(a, y); x.quadraticCurveTo(a + 7, y - 4, a + 14, y); x.quadraticCurveTo(a + 21, y + 4, a + 28, y); x.stroke(); } }
-  x.fillStyle = '#23402f'; x.fillRect(0, 0, W, yT); x.fillRect(0, yB, W, H - inset - yB); line(x, [[0, yT], [W, yT]], '#c8b98a', 4); line(x, [[0, yB], [W, yB]], '#c8b98a', 4);
-  for (let m = Math.floor((cam - x0 / k) / 10) * 10; m < cam + (W - x0) / k + 10; m += 10) { const i = Math.round(m / 10), px = X(m); if (((i % 5) + 5) % 5 === 3) { tree(x, px + 13, nar ? 12 : 14, nar ? 0.7 : 0.9); } if (i % 2 === 0) line(x, [[px, yT - 2], [px, yT - (i % 4 ? 6 : 11)]], '#e9eef6', 1.6); }
-  /* a label every 40 m; the directions are written once, at the two ends */
-  const st = 40, ly0 = yT - (nar ? 21 : 23), end = nar ? 44 : 56; txt(x, '[W]', nar ? 20 : 26, ly0, { s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, nar ? 17 : 22, ly0, 5, ly0, C.TX, 2); txt(x, '[E]', W - (nar ? 20 : 26), ly0, { a: 'right', s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, W - (nar ? 17 : 22), ly0, W - 5, ly0, C.TX, 2);
+  /* river and banks (river.js): the water rides with the current, the banks and the shoal stay with the shore */
+  River.scene(x, { W, yT, yB, foot: H - inset, k, X, nar, flow: (p.w * t - cam) * k, cur: LS('vw') ? p.w : 1.2 });
+  for (let m = Math.floor((cam - x0 / k) / 10) * 10; m < cam + (W - x0) / k + 10; m += 10) { const i = Math.round(m / 10), px = X(m); if (i % 2 === 0) line(x, [[px, yT], [px, yT - (i % 4 ? 6 : 11)]], '#241d10', 1.8); }
+  /* a label every 40 m, or 80 m on a very narrow phone; the directions are written once, at the two ends */
+  const st = 40 * k < 41 ? 80 : 40, ly0 = yT - (nar ? 21 : 23), end = nar ? 52 : 64; txt(x, '[W]', nar ? 20 : 26, ly0, { s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, nar ? 17 : 22, ly0, 5, ly0, C.TX, 2); txt(x, '[E]', W - (nar ? 20 : 26), ly0, { a: 'right', s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, W - (nar ? 17 : 22), ly0, W - 5, ly0, C.TX, 2);
   for (let m = Math.floor((cam - x0 / k) / st) * st; m < cam + (W - x0) / k; m += st) { const px = X(m), s = Math.abs(m) + ' m', w = Kit.width(x, s, nar ? 12.5 : 14, 700); if (px - w / 2 > end && px + w / 2 < W - end) txt(x, s, px, ly0, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: m ? C.TX : C.YE }); }
-  x.fillStyle = '#9b7b4f'; rr(x, X(0) - 9, yB - 9, 18, 26, 2); x.fill(); x.strokeStyle = '#e3cda3'; x.lineWidth = 1.2; x.stroke(); if (X(0) > -20 && X(0) < W - 60) txt(x, 'dock', Math.max(8, X(0) + 16), yB + 14, { s: 13, w: 700 });
+  if (X(0) > -40 && X(0) < W + 40) River.dock(x, X(0), yB, nar); { const dx = X(0) + (nar ? 25 : 30); if (X(0) > -20 && X(0) < W - 72) txt(x, 'dock', Math.max(8, dx), yB + 17, { s: 13, w: 700 }); }
   line(x, [[X(0), yB - 10], [X(0), yT + 3]], 'rgba(255,214,10,.5)', 1.6, [3, 7]);
 
   const slip = Kit.mix(-6, nar ? 18 : 24, by / RW);
