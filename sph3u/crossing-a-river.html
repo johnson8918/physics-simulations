@@ -37,7 +37,7 @@
   </div>
 </section>
 <script src="../assets/kit.js?v=1"></script>
-<script src="../assets/river.js?v=2"></script>
+<script src="../assets/river.js?v=3"></script>
 <script>
 {
 const GRADE = 11;
@@ -68,18 +68,18 @@ loop(dt => {
   /* a label every 40 m, or 80 m on a very narrow phone; the directions are written once, at the two ends */
   const st = 40 * k < 41 ? 80 : 40, ly0 = yT - (nar ? 21 : 23), end = nar ? 52 : 64; txt(x, '[W]', nar ? 20 : 26, ly0, { s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, nar ? 17 : 22, ly0, 5, ly0, C.TX, 2); txt(x, '[E]', W - (nar ? 20 : 26), ly0, { a: 'right', s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, W - (nar ? 17 : 22), ly0, W - 5, ly0, C.TX, 2);
   for (let m = Math.floor((cam - x0 / k) / st) * st; m < cam + (W - x0) / k; m += st) { const px = X(m), s = Math.abs(m) + ' m', w = Kit.width(x, s, nar ? 12.5 : 14, 700); if (px - w / 2 > end && px + w / 2 < W - end) txt(x, s, px, ly0, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: m ? C.TX : C.YE }); }
-  if (X(0) > -40 && X(0) < W + 40) River.dock(x, X(0), yB, nar); { const dx = X(0) + (nar ? 25 : 30); if (X(0) > -20 && X(0) < W - 72) txt(x, 'dock', Math.max(8, dx), yB + 17, { s: 13, w: 700 }); }
+  if (X(0) > -40 && X(0) < W + 40) River.dock(x, X(0), yB, nar); { const dx = X(0) + (nar ? 29 : 34); if (X(0) > -20 && X(0) < W - 76) txt(x, 'dock', Math.max(8, dx), yB + 17, { s: 13, w: 700 }); }
   line(x, [[X(0), yB - 10], [X(0), yT + 3]], 'rgba(255,214,10,.5)', 1.6, [3, 7]);
 
   const slip = Kit.mix(-6, nar ? 20 : 27, by / RW);
-  /* a floating log that started beside the boat drifts with the water */
-  const lx = X(wx), ly = Y(0) - 16; const under = q => { const e = X(q) , a = Y(0), z = Y(by) + slip, u = clamp((a - ly + 26) / Math.max(a - z, 1), 0, 1), w = clamp((a - ly + 4) / Math.max(a - z, 1), 0, 1), s0 = X(view === 'W' ? wx : 0), h = [s0 + (e - s0) * u, s0 + (e - s0) * w]; return Math.max(...h) > lx - 96 && Math.min(...h) < lx - 4; };
+  /* a floating log drifts with the water. It starts far enough west that the dock and every heading clear it */
+  const lx = X(wx) - (nar ? 56 : 66), ly = Y(0) - (nar ? 23 : 26); const under = q => { const e = X(q) , a = Y(0), z = Y(by) + slip, u = clamp((a - ly + 26) / Math.max(a - z, 1), 0, 1), w = clamp((a - ly + 4) / Math.max(a - z, 1), 0, 1), s0 = X(view === 'W' ? wx : 0), h = [s0 + (e - s0) * u, s0 + (e - s0) * w]; return Math.max(...h) > lx - 96 && Math.min(...h) < lx - 4; };
   const size = nar ? 0.9 : 1.2, hy = Y(by) + slip;
   /* the wake is in the water, behind the boat along its heading, and settles once the boat stops */
   foam = !t ? 0 : foam + ((done() ? 0 : 1) - foam) * Math.min(1, dt * 5); x.save(); x.beginPath(); x.rect(0, yT, W, yB - yT); x.clip(); River.wake(x, X(bx), hy, p.h, size, p.v, p.v * t * k, foam); x.restore();
   River.log(x, lx - 15, ly, nar);
   const wl = (27 + 11 * p.v) * size, dry = foam < 0.05 || hy + wl * Math.cos(p.h) + 14 < ly - 24 || Math.abs(X(bx) - lx + 50) > 62 + wl;
-  if (dry && p.w && lx > 98 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
+  if (dry && p.w && lx > 91 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
   if ($('gh').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
   const ox = view === 'W' ? wx : 0; line(x, [[X(ox), Y(0)], [X(bx), Y(by) + slip]], C.GN, 3, [8, 6]); River.boat(x, X(bx), hy, p.h, size);
 

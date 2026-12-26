@@ -98,17 +98,38 @@ window.River = (() => {
     repeat(x, sheet('south', [id, foot - yB].join(), wide, foot - yB + 6, s, (c, a, b) => south(c, a, b, nar, k)), at, yB - 6, s, W);
   }
 
-  /* a wooden slip: two fingers either side of the boat, a deck on the bank and a walkway up to the grass */
+  /* a wooden slip, drawn like the boat and the log: two fingers over the water either side of the boat, a deck on the
+     bank and a walkway to a worn patch in the grass. The water line is at 0. */
   function dock(x, px, yB, nar) {
-    const s = x.getTransform().a, w = 56, h = 46;
+    const s = x.getTransform().a, w = 72, h = 66, top = 20;
     put(x, sheet('dock', [s, nar].join(), w, h, s, c => {
-      const z = nar ? 0.82 : 1; c.translate(w / 2, 14); c.scale(z, z);
-      const box = (a, b, u, v, across) => { c.fillStyle = G.wood; c.fillRect(a, b, u, v); const n = Math.round((across ? u : v) / 3.6); for (let i = 0; i < n; i++) if (i % 2) { c.fillStyle = G.wood2; across ? c.fillRect(a + i * u / n, b, u / n, v) : c.fillRect(a, b + i * v / n, u, v / n); } c.strokeStyle = G.woodE; c.lineWidth = 0.7; c.beginPath(); for (let i = 1; i < n; i++) { if (across) { c.moveTo(a + i * u / n, b); c.lineTo(a + i * u / n, b + v); } else { c.moveTo(a, b + i * v / n); c.lineTo(a + u, b + i * v / n); } } c.stroke(); c.strokeStyle = '#d8c096'; c.lineWidth = 1.1; c.strokeRect(a, b, u, v); };
-      box(-6, 11, 12, 17, false); box(-22, -6.5, 8.5, 11, false); box(13.5, -6.5, 8.5, 11, false); box(-22, 3, 44, 9, true);
-      for (const [a, b] of [[-22, -6.5], [-13.5, -6.5], [13.5, -6.5], [22, -6.5], [-22, 12], [22, 12]]) { c.beginPath(); c.arc(a, b, 2.1, 0, TAU); c.fillStyle = '#6d5231'; c.fill(); c.strokeStyle = '#e3cda3'; c.lineWidth = 1; c.stroke(); }
-      c.strokeStyle = '#d9cfb4'; c.lineWidth = 1.1; for (const r of [2.6, 1.2]) { c.beginPath(); c.arc(17.6, 7.4, r, 0, TAU); c.stroke(); }
-    }), px - w / 2, yB - 14, s);
+      const rr = (q, a, b, u, v, r) => { q.beginPath(); q.moveTo(a + r, b); q.arcTo(a + u, b, a + u, b + v, r); q.arcTo(a + u, b + v, a, b + v, r); q.arcTo(a, b + v, a, b, r); q.arcTo(a, b, a + u, b, r); q.closePath(); };
+      const R = rnd(57), z = nar ? 0.82 : 1, D = '#3a2411', tone = ['#a67a4a', '#96693d', '#b08554', '#9d7144']; c.translate(w / 2, top); c.scale(z, z);
+      const parts = [[-24, -7.5, 10, 11.5, 0], [14, -7.5, 10, 11.5, 0], [-24, 2.5, 48, 10.5, 1], [-6.5, 13, 13, 18, 0]];
+      /* worn ground at the end of the walkway */
+      c.save(); c.translate(0, 31); c.scale(1.7, 0.62); blob(c, 0, 0, 8.4, 5, 0.1, 0.6); c.fillStyle = '#6f6344'; c.fill(); blob(c, 0, -0.4, 6, 4, 0.12, 0.2); c.fillStyle = '#8b7d58'; c.fill(); c.restore();
+      /* shade: on the water under the fingers, on the ground under the rest */
+      parts.forEach(([a, b, u, v], n) => { c.fillStyle = n < 2 ? 'rgba(6,28,44,.55)' : 'rgba(18,22,12,.45)'; rr(c, a - 1.6 + (n > 1 ? 1.4 : 0), b - (n < 2 ? 1.8 : 0) + 1.2, u + 3.2, v + 2, 2); c.fill(); });
+      /* boards, each its own shade and length, with gaps, grain and two nails at each end */
+      const boards = ([a, b, u, v, along]) => { c.fillStyle = D; c.fillRect(a - 0.5, b - 0.5, u + 1, v + 1); const L = along ? u : v, n = Math.round(L / 4), d = L / n;
+        for (let i = 0; i < n; i++) { const e0 = R() * 0.9, e1 = R() * 0.9, q = along ? [a + i * d + 0.35, b - 0.4 + e0, d - 0.7, v + 0.8 - e0 - e1] : [a - 0.4 + e0, b + i * d + 0.35, u + 0.8 - e0 - e1, d - 0.7];
+          c.fillStyle = tone[Math.floor(R() * 4)]; c.fillRect(...q); c.strokeStyle = 'rgba(84,54,27,.75)'; c.lineWidth = 0.45; c.beginPath(); const g = 0.3 + R() * 0.4, m = 0.18 + R() * 0.25, k = 0.55 + R() * 0.25;
+          if (along) { const X = q[0] + q[2] * g; c.moveTo(X, q[1] + q[3] * m); c.quadraticCurveTo(X + 0.7, q[1] + q[3] * (m + k) / 2, X, q[1] + q[3] * k); } else { const Y = q[1] + q[3] * g; c.moveTo(q[0] + q[2] * m, Y); c.quadraticCurveTo(q[0] + q[2] * (m + k) / 2, Y + 0.7, q[0] + q[2] * k, Y); } c.stroke();
+          c.fillStyle = 'rgba(245,226,190,.5)'; along ? c.fillRect(q[0], q[1], 0.5, q[3]) : c.fillRect(q[0], q[1], q[2], 0.5);
+          c.fillStyle = '#2b2119'; for (const f of [0.14, 0.86]) { const X = along ? q[0] + q[2] / 2 : q[0] + q[2] * f, Y = along ? q[1] + q[3] * f : q[1] + q[3] / 2; c.beginPath(); c.arc(X, Y, 0.5, 0, TAU); c.fill(); } } };
+      boards(parts[3]); boards(parts[0]); boards(parts[1]); boards(parts[2]);
+      /* curls of water against the fingers */
+      c.strokeStyle = 'rgba(214,236,246,.55)'; c.lineWidth = 1.1; c.beginPath(); for (const q of [-19, 19]) { c.moveTo(q - 6.5, -11); c.quadraticCurveTo(q, -13, q + 6.5, -11); } c.moveTo(-28.4, -5.6); c.quadraticCurveTo(-29.6, -3.4, -28.2, -1.2); c.moveTo(28.4, -5.6); c.quadraticCurveTo(29.6, -3.4, 28.2, -1.2); c.stroke();
+      /* posts with sawn tops and rings, like the end of the log */
+      for (const [a, b] of [[-24, -7], [-14, -7], [14, -7], [24, -7], [-24.2, 12.4], [24.2, 12.4]]) { c.beginPath(); c.arc(a, b, 2.9, 0, TAU); c.fillStyle = '#e2bf8b'; c.fill(); c.strokeStyle = D; c.lineWidth = 1; c.stroke(); c.strokeStyle = '#a77a48'; c.lineWidth = 0.55; c.beginPath(); c.arc(a + 0.2, b, 1.6, 0, TAU); c.stroke(); c.beginPath(); c.arc(a + 0.3, b, 0.5, 0, TAU); c.stroke(); }
+      /* a cleat on the left finger, and a rope from the right post to a coil on the deck */
+      const rope = (f) => { for (const [k, q] of [[D, 2.1], ['#ead9ae', 1.15]]) { c.strokeStyle = k; c.lineWidth = q; c.beginPath(); f(); c.stroke(); } };
+      c.lineCap = 'round'; for (const [k, q] of [[D, 2.3], ['#c9d1d8', 1.2]]) { c.strokeStyle = k; c.lineWidth = q; c.beginPath(); c.moveTo(-19, -3.4); c.lineTo(-19, 0.8); c.moveTo(-19.9, -1.3); c.lineTo(-18.1, -1.3); c.stroke(); }
+      rope(() => { c.moveTo(23, -4.8); c.bezierCurveTo(20.4, -2.6, 22, 0.4, 18.6, 3.6); });
+      rope(() => { c.arc(17, 7.6, 3.6, 0, TAU); }); rope(() => { c.arc(17, 7.6, 1.5, 0, TAU); });
+    }), px - w / 2, yB - top, s);
   }
+
   /* The boat from above, bow toward -y, about its helm. pale draws the ghost boat of the still-water race. */
   function boat(x, px, py, turn, size, pale) {
     const c = pale ? { hull: '#8d9bb3', deck: '#a3b0c6', floor: '#5c6980', plank: '#4d5970', seat: '#b6c1d3', rim: '#dfe6f0', line: '#39445a', vest: '#7787a3', strap: '#dfe6f0', skin: '#c3ccd9', hair: '#465068', motor: '#48536a', trim: '#cfd8e6' }

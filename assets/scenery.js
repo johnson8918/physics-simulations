@@ -344,6 +344,39 @@ window.Scenery = (() => {
   };
 
 
+  /* ---- Millikan's apparatus, cut open: a chamber with a lamp on its left and a microscope on its right, an oil sprayer in its lid's side and a high-voltage supply ----
+     g: { W, H, l, r, y0, y1, mid, nar, lamp, eye, sup, view }  l and r the inside walls, y0 and y1 the lid and the base, mid the height of the windows,
+        lamp the left end of the lamp, eye the eyepiece, sup: [x, y, w, h] the supply, view: [x, y, r] the round picture of what the microscope sees
+     Chamber.frame(x, g)                 everything that stands still, drawn once
+     Chamber.plates(x, g, top, bot, a, b, hole)  the holders of the two plates, which run from a to b */
+  const Chamber = {
+    frame(x, g) {
+      const { W, H, l, r, y0, y1, mid, nar } = g, s = scale(x); put(x, sheet('chamber', JSON.stringify(g), W, H, s, c => {
+        const t = nar ? 5 : 8, win = nar ? 15 : 24, WALL = '#5d6f8f', DK = '#33425e', LN = '#c9d5e8', lw = nar ? 1 : 1.3, part = (a, b, w, h, q, col, e = LN) => { box(c, a, b, w, h, q); fill(c, col); edge(c, e, lw); };
+        /* bench, then the inside of the chamber */
+        c.fillStyle = '#172238'; c.fillRect(0, y1 + (nar ? 9 : 14), W, H); c.fillStyle = '#4a5a78'; c.fillRect(0, y1 + (nar ? 9 : 14), W, 1.5);
+        c.fillStyle = '#101b30'; c.fillRect(l, y0, r - l, y1 - y0);
+        /* light from the lamp, through the window and across the gap */
+        const lens = l - t - (nar ? 7 : 15); path(c, [[lens, mid - win * 0.55], [r, mid - win * 1.5], [r, mid + win * 1.5], [lens, mid + win * 0.55]], true); fill(c, 'rgba(255,226,140,.11)');
+        /* walls with their windows, lid and base */
+        for (const [a, d] of [[l - t, 1], [r, -1]]) { part(a, y0, t, mid - win - y0, 0, WALL); part(a, mid + win, t, y1 - mid - win, 0, WALL); c.fillStyle = 'rgba(160,215,245,.45)'; c.fillRect(a + t * 0.3, mid - win, t * 0.4, 2 * win); }
+        part(l - t * 1.7, y0 - t * 1.1, r - l + 3.4 * t, t * 1.1, 2, '#6f82a4'); part((l + r) / 2 - t * 1.6, y0 - t * 2, t * 3.2, t * 0.9, 2, '#8a9cbb'); part(l - t * 1.7, y1, r - l + 3.4 * t, t * 1.1, 2, '#6f82a4'); for (const q of [l + t, r - 3 * t]) part(q, y1 + t * 1.1, t * 2, (nar ? 9 : 14) - t * 1.1, 0, DK);
+        /* lamp: a housing with cooling slots, a bulb and a lens, on a stand */
+        const L = g.lamp, lh = win * 1.7, lx = lens - (nar ? 4 : 8); part((L + lx) / 2 - t * 0.5, mid + lh / 2, t, y1 + (nar ? 9 : 14) - mid - lh / 2, 0, DK); part((L + lx) / 2 - t * 2.4, y1 + (nar ? 5 : 8), t * 4.8, nar ? 4 : 6, 1.5, WALL); part(L, mid - lh / 2, lx - L, lh, 4, '#46587a');
+        c.beginPath(); for (let i = 1; i < 4; i++) { const q = L + (lx - L) * (0.1 + i * 0.1); c.moveTo(q, mid - lh * 0.3); c.lineTo(q, mid + lh * 0.3); } edge(c, '#22304a', nar ? 1.2 : 2); const bx = L + (lx - L) * 0.68, br = win * 0.42; c.beginPath(); c.arc(bx, mid, br * 1.5, 0, TAU); fill(c, 'rgba(255,226,140,.3)'); c.beginPath(); c.arc(bx, mid, br, 0, TAU); fill(c, '#ffe08a'); edge(c, '#fff6d6', 1);
+        part(lx, mid - lh * 0.36, lens - lx - 1, lh * 0.72, 1, DK); c.beginPath(); c.ellipse(lens, mid, nar ? 2.4 : 4, lh * 0.36, 0, 0, TAU); fill(c, 'rgba(180,225,250,.75)'); edge(c, '#eaf4ff', 1);
+        /* microscope: objective, tube with its focusing knob, and eyepiece, on an arm fixed to the wall */
+        const a = r + t + (nar ? 3 : 6), E = g.eye, w = E - a, hh = win * 0.62; path(c, [[r + t, mid + win * 1.55], [a + w * 0.44, mid + win * 1.55], [a + w * 0.44, mid + hh]]); edge(c, LN, (nar ? 5 : 8) + 2 * lw); path(c, [[r + t, mid + win * 1.55], [a + w * 0.44, mid + win * 1.55], [a + w * 0.44, mid + hh]]); edge(c, DK, nar ? 5 : 8);
+        part(a, mid - hh * 0.6, w * 0.14, hh * 1.2, 1, '#8a9cbb'); part(a + w * 0.14, mid - hh * 0.85, w * 0.13, hh * 1.7, 1.5, '#c9a24a', '#f3e2b0'); part(a + w * 0.27, mid - hh, w * 0.46, hh * 2, 2, '#46587a'); part(a + w * 0.73, mid - hh * 0.72, w * 0.17, hh * 1.44, 1, '#8a9cbb'); part(a + w * 0.9, mid - hh * 0.98, w * 0.1, hh * 1.96, 2, '#22304a'); c.beginPath(); c.arc(a + w * 0.5, mid, hh * 0.5, 0, TAU); fill(c, '#c9a24a'); edge(c, '#f3e2b0', lw); c.beginPath(); c.arc(a + w * 0.5, mid, hh * 0.16, 0, TAU); fill(c, '#7a5f22');
+        /* supply */
+        const [u, v, p, q] = g.sup; part(u, v, p, q, 5, '#2c3a55'); box(c, u + p * (W < 760 ? 0.05 : 0.09), v + q * 0.13, p * (W < 760 ? 0.9 : 0.82), q * 0.36, 3); fill(c, '#0b1220'); edge(c, '#5d6f8f', 1);
+      }), 0, 0, s);
+    },
+    plates(x, g, top, bot, a, b, hole) {
+      const w = g.nar ? 5 : 8, LN = '#c9d5e8', post = (q, y, h) => { if (h < 2) return; box(x, q - w / 2, y, w, h, 1); fill(x, '#b9a88a'); edge(x, '#efe3c8', 1); };
+      const q0 = a + (b - a) * 0.09, q1 = b - (b - a) * 0.09; for (const q of [q0, q1]) { post(q, g.y0 + 1, top - 8 - g.y0); post(q, bot + 8, g.y1 - bot - 9); }
+    },
+  };
   /* ---- The globe: a drawn Earth seen from above 22° N, 82° W, in flat colours. Coastlines from Natural Earth (public domain), in thousandths of the radius ----
      Globe.draw(x, cx, cy, r) */
   const Globe = {
@@ -371,5 +404,5 @@ window.Scenery = (() => {
   };
   /* ---- end of the globe ---- */
 
-  return { sheet, put, tile, scale, rnd, box, path, Glass, City, Bench, Road, Rail, Space, Park, Globe };
+  return { sheet, put, tile, scale, rnd, box, path, Glass, City, Bench, Road, Rail, Space, Park, Chamber, Globe };
 })();

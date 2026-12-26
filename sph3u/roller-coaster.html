@@ -37,6 +37,7 @@
 <footer><p>Uses g = 9.81&nbsp;m/s².</p></footer>
 
 <script src="../assets/carts.js?v=1"></script>
+<script src="../assets/scenery.js?v=4"></script>
 <script src="../assets/sound.js?v=3"></script>
 <script>
 {
@@ -110,13 +111,13 @@ function drawCoaster(dt){
       if(ekn<0){CS.dir*=-1;CS.turns.push(CS.s);if(CS.turns.length>=2&&Math.abs(CS.turns[CS.turns.length-1]-CS.turns[CS.turns.length-2])<0.6){CS.stop=true;break;}}
       else{CS.s=ns;CS.Wf+=wf;}
       if(CS.s>=CT.L-0.5){CS.s=CT.L-0.5;CS.stop=true;break;}}}
-  const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0f2140');sky.addColorStop(1,'#2a5a86');x.fillStyle=sky;x.fillRect(0,0,W,H);
   const nar=W<600,bh=nar?110:0,left=44,bottom=H-30-bh,s=Math.min((W-left-14)/104,(bottom-70)/42),S=(px,py)=>({x:left+px*s,y:bottom-py*s});
-  x.fillStyle='#22402c';x.fillRect(0,bottom,W,H-bottom);
-  for(let hh=0;hh<=40;hh+=10){const p=S(0,hh);x.strokeStyle='rgba(255,255,255,.12)';x.beginPath();x.moveTo(left,p.y);x.lineTo(W,p.y);x.stroke();txt(x,hh+' m',left-6,p.y,{a:'right',s:11,c:'#c6d4e6'});}
-  /* tubular track on columns; cs is the size of the car, d the depth of the track */
+  /* the park behind the track, with a line at every 10 m */
+  const view={W,H,s,nar,X:m=>left+m*s,Y:m=>bottom-m*s};Scenery.Park.back(x,view,'c',[0,10,20,30,40]);
+  for(let hh=0;hh<=40;hh+=10)txt(x,hh+' m',left-6,S(0,hh).y,{a:'right',s:nar?12:12.5,c:'#c6d4e6'});
+  /* tubular track on braced steel columns; cs is the size of the car, d the depth of the track */
   const cs=nar?.52:.62,d=nar?4.5:7,rail=nar?2.2:3,at=q=>{const r=trackAt(q);if(q>CT.L){r.x+=q-CT.L;r.ang=0;}return r;};
-  for(let i=0;i<CT.pts.length;i+=8){const p=S(...CT.pts[i]),w=nar?2:3;x.fillStyle='#5b7391';x.fillRect(p.x-w/2,p.y+d,w,bottom-p.y-d);x.fillStyle='#7f93ad';x.fillRect(p.x-w*1.4,bottom-2,w*2.8,3);}
+  Scenery.Park.steel(x,view,h0,m=>{const P=CT.pts;let i=1;while(i<P.length-1&&P[i][0]<m)i++;const a=P[i-1],b=P[i],q=(b[1]-a[1])/(b[0]-a[0]);return [a[1]+q*(m-a[0]),q];},100,d);
   Carts.tube(x,[...Array(481)].map((_,i)=>{const r=trackAt(CT.L*i/480),p=S(r.x,r.y);return [p.x,p.y,Math.sin(r.ang),Math.cos(r.ang)];}).concat([[W,S(100,2.5).y,0,1]]),d,rail);
   /* friction: the rougher the track, the longer the ridges under the rail */
   if(Ff>0){x.strokeStyle='#ff9aa4';x.lineWidth=2;x.lineCap='round';x.beginPath();for(let q=1.2;q<CT.L;q+=1.7){const r=trackAt(q),p=S(r.x,r.y),n={x:Math.sin(r.ang),y:Math.cos(r.ang)},l=4+9*Ff/600;x.moveTo(p.x+n.x*(d+3),p.y+n.y*(d+3));x.lineTo(p.x+n.x*(d+l),p.y+n.y*(d+l));}x.stroke();}

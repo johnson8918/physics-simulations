@@ -37,6 +37,7 @@
 <footer><p>Uses g = 9.81&nbsp;m/s² and e = 1.60 × 10⁻¹⁹ C.</p></footer>
 
 <script src="../assets/things.js?v=1"></script>
+<script src="../assets/scenery.js?v=4"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -94,9 +95,17 @@ function drawMillikan(dt,t){
   const {x,W,H}=fit($('c5'),0.62,0.95,580);lab(x,W,H);
   const V=+$('mV').value,d=+$('md').value/100,q=MK.n*EQ,E=V/d,Fe=q*E,Fg=MK.m*9.81,net=(Fe-Fg)/Fg;
   $('mVo').textContent=V+' V';$('mdo').textContent=f2(+$('md').value)+' cm';
-  const nar=W<600,top0=88,bot0=H-26,mid=(top0+bot0)/2,gap=(bot0-top0)*d/0.02,top=mid-gap/2,bot=mid+gap/2,pl=Math.max(20,W*0.04),pr=W*0.68;
+  const nar=W<600,top0=nar?96:112,bot0=H-(nar?36:44),mid=(top0+bot0)/2,gap=(bot0-top0)*d/0.02,top=mid-gap/2,bot=mid+gap/2,wl=nar?W*0.15:W*0.135,wr=W*(nar?0.585:0.575),pl=wl+(nar?8:14),pr=wr-(nar?27:38);
+  /* the chamber: lamp on the left, microscope on the right, voltage supply under the lamp */
+  const cr=W<760,sm=W<430,ys=Math.min(H-(nar?92:122),mid+(nar?72:88)),vr=nar?W*0.066:Math.min(W*(cr?0.062:0.07),H*0.11),vx=nar?W*0.677:W*0.668,vy=(mid+(nar?28:46)+H-(nar?26:32))/2+(nar?3:-1),G={W,H,l:wl,r:wr,y0:nar?50:52,y1:H-(nar?18:24),mid,nar,lamp:nar?6:14,eye:W*(nar?0.748:0.742),sup:[nar||cr?5:14,ys,wl-(sm?17:nar?22:cr?31:46),nar?46:62]};
+  Scenery.Chamber.frame(x,G);
   MK.y=Math.min(0.97,Math.max(0.03,MK.y-net*0.18*dt));
   /* plates */
+  /* wires from the supply to the plates */
+  {const u=G.sup,x1=wl-(nar?10:19),x2=wl-(nar?6:12),xs=u[0]+u[2],ya=ys+u[3]*(cr?0.63:0.34),yb=ys+u[3]*(cr?0.87:0.72),w=(q,c)=>{for(const [col,lw] of [['#0b1220',nar?4:5],[c,nar?2:2.6]]){x.beginPath();q.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.strokeStyle=col;x.lineWidth=lw;x.lineJoin='round';x.lineCap='round';x.stroke();}};
+    w([[xs,ya],[x1,ya],[x1,top],[pl,top]],'#e0626d');w([[xs,yb],[x2,yb],[x2,bot],[pl,bot]],'#6d95ea');for(const [y,c] of [[ya,'#e0626d'],[yb,'#6d95ea']])Things.disc(x,xs,y,nar?3:4,c,'#e6ecf5',1.2);
+    txt(x,V+' V',u[0]+u[2]/2,ys+u[3]*0.31,{a:'center',s:sm?8.8:nar?10.4:cr?12:14.5,w:800,c:'#9ff0bf'});}
+  Scenery.Chamber.plates(x,G,top,bot,pl,pr);
   const hx=(pl+pr)/2,pg=(a,b,y,c)=>Things.box(x,a,y-8,b-a,16,3,c,'#e6ecf5',1.3);
   /* the top plate has a pinhole that lets one drop through */
   pg(pl,hx-6,top,'#c4434f');pg(hx+6,pr,top,'#c4434f');pg(pl,pr,bot,'#3a68c0');
@@ -104,19 +113,27 @@ function drawMillikan(dt,t){
   if(V>0){x.globalAlpha=Math.min(1,0.3+E/1.2e5);for(let i=0;i<6;i++){const px=pl+(i+0.5)*(pr-pl)/6;arrow(x,px,top+12,px,bot-12,'rgba(120,210,255,.55)',1.5,9);}x.globalAlpha=1;
     vtx(x,'ε','',pl+(pr-pl)/12+10,(top+bot)/2,{c:'#9fd8ff'});}
   /* d dimension */
-  x.strokeStyle=TM;x.lineWidth=1.2;const dx=pr+16;x.beginPath();x.moveTo(dx,top+8);x.lineTo(dx,bot-8);x.stroke();
+  x.strokeStyle=TM;x.lineWidth=1.2;const dx=pr+(nar?10:16);x.beginPath();x.moveTo(dx,top+8);x.lineTo(dx,bot-8);x.stroke();
   for(const [y,s] of [[top+8,1],[bot-8,-1]]){x.beginPath();x.moveTo(dx,y);x.lineTo(dx-4,y+s*8);x.lineTo(dx+4,y+s*8);x.closePath();x.fillStyle=TM;x.fill();}
-  txt(x,'d',dx+6,(top+bot)/2,{c:TM,w:700});
-  /* the atomizer sprays oil above the pinhole */
-  Things.sprayer(x,hx+15,top-31,.82);for(const [a,b] of [[10,-31],[5,-33],[6,-28],[0,-31],[-5,-27],[1,-24],[-7,-20],[-1,-17],[6,-19],[2,-11]])Things.disc(x,hx+a,top+b,1.3,'#ffe08a');
-  if(!nar)txt(x,'oil sprayer',hx+70,top-32,{s:12,c:TM});
+  txt(x,'d',dx+(nar?5:6),(top+bot)/2,{c:TM,w:700});
+  /* the sprayer blows a mist of oil into the space above the plate; the drops settle slowly and one falls through the pinhole */
+  const ny=G.y0+(nar?22:29),nx=wr-(nar?10:16),room=top-10-ny;Things.sprayer(x,nx,ny,nar?.82:1.05);
+  /* each drop shoots out in a narrow cone, slows down in the air, then sinks at a steady speed */
+  for(let i=0;i<(nar?40:64);i++){const u=(i*0.61803+0.13)%1,q=(i*0.75488+0.4)%1,w=(i*0.56984+t/16000)%1,far=(nx-pl-14)*(0.12+0.88*Math.pow(u,.8)),out=1-Math.exp(-w*16),px=nx-6-far*out,py=ny+(q-0.5)*far*0.34*out+Math.max(0,w-0.03)*room*1.06;if(py<top-9&&py>G.y0+3)Things.disc(x,px,py,(nar?0.9:1.1)+0.4*q,'rgba(255,224,138,'+(0.55+0.4*q)+')');}
   /* a scale beside the path of the drop */
   const cx=hx,cy=top+16+(bot-top-32)*MK.y;
   x.strokeStyle='rgba(255,255,255,.4)';x.lineWidth=1;
   for(let k=-4;k<=4;k++){const yy=(top+bot)/2+k*(bot-top)/10;x.beginPath();x.moveTo(cx+(nar?11:15),yy);x.lineTo(cx+(nar?(k%2?14:18):k%2?22:27),yy);x.stroke();}
   ball(x,cx,cy,8,'#a8772a','#ffe08a');txt(x,'−',cx,cy+.5,{a:'center',s:14,w:800,c:'#fff'});
+  /* what the microscope shows: the lit drop as a bright spot against the scale in the eyepiece */
+  {x.strokeStyle='rgba(201,213,232,.45)';x.lineWidth=1.1;x.setLineDash([3,4]);x.beginPath();x.moveTo(G.eye-2,mid+(nar?12:18));x.lineTo(vx+vr*0.72,vy-vr*0.72);x.stroke();x.setLineDash([]);
+    x.save();x.beginPath();x.arc(vx,vy,vr,0,TAU);x.fillStyle='#21321e';x.fill();x.clip();x.strokeStyle='rgba(214,235,196,.7)';x.lineWidth=1;x.beginPath();for(let k=-4;k<=4;k++){const yy=vy+k*vr*0.19,l=k%2?vr*0.16:vr*0.3;x.moveTo(vx-l,yy);x.lineTo(vx+l,yy);}x.moveTo(vx,vy-vr);x.lineTo(vx,vy+vr);x.stroke();
+    const dy=vy+(MK.y-0.5)*vr*1.52*0.98;Things.disc(x,vx-vr*0.42,dy,vr*0.13,'rgba(255,244,190,.3)');Things.disc(x,vx-vr*0.42,dy,vr*0.062,'#fffbe0');x.restore();x.beginPath();x.arc(vx,vy,vr,0,TAU);x.strokeStyle='#c9d5e8';x.lineWidth=nar?2:3;x.stroke();}
+  if(!nar){cr?txt(x,'oil sprayer',nx+34,ny+42,{s:12,c:TM}):txt(x,'oil sprayer',nx+82,ny+2,{s:12,c:TM});txt(x,'lamp',G.lamp+2,mid-34,{s:12,c:TM});txt(x,'microscope',(wr+8+G.eye)/2,mid-32,{a:'center',s:12,c:TM});if(!cr)txt(x,'supply',G.sup[0]+G.sup[2]/2,ys+G.sup[3]*0.76,{a:'center',s:12,c:TM});}
+  else txt(x,'microscope',G.eye+2,mid-20,{a:'right',s:sm?9.3:10.5,c:TM});
+  txt(x,cr?'its view':'microscope’s view',vx,Math.min(H-(nar?9:19),vy+vr+(nar?11:14)),{a:'center',s:nar?11:12,c:TM});
   /* free-body diagram */
-  const Q={x:W*0.76,y:52,w:W*0.22,h:bot0-44},fx=Q.x+Q.w/2,fy=Q.y+Q.h/2+8,bb=nar?38:44,L=(Q.h/2-bb/2-44)/Math.max(Fe,Fg);
+  const Q={x:W*0.76,y:52,w:W*0.22,h:H-70},fx=Q.x+Q.w/2,fy=Q.y+Q.h/2+8,bb=nar?38:44,L=(Q.h/2-bb/2-44)/Math.max(Fe,Fg);
   x.fillStyle='rgba(10,14,24,.85)';rr(x,Q.x,Q.y,Q.w,Q.h,14);x.fill();txt(x,nar?'Forces':'Forces on the drop',Q.x+12,Q.y+18,{c:TM,s:13,w:700});
   if(Fe*L>4){arrow(x,fx,fy-bb/2-2,fx,fy-bb/2-2-Fe*L,YE,3);vtx(x,'F','e',fx+12,fy-bb/2-Math.max(8,Fe*L*0.6),{c:YE});}
   arrow(x,fx,fy+bb/2+2,fx,fy+bb/2+2+Fg*L,OR,3);vtx(x,'F','g',fx+12,fy+bb/2+Math.max(17,Fg*L*0.6),{c:OR});
