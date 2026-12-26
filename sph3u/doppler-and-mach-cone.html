@@ -6,7 +6,7 @@
 <title>Doppler effect and Mach cone · SPH3U</title>
 <meta name="description" content="Push a sound source up to the speed of sound, then past it.">
 <link rel="icon" href="../assets/icon.svg">
-<link rel="stylesheet" href="../assets/sim.css?v=3">
+<link rel="stylesheet" href="../assets/sim.css?v=4">
 </head>
 <body>
 <script src="../catalogue.js"></script>
@@ -111,7 +111,7 @@ function drawDoppler(dt,t){
   txt(x,M>1?'Faster than sound: Mach cone':M>=0.995?'At the speed of sound':'Slower than sound',W/2,W<600?H-48:H-21,{a:'center',s:W<600?14:15,w:700,c:M>1?'#ff8a96':TX});
   const rows=[['Speed of sound v',f1(vs)+' m/s'],['Source speed',f1(vsrc)+' m/s'],['Pitch ahead',ahead],['Pitch behind',Math.round(behind)+' Hz']];
   if(M>1)rows.push(['Mach cone half-angle θ',f1(Math.asin(1/M)/D)+'°',1]);
-  tiles($('r6'),rows,M>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>). Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
+  tiles($('r6'),rows,M>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>)<br>Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
 }
 
 /* animation loop */

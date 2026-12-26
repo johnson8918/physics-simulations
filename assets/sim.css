@@ -20,7 +20,7 @@ button,input,select{font:inherit;color:inherit}
 .stage canvas{display:block;width:100%;touch-action:none}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .panel h1{font-size:23px;font-weight:700}
-.panel p{margin:0;text-wrap:pretty}
+.panel p{margin:0;text-wrap:balance}
 .note{color:var(--mute);font-size:15px}
 .ctl{display:grid}
 .ctl label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
@@ -65,9 +65,9 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .inv h2{font-size:18px;font-weight:700;margin-bottom:2px}
 .inv p{margin:0;display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px}
 .inv .s{display:inline-block;text-wrap:balance}
-.v{position:relative;display:inline-block;min-width:.72em;text-align:center;padding-top:.15em}
+.v{position:relative;display:inline-block;line-height:1.05;min-width:.72em;text-align:center;padding-top:.15em}
 .v::before{content:"";position:absolute;left:2%;right:12%;top:.02em;border-top:1.6px solid currentColor}
 .v::after{content:"";position:absolute;right:0;top:-.17em;border:.2em solid transparent;border-left:.34em solid currentColor;border-right:0}
 footer{max-width:1280px;margin:0 auto;padding:6px 20px 40px;color:var(--mute);font-size:14px}
-footer p{margin:0;max-width:80ch;text-wrap:pretty}
+footer p{margin:0;max-width:80ch;text-wrap:balance}
 .nb{white-space:nowrap}
