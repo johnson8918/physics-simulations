@@ -74,7 +74,7 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 /* =========================== Ch 7 electric field =========================== */
 const KC=8.99e9,QC=2e-6;
 const EF={q:[],probe:{x:0.5,y:0.3},dirty:true,lines:[],eq:[],drag:-1,H:0};
-function efPreset(n){const h=EF.H||0.6;if(n==='D')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];
+function efPreset(n){const h=EF.H||0.6;if(n==='F')EF.probe={x:0.5,y:h*0.45};if(n==='D')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];
   if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}EF.dirty=true;}
 $('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];EF.dirty=true;};
 const efAdd=s=>{const h=EF.H||0.6;EF.q.push({x:0.35+Math.random()*0.3,y:h*(0.3+Math.random()*0.4),s});EF.dirty=true;};
@@ -114,7 +114,7 @@ let efInit=false;
 function drawEfield(){
   const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
   if(Math.abs(EF.H-Hm)>1e-6){EF.H=Hm;EF.dirty=true;}
-  if(!efInit){efInit=true;efPreset('D');}
+  if(!efInit){efInit=true;efPreset('D');EF.probe.y=Hm*(Hm>0.9?0.26:0.45);}
   if(EF.dirty)efCompute(1,Hm);
   if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}
   x.strokeStyle='rgba(120,210,255,.8)';x.lineWidth=1.6;
@@ -125,8 +125,8 @@ function drawEfield(){
   for(const c of EF.q){const px=c.x*sc,py=c.y*sc;ball(x,px,py,12,c.s>0?'#e5484d':'#3b82f6');x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(px-5,py);x.lineTo(px+5,py);if(c.s>0){x.moveTo(px,py-5);x.lineTo(px,py+5);}x.stroke();}
   /* probe */
   const pr=EF.probe,[ex,ey]=efE(pr.x,pr.y),Em=Math.hypot(ex,ey),V=efV(pr.x,pr.y),P={x:pr.x*sc,y:pr.y*sc};
-  if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
-    vtx(x,'ε','',P.x+ex/Em*L+(ex>0?8:-8),P.y+ey/Em*L-12,{a:ex>0?'left':'right',c:YE});}
+  if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
+    const s=ex>=0?1:-1;vtx(x,'ε','',P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3,{a:'center',c:YE});}
   x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
   const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
   tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—']],

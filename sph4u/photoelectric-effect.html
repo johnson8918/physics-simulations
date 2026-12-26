@@ -104,18 +104,18 @@ function drawPhoto(dt,t){
   pill(x,'Current: '+f2(PH.cur)+' µA',tx+tw*0.62,ty+20,{a:'center',s:14,c:PH.cur>0.005?GN:TX});
   txt(x,'stopping voltage V = '+f2(Vs)+' V',tx+tw/2,ty+tH+16,{a:'center',s:12,c:TM});
   /* graph */
-  const gx0=W*0.12,gw=W*0.8,gy0=ty+tH+64,gh=H-gy0-40,fmax=2e15,ymin=-5,ymax=6;
+  const gx0=Math.max(W*0.12,54),gw=W*0.92-gx0,gy0=ty+tH+64,gh=H-gy0-40,fmax=2e15,ymin=-5,ymax=6;
   const X=v=>gx0+v/fmax*gw,Y=v=>gy0+gh-(v-ymin)/(ymax-ymin)*gh;
   x.fillStyle='rgba(10,14,24,.85)';x.fillRect(0,gy0-30,W,H-gy0+30);
   x.strokeStyle='rgba(255,255,255,.08)';for(let v=-4;v<=6;v+=2){x.beginPath();x.moveTo(gx0,Y(v));x.lineTo(gx0+gw,Y(v));x.stroke();}
   x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.2;x.beginPath();x.moveTo(gx0,gy0);x.lineTo(gx0,gy0+gh);x.moveTo(gx0,Y(0));x.lineTo(gx0+gw,Y(0));x.stroke();
   for(const v of [-4,-2,2,4,6])txt(x,v,gx0-8,Y(v),{a:'right',s:11,c:TM});txt(x,'0',gx0-8,Y(0),{a:'right',s:11,c:TM});
   for(let fv=0.5e15;fv<=2e15;fv+=0.5e15)txt(x,f1(fv/1e15),X(fv),Y(0)+12,{a:'center',s:11,c:TM});
-  txt(x,'f (× 10¹⁵ Hz)',gx0+gw,Y(0)+28,{a:'right',s:12,c:TM});txt(x,'E',gx0+6,gy0-12,{w:800,s:13,c:TM});txt(x,'k max (eV)',gx0+15,gy0-9,{s:11,c:TM});
+  txt(x,'f (× 10¹⁵ Hz)',gx0+gw,(Y(-2)+Y(-4))/2+1,{a:'right',s:12,c:TM});txt(x,'E',gx0+6,gy0-12,{w:800,s:13,c:TM});txt(x,'k',gx0+15,gy0-8,{s:10,c:TM});txt(x,'max (eV)',gx0+25,gy0-12,{s:12,c:TM});
   const h=4.14e-15,f0=Wf/h;
   x.save();x.setLineDash([5,5]);x.strokeStyle='rgba(34,184,240,.5)';x.lineWidth=1.5;x.beginPath();x.moveTo(X(0),Y(-Wf));x.lineTo(X(f0),Y(0));x.stroke();x.restore();
   x.save();x.strokeStyle=CY;x.lineWidth=2.5;x.shadowColor=CY;x.shadowBlur=8;x.beginPath();x.moveTo(X(f0),Y(0));x.lineTo(X(fmax),Y(h*fmax-Wf));x.stroke();x.restore();
-  txt(x,'f₀',X(f0)-6,Y(0)-14,{a:'right',s:13,w:700,c:CY});txt(x,'−W',gx0+10,Y(-Wf)-14,{s:13,w:700,c:CY});
+  txt(x,'f₀',X(f0)-6,Y(0)-14,{a:'right',s:13,w:700,c:CY});txt(x,'−W',gx0-26,Y(-Wf),{a:'right',s:13,w:700,c:CY});
   const fy=Math.max(0,Ekm);glowDot(x,X(Math.min(f,fmax)),Y(fy),4.5,'rgba(255,214,10,.95)');
   tiles($('r7'),[['Photon energy E = hf',f2(Eph)+' eV'],['Work function W',f2(Wf)+' eV'],['E<sub>k</sub> max = hf − W',Ekm>0?f2(Ekm)+' eV':'no electrons'],['Stops all electrons at',Ekm>0?f2(Ekm)+' V':'—'],
     ['Threshold frequency f₀',sci(f0,2)+' Hz'],['Threshold wavelength',Math.round(1240/Wf)+' nm']],'Brightness changes how many electrons, never their energy. Slope of the graph = h.');
