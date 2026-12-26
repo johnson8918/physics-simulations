@@ -169,12 +169,12 @@ function fresh() {
   }
   K.won = false; aim(); if (worst(R, +$('gg').value) < 0.14) { Game.set('gg', R.ok[0] > 26 ? 14 : 42); }
 }
-function aim() { K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
+function aim() { K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('gnew').style.display = ''; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
   K.w = +$('gg').value; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('clunk', { k: 0.6 }); K.h = ROW.map(m => high(m, R.q, K.w, R.lam)); K.max = Math.max(...K.h); K.mid = high(75, 0, K.w, R.lam); $('ggo').disabled = true; Game.say('');
 }
-function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; Game.done(K.won); if (K.won) Sfx.play('ding'); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
+function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; Game.done(K.won); if (K.won) Sfx.play('ding'); $('ggo').disabled = false; if (K.won) $('gnew').style.display = 'none'; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
 $('ggo').onclick = go; $('gnew').onclick = fresh; $('gg').addEventListener('input', () => { if (K.st !== 'aim') { if (K.won) fresh(); else aim(); } });
 
 const rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, INK = '#0d1626';

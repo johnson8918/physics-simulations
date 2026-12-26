@@ -193,7 +193,7 @@ function fresh() {
   }
   aim();
 }
-function aim() { K.st = 'aim'; K.t = 0; K.won = false; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Paddle'; Game.say('Lead a calm line to the dock'); }
+function aim() { K.st = 'aim'; K.t = 0; K.won = false; Sfx.cut(); $('ggo').disabled = false; $('gnew').style.display = ''; $('ggo').textContent = 'Paddle'; Game.say('Lead a calm line to the dock'); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
   K.lam = +$('gl').value; const c = closest(R, K.n, K.lam); if (!c) { Game.say(`There is no line n = ${K.n} at this wavelength`, 'miss'); return; }
@@ -202,7 +202,7 @@ function go() {
   const g = c.gap, u = K.won ? 1 : Math.min(1, 1.6 / g) * 0.8; K.path.push([mix(e[0], R.x, u), mix(e[1], R.y - 0.25, u)]); K.len = [0]; for (let i = 1; i < K.path.length; i++) K.len.push(K.len[i - 1] + Math.hypot(K.path[i][0] - K.path[i - 1][0], K.path[i][1] - K.path[i - 1][1])); K.calm = K.len[K.len.length - 2]; K.all = K.len[K.len.length - 1];
   K.st = 'run'; K.t = 0; $('ggo').disabled = true; Game.say('');
 }
-function over() { K.st = 'done'; K.end = K.t; Game.done(K.won); Sfx.play(K.won ? 'ding' : 'puff', { k: 0.4 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New dock' : 'Try again'; const g = K.c.gap; Game.say(K.won ? 'The duck is home!' : g > 20 ? 'Tipped over: that line never comes near the dock' : `Tipped over: the calm line passed ${g < 1 ? Math.round(g * 100) + ' cm' : f(g, 1) + ' m'} from P`, K.won ? 'win' : 'miss'); }
+function over() { K.st = 'done'; K.end = K.t; Game.done(K.won); Sfx.play(K.won ? 'ding' : 'puff', { k: 0.4 }); $('ggo').disabled = false; if (K.won) $('gnew').style.display = 'none'; $('ggo').textContent = K.won ? 'New dock' : 'Try again'; const g = K.c.gap; Game.say(K.won ? 'The duck is home!' : g > 20 ? 'Tipped over: that line never comes near the dock' : `Tipped over: the calm line passed ${g < 1 ? Math.round(g * 100) + ' cm' : f(g, 1) + ' m'} from P`, K.won ? 'win' : 'miss'); }
 const where = m => { const L = K.len; let i = 1; while (i < L.length - 1 && L[i] < m) i++; const u = clamp((m - L[i - 1]) / (L[i] - L[i - 1] || 1), 0, 1), a = K.path[i - 1], b = K.path[i]; return [mix(a[0], b[0], u), mix(a[1], b[1], u), b[0] - a[0]]; };
 $('ggo').onclick = go; $('gnew').onclick = fresh; const back = () => { if (K.st === 'aim') Game.say('Lead a calm line to the dock'); else if (K.won) fresh(); else aim(); }; $('gl').addEventListener('input', back); Kit.seg($('gn'), v => { K.n = +v; back(); });
 
