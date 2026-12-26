@@ -35,7 +35,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=10"></script>
-<script src="../assets/site.js?v=14"></script>
+<script src="../assets/site.js?v=16"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div></div>
@@ -101,10 +101,10 @@ const RULES={
   /* electron flow: the same grip with the left hand */
   wireE:{tag:'Left hand · straight wire',h:'Straight conductor: left hand',
     p:'Same grip as RHR #1, with your left hand. Point your left thumb along the electron flow. Your fingers curl the way <span class="v">B</span> circles the wire.',
-    q:'Predict: switch between Conventional and Electrons. What changes on the wire, and what happens to <span class="v">B</span>?'},
+    q:'Predict: switch between Conventional flow and Electron flow. What changes on the wire, and what happens to <span class="v">B</span>?'},
   solE:{tag:'Left hand · solenoid',h:'Solenoid: left hand',
     p:'Same grip as RHR #2, with your left hand. Curl your left fingers along the electron flow in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.',
-    q:'Predict: switch between Conventional and Electrons. Which end is N each time?'},
+    q:'Predict: switch between Conventional flow and Electron flow. Which end is N each time?'},
   sol:{tag:'RHR #2 · solenoid',h:'RHR #2: solenoid',
     p:'Curl your right fingers along <span class="v">I</span> in the loops. Your thumb points along <span class="v">B</span> inside the coil, toward the N end.</p><p class="small">For electron flow, use the same grip with your left hand.',
     q:'Predict: which end is N? Which way does the compass inside the coil point, and the one beside the coil?'},
@@ -212,18 +212,17 @@ function bSum(loops,p){
   return b.multiplyScalar(st.s);
 }
 
-/* what moves in the wire: white arrowheads, electrons or imagined positive charges */
+/* what moves in the wire: positive charges (conventional flow) or electrons */
 const chargeMap=(fill,plus)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.fillStyle='#0a101d';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle=fill;x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();x.arc(64,64,51,0,7);x.fill();x.stroke();
   x.lineWidth=13;x.beginPath();x.moveTo(37,64);x.lineTo(91,64);if(plus){x.moveTo(64,37);x.lineTo(64,91);}x.stroke();return new THREE.CanvasTexture(c);};
 const eMat=new THREE.SpriteMaterial({map:chargeMap('#101a2c',false)}),pMat=new THREE.SpriteMaterial({map:chargeMap('#d92b45',true)});
-const headGeo=new THREE.ConeGeometry(0.066,0.15,16),edgeGeo=new THREE.ConeGeometry(0.088,0.2,16),headMat=new THREE.MeshBasicMaterial({color:0xffffff}),edgeMat=new THREE.MeshBasicMaterial({color:0x0a101d,side:THREE.BackSide});
-function carrier(parent){const g=new THREE.Group(),I=new THREE.Group(),e=new THREE.Sprite(eMat),p=new THREE.Sprite(pMat);
-  I.add(new THREE.Mesh(headGeo,headMat),new THREE.Mesh(edgeGeo,edgeMat));e.scale.setScalar(0.15);p.scale.setScalar(0.15);g.add(I,e,p);g.userData={I,e,p};parent.add(g);return g;}
+function carrier(parent){const g=new THREE.Group(),e=new THREE.Sprite(eMat),p=new THREE.Sprite(pMat);
+  e.scale.setScalar(0.15);p.scale.setScalar(0.15);g.add(e,p);g.userData={e,p};parent.add(g);return g;}
 /* puts one carrier at pos on the wire, heading along dir, with a round charge drawn just in front of the wire */
 const eye=new THREE.Vector3();
-function putCarrier(g,pos,dir){const u=g.userData;g.position.copy(pos);u.I.visible=st.flow==='I';u.e.visible=st.flow==='e';u.p.visible=st.flow==='p';
-  if(u.I.visible)u.I.quaternion.setFromUnitVectors(UP,dir);else{world.worldToLocal(eye.copy(camera.position)).sub(pos).normalize().multiplyScalar(0.05);u.e.position.copy(eye);u.p.position.copy(eye);}}
+function putCarrier(g,pos,dir){const u=g.userData;g.position.copy(pos);u.e.visible=st.flow==='e';u.p.visible=st.flow!=='e';
+  world.worldToLocal(eye.copy(camera.position)).sub(pos).normalize().multiplyScalar(0.05);u.e.position.copy(eye);u.p.position.copy(eye);}
 
 /* ---------- straight wire (RHR #1) ---------- */
 const WL=2.6;

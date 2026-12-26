@@ -47,16 +47,14 @@ const Kit = (() => {
     if (o.vec !== false) { const ay = py - s * 0.62; x.strokeStyle = o.c || C.TX; x.lineWidth = 1.6; x.beginPath(); x.moveTo(a + 1, ay); x.lineTo(a + w1 - 1, ay); x.stroke(); x.beginPath(); x.moveTo(a + w1 + 1.5, ay); x.lineTo(a + w1 - 3.5, ay - 3); x.lineTo(a + w1 - 3.5, ay + 3); x.closePath(); x.fill(); }
     return W;
   }
-  /* what moves in a wire. kind: 'I' conventional current (arrowheads), 'e' electrons (dark, minus sign), 'p' imagined positive charges (red, plus sign); ang is the direction of motion */
+  /* what moves in a wire. kind: 'I' conventional flow, positive charges (red, plus sign), 'e' electrons (dark, minus sign) */
   const FLOW = {
-    I: { dir: 1, cap: 'Conventional current: + to −', say: '<b>Conventional current:</b> the direction used in circuit problems and with the right hand.' },
-    e: { dir: -1, cap: 'Electron flow: − to +', say: '<b>Electron flow:</b> what really moves in a wire. For hand rules, use the left hand.' },
-    p: { dir: 1, cap: 'Imagined positive charges: + to −', say: '<b>Positive charge flow:</b> imagined positive charges, moving the same way as conventional current. Real protons stay in the nuclei.' },
+    I: { dir: 1, cap: 'Conventional current: + to −', say: '<b>Conventional flow:</b> positive charges moving from + to −, the direction we agree on. In a metal wire, only electrons really move. For hand rules, use the right hand.' },
+    e: { dir: -1, cap: 'Electron flow: − to +', say: '<b>Electron flow:</b> what really moves in a metal wire. For hand rules, use the left hand.' },
   };
   function carrier(x, kind, px, py, ang, r) {
-    if (kind === 'I') { x.save(); x.translate(px, py); x.rotate(ang); x.beginPath(); x.moveTo(r * 1.25, 0); x.lineTo(-r * 0.85, -r * 1.1); x.lineTo(-r * 0.3, 0); x.lineTo(-r * 0.85, r * 1.1); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = '#0a101d'; x.lineWidth = 2.4; x.stroke(); x.fillStyle = '#fff'; x.fill(); x.restore(); return; }
     disc(x, px, py, r + 1.3, '#0a101d', null); disc(x, px, py, r, kind === 'e' ? '#101a2c' : '#d92b45', '#fff', 1.4); const k = r * 0.52;
-    x.strokeStyle = '#fff'; x.lineWidth = Math.max(1.5, r * 0.3); x.lineCap = 'butt'; x.beginPath(); x.moveTo(px - k, py); x.lineTo(px + k, py); if (kind === 'p') { x.moveTo(px, py - k); x.lineTo(px, py + k); } x.stroke();
+    x.strokeStyle = '#fff'; x.lineWidth = Math.max(1.5, r * 0.3); x.lineCap = 'butt'; x.beginPath(); x.moveTo(px - k, py); x.lineTo(px + k, py); if (kind !== 'e') { x.moveTo(px, py - k); x.lineTo(px, py + k); } x.stroke();
   }
   const nice = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v * 0.9999); };
   /* a round tick step (1, 2 or 5 times a power of ten) that cuts v into at most n parts */

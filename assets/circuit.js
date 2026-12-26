@@ -317,9 +317,9 @@ const Circuit = (() => {
       for (const q in deg) if (deg[q] === 1) { const [c, r] = q.split(',').map(Number); disc(x, X(c), Y(r), wb * 0.75, '#0c1526', '#cdd8ea', 2); }
 
       /* moving charges: the same current gives the same step on every gap, so the stream stays even */
-      const k = nar ? 2 : 3, sp = g / k, rc = show.flow === 'I' ? (nar ? 4.6 : 6) : (nar ? 5.4 : 7);
+      const k = nar ? 2 : 3, sp = g / k, rc = nar ? 5.4 : 7;
       for (const o of runs) {
-        const I = sol.I[o.p.id] || 0, run = Math.abs(I) > TINY; if (!run && show.flow === 'I') continue;
+        const I = sol.I[o.p.id] || 0, run = Math.abs(I) > TINY;
         const v = Math.min(Math.abs(I) * (nar ? 26 : 38), nar ? 170 : 260); phase[o.p.id] = ((phase[o.p.id] ?? sp / 2) + v * dt) % sp;
         const fwd = (I >= 0 ? 1 : -1) * flow.dir, ang = Math.atan2(o.u[1], o.u[0]) + (fwd > 0 ? 0 : Math.PI);
         for (let i = 0; i < k; i++) { const m = phase[o.p.id] + i * sp, t = fwd > 0 ? m : g - m; if (o.p.k !== 'wire' && (!run || !['bulb', 'A', 'V', 'O'].includes(o.p.k)) && Math.abs(t - g / 2) < o.hu + rc * 0.9 + (isMeter(o.p.k) ? 7 : 0)) continue; carrier(x, show.flow, o.A[0] + o.u[0] * t, o.A[1] + o.u[1] * t, ang, rc); }

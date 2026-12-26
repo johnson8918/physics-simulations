@@ -40,13 +40,12 @@ Keep each line to two short sentences and leave the answers off the page. To cha
 
 ## Pages that show a current
 
-Put `<div class="ctl flow" id="flow"></div>` with the controls and call `flowControl(box, v => …)`. It draws the switch **What moves in the wires** with three buttons, and calls back with `'I'`, `'e'` or `'p'`. The wording is in `FLOW` in `assets/site.js`, one place for the whole site.
+Put `<div class="ctl flow" id="flow"></div>` with the controls and call `flowControl(box, v => …)`. It draws the switch **What moves in the wires** with two buttons, and calls back with `'I'` or `'e'`. The wording is in `FLOW` in `assets/site.js`, one place for the whole site.
 
 | Button | Moves | Drawn as | Hand |
 | --- | --- | --- | --- |
-| Conventional (default) | + to − | white arrowheads, dark edge | right |
-| Electrons | − to + | dark discs, white outline and minus sign | left, same grip |
-| Positive (imagined charges) | + to − | red discs, white outline and plus sign | right |
+| Conventional flow (default) | + to − | red discs, white outline and plus sign | right |
+| Electron flow | − to + | dark discs, white outline and minus sign | left, same grip |
 
 Only the moving marks, their labels and the hand rule may change. Forces, fields, poles, rotation, meters and brightness stay the same.
 

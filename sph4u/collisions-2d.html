@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=10"></script>
-<script src="../assets/site.js?v=14"></script>
+<script src="../assets/site.js?v=16"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table from above with two pucks that can be dragged to where they start, and a momentum diagram under it"></canvas></div>
@@ -42,7 +42,7 @@
   </div>
 </section>
 <footer><p>The air under the pucks makes friction too small to matter. The motion is shown at about a third of its real speed. Off-centre hit: 0% is head-on, and at 100% the pucks would just miss.</p></footer>
-<script src="../assets/kit.js?v=1"></script>
+<script src="../assets/kit.js?v=3"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
 {
@@ -213,7 +213,7 @@ Kit.loop(dt => {
     const v = v0(P), s = Math.hypot(v.x, v.y); vel(P, v, c); if (s < 0.05 || s * REACH * sc < 20) continue;
     /* its name beside it, on the side away from the other puck and inside the table */
     const [a, b] = S(P), ux = v.x / s, uy = -v.y / s, l = P.r * sc + 2 + s * REACH * sc * 0.5, [qa, qb] = S(Q); let best = null;
-    for (const k of [1, -1]) for (const m of [0, -10]) { const X = a + ux * (l + m) + k * uy * 16, Y = b + uy * (l + m) - k * ux * 16, d = Math.hypot(X - qa, Y - qb) - Q.r * sc, c = (d < 14 ? 50 : 0) + (m ? 3 : 0) + (X < T.a + 10 || X > T.a + T.u - 10 || Y < T.b + 12 || Y > T.b + T.v - 10 ? 60 : 0) + (over(Q, X, Y) ? 50 : 0) - (Y < b ? 1 : 0); if (!best || c < best[0]) best = [c, X, Y]; }
+    for (const k of [1, -1]) for (const m of [0, -10]) { const X = a + ux * (l + m) + k * uy * (16 + 9 * Math.abs(ux)), Y = b + uy * (l + m) - k * ux * (16 + 3 * Math.abs(uy)), d = Math.hypot(X - qa, Y - qb) - Q.r * sc, c = (d < 14 ? 50 : 0) + (m ? 3 : 0) + (X < T.a + 10 || X > T.a + T.u - 10 || Y < T.b + 12 || Y > T.b + T.v - 10 ? 60 : 0) + (over(Q, X, Y) ? 50 : 0) - (Y < b ? 1 : 0); if (!best || c < best[0]) best = [c, X, Y]; }
     if (best[0] < 40) sym(x, 'v', n, best[1], best[2] + 2, { a: 'center', c, s: nar ? 14 : 15 });
   }
   x.restore();

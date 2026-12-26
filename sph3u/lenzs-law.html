@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=10"></script>
-<script src="../assets/site.js?v=14"></script>
+<script src="../assets/site.js?v=16"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A magnet falling through a metal pipe beside one falling through a plastic pipe, with induced currents around the metal pipe, a speed graph and a free-body diagram."></canvas></div>
@@ -34,14 +34,14 @@
     <div class="ctl"><label for="bb">Magnet strength <output id="bbo"></output></label><input type="range" id="bb" min="0.4" max="1.2" step="0.05" value="1"></div>
     <div class="ctl"><label for="ww">Pipe wall thickness <output id="wwo"></output></label><input type="range" id="ww" min="0.5" max="3" step="0.1" value="1.5"></div>
     <div class="ctl"><label>Pole that goes in first</label><div class="seg" role="group" aria-label="Pole that goes in first" id="pole"><button data-v="N" aria-pressed="true">North</button><button data-v="S" aria-pressed="false">South</button></div></div>
-    <div class="ctl flow"><label>What moves in the pipe wall</label><div class="seg" role="group" aria-label="What moves in the pipe wall" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
+    <div class="ctl flow"><label>What moves in the pipe wall</label><div class="seg" role="group" aria-label="What moves in the pipe wall" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
     <label class="sw">Show the induced poles <input type="checkbox" id="ip"></label>
     <label class="sw">Slow motion (10 times slower) <input type="checkbox" id="sl"></label>
     <div id="out"></div>
   </div>
 </section>
 <footer><p>Each magnet is 10 g and each pipe is 0.50 m long, drawn wider than life. Uses <span class="nb">g = 9.81 m/s²</span> and a simple model in which the magnetic force grows with speed.</p></footer>
-<script src="../assets/kit.js?v=1"></script>
+<script src="../assets/kit.js?v=3"></script>
 <script src="../assets/sound.js?v=7"></script>
 <script>
 {

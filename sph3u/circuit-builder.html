@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=10"></script>
-<script src="../assets/site.js?v=14"></script>
+<script src="../assets/site.js?v=16"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A circuit board with a battery, bulbs and wires, moving charges and a tray of parts to drag. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -37,14 +37,14 @@
       <div class="two" id="acts" hidden><button class="btn" id="act"></button><button class="btn" id="rm">Remove</button></div>
     </div>
     <div class="three"><button class="btn" id="un">Undo</button><button class="btn" id="re">Redo</button><button class="btn" id="cl">Clear</button></div>
-    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional</button><button data-v="e" aria-pressed="false">Electrons</button><button data-v="p" aria-pressed="false" aria-label="Positive charges, imagined">Positive</button></div><p class="note" id="say"></p></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
     <label class="sw">Show the table of values <input type="checkbox" id="tb"></label>
     <div id="out"></div>
   </div>
 </section>
 <footer><p>Here the battery, the wires and the ammeter have almost no resistance, and the voltmeter has 10&nbsp;MΩ. A real bulb’s resistance goes up as it heats, but these bulbs keep the same resistance.</p></footer>
-<script src="../assets/kit.js?v=1"></script>
-<script src="../assets/circuit.js?v=1"></script>
+<script src="../assets/kit.js?v=3"></script>
+<script src="../assets/circuit.js?v=3"></script>
 <script>
 {
 const { $, f, FLOW, set, seg, loop, refill, LS, LR, LP } = Kit, { NAME, sig, isMeter } = Circuit;
