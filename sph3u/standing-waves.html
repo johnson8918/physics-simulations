@@ -107,7 +107,7 @@ function drawStanding(dt,t){
   for(const [p,s2] of [[x0,1],[x1,-1]]){x.beginPath();x.moveTo(p,dimY);x.lineTo(p+s2*8,dimY-4);x.lineTo(p+s2*8,dimY+4);x.closePath();x.fillStyle=TM;x.fill();}
   txt(x,'L = '+f2(L)+' m',(x0+x1)/2,dimY-12,{a:'center',s:13,w:700});
   if(W>=600)pill(x,{S:'String fixed at both ends',O:'Pipe open at both ends',C:'Pipe closed at one end'}[SW.type],14,22,{s:12});
-  tiles($('r5'),[['Wavelength λ',f2(lam)+' m'],['Frequency f',Math.round(f)+' Hz'],['Closest note',noteOf(f)],['Harmonic',n===1?'1st (fundamental)':n+(n===2?'nd':n===3?'rd':'th')]],
+  tiles($('r5'),[['Wavelength λ',f2(lam)+' m'],['Frequency f',Math.round(f)+' Hz'],['Closest note',noteOf(f)],['Harmonic',n+(n===1?'st':n===2?'nd':n===3?'rd':'th')]],
     SW.type==='C'?'Closed pipe: λ = 4L / n with n = 1, 3, 5, … (odd only). f = v / λ':'λ = 2L / n with n = 1, 2, 3, …  f = v / λ');
 }
 

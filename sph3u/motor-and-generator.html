@@ -15,7 +15,7 @@
   <div class="stage"><canvas id="c7"></canvas></div>
   <div class="panel">
     <h1>DC motor &amp; generator</h1>
-    <p class="note">A coil spins between the poles of a magnet (view from above). ⊙ = current out of the page, ⊗ = current into the page.</p>
+    <p class="note">A coil spins between the poles of a magnet (view from above). <svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="dot" style="vertical-align:-3px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="10" r="2.6" fill="currentColor"/></svg>&nbsp;=&nbsp;current out of the page, <svg viewBox="0 0 20 20" width="17" height="17" role="img" aria-label="cross" style="vertical-align:-3px"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.8"/></svg>&nbsp;=&nbsp;current into the page.</p>
     <div class="seg" role="group" aria-label="Mode"><button id="oM" aria-pressed="true">Motor</button><button id="oG" aria-pressed="false">Generator</button></div>
     <div class="seg" role="group" aria-label="Rings"><button id="oSplit" aria-pressed="true">Split ring</button><button id="oSlip" aria-pressed="false">Slip rings</button></div>
     <div class="ctl"><label for="ow"><span id="owl">Current</span> <output id="owo"></output></label><input type="range" id="ow" min="0" max="2" step="0.05" value="0.6"></div>
@@ -117,7 +117,7 @@ function drawMotor(dt,t){
   pill(x,k===0?(MG.mode==='M'?'No current, so no force':'Not spinning, so no output'):MG.mode==='M'?(MG.ring==='split'?'Motor: keeps spinning one way':'Motor with slip rings: rocks back and forth'):(MG.ring==='split'?'Generator: DC output':'Generator: AC output'),14,22,{s:13});
   const expl=MG.mode==='M'?(MG.ring==='split'?'Every half turn the split ring reverses the current in the coil, so the forces keep turning the coil the same way.':'Without a split ring the current never reverses. After half a turn the forces push the coil back, so it settles across the field.')
     :(MG.ring==='split'?'The split ring flips the connections every half turn, so the output never changes direction (DC).':'Slip rings keep the same connections, so the output reverses every half turn (AC).');
-  tiles($('r7'),[['What happens',expl,1]],MG.mode==='M'?'Force on a current in a magnetic field: use the right-hand rule for each side of the coil.':'Moving the coil sides through the field induces a current (electromagnetic induction).');
+  tiles($('r7'),[['What happens',expl,1]],MG.mode==='M'?'Force on a current in a magnetic field: use the <span class=nb>right-hand</span> rule for each side of the coil.':'Moving the coil sides through the field induces a current (electromagnetic induction).');
 }
 
 /* animation loop */

@@ -50,7 +50,7 @@
 .sb-sims span{font-size:13px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
 .sb-end{max-width:1280px;margin:0 auto;padding:0 20px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif}
 .sb-end a{color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:12px;padding:10px 16px;min-height:44px}
-.sb-end a:last-child{margin-left:auto;text-align:right}
+.sb-end .next{margin-left:auto;text-align:right}
 @media(max-width:520px){.sb-row{padding-left:16px;padding-right:16px}.sb-home{font-size:16px}.sb-course a{padding:0 11px}}
 @media print{.sb,.sb-end{display:none}}`;
   document.head.append(css);
@@ -82,7 +82,7 @@ ${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div 
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
-    end.innerHTML = (mine[i - 1] ? `<a href="${root + mine[i - 1].page}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a href="${root + mine[i + 1].page}">${esc(mine[i + 1].title)} →</a>` : '');
+    end.innerHTML = (mine[i - 1] ? `<a href="${root + mine[i - 1].page}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a class="next" href="${root + mine[i + 1].page}">${esc(mine[i + 1].title)} →</a>` : '');
     if (end.innerHTML) document.body.append(end);
   });
 })();

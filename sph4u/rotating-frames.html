@@ -116,7 +116,7 @@ function drawCircular(dt,t){
   }else pill(x,'The puck has left the table. Press Reset.',W/2,H-16,{a:'center'});
   pill(x,C1.view==='G'?'Ground view: the table turns':'Turntable view: you turn with the table',14,22);if(C1.cut)pill(x,'slow motion',14,44,{s:12,c:YE});
   const vv=TAU*r/T,ac=vv*vv/r;
-  tiles($('r1'),[['Speed v = 2πr / T',f2(vv)+' m/s'],['Centripetal a<sub>c</sub>',f2(ac)+' m/s²'],['String tension F<sub>c</sub>',f2(m*ac)+' N'],['After the cut',C1.view==='G'?'Straight line (Newton\u2019s 1st law)':'Curves away (non-inertial frame)']],
+  tiles($('r1'),[['Speed v = 2πr / T',f2(vv)+' m/s'],['Centripetal a<sub>c</sub>',f2(ac)+' m/s²'],['String tension F<sub>c</sub>',f2(m*ac)+' N'],['After the cut',C1.view==='G'?'Straight line (Newton\u2019s 1st law)':'Curves away (non-inertial frame)',1]],
     'F<sub>c</sub> = mv² / r = 4π²mr / T²');
 }
 

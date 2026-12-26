@@ -12,6 +12,8 @@ button,input,select{font:inherit;color:inherit}
 @media(max-width:880px){.sim{grid-template-columns:minmax(0,1fr)}}
 .sim[hidden]{display:none}
 .stage{background:#05070d;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(5,10,20,.25)}
+/* the picture stays in view while the controls scroll */
+@media(min-width:881px){.stage{position:sticky;top:14px}}
 .stage canvas{display:block;width:100%;touch-action:none}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .panel h1{font-size:23px;font-weight:700}
@@ -48,14 +50,16 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .panel .formula,.formula{font-size:15px;border-left:3px solid var(--acc);padding:4px 0 4px 12px;font-weight:500;margin:10px 0 0}
 .btn{min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:700}
 .btn.acc{background:var(--acc);color:#0f1520;border-color:var(--acc)}
+.btn:disabled,.seg button:disabled{opacity:.5;cursor:default}
 .btn:hover{filter:brightness(.97)}
 .btn:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .try{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:12px;padding:10px 14px;font-size:15px}
 .try b{font-weight:700}
-.v{position:relative;display:inline-block;padding-top:.15em}
-.v::before{content:"";position:absolute;left:8%;right:12%;top:.02em;border-top:1.6px solid currentColor}
+.v{position:relative;display:inline-block;min-width:.72em;text-align:center;padding-top:.15em}
+.v::before{content:"";position:absolute;left:2%;right:12%;top:.02em;border-top:1.6px solid currentColor}
 .v::after{content:"";position:absolute;right:0;top:-.17em;border:.2em solid transparent;border-left:.34em solid currentColor;border-right:0}
 footer{max-width:1280px;margin:0 auto;padding:6px 20px 40px;color:var(--mute);font-size:14px}
 footer p{margin:0;max-width:80ch;text-wrap:pretty}
+.nb{white-space:nowrap}
