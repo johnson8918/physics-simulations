@@ -339,7 +339,7 @@ html.full.bare .panel>.ctl{max-width:none}}
     const vw = document.documentElement.clientWidth, q = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; };
     if (m === 'wide') return [vw - 24 - 2 * 65, (probe.offsetHeight || innerHeight) - 40];
     const vh = innerHeight, bare = document.documentElement.classList.contains('bare'), tall = vw <= 600 || vw <= 880 && vh > vw;
-    if (tall) return [vw, Math.round(vh * .56)];
+    if (tall) return [vw, Math.round(Math.max(vh * .56, bare ? vh - 215 : 0))]; /* 215: Exit, the main buttons and one slider */
     const p = side.matches ? 6 : 10;
     return bare ? [vw - 2 * p, vh - 3 * p - Math.max(q('.vw'), q('.panel'))] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p];
   };
