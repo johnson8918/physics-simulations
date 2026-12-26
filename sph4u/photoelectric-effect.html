@@ -101,7 +101,7 @@ function drawPhoto(dt,t){
   PH.els=PH.els.filter(e=>{e.v-=a*dt;e.x+=e.v*dt;if(e.x>=emX+6+Dg){PH.hits.push(t);return false;}return e.x>emX+4;});
   for(const e of PH.els)glowDot(x,e.x,e.y,2.4,'rgba(120,220,255,.95)');
   PH.hits=PH.hits.filter(h=>t-h<1000);const cur=PH.hits.length*0.02;PH.cur+=(cur-PH.cur)*Math.min(1,dt*3);
-  pill(x,'Current: '+f2(PH.cur)+' μA',tx+tw*0.62,ty+20,{a:'center',s:14,c:PH.cur>0.005?GN:TX});
+  pill(x,'Current: '+f2(PH.cur)+' µA',tx+tw*0.62,ty+20,{a:'center',s:14,c:PH.cur>0.005?GN:TX});
   txt(x,'stopping voltage V = '+f2(Vs)+' V',tx+tw/2,ty+tH+16,{a:'center',s:12,c:TM});
   /* graph */
   const gx0=W*0.12,gw=W*0.8,gy0=ty+tH+64,gh=H-gy0-40,fmax=2e15,ymin=-5,ymax=6;

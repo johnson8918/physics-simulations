@@ -3,6 +3,7 @@
 
    course    'SPH3U' or 'SPH4U'
    chapters  the chapter it belongs to, or several: [8, 9]
+   short     optional shorter title for the bar at the top of each simulation
    section   optional textbook section, such as '9.3'
    page      where the file is, such as 'sph4u/my-new-page.html'
    about     one sentence for its card on the home page
@@ -100,13 +101,13 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [9], section: '9.1', title: "Water waves",
     page: 'sph4u/water-waves.html',
     about: "Send waves from deep into shallow water and compare v, f and λ." },
-  { course: 'SPH4U', chapters: [9], section: '9.2', title: "Refraction and total internal reflection",
+  { course: 'SPH4U', chapters: [9], section: '9.2', title: "Refraction and total internal reflection", short: "Refraction",
     page: 'sph4u/refraction.html',
     about: "Aim a laser at a boundary and look for the critical angle." },
-  { course: 'SPH4U', chapters: [9], section: '9.3', title: "Diffraction through a gap",
+  { course: 'SPH4U', chapters: [9], section: '9.3', title: "Diffraction through a gap", short: "Diffraction",
     page: 'sph4u/diffraction.html',
     about: "Change the gap and the wavelength to see when waves spread most." },
-  { course: 'SPH4U', chapters: [9], section: '9.3', title: "Two-point-source interference",
+  { course: 'SPH4U', chapters: [9], section: '9.3', title: "Two-point-source interference", short: "Two point sources",
     page: 'sph4u/two-point-sources.html',
     about: "Drag a probe through the pattern to find the nodal lines." },
   { course: 'SPH4U', chapters: [9], section: '9.4', title: "Light: particle or wave?",

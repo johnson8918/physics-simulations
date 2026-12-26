@@ -75,7 +75,15 @@ const RULES={
 
 /* ---------- renderer, scene ---------- */
 const stage=$('stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}
+catch(e){ /* no 3D graphics on this device: say so and show a picture of the wire instead */
+  $('tag').textContent='This browser can’t show 3D graphics. Try Chrome, Edge or Safari on another device.';
+  stage.style.background='#0b1020';$('tag').style.color='#fff';$('tag').style.right='16px';
+  const im=new Image();im.src='../assets/previews/right-hand-rules.jpg';im.alt='Field lines circling a straight wire';im.style.cssText='width:100%;height:100%;object-fit:contain';stage.appendChild(im);
+  const r=RULES.wire;$('rule').innerHTML='<h2>'+r.h+'</h2><p>'+r.p+'</p>';
+  document.querySelectorAll('.panel button,.panel input').forEach(b=>b.disabled=true);
+  throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.xr.enabled=true;
 stage.appendChild(renderer.domElement);
@@ -171,7 +179,7 @@ const helix=new THREE.Curve();
 helix.getPoint=function(t,target){target=target||new THREE.Vector3();const a=2*Math.PI*N*t;return target.set(-L/2+L*t,R*Math.cos(a),R*Math.sin(a));};
 solG.add(new THREE.Mesh(new THREE.TubeGeometry(helix,700,0.028,8,false),copper));
 const solTracks=[],solField=new THREE.Group();solG.add(solField);
-for(const a of [0.2,0.32])for(let k=0;k<4;k++){
+for(const a of [0.24])for(let k=0;k<4;k++){
   const ph=k*Math.PI/2;
   const half=[[-0.85,a],[0,a],[0.85,a],[1.25,a+0.15],[1.5,0.55+a],[1.35,0.95+a],[0.7,1.15+a],[0,1.2+a],[-0.7,1.15+a],[-1.35,0.95+a],[-1.5,0.55+a],[-1.25,a+0.15]];
   const pts=half.map(([x,r])=>new THREE.Vector3(x,r*Math.cos(ph),r*Math.sin(ph)));
@@ -192,9 +200,9 @@ function buildLabels(){
   lab.wI=label('I','#d11f1f',true);lab.wI.position.set(0.42,1.05,0);wireG.add(lab.wI);
   lab.wB=label('B','#123c9c',true);lab.wB.position.set(0,0.95,1.0);wireField.add(lab.wB);
   lab.sI=label('I','#d11f1f',true);lab.sI.position.set(topX,R+0.42,0);solG.add(lab.sI);
-  lab.sB=label('B','#123c9c',true);lab.sB.position.set(0,1.15,-1.15);solField.add(lab.sB);
-  lab.p=label('N','#d11f1f',false);lab.p.position.set(1.0,-0.6,0.6);solG.add(lab.p);
-  lab.m=label('S','#3b3b3b',false);lab.m.position.set(-1.0,-0.6,0.6);solG.add(lab.m);
+  lab.sB=label('B','#123c9c',true);lab.sB.position.set(0,1.68,0);solField.add(lab.sB);
+  lab.p=label('N','#d11f1f',false);lab.p.position.set(2.28,0.02,0);solG.add(lab.p);
+  lab.m=label('S','#3b3b3b',false);lab.m.position.set(-2.32,0.02,0);solG.add(lab.m);
   setPoles();
 }
 let poleTex={};
@@ -263,7 +271,7 @@ $('ar').onclick=async()=>{
 };
 
 /* ---------- loop ---------- */
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let fph=0,cph=0,last=performance.now();

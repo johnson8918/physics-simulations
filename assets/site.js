@@ -28,7 +28,8 @@
 .sb-course{display:flex;background:#1a2338;border-radius:12px;padding:4px;gap:4px}
 .sb-course a{min-height:38px;padding:0 16px;display:flex;align-items:center;border-radius:9px;font-weight:700}
 .sb-course a[aria-current]{background:#ffd60a;color:#0f1520}
-.sb-scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#33405c transparent}
+.sb-scroll{overflow-x:auto;scrollbar-width:none}
+.sb-scroll.more{mask-image:linear-gradient(90deg,#000 calc(100% - 60px),transparent)}
 .sb-scroll a{flex:none;display:flex;align-items:center;min-height:42px}
 .sb-ch{gap:4px;border-top:1px solid #1f2a42}
 .sb-ch a{padding:0 12px;color:#a9b5c9;border-bottom:3px solid transparent}
@@ -36,7 +37,7 @@
 .sb-ch a[aria-current]{color:#fff;border-bottom-color:#ffd60a}
 .sb-sims{background:#131b2d}
 .sb-sims .sb-row{padding-top:8px;padding-bottom:8px}
-.sb-sims a{gap:8px;padding:0 14px;border-radius:999px;border:1px solid #33405c}
+.sb-sims a{gap:7px;padding:0 12px;font-size:14.5px;border-radius:999px;border:1px solid #33405c}
 .sb-sims a:hover{border-color:#a9b5c9}
 .sb-sims a[aria-current]{background:#e9eef6;color:#0f1520;border-color:#e9eef6}
 .sb-sims span{font-size:13px;font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
@@ -56,11 +57,16 @@
   <nav class="sb-course" aria-label="Course">${Object.keys(CHAPTERS).map(c => `<a href="${root}index.html#${c.toLowerCase()}"${cur(c === course)}>${c}</a>`).join('')}</nav>
 </div>
 <nav class="sb-row sb-scroll sb-ch" aria-label="Chapters">${chapters.map(c => `<a href="${link(inChapter(c)[0], c)}"${cur(c === chapter)} title="${esc((CHAPTERS[course] || {})[c] || '')}">${c === chapter ? 'Chapter ' + c + ((CHAPTERS[course] || {})[c] ? ' · ' + esc(CHAPTERS[course][c]) : '') : 'Ch ' + c}</a>`).join('')}</nav>
-${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${s.section ? `<span>${esc(s.section)}</span>` : ''}${esc(s.title)}</a>`).join('')}</div></nav>` : ''}`;
+${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${s.section ? `<span>${esc(s.section)}</span>` : ''}${esc(s.short || s.title)}</a>`).join('')}</div></nav>` : ''}`;
   document.body.prepend(bar);
   for (const row of bar.querySelectorAll('.sb-scroll')) {
     const a = row.querySelector('[aria-current]');
     if (a) row.scrollLeft = a.offsetLeft - row.offsetLeft - 40;
+    /* fade the right edge while there is more to scroll to */
+    const fade = () => row.classList.toggle('more', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+    row.addEventListener('scroll', fade, { passive: true });
+    addEventListener('resize', fade);
+    fade();
   }
 
   addEventListener('DOMContentLoaded', () => {

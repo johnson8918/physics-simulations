@@ -1,5 +1,6 @@
 /* Shared look of every simulation page. Change a colour here and it changes everywhere. */
-@font-face{font-family:"Hanken Grotesk";src:url("fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap}
+/* the raised 1, 2 and 3 are left out of this font so that powers like 10¹⁵ come from one font and line up */
+@font-face{font-family:"Hanken Grotesk";src:url("fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-B1,U+B4-B8,U+BA-2FFFF}
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#dde2ea,#273040);--mute:light-dark(#5a6475,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -37,13 +38,13 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
 .sw input:checked{background:var(--cy)}.sw input:checked::after{left:21px}
 .sw input:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-.tile{background:var(--bg);border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}
+.tile{flex:1 1 calc(50% - 4px);background:var(--bg);border-radius:12px;padding:10px 12px;display:grid;gap:2px;align-content:start}
 .tile span{font-size:13px;color:var(--mute);font-weight:600}
 .tile b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
-.tile.wide{grid-column:1/-1}
+.tile.wide{flex-basis:100%}
 .tile.wide b{font-size:16px;font-weight:700;line-height:1.35}
-.formula{font-size:15px;border-left:3px solid var(--acc);padding:4px 0 4px 12px;font-weight:500;margin:10px 0 0}
+.panel .formula,.formula{font-size:15px;border-left:3px solid var(--acc);padding:4px 0 4px 12px;font-weight:500;margin:10px 0 0}
 .btn{min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:700}
 .btn.acc{background:var(--acc);color:#0f1520;border-color:var(--acc)}
 .btn:hover{filter:brightness(.97)}

@@ -15,7 +15,7 @@
   <div class="stage"><canvas id="c2"></canvas></div>
   <div class="panel">
     <h1>Muon race</h1>
-    <p class="note">Cosmic rays make muons 10.0 km up. At rest, a muon has a half-life h = 1.56 μs. How many of 150 reach the ground? Compare the two relativity views with Newton.</p>
+    <p class="note">Cosmic rays make muons 10.0 km up. At rest, a muon has a half-life h = 1.56 µs. How many of 150 reach the ground? Compare the two relativity views with Newton.</p>
     <div class="ctl"><label for="b2">Muon speed v <output id="b2o"></output></label><input type="range" id="b2" min="0.9" max="0.999" step="0.001" value="0.995"></div>
     <div class="row"><button class="btn acc" id="go2">Release muons</button></div>
     <div id="r2"></div>
@@ -116,8 +116,8 @@ function drawMuons(dt,t){
       if(mu.run&&k<2){const tg=x.createLinearGradient(q.px,q.py-16,q.px,q.py);tg.addColorStop(0,'rgba(255,90,200,0)');tg.addColorStop(1,'rgba(255,90,200,.7)');x.strokeStyle=tg;x.lineWidth=2;x.beginPath();x.moveTo(q.px,q.py-16);x.lineTo(q.px,q.py);x.stroke();}
       glowDot(x,q.px,q.py,2.4,'rgba(255,80,190,.95)');});
     const nar2=colW<130;pill(x,mu?(nar2?'':(mu.p>=1?'reached ground: ':'alive: '))+alive[k]:(nar2?'–':'press Release'),x0+colW/2,gy+27,{a:'center',s:13,c:mu&&mu.p>=1?YE:TX});}
-  const us=v=>f2(v*1e6)+' μs';
-  tiles($('r2'),[['γ',f2(g)],['Trip, Earth frame Δtₘ',us(T)],['Trip, muon frame Δtₛ',us(pr)],['Atmosphere, muon frame Lₘ',f2(Lm/1000)+' km'],
+  const us=v=>f2(v*1e6)+' µs';
+  tiles($('r2'),[['γ',f2(g)],['Trip, Earth frame Δtₘ',us(T)],['Trip, muon frame Δtₛ',us(pr)],['Atmosphere length Lₘ',f2(Lm/1000)+' km'],
     ['Expected to survive',(pRel*100).toFixed(1)+'%'],['Newton predicts',(pNew*100<0.01?'< 0.01':(pNew*100).toFixed(2))+'%'],
     ['Both relativity columns agree','Same muons, two frames. Earth says the muon\u2019s clock runs slow. The muon says the atmosphere is thinner. The same muons survive either way.',1]],'Δtₛ = Δtₘ / γ and Lₘ = Lₛ / γ');
 }
