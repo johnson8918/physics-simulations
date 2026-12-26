@@ -60,6 +60,8 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .tile b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
 .tile.wide{flex-basis:100%}
 .tile b{text-wrap:pretty}
+.tile b{overflow-wrap:break-word}
+@media(max-width:420px){.tile{padding:10px 9px}.tile b{font-size:clamp(15px,4.75vw,19px)}}
 .tile.wide b{font-size:16px;font-weight:700;line-height:1.35}
 .panel .formula,.formula{font-size:15px;border-left:3px solid var(--acc);padding:4px 0 4px 12px;font-weight:500;margin:10px 0 0}
 .btn{min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:700}

@@ -10,7 +10,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
-<link rel="stylesheet" href="../assets/sim.css?v=7">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
 <script src="../catalogue.js?v=2"></script>
@@ -117,7 +117,7 @@ function drawMillikan(dt,t){
   x.fillStyle='#1b2333';x.fillRect(fx-bb/2,fy-bb/2,bb,bb);x.strokeStyle=TX;x.lineWidth=2;x.strokeRect(fx-bb/2,fy-bb/2,bb,bb);txt(x,'m',fx,fy+1,{a:'center',w:800,s:16});
   const hov=Math.abs(net)<0.012;
   pill(x,hov?'Hovering! Forces balanced':net>0?(MK.y<=0.031?'At the top plate: lower the voltage':'Rising'):(MK.y>=0.969?'At the bottom plate: raise the voltage':'Falling'),14,24,{c:hov?GN:TX});
-  tiles($('r5'),[['Drop mass m',sci(MK.m,2)+' kg'],['Field ε = V / d',sci(E,2)+' N/C'],['F<sub>g</sub> = mg',sci(Fg,2)+' N'],['Charge q',MK.rev?MK.n+'e = '+sci(q,2)+' C':'hidden: find it!']],
+  tiles($('r5'),[['Drop mass m',sci(MK.m,2)+' kg'],['Field ε = V / d',sci(E,2)+' N/C'],['F<sub>g</sub> = mg',sci(Fg,2)+' N'],['Charge q',MK.rev?MK.n+'e = '+sci(q,2)+' C':'hidden']],
     'When it hovers: qε = mg, so q = mgd / V. Divide q by e to count the extra electrons on the drop.');
 }
 
