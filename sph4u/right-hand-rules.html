@@ -87,7 +87,7 @@
 <footer><p>Drag to rotate, and pinch or scroll to zoom. <span id="foot">Blue lines and arrows show <span class="nb"><span class="v">B</span>.</span> With no current, the compasses point to Earth’s north (into the screen).</span></p></footer>
 <script src="../assets/vendor/three.min.js"></script>
 <script src="../assets/vendor/OrbitControls.js"></script>
-<script src="../assets/hands.js?v=1"></script>
+<script src="../assets/hands.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -283,7 +283,7 @@ const poles=[-1,1].map(k=>{const m=new THREE.Mesh(poleGeo,new THREE.MeshStandard
 /* field lines between the poles */
 const forceField=new THREE.Group();forceG.add(forceField);
 const forceHeads=[];
-const ROWS=[];for(const y of [-0.42,0.42])for(const z of [-0.5,0,0.5])ROWS.push([y,z]);
+const ROWS=[];for(const y of [-0.42,0.42])for(const z of [-0.34,0,0.34])ROWS.push([y,z]);
 /* each line is made of short pieces, so that it can break around a word instead of crossing it */
 const CUT=48,cutAt=(i,v)=>v.set(-GAP+(i%CUT+0.5)*2*GAP/CUT,...ROWS[Math.floor(i/CUT)]),pieces=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.009,0.009,2*GAP/CUT,8),lineMat,CUT*ROWS.length);
 pieces.frustumCulled=false;forceField.add(pieces);
@@ -298,7 +298,7 @@ const forceDots=[];for(let i=0;i<5;i++)forceDots.push(carrier(forceG));
 const ballE=new THREE.Sprite(eMat),ballP=new THREE.Sprite(pMat);ballE.scale.setScalar(0.3);ballP.scale.setScalar(0.3);ballE.renderOrder=ballP.renderOrder=3;forceG.add(ballE,ballP);
 const aM=arrow3(COL.I,0.034,forceG),aB=arrow3(COL.B,0.026,forceG),aF=arrow3(COL.F,0.04,forceG);
 /* a short arrow out of the palm, away from the wire's own force arrow */
-const aP=arrow3(COL.F,0.02,forceG),PALM=[-0.2,0.2,0.16],PUSH=0.34;aP.visible=false;
+const aP=arrow3(COL.F,0.02,forceG),PALM=[0.03,-0.03,0.15],PUSH=0.34;aP.visible=false;
 /* at other angles: the part of the arrow at 90° to B, dashed, which the thumb follows */
 const part=new THREE.Group();forceG.add(part);const dash=[];for(let i=0;i<22;i++){const d=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,1,8),aM.userData.mat);part.add(d);dash.push(d);}
 let arcMesh=null;
@@ -316,8 +316,8 @@ hands.right.add(Hands.make(false));hands.left.add(Hands.make(true));
 for(const k in hands){hands[k].visible=false;world.add(hands[k]);}
 const basis=(x,y,z)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
 const HOLD={ /* s: size, y and z: the point of the hand that sits at p, gap: how far the palm stays from it, away: how far it backs off */
-  force:{kind:'grip',s:0.8,y:0.62,z:0,gap:0.68,away:0.55},
-  wire:{kind:'grip',s:0.5,y:Hands.hole.grip[0],z:Hands.hole.grip[1],gap:0,away:0.42},
+  force:{kind:'grip',s:0.8,y:0.72,z:0,gap:0.68,away:0.55},
+  wire:{kind:'grip',s:0.6,y:Hands.hole.grip[0],z:Hands.hole.grip[1],gap:0,away:0.42},
   sol:{kind:'coil',s:1,y:Hands.hole.coil[0],z:Hands.hole.coil[1],gap:0,away:0.5}};
 const GRIPY=-0.36,GRIPX=0.45;
 let goal=null,handKey='',handOf='';               /* the hand on the screen, and the rule it is for */
@@ -327,7 +327,7 @@ function applyHands(){
   if(!st.on||st.hide||!st.hand[m]||(m==='force'&&!fSize)){goal=null;return;}
   if(m==='force'){goal={left,q:basis(fieldDir.clone().cross(forceDir),fieldDir,forceDir),p:O};return;}
   if(m==='wire'){ /* thumb along what moves; the fingers wrap around the front of the wire */
-    const x=new THREE.Vector3(0,st.s,0),z=new THREE.Vector3(0.35,0,1).normalize();goal={left,q:basis(x,z.clone().cross(x),z),p:new THREE.Vector3(0,GRIPY,0)};return;}
+    const x=new THREE.Vector3(0,st.s,0),z=new THREE.Vector3(st.s>0?0.2:1.35,0,1).normalize()/* the heel of the hand turned to the viewer, so its letter shows */;goal={left,q:basis(x,z.clone().cross(x),z),p:new THREE.Vector3(0,GRIPY,0)};return;}
   /* near the N end; thumb toward N, fingers down the front from above or up the front from below */
   const x=new THREE.Vector3(st.s*c,0,0),z=new THREE.Vector3(0,-st.s*c,0);goal={left,q:basis(x,z.clone().cross(x),z),p:new THREE.Vector3(GRIPX*st.s,0,0)};
 }
@@ -541,7 +541,7 @@ function apply(){
 
 /* ---------- controls ---------- */
 /* RHR #3 opens from its own viewpoint, and each view is kept when you come back to it */
-const views={main:null,force:[1.15,1.75,4.5]};
+const views={main:null,force:[1.05,2.95,3.85]};
 function go3(m){const a=st.mode==='force'?'force':'main',b=m==='force'?'force':'main';st.mode=m;
   if(a!==b){views[a]=camera.position.toArray();camera.position.fromArray(views[b]);controls.update();}apply();}
 $('mWire').onclick=()=>go3('wire');
