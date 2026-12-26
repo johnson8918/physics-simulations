@@ -116,8 +116,8 @@ function drawFrames(dt,t){
     pill(x,'ball: '+(view==='P'?(u+v):u)+' m/s',Math.min(W-50,ballX),hand.y-26,{a:'center',c:YE});
     if(Tc<0.6)pill(x,'flash: c',Math.min(W-60,lamp.x+40),lamp.y-22,{a:'center',c:'#fff3b0'});}
   pill(x,view==='P'?'Platform\u2019s view: the train moves at '+v+' m/s':'Train\u2019s view: the platform moves back at '+v+' m/s',14,22);
-  tiles($('r0'),[['Ball, passenger measures',u+' m/s'],['Ball, platform measures',(u+v)+' m/s'],['Flash, passenger measures','c'],['Flash, platform measures','c, not c + v']],
-    'Postulate 1: the laws of physics are the same in every inertial frame. Postulate 2: light travels at c in every inertial frame.');
+  tiles($('r0'),[['Ball, passenger measures',u+' m/s'],['Ball, platform measures',(u+v)+' m/s'],['Flash, passenger measures','c'],['Flash, platform measures','c']],
+    'Postulate 1: the laws of physics are the same in every inertial frame.<br>Postulate 2: light travels at c in every inertial frame.');
 }
 
 /* animation loop */

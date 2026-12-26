@@ -147,7 +147,7 @@ function drawYoung(t){
   for(let v=-half;v<=half;v++){const p=mm(v),big=v%5===0;x.beginPath();x.moveTo(p,rTop);x.lineTo(p,rTop+(big?12:6));x.stroke();if(v%10===0)txt(x,v,p,rTop+22,{a:'center',s:12,c:'#cfd6e2'});}
   txt(x,'mm',px0+pw,rTop+38,{a:'right',s:12,c:TM});
   if(mystery)tiles($('r4'),[['λ','???'],['Your job','Measure Δy (bright to bright) on the ruler, then find λ = Δy d / L. Measure across several fringes and divide.',1]]);
-  else tiles($('r4'),[['Δy',f2(dy)+' mm'],['λ',lam+' nm']],'Δy = λL / d · bright: d sin θ = mλ · dark: d sin θ = (n − ½)λ');
+  else tiles($('r4'),[['Δy',f2(dy)+' mm'],['λ',lam+' nm']],'Δy = λL / d<br>Bright: d sin θ = mλ<br>Dark: d sin θ = (n − ½)λ');
 }
 $('mys').onclick=()=>{mystery=420+Math.round(Math.random()*260);$('rev').hidden=false;$('mys').textContent='New mystery laser';};
 $('rev').onclick=()=>{$('yl').value=mystery;mystery=null;$('rev').hidden=true;$('mys').textContent='Mystery laser';refill();};
