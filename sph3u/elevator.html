@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elevator and apparent weight · SPH3U</title>
+<meta name="description" content="Ride an elevator on a springy scale and watch the normal force grow and shrink.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A person on a spring scale in a moving elevator, with a free-body diagram and graphs of velocity and scale reading."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>An elevator moves up at a constant speed. Does the scale read more than, less than or the same as it does at rest?</span></p>
+      <p><b>Try</b> <span>Go up, then go down. Watch the spring and the normal force at the start, the middle and the end of each trip.</span></p>
+      <p><b>Explain</b> <span>The scale reads high once on the way up and once on the way down. What do those two moments have in common? In free fall, why does the spring go slack?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Elevator and apparent weight</h1>
+    <p class="note">The person (50 kg) stands on a scale with a spring that you can see. Each sandbag adds 5 kg. The dashed line marks where the platform sits at rest. Up is positive.</p>
+    <style>.stage canvas{touch-action:manipulation}[hidden]{display:none!important}</style>
+    <div class="row"><button class="btn acc" id="up" style="flex:1">Go up</button><button class="btn acc" id="dn" style="flex:1">Go down</button></div>
+    <div class="row"><button class="btn" id="cut" style="flex:1">Cut the cable</button><button class="btn" id="pz">Pause</button></div><button id="lift" hidden></button>
+    <div class="ctl"><label for="ms">Person and sandbags <output id="mso"></output></label><input type="range" id="ms" min="50" max="80" step="5" value="60"></div>
+    <div class="ctl"><label for="ac">Speeds up and slows down at <output id="aco"></output></label><input type="range" id="ac" min="0.6" max="4" step="0.1" value="2.6"></div>
+    <label class="sw">Show the readings <input type="checkbox" id="rdg" checked></label>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Slowed to a bit over half speed. The spring is much softer than a real bathroom scale’s, so that you can see it move. The free-body diagram treats the person and the sandbags as one object. Uses <span class="nb">g = 9.81 m/s²</span>. For the cable cut, the car starts at rest at floor 29 of a taller building. It falls freely for 2.5 s (30 m), then the emergency brakes take 68 m to stop it at floor 1. The arrow for v is drawn to a smaller scale during that drop.</p></footer>
+<script src="../assets/kit.js?v=1"></script>
+<script src="../assets/people.js?v=1"></script>
+<script>
+{
+const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, panel, arrow, sym, tiles, unit, set, loop, LS, LR, LP } = Kit;
+const g = 9.81, FLOOR = 3.5, N = 6, TOP = FLOOR * (N - 1), RATE = 0.6;
+/* the cable cut: at rest at floor 29 for a moment, free fall for TF seconds, then a steady braking force down to floor 1 */
+const HIGH = 29, DROP = FLOOR * (HIGH - 1), TF = 2.48, VF = g * TF, YB = DROP - VF * TF / 2, AB = VF * VF / (2 * YB), WAIT = 0.7, VTOP = 26;
+let y = 0, v = 0, a = 0, plan = [], hold = 0, cut = false, falling = false, paused = false, clock = 0, hist = [], sq = null, seen = 0;
+/* a trip is a list of stages with constant acceleration: [acceleration, seconds, what the car is doing] */
+function trip(to) { if (plan.length || Math.abs(to - y) < 0.01) return; const D = Math.abs(to - y), s = Math.sign(to - y), A = +$('ac').value, vm = Math.min(4, Math.sqrt(0.6 * A * D)), t = vm / A, way = s > 0 ? 'Moving up, ' : 'Moving down, '; plan = [[s * A, t, way + 'speeding up'], [0, (D - vm * t) / vm, way + 'constant velocity'], [-s * A, t, way + 'slowing down']]; hold = to; cut = paused = false; }
+$('up').onclick = () => trip(TOP); $('dn').onclick = () => trip(0); $('pz').onclick = () => { if (plan.length) paused = !paused; };
+$('lift').onclick = () => { plan = []; cur = null; y = v = a = 0; trip(TOP); };
+/* a new setting during a trip, from the Lab tools, starts over at the bottom */
+$('ac').addEventListener('input', () => { if (plan.length) { plan = []; cur = null; y = v = a = 0; cut = falling = paused = false; } });
+const span = () => cut ? 11 : 9;
+$('cut').onclick = () => { if (plan.length) return; y = DROP; v = 0; hist = []; marks = [clock + WAIT, clock + WAIT + TF, clock + WAIT + TF + VF / AB]; plan = [[0, WAIT, 'At rest, floor ' + HIGH], [-g, TF, 'Free fall'], [AB, VF / AB, 'Emergency brakes, slowing down']]; hold = 0; cut = true; paused = false; };
+{ let was = +$('ms').value; $('ms').addEventListener('input', () => { const m = +$('ms').value; hist.forEach(q => q[2] *= m / was); was = m; }); }
+let marks = [], stage = 'At rest', left = 0, cur = null;
+function step(dt) { clock += dt; while (dt > 0) { if (!cur) { if (!plan.length) { a = 0; v = 0; stage = cut ? 'Stopped' : 'At rest'; falling = false; return; } cur = plan[0]; left = cur[1]; } const h = Math.min(dt, left); a = cur[0]; stage = cur[2]; falling = stage === 'Free fall'; y += v * h + a * h * h / 2; v += a * h; left -= h; dt -= h; if (left <= 1e-9) { plan.shift(); cur = null; if (!plan.length) { y = hold; v = 0; a = 0; stage = cut ? 'Stopped' : 'At rest'; falling = false; } } } }
+
+/* front view of Mr. Li; the hip drops as the legs bend under a larger force, arms and hair lift when nothing pushes on them */
+function person(x, cx, fy, h, load, air) {
+  const { EDGE, SKIN, LI, limb, head } = People, u = h / 100, e = clamp(u * 1.1, 1.1, 2), bend = clamp((load - 1) * 16, 0, 10) * u, hip = fy - 45 * u + bend, neck = hip - 32 * u, hy = neck - 11.5 * u, kn = bend * 0.75, out = c => { x.fillStyle = c; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineJoin = 'round'; x.stroke(); };
+  for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx + s * 3.2 * u, fy - 0.8 * u); x.lineTo(cx + s * 3.6 * u, fy - 7 * u); x.lineTo(cx + s * 12 * u, fy - 7 * u); x.quadraticCurveTo(cx + s * 16.5 * u, fy - 5 * u, cx + s * 16 * u, fy - 0.8 * u); x.closePath(); out(LI.shoe); limb(x, [[cx + s * 5 * u, hip - 1 * u], [cx + s * (7 * u + kn), (hip + fy) / 2], [cx + s * 8 * u, fy - 9 * u]], 10.5 * u, 7.6 * u, LI.pants, EDGE, e); }
+  for (const s of [-1, 1]) { const sh = [cx + s * 10.5 * u, neck + 5.5 * u], el = air ? [cx + s * 22 * u, neck + 1 * u] : [cx + s * (14.5 + (load > 1.02 ? 1.5 : 0)) * u, neck + 19 * u], ha = air ? [cx + s * 28 * u, neck - 13 * u] : [cx + s * 15 * u, neck + 31 * u + (load > 1.02 ? 2 * u : 0)]; limb(x, [sh, el, ha], 7.4 * u, 5.4 * u, LI.top, EDGE, e); disc(x, ha[0], ha[1], 3.9 * u, SKIN, EDGE, e); }
+  x.beginPath(); x.moveTo(cx - 4 * u, neck - 1.5 * u); x.quadraticCurveTo(cx - 12.5 * u, neck, cx - 12.6 * u, neck + 6 * u); x.lineTo(cx - 9.6 * u, hip + 2 * u); x.lineTo(cx + 9.6 * u, hip + 2 * u); x.lineTo(cx + 12.6 * u, neck + 6 * u); x.quadraticCurveTo(cx + 12.5 * u, neck, cx + 4 * u, neck - 1.5 * u); x.closePath(); out(LI.top);
+  x.beginPath(); x.rect(cx - 4.4 * u, neck - 4 * u, 8.8 * u, 5.6 * u); out(LI.far);
+  head(x, cx, hy, 10.6 * u, 0, { li: true, air, mood: air ? 'wow' : load > 1.02 ? 'flat' : 'smile' });
+}
+function spring(x, cx, y0, y1, w, n) { const p = [[cx, y0]]; for (let i = 0; i <= n * 2; i++) p.push([cx + (i % 2 ? 1 : -1) * w * (i === 0 || i === n * 2 ? 0.5 : 1), mix(y0 + 3, y1 - 3, i / (n * 2))]); p.push([cx, y1]); line(x, p, '#0a101d', w < 16 ? 4.6 : 6.5); line(x, p, '#ffd60a', w < 16 ? 2.4 : 3.2); }
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1.52, 545), m = +$('ms').value, show = $('rdg').checked, run = plan.length > 0;
+  $('mso').textContent = m + ' kg'; $('aco').textContent = f($('ac').value) + ' m/s²'; $('ac').disabled = run; $('up').disabled = run || y > TOP - 0.01; $('dn').disabled = run || y < 0.01; $('cut').disabled = run; $('pz').disabled = !run; set($('pz'), paused && run ? 'Resume' : 'Pause');
+  const d = paused || !run && clock - seen > (cut ? 2.2 : 3.15) ? 0 : dt * RATE; if (run) seen = clock; step(d);
+  const Fg = m * g, FN = Math.max(0, m * (g + a)), load = FN / Fg; if (d || !hist.length) hist.push([clock, v, FN]); while (hist[0][0] < clock - span() - 0.1) hist.shift();
+  sq = sq === null ? FN : sq + (FN - sq) * (1 - Math.exp(-Math.min(0.05, dt) * 16));
+  back(x, W, H, false);
+
+  /* building and shaft; the picture moves with the car */
+  const gh = nar ? 186 : 0, S = nar ? { x: 0, w: W * 0.56, h: H - gh } : { x: 0, w: W * 0.52, h: H }, mm = nar ? 24 : 40, sx = mm + (nar ? 14 : 26), sw = nar ? 116 : 232, ax = sx + sw, ch = nar ? 246 : 400, cw = nar ? 96 : 188, cx = sx + sw / 2, c0 = (S.h - ch) / 2 + (nar ? 12 : 14), c1 = c0 + ch, ppm = ch / 3.1;
+  x.fillStyle = '#141c2c'; x.fillRect(sx, 0, sw, S.h); x.save(); x.beginPath(); x.rect(sx, 0, sw, S.h); x.clip(); const base = c1 + y * ppm; const fast = clamp((Math.abs(v) - 4.2) / 6, 0, 1); x.save(); x.globalAlpha = 1 - fast; const br = ppm * 0.25; if (fast < 1) for (let i = Math.floor((base - S.h) / br); i <= base / br; i++) { const q = base - i * br; line(x, [[sx, q], [sx + sw, q]], 'rgba(150,175,220,.15)', 1); for (let j = (i & 1) * 9; j < sw; j += 18) line(x, [[sx + j, q], [sx + j, q - br]], 'rgba(150,175,220,.12)', 1); } x.restore();
+  /* at high speed the bricks blur into streaks, which are longer the faster the car moves */
+  if (fast > 0) for (let i = Math.floor((base - S.h) / ppm) - 3; i <= base / ppm + 3; i++) { const q = base - i * ppm, u = ((i * 0.618) % 1 + 1) % 1, px = sx + sw * (u < 0.5 ? 0.02 + u * 0.14 : 0.91 + (u - 0.5) * 0.14); line(x, [[px, q], [px, q - Math.abs(v) * ppm * 0.05]], 'rgba(190,210,245,' + 0.5 * fast + ')', nar ? 1.2 : 1.8); }
+  for (let i = 0, n = cut ? HIGH : N; i < n; i++) { const q = base - i * FLOOR * ppm; if (q < -20 || q > S.h + 20) continue; x.fillStyle = '#5b6b86'; x.fillRect(sx, q, sw, nar ? 7 : 11); x.strokeStyle = '#0a101d'; x.lineWidth = 1.5; x.strokeRect(sx - 2, q, sw + 4, nar ? 7 : 11); } x.restore();
+  line(x, [[sx, 0], [sx, S.h]], '#8a9ab5', 2); line(x, [[ax, 0], [ax, S.h]], '#8a9ab5', 2);
+  if (!cut || a === 0 && run && plan.length === 3) for (const q of [-4, 4]) { line(x, [[cx + q, 0], [cx + q, c0]], '#0a101d', 5); line(x, [[cx + q, 0], [cx + q, c0]], '#cfd8e6', 2.4); } else { line(x, [[cx - 4, c0], [cx - 6, c0 - 9], [cx - 11, c0 - 14]], '#cfd8e6', 2.4); line(x, [[cx + 4, c0], [cx + 5, c0 - 11], [cx + 10, c0 - 17]], '#cfd8e6', 2.4); }
+  /* small building at the side shows which floor the car is on */
+  const b0 = nar ? 40 : 54, b1 = S.h - (nar ? 18 : 26), bh = (b1 - b0) / N, bx = nar ? 8 : 16; if (!cut) { for (let i = 0; i < N; i++) { const q = b1 - (i + 1) * bh; x.strokeStyle = '#4a5a78'; x.lineWidth = 1.4; x.strokeRect(bx, q, mm - (nar ? 4 : 6), bh); txt(x, i + 1, bx + (nar ? 6 : 10), q + bh / 2, { a: 'center', s: nar ? 11 : 13, c: C.TM }); } const by = b1 - (y / FLOOR + 1) * bh; x.fillStyle = C.CY; rr(x, bx + (nar ? 12 : 19), by + 4, nar ? 6 : 12, bh - 8, 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
+  else { const hh = b1 - b0, w0 = mm - (nar ? 4 : 6), qb = b1 - YB / DROP * hh, qy = b1 - y / DROP * hh, zone = (q0, q1, c, name, tc) => { x.fillStyle = c; x.fillRect(bx, q0, w0, q1 - q0); x.save(); x.translate(bx + (nar ? 6.5 : 11), (q0 + q1) / 2); x.rotate(-Math.PI / 2); txt(x, name, 0, 0.5, { a: 'center', s: nar ? 11 : 13, w: 700, c: tc }); x.restore(); }; zone(b0, qb, 'rgba(255,90,106,.2)', 'free fall', '#ff9aa4'); zone(qb, b1, 'rgba(255,214,10,.12)', 'brakes', '#ffe27a'); x.strokeStyle = '#4a5a78'; x.lineWidth = 1.4; x.strokeRect(bx, b0, w0, hh); line(x, [[bx, qb], [bx + w0, qb]], '#8a9ab5', 1.4); txt(x, HIGH, bx + w0 / 2, b0 - (nar ? 9 : 11), { a: 'center', s: nar ? 11 : 13, c: C.TM }); txt(x, 1, bx + w0 / 2, b1 + (nar ? 9 : 12), { a: 'center', s: nar ? 11 : 13, c: C.TM }); x.fillStyle = C.CY; rr(x, bx + (nar ? 13 : 20), clamp(qy - 7, b0 + 1, b1 - 15), nar ? 6 : 11, 14, 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
+  /* the car */
+  x.fillStyle = '#26334d'; rr(x, cx - cw / 2, c0, cw, ch, 8); x.fill(); for (const q of [-0.25, 0, 0.25]) line(x, [[cx + q * cw, c0 + 12], [cx + q * cw, c1 - 10]], 'rgba(150,175,220,.16)', 1.5); x.strokeStyle = '#dfe7f3'; x.lineWidth = nar ? 3 : 4.5; rr(x, cx - cw / 2, c0, cw, ch, 8); x.stroke(); x.fillStyle = '#ffe9a8'; rr(x, cx - cw * 0.2, c0 + (nar ? 4 : 6), cw * 0.4, nar ? 4 : 6, 2); x.fill();
+  /* scale: a box with a display, a spring and a platform */
+  const pw = nar ? 66 : 124, bxh = nar ? 21 : 30, y0 = c1 - (nar ? 3 : 5), L0 = nar ? 76 : 140, k = L0 * 0.93 / (80 * 14.4), py = y0 - bxh - L0 + sq * k, rest = y0 - bxh - L0 + Fg * k;
+  line(x, [[cx - cw / 2 + 5, rest + 3], [cx + cw / 2 - 5, rest + 3]], '#ffffff', 1.6, [5, 4]);
+  spring(x, cx, py + 5, y0 - bxh, nar ? 13 : 21, nar ? 5 : 6); x.fillStyle = '#d5dceb'; rr(x, cx - pw / 2, py, pw, nar ? 6 : 8, 3); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 1.6; x.stroke(); x.fillStyle = '#d5dceb'; rr(x, cx - pw / 2, y0 - bxh, pw, bxh, 5); x.fill(); x.stroke(); x.fillStyle = '#0c1526'; rr(x, cx - pw * 0.41, y0 - bxh + 3.5, pw * 0.82, bxh - 7, 3); x.fill(); txt(x, show ? f(LR('Scale reading', FN, 1), 0) + ' N' : '?', cx, y0 - bxh / 2 + 0.5, { a: 'center', s: nar ? 12.5 : 17, w: 800, c: C.CY });
+  { const bw = nar ? 13.5 : 25, bh2 = nar ? 9 : 16, up = falling ? 3 : 0; for (let i = 0; i < Math.round((m - 50) / 5); i++) { const s = i % 2 ? -1 : 1, bx2 = cx + s * (pw / 2 - bw / 2), by2 = py - up * (1 + (i >> 1)) - (i >> 1) * bh2 - bh2; x.fillStyle = '#c9a26b'; rr(x, bx2 - bw / 2, by2, bw, bh2 - 0.6, bh2 * 0.42); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = nar ? 1.2 : 1.8; x.stroke(); if (!nar) line(x, [[bx2 + s * bw * 0.27, by2 + 4], [bx2 + s * bw * 0.27, by2 + bh2 - 5]], '#7d5f34', 1.6); } }
+  person(x, cx, py - (falling ? 3 : 0), nar ? 112 : 182, sq / Fg, falling);
+  /* velocity and acceleration of the car */
+  const vx = ax + (nar ? 14 : 38), ax2 = ax + (nar ? 41 : 86), my = (c0 + c1) / 2, ks = nar ? 7.6 : 12.5, lim = nar ? 80 : 130, near = cut || y < TOP / 2 ? 1 : -1, vec = (px, q, per, col, t) => { const L = clamp(q * per, -lim, lim); const min = cut && t === 'v' ? 9 : 3; if (Math.abs(L) > min) arrow(x, px, my + L / 2, px, my - L / 2, col, nar ? 4 : 5); else disc(x, px, my, nar ? 4 : 5, col, null); sym(x, t, '', px, my + lim / 2 + (nar ? 20 : 26), { a: 'center', c: col, s: nar ? 15 : 18 }); if (Math.abs(q) < 0.02) txt(x, '0', px, my + 17 * (t === 'a' ? near : 1), { a: 'center', s: nar ? 13 : 15, w: 700, c: col }); }; vec(vx, v, cut ? lim / VTOP : ks, C.GN, 'v'); vec(ax2, a, ks, C.YE, 'a');
+  /* parked: a dashed arrow shows the acceleration set for the next trip */
+  if (!run) { const Ln = +$('ac').value * ks * near, e = my - Ln - near * 9; x.save(); x.globalAlpha = 0.75; line(x, [[ax2, my - near * 7], [ax2, e + near * 6]], C.YE, 2.2, [4, 3]); x.fillStyle = C.YE; x.beginPath(); x.moveTo(ax2, e - near * 3); x.lineTo(ax2 - 5.5, e + near * 7); x.lineTo(ax2 + 5.5, e + near * 7); x.fill(); x.restore(); txt(x, 'next', ax2, e - near * 15, { a: 'center', s: 12.5, w: 700, c: C.YE }); }
+  { const t = stage.split(', '), o = { s: nar ? 13 : 16, w: 700, a: 'left', c: falling ? C.RD : C.TX }; const tx = nar ? W * 0.6 : W * 0.55; txt(x, t[0] + (t[1] && !nar ? ', ' + t[1] : ''), tx, nar ? 17 : 24, o); if (nar && t[1]) txt(x, t[1], tx, 34, o); }
+
+  /* free-body diagram, one force scale for every setting */
+  const F = nar ? { x: W * 0.615, y: 46, w: W * 0.385 - 6, h: S.h - 54 } : { x: W * 0.54, y: 44, w: W * 0.46 - 14, h: H * 0.55 - 30 }; panel(x, F.x, F.y, F.w, F.h, nar ? '' : 'Free-body diagram'); if (nar) txt(x, 'Free-body diagram', F.x + F.w / 2, F.y + 16, { a: 'center', s: 12.5, w: 700, c: C.TM }); const bs = nar ? 38 : 48, fx = F.x + F.w * (nar ? 0.36 : 0.4), fy = F.y + 26 + (F.h - 26) * 0.56, sc = Math.min((fy - F.y - 30 - bs / 2) / (80 * 14.2), (F.y + F.h - fy - bs / 2 - 8) / (80 * g)), s = nar ? 14 : 17;
+  const lnN = FN * sc, lnG = Fg * sc; line(x, [[fx - bs * 0.62, fy - bs / 2 - lnG], [fx + bs * 0.62, fy - bs / 2 - lnG]], '#fff', 1.6, [4, 3]);
+  if (lnN > 3) arrow(x, fx, fy - bs / 2, fx, fy - bs / 2 - lnN, C.CY, 4.5); arrow(x, fx, fy + bs / 2, fx, fy + bs / 2 + lnG, C.OR, 4.5);
+  const lx = fx + (nar ? 11 : 14), num = (q, k) => show && !nar && LS(k) ? ' = ' + f(LR(k, q, 1), 0) + ' N' : ''; if (nar && lnN <= 3) sym(x, 'F', 'N', fx, fy - bs / 2 - lnG - 14, { a: 'center', c: C.CY, s, tail: ' = 0' }); else sym(x, 'F', 'N', lx + (nar ? 4 : 14), fy - bs / 2 - 16, { c: C.CY, s, tail: lnN > 3 ? num(FN, 'Scale reading') : ' = 0' }); sym(x, 'F', 'g', lx + (nar ? 4 : 14), fy + bs / 2 + 20, { c: C.OR, s, tail: num(Fg, 'Weight') });
+  x.fillStyle = '#1b2333'; x.fillRect(fx - bs / 2, fy - bs / 2, bs, bs); x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.strokeRect(fx - bs / 2, fy - bs / 2, bs, bs); txt(x, m, fx, fy - 7, { a: 'center', s: nar ? 14 : 16, w: 800 }); txt(x, 'kg', fx, fy + 9, { a: 'center', s: 13, w: 700 });
+  { const nx = F.x + F.w - (nar ? 21 : 52), Ln = (FN - Fg) * sc, col = '#fff'; if (Math.abs(Ln) > 2) { arrow(x, nx, fy, nx, fy - Ln, col, 3.6); } else disc(x, nx, fy, 3.6, col, null); sym(x, 'F', 'net', nx, fy + (Ln > -2 ? 1 : -1) * 20, { a: 'center', s, c: col }); }
+
+  /* graphs with one time axis */
+  const P = nar ? { x: 34, w: W - 34 - 20, y: S.h + 24, h: 58 } : { x: W * 0.54 + 34, w: W * 0.46 - 34 - 26, y: H * 0.55 + 42, h: (H * 0.45 - 42 - 22 - 34) / 2 }, now = P.x + P.w, tx = t => now - (clock - t) / span() * P.w, y2 = P.y + P.h + (nar ? 25 : 34);
+  const area = (q0, zero, Y, i, col, name, extra) => { x.fillStyle = 'rgba(140,165,210,.08)'; x.fillRect(P.x, q0, P.w, P.h); line(x, [[P.x, Y(zero)], [now, Y(zero)]], '#8a9ab5', 1.4); if (extra) extra(); x.save(); x.beginPath(); x.rect(P.x, q0 - 3, P.w + 6, P.h + 6); x.clip(); line(x, hist.map(q => [tx(q[0]), Y(q[i])]), col, 2.6); x.restore(); const l = hist[hist.length - 1]; disc(x, now, Y(l[i]), 4.5, col, '#fff', 1.6); txt(x, name, P.x, q0 - 12, { s: nar ? 13 : 14.5, w: 700, c: col }); txt(x, '0', P.x - 9, Y(zero), { a: 'right', s: 12.5, c: C.TM }); };
+  /* the stages of the cable cut, marked on both graphs and named on the lower one */
+  const stages = (q0, names) => { if (!cut) return; const e = [...marks, Infinity]; ['free fall', 'brakes', 'stopped'].forEach((n, i) => { if (clock <= e[i]) return; const a0 = Math.max(P.x, tx(e[i])), a1 = Math.min(now, tx(e[i + 1])); if (tx(e[i]) > P.x) line(x, [[a0, q0], [a0, q0 + P.h]], 'rgba(223,231,243,.55)', 1.3, [3, 3]); if (names && a1 - a0 > (nar ? 50 : 54)) txt(x, n, (a0 + a1) / 2, q0 + P.h - (nar ? 10 : 12), { a: 'center', s: nar ? 12 : 13, w: 700, c: ['#ff9aa4', '#ffe27a', '#fff'][i] }); }); };
+  const bigV = cut ? VTOP : Math.max(4.6, ...hist.map(q => Math.abs(q[1]) * 1.08)); area(P.y, 0, q => P.y + P.h / 2 - q / bigV * P.h / 2, 1, C.GN, nar ? 'Velocity (up is +)' : 'Velocity (up is positive)', () => stages(P.y));
+  const YN = q => y2 + P.h - 2 - q / (80 * 14.3) * (P.h - 6); area(y2, 0, YN, 2, C.CY, 'Scale reading', () => { stages(y2, true); line(x, [[P.x, YN(Fg)], [now, YN(Fg)]], C.OR, 1.8, [6, 4]); sym(x, 'F', 'g', P.x - 7, YN(Fg), { a: 'right', s: 13.5, c: C.OR, vec: false }); }); txt(x, 'time →', now, y2 + P.h + 11, { a: 'right', s: 12.5, c: C.TM });
+
+  { const A = +$('ac').value; LP('While speeding up', f(m * (g + A), 0) + ' N'); LP('While at constant velocity', f(m * g, 0) + ' N'); LP('While slowing down', f(m * (g - A), 0) + ' N'); LP('Motion', stage); }
+  const q = t => show ? t : '?'; tiles($('out'), [['Scale reading F<sub>N</sub>', q(unit(f(FN, 0), 'N'))], ['Weight F<sub>g</sub>', q(unit(f(Fg, 0), 'N'))], ['Acceleration', q(Math.abs(a) < 0.005 ? unit(0, 'm/s²') : unit(f(Math.abs(a)), 'm/s²') + (a > 0 ? ' [up]' : ' [down]'))], ['Velocity', q(Math.abs(v) < 0.005 ? unit(0, 'm/s') : unit(f(Math.abs(v)), 'm/s') + (v > 0 ? ' [up]' : ' [down]'))]], 'ΣF = ma, so F<sub>N</sub> − mg = ma');
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'lift',
+  predict: [
+    { control: 'ac', from: 1, to: 3, base: { ms: 60, rdg: true }, read: 'While speeding up', name: 'the scale reading while it speeds up', say: 'The elevator starts to go up. Its acceleration goes from 1.0 m/s² to 3.0 m/s².' },
+    { control: 'ac', from: 1, to: 3, base: { ms: 60, rdg: true }, read: 'While at constant', name: 'the scale reading at constant velocity', say: 'The elevator goes up. It speeds up and slows down at 3.0 m/s² instead of 1.0 m/s².' },
+    { control: 'ac', from: 1, to: 3, base: { ms: 60, rdg: true }, read: 'While slowing down', name: 'the scale reading while it slows down near the top', say: 'The elevator goes up. It speeds up and slows down at 3.0 m/s² instead of 1.0 m/s².' },
+  ],
+  mystery: { control: 'ac', name: 'the size of the acceleration', unit: 'm/s²', hide: ['Acceleration'], base: { rdg: true }, how: 'Send it up or down and pause while the scale reading is different from the weight.' },
+  real: { 'Scale reading': { abs: 5 }, 'Acceleration': 0.03, 'Velocity': 0.02 }, calc: ['Weight'],
+  table: { read: ['Motion', 'Scale reading', 'Weight', 'Acceleration+', 'Velocity+'] },
+});
+</script>
+</body>
+</html>

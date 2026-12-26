@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-frames">
   <div class="left">
     <div class="stage"><canvas id="c0"></canvas></div>
@@ -37,6 +37,7 @@
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
 
+<script src="../assets/people.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -79,7 +80,8 @@ function ship(x,cx,cy,len,ht,flame,t){
   x.fillStyle='#2a3140';x.fillRect(-104,-12,8,24);
   for(let i=0;i<4;i++){x.fillStyle='#24303f';x.beginPath();x.ellipse(-50+i*26,-7,6,5,0,0,TAU);x.fill();x.fillStyle='rgba(130,220,255,.8)';x.beginPath();x.ellipse(-50+i*26,-7,4,3.4,0,0,TAU);x.fill();}
   x.restore();}
-function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
 
 /* ---------- 11.1 frames of reference ---------- */
@@ -87,8 +89,6 @@ let view='P',throwT=null,groundOff=0;
 $('vP').onclick=()=>{view='P';$('vP').setAttribute('aria-pressed','true');$('vT').setAttribute('aria-pressed','false');};
 $('vT').onclick=()=>{view='T';$('vT').setAttribute('aria-pressed','true');$('vP').setAttribute('aria-pressed','false');};
 $('go0').onclick=()=>{throwT=0;};['tv','bu'].forEach(i=>$(i).addEventListener('input',()=>{throwT=null;}));
-function person(x,px,py,col,s){s=s||1;x.save();x.translate(px,py);x.scale(s,s);x.fillStyle=col;x.beginPath();x.arc(0,-34,7,0,TAU);x.fill();
-  x.strokeStyle=col;x.lineWidth=5;x.lineCap='round';x.beginPath();x.moveTo(0,-26);x.lineTo(0,-8);x.moveTo(0,-8);x.lineTo(-6,6);x.moveTo(0,-8);x.lineTo(6,6);x.moveTo(0,-22);x.lineTo(-8,-12);x.moveTo(0,-22);x.lineTo(9,-14);x.stroke();x.restore();}
 function drawFrames(dt,t){
   const {x,W,H}=fit($('c0'),0.6,1.0,560),v=+$('tv').value,u=+$('bu').value;const bx=0;
   $('tvo').textContent=v+' m/s';$('buo').textContent=u+' m/s';
@@ -104,26 +104,26 @@ function drawFrames(dt,t){
   x.fillStyle='#55647c';x.fillRect(0,gy+th*0.12+14,W,8);
   x.strokeStyle='#8a97ad';x.lineWidth=3;x.beginPath();x.moveTo(0,gy+th*0.12+4);x.lineTo(W,gy+th*0.12+4);x.stroke();
   for(let i=-1;i<12;i++){const px=((i*W/10-groundOff)%(W*1.1)+W*1.1)%(W*1.1)-W*0.05;x.fillStyle='#2b3546';x.fillRect(px,gy+th*0.12+22,6,12);
-    x.fillStyle='#6b7a92';x.fillRect(px-10,gy+th*0.12-40,26,8);x.fillRect(px+1,gy+th*0.12-32,4,32);}
+    x.fillStyle='#6b7a92';const sh=Math.min(40,th*0.5);x.fillRect(px-10,gy+th*0.12-sh,26,sh*0.2);x.fillRect(px+1,gy+th*0.12-sh*0.8,4,sh*0.8);}
   const obsX=W*0.55-(view==='T'?groundOff%(W*1.6):0);
   /* train */
   const ty=gy-th,deck=ty+th*0.58;let g=x.createLinearGradient(0,deck,0,ty+th);g.addColorStop(0,'#e8edf4');g.addColorStop(1,'#8d98aa');x.fillStyle=g;rr(x,tx0,deck,tw,th*0.42,8);x.fill();
   x.fillStyle=CY;x.fillRect(tx0,deck+th*0.16,tw,4);
   x.fillStyle='#222a36';for(const fx of [0.18,0.82]){x.beginPath();x.arc(tx0+tw*fx,gy+th*0.06,th*0.13,0,TAU);x.fill();}
-  const lamp={x:tx0+tw,y:deck+th*0.2},ps=Math.min(1.25,th/62),hand={x:tx0+tw*0.3+9*ps,y:deck-6*ps-26*ps};glowDot(x,lamp.x,lamp.y,4,'rgba(255,240,180,.95)');
-  person(x,tx0+tw*0.3,deck-6*ps,'#7fd3ff',ps);
-  const ox=((obsX%(W*1.6))+W*1.6)%(W*1.6)-W*0.3;person(x,ox,H-14,'#ffb347',1);if(ox>20&&ox<W-20)txt(x,'platform observer',ox+16,H-40,{s:12,c:'#ffd9a8'});
+  const lamp={x:tx0+tw,y:deck+th*0.2},ph=Math.max(58,th*0.86),px=tx0+tw*0.3,hand={x:px+0.205*ph+1,y:deck-0.725*ph};/* ph: the passenger's height; the ball starts in the hand */glowDot(x,lamp.x,lamp.y,4,'rgba(255,240,180,.95)');
+  People.stand(x,px,deck,ph,1,{top:'#2fae70',hair:'#2a1c12',long:true,near:[[0.1,0.63],[0.2,0.69]]});
+  const ox=((obsX%(W*1.6))+W*1.6)%(W*1.6)-W*0.3;const oh=Math.min(88,(H-gy-th*0.12-14)*0.82);People.stand(x,ox,H-8,oh,0,{top:'#e0a800',pants:'#26324a',shoe:'#8a5530'});x.font='600 13px '+FONT;const nw=x.measureText('platform observer').width+12,room=ox+oh*0.2+4+nw<W-6;if(ox>20&&ox<W-20)txt(x,'platform observer',ox+(room?1:-1)*(oh*0.2+4),H-20,{s:13,c:'#ffd60a',a:room?'left':'right'});
   /* ball and flash */
   if(throwT!==null){const Tc=Math.min(T,4.2);
     const ballX=hand.x+6+u*k*Tc;
     x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(ballX,hand.y,6,0,TAU);x.fill();x.stroke();
     const lx=lamp.x+Tc*W*3;if(lx<W+40){x.save();const lg=x.createLinearGradient(lamp.x,0,lx,0);lg.addColorStop(0,'rgba(255,240,180,0)');lg.addColorStop(1,'rgba(255,250,220,.95)');x.strokeStyle=lg;x.lineWidth=4;x.shadowColor='#fff3b0';x.shadowBlur=16;x.beginPath();x.moveTo(lamp.x,lamp.y);x.lineTo(lx,lamp.y);x.stroke();x.restore();}
-    pill(x,'ball: '+(view==='P'?(u+v):u)+' m/s',Math.min(W-50,ballX),hand.y-26,{a:'center',c:YE});
+    pill(x,'ball: '+(view==='P'?(u+v):u)+' m/s',ballX+(ballX<W-130?10:-10),hand.y,{a:ballX<W-130?'left':'right',c:YE});
     if(Tc<0.6)pill(x,'flash: c',Math.min(W-60,lamp.x+40),lamp.y-22,{a:'center',c:'#fff3b0'});}
   /* velocity arrows, as long as the speeds */
   const va=(ax,ay,l,col,t)=>{const d=Math.sign(l);if(Math.abs(l)<5)return;x.strokeStyle=x.fillStyle=col;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+l-6*d,ay);x.stroke();x.beginPath();x.moveTo(ax+l+3*d,ay);x.lineTo(ax+l-8*d,ay-5);x.lineTo(ax+l-8*d,ay+5);x.closePath();x.fill();
     const lx=ax+l+(d>0?9:-17);txt(x,t,lx,ay,{s:15,w:700,c:col});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,ay-9);x.lineTo(lx+8,ay-9);x.moveTo(lx+5,ay-11.5);x.lineTo(lx+8,ay-9);x.lineTo(lx+5,ay-6.5);x.stroke();};
-  if(view==='P')va(tx0+tw*0.8,deck-15,v*W*0.0026,CY,'v');else va(W*0.94,deck-15,-v*W*0.0026,'#ffb347','v');
+  if(view==='P')va(px-0.1*ph,deck-ph-16,v*W*0.0026,CY,'v');else va(W*0.94,deck-15,-v*W*0.0026,'#ffb347','v');
   if(throwT===null){x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(hand.x+6,hand.y,6,0,TAU);x.fill();x.stroke();va(hand.x+16,hand.y,u*W*0.0026,YE,'u');}
   pill(x,view==='P'?'Platform\u2019s view: the train moves at '+v+' m/s':'Train\u2019s view: the platform moves back at '+v+' m/s',14,22);
   tiles($('r0'),[['Ball, passenger measures',u+' m/s'],['Ball, platform measures',(u+v)+' m/s'],['Flash, passenger measures','c'],['Flash, platform measures','c']],
@@ -135,6 +135,16 @@ let last=performance.now();
 function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawFrames(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'go0',
+  predict: [
+    { control: 'tv', from: 10, to: 50, base: { bu: 20 }, run: false, read: 'Ball, platform', name: 'the ball’s speed measured on the platform', say: 'The train speeds up from 10 m/s to 50 m/s.' },
+    { control: 'tv', from: 10, to: 50, base: { bu: 20 }, run: false, read: 'Ball, passenger', name: 'the ball’s speed measured by the passenger', say: 'The train speeds up from 10 m/s to 50 m/s.' },
+  ],
+});
 </script>
 </body>
 </html>

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-time">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -35,6 +35,8 @@
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
 
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/things.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -77,7 +79,8 @@ function ship(x,cx,cy,len,ht,flame,t){
   x.fillStyle='#2a3140';x.fillRect(-104,-12,8,24);
   for(let i=0;i<4;i++){x.fillStyle='#24303f';x.beginPath();x.ellipse(-50+i*26,-7,6,5,0,0,TAU);x.fill();x.fillStyle='rgba(130,220,255,.8)';x.beginPath();x.ellipse(-50+i*26,-7,4,3.4,0,0,TAU);x.fill();}
   x.restore();}
-function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
 
 /* ---------- 11.2 light clock ---------- */
@@ -91,25 +94,32 @@ function drawClock(dt,t){
   $('b1o').textContent=f2(b)+'c';tau+=dt;
   space(x,W,H,t);
   const pH=H/2,h=pH*0.46,cpx=2*h/1.6,tri=s=>{const m=s%(2*h);return m<h?m:2*h-m;};
-  const t1=pH*0.36,c1x=W*0.22;
+  const t1=pH*0.36,c1x=W*0.22,nar=W<600,ph=Math.min(h*.72,86);
+  /* the ground at rest, with someone watching each clock */
+  {const gy=t1+h+7;x.fillStyle='#16251f';x.fillRect(0,gy,W,pH-gy);x.fillStyle='#2f5a41';x.fillRect(0,gy,W,3);People.stand(x,c1x+(nar?64:78),gy+7,ph,-1,{top:'#e07b39',hair:'#2a1c12'});}
   x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;x.beginPath();x.moveTo(c1x-38,t1);x.lineTo(c1x-38,t1+h);x.moveTo(c1x+38,t1);x.lineTo(c1x+38,t1+h);x.stroke();
   mirror(x,c1x,t1-2,false);mirror(x,c1x,t1+h+2,true);
   const py1=t1+h-tri(tau*cpx);x.save();x.shadowColor=YE;x.shadowBlur=14;x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=2;x.beginPath();x.moveTo(c1x,t1);x.lineTo(c1x,t1+h);x.stroke();x.restore();
   glowDot(x,c1x,py1,5,'rgba(255,214,10,.95)');
   pill(x,'Earth\u2019s clock (at rest)',14,22);pill(x,'ticks: '+Math.floor(tau*cpx/(2*h)),W-14,22,{a:'right',c:YE,s:16});
   x.strokeStyle='rgba(255,255,255,.14)';x.lineWidth=1;x.beginPath();x.moveTo(0,pH);x.lineTo(W,pH);x.stroke();
-  const t2=pH+pH*0.36,span=W-200,cx=110+((tau*b*cpx)%span);
+  const t2=pH+pH*0.36,c0=nar?34+66*Math.max(0,1-b/.4):114,span=W-c0-(nar?98:102),cx=c0+((tau*b*cpx)%span);
   if(lastX!==null&&cx<lastX)trail=[];lastX=cx;
-  x.save();const hb=x.createLinearGradient(0,t2-20,0,t2+h+20);hb.addColorStop(0,'rgba(190,205,225,.16)');hb.addColorStop(1,'rgba(120,135,160,.10)');x.fillStyle=hb;
-  rr(x,cx-70,t2-22,140,h+44,22);x.fill();x.strokeStyle='rgba(200,215,235,.35)';x.lineWidth=1.5;x.stroke();x.restore();
-  if(b>0){const fl=18+6*Math.sin(t/50);const fg=x.createLinearGradient(cx-70,0,cx-70-fl*2.2,0);fg.addColorStop(0,'rgba(255,220,150,.95)');fg.addColorStop(1,'rgba(255,80,20,0)');
-    x.fillStyle=fg;x.beginPath();x.moveTo(cx-70,t2+h/2-14);x.quadraticCurveTo(cx-70-fl*2.4,t2+h/2,cx-70,t2+h/2+14);x.fill();}
+  /* the ship, cut open to show its clock and its passenger */
+  {const a=t2-12,b2=t2+h+8,m=(a+b2)/2;
+    for(const [y,s] of [[a,-1],[b2,1]])Things.poly(x,[[cx-46,y],[cx-72,y+s*17],[cx-84,y+s*17],[cx-76,y]],'#8f343e','#c9d3e2',1.3);
+    Things.poly(x,[[cx-72,m-20],[cx-84,m-15],[cx-84,m+15],[cx-72,m+20]],'#46536b','#c9d3e2',1.3);
+    Things.poly(x,[[cx-72,a],[cx+66,a],[cx+90,a+6,cx+97,m],[cx+90,b2-6,cx+66,b2],[cx-72,b2]],'#1a2538','#c9d3e2',2);
+    Things.poly(x,[[cx+82,a+(m-a)*.42],[cx+91,a+(m-a)*.62,cx+92,m-3],[cx+82,m-3]],'#1d5f86','#c9d3e2',1.1);}
+  People.stand(x,cx+61,t2+h+6,ph,-1,{top:'#2f8fc4',hair:'#15181f',long:true});
+  if(b>0){const fl=14+4*Math.sin(t/50),fg=x.createLinearGradient(cx-84,0,cx-84-fl*2.2,0);fg.addColorStop(0,'rgba(255,220,150,.95)');fg.addColorStop(1,'rgba(255,80,20,0)');
+    x.fillStyle=fg;const m=t2+h/2-2;x.beginPath();x.moveTo(cx-84,m-13);x.quadraticCurveTo(cx-84-fl*2.4,m,cx-84,m+13);x.fill();}
   mirror(x,cx,t2-2,false);mirror(x,cx,t2+h+2,true);
   const py=t2+h-tri(tau*cpx/g);trail.push([cx,py]);if(trail.length>900)trail.shift();
   x.save();x.lineCap='round';x.shadowColor=YE;x.shadowBlur=10;
   for(let i=1;i<trail.length;i++){x.strokeStyle='rgba(255,214,10,'+(0.15+0.75*i/trail.length)+')';x.lineWidth=2.5;x.beginPath();x.moveTo(trail[i-1][0],trail[i-1][1]);x.lineTo(trail[i][0],trail[i][1]);x.stroke();}
   x.restore();glowDot(x,cx,py,5,'rgba(255,214,10,.95)');
-  pill(x,'Ship\u2019s clock · v = '+f2(b)+'c',14,pH+22);pill(x,'ticks: '+Math.floor(tau*cpx/g/(2*h)),W-14,pH+22,{a:'right',c:YE,s:16});
+  pill(x,'Ship\u2019s clock'+(LS('b1')?' · v = '+f2(b)+'c':''),14,pH+22);pill(x,'ticks: '+Math.floor(tau*cpx/g/(2*h)),W-14,pH+22,{a:'right',c:YE,s:16});
   tiles($('r1'),[['γ',f3(g)],['Earth ticks per ship tick',f3(g)]],'Δtₘ = γΔtₛ');
 }
 
@@ -118,6 +128,17 @@ let last=performance.now();
 function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawClock(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'b1', from: 0.4, to: 0.8, read: 'Earth ticks', name: 'the number of Earth ticks in one ship tick', say: 'The ship speeds up from 0.40c to 0.80c.' },
+    { control: 'b1', from: 0.02, to: 0.1, read: 'Earth ticks', name: 'the number of Earth ticks in one ship tick', say: 'The ship speeds up from 0.02c to 0.10c.' },
+  ],
+  mystery: { control: 'b1', name: 'the ship’s speed', unit: 'c', min: 0.5, max: 0.95, hide: ['γ', 'Earth ticks'], how: 'Reset the clocks, count the ticks on both for a while, and use the two counts.', tol: 0.05 },
+  table: { read: ['γ', 'Earth ticks'] },
+});
 </script>
 </body>
 </html>

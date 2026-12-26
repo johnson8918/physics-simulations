@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banked curves · SPH4U</title>
+<meta name="description" content="Drive around a banked curve with no friction, then add friction, then add downforce.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=8">
+</head>
+<body>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A banked road is covered in black ice, so there is no friction at all. Can a car still make the turn?</span></p>
+      <p><b>Try</b> <span>With friction off, find a speed that holds the curve. Turn on friction and find the slowest and fastest speeds, then add downforce.</span></p>
+      <p><b>Explain</b> <span>Which way does friction point when the car goes slowly, and when it goes fast? Does downforce help when there is no friction?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Banked curves</h1>
+    <p class="note">A car goes around a banked curve, seen from behind. The centre of the curve is on the left. Start with no friction, then turn on friction and downforce.</p>
+    <div class="ctl"><label for="vv">Speed v <output id="vvo"></output></label><input type="range" id="vv" min="0" max="90" step="0.1" value="20"></div>
+    <div class="ctl"><label for="th">Bank angle θ <output id="tho"></output></label><input type="range" id="th" min="0" max="35" step="1" value="20"></div>
+    <div class="ctl"><label for="rr">Radius of the curve r <output id="rro"></output></label><input type="range" id="rr" min="100" max="300" step="10" value="200"></div>
+    <div class="ctl"><label for="mm">Mass of the car m <output id="mmo"></output></label><input type="range" id="mm" min="1000" max="2000" step="50" value="1200"></div>
+    <label class="sw">Friction <input type="checkbox" id="fr"></label>
+    <div class="ctl" id="muc" hidden><label for="mu"><span>Static friction μ<sub>S</sub></span> <output id="muo"></output></label><input type="range" id="mu" min="0.1" max="1.2" step="0.05" value="0.6"></div>
+    <label class="sw">Downforce <input type="checkbox" id="dn"></label>
+    <div class="ctl" id="dkc" hidden><label for="dk">Downforce at 50 m/s <output id="dko"></output></label><input type="range" id="dk" min="1" max="12" step="0.5" value="8"></div>
+    <label class="sw">Show components <input type="checkbox" id="cm"></label>
+    <div class="row"><button class="btn acc" id="ns">Use the no-friction speed</button><button class="btn" id="re">Put the car back</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, and its laps run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
+<script src="../assets/kit.js?v=1"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, disc, arrow, sym, tiles, unit, set, refill, loop, LS, LR, LP } = Kit;
+const g = 9.81, VM = 90;
+let s = 0, w = 0, off = 0, lap = 1.1; /* s: place across the road, -1 at the inner edge to 1 at the outer; off: which edge the car left by */
+const backOn = () => { s = w = off = 0; };
+['vv', 'th', 'rr', 'mm', 'mu', 'dk', 'fr', 'dn'].forEach(i => $(i).addEventListener('input', backOn)); $('re').onclick = backOn;
+$('ns').onclick = () => { $('vv').value = Math.sqrt(g * +$('rr').value * Math.tan(+$('th').value * D)); refill(); backOn(); };
+
+/* Steady driving at speed v. Along the road, down the slope: Ff + mg sin θ = (mv²/r) cos θ. Straight out of the road: FN = mg cos θ + (mv²/r) sin θ + FD */
+function forces(p) {
+  const { v, r, m, a, u, k } = p, Fc = m * v * v / r, FD = k * v * v, FN = m * g * Math.cos(a) + Fc * Math.sin(a) + FD, need = Fc * Math.cos(a) - m * g * Math.sin(a), most = u * FN;
+  const S = Math.sin(a), Co = Math.cos(a), v0 = Math.sqrt(g * r * Math.tan(a)), dt = (Co - u * S) / r - u * k / m, hi = !u ? v0 : dt > 1e-9 ? Math.sqrt(g * (S + u * Co) / dt) : Infinity, lo = S <= u * Co ? 0 : Math.sqrt(g * (S - u * Co) / ((Co + u * S) / r + u * k / m));
+  /* on ice the speed slider can't land exactly on the one speed that works, so it counts within 0.25 m/s */
+  const holds = u ? Math.abs(need) <= most + 1e-6 : Math.abs(v - v0) <= 0.25;
+  return { Fc, FD, FN, need, most, v0, hi, lo, holds, Ff: !u ? 0 : holds ? need : Math.sign(need) * most };
+}
+
+/* the car from behind, its wheels on y = 0 and its middle at x = 0; 100 wide */
+function car(x, n, wing, crates) {
+  const box = (a, b, c, d, r, fill, edge = '#f1f5fb', lw = 2) => { x.fillStyle = fill; rr(x, a, b, c, d, r); x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } }, poly = (q, fill, edge = '#f1f5fb', lw = 2) => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
+  for (const q of [-46, 28]) box(q, -20, 18, 20, 4, '#0b1220');
+  /* boxes on the roof: three below, two above, a part of one drawn thinner */
+  if (crates) for (let i = 0; n > 0.01; i++, n--) { const h = 14 * Math.min(1, n), low = i < 3, cx = low ? (i - 1) * 21 : (i - 3.5) * 21, y = -62 - (low ? 0 : 14) - h; box(cx - 10, y, 20, h, 1.5, '#c9a066', '#3a2a12', 1.4); if (h > 7) { x.fillStyle = '#e9d3a6'; x.fillRect(cx - 2, y + 1, 4, h - 2); } }
+  poly([[-33, -38], [-25, -59], [25, -59], [33, -38]], '#2f5fb8'); poly([[-26, -40], [-21, -54], [21, -54], [26, -40]], '#0e1a30', '#9fb4d8', 1.4); box(-27, -62, 54, 4, 1.5, '#5d6b82', null);
+  box(-47, -40, 94, 29, 8, '#3f74d6'); x.fillStyle = '#2b55a5'; x.fillRect(-44, -20, 88, 6);
+  for (const q of [-42, 27]) box(q, -35, 15, 8, 3, '#ff5a6a', '#f1f5fb', 1.4); box(-13, -31, 26, 10, 2, '#e9eef6', '#0b1220', 1.2); x.fillStyle = '#0b1220'; x.fillRect(-8, -27.4, 16, 2.6);
+  /* the wing stands on two posts; more downforce means a deeper wing */
+  if (wing) { const d = mix(5, 17, wing), y = -51; for (const q of [-24, 21]) { x.fillStyle = '#f1f5fb'; x.fillRect(q, y, 3, 12); } box(-50, y - d / 2 - 2, 100, d, 2, '#c084fc'); for (const q of [-53, 48]) box(q, y - d / 2 - 6, 5, d + 9, 1.5, '#8b4fd0', '#f1f5fb', 1.4); }
+}
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), fr = $('fr').checked, dn = $('dn').checked, th = +$('th').value, p = { v: +$('vv').value, r: +$('rr').value, m: +$('mm').value, a: th * D, u: fr ? +$('mu').value : 0, k: dn ? +$('dk').value * 1000 / 2500 : 0 }, q = forces(p), { v, r, m, a } = p, Fg = m * g;
+  $('muc').hidden = !fr; $('dkc').hidden = !dn; $('ns').disabled = !th;
+  $('vvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; $('tho').textContent = th + '°'; $('rro').textContent = r + ' m'; $('mmo').textContent = m + ' kg'; $('muo').textContent = f(+$('mu').value, 2); $('dko').textContent = f(+$('dk').value) + ' kN';
+  if (!off) {
+    lap += v / r * dt * 4;
+    if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; if (Math.abs(s) >= 1) { s = d; off = d; } }
+  }
+  back(x, W, H);
+
+  /* the road, cut across, with the car seen from behind */
+  const S = nar ? { w: W, h: H * 0.41 } : { w: W * 0.6, h: Math.min(H * 0.7, H - 138) }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), x0 = edge, cA = Math.cos(a), sA = Math.sin(a), P = d => [x0 + d * cA, floor - d * sA], top = P(L);
+  x.fillStyle = '#1b2b2a'; x.fillRect(0, floor, S.w, S.h - floor); x.beginPath(); x.moveTo(x0, floor); x.lineTo(...top); x.lineTo(top[0] + (nar ? 12 : 18), top[1]); x.lineTo(Math.min(S.w - 2, top[0] + (nar ? 12 : 18) + (floor - top[1]) * 0.35), floor); x.closePath(); x.fillStyle = '#24362f'; x.fill(); line(x, [[0, floor], [x0, floor]], '#5f8f6d', 2); line(x, [top, [top[0] + (nar ? 12 : 18), top[1]], [Math.min(S.w - 2, top[0] + (nar ? 12 : 18) + (floor - top[1]) * 0.35), floor], [S.w, floor]], '#5f8f6d', 2);
+  { const h = nar ? 7 : 11; x.save(); x.translate(x0, floor); x.rotate(-a); x.fillStyle = fr ? '#3a4252' : '#9fd8f2'; x.fillRect(0, 0, L, h); x.strokeStyle = fr ? '#8a9ab5' : '#e6f7ff'; x.lineWidth = nar ? 1.6 : 2.2; x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.stroke();
+    if (fr) { /* a rougher road grips better */ const u = LS('mu') ? p.u : 0.6, t = (nar ? 1 : 1.6) + u * (nar ? 2.4 : 4); x.fillStyle = '#c3cede'; x.beginPath(); for (let i = 3, n = 0; i < L - 3; i += nar ? 5 : 7, n++) { x.moveTo(i, 0.5); x.lineTo(i + (nar ? 1.6 : 2.4), -t * (n % 3 ? 1 : 0.65)); x.lineTo(i + (nar ? 3.2 : 4.8), 0.5); } x.fill(); } else { x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.beginPath(); for (let i = 14; i < L - 24; i += nar ? 34 : 52) { x.moveTo(i, h * 0.55); x.lineTo(i + (nar ? 12 : 20), h * 0.55); } x.stroke(); }
+    const hw = 50 * cs, c = L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)); x.translate(c, fr ? -1 : 0); x.scale(cs, cs); car(x, LS('mm') ? (m - 1000) / 200 : 0, dn ? (LS('dk') ? (+$('dk').value - 1) / 11 : 0.5) : 0, true); x.restore(); }
+  if (th) { const R = nar ? 40 : 58; line(x, [[x0, floor], [x0 + R + (nar ? 10 : 16), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.arc(x0, floor, R, -a, 0); x.stroke(); } txt(x, 'θ = ' + th + '°', x0 + (nar ? 4 : 8), floor + (nar ? 12 : 19), { s: nar ? 13 : 16, w: 700 });
+  { const ax = x0 + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, ax + (nar ? 24 : 34), ay, ax, ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', ax + (nar ? 30 : 42), ay, { s: nar ? 12 : 14, w: 600 }); }
+  const say = off ? [off > 0 ? 'Off the outside edge' : 'Off the inside edge', C.RD] : !q.holds ? [th ? q.need > 0 ? 'Too fast: slides up' : 'Too slow: slides down' : 'Too fast: slides outward', C.RD] : v ? ['Holds the curve', C.GN] : ['Stays put', C.GN]; txt(x, say[0], nar ? 10 : 20, nar ? 14 : 24, { s: nar ? 14 : 17, w: 700, c: say[1] });
+  txt(x, fr ? 'Friction on' : 'Black ice', S.w - (nar ? 10 : 14), nar ? 14 : 24, { a: 'right', s: nar ? 12.5 : 14, w: 600, c: C.TM });
+
+  /* free-body diagram: a box on the same slope */
+  const barH = nar ? 66 : H - S.h, F = nar ? { x: 6, y: S.h + 5, w: W * 0.6, h: H - S.h - barH - 8 } : { x: S.w + 10, y: 14, w: W - S.w - 24, h: H * 0.6 - 20 }; panel(x, F.x, F.y, F.w, F.h, nar ? '' : 'Forces on the car');
+  const big = Math.max(q.FN, Fg), b = nar ? 32 : 52, c0 = [F.x + F.w * (nar ? 0.5 : 0.5), F.y + F.h * (nar ? 0.5 : 0.53)], room = F.h / 2 - b / 2 - (nar ? 14 : 30), sc = room / big * Math.min(1, 0.55 + 0.45 * Math.sqrt(big / 40000)), n = [-sA, -cA], up = [cA, -sA], ls = nar ? 14 : 17;
+  const vec = (d, F0, col, sub, sh, side) => { if (F0 < 1) return; const l = Math.max(F0 * sc, nar ? 9 : 12), st = b / 2 + 2, a0 = c0[0] + d[0] * st + up[0] * sh, b0 = c0[1] + d[1] * st + up[1] * sh, e = [a0 + d[0] * l, b0 + d[1] * l];
+    if ($('cm').checked && d !== DOWN && Math.abs(d[0]) > 0.02 && Math.abs(d[1]) > 0.02 && l > 8) { line(x, [[a0, b0], [e[0], b0]], col, 1.6, [4, 3]); line(x, [[e[0], b0], e], col, 1.6, [4, 3]); }
+    arrow(x, a0, b0, ...e, col, nar ? 3 : 4); sym(x, 'F', sub, e[0] + side[0] * (nar ? 1 : 1.25), e[1] + side[1] * (nar ? 1 : 1.25), { a: side[0] < 0 ? 'right' : side[0] ? 'left' : 'center', c: col, s: ls }); };
+  const DOWN = [0, 1], fs = Math.abs(q.Ff) < 50 ? 0 : Math.sign(q.Ff); vec(n, q.FN, C.CY, 'N', 0, [-9, 2]); vec(DOWN, Fg, C.OR, 'g', dn && v ? (nar ? -7 : -11) : 0, [-8, -6]); if (dn) vec([-n[0], -n[1]], q.FD, C.PU, 'D', nar ? 8 : 12, [8, -4]); if (fs) vec([-up[0] * fs, -up[1] * fs], Math.abs(q.Ff), C.RD, 'S', 0, [-6 * fs, fs > 0 ? 9 : -9]);
+  x.save(); x.translate(...c0); x.rotate(-a); x.fillStyle = '#1b2333'; x.fillRect(-b / 2, -b / 2, b, b); x.strokeStyle = '#7fa8ee'; x.lineWidth = 2.4; x.strokeRect(-b / 2, -b / 2, b, b); x.restore(); txt(x, LS('mm') ? m : '?', c0[0], c0[1] - (nar ? 5 : 8), { a: 'center', s: nar ? 12 : 15, w: 800 }); txt(x, 'kg', c0[0], c0[1] + (nar ? 8 : 10), { a: 'center', s: nar ? 11 : 13, w: 700 });
+  if (q.holds && v) { const ax = F.x + F.w - (nar ? 10 : 16), ay = F.y + (nar ? 16 : 22), l = nar ? 26 : 44; arrow(x, ax, ay, ax - l, ay, '#fff', nar ? 2.4 : 3); sym(x, 'a', '', ax - l - 7, ay, { a: 'right', s: ls }); }
+
+  /* from above, to scale */
+  const M = nar ? { x: F.x + F.w + 5, y: F.y, w: W - F.x - F.w - 11, h: F.h } : { x: F.x, y: H * 0.6 + 4, w: F.w, h: H * 0.4 - 18 }; panel(x, M.x, M.y, M.w, M.h, nar ? '' : 'From above'); const rw = nar ? 9 : 14, k = (Math.min(M.w, M.h) / 2 - (nar ? 7 : 10) - rw / 2) / 300, mc = [M.x + M.w / 2, M.y + M.h / 2], R = r * k, ring = (rad, c, lw, ds) => { x.save(); x.strokeStyle = c; x.lineWidth = lw; if (ds) x.setLineDash(ds); x.beginPath(); x.arc(...mc, rad, 0, TAU); x.stroke(); x.restore(); };
+  ring(R, '#dfe6f0', rw + 2); ring(R, fr ? '#3a4252' : '#6fb4d6', rw); const e = [Math.cos(lap), -Math.sin(lap)], cr = R + s * (rw / 2 + (off ? 4 : 0)), at = [mc[0] + e[0] * cr, mc[1] + e[1] * cr]; line(x, [mc, [mc[0] + e[0] * (R - rw / 2 - 1), mc[1] + e[1] * (R - rw / 2 - 1)]], C.TM, 1.4, [4, 3]); disc(x, ...mc, nar ? 2 : 2.6, '#fff', null);
+  if (R > (nar ? 24 : 34)) { const o = [e[1], -e[0]], sg = o[1] > 0 ? -1 : 1; txt(x, 'r', mc[0] + e[0] * R * 0.45 + o[0] * sg * (nar ? 8 : 11), mc[1] + e[1] * R * 0.45 + o[1] * sg * (nar ? 8 : 11), { a: 'center', s: nar ? 12.5 : 15, w: 700 }); }
+  x.save(); x.translate(...at); x.rotate(-lap - TAU / 4); const cl = nar ? 12 : 18, cw = nar ? 6.5 : 9; x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.restore();
+
+  /* every speed from 0 to 90 m/s: green where the car holds the curve */
+  const B = nar ? { x: 16, y: H - 34, w: W - 32, h: 9 } : { x: 28, y: H - 62, w: S.w - 52, h: 16 }, X = u => B.x + clamp(u, 0, VM) / VM * B.w, known = LS('mu');
+  txt(x, known ? 'Speeds that hold the curve' : 'Speeds that hold: hidden', B.x - (nar ? 8 : 8), B.y - (nar ? 26 : 58), { s: nar ? 12.5 : 15, w: 700, c: C.GN });
+  x.fillStyle = known ? '#5a2733' : '#33415c'; rr(x, B.x, B.y, B.w, B.h, 4); x.fill(); if (known) { x.fillStyle = C.GN; if (fr) x.fillRect(X(q.lo), B.y, Math.max(3, X(q.hi) - X(q.lo)), B.h); else x.fillRect(X(q.v0) - 2, B.y - 3, 4, B.h + 6); } x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.2; rr(x, B.x, B.y, B.w, B.h, 4); x.stroke();
+  if (fr) line(x, [[X(q.v0), B.y - 3], [X(q.v0), B.y + B.h + 3]], C.YE, 3);
+  for (let u = 0; u <= VM; u += nar ? 30 : 10) { const end = u === VM; if (B.w < 345 && u % 30) continue; line(x, [[X(u), B.y + B.h + 2], [X(u), B.y + B.h + 6]], '#8a9ab5', 1.2); txt(x, end ? '90 m/s' : u, X(u) + (end ? 8 : 0), B.y + B.h + (nar ? 15 : 17), { a: end ? 'right' : 'center', s: nar ? 11.5 : 13, c: C.TM }); }
+  if (fr) { const t = 'needs no friction', z = nar ? 12 : 14, tx = B.x + B.w + (nar ? 6 : 8); txt(x, t, tx, B.y - (nar ? 26 : 58), { a: 'right', s: z, w: 600, c: C.YE }); const l = tx - Kit.width(x, t, z, 600) - 8; line(x, [[l, B.y - (nar ? 32 : 65)], [l, B.y - (nar ? 20 : 51)]], C.YE, 3); }
+  { const px = X(v), py = B.y - 4, h = nar ? 9 : 13; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(px, py); x.lineTo(px - h * 0.6, py - h); x.lineTo(px + h * 0.6, py - h); x.closePath(); x.fill(); if (!nar) txt(x, 'v = ' + f(v) + ' m/s', clamp(px, B.x + 40, B.x + B.w - 40), py - h - 12, { a: 'center', s: 15, w: 700 }); }
+
+  const kN = z => unit(f(z / 1000), 'kN'), sp = z => z > 999 ? 'no limit' : unit(f(z), 'm/s'), F_ = z => `F<sub>${z}</sub>`, sgn = q.Ff > 0, T = [['Speed that needs no friction', sp(q.v0)]];
+  if (fr) T.push(['Highest speed', sp(q.hi)], ['Lowest speed', sp(q.lo)]); T.push(['Normal force F<sub>N</sub>', kN(q.FN)]); if (fr) T.push(['Friction F<sub>S</sub>', kN(Math.abs(q.Ff))]); if (dn) T.push(['Downforce F<sub>D</sub>', kN(q.FD)]);
+  const hor = `${F_('N')} sin θ` + (fs ? ` ${sgn ? '+' : '−'} ${F_('S')} cos θ` : '') + (dn ? ` − ${F_('D')} sin θ` : ''), ver = `${F_('N')} cos θ` + (fs ? ` ${sgn ? '−' : '+'} ${F_('S')} sin θ` : '') + (dn ? ` − ${F_('D')} cos θ` : '');
+  LP('μS', fr ? f(p.u, 2) : '0'); LP('Holds', q.holds ? 'yes' : 'no');
+  tiles($('out'), T, q.holds ? `Toward the centre: <span class="nb">${hor} = mv²/r</span><br>Up and down: <span class="nb">${ver} = mg</span>` : fr && known ? `To hold the curve, friction would have to be <span class="nb">${f(Math.abs(q.need) / 1000)} kN.</span> The most it can be here is <span class="nb">${f(q.most / 1000)} kN.</span>` : 'At this speed, the forces don’t add up to <span class="nb">mv²/r</span> toward the centre.');
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'mm', from: 1000, to: 2000, base: { fr: false, dn: false, th: 20, rr: 200, vv: 20 }, read: 'Speed that needs', name: 'the speed that needs no friction', say: 'The car’s mass doubles, from 1000 kg to 2000 kg.' },
+    { control: 'dk', from: 2, to: 10, base: { fr: true, dn: true, mu: 0.6, mm: 1500, th: 20, rr: 200, vv: 40 }, read: 'Highest', name: 'the highest speed that holds the curve', say: 'With friction on, the downforce at 50 m/s goes from 2.0 kN to 10.0 kN.' },
+    { control: 'dk', from: 2, to: 10, base: { fr: false, dn: true, mm: 1500, th: 20, rr: 200, vv: 26.7 }, read: 'Speed that needs', name: 'the only speed that holds the curve', say: 'With no friction, the downforce at 50 m/s goes from 2.0 kN to 10.0 kN.' },
+    { control: 'mm', from: 1000, to: 2000, base: { fr: true, dn: false, mu: 0.6, th: 20, rr: 200, vv: 40 }, read: 'Highest', name: 'the highest speed that holds the curve', say: 'With friction on, the car’s mass goes from 1000 kg to 2000 kg.' },
+  ],
+  mystery: { control: 'mu', name: 'the coefficient of static friction μ<sub>S</sub>', unit: '', hide: ['Highest', 'Lowest', 'Friction'], base: { fr: true, dn: false, th: 15, rr: 150, mm: 1200, vv: 20 }, lock: ['#fr', '#dn'], how: 'Find the highest speed that still holds the curve. Use it to work out the answer.' },
+  table: { skip: ['mu', 'dk'], read: ['μS', 'Downforce', 'Holds', 'Speed that needs', 'Lowest', 'Highest', 'Normal', 'Friction'] },
+});
+</script>
+</body>
+</html>

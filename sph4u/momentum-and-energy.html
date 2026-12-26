@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-energy">
   <div class="left">
     <div class="stage"><canvas id="c5"></canvas></div>
@@ -34,6 +34,7 @@
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
 
+<script src="../assets/things.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -76,7 +77,8 @@ function ship(x,cx,cy,len,ht,flame,t){
   x.fillStyle='#2a3140';x.fillRect(-104,-12,8,24);
   for(let i=0;i<4;i++){x.fillStyle='#24303f';x.beginPath();x.ellipse(-50+i*26,-7,6,5,0,0,TAU);x.fill();x.fillStyle='rgba(130,220,255,.8)';x.beginPath();x.ellipse(-50+i*26,-7,4,3.4,0,0,TAU);x.fill();}
   x.restore();}
-function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
 
 const C=3e8;
@@ -85,18 +87,21 @@ let Ek=0,ang=0,angN=0;const MC2=0.511,ME=9.11e-31;
 const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sci=v=>{if(!v)return '0';const [m,e]=v.toExponential(2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
 $('p01').onclick=()=>{Ek=+(Ek+0.1).toFixed(3);};$('p1').onclick=()=>{Ek=+(Ek+1).toFixed(3);};$('z5').onclick=()=>{Ek=0;};
+function tunnel(x,W,H){x.fillStyle='#0c1424';x.fillRect(0,0,W,H);x.strokeStyle='rgba(150,175,210,.06)';x.lineWidth=1;for(let p=.5;p<W;p+=48){x.beginPath();x.moveTo(p,0);x.lineTo(p,H);x.stroke();}for(let p=.5;p<H;p+=48){x.beginPath();x.moveTo(0,p);x.lineTo(W,p);x.stroke();}}
 function drawEnergy(dt,t){
   const {x,W,H}=fit($('c5'),0.78,1.35,700),g=1+Ek/MC2,b=Math.sqrt(1-1/(g*g)),bc=Math.sqrt(2*Ek/MC2);
-  space(x,W,H,t);
+  tunnel(x,W,H);
   const rR=Math.min(W*0.2,H*0.17,110),rc={x:W/2,y:rR+44};
-  x.save();x.shadowColor=CY;x.shadowBlur=16;x.strokeStyle='rgba(34,184,240,.55)';x.lineWidth=8;x.beginPath();x.arc(rc.x,rc.y,rR,0,TAU);x.stroke();x.restore();
-  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;x.beginPath();x.arc(rc.x,rc.y,rR,0,TAU);x.stroke();
+  /* the beam pipe, the magnets that bend the path, and the two places where the electron is sped up */
+  const seg=(a,w,h2,c)=>{x.save();x.translate(rc.x+rR*Math.cos(a),rc.y+rR*Math.sin(a));x.rotate(a+Math.PI/2);Things.box(x,-w/2,-h2/2,w,h2,3,c,'#8c9ab0',1.1);x.restore();};
+  for(let i=0;i<8;i++)seg((i+.5)*TAU/8,rR*.34,24,'#24447a');for(const a of [0,Math.PI])seg(a,rR*.2,30,'#7a4a1c');
+  x.strokeStyle='#8c9ab0';x.lineWidth=15;x.beginPath();x.arc(rc.x,rc.y,rR,0,TAU);x.stroke();x.strokeStyle='#0a1120';x.lineWidth=12;x.beginPath();x.arc(rc.x,rc.y,rR,0,TAU);x.stroke();
   ang+=dt*b*4.5;angN+=dt*Math.min(bc,6)*4.5;
-  if(Ek>0){x.strokeStyle='rgba(255,80,100,.9)';x.lineWidth=2;x.setLineDash([3,3]);x.beginPath();x.arc(rc.x+rR*Math.cos(angN),rc.y+rR*Math.sin(angN),7,0,TAU);x.stroke();x.setLineDash([]);}
+  if(Ek>0){x.strokeStyle='rgba(255,80,100,.9)';x.lineWidth=2;x.setLineDash([3,3]);x.beginPath();x.arc(rc.x+rR*Math.cos(angN),rc.y+rR*Math.sin(angN),7.5,0,TAU);x.stroke();x.setLineDash([]);}
   for(let i=8;i>0;i--){const a=ang-i*0.05*b;x.fillStyle='rgba(120,220,255,'+(0.06*(9-i))+')';x.beginPath();x.arc(rc.x+rR*Math.cos(a),rc.y+rR*Math.sin(a),4,0,TAU);x.fill();}
   glowDot(x,rc.x+rR*Math.cos(ang),rc.y+rR*Math.sin(ang),4.5,'rgba(120,220,255,.95)');
   txt(x,'e⁻',rc.x,rc.y-10,{a:'center',w:800,s:18});txt(x,'v = '+b.toFixed(4)+'c',rc.x,rc.y+14,{a:'center',c:CY,w:700});
-  pill(x,'Accelerator ring',14,22);if(Ek>0)pill(x,'dashed = Newton\u2019s prediction',W-14,W<600?rc.y+rR+18:22,{a:'right',c:'#ff8090'});
+  pill(x,'Accelerator ring',14,22);if(W>=600){txt(x,'blue: magnets that bend the path',14,44,{s:13,c:TM});txt(x,'orange: where it gains energy',14,63,{s:13,c:TM});}if(Ek>0)pill(x,'dashed = Newton\u2019s prediction',W-14,W<600?rc.y+rR+18:22,{a:'right',c:'#ff8090'});
   const xmax=Math.max(3,Math.ceil(Ek*1.25)),ymax=2.5,gx0=58,gy0=rc.y+rR+60,gw=W-84,gh=H-gy0-52;
   const X=v=>gx0+v/xmax*gw,Y=v=>gy0+gh-v/ymax*gh;
   x.fillStyle='rgba(10,14,24,.88)';x.fillRect(0,gy0-30,W,H-gy0+30);
@@ -124,6 +129,12 @@ let last=performance.now();
 function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawEnergy(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  table: { read: ['Work done', 'γ', 'Real speed', 'Newton predicts', 'p =', 'Etotal'] },
+});
 </script>
 </body>
 </html>

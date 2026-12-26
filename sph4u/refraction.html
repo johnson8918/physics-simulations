@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -91,7 +91,8 @@ function ripple(ctx,W,H,worldW,field,overlay){
   ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
 }
-function tiles(el,arr,formula){
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
   const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
   if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
 }
@@ -121,7 +122,7 @@ function drawRefraction(t){
   /* laser body */
   x.save();x.translate(P.x,P.y);x.rotate(Math.atan2(O.y-P.y,O.x-P.x));const lg=x.createLinearGradient(0,-11,0,11);lg.addColorStop(0,'#6b7488');lg.addColorStop(0.5,'#2b3140');lg.addColorStop(1,'#151a24');
   x.fillStyle=lg;rr(x,-58,-11,58,22,5);x.fill();x.fillStyle='#ff3b4f';x.fillRect(-4,-4,4,8);x.restore();
-  {const lab=m1[0]+' · n₁ = '+n1.toFixed(2),near=P.y<90&&P.x<230;pill(x,lab,near&&W<600?W-14:14,near?O.y-(W<600?14:22):22,{a:near&&W<600?'right':'left'});pill(x,m2[0]+' · n₂ = '+n2.toFixed(2),14,H-22);
+  {const lab=m1[0]+' · n₁ = '+n1.toFixed(2),near=P.y<90&&P.x<230;pill(x,lab,near&&W<600?W-14:14,near?O.y-(W<600?14:22):22,{a:near&&W<600?'right':'left'});pill(x,LS('n2')?m2[0]+' · n₂ = '+n2.toFixed(2):'mystery medium',14,H-22);
    txt(x,'normal',O.x-20,O.y+R*0.55,{c:TM,s:13,a:'right'});}
   if($('wf').checked){
     const l1=24,l2=24*n1/n2,ph=reduce?0.5:(t/1000*0.6)%1,cut=Math.min(80,R*0.35);x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;x.lineCap='round';
@@ -142,6 +143,19 @@ function drawRefraction(t){
 function frame(t){try{drawRefraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'th1', from: 15, to: 35, base: { n1: '1.50', n2: '1.00' }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'Light goes from glass into air. The angle of incidence goes from 15° to 35°.' },
+    { control: 'th1', from: 15, to: 35, base: { n1: '1.50', n2: '1.00' }, read: 'Critical', name: 'the critical angle', say: 'Light goes from glass into air. The angle of incidence goes from 15° to 35°.' },
+    { control: 'n2', from: '1.33', to: '2.42', base: { n1: '1.00', th1: 45 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'Light goes from air into water, and then from air into diamond.' },
+  ],
+  mystery: { control: 'n2', name: 'the bottom medium', not: ['1.00'], hide: ['Critical', 'n₁'], base: { n1: '1.00', th1: 40 }, how: 'Change θ₁ and use θ₂ to find n₂, then pick the medium.' },
+  real: { 'θ₂': { abs: 0.5 } }, calc: ['Critical'],
+  table: { read: ['θ₂', 'Critical', 'n₁ / n₂', 'Reflected'] },
+});
 </script>
 </body>
 </html>

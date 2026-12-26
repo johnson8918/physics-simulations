@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-doppler">
   <div class="left">
     <div class="stage"><canvas id="c6"></canvas></div>
@@ -35,6 +35,8 @@
 </section>
 <footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.</p></footer>
 
+<script src="../assets/things.js?v=1"></script>
+<script src="../assets/people.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -75,7 +77,8 @@ function space(x,W,H,t){const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5
   for(const s of STARS){x.fillStyle='rgba(220,230,255,'+(0.45+0.4*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();}}
 function lab(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1626');g.addColorStop(1,'#070b13');x.fillStyle=g;x.fillRect(0,0,W,H);
   x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let j=0;j<H;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke();}}
-function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
 const fills=[];document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
 const refill=()=>fills.forEach(u=>u());
 function seg(ids,cb){ids.forEach(id=>{$(id).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===id?'true':'false'));cb(id);};});}
@@ -91,7 +94,7 @@ function drawDoppler(dt,t){
   const {x,W,H}=fit($('c6'),0.6,1.0,560);lab(x,W,H);
   const M=+$('dm').value,T=+$('dT').value,vs=331.4+0.606*T,vsrc=M*vs,f=440;
   $('dmo').textContent=f2(M);$('dTo').textContent=T+' °C';
-  const band=W<900?66:44,c=W*0.13*vs/343.5,/* warmer air: the fronts travel faster */y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
+  const nar=W<600,band=nar?84:88,c=W*0.13*vs/343.5,/* warmer air: the fronts travel faster */y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
   x.save();x.beginPath();x.rect(0,0,W,H-band);x.clip();
   DP.t+=dt;DP.x=x0+c*M*DP.t;
   if(DP.x>W*0.92||(M===0&&DP.t>8)){DP.t=0;DP.x=x0;DP.fronts=[];DP.last=0;}
@@ -102,21 +105,22 @@ function drawDoppler(dt,t){
     for(const s of [1,-1]){x.beginPath();x.moveTo(DP.x,y0);x.lineTo(DP.x-Lc*Math.cos(th),y0-s*Lc*Math.sin(th));x.stroke();}x.restore();
     x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1.5;x.setLineDash([5,5]);x.beginPath();x.moveTo(DP.x-14,y0);x.lineTo(DP.x-120,y0);x.stroke();x.setLineDash([]);
     x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(DP.x,y0,78,Math.PI,Math.PI+th);x.stroke();
-    pill(x,'θ = '+f1(th/D)+'°',Math.min(W-84,DP.x+14),y0-34,{s:15});}
+    pill(x,'θ = '+f1(LR('Mach cone',th/D,.1))+'°',Math.min(W-84,DP.x+14),y0-34,{s:15});}
   /* source: jet */
-  x.save();x.translate(DP.x,y0);x.fillStyle='#e9eef6';x.beginPath();x.moveTo(16,0);x.lineTo(-10,-7);x.lineTo(-14,0);x.lineTo(-10,7);x.closePath();x.fill();
-  x.fillStyle='#93a0b4';x.beginPath();x.moveTo(0,-3);x.lineTo(-8,-14);x.lineTo(-11,-3);x.closePath();x.fill();x.beginPath();x.moveTo(0,3);x.lineTo(-8,14);x.lineTo(-11,3);x.closePath();x.fill();x.restore();
+  Things.jet(x,DP.x+2,y0,nar?.8:1);
   x.restore();
-  /* thermometer */
-  {const tx=26,t0=24,tl=64,q=(T+30)/70,col=T<0?'#5ab4ff':T<20?'#ffb347':RD;x.fillStyle='#1b2436';x.strokeStyle='#cbd5e1';x.lineWidth=2;rr(x,tx-6,t0-6,12,tl+10,6);x.fill();x.stroke();x.beginPath();x.arc(tx,t0+tl+8,10,0,TAU);x.fill();x.stroke();
-    x.fillStyle=col;x.beginPath();x.arc(tx,t0+tl+8,7,0,TAU);x.fill();x.fillRect(tx-3,t0+tl-(4+q*(tl-8)),6,8+q*(tl-8));txt(x,T+' °C',tx+16,t0+tl+4,{s:13,w:700,h:1});txt(x,'v = '+Math.round(vs)+' m/s',tx+16,t0+tl+22,{s:12,c:'#c6d4e6',h:1});}
   let ahead,behind=f*vs/(vs+vsrc);
   if(M<0.995)ahead=Math.round(f*vs/(vs-vsrc))+' Hz';else if(M<=1.005)ahead='shock wave';else ahead='hears a sonic boom';
-  /* what two listeners on the path hear */
-  x.fillStyle='#0a0f1a';x.fillRect(0,H-band,W,band);x.strokeStyle='rgba(255,255,255,.15)';x.lineWidth=1;x.beginPath();x.moveTo(0,H-band);x.lineTo(W,H-band);x.stroke();
-  txt(x,(W<900?'Behind: ':'Listener behind: ')+Math.round(behind)+' Hz',14,H-20,{s:W<900?13:15,w:700,c:'#ffc58a'});
-  txt(x,(W<900?'Ahead: ':'Listener ahead: ')+(M>1.005?(W<900?'no sound yet':'no sound until it passes'):ahead),W-14,H-20,{a:'right',s:W<900?13:15,w:700,c:'#7fe3ff'});
-  txt(x,M>1?'Faster than sound: Mach cone':M>=0.995?'At the speed of sound':'Slower than sound',W/2,W<900?H-48:H-21,{a:'center',s:W<900?14:15,w:700,c:M>1?'#ff8a96':TX});
+  /* the ground, with a listener at each side facing the source, and a thermometer */
+  const gy=H-band;x.fillStyle='#16251f';x.fillRect(0,gy,W,band);x.fillStyle='#2f5a41';x.fillRect(0,gy,W,3);
+  const ph=nar?62:68,fy=H-9,ps=nar?22:34,s1=nar?13:14,s2=nar?14:18;
+  People.stand(x,ps,fy,ph,1,{top:'#e07b39',hair:'#2a1c12'});People.stand(x,W-ps,fy,ph,-1,{top:'#2f8fc4',hair:'#15181f',long:true});
+  const tx1=ps+ph*.2+(nar?4:10),up=H-band/2-9,dn=H-band/2+13;
+  txt(x,nar?'Behind':'Listener behind',tx1,up,{s:s1,c:'#ffc58a'});txt(x,Math.round(LR('Pitch behind',behind,1))+' Hz',tx1,dn,{s:s2,w:800,c:'#ffc58a'});
+  txt(x,nar?'Ahead':'Listener ahead',W-tx1,up,{a:'right',s:s1,c:'#7fe3ff'});txt(x,M>1.005?'no sound yet':M<0.995?Math.round(LR('Pitch ahead',f*vs/(vs-vsrc),1))+' Hz':ahead,W-tx1,dn,{a:'right',s:M<0.995?s2:nar?13:16,w:800,c:'#7fe3ff'});
+  txt(x,M>1?(nar?'Mach cone':'Faster than sound: Mach cone'):M>=0.995?(nar?'Speed of sound':'At the speed of sound'):'Slower than sound',W/2,up-2,{a:'center',s:nar?14:16,w:700,c:M>1?'#ff8a96':TX});
+  {const s='air '+T+' °C'+(nar?'':', v = '+Math.round(vs)+' m/s');const wd=txt(x,s.replace('-','−'),W/2+8,dn+3,{a:'center',s:nar?12:14,c:'#c6d4e6'}),tx=W/2+8-wd/2-13,t0=dn-12,tl=17,q=(T+30)/70,col=T<0?'#5ab4ff':T<20?'#ffb347':RD;
+    Things.box(x,tx-3.5,t0,7,tl+4,3.5,'#1b2436','#cbd5e1',1.3);Things.disc(x,tx,t0+tl+6,5.5,col,'#cbd5e1',1.3);x.fillStyle=col;x.fillRect(tx-1.6,t0+tl-1-q*(tl-5),3.2,6+q*(tl-5));}
   const rows=[['Speed of sound v',f1(vs)+' m/s'],['Source speed',f1(vsrc)+' m/s'],['Pitch ahead',ahead],['Pitch behind',Math.round(behind)+' Hz']];
   if(M>1)rows.push(['Mach cone half-angle θ',f1(Math.asin(1/M)/D)+'°',1]);
   tiles($('r6'),rows,M>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>)<br>Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
@@ -127,6 +131,19 @@ let last=performance.now();
 function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawDoppler(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'dm', from: 0.2, to: 0.6, base: { dT: 20 }, read: 'Pitch ahead', name: 'the pitch ahead of the source', say: 'The source speeds up from Mach 0.20 to Mach 0.60.' },
+    { control: 'dm', from: 0.2, to: 0.6, base: { dT: 20 }, read: 'Pitch behind', name: 'the pitch behind the source', say: 'The source speeds up from Mach 0.20 to Mach 0.60.' },
+    { control: 'dT', from: -20, to: 40, base: { dm: 0.5 }, read: 'Speed of sound', name: 'the speed of sound', say: 'The air warms up from −20 °C to 40 °C.' },
+  ],
+  mystery: { control: 'dm', name: 'the Mach number M', min: 0.1, max: 0.85, hide: ['Source speed'], how: 'The source makes 440 Hz. Use the two pitches to work it out.' },
+  real: { 'Pitch ahead': 0.01, 'Pitch behind': 0.01, 'Mach cone': { abs: 0.6 } },
+  table: { names: { dm: 'Mach number M' }, read: ['Speed of sound', 'Source speed', 'Pitch ahead', 'Pitch behind', 'Mach cone'] },
+});
 </script>
 </body>
 </html>

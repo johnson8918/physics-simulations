@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-wave-particle">
   <div class="left">
     <div class="stage"><canvas id="c5"></canvas></div>
@@ -88,7 +88,8 @@ function ripple(ctx,W,H,worldW,field,overlay){
   ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
 }
-function tiles(el,arr,formula){
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
   const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
   if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
 }
@@ -126,8 +127,8 @@ function drawWP(t){
   x.fillStyle='rgba(255,255,255,.85)';x.fillRect(hw-1,0,2,H);
   const nar=W<600;
   pill(x,'Newton: particles',12,22,{s:nar?12:14});pill(x,'Huygens: waves',hw+12,22,{s:nar?12:14});
-  pill(x,nar?'faster: '+n.toFixed(2)+'c':'speed up: v = nc = '+n.toFixed(2)+'c',12,H-24,{c:'#ffd60a',s:nar?12:13});
-  pill(x,nar?'slower: '+(1/n).toFixed(2)+'c':'slow down: v = c / n = '+(1/n).toFixed(2)+'c',hw+12,H-24,{c:'#7fe3ff',s:nar?12:13});
+  if(LS('Particle'))pill(x,nar?'faster: '+n.toFixed(2)+'c':'speed up: v = nc = '+n.toFixed(2)+'c',12,H-24,{c:'#ffd60a',s:nar?12:13});
+  if(LS('Wave'))pill(x,nar?'slower: '+(1/n).toFixed(2)+'c':'slow down: v = c / n = '+(1/n).toFixed(2)+'c',hw+12,H-24,{c:'#7fe3ff',s:nar?12:13});
   if(!nar){pill(x,'air',hw-12,yb-20,{a:'right',s:12});pill(x,'water',hw-12,yb+58,{a:'right',s:12});}
   if(fou){pill(x,nar?'✗ disagrees':'✗ Foucault: light is slower in water',hw/2,H-62,{a:'center',bg:'rgba(255,59,79,.92)',s:nar?12:13});
     pill(x,nar?'✓ agrees':'✓ matches Foucault\u2019s result',hw+hw/2,H-62,{a:'center',bg:'rgba(40,170,90,.92)',s:nar?12:13});}
@@ -139,6 +140,19 @@ function drawWP(t){
 function frame(t){try{drawWP(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'pn', from: 1.2, to: 1.8, base: { pa: 45 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'The index of refraction goes from 1.20 to 1.80.' },
+    { control: 'pn', from: 1.2, to: 1.8, base: { pa: 45 }, read: 'Wave model', name: 'the speed of light in the water, in the wave model', say: 'The index of refraction goes from 1.20 to 1.80.' },
+    { control: 'pn', from: 1.2, to: 1.8, base: { pa: 45 }, read: 'Particle model', name: 'the speed of light in the water, in the particle model', say: 'The index of refraction goes from 1.20 to 1.80.' },
+  ],
+  mystery: { control: 'pn', name: 'the index of refraction n', min: 1.2, max: 1.9, hide: ['Particle', 'Wave'], how: 'Change θ₁ and use θ₂ to work it out.' },
+  real: { 'θ₂': { abs: 0.5 } }, calc: ['speeds'],
+  table: { names: { pn: 'n' }, read: ['θ₂', 'Particle', 'Wave'] },
+});
 </script>
 </body>
 </html>

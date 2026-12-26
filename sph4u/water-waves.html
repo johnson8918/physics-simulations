@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
 <section class="sim" id="p-water">
   <div class="left">
     <div class="stage"><canvas id="c0"></canvas></div>
@@ -88,7 +88,8 @@ function ripple(ctx,W,H,worldW,field,overlay){
   ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
   const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
 }
-function tiles(el,arr,formula){
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
   const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
   if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
 }
@@ -107,7 +108,7 @@ function drawWater(t){
   const sc=W/WW,O={x:W/2,y:y0*sc},R=Math.min(W,H)*0.44;
   const sand=x.createLinearGradient(0,O.y,0,H);sand.addColorStop(0,'rgba(214,180,120,.16)');sand.addColorStop(1,'rgba(214,180,120,.26)');x.fillStyle=sand;x.fillRect(0,O.y,W,H-O.y);
   x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;x.beginPath();x.moveTo(0,O.y);x.lineTo(W,O.y);x.stroke();
-  const nr=W<600;pill(x,(nr?'Deep · v₁ = ':'Deep water · v₁ = ')+v1+' cm/s',W-14,22,{a:'right',s:nr?12:14});pill(x,(nr?'Shallow · v₂ = ':'Shallow water · v₂ = ')+f1(v2)+' cm/s',14,H-22,{s:nr?12:14});
+  const nr=W<600;pill(x,(nr?'Deep · v₁ = ':'Deep water · v₁ = ')+v1+' cm/s',W-14,22,{a:'right',s:nr?12:14});pill(x,LS('wd0')?(nr?'Shallow · v₂ = ':'Shallow water · v₂ = ')+f1(v2)+' cm/s':nr?'Shallow':'Shallow water',14,H-22,{s:nr?12:14});
   if($('wr0').checked){
     x.setLineDash([6,6]);x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.5;x.beginPath();x.moveTo(O.x,O.y-R);x.lineTo(O.x,O.y+R);x.stroke();x.setLineDash([]);
     const P={x:O.x-R*s1,y:O.y-R*c1},T={x:O.x+R*s2,y:O.y+R*c2};
@@ -123,6 +124,19 @@ function drawWater(t){
 function frame(t){try{drawWater(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'wd0', from: 10, to: 18, base: { wf0: 10, wa0: 35 }, read: 'f₂', name: 'the frequency in the shallow water', say: 'The speed in the shallow water goes from 10 cm/s to 18 cm/s.' },
+    { control: 'wf0', from: 8, to: 16, base: { wd0: 14, wa0: 35 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'The frequency goes from 8 Hz to 16 Hz.' },
+    { control: 'wf0', from: 8, to: 16, base: { wd0: 14, wa0: 35 }, read: 'λ₂', name: 'the wavelength in the shallow water', say: 'The frequency goes from 8 Hz to 16 Hz.' },
+  ],
+  mystery: { control: 'wd0', name: 'the speed in the shallow water v₂', unit: 'cm/s', how: 'Change the frequency and the angle, and use the readings to work it out.' },
+  real: { 'λ₁': 0.02, 'λ₂': 0.02, 'θ₂': { abs: 0.6 } },
+  table: { read: ['λ₁', 'λ₂', 'f₁', 'f₂', 'θ₂'] },
+});
 </script>
 </body>
 </html>

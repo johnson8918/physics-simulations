@@ -9,6 +9,9 @@
   /* a page listed in both courses opens in the one named in its address */
   const same = SIMULATIONS.filter(s => file(s.page) === here);
   const now = same.find(s => s.course === params.get('course')) || same[0];
+  /* an old link that asks for the other course, where that course has its own page of the same name */
+  const want = params.get('course'), twin = now && want && want !== now.course && SIMULATIONS.find(s => s.course === want && s.page.split('/').pop() === now.page.split('/').pop());
+  if (twin) return location.replace(root + twin.page);
   const course = now ? now.course : /\/sph3u\//.test(here) ? 'SPH3U' : 'SPH4U';
   const mine = SIMULATIONS.filter(s => s.course === course && (!s.draft || s === now));
   const chapters = [...new Set(mine.flatMap(s => s.chapters))].sort((a, b) => a - b);
@@ -171,3 +174,49 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const line of document.querySelectorAll('.inv p > span'))
     line.innerHTML = line.innerHTML.split(/(?<=[.?!])\s+(?=[A-Z])/).map(s => '<span class="s">' + s + '</span>').join(' ');
 });
+
+/* Sliders that go both ways: any <input type="range"> whose min is below 0 and max above 0 gets a tick and
+   a small 0 at the true place of zero, is filled from zero instead of from the left end, and settles on
+   exactly 0 when it is dragged close to it. Nothing to add to a page. For sliders made after the page has
+   loaded, call zeroMarks(). To reach a value right beside 0, use the arrow keys or start the drag from 0. */
+{
+  const css = document.createElement('style');
+  css.textContent = `
+input[type=range].z,.z0{--tw:22px;--zx:calc(var(--tw)/2 + var(--fz)*(100% - var(--tw)))}
+input[type=range].z{margin:2px;background:linear-gradient(var(--mute),var(--mute)) no-repeat calc(var(--fz)*100% + (.5 - var(--fz))*(var(--tw) - 2px)) 50%/2px calc(var(--tw) + 6px)}
+input[type=range].z::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--line) min(var(--p),var(--zx)),var(--cy) min(var(--p),var(--zx)),var(--cy) max(var(--p),var(--zx)),var(--line) max(var(--p),var(--zx)))}
+input[type=range].z::-moz-range-track{background:linear-gradient(to right,var(--line) min(var(--p),var(--zx)),var(--cy) min(var(--p),var(--zx)),var(--cy) max(var(--p),var(--zx)),var(--line) max(var(--p),var(--zx)))}
+input[type=range].z::-moz-range-progress{background:none}
+.z0{display:block;position:relative;width:100%;height:13px;margin:-2px 2px 0;font-size:12px;line-height:13px;font-weight:700;color:var(--mute);pointer-events:none;user-select:none;-webkit-user-select:none}
+.z0 i{position:absolute;left:var(--zx);transform:translateX(-50%);font-style:normal}
+@media(pointer:coarse){input[type=range].z,.z0{--tw:28px}}`;
+  document.head.append(css);
+
+  const mark = r => {
+    const lo = +r.min, hi = +r.max, on = r.min !== '' && lo < 0 && hi > 0;
+    r.classList.toggle('z', on);
+    if (!r._z) {
+      if (!on) return;
+      r._z = document.createElement('span');
+      r._z.className = 'z0'; r._z.setAttribute('aria-hidden', 'true'); r._z.innerHTML = '<i>0</i>';
+      r.after(r._z);
+      new MutationObserver(() => mark(r)).observe(r, { attributes: true, attributeFilter: ['min', 'max'] });
+    }
+    r._z.style.display = on ? '' : 'none';
+    if (on) for (const e of [r, r._z]) e.style.setProperty('--fz', -lo / (hi - lo));
+  };
+  window.zeroMarks = (root = document) => root.querySelectorAll('input[type=range]').forEach(mark);
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => zeroMarks()); else zeroMarks();
+
+  /* the pull: only while dragging, and not until the thumb has been away from zero */
+  const off = r => { const t = matchMedia('(pointer:coarse)').matches ? 28 : 22; return Math.abs(r.value) / (r.max - r.min) * (r.clientWidth - t); };
+  const near = 6;
+  let held = null, armed = false;
+  addEventListener('pointerdown', e => { held = e.target.classList && e.target.classList.contains('z') ? e.target : null; armed = !!held && off(held) > near; }, true);
+  addEventListener('keydown', () => { held = null; }, true);
+  addEventListener('input', e => {
+    if (e.target !== held) return;
+    const d = off(held);
+    if (armed && d <= near) held.value = 0; else if (d > near * 3) armed = true;
+  }, true);
+}

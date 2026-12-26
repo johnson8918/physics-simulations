@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rotating frames · SPH4U</title>
-<meta name="description" content="Cut the string, then compare the ground view with the turntable view.">
+<title>Letting go on a merry-go-round · SPH4U</title>
+<meta name="description" content="Ride a merry-go-round, let go of the rope, and compare the ground view with the rider’s view.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,131 +13,135 @@
 <link rel="stylesheet" href="../assets/sim.css?v=8">
 </head>
 <body>
-<script src="../catalogue.js?v=3"></script>
-<script src="../assets/site.js?v=6"></script>
-<section class="sim" id="p-circular">
+<script src="../catalogue.js?v=4"></script>
+<script src="../assets/site.js?v=8"></script>
+<section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="c1"></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="A merry-go-round from above, with a rider holding a rope tied to the centre pole"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>You cut the string. Seen from above the ground, which way will the puck go?</span></p>
-      <p><b>Try</b> <span>Cut the string in the ground view. Reset, then cut it again in the turntable view.</span></p>
-      <p><b>Explain</b> <span>Does any real force push the puck outward? Why does its path look curved from the turntable?</span></p>
+      <p><b>Predict</b> <span>The rider lets go of the rope. Seen from above the ground, which way will the rider go?</span></p>
+      <p><b>Try</b> <span>Let go in the ground view, then switch to the turntable view. Reset and try another radius.</span></p>
+      <p><b>Explain</b> <span>Does any real force push the rider outward? Why does the path look curved from the turntable?</span></p>
     </div>
   </div>
   <div class="panel">
-    <h1>Ground frame vs rotating frame</h1>
-    <p class="note">A puck on a string spins on a turntable (top view). Cut the string, then watch from the ground and from the turntable.</p>
-    <div class="seg" role="group" aria-label="View"><button id="cG" aria-pressed="true">Ground view</button><button id="cR" aria-pressed="false">Turntable view</button></div>
-    <div class="ctl"><label for="cr">Radius r <output id="cro"></output></label><input type="range" id="cr" min="0.2" max="0.8" step="0.05" value="0.5"></div>
-    <div class="ctl"><label for="cT">Period T <output id="cTo"></output></label><input type="range" id="cT" min="1" max="5" step="0.1" value="2.5"></div>
-    <div class="ctl"><label for="cm">Mass m <output id="cmo"></output></label><input type="range" id="cm" min="0.1" max="2" step="0.1" value="0.5"></div>
-    <div class="row"><button class="btn acc" id="cCut">Cut the string</button><button class="btn" id="cRe">Reset</button></div>
-    <div id="r1"></div>
+    <h1>Letting go on a merry-go-round</h1>
+    <p class="note">A rider holds a rope tied to the centre pole (top view). Let go, then watch from the ground and from the turntable.</p>
+    <div class="seg" id="view1" role="group" aria-label="View"><button data-v="G" aria-pressed="true">Ground view</button><button data-v="R" aria-pressed="false">Turntable view</button></div>
+    <div class="ctl"><label for="cr">Radius r <output id="cro"></output></label><input type="range" id="cr" min="0.7" max="1.7" step="0.05" value="1.2"></div>
+    <div class="ctl"><label for="cT">Period T <output id="cTo"></output></label><input type="range" id="cT" min="3" max="10" step="0.1" value="4"></div>
+    <div class="ctl"><label for="cm">Mass of the rider m <output id="cmo"></output></label><input type="range" id="cm" min="20" max="70" step="1" value="40"></div>
+    <div class="row"><button class="btn acc" id="go">Let go</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
   </div>
 </section>
-
+<footer><p>The deck is smooth, so friction is left out, and only the rope pulls the rider in. After the rider lets go, the path is drawn as if nothing slows them down.</p></footer>
+<script src="../assets/kit.js?v=1"></script>
 <script>
 {
-const $=id=>document.getElementById(id);
-const TAU=Math.PI*2,D=Math.PI/180;
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const dpr=Math.min(devicePixelRatio||1,2);
-const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a',RD='#ff4d5e',GN='#3ddc84',OR='#ff9f43',PU='#c084fc';
-const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
-const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
-const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
-/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
-function fit(c,rDesk,rPhone,maxH){
-  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
-  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
-  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
-}
-function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
-function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
-function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
-  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
-  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
-  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
-  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
-function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
-function ball(x,px,py,r,fill,stroke){x.fillStyle=fill;x.beginPath();x.arc(px,py,r,0,TAU);x.fill();x.strokeStyle=stroke||'rgba(255,255,255,.85)';x.lineWidth=2;x.stroke();}
-/* vector label: letter with an arrow over it, optional subscript */
-function vtx(x,t,sub,px,py,o){o=o||{};const s=o.s||16;x.font=(o.w||700)+' '+s+'px '+FONT;const w1=x.measureText(t).width;x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;const w2=sub?x.measureText(sub).width+1:0;
-  let a=o.a==='center'?px-(w1+w2)/2:o.a==='right'?px-w1-w2:px;const col=o.c||TX;
-  x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.font=(o.w||700)+' '+s+'px '+FONT;x.fillText(t,a,py);
-  if(sub){x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;x.fillText(sub,a+w1+1,py+s*0.32);}
-  const ay=py-s*0.62;x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();x.moveTo(a+1,ay);x.lineTo(a+w1-1,ay);x.stroke();
-  x.beginPath();x.moveTo(a+w1+1,ay);x.lineTo(a+w1-4,ay-3);x.lineTo(a+w1-4,ay+3);x.closePath();x.fill();return w1+w2;}
-function arrow(x,x0,y0,x1,y1,col,w,head){const L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const g=Math.atan2(y1-y0,x1-x0),h=head||Math.min(13,L*0.45);
-  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w||3;x.lineCap='round';x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-h*0.7*Math.cos(g),y1-h*0.7*Math.sin(g));x.stroke();
-  x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(g-0.42),y1-h*Math.sin(g-0.42));x.lineTo(x1-h*Math.cos(g+0.42),y1-h*Math.sin(g+0.42));x.closePath();x.fill();}
-const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
-function space(x,W,H,t){const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
-  for(const s of STARS){x.fillStyle='rgba(220,230,255,'+(0.45+0.4*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();}}
-function lab(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1626');g.addColorStop(1,'#070b13');x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let j=0;j<H;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke();}}
-function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
-const fills=[];document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
-const refill=()=>fills.forEach(u=>u());
-function seg(ids,cb){ids.forEach(id=>{$(id).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===id?'true':'false'));cb(id);};});}
-function dirS(deg,L){deg=((deg%360)+360)%360;const r=Math.round(deg);if(r%90===0)return '['+L[(r/90)%4]+']';const q=Math.floor(deg/90),a=deg-q*90;return '['+L[q]+Math.round(a)+L[(q+1)%4]+']';}
-function dir8(deg){return dirS(deg,['E','N','W','S']);}
-function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+const { $, C, TAU, D, f, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
+const RD = 2, Q = { t: 0, off: false, t0: 0, view: 'G', path: [] };       /* deck radius 2 m */
+const reset = () => { Q.t = 0; Q.off = false; Q.path = []; $('go').disabled = false; };
+Kit.seg($('view1'), v => { Q.view = v; });
+$('go').onclick = () => { if (Q.off) return; const r = val('cr'), w = TAU / val('cT'), a = w * Q.t; Q.off = true; Q.t0 = Q.t; Q.p = [r * Math.cos(a), r * Math.sin(a)]; Q.v = [-r * w * Math.sin(a), r * w * Math.cos(a)]; Q.path = []; $('go').disabled = true; };
+$('re').onclick = reset; ['cr', 'cT'].forEach(i => $(i).addEventListener('input', reset));
 
-/* =========================== Ch 3 rotating frames =========================== */
-const C1={t:0,cut:false,tc:0,p0:null,v0:null,view:'G',trail:[]};
-const c1Reset=()=>{C1.t=0;C1.cut=false;C1.trail=[];};
-seg(['cG','cR'],id=>{C1.view=id==='cG'?'G':'R';C1.trail=[];});
-$('cCut').onclick=()=>{if(C1.cut)return;const r=+$('cr').value,w=TAU/+$('cT').value,ph=w*C1.t;C1.cut=true;C1.tc=C1.t;C1.p0={x:r*Math.cos(ph),y:r*Math.sin(ph)};C1.v0={x:-r*w*Math.sin(ph),y:r*w*Math.cos(ph)};C1.trail=[];};
-$('cRe').onclick=c1Reset;['cr','cT'].forEach(i=>$(i).addEventListener('input',c1Reset));
-function drawCircular(dt,t){
-  const {x,W,H}=fit($('c1'),0.72,1.05,640);lab(x,W,H);
-  const r=+$('cr').value,T=+$('cT').value,m=+$('cm').value,w=TAU/T;
-  $('cro').textContent=f2(r)+' m';$('cTo').textContent=f1(T)+' s';$('cmo').textContent=f1(m)+' kg';
-  C1.t+=dt*(C1.cut?0.4:1);const tt=C1.t,C={x:W/2,y:H/2},sc=Math.min(W,H)*0.4;
-  const rot=C1.view==='R'?-w*tt:0;
-  const S=p=>{const c=Math.cos(rot),s=Math.sin(rot);return {x:C.x+(p.x*c-p.y*s)*sc,y:C.y-(p.x*s+p.y*c)*sc};};
-  /* turntable */
-  const g=x.createRadialGradient(C.x,C.y,0,C.x,C.y,sc);g.addColorStop(0,'#2a3446');g.addColorStop(1,'#1a2130');x.fillStyle=g;x.beginPath();x.arc(C.x,C.y,sc,0,TAU);x.fill();
-  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.stroke();
-  const da=w*tt+rot;x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1.5;
-  for(let i=0;i<8;i++){const a=da+i*TAU/8;x.beginPath();x.moveTo(C.x,C.y);x.lineTo(C.x+sc*Math.cos(a),C.y-sc*Math.sin(a));x.stroke();}
-  x.fillStyle=YE;x.beginPath();x.arc(C.x+sc*0.93*Math.cos(da),C.y-sc*0.93*Math.sin(da),5,0,TAU);x.fill();
-  /* puck */
-  let p,v;
-  if(!C1.cut){const a=w*tt;p={x:r*Math.cos(a),y:r*Math.sin(a)};v={x:-r*w*Math.sin(a),y:r*w*Math.cos(a)};}
-  else{const d=tt-C1.tc;p={x:C1.p0.x+C1.v0.x*d,y:C1.p0.y+C1.v0.y*d};v=C1.v0;}
-  const P=S(p),inView=P.x>-20&&P.x<W+20&&P.y>-20&&P.y<H+20;
-  if(inView){C1.trail.push([P.x,P.y]);if(C1.trail.length>500)C1.trail.shift();}
-  x.save();x.strokeStyle='rgba(34,184,240,.75)';x.lineWidth=2.5;x.lineCap='round';x.beginPath();C1.trail.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();x.restore();
-  x.fillStyle='#4a5568';x.beginPath();x.arc(C.x,C.y,7,0,TAU);x.fill();
-  if(!C1.cut){x.strokeStyle='#d8dee9';x.lineWidth=2;x.beginPath();x.moveTo(C.x,C.y);x.lineTo(P.x,P.y);x.stroke();}
-  if(inView){
-    const ux=(C.x-P.x),uy=(C.y-P.y),ul=Math.hypot(ux,uy)||1,Fc=m*w*w*r,
-      R=9+5.5*Math.sqrt(m),A=R+Math.min(75,16+16*Math.sqrt(Fc),Math.max(16,r*sc*0.95-R)),lb=R+(A-R)*0.6; /* a heavier puck is bigger and needs a bigger force */
-    if(C1.view==='G'){
-      const vs=S({x:p.x+v.x*0.18,y:p.y+v.y*0.18}),vl=Math.hypot(vs.x-P.x,vs.y-P.y),k=Math.max(40,Math.min(90,vl))/vl,hx=(vs.x-P.x)/vl,hy=(vs.y-P.y)/vl;
-      arrow(x,P.x,P.y,P.x+(vs.x-P.x)*k,P.y+(vs.y-P.y)*k,GN,3);vtx(x,'v','',P.x+(vs.x-P.x)*k+hx*14,P.y+(vs.y-P.y)*k+hy*16+3,{c:GN,a:'center'});
-      if(!C1.cut){arrow(x,P.x,P.y,P.x+ux/ul*A,P.y+uy/ul*A,RD,3);vtx(x,'F','c',P.x+ux/ul*lb-hx*20,P.y+uy/ul*lb-hy*20+3,{c:'#ff7d8a',a:'center'});}
-    }else{
-      x.save();x.setLineDash([5,4]);arrow(x,P.x,P.y,P.x-ux/ul*A,P.y-uy/ul*A,OR,3);x.restore();
-      pill(x,'dashed arrow: fictitious outward force',W/2,H-16,{a:'center',s:13,c:OR});
-      if(!C1.cut){arrow(x,P.x,P.y,P.x+ux/ul*A,P.y+uy/ul*A,RD,3);vtx(x,'F','c',P.x+ux/ul*lb-uy/ul*20,P.y+uy/ul*lb-Math.abs(ux/ul)*20+3,{c:'#ff7d8a',a:'center'});}
+/* a person from above, facing +x, with s pixels per metre. sit: legs in front; hold: both hands on a rope */
+function person(x, s, shirt, hair, sit, hold) {
+  x.strokeStyle = '#0b111d'; x.lineJoin = x.lineCap = 'round'; const limb = (pts, w, c) => { line(x, pts, '#0b111d', w * s + 3); line(x, pts, c, w * s); };
+  if (sit) for (const q of [-1, 1]) { limb([[0.02 * s, q * 0.09 * s], [0.36 * s, q * 0.13 * s], [0.6 * s, q * 0.1 * s]], 0.13, '#31508c'); disc(x, 0.64 * s, q * 0.1 * s, 0.075 * s, '#f1f5fb', '#0b111d', 1.5); }
+  for (const q of [-1, 1]) { limb(hold ? [[0, q * 0.2 * s], [0.2 * s, q * 0.17 * s], [0.38 * s, q * 0.02 * s]] : [[0, q * 0.2 * s], [0.16 * s, q * 0.27 * s], [0.3 * s, q * 0.2 * s]], 0.085, shirt); const h = hold ? [0.4 * s, q * 0.025 * s] : [0.33 * s, q * 0.19 * s]; disc(x, h[0], h[1], 0.06 * s, '#f0c9a0', '#0b111d', 1.5); }
+  x.fillStyle = shirt; x.lineWidth = 2; x.strokeStyle = '#0b111d'; x.beginPath(); x.ellipse(0, 0, 0.14 * s, 0.25 * s, 0, 0, TAU); x.fill(); x.stroke();
+  disc(x, 0.02 * s, 0, 0.125 * s, '#f0c9a0', '#0b111d', 2);
+  x.fillStyle = hair; x.beginPath(); x.arc(0.02 * s, 0, 0.125 * s, Math.PI * 0.42, Math.PI * 1.58); x.quadraticCurveTo(0.09 * s, 0, 0.02 * s + 0.125 * s * Math.cos(Math.PI * 0.42), 0.125 * s * Math.sin(Math.PI * 0.42)); x.fill(); x.stroke();
+}
+const CO = '#e2b8ff', COL = ['#c8434e', '#e0a92e', '#2f77c0', '#2f9a68'];
+
+Kit.loop(dt => {
+  const { x, W, H, nar } = Kit.fit($('view'), 0.72, 1, 640);
+  const r = val('cr'), T = val('cT'), m = val('cm'), w = TAU / T;
+  $('cro').textContent = f(r, 2) + ' m'; $('cTo').textContent = f(T) + ' s'; $('cmo').textContent = m + ' kg';
+  Q.t += dt * (Q.off ? 0.4 : 1);
+  const O = [W / 2, H / 2 + 6], sc = (Math.min(W, H) - (nar ? 74 : 96)) / 2 / RD, gnd = Q.view === 'G', turn = gnd ? 0 : -w * Q.t, a = w * Q.t;
+  /* ground metres to the screen, for the view that is on, at time t */
+  const S = (p, t = Q.t) => { const q = gnd ? 0 : -w * t, c = Math.cos(q), s = Math.sin(q); return [O[0] + (p[0] * c - p[1] * s) * sc, O[1] - (p[0] * s + p[1] * c) * sc]; };
+  const at = (p, ang, fn) => { x.save(); x.translate(...S(p)); x.rotate(-(ang + turn)); fn(); x.restore(); };
+  /* the playground: it turns in the rider's view */
+  x.fillStyle = '#1c4a35'; x.fillRect(0, 0, W, H); x.save(); x.translate(...O); x.rotate(-turn);
+  const far = Math.hypot(W, H) / 2 / sc; x.strokeStyle = '#2c6a4b'; x.lineWidth = 2; x.beginPath();
+  for (let i = 0; i < 90; i++) { const q = i * 2.39996, d = Math.sqrt((i + 1) / 90) * far * 1.05; if (d < RD + 0.25) continue; const u = d * sc * Math.cos(q), v = d * sc * Math.sin(q); x.moveTo(u, v); x.lineTo(u - 3, v - 7); x.moveTo(u, v); x.lineTo(u + 3, v - 7); } x.stroke();
+  const wide = W / 2 / sc, bench = nar ? null : [-Math.min(wide - 0.45, 2.75), 0.1];
+  x.restore();
+  const tree = (p, q) => { const s = S(p); disc(x, ...s, q * sc, '#2f8f58', '#0c2a1c', 2); for (let i = 0; i < 5; i++) { const b = i * TAU / 5 + turn; disc(x, s[0] + q * sc * 0.5 * Math.cos(b), s[1] - q * sc * 0.5 * Math.sin(b), q * sc * 0.26, '#3fae6c', null); } };
+  const cx = Math.min(wide - 0.28, 2.95), cy = H / 2 / sc - 0.35; tree([-cx, cy - 0.25], nar ? 0.42 : 0.6); tree([cx, -cy + 0.1], nar ? 0.42 : 0.55);
+  if (bench) at(bench, 0, () => { x.fillStyle = '#a9713c'; x.strokeStyle = '#1b1208'; x.lineWidth = 2; for (const k of [-0.17, 0, 0.17]) { rr(x, (k - 0.07) * sc, -0.7 * sc, 0.14 * sc, 1.4 * sc, 3); x.fill(); x.stroke(); } });
+  const fr = nar ? [cx - 0.1, cy - 0.3] : [2.75, 0.55]; at(fr, Math.atan2(-fr[1], -fr[0]), () => person(x, sc * 1.05, '#8a5bd0', '#2a1c12', false, false));
+  /* deck */
+  const da = a + turn; disc(x, ...O, RD * sc + 5, '#0c1523', '#93a3bd', 2);
+  for (let i = 0; i < 8; i++) { x.fillStyle = COL[i % 4]; x.beginPath(); x.moveTo(...O); x.arc(...O, RD * sc, -(da + (i + 1) * TAU / 8), -(da + i * TAU / 8)); x.closePath(); x.fill(); }
+  x.fillStyle = 'rgba(10,16,30,.42)'; x.beginPath(); x.arc(...O, RD * sc, 0, TAU); x.fill();
+  for (let i = 0; i < 8; i++) { const b = da + (i + 0.5) * TAU / 8, q = k => [O[0] + k * sc * Math.cos(b), O[1] - k * sc * Math.sin(b)]; const p1 = q(RD * 0.86), p2 = q(RD * 1.0); if (i !== 7 && i !== 0) { line(x, [p1, p2], '#0b111d', 8); line(x, [p1, p2], '#dfe6f0', 4.5); } }
+  disc(x, ...O, RD * sc, 'rgba(0,0,0,0)', '#dfe6f0', 3);
+  /* rider */
+  const d = Q.t - Q.t0, p = Q.off ? [Q.p[0] + Q.v[0] * d, Q.p[1] + Q.v[1] * d] : [r * Math.cos(a), r * Math.sin(a)], v = Q.off ? Q.v : [-r * w * Math.sin(a), r * w * Math.cos(a)];
+  const P = S(p), seen = P[0] > -30 && P[0] < W + 30 && P[1] > -30 && P[1] < H + 30, k = 0.82 + 0.4 * ((!window.Lab || Lab.show('cm') ? m : 40) - 20) / 50;
+  if (Q.off && (seen || Q.path.length < 2)) Q.path.push([p, Q.t]);
+  if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) line(x, A, '#fff', 3, [3, 7]); }
+  else if (Q.path.length > 1) { const A = Q.path.map(([q, t]) => S(q, t)); line(x, A, '#0b111d', 6); line(x, A, '#fff', 3); disc(x, ...A[0], 5, '#fff', '#0b111d', 2); }
+  /* rope: tight to the hands, or loose on the deck once the rider lets go */
+  const rope = (pts) => { line(x, pts, '#0b111d', 6); line(x, pts, '#f3e3bd', 3); };
+  if (Q.off) { const A = [], b0 = w * Q.t0 + (Q.t - Q.t0) * w + turn; for (let i = 0; i <= 26; i++) { const l = (r - 0.4 * k) * 0.72 * i / 26, b = b0 + 0.34 * Math.sin(i * 0.62) * (i / 26); A.push([O[0] + l * sc * Math.cos(b), O[1] - l * sc * Math.sin(b)]); } rope(A); }
+  else rope([O, S([(r - 0.36 * k) * Math.cos(a), (r - 0.36 * k) * Math.sin(a)])]);
+  disc(x, ...O, 0.13 * sc, '#c5cfdd', '#0b111d', 2.5); disc(x, ...O, 0.05 * sc, '#5c6a80', null);
+  /* the rider keeps turning at the same rate after letting go: nothing twists them */
+  if (seen) at(p, a + Math.PI, () => person(x, sc * k, '#f4f6fb', '#1d1712', true, !Q.off));
+  const Fc = m * w * w * r, l = Math.hypot(O[0] - P[0], O[1] - P[1]) || 1, ux = (O[0] - P[0]) / l, uy = (O[1] - P[1]) / l, big = Math.min(4.8 * Math.sqrt(Fc) + 8, r * sc * 0.78);
+  const lab = (t, sub, px, py, col) => { x.font = '700 16px "Hanken Grotesk",system-ui,sans-serif'; x.save(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,11,20,.9)'; x.lineWidth = 5; const w0 = x.measureText(t).width; x.textAlign = 'left'; x.textBaseline = 'middle'; const w1 = w0 + (sub ? 9 : 0); x.strokeText(t, px - w1 / 2, py); x.restore(); sym(x, t, sub, px, py, { a: 'center', c: col }); };
+  const two = (x0, y0, x1, y1, col) => arrow(x, x0, y0, x1, y1, col, 4.2);
+  if (seen) {
+    const sx = uy, sy = -ux; /* sideways, clear of the rope and the legs */
+    if (!Q.off) { const o = 0.3 * sc * k, x0 = P[0] + sx * o, y0 = P[1] + sy * o; two(x0, y0, x0 + ux * big, y0 + uy * big, '#ff6b78'); lab('F', 'c', x0 + ux * big * 0.6 + sx * 18, y0 + uy * big * 0.6 + sy * 18, '#ff8f99'); }
+    if (gnd) { const vv = Math.hypot(...v), hx = v[0] / vv, hy = -v[1] / vv, len = 14 + vv * sc * (nar ? 0.27 : 0.42), o = 0.3 * sc * k; two(P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + len), P[1] + hy * (o + len), C.GN); lab('v', '', P[0] + hx * (o + len + 14), P[1] + hy * (o + len + 14) + 3, C.GN); }
+    else {
+      /* fictitious forces in the turning frame: outward mω²d, and once the rider moves over the deck, Coriolis 2mωv */
+      const dist = Math.hypot(...p), Fo = m * w * w * dist, lo = Math.min(4.8 * Math.sqrt(Fo) + 8, 84), c = Math.cos(turn), s = Math.sin(turn), ro = q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c];
+      const dash = (hx, hy, l, col) => {
+        /* start clear of the rider, who always faces the same way on the deck: legs reach 0.72 m, back 0.16 m, arms 0.28 m */
+        const fx = -Math.cos(turn + a), fy = Math.sin(turn + a), df = hx * fx + hy * fy, ds = Math.abs(hx * fy - hy * fx), o = sc * k * Math.min((df > 0 ? 0.74 : 0.17) / Math.max(1e-6, Math.abs(df)), 0.3 / Math.max(1e-6, ds)) + 5;
+        const room = Math.min(Math.abs(hx) < 0.01 ? 1e9 : ((hx > 0 ? W - 5 : 5) - P[0]) / hx, Math.abs(hy) < 0.01 ? 1e9 : ((hy > 0 ? H - 32 : 34) - P[1]) / hy) - o;
+        if (room < 12) return; l = Math.min(l, room);
+        x.save(); x.setLineDash([6, 4]); arrow(x, P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + l), P[1] + hy * (o + l), col, 4); x.restore();
+      };
+      dash(-ux, -uy, lo, C.OR);
+      if (Q.off) { const q = ro(p), u = ro(v), vr = [u[0] + w * q[1], u[1] - w * q[0]], n = Math.hypot(...vr), lc = lo * 2 * n / (w * dist); if (lc > 12) dash(vr[1] / n, vr[0] / n, Math.min(lc, 90), CO); }
     }
-    ball(x,P.x,P.y,R,'#e5484d');txt(x,'m',P.x,P.y+1,{a:'center',w:800,s:12});
-  }else pill(x,'The puck has left the table. Press Reset.',W/2,H-16,{a:'center'});
-  pill(x,C1.view==='G'?'Ground view: the table turns':'Turntable view: you turn with the table',14,22);if(C1.cut)pill(x,'slow motion',14,44,{s:12,c:YE});
-  const vv=TAU*r/T,ac=vv*vv/r;
-  tiles($('r1'),[['Speed v = 2πr / T',f2(vv)+' m/s'],['Centripetal a<sub>c</sub>',f2(ac)+' m/s²'],['String tension F<sub>c</sub>',f2(m*ac)+' N'],['After the cut',!C1.cut?'Not cut yet':C1.view==='G'?'Straight line':'Curved path',1]],
-    'F<sub>c</sub> = mv² / r = 4π²mr / T²');
+  }
+  /* words on dark strips along the edges */
+  x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, 0, W, 30); txt(x, gnd ? 'Ground view: the deck turns' : 'Turntable view: you turn with the deck', 14, 16, { w: 700, s: nar ? 13 : 14 }); if (Q.off) txt(x, 'slow motion', W - 14, 16, { a: 'right', s: 12, w: 700, c: C.YE });
+  if (!seen || !gnd) { x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, H - 28, W, 28); }
+  if (!seen) txt(x, 'The rider is out of view. Press Reset.', W / 2, H - 13, { a: 'center', s: 13, w: 700 });
+  else if (!gnd) { /* the key names the arrows, so no word has to sit on the ride */
+    const key = [['outward', C.OR], ...(Q.off ? [['Coriolis', CO]] : [])], tail = Q.off ? ': fictitious forces' : ': a fictitious force', o = { s: 13, w: 700 }, wd = key.map(q => Kit.width(x, q[0], 13, 700) + 34), all = wd.reduce((s, q) => s + q, 0) + (key.length - 1) * 14 + Kit.width(x, tail, 13, 700); let X = (W - all) / 2;
+    key.forEach(([n, c], i) => { x.save(); x.setLineDash([6, 4]); arrow(x, X, H - 14, X + 28, H - 14, c, 3.4); x.restore(); txt(x, n, X + 34, H - 13, { ...o, c }); X += wd[i] + (i < key.length - 1 ? 14 : 0); }); txt(x, tail, X, H - 13, { ...o, c: C.TX });
+  }
+  const sp = TAU * r / T;
+  Kit.tiles($('out'), [['Speed v = 2πr / T', f(sp, 2) + ' m/s'], ['Centripetal a<sub>c</sub>', f(sp * sp / r, 2) + ' m/s²'], ['Rope tension F<sub>c</sub>', Q.off ? '0 N' : f(Fc, 0) + ' N'], ['After letting go', !Q.off ? 'Still holding on' : gnd ? 'Straight line' : 'Curved path']], 'F<sub>c</sub> = mv² / r = 4π²mr / T²');
+});
 }
-
-/* animation loop */
-let last=performance.now();
-function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawCircular(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
-(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
-}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'cr', from: 0.8, to: 1.6, base: { cT: 5, cm: 40 }, read: 'Rope tension', name: 'the rope tension', say: 'The rider moves out from 0.80 m to 1.60 m. The period stays the same.' },
+    { control: 'cT', from: 4, to: 8, base: { cr: 1.2, cm: 40 }, read: 'Rope tension', name: 'the rope tension', say: 'The period goes from 4.0 s to 8.0 s.' },
+    { control: 'cm', from: 25, to: 65, base: { cr: 1.2, cT: 4 }, read: 'Centripetal', name: 'the centripetal acceleration', say: 'A heavier rider gets on, 65 kg in place of 25 kg.' },
+  ],
+  mystery: { control: 'cm', name: 'the mass of the rider', unit: 'kg', hide: ['Centripetal'], how: 'Change the radius and the period, and use the rope tension to work it out.' },
+  real: { 'Speed': 0.02, 'Rope tension': 0.03 },
+  table: { names: { cm: 'Mass m' }, read: ['Speed', 'Centripetal', 'Rope tension'] },
+});
 </script>
 </body>
 </html>
