@@ -15,6 +15,13 @@
   const link = (s, c) => root + s.page + (s.chapters.length > 1 && c !== s.chapters[0] ? '?ch=' + c : '');
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  /* keeps an equation on one line: short ones never break, long ones only before "=" */
+  const nb = '\u00a0';
+  window.keepEq = html => String(html).replace(/(^|>)([^<]+)/g, (m, a, text) => a + text.split(/( · |, |: |\. |; | and | so )/).map(part =>
+    !/[=<>≥≤]| [+−/×] /.test(part) || / [a-z]{4,} /.test(part) ? part
+      : part.length <= 26 ? part.replace(/ /g, nb)
+        : part.replace(/ ([+−/×]) /g, nb + '$1' + nb).replace(/\b(sin|cos|tan) /g, '$1' + nb).replace(/= /g, '=' + nb)).join(''));
+
   const css = document.createElement('style');
   css.textContent = `
 .sb{background:#0b1020;color:#e9eef6;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif;margin-bottom:18px}

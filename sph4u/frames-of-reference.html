@@ -16,7 +16,7 @@
   <div class="panel">
     <h1>A ball and a flash on a train</h1>
     <p class="note">A passenger on an open rail car throws a ball forward while the headlight flashes. Compare what a passenger and a person on the platform measure.</p>
-    <div class="seg" role="group" aria-label="Frame of reference"><button id="vP" aria-pressed="true">Platform's view</button><button id="vT" aria-pressed="false">Train's view</button></div>
+    <div class="seg" role="group" aria-label="Frame of reference"><button id="vP" aria-pressed="true">Platform’s view</button><button id="vT" aria-pressed="false">Train’s view</button></div>
     <div class="ctl"><label for="tv">Train speed v <output id="tvo"></output></label><input type="range" id="tv" min="0" max="60" step="1" value="30"></div>
     <div class="ctl"><label for="bu">Ball speed u (relative to the train) <output id="buo"></output></label><input type="range" id="bu" min="0" max="40" step="1" value="20"></div>
     <div class="row"><button class="btn acc" id="go0">Throw and flash</button></div>
@@ -66,7 +66,7 @@ function ship(x,cx,cy,len,ht,flame,t){
   x.fillStyle='#2a3140';x.fillRect(-104,-12,8,24);
   for(let i=0;i<4;i++){x.fillStyle='#24303f';x.beginPath();x.ellipse(-50+i*26,-7,6,5,0,0,TAU);x.fill();x.fillStyle='rgba(130,220,255,.8)';x.beginPath();x.ellipse(-50+i*26,-7,4,3.4,0,0,TAU);x.fill();}
   x.restore();}
-function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+formula+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
 
 /* ---------- 11.1 frames of reference ---------- */

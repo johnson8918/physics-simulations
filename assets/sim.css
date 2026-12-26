@@ -15,7 +15,7 @@ button,input,select{font:inherit;color:inherit}
 .stage canvas{display:block;width:100%;touch-action:none}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
 .panel h1{font-size:23px;font-weight:700}
-.panel p{margin:0}
+.panel p{margin:0;text-wrap:pretty}
 .note{color:var(--mute);font-size:15px}
 .ctl{display:grid}
 .ctl label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
@@ -43,6 +43,7 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .tile span{font-size:13px;color:var(--mute);font-weight:600}
 .tile b{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
 .tile.wide{flex-basis:100%}
+.tile b{text-wrap:pretty}
 .tile.wide b{font-size:16px;font-weight:700;line-height:1.35}
 .panel .formula,.formula{font-size:15px;border-left:3px solid var(--acc);padding:4px 0 4px 12px;font-weight:500;margin:10px 0 0}
 .btn{min-height:46px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:700}
@@ -57,4 +58,4 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .v::before{content:"";position:absolute;left:8%;right:12%;top:.02em;border-top:1.6px solid currentColor}
 .v::after{content:"";position:absolute;right:0;top:-.17em;border:.2em solid transparent;border-left:.34em solid currentColor;border-right:0}
 footer{max-width:1280px;margin:0 auto;padding:6px 20px 40px;color:var(--mute);font-size:14px}
-footer p{margin:0;max-width:80ch}
+footer p{margin:0;max-width:80ch;text-wrap:pretty}
