@@ -236,11 +236,13 @@ const chargeMap=(fill,plus)=>{const c=document.createElement('canvas');c.width=c
   x.fillStyle='#0a101d';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle=fill;x.strokeStyle='#fff';x.lineWidth=9;x.beginPath();x.arc(64,64,51,0,7);x.fill();x.stroke();
   x.lineWidth=13;x.beginPath();x.moveTo(37,64);x.lineTo(91,64);if(plus){x.moveTo(64,37);x.lineTo(64,91);}x.stroke();return new THREE.CanvasTexture(c);};
 const eMat=new THREE.SpriteMaterial({map:chargeMap('#101a2c',false)}),pMat=new THREE.SpriteMaterial({map:chargeMap('#d92b45',true)});
+/* what moves, while the challenge asks which kind it is */
+const anyBall=(()=>{const m=chargeMap('#6a4fa3',false),c=m.image,x=c.getContext('2d');x.fillStyle='#6a4fa3';x.beginPath();x.arc(64,64,45,0,7);x.fill();x.fillStyle='#fff';x.font='700 70px "Hanken Grotesk", Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',64,68);return new THREE.SpriteMaterial({map:m});})();
 function carrier(parent){const g=new THREE.Group(),e=new THREE.Sprite(eMat),p=new THREE.Sprite(pMat);
   e.scale.setScalar(0.15);p.scale.setScalar(0.15);g.add(e,p);g.userData={e,p};parent.add(g);return g;}
 /* puts one carrier at pos on the wire, heading along dir, with a round charge drawn just in front of the wire */
 const eye=new THREE.Vector3();
-function putCarrier(g,pos,dir){const u=g.userData;g.position.copy(pos);u.e.visible=st.flow==='e';u.p.visible=st.flow!=='e';
+function putCarrier(g,pos,dir){const u=g.userData;g.position.copy(pos);const any=Qz.on&&hidden('C');u.e.visible=!any&&st.flow==='e';u.p.visible=any||st.flow!=='e';u.p.material=any?anyBall:pMat;
   world.worldToLocal(eye.copy(camera.position)).sub(pos).normalize().multiplyScalar(0.05);u.e.position.copy(eye);u.p.position.copy(eye);}
 
 /* ---------- straight wire (RHR #1) ---------- */
@@ -452,7 +454,7 @@ const HANDPTS=[];{const p=hands.right.children[0].children[0].geometry.attribute
 function forceLabels(){
   const ch=st.what==='charge',on=st.on,hand=!!handKey&&hs.still,L=[],c=signOf(),tip=ch?ARM:FW+0.42;
   const add=(k,v)=>{if(FL[k]){FL[k].at.copy(v);L.push(k);}};
-  if(on&&!hidden('M'))add(ch?'v':st.flow==='e'?'e':'I',hp.copy(mover).multiplyScalar(tip));
+  if(on&&!hidden('M'))add(ch?'v':Qz.on&&hidden('C')?'n':st.flow==='e'?'e':'I',hp.copy(mover).multiplyScalar(tip));
   if(!hidden('B'))add('B',hp.copy(fieldDir).multiplyScalar(0.95));
   if(!hidden('F')){if(fSize>0)add('F',hp.copy(forceDir).multiplyScalar(ARM*fSize+(ch?0.155:0)));else add('F0',hp.set(0,0.12,0));}
   if(!Qz.on&&on&&fSize>0&&(st.th!==90||stage.clientWidth>=520)){const a=st.th*Math.PI/360;add('th',hp.set(Math.cos(a)*st.field,0,Math.sin(a)*st.side).multiplyScalar(0.36));}
@@ -596,25 +598,27 @@ const DIR={U:[0,1,0],D:[0,-1,0],in:[0,0,-1],L:[-1,0,0],R:[1,0,0],out:[0,0,1]};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],times=(a,k)=>a.map(x=>x*k||0);
 const nameOf=v=>Object.keys(DIR).find(k=>DIR[k].every((x,i)=>x===Math.sign(v[i])));
 const V3=a=>new THREE.Vector3(...a),pick=a=>a[Math.floor(Math.random()*a.length)],shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const forceQ=(what,c,m,b,ask)=>{const f=nameOf(times(cross(DIR[m],DIR[b]),c));return {type:'force',what,c,m,b,f,ask,ans:{F:f,B:b,M:m}[ask]};};
+/* C asks what it is that moves: conventional current or electron flow (a positive charge or an electron), from the directions alone */
+const kindOf=c=>c>0?'I':'e';
+const forceQ=(what,c,m,b,ask)=>{const f=nameOf(times(cross(DIR[m],DIR[b]),c));return {type:'force',what,c,m,b,f,ask,ans:{F:f,B:b,M:m,C:kindOf(c)}[ask]};};
 const SPOTS={front:DIR.out,behind:DIR.in,left:DIR.L,right:DIR.R};
-const wireQ=(c,m,at,ask)=>{const b=nameOf(times(cross(DIR[m],SPOTS[at]),c));return {type:'wire',c,m,at,b,ask,ans:ask==='B'?b:m};};
+const wireQ=(c,m,at,ask)=>{const b=nameOf(times(cross(DIR[m],SPOTS[at]),c));return {type:'wire',c,m,at,b,ask,ans:{B:b,M:m,C:kindOf(c)}[ask]};};
 /* m is the way it moves across the front of the coil; r x I there points along the coil to the N end */
-const coilQ=(c,m,ask)=>{const n=nameOf(times(cross(DIR.out,DIR[m]),c));return {type:'coil',c,m,n,ask,ans:ask==='N'?n:m};};
+const coilQ=(c,m,ask)=>{const n=nameOf(times(cross(DIR.out,DIR[m]),c));return {type:'coil',c,m,n,ask,ans:{N:n,M:m,C:kindOf(c)}[ask]};};
 /* the loop's axle points out of the screen. m is for the side of the loop on the left (or on top); the other side is opposite */
-const motorQ=(c,b,m,from)=>{const side=DIR[b][0]?'L':'U',f=nameOf(times(cross(DIR[m],DIR[b]),c)),turn=cross(DIR[side],DIR[f])[2],see=from==='front'?turn:-turn;
-  return {type:'motor',c,b,m,side,f,turn,from,ask:'T',ans:see>0?'ccw':'cw'};};
-/* ten questions: seven directions, then three motors, with five for each hand */
+const motorQ=(c,b,m,from,ask='T')=>{const side=DIR[b][0]?'L':'U',f=nameOf(times(cross(DIR[m],DIR[b]),c)),turn=cross(DIR[side],DIR[f])[2],see=from==='front'?turn:-turn;
+  return {type:'motor',c,b,m,side,f,turn,from,ask,ans:ask==='C'?kindOf(c):see>0?'ccw':'cw'};};
+/* ten questions: seven on the three rules, then three motors, with five for each hand. Three or four of them ask conventional or electron flow */
 function newRound(){
-  const k=pick([1,-1]),hand=shuffle([k,k,k,-k,-k]),what=shuffle(['wire','wire','wire','charge','charge']),asks=shuffle(['F','F','B','M',pick(['F','B','M'])]),seen=new Set(),q=[];
+  const k=pick([1,-1]),hand=shuffle([k,k,k,-k,-k]),what=shuffle(['wire','wire','wire','charge','charge']),asks=shuffle(['F','B','M','C',pick(['F','F','B','M','C'])]),w=pick([0,1]),mc=pick([0,1]),seen=new Set(),q=[];
   hand.forEach((c,i)=>{let m,b;do{m=pick(Object.keys(DIR));b=pick(Object.keys(DIR));}while(!nameOf(cross(DIR[m],DIR[b]))||!cross(DIR[m],DIR[b]).some(x=>x)||seen.has(m+b));seen.add(m+b);q.push(forceQ(what[i],c,m,b,asks[i]));});
-  const j=pick([1,-1]);q.push(wireQ(j,pick(['U','D']),pick(['front','front','left','right','behind']),pick(['B','B','M'])),coilQ(-j,pick(['U','D']),pick(['N','N','M'])));
+  const j=pick([1,-1]);q.push(wireQ(j,pick(['U','D']),pick(['front','front','left','right','behind']),w?'C':pick(['B','B','M'])),coilQ(-j,pick(['U','D']),w?pick(['N','N','M']):'C'));
   /* mixed so that the same hand never comes three times in a row, and the same answer never twice */
   let good=false;for(let n=0;n<400&&!good;n++){shuffle(q);good=q.every((x,i)=>(i<2||x.c!==q[i-1].c||x.c!==q[i-2].c)&&(!i||x.ans!==q[i-1].ans));}
   if(!good)return newRound();
   const fields=shuffle(['R','L',pick(['U','D'])]);
-  shuffle([k,-k,-k]).forEach((c,i)=>q.push(motorQ(c,fields[i],pick(['in','out']),i===2?'back':'front')));
-  return new Set(q.slice(7).map(x=>x.ans)).size>1?q:newRound(); /* the motors don't all turn the same way */
+  shuffle([k,-k,-k]).forEach((c,i)=>q.push(motorQ(c,fields[i],pick(['in','out']),i===2?'back':'front',i===mc?'C':'T')));
+  return new Set(q.slice(7).map(x=>x.turn)).size>1&&new Set(q.filter(x=>x.ask==='C').map(x=>x.ans)).size>1?q:newRound(); /* the motors don't all turn the same way, and both kinds of flow come up */
 }
 const Qz={on:false,done:false,list:[],i:0,right:[],q:null,back:null,az:0,el:0,taz:0,tel:0,turn:0,wait:0};
 const hidden=k=>Qz.on?!Qz.done&&Qz.q.ask===k:k==='F'&&st.hide;
@@ -648,7 +652,7 @@ function solveWords(scr,W,H,small,unit){
     if(!hidden('B'))seg(spotDot.position,spotDot.position.clone().addScaledVector(V3(DIR[q.b]),0.55),0.08);}
   if(q.type==='coil'){for(const y of [-R,0,R])for(const z of [-R,R])seg(P(-L/2,y,z),P(L/2,y,z),0.09);if(aCoil.visible)seg(aCoil.position,aCoil.position.clone().addScaledVector(V3(DIR[q.m]),0.62),0.08);}
   if(q.type==='motor'){const v=V3(DIR[q.side]).multiplyScalar(MA);for(const k of [1,-1]){const e=v.clone().multiplyScalar(k);seg(e.clone().setZ(-MB),e.clone().setZ(MB),0.11);seg(P(0,0,k*MB),e.clone().setZ(k*MB),0.04);if(Qz.done&&!Qz.spin)seg(e,e.clone().addScaledVector(V3(DIR[q.f]),k*0.62),0.1);}
-    seg(P(0,0,-1.4),P(0,0,1.4),0.04);seg(P(0,-0.5,1.16),P(0,0,1.16),0.22);if(Qz.done)seg(P(0,0,1.36),P(0,0,1.36),0.37);
+    seg(P(0,0,-1.4),P(0,0,1.4),0.04);seg(P(0,-0.5,1.16),P(0,0,1.16),0.22);if(turnG.visible)seg(P(0,0,1.36),P(0,0,1.36),0.37);
     for(const l of mLines.children)if(l.geometry===coneGeo)seg(l.position,l.position,0.07);
     for(const p of mPoles.children){const z=p.geometry.parameters,x=[],y=[];for(const a of [-1,1])for(const b of [-1,1])for(const d of [-1,1]){const t=scr(P(p.position.x+a*z.width/2,p.position.y+b*z.height/2,p.position.z+d*z.depth/2));x.push(t[0]);y.push(t[1]);}boxes.push([Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]);}}
   if(Qz.done||q.type==='wire'&&wireField.visible)for(const t of q.type==='wire'?wireTracks:q.type==='coil'?solTracks:[])for(let i=0;i<20;i++)segs.push([...scr(t.curve.getPointAt(i/20)),...scr(t.curve.getPointAt((i+1)/20)),0.5,1]);
@@ -659,7 +663,7 @@ function solveWords(scr,W,H,small,unit){
   for(const f of show){const w=f.W*small,h=f.H*small,[ax,ay]=scr(f.at),twin=QW.find(t=>t.k===(f.k.endsWith('2')?f.k[0]:f.k+'2')),no=twin&&scr(twin.at);let best=null;
     for(let ring=0;ring<11;ring++)for(let i=0;i<16;i++){const a=i*Math.PI/8,gap=6+ring*11*Math.max(1,W/620),ox=Math.cos(a)*(w/2+gap),oy=Math.sin(a)*(h/2+gap),x=ax+ox,y=ay+oy,r=[x-w/2,y-h/2,x+w/2,y+h/2];
       let c=ring*7+Math.max(0,6-r[0],6-r[1],r[2]-W+6,r[3]-H+6)*60;for(const d of done)c+=over(r,d,8)*0.9;for(const s of segs){const g=near(s,r)-s[4];if(g<3)c+=s[5]?16:(3-g)*6+24;}
-      let hit=0;for(const p of pts)if(p[0]>r[0]-hm&&p[0]<r[2]+hm&&p[1]>r[1]-hm&&p[1]<r[3]+hm)hit++;if(hit)c+=60+Math.min(hit,6)*14;for(const b of boxes)c+=Math.min(1,over(r,b,4)/(w*h))*80;
+      let hit=0;for(const p of pts)if(p[0]>r[0]-hm&&p[0]<r[2]+hm&&p[1]>r[1]-hm&&p[1]<r[3]+hm)hit++;if(hit)c+=60+Math.min(hit,6)*14;for(const b of boxes)c+=Math.min(1,over(r,b,4)/(w*h))*150;
       if(no){const own=Math.hypot(ox,oy),far=Math.hypot(x-no[0],y-no[1]);c+=own*0.35;if(own>far*0.7)c+=420;} /* clearly beside its own side of the loop */
       if(!best||c<best[0])best=[c,ox,oy,r];}
     [f.cost,f.ox,f.oy,f.rect]=best;done.push(best[3]);}
@@ -676,6 +680,8 @@ function placeWords(){
 }
 const dropWord=k=>{const f=FL[k];if(f){forceG.remove(f.s);f.s.material.map.dispose();f.s.material.dispose();delete FL[k];}};
 const sq=k=>' ['+k+']';
+/* what moves, while its kind is the question: a color and a mark of its own */
+const ANY=0xc9a7ff,ANYC='#c9a7ff',anyMat=new THREE.MeshBasicMaterial({color:ANY});
 
 /* the wire question: a point beside the wire */
 const spotG=new THREE.Group();wireG.add(spotG);spotG.visible=false;const spotDot=new THREE.Mesh(new THREE.SphereGeometry(0.045,20,14),new THREE.MeshBasicMaterial({color:0xffffff})),aSpot=arrow3(COL.B,0.026,spotG);spotG.add(spotDot);
@@ -713,13 +719,13 @@ function quizNew(){ /* once for each question */
   if(handKey)hands[handKey].visible=false;handKey='';hs.still=false;const pm=poleMat;Object.keys(FL).forEach(dropWord);buildForceLabels();poleMat=pm;applyForceSafe();
   if(q.type==='force'){const ch=q.what==='charge';
     setPolesAt(qPoles,q.b,GAP);qPoles.quaternion.copy(qR);
-    for(const [k,p,col,d] of [['I',[{t:'I',vec:1}],'#ff7a70',q.m],['e',[{t:'e⁻ flow'}],'#e9eef6',q.m],['v',[{t:'v',vec:1}],'#3ddc84',q.m],['B',[{t:'B',vec:1}],'#8fd0ff',q.b],['F',[{t:'F',vec:1},{t:'M',sub:1}],'#ffd60a',q.f]]){dropWord(k);words(k,[...p,{t:sq(d)}],col,k==='e'?0:1);}
+    for(const [k,p,col,d] of [['I',[{t:'I',vec:1}],'#ff7a70',q.m],['e',[{t:'e⁻ flow'}],'#e9eef6',q.m],['n',[{t:'flow'}],ANYC,q.m],['v',[{t:'v',vec:1}],'#3ddc84',q.m],['B',[{t:'B',vec:1}],'#8fd0ff',q.b],['F',[{t:'F',vec:1},{t:'M',sub:1}],'#ffd60a',q.f]]){dropWord(k);words(k,[...p,{t:sq(d)}],col,k==='e'||k==='n'?0:1);}
     nearEnds.forEach((s,i)=>{s.material=q.b==='in'?tails:ends;s.position.set((q.b==='in'?-1:1)*GAP,...ROWS[i]);});}
-  clearWords();const e=q.c<0,name=e?[{t:'e⁻ flow'}]:[{t:'I',vec:1}],col=e?'#e9eef6':'#ff7a70',shown=k=>()=>!hidden(k),other=k=>nameOf(times(DIR[k],-1));
+  clearWords();const e=q.c<0,name=e?[{t:'e⁻ flow'}]:[{t:'I',vec:1}],col=e?'#e9eef6':'#ff7a70',shown=k=>()=>!hidden(k),known=()=>!hidden('M')&&!hidden('C'),other=k=>nameOf(times(DIR[k],-1));
   if(q.type==='wire'){const p=V3(SPOTS[q.at]).multiplyScalar(0.6),b=V3(DIR[q.b]);spotDot.position.copy(p);aSpot.userData.set(p,b,0.55);spotLine.scale.y=0.6;spotLine.position.copy(p).multiplyScalar(0.5);spotLine.quaternion.setFromUnitVectors(UP,p.clone().normalize());
-    addWord('P',[{t:'P'}],'#ffffff',1,p);addWord('M',[...name,{t:sq(q.m)}],col,!e,[0.17,1.05,0],shown('M'));addWord('B',[{t:'B',vec:1},{t:sq(q.b)}],'#8fd0ff',1,p.clone().addScaledVector(b,0.5),shown('B'));}
+    addWord('P',[{t:'P'}],'#ffffff',1,p);addWord('M',[...name,{t:sq(q.m)}],col,!e,[0.17,1.05,0],known);addWord('n',[{t:'flow'+sq(q.m)}],ANYC,0,[0.17,1.05,0],()=>hidden('C'));addWord('B',[{t:'B',vec:1},{t:sq(q.b)}],'#8fd0ff',1,p.clone().addScaledVector(b,0.5),shown('B'));}
   if(q.type==='coil'){aCoil.userData.set(new THREE.Vector3(L/N*2.5*(q.n==='R'?-1:1),-0.31*DIR[q.m][1],R+0.12),V3(DIR[q.m]),0.62);aCoil.userData.mat.color.setHex(e?COL.e:COL.I);
-    addWord('M',[...name,{t:sq(q.m)}],col,!e,aCoil.position.clone().addScaledVector(V3(DIR[q.m]),0.5),shown('M'));const x=L/2+0.12;
+    addWord('M',[...name,{t:sq(q.m)}],col,!e,aCoil.position.clone().addScaledVector(V3(DIR[q.m]),0.5),known);addWord('n',[{t:'flow'+sq(q.m)}],ANYC,0,aCoil.position.clone().addScaledVector(V3(DIR[q.m]),0.5),()=>hidden('C'));const x=L/2+0.12;
     for(const k of ['L','R']){const n=k===q.n?'N':'S',at=[k==='L'?-x:x,0,0];addWord(n,[{t:n}],n==='N'?'#ff7a70':'#b9c6da',1,at,shown('N'));addWord('?'+k,[{t:'?'}],'#c4cee0',1,at,()=>hidden('N'));}}
   if(q.type==='motor'){
     setPolesAt(mPoles,q.b,MGAP);mLines.children.slice().forEach(x=>{mLines.remove(x);x.geometry!==coneGeo&&x.geometry.dispose();});
@@ -727,7 +733,8 @@ function quizNew(){ /* once for each question */
     for(const u of [-0.44,0.44])for(const z of [-0.42,0.42]){const p=n.clone().multiplyScalar(u).add(new THREE.Vector3(0,0,z)),l=new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,2*MGAP,8),lineMat);l.position.copy(p);l.quaternion.setFromUnitVectors(UP,b);mLines.add(l);
       for(const k of [-0.82,0.82]){const h=new THREE.Mesh(coneGeo,arrowMat);h.position.copy(p).addScaledVector(b,k);h.quaternion.setFromUnitVectors(UP,b);mLines.add(h);}}
     const v=V3(DIR[q.side]).multiplyScalar(MA),rest=()=>!Qz.spin&&!(Qz.done&&stage.clientHeight<300),after=()=>Qz.done&&!Qz.spin,F=[{t:'F',vec:1},{t:'M',sub:1}];
-    tie(addWord('M',[...name,{t:sq(q.m)}],col,!e,v.clone().setZ(0.3),rest),col);tie(addWord('M2',[...name,{t:sq(other(q.m))}],col,!e,v.clone().negate().setZ(0.3),rest),col);
+    const named=()=>rest()&&!hidden('C'),any=()=>hidden('C');tie(addWord('n',[{t:'flow'+sq(q.m)}],ANYC,0,v.clone().setZ(0.3),any),ANYC);tie(addWord('n2',[{t:'flow'+sq(other(q.m))}],ANYC,0,v.clone().negate().setZ(0.3),any),ANYC);
+    tie(addWord('M',[...name,{t:sq(q.m)}],col,!e,v.clone().setZ(0.3),named),col);tie(addWord('M2',[...name,{t:sq(other(q.m))}],col,!e,v.clone().negate().setZ(0.3),named),col);
     addWord('F',[...F,{t:sq(q.f)}],'#ffd60a',1,v.clone().addScaledVector(V3(DIR[q.f]),0.6),after);addWord('F2',[...F,{t:sq(other(q.f))}],'#ffd60a',1,v.clone().negate().addScaledVector(V3(DIR[q.f]),-0.6),after);
     addWord('B',[{t:'B',vec:1},{t:sq(q.b)}],'#8fd0ff',1,n.clone().multiplyScalar(0.44).setZ(-0.42));addWord('front',[{t:'front'}],'#c4cee0',0,[0,0,1.4],()=>!Qz.done||q.from==='front');addWord('back',[{t:'back'}],'#c4cee0',0,[0,0,-1.4],()=>!Qz.done||q.from==='back');
     turnG.scale.set(1,1,1);turnG.rotation.set(q.turn>0?0:Math.PI,0,0);}
@@ -737,18 +744,19 @@ const applyForceSafe=()=>{if(!poleMat)poleMat={N:poleFace('N','#d11f1f'),S:poleF
 function quizScene(){
   const on=Qz.on,q=Qz.q,t=on?q.type:'';
   poles.forEach(p=>p.visible=!on);qPoles.visible=t==='force'&&!hidden('B');motorG.visible=t==='motor';spotG.visible=t==='wire';qMark.visible=false;nearEnds.forEach(s=>s.visible=t==='force'&&!hidden('B')&&!!DIR[q.b][2]);
-  $('axes').style.display=on?'':'none';
-  if(!on)return;
+  $('axes').style.display=on?'':'none';ballP.material=pMat;
+  if(!on)return;const any=hidden('C');
   $('tag').textContent='Question '+(Qz.i+1);
   if(t==='force'){
     if(arcMesh)arcMesh.visible=false;
     if(hidden('M')){aM.visible=forceWire.visible=false;forceDots.forEach(d=>d.visible=false);qMark.visible=q.what==='wire';}
     if(hidden('B')){aB.visible=forceField.visible=false;}
+    if(any){if(q.what==='charge'){ballP.material=anyBall;ballP.visible=true;ballE.visible=false;}else aM.userData.mat.color.setHex(ANY);}
   }
-  if(t==='wire'){const m=!hidden('M');[...wireDots,wireI].forEach(d=>d.visible=m);aSpot.visible=!hidden('B');}
+  if(t==='wire'){const m=!hidden('M');[...wireDots,wireI].forEach(d=>d.visible=m);if(any)wireI.material=anyMat;aSpot.visible=!hidden('B');}
   if(lab.wI)lab.wI.visible=lab.wE.visible=lab.wB.visible=false;aCoil.visible=t==='coil'&&!hidden('M');
-  if(t==='coil'){const m=!hidden('M');solDots.forEach(d=>d.visible=m);solI.visible=false;if(lab.sI)lab.sI.visible=lab.sE.visible=lab.p.visible=lab.m.visible=false;}
-  if(t==='motor'){mF.forEach(a=>a.visible=Qz.done);turnG.visible=Qz.done;const c=q.c>0?COL.I:COL.e;mM.forEach(a=>a.userData.mat.color.setHex(c));placeMotor();}
+  if(t==='coil'){const m=!hidden('M');solDots.forEach(d=>d.visible=m);aCoil.userData.mat.color.setHex(any?ANY:q.c<0?COL.e:COL.I);solI.visible=false;if(lab.sI)lab.sI.visible=lab.sE.visible=lab.p.visible=lab.m.visible=false;}
+  if(t==='motor'){mF.forEach(a=>a.visible=Qz.done);turnG.visible=Qz.done||q.ask==='C';const c=any?ANY:q.c>0?COL.I:COL.e;mM.forEach(a=>a.userData.mat.color.setHex(c));placeMotor();}
 }
 const mp=new THREE.Vector3(),md=new THREE.Vector3(),Zaxis=new THREE.Vector3(0,0,1);
 function placeMotor(){
@@ -784,23 +792,32 @@ function quizView(dt){
 
 /* the panel for a question */
 const ICON={U:'<path d="M12 20V5M6 11l6-6 6 6"/>',D:'<path d="M12 4v15M6 13l6 6 6-6"/>',L:'<path d="M20 12H5M11 6l-6 6 6 6"/>',R:'<path d="M4 12h15M13 6l6 6-6 6"/>',in:'<circle cx="12" cy="12" r="9"/><path d="M7 7l10 10M17 7L7 17"/>',out:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/>',
+  I:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M7.5 12h9"/>',e:'<circle cx="12" cy="12" r="9"/><path d="M7.5 12h9"/>',
   cw:'<path d="M20 12a8 8 0 1 1-3-6.2M17.6 1.6v4.8h-4.8"/>',ccw:'<path d="M4 12a8 8 0 1 0 3-6.2M6.4 1.6v4.8h4.8"/>'};
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+ICON[k]+'</svg>';
-const WORD={U:'[U]',D:'[D]',L:'[L]',R:'[R]',in:'[in]',out:'[out]',cw:'Clockwise',ccw:'Counterclockwise'},SAID={U:'up',D:'down',L:'left',R:'right',in:'in, away from you',out:'out, toward you',cw:'clockwise',ccw:'counterclockwise'};
+const WORD={U:'[U]',D:'[D]',L:'[L]',R:'[R]',in:'[in]',out:'[out]',cw:'Clockwise',ccw:'Counterclockwise',I:'Conventional current',e:'Electron flow'},SAID={U:'up',D:'down',L:'left',R:'right',in:'in, away from you',out:'out, toward you',cw:'clockwise',ccw:'counterclockwise',I:'conventional current',e:'electron flow'};
+const isCharge=q=>q.type==='force'&&q.what==='charge',said=(q,k)=>isCharge(q)&&q.ask==='C'?(k==='I'?'a positive charge':'an electron'):q.type==='coil'&&q.ask==='N'?(k==='L'?'the left end':'the right end'):q.type==='motor'||q.ask==='C'?SAID[k]:WORD[k];
+const PLACE={front:'in front of',behind:'behind',left:'to the left of',right:'to the right of'};
 const vec=t=>'<span class="v">'+t+'</span>',B_=vec('B');
 function askText(q){
   const e=q.c<0;
+  if(q.ask==='C'){const which='Is this conventional current or electron flow?';
+    if(isCharge(q))return {g:[[vec('v')+' of the charge',q.m],[B_,q.b],[FM+' on the charge',q.f]],q:'Is it a positive charge or an electron?'};
+    if(q.type==='force')return {g:[['Flow in the wire',q.m],[B_,q.b],[FM+' on the wire',q.f]],q:which};
+    if(q.type==='wire')return {g:[['Flow in the wire',q.m],[B_+' at P, '+PLACE[q.at]+' the wire,',q.b]],q:which};
+    if(q.type==='coil')return {g:[['Flow on the front of the coil',q.m],['N end',q.n]],q:which};
+    return {g:[['Flow on the '+(q.side==='L'?'left side':'top side'),q.m],[B_,q.b],['Seen from the front, the loop turns <b class="nb">'+(q.turn>0?SAID.ccw:SAID.cw)+'</b>']],q:which};}
   if(q.type==='force'){const ch=q.what==='charge',it=ch?(e?'electron':'positive charge'):'wire',M=ch?vec('v')+' of the '+it:e?'Electron flow':'Conventional current '+vec('I'),given={F:FM+' on the '+it,B:B_,M};
     const g=['M','B','F'].filter(k=>k!==q.ask).map(k=>[given[k],{F:q.f,B:q.b,M:q.m}[k]]);
     return {g,q:q.ask==='F'?'Which way is '+FM+' on the '+it+'?':q.ask==='B'?'Which way is '+B_+'?':ch?'Which way is the '+it+' moving?':e?'Which way do the electrons flow?':'Which way is the conventional current?'};}
-  const flow=e?'Electron flow':'Conventional current '+vec('I'),where={front:'in front of',behind:'behind',left:'to the left of',right:'to the right of'}[q.at];
+  const flow=e?'Electron flow':'Conventional current '+vec('I'),where=PLACE[q.at];
   if(q.type==='wire')return q.ask==='B'?{g:[[flow,q.m]],q:'Which way is '+B_+' at P, '+where+' the wire?'}:{g:[[B_+' at P, '+where+' the wire,',q.b]],q:e?'Which way do the electrons flow?':'Which way is the conventional current?'};
   if(q.type==='coil')return q.ask==='N'?{g:[[flow+' on the front of the coil',q.m]],q:'Which end of the coil is N?'}:{g:[['N end',q.n]],q:e?'Which way do the electrons flow on the front of the coil?':'Which way is the conventional current on the front of the coil?'};
   const side=q.side==='L'?'left side':'top side';return {g:[[flow+' on the '+side,q.m],[B_,q.b]],q:'Seen from the <u>'+q.from+'</u>, which way does the loop turn?'};
 }
-const choices=q=>q.type==='motor'?['cw','ccw']:q.type==='coil'?(q.ask==='N'?['L','R']:['U','D']):q.type==='wire'&&q.ask==='M'?['U','D']:Object.keys(DIR);
+const choices=q=>q.ask==='C'?['I','e']:q.type==='motor'?['cw','ccw']:q.type==='coil'?(q.ask==='N'?['L','R']:['U','D']):q.type==='wire'&&q.ask==='M'?['U','D']:Object.keys(DIR);
 function whyText(q){
-  const e=q.c<0,ch=q.type==='force'&&q.what==='charge',along=ch?vec('v'):e?'the electron flow':vec('I'),h=(e?'Left':'Right')+' hand, for '+(ch?(e?'an electron':'a positive charge'):e?'electron flow':'conventional current')+'.',w=k=>'<span class="nb">'+WORD[k]+'</span>';
+  const e=q.c<0,ch=q.type==='force'&&q.what==='charge',along=ch?vec('v'):e?'the electron flow':vec('I'),kind=ch?(e?'an electron':'a positive charge'):e?'electron flow':'conventional current',h=q.ask==='C'?'Only the '+(e?'left':'right')+' hand fits, so it’s '+kind+'.':(e?'Left':'Right')+' hand, for '+kind+'.',w=k=>'<span class="nb">'+WORD[k]+'</span>';
   const opp=k=>nameOf(times(DIR[k],-1));
   if(q.type==='force')return [h,'Fingers '+w(q.b)+' along '+B_+', thumb '+w(q.m)+' along '+along+', and the palm pushes '+w(q.f)+'.'];
   if(q.type==='wire')return [h,'Thumb '+w(q.m)+' along '+along+'. '+{front:'In front of',behind:'Behind',left:'To the left of',right:'To the right of'}[q.at]+' the wire, the fingers point '+w(q.b)+'.'];
@@ -812,9 +829,9 @@ function quizPanel(){
   const n=Qz.list.length,got=Qz.right.filter(x=>x).length;
   const top='<div class="qtop"><span>'+(Qz.over?'Challenge finished':'Question '+(Qz.i+1)+' of '+n)+'</span>'+(Qz.over?'':'<b>Score '+got+'</b>')+'</div><div class="qdots" aria-hidden="true">'+Qz.list.map((x,i)=>'<i class="'+(i<Qz.right.length?(Qz.right[i]?'ok':'no'):i===Qz.i?'now':'')+'"></i>').join('')+'</div>';
   if(Qz.over){const part=(f,t)=>{const l=Qz.list.map((x,i)=>[x,Qz.right[i]]).filter(([x])=>f(x));return '<div class="tile"><span>'+t+'</span><b>'+l.filter(x=>x[1]).length+' of '+l.length+'</b></div>';};
-    $('quiz').innerHTML=top+'<h2>'+got+' out of '+n+'</h2><div class="tiles">'+part(x=>x.c>0,'Right hand')+part(x=>x.c<0,'Left hand')+part(x=>x.type!=='motor','Directions')+part(x=>x.type==='motor','Motors')+'</div><button class="btn acc" id="qNext">New round</button>';$('qNext').onclick=()=>{startRound();bring($('quiz'));};return;}
+    $('quiz').innerHTML=top+'<h2>'+got+' out of '+n+'</h2><div class="tiles">'+part(x=>x.c>0,'Right hand')+part(x=>x.c<0,'Left hand')+part(x=>x.type!=='motor'&&x.ask!=='C','Directions')+part(x=>x.ask==='C','Conventional or electron')+part(x=>x.ask==='T','Motor turns')+'</div><button class="btn acc" id="qNext">New round</button>';$('qNext').onclick=()=>{startRound();bring($('quiz'));};return;}
   const q=Qz.q,a=askText(q),c=choices(q);
-  $('quiz').innerHTML=top+'<ul class="given">'+a.g.map(([t,d])=>'<li>'+t+' is <b class="nb">'+WORD[d]+'</b></li>').join('')+'</ul><h2>'+a.q+'</h2><div class="ans n'+c.length+'">'+c.map(k=>'<button data-a="'+k+'" aria-label="'+SAID[k]+'">'+icon(k)+'<span>'+(q.type==='coil'&&q.ask==='N'?(k==='L'?'Left end':'Right end'):WORD[k])+'</span></button>').join('')+'</div><div class="fb" aria-live="polite"></div>';
+  $('quiz').innerHTML=top+'<ul class="given">'+a.g.map(([t,d])=>'<li>'+t+(d?' is <b class="nb">'+WORD[d]+'</b>':'')+'</li>').join('')+'</ul><h2>'+a.q+'</h2><div class="ans n'+c.length+'">'+c.map(k=>'<button data-a="'+k+'" aria-label="'+(q.ask==='C'?said(q,k):SAID[k])+'">'+icon(k)+'<span>'+(q.type==='coil'&&q.ask==='N'?(k==='L'?'Left end':'Right end'):q.ask==='C'&&isCharge(q)?(k==='I'?'Positive charge':'Electron'):WORD[k])+'</span></button>').join('')+'</div><div class="fb" aria-live="polite"></div>';
   $('quiz').querySelectorAll('.ans button').forEach(b=>b.onclick=()=>answer(b.dataset.a));
 }
 /* on a phone the picture stays at the top of the screen, so what comes next is scrolled into the space under it */
@@ -823,7 +840,7 @@ function answer(k){
   if(Qz.done)return;const q=Qz.q,ok=k===q.ans,last=Qz.i===Qz.list.length-1;Qz.done=true;Qz.right.push(ok);quizState();apply();
   $('quiz').querySelector('.qtop b').textContent='Score '+Qz.right.filter(x=>x).length;$('quiz').querySelectorAll('.qdots i')[Qz.i].className=ok?'ok':'no';
   $('quiz').querySelectorAll('.ans button').forEach(b=>{b.disabled=true;b.className=b.dataset.a===q.ans?'ok':b.dataset.a===k?'no':'';});
-  const w=whyText(q),name=q.type==='coil'&&q.ask==='N'?(q.ans==='L'?'the left end':'the right end'):q.type==='motor'?SAID[q.ans]:WORD[q.ans];
+  const w=whyText(q),name=said(q,q.ans);
   $('quiz').querySelector('.fb').innerHTML='<p class="'+(ok?'yes':'not')+'">'+(ok?'Correct!':'Not this time. It’s <span class="nb">'+name+'</span>.')+'</p><p><b>'+w[0]+'</b> '+w[1]+'</p><button class="btn acc" id="qNext">'+(last?'See your score':'Next question')+'</button>';
   $('qNext').onclick=()=>{if(last){Qz.over=true;quizPanel();}else ask(Qz.i+1);bring($('quiz'));};bring($('qNext'),true);
 }
