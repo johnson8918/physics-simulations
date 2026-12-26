@@ -129,7 +129,7 @@ function efCompute(Wm,Hm){EF.lines=[];EF.eq=[];
 let efInit=false;
 function drawEfield(){
   const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
-  if(!(Math.abs(EF.H-Hm)<1e-6)){const s=EF.H?(Hm-EF.H)/2:0,y=v=>Math.min(Hm-0.03,Math.max(0.03,v+s));EF.q.forEach(c=>{c.y=y(c.y);});if(EF.probe)EF.probe.y=y(EF.probe.y);EF.H=Hm;EF.dirty=true;}/* keeps the charges centred when the phone is turned */
+  if(!(Math.abs(EF.H-Hm)<1e-6)){const s=EF.H?(Hm-EF.H)/2:0,y=v=>Math.min(Hm-0.03,Math.max(0.03,v+s));EF.q.forEach(c=>{c.y=y(c.y);});if(EF.probe)EF.probe.y=EF.H?EF.probe.y*Hm/EF.H:y(EF.probe.y);EF.H=Hm;EF.dirty=true;}/* keeps the charges centred when the phone is turned */
   if(!efInit){efInit=true;efPreset('D');EF.probe.y=Hm*(Hm>0.9?0.26:0.45);}
   if(EF.dirty)efCompute(1,Hm);
   if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}
@@ -142,7 +142,7 @@ function drawEfield(){
   /* probe */
   const pr=EF.probe,[ex,ey]=efE(pr.x,pr.y),Em=Math.hypot(ex,ey),V=efV(pr.x,pr.y),P={x:pr.x*sc,y:pr.y*sc};
   if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
-    const at=s=>[P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3];let s=ex>=0?1:-1;if(at(s)[1]<22||at(s)[1]>H-10||at(s)[0]<12||at(s)[0]>W-12)s=-s;/* the other side of the arrow near an edge */vtx(x,'ε','',...at(s),{a:'center',c:YE});}
+    const at=s=>[P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3];let s=ex>=0?1:-1;const near=([a,b])=>a<16||a>W-16||b<30||b>H-14;if(near(at(s))&&!near(at(-s)))s=-s;/* the other side of the arrow near an edge */const [la,lb]=at(s);vtx(x,'ε','',Math.max(16,Math.min(W-16,la)),Math.max(30,Math.min(H-14,lb)),{a:'center',c:YE});}
   x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
   const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
   tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—']],

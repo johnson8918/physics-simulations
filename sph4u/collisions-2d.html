@@ -20,9 +20,9 @@
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table from above with two pucks and their velocity arrows, which can be dragged, and a momentum diagram under it"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>Two equal pucks collide elastically, off-centre, with B at rest. What will the angle between their paths be?</span></p>
-      <p><b>Try</b> <span>Keep the masses equal and drag puck B up or down. Then make the masses different, or give B a velocity too.</span></p>
-      <p><b>Explain</b> <span>When does the angle stay the same? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
+      <p><b>Predict</b> <span>Two equal pucks collide elastically, head on, with B at rest. How fast will each one move afterwards?</span></p>
+      <p><b>Try</b> <span>Change one mass at a time, then pull B’s arrow so that they meet head on. Next, move puck B off the line, which makes it 2D.</span></p>
+      <p><b>Explain</b> <span>When equal pucks meet off-centre, what is the angle between their paths? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
     </div>
   </div>
   <div class="panel">
@@ -35,7 +35,7 @@
     </div>
     <div class="ctl"><label for="va">Velocity of A <output id="vao"></output></label><input type="range" id="va" aria-label="Speed of A" min="0" max="6" step="0.1" value="3"></div>
     <div class="ctl"><label for="vb">Velocity of B <output id="vbo"></output></label><input type="range" id="vb" aria-label="Speed of B" min="0" max="6" step="0.1" value="0"></div>
-    <input type="hidden" id="home"><input type="hidden" id="bo" value="50"><input type="hidden" id="da" value="0"><input type="hidden" id="db" value="90">
+    <input type="hidden" id="home"><input type="hidden" id="bo" value="0"><input type="hidden" id="da" value="0"><input type="hidden" id="db" value="0">
     <div class="row"><button class="btn acc" id="go">Collide</button><button class="btn" id="re">Reset</button></div>
     <div id="out"></div>
   </div>
@@ -107,8 +107,8 @@ function pair() {
 }
 const ready = () => { K.st = 'ready'; init(); };
 const put = (id, v) => { $(id).value = v; $(id).style.setProperty('--p', (v - $(id).min) / ($(id).max - $(id).min) * 100 + '%'); };
-function home() { K.keep = true; put('vb', 0); $('da').value = 0; $('db').value = 90; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
-function fresh() { put('va', 3); $('bo').value = 50; home(); }
+function home() { K.keep = true; put('vb', 0); $('da').value = 0; $('db').value = 0; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
+function fresh() { put('va', 3); $('bo').value = 0; home(); }
 Kit.seg($('type'), v => { K.type = v; ready(); });
 $('go').onclick = () => { init(); if (!K.plan.still) K.st = 'run'; };
 $('re').onclick = () => { if (K.st === 'ready') fresh(); else ready(); };
@@ -117,8 +117,12 @@ $('home').addEventListener('input', home);
 $('bo').addEventListener('input', () => { K.keep = true; offset(val('bo') / 100); ready(); });
 ['va', 'vb', 'da', 'db'].forEach(i => $(i).addEventListener('input', () => { const was = $('bo').value; ready(); show(aim()); K.keep = K.keep && $('bo').value === was; }));
 ['ma', 'mb'].forEach(i => $(i).addEventListener('input', () => { if (K.keep) offset(val('bo') / 100); inside(K.a, rA()); inside(K.b, rB()); apart(K.b, K.a); inside(K.b, rB()); if (!clear()) { apart(K.a, K.b); inside(K.a, rA()); } ready(); show(aim()); }));
+/* one dimension: both pucks move along the line through their centres */
+function oneD() { const x = K.b.x - K.a.x, y = K.b.y - K.a.y, l = Math.hypot(x, y) || 1; return [['va', 'da'], ['vb', 'db']].every(([v, d]) => { const u = vec(val(v), val(d)); return Math.abs(u.x * y - u.y * x) / l < 0.004 * val(v) + 1e-9; }); }
 const clear = () => Math.hypot(K.a.x - K.b.x, K.a.y - K.b.y) >= rA() + rB() + 0.005;
-function place(p, q, r, x, y) { const o = { ...p }; p.x = x; p.y = y; inside(p, r); apart(p, q); inside(p, r); if (!clear()) Object.assign(p, o); else { K.keep = false; ready(); show(aim()); } }
+function place(p, q, r, x, y) { const o = { ...p }; p.x = x; p.y = y; inside(p, r); apart(p, q); inside(p, r);
+  { const u = seen(), s = Math.hypot(u.x, u.y), k = s > 1e-9 ? ((p.x - q.x) * u.y - (p.y - q.y) * u.x) / s : 1; if (Math.abs(k) < 7 / drag.T.sc) { const o2 = { ...p }; p.x -= k * u.y / s; p.y += k * u.x / s; inside(p, r); if (!clear()) Object.assign(p, o2); } } /* catches lightly where they meet head on */
+  if (!clear()) Object.assign(p, o); else { K.keep = false; ready(); show(aim()); } }
 home();
 /* Before a run, the whole puck is one handle and its velocity arrow is another: inside a puck it is always the puck. A puck at rest shows a short faint arrow to pull on.
    After a run, the faded puck is the handle: it puts both back first */
@@ -157,8 +161,8 @@ function arrowOf(n, T = drag.T) {
     /* the tip follows the pointer; where it was taken a little past the tip, that gap closes as it moves */
     const w = arrowOf(n), far = Math.hypot(x - drag.from[0], y - drag.from[1]); if (!drag.moved && far < 3) return; drag.moved = true;
     const gap = drag.slack > 0 ? drag.slack * Math.max(0, 1 - far / 24) : drag.slack; let s = (Math.hypot(x - w.a, y - w.b) - w.r - gap) / (REACH * T.sc), g = Math.atan2(w.b - y, x - w.a) / D;
-    s = Math.max(0, Math.min(6, s)); if (s < 0.25) s = 0; const whole = Math.round(s); if (Math.abs(s - whole) < 0.13) s = whole; for (const [step, near] of [[90, 3], [15, 1.5]]) { const q = Math.round(g / step) * step; if (Math.abs(g - q) < near) { g = q; break; } }
-    if (s) $(A ? 'da' : 'db').value = Math.round(g); const v = $(A ? 'va' : 'vb'); put(v.id, Math.round(s * 10) / 10); v.dispatchEvent(new Event('input', { bubbles: true }));
+    s = Math.max(0, Math.min(6, s)); if (s < 0.25) s = 0; const whole = Math.round(s); if (Math.abs(s - whole) < 0.13) s = whole; const line0 = Math.atan2(K.b.y - K.a.y, K.b.x - K.a.x) / D, on = [line0, line0 + 180].find(q => Math.abs(((g - q) % 360 + 540) % 360 - 180) < 3); if (on !== undefined) g = on; /* head on */ else for (const [step, near] of [[90, 3], [15, 1.5]]) { const q = Math.round(g / step) * step; if (Math.abs(g - q) < near) { g = q; break; } }
+    if (s) $(A ? 'da' : 'db').value = on === undefined ? Math.round(g) : g; const v = $(A ? 'va' : 'vb'); put(v.id, Math.round(s * 10) / 10); v.dispatchEvent(new Event('input', { bubbles: true }));
   });
   for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { drag.on = ''; cursor(); }); cv.addEventListener('pointerleave', () => { if (!drag.on) { drag.hover = ''; cursor(); } });
 }
@@ -247,7 +251,8 @@ Kit.loop(dt => {
     if (best[0] < 40) sym(x, 'v', n, best[1], best[2] + 2, { a: 'center', c, s: nar ? 14 : 15 });
   }
   x.restore();
-  const pulled = drag.on.length === 2 ? drag.on[1] : '', say = pulled ? pulled + ': ' + $('v' + pulled.toLowerCase() + 'o').textContent : K.st === 'ready' ? (K.plan.still ? 'Pull an arrow to begin' : K.plan.tc === null ? 'These two will miss' : 'Press Collide') : K.after ? (stuck ? 'Stuck together' : 'After the collision') : K.st === 'done' ? 'They missed' : 'Before the collision';
+  const flat1 = oneD();
+  const pulled = drag.on.length === 2 ? drag.on[1] : '', say = pulled ? pulled + ': ' + $('v' + pulled.toLowerCase() + 'o').textContent : K.st === 'ready' ? (K.plan.still ? 'Pull an arrow to begin' : K.plan.tc === null ? 'These two will miss' : flat1 ? 'One dimension: press Collide' : 'Two dimensions: press Collide') : K.after ? (stuck ? 'Stuck together' : 'After the collision') : K.st === 'done' ? 'They missed' : 'Before the collision';
   txt(x, say, 14, 16, { w: 700, s: 14, c: K.after ? C.GN : say.includes('miss') ? C.YE : C.TX });
   txt(x, 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
   /* the arrows added tip to tail. The scale fits both sides, so it doesn't jump when they collide */
@@ -265,14 +270,14 @@ Kit.loop(dt => {
   else txt(x, '?', x2 + 22 + bw / 2, by + bh / 2, { a: 'center', w: 800, s: 24, c: C.TM });
   /* readings */
   const say2 = (v, u) => { const s = Math.hypot(v.x, v.y); return f(s, 2) + ' ' + u + (s >= 0.005 ? ' ' + toDir(Math.atan2(v.y, v.x) / D) : ''); }, ke = (m, v) => 0.5 * m * (v.x * v.x + v.y * v.y);
-  const rows = [['Off-centre hit', K.plan.tc === null ? K.plan.still ? '—' : 'they miss' : Math.min(99, Math.round(aim() * 100)) + '%', 1], ['Σ<span class="v">p</span> before', say2(sum, 'kg·m/s')], ['ΣE<sub>k</sub> before', f(ke(A.m, v0(S0.A)) + ke(B.m, v0(S0.B)), 2) + ' J']];
+  const rows = [['Off-centre hit', K.plan.tc === null ? K.plan.still ? '—' : 'they miss' : Math.min(99, Math.round(aim() * 100)) + '% ' + (flat1 ? '(one dimension)' : '(two dimensions)'), 1], ['Σ<span class="v">p</span> before', say2(sum, 'kg·m/s')], ['ΣE<sub>k</sub> before', f(ke(A.m, v0(S0.A)) + ke(B.m, v0(S0.B)), 2) + ' J']];
   if (window.Lab) { Lab.put('Direction of A', val('va') ? toDir(val('da')) : '—'); Lab.put('Direction of B', val('vb') ? toDir(val('db')) : '—'); }
   if (K.after) {
     const a = K.after, vA = Math.hypot(a.A.x, a.A.y), vB = Math.hypot(a.B.x, a.B.y);
     rows.push(['Σ<span class="v">p</span> after', say2(add(mv(A.m, a.A), mv(B.m, a.B)), 'kg·m/s')], ['ΣE<sub>k</sub> after', f(ke(A.m, a.A) + ke(B.m, a.B), 2) + ' J']);
     if (K.type === 'E') {
       rows.push(['A after', say2(a.A, 'm/s')], ['B after', say2(a.B, 'm/s')]);
-      if (vA > 0.01 && vB > 0.01) { const q = Math.abs(Math.atan2(a.A.y, a.A.x) - Math.atan2(a.B.y, a.B.x)) / D; rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
+      if (vA > 0.01 && vB > 0.01 && !flat1) { const q = Math.abs(Math.atan2(a.A.y, a.A.x) - Math.atan2(a.B.y, a.B.x)) / D; rows.push(['Angle between A and B', f(q > 180 ? 360 - q : q) + '°', 1]); }
     } else rows.push(['Both after', say2(a.A, 'm/s'), 1]);
   } else rows.push(['Σ<span class="v">p</span> after', K.st === 'done' ? rows[1][1] : '—'], ['ΣE<sub>k</sub> after', K.st === 'done' ? rows[2][1] : '—']);
   Kit.tiles($('out'), rows, K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost.');
@@ -284,11 +289,12 @@ Kit.loop(dt => {
 Lab.setup({
   run: 'go',
   predict: [
+    { control: 'va', from: 2, to: 4, base: { home: 1, ma: 2, mb: 2, bo: 0 }, click: '#type [data-v=E]', run: true, read: 'A after', name: 'the speed of A after the collision', say: 'Two equal pucks meet head on in an elastic collision, with B at rest. Puck A goes from 2.0 m/s to 4.0 m/s.' },
+    { control: 'mb', from: 1, to: 4, base: { home: 1, ma: 2, va: 3, bo: 0 }, click: '#type [data-v=E]', run: true, read: 'B after', name: 'the speed of B after the collision', say: 'Puck B, at rest, goes from 1.0 kg to 4.0 kg, in a head-on elastic collision.' },
     { control: 'bo', from: 30, to: 70, base: { home: 1, ma: 2, mb: 2, va: 3 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Two equal pucks collide elastically, with B at rest. The off-centre hit goes from 30% to 70%.' },
-    { control: 'mb', from: 1, to: 4, base: { home: 1, ma: 2, va: 3, bo: 40 }, click: '#type [data-v=E]', run: true, read: 'B after', name: 'the speed of B after the collision', say: 'Puck B, at rest, goes from 1.0 kg to 4.0 kg, in an elastic collision.' },
     { control: 'va', from: 2, to: 4, base: { home: 1, ma: 2, mb: 3, bo: 50 }, click: '#type [data-v=E]', run: true, read: 'Angle', name: 'the angle between their paths', say: 'Puck A goes twice as fast, from 2.0 m/s to 4.0 m/s, in an elastic collision with B at rest.' },
   ],
-  mystery: { control: 'mb', base: { home: 1 }, lock: ['vb'], name: 'the mass of puck B', unit: 'kg', how: 'Puck B starts at rest. Collide the pucks and use the velocities after the collision to work it out.' },
+  mystery: { control: 'mb', base: { home: 1, bo: 0 }, lock: ['vb'], name: 'the mass of puck B', unit: 'kg', how: 'Puck B starts at rest. Collide the pucks and use the velocities after the collision to work it out.' },
   real: { 'A after': 0.02, 'B after': 0.02, 'Angle': { abs: 0.8 } }, calc: ['Σp', 'ΣEk'],
   table: { first: [{ name: 'Type', get: () => Lab.picked('#type button') }], names: { va: 'Speed of A', vb: 'Speed of B' }, read: ['Off-centre', 'Direction of A', 'Direction of B', 'Σp before+', 'A after+', 'B after+', 'Angle', 'Σp after+', 'ΣEk before', 'ΣEk after'] },
 });
