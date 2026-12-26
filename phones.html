@@ -24,12 +24,14 @@ iframe{display:block;border:0;border-radius:16px;background:#fff;box-shadow:0 0 
 /* phones.html?page=sph4u/twin-trip.html&size=1 opens one page on one phone */
 const SIZES = [['Small phone', 320, 480], ['Android phone', 360, 580], ['iPhone', 390, 664], ['Large phone', 430, 740], ['Turned sideways', 844, 340]];
 const ask = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const PAGES = ['index.html', ...new Set(SIMULATIONS.map(s => s.page))], SETS = Object.keys(CHAPTERS).map(c => 'Every ' + c + ' page');
-$('page').innerHTML = ['', ...SETS, ...PAGES].map(p => `<option value="${p}">${p || 'Choose a page'}</option>`).join('');
+const PAGES = ['index.html', ...new Set(SIMULATIONS.map(s => s.page))], SETS = {};
+/* a few pages at a time, so a computer can keep up */
+for (const c of Object.keys(CHAPTERS)) { const own = PAGES.filter(p => p.startsWith(c.toLowerCase())); for (let i = 0; i < own.length; i += 7) SETS[`${c} pages ${i + 1} to ${Math.min(i + 7, own.length)}`] = own.slice(i, i + 7); }
+$('page').innerHTML = ['', ...Object.keys(SETS), ...PAGES].map(p => `<option value="${p}">${p || 'Choose a page'}</option>`).join('');
 $('size').innerHTML = '<option value="">All sizes</option>' + SIZES.map((s, i) => `<option value="${i}">${s[0]}, ${s[1]} × ${s[2]}</option>`).join('');
 $('page').value = ask.get('page') || ''; $('size').value = ask.get('size') || '';
 function draw() {
-  const p = $('page').value, pages = SETS.includes(p) ? PAGES.filter(q => q.startsWith(p.split(' ')[1].toLowerCase())) : p ? [p] : [];
+  const p = $('page').value, pages = SETS[p] ? SETS[p] : p ? [p] : [];
   $('all').innerHTML = pages.flatMap(q => SIZES.filter((s, i) => $('size').value === '' || +$('size').value === i).map(s => `<figure><figcaption>${pages.length > 1 ? q.split('/').pop() : s[0] + ', ' + s[1] + ' × ' + s[2]}</figcaption><iframe title="${q}" src="${q}" width="${s[1]}" height="${s[2]}"></iframe></figure>`)).join('');
   for (const f of document.querySelectorAll('iframe')) f.onload = () => setTimeout(scroll, 300);
 }
