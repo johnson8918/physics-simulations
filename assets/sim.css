@@ -64,7 +64,7 @@ select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line
 .inv{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:14px;padding:14px 18px 16px;display:grid;gap:8px;font-size:15px;line-height:1.45}
 .inv h2{font-size:18px;font-weight:700;margin-bottom:2px}
 .inv p{margin:0;display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px}
-.inv p>span{text-wrap:balance}
+.inv .s{display:inline-block;text-wrap:balance}
 .v{position:relative;display:inline-block;min-width:.72em;text-align:center;padding-top:.15em}
 .v::before{content:"";position:absolute;left:2%;right:12%;top:.02em;border-top:1.6px solid currentColor}
 .v::after{content:"";position:absolute;right:0;top:-.17em;border:.2em solid transparent;border-left:.34em solid currentColor;border-right:0}

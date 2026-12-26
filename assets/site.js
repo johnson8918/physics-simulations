@@ -86,3 +86,9 @@ ${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div 
     if (end.innerHTML) document.body.append(end);
   });
 })();
+
+/* Student note: a sentence that doesn't fit on the line starts on a new one. */
+document.addEventListener('DOMContentLoaded', () => {
+  for (const line of document.querySelectorAll('.inv p > span'))
+    line.innerHTML = line.innerHTML.split(/(?<=[.?!])\s+(?=[A-Z])/).map(s => '<span class="s">' + s + '</span>').join(' ');
+});
