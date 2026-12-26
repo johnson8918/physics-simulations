@@ -154,15 +154,40 @@ window.River = (() => {
     x.restore();
   }
 
-  /* The wake lies in the water straight behind the boat, along its heading. It grows with v, the boat's speed through
-     the water, and is never longer than gone, the pixels the boat has moved through the water. */
-  function wake(x, px, py, turn, size, v, gone, show) {
-    const L = Math.min(gone, (14 + 11 * v) * size), a0 = 13 * size; if (L < 3 || show < 0.02) return;
-    x.save(); x.translate(px, py); x.rotate(turn); x.lineCap = 'round'; const y0 = -5 * size, y1 = a0 + L;
-    /* two arms that spread from the hull and fade out, each a wide soft line with a thin bright one on it */
-    for (const [w, a] of [[3.6, 0.2], [1.3, 0.6]]) { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(214,236,246,${a * show})`); g.addColorStop(0.45, `rgba(214,236,246,${a * 0.6 * show})`); g.addColorStop(1, 'rgba(214,236,246,0)'); x.strokeStyle = g; x.lineWidth = w * size; x.beginPath(); for (const q of [-1, 1]) { x.moveTo(q * 7 * size, y0); x.quadraticCurveTo(q * 9.4 * size, a0, q * (9 * size + L * 0.27), y1); } x.stroke(); }
-    /* churned water behind the motor */
-    const R = rnd(83); for (let i = 0; i < 9; i++) { const u = (i + 0.3) / 9, y = 20 * size + (L - 6) * u, b = (1.4 + 4.6 * u) * size, c = (R() - 0.5) * b, l = (2.2 + R() * 2.6) * size; if (y > a0 + L) break; x.strokeStyle = `rgba(226,242,250,${(0.55 * (1 - u) * show).toFixed(3)})`; x.lineWidth = 1.3 * size; x.beginPath(); x.moveTo(c - l / 2 - u * 2, y); x.quadraticCurveTo(c, y + 2.4 * size, c + l / 2 + u * 2, y); x.stroke(); }
+  /* The wake. The propeller keeps making new waves. Each stays with the water it was made in, so it drifts with the
+     current, falls behind the boat and spreads as it goes, in the shape of a real ship wave: two arms 19.5 degrees each
+     side of the track, the same at every speed, and a faint cross wave between them. On the screen the trail lies back
+     along the heading, not along the path over the ground. at(a) gives the boat's place a seconds ago, carried by the
+     water since then. o: at, turn (heading), size, v (m/s through the water), k (pixels per metre), t (seconds under
+     way), coast (seconds since the boat stopped), show (1 under way, down to 0 as the water settles). */
+  const reach = v => 24 + 14.5 * v;
+  function wake(x, o) {
+    const { at, turn, size, v, k, t, coast, show } = o, u1 = v * k, s = u1 * t, L = reach(v) * size, gap = (6.5 + 1.5 * v) * size, bold = (0.72 + 0.045 * v) * show;
+    if (s < 1 || show < 0.02) return;
+    const back = turn + Math.PI / 2, bx = Math.cos(back) * 18.5 * size, by = Math.sin(back) * 18.5 * size, more = 16 * size * (1 - Math.exp(-1.6 * coast)), hash = n => { const q = Math.sin(n * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+    const [hx, hy] = at(0), nx = -Math.sin(back), ny = Math.cos(back); x.save(); x.lineCap = x.lineJoin = 'round';
+    /* waves, oldest first. A crest runs through the angles of a ship wave: 0 is the middle of the cross wave,
+       35 degrees the outer tip, 65 degrees the inner end of an arm */
+    for (let i = Math.max(1, Math.ceil((s - L) / gap)); i * gap <= s; i++) {
+      const d = s - i * gap, D = d + more, u = D / L; if (u >= 1 || d < 0.5) continue;
+      const [px, py] = at(d / u1), ax = (px - hx) / d, ay = (py - hy) / d, A = Math.min(1, d / (13 * size)) * Math.pow(1 - u, 1.1) * bold, w = (1.9 - 0.7 * u) * size;
+      const place = (side, deg, pull) => { const q = deg * Math.PI / 180, f = D * (5 * Math.cos(q) - Math.cos(3 * q)) / 4 + pull, g = side * (D * (Math.sin(q) + Math.sin(3 * q)) / 4 + 1.6 * size); return [hx + bx + ax * f + nx * g, hy + by + ay * f + ny * g]; };
+      /* an arm: a crest that swells toward its outer end and tapers to nothing at both ends */
+      const arm = (side, pull, fat, c) => { const P = [], N = 14; for (let n = 0; n <= N; n++) P.push(place(side, 67 - 31 * n / N, pull)); const A1 = [], B1 = []; P.forEach((p, n) => { const a = P[Math.max(0, n - 1)], b = P[Math.min(N, n + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, z = n / N, h = fat * Math.pow(Math.sin(Math.PI * Math.pow(z, 1.5)), 0.8) / 2; A1.push([p[0] + (b[1] - a[1]) / l * h, p[1] - (b[0] - a[0]) / l * h]); B1.unshift([p[0] - (b[1] - a[1]) / l * h, p[1] + (b[0] - a[0]) / l * h]); }); x.fillStyle = c; x.beginPath(); A1.concat(B1).forEach((p, n) => x[n ? 'lineTo' : 'moveTo'](...p)); x.closePath(); x.fill(); };
+      const cut = 4 + 9 * hash(i), z = 0.85 + 0.3 * hash(i + 0.7);
+      for (const side of [-1, 1]) {
+        if (D > 8 * size) arm(side, 2.3 * size, w * 1.5, `rgba(6,32,50,${(0.42 * A).toFixed(3)})`);
+        arm(side, 0, w * 1.5 * z, `rgba(222,240,248,${(0.8 * A).toFixed(3)})`);
+        if (D > 14 * size) { x.strokeStyle = `rgba(204,230,242,${(0.24 * A).toFixed(3)})`; x.lineWidth = w * 0.6; x.beginPath(); for (let n = 0; n <= 5; n++) x[n ? 'lineTo' : 'moveTo'](...place(side, cut + (24 - cut) * n / 5, 0)); x.stroke(); }
+      }
+    }
+    /* foam churned up by the propeller: small patches that wander apart and thin out */
+    const step = 1.5 * size, Lf = L * 0.6;
+    for (let i = Math.max(1, Math.ceil((s - Lf) / step)); i * step <= s; i++) {
+      const d = s - i * step, u = (d + more) / Lf; if (u >= 1) continue;
+      const [px, py] = at(d / u1), off = (hash(i) * 2 - 1) * (1.7 * size + 0.12 * (d + more)), r = (0.75 + 0.75 * hash(i + 0.3) + 0.8 * u) * size;
+      x.fillStyle = `rgba(232,245,251,${(0.72 * Math.pow(1 - u, 1.4) * bold).toFixed(3)})`; x.beginPath(); x.arc(px + bx - Math.sin(back) * off, py + by + Math.cos(back) * off, r, 0, TAU); x.fill();
+    }
     x.restore();
   }
 
@@ -185,5 +210,5 @@ window.River = (() => {
       c.beginPath(); c.ellipse(0, 0, 2.7, r, 0, 0, TAU); c.fillStyle = '#e2bf8b'; c.fill(); c.stroke(); c.strokeStyle = '#a77a48'; c.lineWidth = 0.6; for (const q of [0.7, 0.42, 0.16]) { c.beginPath(); c.ellipse(0, 0, 2.7 * q, r * q, 0, 0, TAU); c.stroke(); }
     }), px - w + 7, py - h / 2, s);
   }
-  return { scene, dock, boat, wake, log };
+  return { scene, dock, boat, wake, reach, log };
 })();
