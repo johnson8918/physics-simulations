@@ -1,5 +1,6 @@
-/* Draws the bar at the top of every simulation page (course switch, chapters and the
-   simulations in this chapter) and the previous / next links at the bottom.
+/* Draws the bar at the top of every simulation page (course switch and the simulations in
+   this chapter), the list of chapters behind the tab at the side, and the previous / next
+   links at the bottom.
    It reads the list in catalogue.js, so there is nothing to edit here to add a page. */
 (() => {
   const root = new URL('..', document.currentScript.src).href;
@@ -14,7 +15,6 @@
   if (twin) return location.replace(root + twin.page);
   const course = now ? now.course : /\/sph3u\//.test(here) ? 'SPH3U' : 'SPH4U';
   const mine = SIMULATIONS.filter(s => s.course === course && (!s.draft || s === now));
-  const chapters = [...new Set(mine.flatMap(s => s.chapters))].sort((a, b) => a - b);
   const asked = +params.get('ch');
   const chapter = now && (now.chapters.includes(asked) ? asked : now.chapters[0]);
   const inChapter = c => mine.filter(s => s.chapters.includes(c));
@@ -44,10 +44,6 @@
 .sb-scroll{overflow-x:auto;scrollbar-width:none}
 .sb-scroll.more{mask-image:linear-gradient(90deg,#000 calc(100% - 60px),transparent)}
 .sb-scroll a{flex:none;display:flex;align-items:center;min-height:42px}
-.sb-ch{gap:4px;border-top:1px solid #1f2a42}
-.sb-ch a{padding:0 12px;color:#a9b5c9;border-bottom:3px solid transparent}
-.sb-ch a:hover{color:#fff}
-.sb-ch a[aria-current]{color:#fff;border-bottom-color:#ffd60a}
 .sb-sims{background:#131b2d}
 .sb-sims .sb-row{padding-top:8px;padding-bottom:8px}
 .sb-sims a{gap:7px;padding:0 12px;font-size:14.5px;border-radius:999px;border:1px solid #33405c}
@@ -58,11 +54,48 @@
 .sb-end{max-width:1280px;margin:0 auto;padding:0 20px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif}
 .sb-end a{color:inherit;text-decoration:none;border:1px solid currentColor;border-radius:12px;padding:10px 16px;min-height:44px}
 .sb-end .next{margin-left:auto;text-align:right}
+/* the tab: at the left edge of a wide window, at the start of the row on a narrow one */
+.sb-list{display:flex}
+.sb-tab{flex:none;display:flex;align-items:center;gap:8px;min-height:42px;margin:8px 0;padding:0 14px 0 12px;border:0;border-radius:0 12px 12px 0;background:#ffd60a;color:#0f1520;font:700 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.sb-tab:hover{background:#ffe14d}
+.sb-tab svg{flex:none}
+.sb-tab:focus-visible,.cl :focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
+.sb-list .sb-sims{flex:1;min-width:0}
+.sb-name{flex:none;margin-right:8px;color:#a9b5c9;font-size:14.5px}
+@media(min-width:1100px){
+.sb-tab{position:fixed;z-index:20;left:0;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;margin:0;padding:14px 0;width:34px;justify-content:center;box-shadow:0 4px 16px rgba(5,10,20,.3)}
+.sim,.sb-row,.sb-end,footer{padding-left:max(20px,calc(46px - (100vw - 1280px)/2))}}
+@media(max-width:1099px){.sb-name{display:none}.sb-list{background:#131b2d}.sb-list .sb-row{padding-left:10px}}
+/* the list of chapters, over the page */
+.cl{position:fixed;inset:0 auto 0 0;margin:0;width:min(330px,88vw);height:100vh;height:100dvh;max-width:none;max-height:none;border:0;padding:12px;background:#0b1020;color:#e9eef6;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#33405c transparent;box-shadow:0 0 40px rgba(0,0,0,.5)}
+.cl[open]{animation:cl-in .18s ease-out}
+@keyframes cl-in{from{transform:translateX(-100%)}}
+.cl::backdrop{background:rgba(5,8,16,.55)}
+.cl *{box-sizing:border-box}
+.cl a,.cl button{color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.cl-top{display:flex;gap:8px;position:sticky;top:-12px;z-index:1;margin:-12px -12px 0;padding:12px 12px 8px;background:#0b1020}
+.cl-course{flex:1;display:flex;gap:4px;padding:4px;background:#1a2338;border-radius:12px}
+.cl-course button{flex:1;min-height:38px;border:0;border-radius:9px;background:none;font-weight:700}
+.cl-course button[aria-pressed=true]{background:#ffd60a;color:#0f1520}
+.cl-x{width:46px;border:0;border-radius:12px;background:#1a2338;display:grid;place-items:center}
+.cl-x:hover,.cl-row:hover{background:#1f2a44}
+.cl-row{width:100%;display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 10px;border:0;border-radius:10px;background:none;text-align:left}
+.cl-row i{flex:none;width:22px;font-style:normal;font-weight:800;color:#8fa0bd;text-align:right;font-variant-numeric:tabular-nums}
+.cl-row span{flex:1}
+.cl-row b{flex:none;min-width:28px;padding:1px 7px;border-radius:99px;background:#1f2a44;color:#c4cee0;font-size:13px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.cl-row.on{background:#1f2a44;box-shadow:inset 4px 0 #ffd60a}
+.cl-row.on i{color:#ffd60a}.cl-row.on b{background:#33405f;color:#fff}
+.cl-sims{margin:2px 0 8px 31px;padding-left:10px;border-left:2px solid #2b3857;display:grid}
+.cl-sims[hidden]{display:none}
+.cl-sims a{padding:9px 10px;border-radius:9px;color:#c4cee0;font-size:14.5px}
+.cl-sims a:hover{background:#1f2a44;color:#fff}
+.cl-sims a[aria-current]{background:#e9eef6;color:#0f1520}
+@media(prefers-reduced-motion:reduce){.cl[open]{animation:none}}
 @media(max-width:880px){.sb{margin-bottom:0}}
-@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.sb{margin-bottom:10px}.sb-top{padding-top:2px;padding-bottom:2px}.sb-sims .sb-row{padding-top:4px;padding-bottom:4px}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.sb{margin-bottom:10px}.sb-top{padding-top:2px;padding-bottom:2px}.sb-sims .sb-row{padding-top:4px;padding-bottom:4px}.sb-tab{margin:4px 0}}
 @media(max-width:520px){.sb-row{padding-left:16px;padding-right:16px}.sb-home{font-size:16px}.sb-course a{padding:0 11px}}
 @media(max-width:389px){.sb-row{padding-left:12px;padding-right:12px;gap:6px}.sb-home{font-size:15px;gap:7px}.sb-home img{width:26px;height:26px}.sb-course{padding:3px;gap:2px}.sb-course a{padding:0 8px;font-size:14px}}
-@media print{.sb,.sb-end{display:none}}`;
+@media print{.sb,.sb-end,.cl{display:none}}`;
   document.head.append(css);
 
   const cur = on => on ? ' aria-current="true"' : '';
@@ -73,8 +106,8 @@
   <a class="sb-home" href="${root}index.html#${course.toLowerCase()}"><img src="${root}assets/icon.svg" alt="">Physics simulations</a>
   <nav class="sb-course" aria-label="Course">${Object.keys(CHAPTERS).map(c => `<a href="${root}index.html#${c.toLowerCase()}"${cur(c === course)}>${c}</a>`).join('')}</nav>
 </div>
-<nav class="sb-row sb-scroll sb-ch" aria-label="Chapters">${chapters.map(c => `<a href="${link(inChapter(c)[0], c)}"${cur(c === chapter)} title="${esc((CHAPTERS[course] || {})[c] || '')}">${c === chapter ? 'Chapter ' + c + ((CHAPTERS[course] || {})[c] ? ' · ' + esc(CHAPTERS[course][c]) : '') : 'Ch ' + c}</a>`).join('')}</nav>
-${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${esc(s.short || s.title)}</a>`).join('')}</div></nav>` : ''}`;
+<div class="sb-list"><button class="sb-tab" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button>
+<nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${chapter ? `<span class="sb-name">Chapter ${chapter}${(CHAPTERS[course] || {})[chapter] ? ' · ' + esc(CHAPTERS[course][chapter]) : ''}</span>` + inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${esc(s.short || s.title)}</a>`).join('') : ''}</div></nav></div>`;
   document.body.prepend(bar);
   for (const row of bar.querySelectorAll('.sb-scroll')) {
     const a = row.querySelector('[aria-current]');
@@ -85,6 +118,40 @@ ${chapter ? `<nav class="sb-sims" aria-label="Simulations in this chapter"><div 
     addEventListener('resize', fade);
     fade();
   }
+
+  /* the list of chapters: a chapter opens to show its simulations, starting with this one */
+  const list = document.createElement('dialog');
+  list.className = 'cl';
+  list.setAttribute('aria-label', 'Chapters');
+  const fill = (c, open) => {
+    const all = SIMULATIONS.filter(s => s.course === c && !s.draft), names = CHAPTERS[c] || {};
+    list.innerHTML = `<div class="cl-top"><div class="cl-course" role="group" aria-label="Course">${Object.keys(CHAPTERS).map(k => `<button type="button" data-c="${k}" aria-pressed="${k === c}">${k}</button>`).join('')}</div>
+<button type="button" class="cl-x" aria-label="Close"><svg width="16" height="16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+<nav aria-label="${c} chapters"><a class="cl-row" href="${root}index.html#${c.toLowerCase()}"><i></i><span>All chapters</span><b>${all.length}</b></a>${[...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map(n => {
+      const sims = all.filter(s => s.chapters.includes(n));
+      return `<button type="button" class="cl-row${c === course && n === chapter ? ' on' : ''}" data-n="${n}" aria-expanded="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${sims.length}</b></button>
+<div class="cl-sims"${n === open ? '' : ' hidden'}>${sims.map(s => `<a href="${link(s, n)}"${s === now && n === chapter ? ' aria-current="page"' : ''}>${esc(s.title)}</a>`).join('')}</div>`;
+    }).join('')}</nav>`;
+  };
+  bar.querySelector('.sb-tab').onclick = () => {
+    fill(course, chapter);
+    list.showModal();
+    const on = list.querySelector('.on');
+    if (on) { on.focus({ preventScroll: true }); const sims = on.nextElementSibling, end = sims.offsetTop + sims.offsetHeight; if (end > list.clientHeight) list.scrollTop = Math.min(on.offsetTop - 80, end - list.clientHeight + 20); }
+  };
+  list.onclick = e => {
+    const b = e.target.closest('button');
+    if (e.target === list || b && b.className === 'cl-x' || e.target.closest('[aria-current]')) { list.close(); if (b || e.target === list) return; e.preventDefault(); }
+    else if (b && b.dataset.c) { fill(b.dataset.c, b.dataset.c === course ? chapter : 0); list.querySelector(`[data-c="${b.dataset.c}"]`).focus(); }
+    else if (b && b.dataset.n) {
+      const was = b.getAttribute('aria-expanded') === 'true';
+      for (const o of list.querySelectorAll('[data-n]')) { const now = o === b && !was; o.setAttribute('aria-expanded', now); o.nextElementSibling.hidden = !now; }
+      b.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  /* back button: the page can return with the list still open */
+  addEventListener('pagehide', () => list.open && list.close());
+  bar.after(list);
 
   addEventListener('DOMContentLoaded', () => {
     const i = mine.indexOf(now);
