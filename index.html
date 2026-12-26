@@ -171,7 +171,7 @@ $('chapters').onclick = e => {
   top();
 };
 /* far down a long list: go back to where the new list starts */
-function top() { if ($('list').getBoundingClientRect().top < 0) $('list').scrollIntoView({ behavior: 'auto' }); }
+function top() { if ($('list').getBoundingClientRect().top < 0) $('list').scrollIntoView({ behavior: 'instant' }); }
 $('tab').onclick = () => { $('side').showModal(); back(); $('chapters').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
 $('shut').onclick = () => $('side').close();
 $('side').onclick = e => { if (e.target === $('side') && $('side').open) $('side').close(); };
