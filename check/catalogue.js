@@ -244,6 +244,9 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [8], sections: ['8.2', '8.4'], title: "Charges in a magnetic field",
     page: 'sph4u/charges-in-a-magnetic-field.html',
     about: "Fire ions into a field and sort isotopes like a mass spectrometer." },
+  { course: 'SPH4U', chapters: [8], sections: ['8.4'], title: "Helical motion",
+    page: 'sph4u/helical-motion.html',
+    about: "Send a charge through parallel electric and magnetic fields and watch a circle and a straight line make a helix." },
 
   // SPH4U, chapter 9
   { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Water waves",

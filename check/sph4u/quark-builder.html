@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?q=7520&v=10"></script>
-<script src="../assets/site.js?q=7520&v=17"></script>
+<script src="../catalogue.js?q=30750&v=11"></script>
+<script src="../assets/site.js?q=30750&v=17"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three quarks joined by the strong force inside a particle, with their electric charges added below."></canvas></div>
@@ -36,7 +36,7 @@
   </div>
 </section>
 <footer><p>The distances and colours are only for show. Pairs such as uū are really mixtures, so their names are simplified.</p></footer>
-<script src="../assets/kit.js?q=7520&v=4"></script>
+<script src="../assets/kit.js?q=30750&v=4"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, tiles, loop } = Kit;
@@ -60,7 +60,7 @@ function kind(p) {
   return { name: '', type: p.length === 1 ? 'A quark is never seen alone. Add more.' : p.length === 2 ? 'Two of a kind can’t hold together. Add another, or an antiquark.' : 'This mix can’t hold together. Undo or clear.' };
 }
 const third = c => c % 3 === 0 ? (c > 0 ? '+' : c < 0 ? '−' : '') + Math.abs(c / 3) : (c > 0 ? '+' : '−') + (Math.abs(c) === 1 ? '⅓' : Math.abs(c) === 2 ? '⅔' : Math.abs(c) === 4 ? '1⅓' : Math.abs(c) === 5 ? '1⅔' : Math.abs(c) + '/3');
-function quark(x, p, px, py, r, a = 1) { x.save(); x.globalAlpha = a; disc(x, px, py, r, p.anti ? '#101a2c' : Q[p.q][2], p.anti ? Q[p.q][2] : '#fff', p.anti ? 4 : 2.4); const c = p.anti ? Q[p.q][2] : '#141b29', s = r * 0.76; const w = txt(x, p.q, px, py - r * 0.16, { a: 'center', s, w: 800, c }); if (p.anti) line(x, [[px - w * 0.5, py - r * 0.16 - s * 0.5], [px + w * 0.5, py - r * 0.16 - s * 0.5]], c, 2.6); txt(x, third(Q[p.q][1] * (p.anti ? -1 : 1)), px, py + r * 0.52, { a: 'center', s: r * 0.44, w: 800, c }); x.restore(); }
+function quark(x, p, px, py, r, a = 1) { x.save(); x.globalAlpha = a; disc(x, px, py, r, p.anti ? '#101a2c' : Q[p.q][2], p.anti ? Q[p.q][2] : '#fff', p.anti ? 4 : 2.4); const c = p.anti ? Q[p.q][2] : '#141b29', s = r * 0.76; const w = txt(x, p.q, px, py - r * 0.2, { a: 'center', s, w: 800, c }); if (p.anti) line(x, [[px - w * 0.5, py - r * 0.2 - s * 0.5], [px + w * 0.5, py - r * 0.2 - s * 0.5]], c, 2.6); txt(x, third(Q[p.q][1] * (p.anti ? -1 : 1)), px, py + r * 0.55, { a: 'center', s: r * 0.42, w: 800, c }); x.restore(); }
 function glue(x, a, b, now, amp, w = 3, col = '#e9eef6') { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 4) return; const n = Math.max(3, Math.round(L / 15)), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, p = []; for (let i = 0; i <= n * 8; i++) { const s = i / (n * 8), e = Math.sin(Math.PI * s) ** 0.4 * amp * Math.sin(s * n * TAU - now * 7); p.push([a[0] + ux * L * s - uy * e, a[1] + uy * L * s + ux * e]); } line(x, p, col, w); }
 
 loop((dt, now) => {
