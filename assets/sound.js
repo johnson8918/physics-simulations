@@ -220,10 +220,16 @@ const Sfx = (() => {
     cloth: { s: 1.2, top: 0.17, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 3800, d: 99, a: 0.45 }, n); for (let i = 0; i < 26; i++) hiss(o, R, { at: 0.046 * i, lo: 500, hi: 3000, d: 0.012, a: 0.4 + 0.2 * n() }, n); } },
     /* a recording: a train rolling, heard from inside */
     roll: { s: 4.04, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'roll'); } },
-    /* small wheels on a table */
-    cart: { s: 1.2, top: 0.12, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 220, hi: 1100, d: 99, a: 0.6 }, n); swell(o, R, 0.25, 6, n); } },
-    /* one rough surface dragged over another */
-    scrape: { s: 2, top: 0.32, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 260, hi: 1700, d: 99, a: 0.45 }, n); for (let i = 0; i < 150; i++) { const f = 400 + 1600 * Math.abs(n()); hiss(o, R, { at: 2.25 * Math.abs(n()), lo: f * 0.6, hi: f * 1.6, d: 0.006 + 0.01 * Math.abs(n()), a: 0.5 * Math.abs(n()) }, n); } } },
+    /* small wheels on a table: real wheels on rails, light and quick when played fast */
+    cart: { s: 4.04, top: 0.13, file: 1, loop: 1, of: 'roll', make(o, R, k) { take(o, 'roll'); } },
+    /* a wooden box dragged over a wooden floor: strokes of a wood plane, slowed and laid over one another, heard through a hollow box that catches and slips */
+    drag: { s: 4.2, top: 0.36, file: 1, loop: 1, make(o, R, k) { take(o, 'drag'); } },
+    /* the same on asphalt with a rubber sole: it judders, over grit */
+    rubber: { s: 4.2, top: 0.42, file: 1, loop: 1, make(o, R, k) { take(o, 'rubber'); } },
+    /* something heavy gliding on ice: low, smooth and quiet */
+    glide: { s: 4.2, top: 0.26, file: 1, loop: 1, make(o, R, k) { take(o, 'glide'); } },
+    /* the old name, for a page that still uses it */
+    scrape: { s: 4.2, top: 0.36, file: 1, loop: 1, of: 'drag', make(o, R, k) { take(o, 'drag'); } },
     /* tires close to their limit, or past it */
     tires: { s: 2, top: 0.2, loop: 1, make(o, R, k, n) { squeal(o, R, { f: 790, w: 0.02, a: 0.5 }, n); squeal(o, R, { f: 1010, w: 0.025, a: 0.32 }, n); hiss(o, R, { lo: 300, hi: 1600, d: 99, a: 0.35 }, n); } },
     /* emergency brakes: steel on steel */

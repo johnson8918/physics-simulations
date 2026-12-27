@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=18"></script>
-<script src="../assets/site.js?v=20"></script>
+<script src="../assets/site.js?v=21"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A merry-go-round from above, with a rider holding a rope tied to the centre pole"></canvas></div>
@@ -58,7 +58,7 @@
 <footer><div class="forG" hidden><p>The picture is from above, so the ball’s height isn’t shown, and air resistance is left out. A teacher catches a ball that passes within 25&nbsp;cm. The throw speed is the speed the thrower gives the ball, measured on the platform.</p></div><p class="forS">The deck is smooth, so friction is left out, and only the rope pulls the rider in. After the rider lets go, the path is drawn as if nothing slows them down.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/drag.js?v=5"></script>
-<script src="../assets/sound.js?v=10"></script>
+<script src="../assets/sound.js?v=11"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 {
@@ -265,7 +265,7 @@ function play(dt) {
   const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;
   Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'New round' : 'Next throw'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
   Kit.set($('score'), `Caught on the first try: ${K.first} of ${K.n + (won ? 1 : 0)}`);
-  Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? '<span style="font-size:.78em;color:inherit">counterclockwise</span>' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Centre to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
+  Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? '<span style="font-size:.78em;font-weight:800;color:inherit">counterclockwise</span>' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Centre to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
 }
 fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the centre and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });
 }

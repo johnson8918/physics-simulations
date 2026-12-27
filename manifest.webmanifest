@@ -1,7 +1,7 @@
 {
-  "name": "Physics simulations",
+  "name": "Physics Games and Simulations",
   "short_name": "Physics sims",
-  "description": "Interactive simulations for SPH3U and SPH4U.",
+  "description": "Physics games and interactive simulations for SPH3U and SPH4U.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

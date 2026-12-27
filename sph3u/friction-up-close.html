@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=18"></script>
-<script src="../assets/site.js?v=20"></script>
+<script src="../assets/site.js?v=21"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of friction against applied force."></canvas></div>
@@ -38,30 +38,40 @@
     <p class="formula">F<sub>s,max</sub> = µ<sub>s</sub>F<sub>N</sub> and F<sub>k</sub> = µ<sub>k</sub>F<sub>N</sub></p>
   </div>
 </section>
-<footer><p>The magnified view is a model and isn’t to scale. Real contact points are microscopic. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
+<footer><p>The magnified view is a model and isn’t to scale. The yellow patches are the spots where the two surfaces stick together. Real ones are microscopic. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=10"></script>
+<script src="../assets/sound.js?v=11"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script>
 {
-Sfx.use('scrape');
+Sfx.use('drag', 'rubber', 'glide');
 const { $, C, TAU, f, clamp, mix, fit, back, width, txt, rr, line, disc, arrow, sym, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit, g = 9.81, STOP = 8;
 const SUR = { wood: { us: 0.5, uk: 0.3, max: 120, step: 0.5, tk: 20, top: '#b9824f', bot: '#8a5a32', h: 1 }, rub: { us: 1, uk: 0.8, max: 120, step: 0.5, tk: 20, top: '#4a5264', bot: '#7c8594', h: 1.25 }, ice: { us: 0.1, uk: 0.01, max: 12, step: 0.1, tk: 2, top: '#a9b4c6', bot: '#4f9fc4', h: 0.4 } };
-let sur = 'wood', v = 0, d = 0, micro = 0, sits = 1, slid = false, ramp = false, pull = 0, over = false, trail = [], ghost = [], marks = null, last = '';
+let sur = 'wood', v = 0, d = 0, micro = 0, sits = 1, slid = false, ramp = false, pull = 0, over = false, trail = [], ghost = [], marks = null, last = '', snap = null;
 const S = () => SUR[sur], M = () => +$('ma').value;
-const clear = keep => { ghost = keep ? trail : []; trail = []; marks = null; v = 0; slid = over = ramp = false; sits = 1; $('fa').value = 0; Kit.refill(); };
+const clear = keep => { ghost = keep ? trail : []; trail = []; marks = snap = null; v = 0; slid = over = ramp = false; sits = 1; $('fa').value = 0; Kit.refill(); };
 seg($('sur'), q => { sur = q; const s = $('fa'); s.max = S().max; s.step = S().step; clear(false); });
 $('ma').addEventListener('input', () => clear(true)); $('again').onclick = () => clear(true); $('ramp').onclick = () => { if (over) clear(true); ramp = !ramp; pull = +$('fa').value; }; $('fa').addEventListener('input', () => { ramp = false; });
 /* one repeating rough profile, 0 to 1; the moving surface has the same bumps, so at rest the two settle into each other */
-const PER = 240, bump = x => { const u = x / PER * TAU; return 0.5 + 0.2 * Math.sin(3 * u) + 0.15 * Math.sin(5 * u + 1.3) + 0.1 * Math.sin(8 * u + 0.4) + 0.05 * Math.sin(13 * u + 2.2); };
+const PER = 240, bump = x => { const u = x / PER * TAU; return 0.5 + 0.23 * Math.sin(3 * u) + 0.16 * Math.sin(5 * u + 1.3) + 0.06 * Math.sin(8 * u + 0.4); };
 const lift = (() => { const t = []; for (let s = 0; s < PER; s++) { let m = -9; for (let x = 0; x < PER; x += 1.5) m = Math.max(m, bump(x) - bump(x - s)); t.push(m); } return s => { const q = ((s % PER) + PER) % PER, i = Math.floor(q); return mix(t[i], t[(i + 1) % PER], q - i); }; })();
+
+/* a spot where the two surfaces are stuck together, like a drop of glue: half of it on the floor and half on the box, which has moved dx along the surface.
+   strain, 0 to 1, shears it, thins its middle and turns it from yellow to orange. half: 1 leaves only the torn half on the floor, -1 the one on the box */
+function drop(x, px, py, turn, w, h, dx, strain, half) {
+  const q = clamp(strain, 0, 1), k = w * (1 - 0.6 * q ** 1.3), r = 0.62;
+  x.save(); x.translate(px, py); x.rotate(turn); x.beginPath();
+  if (half) { x.scale(1, half); x.moveTo(-w, h * 0.2); x.bezierCurveTo(-w, h * (0.2 + r), -w * r, h, 0, h); x.bezierCurveTo(w * r, h, w, h * (0.2 + r), w, h * 0.2); x.quadraticCurveTo(w * 0.7, -h * 0.1, w * 0.45, -h * 0.55); x.quadraticCurveTo(w * 0.3, -h * 0.02, 0, 0); x.quadraticCurveTo(-w * 0.25, -h * 0.05, -w * 0.4, -h * 0.35); x.quadraticCurveTo(-w * 0.6, h * 0.05, -w, h * 0.2); }
+  else { const c = dx / 2, e = h * 0.22; x.moveTo(-w - c, e); x.bezierCurveTo(-w - c, e + h * r, -w * r - c, h, -c, h); x.bezierCurveTo(w * r - c, h, w - c, e + h * r, w - c, e); x.bezierCurveTo(w - c, 0, k, 0, k, 0); x.bezierCurveTo(k, 0, w + c, 0, w + c, -e); x.bezierCurveTo(w + c, -e - h * r, w * r + c, -h, c, -h); x.bezierCurveTo(-w * r + c, -h, -w + c, -e - h * r, -w + c, -e); x.bezierCurveTo(-w + c, 0, -k, 0, -k, 0); x.bezierCurveTo(-k, 0, -w - c, 0, -w - c, e); }
+  x.closePath(); x.fillStyle = `rgb(255,${Math.round(mix(218, 132, q ** 1.5))},${Math.round(mix(66, 48, q))})`; x.fill(); x.strokeStyle = '#4a2600'; x.lineWidth = 1.5; x.lineJoin = 'round'; x.stroke(); x.restore();
+}
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.76, 1, 600), s = S(), m = M(), FN = m * g, Fs = s.us * FN, Fk = s.uk * FN;
   if (ramp && !over) { pull = Math.min(s.max, pull + s.max / 10 * dt); $('fa').value = pull; Kit.refill(); if (pull >= s.max) ramp = false; }
   const Fa = +$('fa').value;
   /* at rest, static friction matches the pull until it reaches its limit; sliding, friction is kinetic */
-  if (!over) { if (!slid && Fa > Fs + 1e-9) { slid = true; marks = { Fa: Fs, Fs, Fk }; trail.push([Fs, Fs, 0], [Fs, Fk, 2]); } if (slid) { v += (Fa - Fk) / m * dt; if (v <= 0) { v = 0; slid = false; } d += v * dt; micro += Math.min(v * 70, 190) * dt; if (v) Sfx.hold('scrape', Math.min(1, v / 1.5) * (0.12 + 0.6 * s.uk), 1.25 - 0.4 * s.uk + v / 12); if (v >= STOP) { v = STOP; over = true; ramp = false; } } }
+  if (!over) { if (!slid && Fa > Fs + 1e-9) { slid = true; if (sits > 0.99) micro = nar ? 5 : 8; snap = { t: 0, from: micro }; marks = { Fa: Fs, Fs, Fk }; trail.push([Fs, Fs, 0], [Fs, Fk, 2]); } if (slid) { v += (Fa - Fk) / m * dt; if (v <= 0) { v = 0; slid = false; } d += v * dt; micro += Math.min(v * 70, 190) * dt; if (v) Sfx.hold({ wood: 'drag', rub: 'rubber', ice: 'glide' }[sur], Math.min(1, 0.3 + v / 2) * { wood: 0.75, rub: 0.95, ice: 0.5 }[sur], 0.85 + v / 25); if (v >= STOP) { v = STOP; over = true; ramp = false; } } }
   const Ff = slid ? Fk : Fa, now = [Fa, Ff, slid ? 1 : 0], z = trail[trail.length - 1]; if (!z || z[0] !== now[0] || z[1] !== now[1]) { if (!over) trail.push(now); if (trail.length > 3000) trail.splice(0, 500); } sits = clamp(sits + (slid ? -9 : 2.2) * dt, 0, 1);
   LP('Friction now', f(Ff) + ' N'); LP('Most static friction', f(Fs) + ' N');
   $('fao').textContent = f(Fa) + ' N'; $('mao').textContent = f(m) + ' kg'; set($('ramp'), ramp ? 'Hold it there' : 'Pull harder and harder');
@@ -84,13 +94,21 @@ loop(dt => {
   const mv = { x: W * 0.62, y: sh + (nar ? 25 : 34), w: W * 0.38 - (nar ? 10 : 22), h: H - sh - (nar ? 35 : 62) }, amp = Math.min(nar ? 46 : 66, mv.h * 0.26) * s.h, base = mv.y + mv.h * 0.5 + amp * 0.5;
   txt(x, nar ? 'Magnified' : 'The surfaces, magnified', mv.x, mv.y - (nar ? 13 : 17), { s: nar ? 13.5 : 15, w: 700 });
   x.save(); rr(x, mv.x, mv.y, mv.w, mv.h, 14); x.clip(); x.fillStyle = '#070b14'; x.fillRect(mv.x, mv.y, mv.w, mv.h);
-  const n = Math.round(3 + m * 0.8), lean = slid ? 0 : Math.min(1, Fa / Fs), str = lean * (nar ? 4 : 6), spots = Array.from({ length: n }, (_, i) => (i + 0.5) / n * mv.w + 6 * Math.sin(i * 2.4)), low = q => base - amp * bump(q), up = lift(micro);
-  const gap = q => { let c = 0; spots.forEach(p => c = Math.max(c, Math.exp(-(((q - p) / 9) ** 2)))); return (nar ? 7 : 9) * (1 - c) + 0.5; }, high = q => { const rest = low(q) - gap(q), ride = base - amp * (bump(q - micro) + up) - 1; return mix(ride, rest, sits); };
-  const shape = (fn, edge, col, dx) => { x.beginPath(); x.moveTo(mv.x - 20, edge); for (let q = -20; q <= mv.w + 20; q += 2) x.lineTo(mv.x + q + dx, fn(q)); x.lineTo(mv.x + mv.w + 40, edge); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke(); };
-  shape(low, mv.y + mv.h + 20, s.bot, 0); shape(high, mv.y - 20, s.top, str);
-  /* contact points: many bonds at rest, a few brief touches when sliding */
-  if (sits > 0.6) spots.forEach(p => { const a = mv.x + p, b = low(p), k = nar ? 5 : 7; x.save(); x.globalAlpha = (sits - 0.6) / 0.4; line(x, [[a - k * 0.4, b + k], [a + str - k * 0.4, b - k]], C.YE, 3); line(x, [[a + k * 0.6, b + k], [a + str + k * 0.6, b - k]], C.YE, 3); x.restore(); });
-  else if (slid) { let p = -99; for (let q = 4; q < mv.w; q += 2) if (low(q) - high(q) < (nar ? 3.4 : 5) && q - p > 22) { p = q; const a = mv.x + q, b = low(q) - 1, r = nar ? 6 : 8; [0, 1, 2, 3].forEach(i => { const t = i * Math.PI / 4 + 0.3; line(x, [[a - r * Math.cos(t), b - r * Math.sin(t)], [a + r * Math.cos(t), b + r * Math.sin(t)]], C.OR, 2.4); }); } }
+  const n = Math.round(3 + m * 0.8), lean = slid ? 1 : Math.min(1, Fa / Fs), str = lean * (nar ? 5 : 8), low = q => base - amp * bump(q), every = mv.w / n, spots = []; for (let i = 0; i < n; i++) { /* the flattest place near each even step */ const p = (i + 0.5) * every + Math.min(6, every * 0.15) * Math.sin(i * 2.4); let at = p, least = 9; const from = i ? spots[i - 1] + every * 0.72 : 0; for (let z = -0.26; z <= 0.261; z += 0.065) { const q = p + z * every, t = Math.abs(bump(q + 5) - bump(q - 5)) + 0.02 * Math.abs(z); if (q >= from && q > every * 0.3 && q < mv.w - every * 0.3 && t < least) { least = t; at = q; } } spots.push(Math.max(at, from)); }
+  const up = lift(micro), size = sur === 'rub' ? 1.15 : sur === 'ice' ? 0.75 : 1, pw = Math.min((nar ? 6 : 11) * size, mv.w / n * 0.34), ph = (nar ? 6 : 9) * size, G = nar ? 7 : 9;
+  const gap = q => { let c = 0; spots.forEach(p => c = Math.max(c, Math.exp(-(((q - p) / 9) ** 2)))); return G * (1 - c) + 0.5; }, high = q => { const rest = low(q - str) - gap(q - str), ride = base - amp * (bump(q - micro) + up) - 1; return mix(ride, rest, sits); };
+  const shape = (fn, edge, col) => { x.beginPath(); x.moveTo(mv.x - 20, edge); for (let q = -20; q <= mv.w + 20; q += 2) x.lineTo(mv.x + q, fn(q)); x.lineTo(mv.x + mv.w + 40, edge); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke(); };
+  shape(low, mv.y + mv.h + 20, s.bot); shape(high, mv.y - 20, s.top);
+  /* at rest the surfaces are stuck together at a few spots, which strain as the pull grows. When the box slips they tear in two, and only a few high points touch as it slides */
+  const tilt = (fn, q) => clamp(Math.atan((fn(q + 5) - fn(q - 5)) / 10), -0.9, 0.9);
+  if (!slid) { const z = clamp((sits - 0.6) / 0.4, 0, 1); if (z > 0.05) spots.forEach(p => { const t = tilt(low, p); drop(x, mv.x + p + str / 2, (low(p) + high(p + str)) / 2, t, pw * z, ph * z, str * 1.3, lean); }); }
+  else {
+    const T = snap ? snap.t / 0.9 : 1, z = clamp((1 - T) / 0.45, 0, 1), busy = [], near = []; if (snap) snap.t += dt;
+    if (z > 0.03) spots.forEach(p => { const b = p + str + micro - snap.from; drop(x, mv.x + p, low(p), tilt(low, p), pw * z, ph * z, 0, 1, 1); drop(x, mv.x + b, high(b), tilt(high, b), pw * z, ph * z, 0, 1, -1); });
+    /* the closest places, fewer of them where kinetic friction is much weaker than static */
+    for (let q = 6; q < mv.w - 6; q += 2) { const c = low(q) - high(q); if (c < 6 && c <= low(q - 2) - high(q - 2) && c < low(q + 2) - high(q + 2)) near.push([c, q]); }
+    if (z < 0.5) near.sort((a, b) => a[0] - b[0]).forEach(([c, q]) => { if (busy.length < Math.max(1, Math.round(n * 0.6 * s.uk / s.us)) && busy.every(b => Math.abs(b - q) > 24)) { busy.push(q); drop(x, mv.x + q, (low(q) + high(q)) / 2, tilt(low, q), pw * 0.8, ph * 0.7, nar ? 4 : 7, 0.8); } });
+  }
   x.restore(); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.6; rr(x, mv.x, mv.y, mv.w, mv.h, 14); x.stroke();
   const tc = sur === 'ice' ? '#0a101d' : '#fff'; txt(x, 'box', mv.x + 14, mv.y + (nar ? 14 : 20), { s: nar ? 13 : 15, w: 700, c: tc }); txt(x, 'floor', mv.x + 14, mv.y + mv.h - (nar ? 13 : 18), { s: nar ? 13 : 15, w: 700, c: '#fff' });
 

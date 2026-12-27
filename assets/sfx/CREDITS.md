@@ -20,6 +20,8 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | quake.mp3 | 20120202 Bangkok Thunderstorm, freesound 144891 | kijjaz | CC0 |
 | click.mp3 | Mouse Click.wav, freesound 204612 | pikachu09 | CC0 |
 | knock.mp3 | Door Knock.mp3, freesound 235644 | Coonick | CC0 |
+| drag.mp3, rubber.mp3, glide.mp3 | built from Woodshop sawing planing.wav, freesound 251645 | BitsyMcNics | CC0 |
+| rubber.mp3, the grit | Fotsteg på grus.wav, freesound 94344 | Ryding | CC0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 

@@ -227,7 +227,7 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
   bar.innerHTML = `
 <div class="navbar sb-top"><button class="cb" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button>
   <nav class="cs" aria-label="Course">${Object.keys(CHAPTERS).map(c => `<a href="${root}index.html#${c.toLowerCase()}"${cur(c === course)}>${c}</a>`).join('')}</nav>
-  <a class="sb-home" href="${root}index.html#${course.toLowerCase()}" aria-label="Physics simulations, all chapters"><img src="${root}assets/icon.svg" alt="" width="30" height="30">Physics simulations</a>
+  <a class="sb-home" href="${root}index.html#${course.toLowerCase()}" aria-label="Physics Games and Simulations, all chapters"><img src="${root}assets/icon.svg" alt="" width="30" height="30">Physics Games and Simulations</a>
   ${chapter ? `<span class="sb-name">Chapter ${chapter}${(CHAPTERS[course] || {})[chapter] ? ' · ' + esc(CHAPTERS[course][chapter]) : ''}</span>` : ''}
   <button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button>
 </div>

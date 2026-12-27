@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=18"></script>
-<script src="../assets/site.js?v=20"></script>
+<script src="../assets/site.js?v=21"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="A roller coaster cart on a track of hills and dips, with bars for its energies."></canvas></div>
@@ -49,11 +49,11 @@
 
 <script src="../assets/carts.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
-<script src="../assets/sound.js?v=10"></script>
+<script src="../assets/sound.js?v=11"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script>
 {
-Sfx.use('roll', 'scrape');
+Sfx.use('roll');
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,D=Math.PI/180;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -147,7 +147,7 @@ function drawCoaster(dt){
   txt(x,Ff>0?'rough track':'smooth track: no friction',left+6,nar?40:44,{s:12,c:Ff>0?'#ffb3ba':'#c6d4e6'});if(Ff>0){const kx=left+88,ky=nar?40:44;arrow(x,kx,ky,kx+26,ky,RD,3);vtx(x,'F','f',kx+34,ky,{c:'#ff9aa4',s:14,a:'left'});}
   const c=trackAt(CS.s),C=S(c.x,c.y),cw=54*cs,wheels=q=>{const r=at(CS.s+q*Carts.BASE*cs/s),p=S(r.x,r.y);return [p.x,p.y,-r.ang];};
   /* the same car as in the vertical loop: 300 kg with its two dummies, and two 100 kg sandbags */
-  const vc=Math.sqrt(2*Math.max(0,Ek(CS.s))/CM);if(CS.run&&!CS.stop){Sfx.hold('roll',vc/18,.45+vc/18);if(Ff)Sfx.hold('scrape',Math.min(1,vc/12)*(.15+.6*Ff/600),.6+vc/40);}Carts.coaster(x,wheels(-1),wheels(1),cs,{rail,roll:CS.s*s,bags:2,grip:true,up:CS.run&&!CS.stop?Math.max(0,Math.min(1,(vc-6)/8)):0,mood:CS.run&&!CS.stop&&vc>10?'wow':'smile'});
+  const vc=Math.sqrt(2*Math.max(0,Ek(CS.s))/CM);if(CS.run&&!CS.stop){Sfx.hold('roll',vc/18,.45+vc/18);}Carts.coaster(x,wheels(-1),wheels(1),cs,{rail,roll:CS.s*s,bags:2,grip:true,up:CS.run&&!CS.stop?Math.max(0,Math.min(1,(vc-6)/8)):0,mood:CS.run&&!CS.stop&&vc>10?'wow':'smile'});
   if(CS.run&&!CS.stop&&Ff>0){const l=(16+44*Ff/600)*(nar?.6:1),d=-CS.dir,ux=Math.cos(c.ang)*d,uy=-Math.sin(c.ang)*d,ox=C.x-Math.sin(c.ang)*cw*.45+ux*cw*.6,oy=C.y-Math.cos(c.ang)*cw*.45+uy*cw*.6;arrow(x,ox,oy,ox+ux*l,oy+uy*l,RD,3);}
   /* energy bars */
   const ek=Math.max(0,E0-CM*g0*c.y-CS.Wf),eg=CM*g0*c.y,bars=[['E','g',eg,'#3b82f6'],['E','k',ek,GN],['W','f',CS.Wf,RD],['ΣE','',E0,YE]];

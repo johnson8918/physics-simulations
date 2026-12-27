@@ -1,4 +1,4 @@
-# Physics simulations
+# Physics Games and Simulations
 
 Interactive simulations for SPH3U and SPH4U, arranged by course and chapter. Everything runs in the browser, with nothing to install.
 
