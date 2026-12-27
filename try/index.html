@@ -110,7 +110,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 [data-day=thanksgiving] .goosepile,[data-day=back-to-school] .icetruck,[data-day=halloween] .treeplay,[data-day=halloween] .bigcup,[data-day=halloween] .brew,html:not([data-day=easter]) .ch,[data-day=easter] .po{display:none}
 .a-orbit:not(:empty)+.sat{display:none}
 /* New Year's: the countdown in one plain line */
-.hero .hail{margin-top:14px}.hail b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;color:var(--t3);font-size:18px;font-weight:700;line-height:1.25}.hail i{font-style:normal}.hail span{color:var(--t1);font-size:14.5px;font-weight:600}.hail u{margin-right:2px;text-decoration:none;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
+.hero .hail{margin:0}.hail b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;color:var(--t3);font-size:18px;font-weight:700;line-height:1.25}.hail i{font-style:normal}.hail span{color:var(--t1);font-size:14.5px;font-weight:600}.hail u{margin-right:2px;text-decoration:none;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
 [data-eve] .nye,html:not([data-eve]) .eve{display:none}
 #line{text-wrap:pretty}
 @container hero (min-width:960px){.hero #line{max-width:23.5em}}@container hero (min-width:1200px){.hero #line{max-width:25em}}
@@ -174,11 +174,13 @@ html:not([data-side=games]):not([data-fade]) .hero:not(.sci){visibility:hidden}
 .sci .fact span{display:block;color:#fff;font-size:16.5px;line-height:1.4;text-wrap:pretty}
 .sci .fact:empty{display:none}
 /* the joke of the day: room is kept for it, so nothing moves when it arrives */
-.hero .fun{margin-top:16px;max-width:24em;font-size:16.5px;line-height:1.4;text-wrap:balance}.fun b{display:block;margin-bottom:2px;color:var(--t3);font-size:14.5px;font-weight:700}.fun i:not(:empty){margin-right:.3em;color:var(--t1);font-style:normal}.fun span{display:block;min-height:4.2em;color:var(--t1)}
+/* the joke stands on a soft white panel, as big as the words. The hold around it keeps the room free on a phone, so nothing jumps when the joke comes in */
+.hold{margin-top:12px;min-height:112px}.pane{width:fit-content;max-width:min(100%,416px);padding:8px 13px 9px;border-radius:12px;background:rgba(255,255,255,.82);transition:opacity .4s}.pane:not(:has(.in)):not(:has(.hail:not([hidden]))){opacity:0}.hero .pane i,.hero .pane .fun i:not(:empty),.hero .pane span{color:#101b2e}.hero .pane b{color:#0b4a8f}.pane .hail b{gap:0 8px}.pane .hail u{font-size:22px}.pane .hail span{font-size:14px}
+.hero .fun{margin:0;max-width:none;font-size:16.5px;line-height:1.4;text-wrap:pretty}.fun b{display:block;margin-bottom:2px;color:var(--t3);font-size:14.5px;font-weight:700}.fun i:not(:empty){margin-right:.3em;color:var(--t1);font-style:normal}.fun span{display:block;color:var(--t1)}
 @container hero (min-width:960px){.hero .fun{max-width:21em}}
 #joke{opacity:0;transition:opacity .4s}#joke.in{opacity:1}
-@container hero (min-width:560px){.fun span{min-height:2.8em}}
-.hail:not([hidden])~.fun{margin-top:8px}.hail:not([hidden])~.fun b{display:none}
+@container hero (min-width:560px){.hold{min-height:80px;margin-top:9px}.pane{padding:6px 13px 7px}.hero .fun{font-size:16px;line-height:1.35}.pane .hail b{gap:0 10px}.pane .hail u{font-size:25px}.fun b{margin-bottom:1px}}@container hero (min-width:560px) and (max-width:959px){.pane{max-width:394px}}
+.hail:not([hidden])~.fun{margin-top:3px}.hail:not([hidden])~.fun b{display:none}
 @media (prefers-reduced-motion:reduce){#joke{transition:none}}
 @container hero (min-width:560px){.sci::before{background:linear-gradient(90deg,#0a1a33 0,#0a1a33 34%,rgba(10,26,51,.6) 62%,rgba(10,26,51,0) 82%)}.sci .fact{max-width:25em}}
 @container hero (min-width:960px){.sci .fact{padding-bottom:30px}.sci .fact span{font-size:17.5px}}
@@ -373,8 +375,8 @@ footer :focus-visible{outline-color:#22b8f0}
     }, say = SAY[LOOK.day] || SAY[LOOK.season], to = (TO[LOOK.day] || TO[LOOK.season] || ['sph4u/banked-curve','sph4u/ramp-and-friction','sph4u/bungee-jump']).slice();
     if (say) document.getElementById('line').innerHTML = say.replace('YEAR', LOOK.year).replace(/\[(.*?)\]/g, (m, t) => '<a href="' + to.shift() + '.html#game">' + t + '</a>'); }
     </script>
-    <p class="hail" id="hail" hidden></p>
-    <p class="fact fun" id="fun"><b><i id="hello"></i>Physics joke of the day</b><span id="joke"></span></p>
+    <div class="hold"><div class="pane"><p class="hail" id="hail" hidden></p>
+    <p class="fact fun" id="fun"><b><i id="hello"></i>Physics joke of the day</b><span id="joke"></span></p></div></div>
     <script>
     /* the holiday's greeting, in front of the label of the joke. The joke itself comes from assets/jokes.js */
     { const HAIL = {
