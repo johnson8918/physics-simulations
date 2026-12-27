@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=21"></script>
+<script src="../catalogue.js?v=22"></script>
 <script src="../assets/site.js?v=22"></script>
 <section class="sim">
   <div class="left">
@@ -69,38 +69,9 @@ Kit.seg($('view1'), v => { Q.view = v; });
 $('go').onclick = () => { if (Q.off) return; const r = val('cr'), w = TAU / val('cT'), a = w * Q.t; Q.off = true; Q.t0 = Q.t; Q.p = [r * Math.cos(a), r * Math.sin(a)]; Q.v = [-r * w * Math.sin(a), r * w * Math.cos(a)]; Q.path = []; $('go').disabled = true; };
 $('re').onclick = reset; ['cr', 'cT'].forEach(i => $(i).addEventListener('input', reset));
 
-/* a person from above, facing +x, with s pixels per metre. sit: legs in front; hold: both hands on a rope */
-function person(x, s, shirt, hair, sit, hold) {
-  x.strokeStyle = '#0b111d'; x.lineJoin = x.lineCap = 'round'; const limb = (pts, w, c) => { line(x, pts, '#0b111d', w * s + 3); line(x, pts, c, w * s); };
-  if (sit) for (const q of [-1, 1]) { limb([[0.02 * s, q * 0.09 * s], [0.36 * s, q * 0.13 * s], [0.6 * s, q * 0.1 * s]], 0.13, '#31508c'); disc(x, 0.64 * s, q * 0.1 * s, 0.075 * s, '#f1f5fb', '#0b111d', 1.5); }
-  for (const q of [-1, 1]) { limb(hold ? [[0, q * 0.2 * s], [0.2 * s, q * 0.17 * s], [0.38 * s, q * 0.02 * s]] : [[0, q * 0.2 * s], [0.16 * s, q * 0.27 * s], [0.3 * s, q * 0.2 * s]], 0.085, shirt); const h = hold ? [0.4 * s, q * 0.025 * s] : [0.33 * s, q * 0.19 * s]; disc(x, h[0], h[1], 0.06 * s, '#f0c9a0', '#0b111d', 1.5); }
-  x.fillStyle = shirt; x.lineWidth = 2; x.strokeStyle = '#0b111d'; x.beginPath(); x.ellipse(0, 0, 0.14 * s, 0.25 * s, 0, 0, TAU); x.fill(); x.stroke();
-  disc(x, 0.02 * s, 0, 0.125 * s, '#f0c9a0', '#0b111d', 2);
-  x.fillStyle = hair; x.beginPath(); x.arc(0.02 * s, 0, 0.125 * s, Math.PI * 0.42, Math.PI * 1.58); x.quadraticCurveTo(0.09 * s, 0, 0.02 * s + 0.125 * s * Math.cos(Math.PI * 0.42), 0.125 * s * Math.sin(Math.PI * 0.42)); x.fill(); x.stroke();
-}
-const CO = '#e2b8ff', COL = ['#c8434e', '#e0a92e', '#2f77c0', '#2f9a68'];
-
-function yard(x, O, sc, W, H, turn, nar, kid) {
-  const S = p => { const c = Math.cos(turn), s = Math.sin(turn); return [O[0] + (p[0] * c - p[1] * s) * sc, O[1] - (p[0] * s + p[1] * c) * sc]; }, at = (p, ang, fn) => { x.save(); x.translate(...S(p)); x.rotate(-(ang + turn)); fn(); x.restore(); };
-  /* the playground: it turns in the rider's view */
-  x.fillStyle = '#1c4a35'; x.fillRect(0, 0, W, H); x.save(); x.translate(...O); x.rotate(-turn);
-  const far = Math.hypot(W, H) / 2 / sc; x.strokeStyle = '#2c6a4b'; x.lineWidth = 2; x.beginPath();
-  for (let i = 0; i < 90; i++) { const q = i * 2.39996, d = Math.sqrt((i + 1) / 90) * far * 1.05; if (d < RD + 0.25) continue; const u = d * sc * Math.cos(q), v = d * sc * Math.sin(q); x.moveTo(u, v); x.lineTo(u - 3, v - 7); x.moveTo(u, v); x.lineTo(u + 3, v - 7); } x.stroke();
-  const wide = W / 2 / sc, bench = nar ? null : [-Math.min(wide - 0.45, 2.75), 0.1];
-  x.restore();
-  const tree = (p, q) => { const s = S(p); disc(x, ...s, q * sc, '#2f8f58', '#0c2a1c', 2); for (let i = 0; i < 5; i++) { const b = i * TAU / 5 + turn; disc(x, s[0] + q * sc * 0.5 * Math.cos(b), s[1] - q * sc * 0.5 * Math.sin(b), q * sc * 0.26, '#3fae6c', null); } };
-  const cx = Math.min(wide - 0.28, 2.95), cy = H / 2 / sc - 0.35; tree([-cx, cy - 0.25], nar ? 0.42 : 0.6); tree([cx, -cy + 0.1], nar ? 0.42 : 0.55);
-  if (bench) at(bench, 0, () => { x.fillStyle = '#a9713c'; x.strokeStyle = '#1b1208'; x.lineWidth = 2; for (const k of [-0.17, 0, 0.17]) { rr(x, (k - 0.07) * sc, -0.7 * sc, 0.14 * sc, 1.4 * sc, 3); x.fill(); x.stroke(); } });
-  if (kid) { const fr = nar ? [cx - 0.1, cy - 0.3] : [2.75, 0.55]; at(fr, Math.atan2(-fr[1], -fr[0]), () => person(x, sc * 1.05, '#8a5bd0', '#2a1c12', false, false)); }
-}
-function deck(x, O, sc, da, bar) {
-  /* deck */
-  disc(x, ...O, RD * sc + 5, '#0c1523', '#93a3bd', 2);
-  for (let i = 0; i < 8; i++) { x.fillStyle = COL[i % 4]; x.beginPath(); x.moveTo(...O); x.arc(...O, RD * sc, -(da + (i + 1) * TAU / 8), -(da + i * TAU / 8)); x.closePath(); x.fill(); }
-  x.fillStyle = 'rgba(10,16,30,.42)'; x.beginPath(); x.arc(...O, RD * sc, 0, TAU); x.fill();
-  for (let i = 0; i < 8; i++) { const b = da + (i + 0.5) * TAU / 8, q = k => [O[0] + k * sc * Math.cos(b), O[1] - k * sc * Math.sin(b)]; const p1 = q(RD * 0.86), p2 = q(RD * 1.0); if (bar(i)) { line(x, [p1, p2], '#0b111d', 8); line(x, [p1, p2], '#dfe6f0', 4.5); } }
-  disc(x, ...O, RD * sc, 'rgba(0,0,0,0)', '#dfe6f0', 3);
-}
+const CO = '#e2b8ff';
+/* drawn by the same code as the game's teachers, further down */
+const RIDER = { top: '#e9eef6', sleeve: '#f6f8fb', hair: '#2a1c14', shine: '#7a5a42', shoe: '#c8434e', leg: '#31508c', sit: 1 }, FRIEND = { top: '#8a5bd0', sleeve: '#a27be0', hair: '#7a3b1e', shine: '#b8703f', shoe: '#e9eef6', leg: '#3a4668', tail: 1 };
 
 Kit.loop((dt, now) => {
   if (Game.on) { Game.draw(now * 1000); return; }
@@ -112,26 +83,27 @@ Kit.loop((dt, now) => {
   /* ground metres to the screen, for the view that is on, at time t */
   const S = (p, t = Q.t) => { const q = gnd ? 0 : -w * t, c = Math.cos(q), s = Math.sin(q); return [O[0] + (p[0] * c - p[1] * s) * sc, O[1] - (p[0] * s + p[1] * c) * sc]; };
   const at = (p, ang, fn) => { x.save(); x.translate(...S(p)); x.rotate(-(ang + turn)); fn(); x.restore(); };
-  yard(x, O, sc, W, H, turn, nar, true); deck(x, O, sc, a + turn, i => i !== 7 && i !== 0);
+  park(x, O, sc, W, H, turn); ride(x, O, sc, a + turn, turn, true);
+  { const wide = W / 2 / sc, fr = nar ? [Math.min(wide - 0.42, 2.0), 1.75] : [2.56, 0.98], p = S(fr), P = S(Q.off ? [Q.p[0] + Q.v[0] * (Q.t - Q.t0), Q.p[1] + Q.v[1] * (Q.t - Q.t0)] : [r * Math.cos(a), r * Math.sin(a)]), face = Math.atan2(-fr[1], -fr[0]) + turn, see = Math.atan2(p[1] - P[1], P[0] - p[0]), look = clamp(Math.atan2(Math.sin(see - face), Math.cos(see - face)), -1.1, 1.1); x.save(); x.translate(...p); x.rotate(-face); teacher(x, sc * 1.02, FRIEND, [[0.1, 0.27], [0.1, -0.27]], look, -Math.sin(face + look)); x.restore(); } /* a friend watches the rider go round */
   /* rider */
   const d = Q.t - Q.t0, p = Q.off ? [Q.p[0] + Q.v[0] * d, Q.p[1] + Q.v[1] * d] : [r * Math.cos(a), r * Math.sin(a)], v = Q.off ? Q.v : [-r * w * Math.sin(a), r * w * Math.cos(a)];
   const P = S(p), seen = P[0] > -30 && P[0] < W + 30 && P[1] > -30 && P[1] < H + 30, k = 0.82 + 0.4 * ((!window.Lab || Lab.show('cm') ? m : 40) - 20) / 50;
   if (Q.off && (seen || Q.path.length < 2)) Q.path.push([p, Q.t]);
-  if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) line(x, A, '#fff', 3, [3, 7]); }
+  if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) { line(x, A, 'rgba(8,13,24,.75)', 6, [3, 7]); line(x, A, '#fff', 3.4, [3, 7]); } }
   else if (Q.path.length > 1) { const A = Q.path.map(([q, t]) => S(q, t)); line(x, A, '#0b111d', 6); line(x, A, '#fff', 3); disc(x, ...A[0], 5, '#fff', '#0b111d', 2); }
   /* rope: tight to the hands, or loose on the deck once the rider lets go */
-  const rope = (pts) => { line(x, pts, '#0b111d', 6); line(x, pts, '#f3e3bd', 3); };
+  const rope = (pts) => { line(x, pts, '#0b111d', 7); line(x, pts, '#f3e3bd', 4); line(x, pts, '#b98f52', 4, [1.6, 5]); };
   if (Q.off) { const A = [], b0 = w * Q.t0 + (Q.t - Q.t0) * w + turn; for (let i = 0; i <= 26; i++) { const l = (r - 0.4 * k) * 0.72 * i / 26, b = b0 + 0.34 * Math.sin(i * 0.62) * (i / 26); A.push([O[0] + l * sc * Math.cos(b), O[1] - l * sc * Math.sin(b)]); } rope(A); }
   else rope([O, S([(r - 0.36 * k) * Math.cos(a), (r - 0.36 * k) * Math.sin(a)])]);
-  disc(x, ...O, 0.13 * sc, '#c5cfdd', '#0b111d', 2.5); disc(x, ...O, 0.05 * sc, '#5c6a80', null);
+  disc(x, ...O, 0.13 * sc, '#c5cfdd', '#0b111d', 2.5); disc(x, ...O, 0.095 * sc, '#e3e9f2', '#8fa1bb', 1.5); disc(x, ...O, 0.045 * sc, '#e0b23c', '#0b111d', 1.5);
   /* the rider keeps turning at the same rate after letting go: nothing twists them */
-  if (seen) at(p, a + Math.PI, () => person(x, sc * k, '#f4f6fb', '#1d1712', true, !Q.off));
+  if (seen) at(p, a + Math.PI, () => { RIDER.wow = Q.off; teacher(x, sc * k, RIDER, Q.off ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, -Math.sin(a + Math.PI + turn)); });
   const Fc = m * w * w * r, l = Math.hypot(O[0] - P[0], O[1] - P[1]) || 1, ux = (O[0] - P[0]) / l, uy = (O[1] - P[1]) / l, big = Math.min(4.8 * Math.sqrt(Fc) + 8, r * sc * 0.78);
-  const lab = (t, sub, px, py, col) => { x.font = '700 16px "Hanken Grotesk",system-ui,sans-serif'; x.save(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,11,20,.9)'; x.lineWidth = 5; const w0 = x.measureText(t).width; x.textAlign = 'left'; x.textBaseline = 'middle'; const w1 = w0 + (sub ? 9 : 0); x.strokeText(t, px - w1 / 2, py); x.restore(); sym(x, t, sub, px, py, { a: 'center', c: col }); };
-  const two = (x0, y0, x1, y1, col) => arrow(x, x0, y0, x1, y1, col, 4.2);
+  const lab = (t, sub, px, py, col) => { x.font = '700 17px "Hanken Grotesk",system-ui,sans-serif'; x.save(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,11,20,.9)'; x.lineWidth = 5; const w0 = x.measureText(t).width; x.textAlign = 'left'; x.textBaseline = 'middle'; const w1 = w0 + (sub ? 9 : 0); x.strokeText(t, px - w1 / 2, py); x.shadowColor = '#060b16'; x.shadowBlur = 6; for (let i = 0; i < 3; i++) sym(x, t, sub, px, py, { a: 'center', c: col, s: 17 }); x.restore(); };
+  const two = (x0, y0, x1, y1, col) => dart(x, [x0, y0], [x1, y1], 4.8, col);
   if (seen) {
     const sx = uy, sy = -ux; /* sideways, clear of the rope and the legs */
-    if (!Q.off) { const o = 0.3 * sc * k, x0 = P[0] + sx * o, y0 = P[1] + sy * o; two(x0, y0, x0 + ux * big, y0 + uy * big, '#ff6b78'); lab('F', 'c', x0 + ux * big * 0.6 + sx * 18, y0 + uy * big * 0.6 + sy * 18, '#ff8f99'); }
+    if (!Q.off) { const o = 0.3 * sc * k, x0 = P[0] + sx * o, y0 = P[1] + sy * o; two(x0, y0, x0 + ux * big, y0 + uy * big, '#ff7885'); lab('F', 'c', x0 + ux * big * 0.6 + sx * 20, y0 + uy * big * 0.6 + sy * 20, '#ffa3ab'); }
     if (gnd) { const vv = Math.hypot(...v), hx = v[0] / vv, hy = -v[1] / vv, len = 14 + vv * sc * (nar ? 0.27 : 0.42), o = 0.3 * sc * k; two(P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + len), P[1] + hy * (o + len), C.GN); lab('v', '', clamp(P[0] + hx * (o + len + 14), 16, W - 16), clamp(P[1] + hy * (o + len + 14) + 3, 50, H - 14), C.GN); }
     else {
       /* fictitious forces in the turning frame: outward mω²d, and once the rider moves over the deck, Coriolis 2mωv */
@@ -141,7 +113,7 @@ Kit.loop((dt, now) => {
         const fx = -Math.cos(turn + a), fy = Math.sin(turn + a), df = hx * fx + hy * fy, ds = Math.abs(hx * fy - hy * fx), o = sc * k * Math.min((df > 0 ? 0.74 : 0.17) / Math.max(1e-6, Math.abs(df)), 0.3 / Math.max(1e-6, ds)) + 5;
         const room = Math.min(Math.abs(hx) < 0.01 ? 1e9 : ((hx > 0 ? W - 5 : 5) - P[0]) / hx, Math.abs(hy) < 0.01 ? 1e9 : ((hy > 0 ? H - 32 : 34) - P[1]) / hy) - o;
         if (room < 12) return; l = Math.min(l, room);
-        x.save(); x.setLineDash([6, 4]); arrow(x, P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + l), P[1] + hy * (o + l), col, 4); x.restore();
+        { const m = [P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + l), P[1] + hy * (o + l)]; dart(x, [m[0], m[1]], [m[2], m[3]], 4.4, INK); x.save(); x.setLineDash([6, 4]); arrow(x, ...m, col, 4); x.restore(); }
       };
       dash(-ux, -uy, lo, C.OR);
       if (Q.off) { const q = ro(p), u = ro(v), vr = [u[0] + w * q[1], u[1] - w * q[0]], n = Math.hypot(...vr), lc = lo * 2 * n / (w * dist); if (lc > 12) dash(vr[1] / n, vr[0] / n, Math.min(lc, 90), CO); }
@@ -180,9 +152,10 @@ function toss(a) {
   return { a, U, v, ground, deck, t0: HAND / K.u, end: got < 0 ? t : near[got].at, got, miss: near[j].d, left: left > 0 };
 }
 /* a new way of turning. The straight throw always misses, and a throw that works always exists */
-function spin() { K.sign = K.sign ? -K.sign : Game.pick([1, -1]); do { K.T = Game.rnd(4, 8, 1); K.u = Game.rnd(4, 7, 1); } while (K.T * K.u < 24 || K.T * K.u > 36); K.w = K.sign * TAU / K.T; }
-function fresh() { spin(); K.n = K.first = 0; K.clean = true; aim(true); }
-function aim(zero) { K.st = 'aim'; K.r = null; K.tau = 0; Sfx.cut(); if (zero) Game.set('ga', 0); const { i, j } = ends(); Game.say(`Throw ${K.n + 1} of 6: ${WHO[i].name} to ${WHO[j].name}${K.n === 3 ? '. New spin!' : ''}`); }
+function spin(way) { K.sign = way; K.shown = 0; do { K.T = Game.rnd(4, 8, 1); K.u = Game.rnd(4, 7, 1); } while (K.T * K.u < 24 || K.T * K.u > 36); K.w = K.sign * TAU / K.T; }
+/* the first round starts either way, and each new round starts the opposite way to the one before. After three throws it reverses */
+function fresh() { K.start = K.start ? -K.start : Game.pick([1, -1]); spin(K.start); K.n = K.first = 0; K.clean = true; aim(true); }
+function aim(zero) { K.st = 'aim'; K.r = null; K.tau = 0; Sfx.cut(); if (zero) Game.set('ga', 0); const { i, j } = ends(); Game.say(`${K.n % 3 || !zero ? '' : `The platform ${K.n ? 'now ' : ''}turns ${K.sign > 0 ? 'counterclockwise' : 'clockwise'}. `}Throw ${K.n + 1} of 6: ${WHO[i].name} to ${WHO[j].name}`); }
 function fling(again) { if (!again) K.r = toss(-$('ga').value * D); K.phi0 = again ? K.phi0 : K.phi; K.again = !!again; K.st = 'fly'; K.tau = K.r.t0 - Sfx.wait() * SLOW; Sfx.play('flick', { k: 0.8 }); }
 function landed() {
   const { i, j } = ends(), r = K.r, won = r.got === j; K.tau = r.end; K.phi = K.phi0 + K.w * r.end; K.st = 'done'; if (K.again) return;
@@ -196,7 +169,7 @@ Sfx.bank.palms = { s: 0.2, top: 0.3, soft: 0.5, make(o, R, k, n) { /* a rubber b
 Sfx.bank.bounce = Sfx.bank.palms; /* what is heard when sound is switched on: game.js has a water drop there */
 Sfx.use('flick', 'palms', 'turf', 'claps');
 Kit.seg($('gv'), v => { K.view = v; });
-$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else { K.n++; if (K.n === 3) spin(); K.clean = true; aim(true); } } };
+$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else { K.n++; if (K.n === 3) spin(-K.sign); K.clean = true; aim(true); } } };
 $('gre').onclick = () => { if (K.st === 'done') fling(true); };
 
 /* ---- the playground, the platform and the people. Both backgrounds are painted once on a hidden canvas, in metres, and then only turned */
@@ -250,9 +223,9 @@ function park(x, O, sc, W, H, turn) {
   });
 }
 /* the platform: painted steel with a raised tread, a riveted rim and bent rails to hold on to */
-function ride(x, O, sc, q, turn) {
+function ride(x, O, sc, q, turn, open) { /* open: no rails beside the rider of the simulation */
   x.save(); x.translate(...O); x.rotate(-turn); x.fillStyle = 'rgba(8,10,14,.42)'; x.beginPath(); x.arc(0.05 * sc, 0.08 * sc, 2.1 * sc, 0, TAU); x.fill(); x.restore();
-  turning(x, 'ride', 2.16, sc, O, q, c => {
+  turning(x, open ? 'ride2' : 'ride', 2.16, sc, O, q, c => {
     const P = (d, u) => [d * Math.cos(u), d * Math.sin(u)]; spot(c, 0, 0, 2.09, '#8495ad', INK, 0.03);
     const col = ['#ad3f4a', '#bd8b34', '#2e67a3', '#2b7f5a'], lit = ['#c25560', '#cf9f48', '#417bb7', '#3b936c'], low = ['#8f313b', '#a07428', '#245487', '#216a49'];
     for (let i = 0; i < 8; i++) { const u = -(i + 1) * TAU / 8, v = -i * TAU / 8, k = i % 4; c.save(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1.97, u, v); c.closePath(); c.fillStyle = col[k]; c.fill(); c.clip();
@@ -262,7 +235,7 @@ function ride(x, O, sc, q, turn) {
     for (let i = 0; i < 8; i++) { const u = i * TAU / 8; strip(c, [P(0.36, u), P(1.97, u)], INK, 0.03); strip(c, [P(0.38, u + 0.012), P(1.95, u + 0.009)], 'rgba(255,255,255,.22)', 0.01); }
     spot(c, 0, 0, 1.975, null, INK, 0.024); c.strokeStyle = '#d5deea'; c.lineWidth = 0.028; c.beginPath(); c.arc(0, 0, 2.045, 0, TAU); c.stroke(); for (let i = 0; i < 40; i++) spot(c, ...P(2.022, (i + 0.5) * TAU / 40), 0.016, '#eef3f9', '#3c4a60', 0.009);
     spot(c, 0, 0, 0.38, '#5d6e88', INK, 0.024); spot(c, 0, 0, 0.33, '#71839e', '#8fa1bb', 0.014); for (let i = 0; i < 8; i++) spot(c, ...P(0.285, (i + 0.5) * TAU / 8), 0.02, '#d5deea', INK, 0.01);
-    for (let i = 0; i < 8; i++) { const u = (i + 0.5) * TAU / 8; c.save(); c.rotate(u); strip(c, [[1.5, 0.035], [1.9, 0.035]], 'rgba(6,10,18,.35)', 0.07);
+    for (let i = 0; i < 8; i++) { if (open && (!i || i === 7)) continue; const u = -(i + 0.5) * TAU / 8; c.save(); c.rotate(u); strip(c, [[1.5, 0.035], [1.9, 0.035]], 'rgba(6,10,18,.35)', 0.07);
       for (const d of [1.46, 1.9]) { spot(c, d, 0, 0.058, '#9fb0c6', INK, 0.014); for (const m of [0.7, 2.27, 3.84, 5.41]) spot(c, d + 0.038 * Math.cos(m), 0.038 * Math.sin(m), 0.008, '#39455a', null); }
       strip(c, [[1.46, 0], [1.9, 0]], INK, 0.088); strip(c, [[1.46, 0], [1.9, 0]], '#cbd6e4', 0.058); strip(c, [[1.58, 0], [1.78, 0]], '#e0b23c', 0.058); strip(c, [[1.47, -0.013], [1.89, -0.013]], 'rgba(255,255,255,.75)', 0.013); for (const d of [1.55, 1.81]) strip(c, [[d, -0.028], [d, 0.028]], INK, 0.012); c.restore(); }
   });
@@ -273,8 +246,10 @@ function teacher(x, s, o, hands, look, seen) {
   const e = 0.017, F = (1 - clamp(seen, -1, 1)) / 2; x.save(); x.scale(s, s); x.lineJoin = x.lineCap = 'round';
   const limb = (p, w, c) => { strip(x, p, INK, w + 2 * e); strip(x, p, c, w); }, up = p => p.map(([a, b]) => [a, -b]);
   x.fillStyle = 'rgba(5,9,18,.35)'; x.beginPath(); x.ellipse(0.02, 0.03, 0.2, 0.33, 0, 0, TAU); x.fill();
+  /* sitting: legs out along the floor */
+  if (o.sit) for (const m of [-1, 1]) { limb([[0.04, m * 0.09], [0.32, m * 0.125], [0.54, m * 0.105]], 0.115, o.leg); strip(x, [[0.29, m * 0.09], [0.31, m * 0.15]], 'rgba(8,13,24,.4)', 0.012); strip(x, [[0.55, m * 0.06], [0.55, m * 0.15]], '#f4f7fb', 0.03); shape(x, [[0.56, m * 0.105 - 0.055], [0.66, m * 0.105 - 0.07, 0.69, m * 0.105 - 0.03], [0.705, m * 0.105, 0.69, m * 0.105 + 0.03], [0.66, m * 0.105 + 0.07, 0.56, m * 0.105 + 0.055]], o.shoe, INK, e); for (const a of [0.6, 0.63]) strip(x, [[a, m * 0.105 - 0.024], [a, m * 0.105 + 0.024]], 'rgba(255,255,255,.75)', 0.01); }
   /* knees and shoes in front */
-  for (const m of [-1, 1]) { limb([[0.02, m * 0.09], [0.11, m * 0.1]], 0.1, o.leg); shape(x, [[0.12, m * 0.1 - 0.05], [0.2, m * 0.1 - 0.055, 0.25, m * 0.1 - 0.02], [0.262, m * 0.1, 0.25, m * 0.1 + 0.02], [0.2, m * 0.1 + 0.055, 0.12, m * 0.1 + 0.05]], o.shoe, INK, e); for (const a of [0.15, 0.18]) strip(x, [[a, m * 0.1 - 0.022], [a, m * 0.1 + 0.022]], 'rgba(255,255,255,.7)', 0.009); }
+  else for (const m of [-1, 1]) { limb([[0.02, m * 0.09], [0.11, m * 0.1]], 0.1, o.leg); shape(x, [[0.12, m * 0.1 - 0.05], [0.2, m * 0.1 - 0.055, 0.25, m * 0.1 - 0.02], [0.262, m * 0.1, 0.25, m * 0.1 + 0.02], [0.2, m * 0.1 + 0.055, 0.12, m * 0.1 + 0.05]], o.shoe, INK, e); for (const a of [0.15, 0.18]) strip(x, [[a, m * 0.1 - 0.022], [a, m * 0.1 + 0.022]], 'rgba(255,255,255,.7)', 0.009); }
   /* arms: sleeve, cuff, hand with a thumb */
   for (const m of [0, 1]) { const g = m ? -1 : 1, h = hands[m], el = [h[0] * 0.42 - 0.03, g * 0.25 + (h[1] - g * 0.2) * 0.42 + g * 0.045], w = [el[0] + (h[0] - el[0]) * 0.74, el[1] + (h[1] - el[1]) * 0.74], u = Math.atan2(h[1] - el[1], h[0] - el[0]);
     limb(up([w, [w[0] + (h[0] - w[0]) * 0.5, w[1] + (h[1] - w[1]) * 0.5]]), 0.055, SKIN); limb(up([[0, g * 0.2], el, w]), 0.092, o.sleeve); strip(x, up([[el[0] + 0.03 * Math.cos(u) - 0.03 * Math.sin(u), el[1] + 0.03 * Math.sin(u) + 0.03 * Math.cos(u)], [el[0] - 0.01, el[1]]]), 'rgba(8,13,24,.4)', 0.012);
@@ -296,7 +271,7 @@ function teacher(x, s, o, hands, look, seen) {
     for (const m of [-1, 1]) { x.fillStyle = 'rgba(226,120,90,.35)'; x.beginPath(); x.arc(X(0.105), m * 0.082, 0.02, 0, TAU); x.fill(); strip(x, [[X(0.036), m * 0.03], [X(0.026), m * 0.055, X(0.04), m * 0.082]], o.bald ? '#8f98a8' : o.hair, 0.014); spot(x, X(0.07), m * 0.053, 0.0145, INK, null); spot(x, X(0.066), m * 0.053 - 0.004, 0.005, '#fff', null); if (o.tail) strip(x, [[X(0.06), m * 0.068], [X(0.052), m * 0.08]], INK, 0.009); }
     if (o.li) { for (const m of [-1, 1]) { rr(x, X(0.044), m * 0.054 - 0.036, 0.052, 0.072, 0.01); x.fillStyle = 'rgba(247,250,254,.45)'; x.fill(); x.strokeStyle = '#05070c'; x.lineWidth = 0.014; x.stroke(); } strip(x, [[X(0.064), -0.018], [X(0.064), 0.018]], '#05070c', 0.013); for (const m of [-1, 1]) strip(x, [[X(0.06), m * 0.09], [X(0.04), m * 0.14]], '#05070c', 0.012); }
     if (o.bald) { for (const m of [-1, 1]) { spot(x, X(0.07), m * 0.053, 0.034, 'rgba(247,250,254,.4)', '#7a5a1e', 0.011); } strip(x, [[X(0.07), -0.019], [X(0.07), 0.019]], '#7a5a1e', 0.01); shape(x, [[X(0.106), 0], [X(0.1), 0.045, X(0.128), 0.062], [X(0.136), 0.03, X(0.13), 0], [X(0.136), -0.03, X(0.128), -0.062], [X(0.1), -0.045, X(0.106), 0]], '#dfe4ec', INK, 0.009); }
-    strip(x, [[X(0.09), -0.012], [X(0.112), -0.014, X(0.108), 0.006]], '#a8744c', 0.012); if (!o.bald) strip(x, [[X(0.126), -0.032], [X(0.148), 0, X(0.126), 0.032]], '#8c3b32', 0.013); x.restore(); }
+    strip(x, [[X(0.09), -0.012], [X(0.112), -0.014, X(0.108), 0.006]], '#a8744c', 0.012); if (o.wow) { x.fillStyle = '#7c2f2a'; x.beginPath(); x.ellipse(X(0.134), 0, 0.016, 0.021, 0, 0, TAU); x.fill(); } else if (!o.bald) strip(x, [[X(0.126), -0.032], [X(0.148), 0, X(0.126), 0.032]], '#8c3b32', 0.013); x.restore(); }
   /* hair, which reaches farther forward when they face away */
   const Z = a => a + 0.115 * F;
   if (o.bald) { shape(x, [[0.02 + S, 0.15], [-0.06, 0.165, -0.12, 0.1], [-0.17, 0.04, -0.165, 0], [-0.17, -0.04, -0.12, -0.1], [-0.06, -0.165, 0.02 + S, -0.15], [-0.03, -0.11, -0.07, -0.07], [-0.1, 0, -0.07, 0.07], [-0.03, 0.11, 0.02 + S, 0.15]], o.hair, INK, e); for (const [a, b, c, d] of [[-0.12, 0.06, -0.09, 0.04], [-0.135, 0, -0.1, 0], [-0.12, -0.06, -0.09, -0.04], [-0.07, 0.115, -0.05, 0.09], [-0.07, -0.115, -0.05, -0.09]]) strip(x, [[a, b], [c, d]], '#8b94a4', 0.01); strip(x, [[-0.035, -0.06], [-0.015, -0.03, -0.02, 0.01]], 'rgba(255,255,255,.55)', 0.018); }
@@ -306,6 +281,8 @@ function teacher(x, s, o, hands, look, seen) {
 }
 /* an arrow with an even dark rim */
 function dart(x, a, b, w, c) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 5) return; const h = Math.min(w * 3.4, l * 0.6), g = w * 1.55, z = w / 2; x.save(); x.translate(...a); x.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); x.beginPath(); [[0, -z], [l - h, -z], [l - h, -g], [l, 0], [l - h, g], [l - h, z], [0, z]].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = c; x.fill(); x.restore(); }
+/* which way the platform turns: a bent arrow beside the rim, round the screen angle mid, counterclockwise for way = 1 */
+function bend(x, O, R, mid, way, w, col) { const P = (r, q) => [O[0] + r * Math.cos(q), O[1] - r * Math.sin(q)], a = mid - way * 0.36, b = mid + way * 0.2, tip = mid + way * 0.36; x.beginPath(); for (let i = 0; i <= 14; i++) x.lineTo(...P(R + w / 2, a + (b - a) * i / 14)); x.lineTo(...P(R + w * 1.5, b)); x.lineTo(...P(R, tip)); x.lineTo(...P(R - w * 1.5, b)); for (let i = 14; i >= 0; i--) x.lineTo(...P(R - w / 2, a + (b - a) * i / 14)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = col; x.fill(); }
 function ball(x, p, r, q) { x.fillStyle = 'rgba(5,9,18,.35)'; x.beginPath(); x.arc(p[0] + r * 0.35, p[1] + r * 0.4, r, 0, TAU); x.fill(); disc(x, ...p, r, '#ffcf24', null); x.fillStyle = '#e4572e'; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(...p); x.arc(...p, r, q + i * TAU / 3, q + (i + 0.5) * TAU / 3); x.fill(); } disc(x, ...p, r, 'rgba(0,0,0,0)', INK, 2.4); disc(x, ...p, r + 1.2, 'rgba(0,0,0,0)', '#fff', 1.2); disc(x, ...p, r * 0.24, '#fff', null); }
 
 function play(dt) {
@@ -316,6 +293,8 @@ function play(dt) {
   const won = over && K.r.got === j, a = K.st === 'aim' ? -$('ga').value * D : K.r.a, top = nar ? 42 : 46, low = 28, sc = Math.min(H - top - low, W) / 4.8, O = [W / 2, top + (H - top - low) / 2], ang = gnd ? K.phi : K.psi, turn = gnd ? 0 : K.psi - K.phi;
   const S = (p, q = ang) => { const z = turned(p, q); return [O[0] + z[0] * sc, O[1] - z[1] * sc]; };
   park(x, O, sc, W, H, turn); ride(x, O, sc, ang, turn);
+  /* the direction, on both sides and clear of the names. It beats three times when it changes */
+  K.shown += dt; { const beat = K.shown < 2.4 ? Math.sin(K.shown / 0.8 * Math.PI) ** 2 : 0; for (const s of [-1, 1]) bend(x, O, 2.27 * sc, ang + s * Math.PI / 2, K.sign, (0.066 + 0.02 * beat) * sc, beat > 0.5 ? '#bdeeff' : C.CY); }
   /* the straight line to the catcher, and the way the throw is aimed */
   const P = S(A), mid = to + ang, say = (t, p, c, s = nar ? 13 : 14) => Game.label(x, t, ...p, { s, c });
   line(x, [S([A[0] + 0.36 * Math.cos(to), 0]), S([B[0] - 0.4 * Math.cos(to), 0])], 'rgba(255,255,255,.75)', 2, [3, 7]);
@@ -340,14 +319,14 @@ function play(dt) {
   if (gnd && over && i) { /* over the ground, the throw and the thrower's own velocity add up */
     const k = 0.17, r = K.r, p0 = A, p1 = [p0[0] + k * r.U[0], p0[1] + k * r.U[1]], p2 = [p1[0] + k * r.v[0], p1[1] + k * r.v[1]], [s0, s1, s2] = [p0, p1, p2].map(p => S(p, K.phi0));
     for (const [u, v, c] of [[s0, s1, C.YE], [s1, s2, C.GN]]) dart(x, u, v, 4.4, c);
-    const segs = [[s0, s1], [s1, s2], ...K.path.slice(1).map((p, m) => [K.path[m], p]).filter((_, m) => m % 6 === 0), ...WHO.map(o => { const c = S(o.p), z = 0.3 * sc; return [c[0] - z, c[1] - z, c[0] + z, c[1] + z]; }), [0, 0, W, top], [0, H - low, W, H]]; WHO.forEach((o, m) => { if (named(m)) { const c = nameAt(m), z = Kit.width(x, o.name, 14, 800) / 2; segs.push([c[0] - z, c[1] - 9, c[0] + z, c[1] + 9]); } });
+    const segs = [[s0, s1], [s1, s2], ...K.path.slice(1).map((p, m) => [K.path[m], p]).filter((_, m) => m % 6 === 0), ...WHO.map(o => { const c = S(o.p), z = 0.3 * sc; return [c[0] - z, c[1] - z, c[0] + z, c[1] + z]; }), [0, 0, W, top], [0, H - low, W, H], ...[-1, 1].map(s => [-0.36, 0.36].map(d => [O[0] + 2.27 * sc * Math.cos(ang + s * Math.PI / 2 + d), O[1] - 2.27 * sc * Math.sin(ang + s * Math.PI / 2 + d)]))]; WHO.forEach((o, m) => { if (named(m)) { const c = nameAt(m), z = Kit.width(x, o.name, 14, 800) / 2; segs.push([c[0] - z, c[1] - 9, c[0] + z, c[1] + 9]); } });
     for (const [u, v, c, t] of [[s0, s1, C.YE, 'throw'], [s1, s2, C.GN, 'thrower’s motion']]) { const m = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], w = Kit.width(x, t, 13, 800), sp = []; for (const d of [16, 26, 40, 58, 80]) for (let q = 0; q < 16; q++) { const z = q * TAU / 16; sp.push([m[0] + (d + w / 2 * Math.abs(Math.cos(z))) * Math.cos(z), m[1] + d * Math.sin(z)]); } const p = Game.place(w, 16, sp, segs, W, H); say(t, p, c, 13); segs.push([p[0] - w / 2, p[1] - 9, p[0] + w / 2, p[1] + 9]); }
   }
   if (!won || fly) ball(x, at, 0.1 * sc + (nar ? 1 : 0), -(gnd ? 0 : turn) + K.phi * 0.5 + K.tau * 14); else ball(x, at, 0.1 * sc + (nar ? 1 : 0), K.phi);
   WHO.forEach((o, m) => { if (named(m)) say(o.name, nameAt(m), '#fff'); });
   /* the strips */
   x.fillStyle = '#0b1322'; x.fillRect(0, H - low, W, low); { const g = `T = ${K.T.toFixed(1)} s, throw ${K.u.toFixed(1)} m/s`, big = document.documentElement.matches('.full'); /* full screen hides the readings, so the picture gives them */ txt(x, big && nar ? g : (gnd ? 'Ground view' : 'Platform view') + (W < 385 ? '' : ', slow motion'), 14, H - 13, { s: 13, w: 700 }); if (big && !nar) txt(x, g, W / 2, H - 13, { a: 'center', s: 13, w: 700 }); }
-  { const t = K.sign > 0 ? 'turns counterclockwise' : 'turns clockwise', c = [W - 24, H - 14], g = K.sign; txt(x, t, W - 40, H - 13, { a: 'right', s: 13, w: 700, c: C.CY }); x.save(); x.translate(...c); x.scale(g, 1); x.strokeStyle = x.fillStyle = C.CY; x.lineWidth = 2.4; x.beginPath(); x.arc(0, 0, 6.5, -1, -5, true); x.stroke(); const e = -5; x.translate(6.5 * Math.cos(e), 6.5 * Math.sin(e)); x.rotate(e - Math.PI / 2); x.beginPath(); x.moveTo(8, 0); x.lineTo(-1, -4.4); x.lineTo(-1, 4.4); x.fill(); x.restore(); }
+  { const t = (nar ? '' : 'platform ') + (K.sign > 0 ? 'turns counterclockwise' : 'turns clockwise'), c = [W - 24, H - 14], g = K.sign; txt(x, t, W - 40, H - 13, { a: 'right', s: 13, w: 700, c: C.CY }); x.save(); x.translate(...c); x.scale(g, 1); x.strokeStyle = x.fillStyle = C.CY; x.lineWidth = 2.4; x.beginPath(); x.arc(0, 0, 6.5, -1, -5, true); x.stroke(); const e = -5; x.translate(6.5 * Math.cos(e), 6.5 * Math.sin(e)); x.rotate(e - Math.PI / 2); x.beginPath(); x.moveTo(8, 0); x.lineTo(-1, -4.4); x.lineTo(-1, 4.4); x.fill(); x.restore(); }
   Game.banner(x, W, nar, top);
   /* the panel */
   const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=21"></script>
+<script src="../catalogue.js?v=22"></script>
 <script src="../assets/site.js?v=22"></script>
 <section class="sim">
   <div class="left">
@@ -139,9 +139,83 @@ $('nh').onclick = () => { settle(); if (!RD.over && RD.left < BALLS) { ended++; 
 GameTab.change(on => { settle(); rest(); past = []; if (on) { kept = $('sl').value; if (RD.d) slide('sl', RD.b); else fresh(); } else if (kept !== null) slide('sl', kept); });
 const moved = () => { const fell = air; settle(); if (done || fell) { const p = shot; past = past.filter(q => GameTab.on ? q.v !== p.v || q.a !== p.a : q.v === p.v && q.a !== p.a).concat(p).slice(GameTab.on ? -2 : -6); } rest(); };
 $('sa').addEventListener('input', moved); $('sl').addEventListener('input', () => { rest(); past = []; }); $('sv').addEventListener('input', () => { if (GameTab.on) return moved(); rest(); past = []; });
-function hills(x, W, y, amp, col, k) { x.fillStyle = col; x.beginPath(); x.moveTo(0, y + 400); for (let i = 0; i <= W + 8; i += 8) x.lineTo(i, y - amp * (0.55 + 0.3 * Math.sin(i / 97 + k) + 0.15 * Math.sin(i / 41 + 2 * k))); x.lineTo(W, y + 400); x.closePath(); x.fill(); }
-function cloud(x, a, b, s) { x.fillStyle = '#2b4a72'; x.beginPath(); for (const [i, j, r] of [[0, 0, 13], [17, -8, 16], [36, -2, 14], [52, 2, 10]]) { x.moveTo(a + (i + r) * s, b + j * s); x.arc(a + i * s, b + j * s, r * s, 0, TAU); } x.fill(); x.fillRect(a, b, 52 * s, 12 * s); }
-function tree(x, a, b, s) { line(x, [[a, b + 2], [a, b - 10 * s]], '#6b4d33', 3.4 * s); x.fillStyle = '#2f7d4a'; x.strokeStyle = '#153a26'; x.lineWidth = 1.2; for (const [y, w] of [[-7, 11], [-15, 9], [-23, 6.5]]) { x.beginPath(); x.moveTo(a - w * s, b + y * s); x.lineTo(a, b + (y - 14) * s); x.lineTo(a + w * s, b + y * s); x.closePath(); x.fill(); x.stroke(); } }
+/* scenery. Everything that stands still is drawn once, kept, and copied into each picture, so the detail costs nothing while the ball flies */
+const STILL = {}, sd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+function still(x, name, key, W, H, draw) {
+  const k = x.getTransform().a, id = [k, W, H, key].join('|'), q = STILL[name] || (STILL[name] = { cv: document.createElement('canvas'), id: '' });
+  if (q.id !== id) { const w = Math.ceil(W * k), h = Math.ceil(H * k), c = q.cv.getContext('2d'); if (q.cv.width !== w || q.cv.height !== h) { q.cv.width = w; q.cv.height = h; } c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, 0, 0); c.lineCap = c.lineJoin = 'round'; draw(c); q.id = id; }
+  x.drawImage(q.cv, 0, 0, q.cv.width / k, q.cv.height / k);
+}
+/* a flat shape from its corners: fill, and an outline w wide */
+const poly = (c, pts, col, ink, w = 1.4) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (ink) { c.strokeStyle = ink; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } };
+const ridge = (px, k) => 0.55 + 0.3 * Math.sin(px / 97 + k) + 0.15 * Math.sin(px / 41 + 2 * k);
+function bands(c, W, h, cols) { cols.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, h * i / cols.length, W, h / cols.length + 1); }); }
+/* a heaped cloud in four flat tones, [lit edge, body, shade, base]. kind 0 is tall, 1 is long and 2 is small */
+const PUFFS = [[[-34, 3, 9], [-20, -3, 13], [-3, -13, 16], [16, -20, 15], [33, -9, 17], [51, -2, 12], [65, 4, 8]], [[-50, 4, 8], [-36, -1, 12], [-18, -7, 13], [0, -5, 15], [20, -13, 15], [39, -6, 14], [56, -1, 11], [71, 4, 7]], [[-20, 3, 8], [-7, -4, 12], [9, -8, 12], [23, -1, 10], [34, 4, 6]]];
+function cloud(c, a, b, s, T, kind = 0) {
+  const L = PUFFS[kind], l = L[0][0] - 8, r = L[L.length - 1][0] + 7, puffs = (d, e, g = 0) => { for (const [i, j, k] of L) { c.moveTo(i + d + k - g, j + e); c.arc(i + d, j + e, k - g, 0, TAU); } }, half = Math.PI; c.save(); c.translate(a, b); c.scale(s, s);
+  c.beginPath(); puffs(0, 0); c.rect(l + 7, 2, r - l - 14, 9); c.rect(l + 24, -9, r - l - 48, 14); c.fillStyle = T[0]; c.fill(); c.save(); c.clip();
+  c.fillStyle = T[1]; c.beginPath(); puffs(2.6, 3.4); c.rect(l, 6, r - l, 20); c.rect(l + 16, -3, r - l - 34, 12); c.fill();
+  /* the shaded side of each heap, then the flat base */
+  c.fillStyle = T[2]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n % 2) { c.moveTo(i + 4 + k * 0.8, j + 10); c.arc(i + 4, j + 10, k * 0.8, 0, TAU); } }); c.rect(l, 7.5, r - l, 20); c.fill(); c.fillStyle = T[1]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n % 2 === 0) { c.moveTo(i - 1 + k * 0.62, j + 9); c.arc(i - 1, j + 9, k * 0.62, 0, TAU); } }); c.fill();
+  c.fillStyle = T[3]; c.beginPath(); c.moveTo(l, 20); c.lineTo(l, 8); for (let i = l, n = 0; i < r; i += 13, n++) c.quadraticCurveTo(i + 6.5, 3.6 + (n % 3) * 1.6, i + 13, 8); c.lineTo(r + 13, 20); c.closePath(); c.fill(); c.restore();
+  /* curls inside the heaps, and wisps trailing under it */
+  c.lineWidth = 1.3; c.strokeStyle = T[0]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n < L.length - 1) { const q = k * 0.56; c.moveTo(i + 1 + q * Math.cos(half * 1.08), j + 4 + q * Math.sin(half * 1.08)); c.arc(i + 1, j + 4, q, half * 1.08, half * 1.62); } }); c.stroke();
+  c.strokeStyle = T[3]; c.lineWidth = 1.8; c.beginPath(); c.moveTo(l + 16, 15); c.lineTo(l + 16 + (r - l) * 0.34, 15); c.moveTo(l + (r - l) * 0.56, 15.6); c.lineTo(r - 12, 15.6); c.moveTo(l + (r - l) * 0.3, 19); c.lineTo(l + (r - l) * 0.58, 19); c.stroke(); c.restore();
+}
+function hills(c, W, y, amp, col, k, H) { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= W + 8; i += 8) c.lineTo(i, y - amp * ridge(i, k)); c.lineTo(W, H); c.closePath(); c.fill(); }
+/* a line of far trees along a hill: pines, with round ones among them where mix is set */
+function treeline(c, W, y, amp, col, k, size, mixed) { c.fillStyle = col; for (let a = -4, i = 0; a < W + 10; i++) { const h = size * (0.6 + 0.75 * sd(i + 60 * k)), b = y - amp * ridge(a, k) + 2; c.beginPath(); if (mixed && sd(i + 7) < 0.55) { for (const [i0, j0, r] of [[-0.24, 0.42, 0.24], [0.02, 0.62, 0.3], [0.26, 0.44, 0.23]]) { c.moveTo(a + (i0 + r) * h, b - j0 * h); c.arc(a + i0 * h, b - j0 * h, r * h, 0, TAU); } c.rect(a - 0.05 * h, b - 0.4 * h, 0.1 * h, 0.4 * h); a += h * 0.62; } else { c.moveTo(a, b - h * 1.25); for (const [u, w] of [[0.95, 0.11], [0.9, 0.06], [0.62, 0.18], [0.57, 0.1], [0.28, 0.25], [0.23, 0.14], [0, 0.28]]) c.lineTo(a + w * h, b - u * h); for (const [u, w] of [[0, 0.28], [0.23, 0.14], [0.28, 0.25], [0.57, 0.1], [0.62, 0.18], [0.9, 0.06], [0.95, 0.11]]) c.lineTo(a - w * h, b - u * h); a += h * (0.34 + 0.24 * sd(i + 31)); } c.fill(); } }
+/* near trees, outlined and in full leaf: a pine with needled boughs, and a round broad-leaved tree */
+function pine(c, a, b, s) {
+  const Q = '#0f261a', X = i => a + i * s, Y = j => b - j * s; c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(a + 2 * s, b + 0.6, 12 * s, 1.8 * s, 0, 0, TAU); c.fill();
+  poly(c, [[X(-3.4), b + 1], [X(-2), Y(4)], [X(-1.7), Y(11)], [X(1.7), Y(11)], [X(2), Y(4)], [X(3.4), b + 1]], '#7a5536', Q, 1.2); if (s > 0.6) { c.strokeStyle = '#4c3320'; c.lineWidth = 0.8; c.beginPath(); for (const i of [-0.7, 0.8]) { c.moveTo(X(i), b - 1); c.lineTo(X(i * 0.8), Y(6)); } c.stroke(); }
+  /* six tiers, darker below. Each has pointed boughs that droop, with a lit upper side and needles hanging from it */
+  [[5, 14, 12], [11.5, 12.2, 11.5], [18, 10.4, 11], [24, 8.4, 10.5], [29.6, 6.3, 10], [35, 4.2, 9.5]].forEach(([y, w, h], j) => {
+    const R = [[0.3, 0.52], [0.62, 0.22], [1, -0.12], [0.76, 0.02], [0.66, -0.2], [0.46, 0], [0.32, -0.24], [0.14, -0.02]], p = [[a, Y(y + h)]]; for (const [u, v] of R) p.push([X(u * w), Y(y + v * h)]); for (const [u, v] of R.slice().reverse()) p.push([X(-u * w * 0.98), Y(y + v * h)]); poly(c, p, ['#1c5133', '#205a39', '#256540', '#2a7048', '#307b50', '#378658'][j], Q, 1.1);
+    poly(c, [[a, Y(y + h * 0.96)], [X(-0.3 * w), Y(y + 0.5 * h)], [X(-0.62 * w), Y(y + 0.22 * h)], [X(-0.86 * w), Y(y + 0.02 * h)], [X(-0.44 * w), Y(y + 0.22 * h)], [X(-0.34 * w), Y(y + 0.12 * h)], [X(-0.1 * w), Y(y + 0.42 * h)]], ['#3a7d53', '#3f8659', '#458f5f', '#4c9967', '#54a370', '#5dad79'][j]);
+    if (s > 0.6) { c.strokeStyle = '#153f27'; c.lineWidth = 0.9; c.beginPath(); for (const [u, v] of [[0.14, 0.44], [0.36, 0.26], [0.56, 0.1]]) { c.moveTo(X(u * w), Y(y + v * h)); c.lineTo(X((u + 0.05) * w), Y(y + (v - 0.17) * h)); } c.stroke(); } });
+}
+function oak(c, a, b, s) {
+  const Q = '#0f261a', X = i => a + i * s, Y = j => b - j * s, ball = (L, g0) => { c.beginPath(); for (const [i, j, r] of L) { c.moveTo(X(i + r) + g0, Y(j)); c.arc(X(i), Y(j), r * s + g0, 0, TAU); } c.fill(); }; c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(a + 2 * s, b + 0.6, 14 * s, 1.9 * s, 0, 0, TAU); c.fill();
+  poly(c, [[X(-5), b + 1], [X(-2.6), Y(3)], [X(-2.2), Y(10)], [X(-7), Y(18)], [X(-5), Y(19)], [X(-0.6), Y(13)], [X(-0.4), Y(20)], [X(1.4), Y(20)], [X(1.6), Y(13)], [X(6), Y(19)], [X(7.6), Y(17.4)], [X(2.6), Y(9)], [X(2.8), Y(3)], [X(5.2), b + 1]], '#7a5536', Q, 1.2); if (s > 0.6) { c.strokeStyle = '#4c3320'; c.lineWidth = 0.9; c.beginPath(); for (const [i, u, v] of [[-1.1, 1.5, 6], [0.6, 3, 9], [1.6, 1, 4.4]]) { c.moveTo(X(i), Y(u)); c.lineTo(X(i + 0.2), Y(v)); } c.stroke(); }
+  const L = [[-13, 19, 5.6], [-10, 25.5, 6.8], [-4.4, 32, 7], [4, 34, 7], [10.4, 28.6, 6.8], [13.6, 21.6, 5.8], [7, 18.4, 5.8], [-1, 17.4, 5.8], [-7.6, 17.4, 5.2], [0, 25, 9]];
+  c.fillStyle = Q; ball(L, 1.2); c.fillStyle = '#22623b'; ball(L, 0); c.fillStyle = '#2f7a48'; ball([[-9.4, 26.4, 5.8], [-4.4, 32.6, 6], [3.4, 34.6, 5.9], [9.4, 29.8, 5.6], [-1.4, 25.6, 6.6], [6.8, 23, 4.6], [-9.8, 20.4, 4]], 0); c.fillStyle = '#4c9a63'; ball([[-10.6, 27.6, 3.6], [-5.6, 34, 3.8], [2.2, 36, 3.7], [8.4, 31.2, 3.3], [-3, 27, 3.6]], 0);
+  if (s > 0.6) { /* clusters of leaves, light on the lit side and dark on the other */ for (const [col, P] of [['#7cc48f', [[-12, 28.4], [-7, 35], [0.6, 37.4], [7, 32.6], [-4.4, 28.4]]], ['#174a2b', [[11, 21], [5, 19], [-3, 19.6], [9.6, 25.4], [2.6, 24], [-6.4, 21.6]]]]) { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); for (const [i, j] of P) for (const [u, v] of [[-1.5, 0], [0, 0.7], [1.5, 0]]) { c.moveTo(X(i + u - 0.7), Y(j + v)); c.quadraticCurveTo(X(i + u), Y(j + v + 1), X(i + u + 0.7), Y(j + v)); } c.stroke(); } }
+}
+function bush(c, a, b, s, dots) { const L = [[-9, 4, 5], [-2, 7, 6.4], [6, 5.6, 5.6], [11, 3, 3.8]]; for (const [g0, col] of [[1.1, '#0f261a'], [0, '#276b42']]) { c.fillStyle = col; c.beginPath(); for (const [i, j, r] of L) { c.moveTo(a + (i + r) * s + g0, b - j * s); c.arc(a + i * s, b - j * s, r * s + g0, 0, TAU); } c.fill(); } c.fillStyle = '#276b42'; c.fillRect(a - 12 * s, b - 3 * s, 25 * s, 3.4 * s); c.strokeStyle = '#5cae78'; c.lineWidth = 1; c.beginPath(); for (const [i, j, r] of [[-2, 7, 4], [6, 5.6, 3.2]]) { c.moveTo(a + (i + r * Math.cos(3.5)) * s, b + (-j + r * Math.sin(3.5)) * s); c.arc(a + i * s, b - j * s, r * s, 3.5, 5); } c.stroke(); if (dots) for (const [i, j] of [[-8, 5], [-3, 9], [3, 4], [8, 7]]) disc(c, a + i * s, b - j * s, 1.3 * s, dots, null); }
+function boulder(c, a, b, s) { poly(c, [[a - 9 * s, b + 1], [a - 8 * s, b - 5 * s], [a - 3 * s, b - 9 * s], [a + 4 * s, b - 8 * s], [a + 9 * s, b - 3 * s], [a + 10 * s, b + 1]], '#6e7a8c', '#111b2b', 1.3); poly(c, [[a - 7 * s, b - 4.6 * s], [a - 2.8 * s, b - 8 * s], [a + 3.4 * s, b - 7.2 * s], [a, b - 4.4 * s]], '#93a0b3'); c.strokeStyle = '#4c5768'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b - 4.4 * s); c.lineTo(a + 1.6 * s, b); c.stroke(); }
+/* the ground cut open: grass, its roots, and layers of soil with stones. It runs from a to b along y = 0 and down to H. bare(px) is true where no grass grows. quiet: words and a ruler lie over the soil, so its stones stay faint */
+function ground(c, a, b, H, o = {}) {
+  const N = o.n || 0, lay = [['#3d2f25', 0], ['#33271f', 40], ['#2a201a', 84], ['#221a15', 150]]; c.save(); c.beginPath(); c.rect(a, -40, b - a, H + 40); c.clip();
+  lay.forEach(([col, d], j) => { if (d >= H) return; c.fillStyle = col; c.beginPath(); c.moveTo(a, H); for (let q = a; q <= b + 12; q += 12) c.lineTo(q, d + (j ? 6 * Math.sin(q / 61 + j * 2 + N) + 3 * Math.sin(q / 23 + j * 5) : 0)); c.lineTo(b + 12, H); c.closePath(); c.fill(); });
+  for (let i = 0, n = (b - a) * Math.min(H, 420) / 5200; i < n; i++) { const q = a + (b - a) * ((i + 0.8 * sd(i + 3 + N)) / n), d = 20 + (Math.min(H, 420) - 24) * sd(i * 3 + 5 + N), r = 2.2 + 5.5 * sd(i + 77 + N) ** 2; c.beginPath(); c.ellipse(q, d, r * 1.35, r * 0.85, 0.7 * (sd(i + 9) - 0.5), 0, TAU); if (o.quiet > 1 && d > H - 60) continue; c.fillStyle = o.quiet ? '#40332a' : d > 90 ? '#33281f' : '#4a3a2e'; c.fill(); c.strokeStyle = o.quiet ? '#271d17' : '#1d1511'; c.lineWidth = 1; c.stroke(); if (r > 3.6 && !o.quiet) { c.strokeStyle = d > 90 ? '#43362b' : '#5c4a3b'; c.beginPath(); c.ellipse(q, d, r * 0.85, r * 0.45, 0.7 * (sd(i + 9) - 0.5), 3.4, 5.2); c.stroke(); } }
+  c.fillStyle = '#4a3a2e'; for (let i = 0, n = (b - a) / 13; i < n; i++) { const q = a + i * 13 + 8 * sd(i + 11), d = 16 + (Math.min(H, 300) - 16) * sd(i + 400 + N); c.fillRect(q, d, 1.8, 1.4); }
+  /* roots, then the sod with its ragged lower edge */
+  c.strokeStyle = o.quiet ? '#52402f' : '#6a5340'; c.lineWidth = 1; c.beginPath(); for (let q = a + 5, i = 0; q < b; q += 15 + 9 * sd(i + 50), i++) { const l = (7 + 8 * sd(i + 70 + N)) * (o.sod || 1); c.moveTo(q, 7); c.quadraticCurveTo(q + 3 * (sd(i) - 0.5), 7 + l * 0.5, q + 6 * (sd(i + 2) - 0.5), 7 + l); } c.stroke();
+  c.fillStyle = '#2c6b40'; c.beginPath(); c.moveTo(a, -1); for (let q = a, i = 0; q <= b + 6; q += 6, i++) c.lineTo(q, (7.5 + 2.6 * Math.sin(i * 2.1 + N) + 1.8 * sd(i + 20)) * (o.sod || 1)); c.lineTo(b + 6, -1); c.closePath(); c.fill(); c.strokeStyle = '#163722'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#3c8a55'; c.fillRect(a, -0.5, b - a, 4);
+  c.restore(); line(c, [[a, 0], [b, 0]], '#7ccf90', 2.6);
+  /* blades, thick and thin, in two greens */
+  for (const [col, m, w] of [['#4f9f66', 0, 1.2], ['#7ccf90', 1, 1.3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let q = a + 3 + m * 4, i = 0; q < b - 2; q += 7 + 6 * sd(i + 90 * m + N), i++) { if (o.bare && o.bare(q)) continue; const h = (o.tall || 5) * (0.55 + 0.6 * sd(i + 13 + m * 5)); for (const d of i % 4 ? [0.6] : [-1.6, 0, 1.9]) { c.moveTo(q, 0); c.lineTo(q + d * 1.1, -h * (d === 0 ? 1.25 : 1)); } } c.stroke(); }
+}
+/* far off, the rest of the course: mown stripes, sand bunkers, small flags and the clubhouse. clear(px) is true near the tee and the real hole, which are kept plain */
+function course(c, W, y, amp, k, z, H, clear) {
+  hills(c, W, y, amp, '#22583f', k, H); const Y = q => y - amp * ridge(q, k); c.save(); c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= W + 8; i += 8) c.lineTo(i, Y(i)); c.lineTo(W, H); c.closePath(); c.clip();
+  c.fillStyle = '#286648'; for (let q = -H; q < W + H; q += 58 * z) poly(c, [[q, 0], [q + 29 * z, 0], [q + 29 * z - H * 0.45, H], [q - H * 0.45, H]], '#286648');
+  for (const [u, d, w] of [[0.1, 26, 30], [0.36, 34, 26], [0.6, 24, 32], [0.83, 40, 28]]) { const a = W * u, b = Y(a) + d * z; if (clear(a)) continue; c.beginPath(); c.ellipse(a, b, w * z, w * 0.24 * z, 0.06, 0, TAU); c.fillStyle = '#17402e'; c.fill(); c.beginPath(); c.ellipse(a, b + 1.6 * z, w * 0.93 * z, w * 0.19 * z, 0.06, 0, TAU); c.fillStyle = '#cdb98a'; c.fill(); c.strokeStyle = '#a8946a'; c.lineWidth = 0.9; c.beginPath(); for (const i of [-0.4, 0, 0.4]) { c.moveTo(a + (i - 0.18) * w * z, b + 2.4 * z); c.lineTo(a + (i + 0.18) * w * z, b + 2.2 * z); } c.stroke(); }
+  c.restore(); for (const u of [0.24, 0.71]) { const a = W * u, b = Y(a) + 10 * z; if (clear(a)) continue; c.beginPath(); c.ellipse(a, b, 20 * z, 3.4 * z, 0, 0, TAU); c.fillStyle = '#4f9f66'; c.fill(); line(c, [[a, b], [a, b - 17 * z]], '#e6ecf5', 1.2); poly(c, [[a, b - 17 * z], [a + 8 * z, b - 14.6 * z], [a, b - 12 * z]], '#d9a04a'); }
+}
+function clubhouse(c, a, b, s) {
+  const Q = '#0d1f2b', X = i => a + i * s, Y = j => b - j * s, w = Math.max(0.9, s), box = (l, r, lo, hi, col) => poly(c, [[X(l), Y(lo)], [X(l), Y(hi)], [X(r), Y(hi)], [X(r), Y(lo)]], col, Q, w);
+  box(56, 63, 14, 38, '#8d6a5c'); box(0, 74, -6, 16, '#8fa3b8'); c.strokeStyle = '#7389a0'; c.lineWidth = 0.8; c.beginPath(); for (const j of [3, 7, 11]) { c.moveTo(X(1), Y(j)); c.lineTo(X(73), Y(j)); } c.stroke(); poly(c, [[X(-5), Y(15)], [X(7), Y(30)], [X(67), Y(30)], [X(79), Y(15)]], '#5b3f4a', Q, w); c.strokeStyle = '#472f39'; c.beginPath(); for (const j of [19, 23, 27]) { c.moveTo(X(-5 + (j - 15) * 0.8 + 1), Y(j)); c.lineTo(X(79 - (j - 15) * 0.8 - 1), Y(j)); } c.stroke();
+  poly(c, [[X(25), Y(15)], [X(37), Y(28)], [X(49), Y(15)]], '#8fa3b8', Q, w); disc(c, X(37), Y(19.6), 2.6 * s, '#ffcf6b', Q, 0.9); for (const i of [6, 15, 54, 63]) { box(i, i + 5.4, 4.4, 11.4, '#ffcf6b'); line(c, [[X(i + 2.7), Y(4.4)], [X(i + 2.7), Y(11.4)]], Q, 0.8); } box(33, 41, -6, 10.6, '#4a3540'); for (const i of [26, 48]) line(c, [[X(i), Y(15)], [X(i), Y(-6)]], '#dfe6f0', 1.8 * s);
+}
+/* a golf bag standing on the slope: (a, b) is its foot */
+function bag(c, a, b, h) {
+  const s = h / 60; c.save(); c.translate(a, b); c.rotate(-0.13); for (const [i, l, k] of [[-3.2, 47, 0], [0.4, 51, 1], [3.8, 46, 2]]) { line(c, [[i * s, -30 * s], [(i * 1.5) * s, -l * s]], INK, 3); line(c, [[i * s, -30 * s], [(i * 1.5) * s, -l * s]], '#c9d3e2', 1.5); if (k === 1) { c.beginPath(); c.ellipse(1.6 * s, -l * s, 4.4 * s, 3.2 * s, 0.2, 0, TAU); c.fillStyle = '#e23d4d'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); } else poly(c, [[(i * 1.5 - 1) * s, (-l + 2) * s], [(i * 1.5 - 4.6) * s, (-l - 1) * s], [(i * 1.5 - 3) * s, (-l - 4) * s], [(i * 1.5 + 1) * s, (-l - 1) * s]], '#eef2f8', INK, 1.1); }
+  line(c, [[5 * s, -26 * s], [11 * s, 1.5]], INK, 3); line(c, [[5 * s, -26 * s], [11 * s, 1.5]], '#8592a6', 1.4);
+  poly(c, [[-6 * s, 0], [-6.8 * s, -34 * s], [6.8 * s, -34 * s], [6 * s, 0]], '#2c3f8f', INK, 1.6); c.fillStyle = '#e9eef6'; c.fillRect(-6 * s, -29.5 * s, 12 * s, 3 * s); c.fillRect(-5.6 * s, -4.4 * s, 11.2 * s, 2.6 * s); poly(c, [[-3.8 * s, -8 * s], [-3.8 * s, -20 * s], [3.8 * s, -20 * s], [3.8 * s, -8 * s]], '#3f55b0', INK, 1.1); line(c, [[-2.6 * s, -17 * s], [2.6 * s, -17 * s]], '#e9eef6', 1); c.beginPath(); c.ellipse(0, -34 * s, 6.8 * s, 1.9 * s, 0, 0, TAU); c.fillStyle = '#1c2a60'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); c.beginPath(); c.moveTo(-6.6 * s, -31 * s); c.quadraticCurveTo(-13 * s, -20 * s, -6.2 * s, -9 * s); c.strokeStyle = INK; c.lineWidth = 3.4; c.stroke(); c.strokeStyle = '#8592a6'; c.lineWidth = 1.7; c.stroke(); c.restore();
+}
 
 loop(dt => {
   const { x, W, H } = view(0.62, 1.12, 580), nar = W < 600, game = GameTab.on, p = shot = read(), up = p.b > 0, tan = Math.tan(p.b), deg = Math.round(p.b / D), th = Math.round(p.a / D);
@@ -157,16 +231,20 @@ loop(dt => {
   const s = zoom, big = Math.pow(s / unit0, 0.16), ph = (nar ? 58 : 84) * big;
   const topRoom = Math.max(T0, need - hi * s), spare = Math.max(0, H - topRoom - B0 - (hi - lo) * s), x0 = L, y0 = topRoom + hi * s + spare * (up ? 0.72 : 0.5), X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; }, G = px => y0 - (px - x0) * tan + SB / Math.cos(p.b);
 
-  const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0c1a33'); sky.addColorStop(1, '#2f5b86'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
-  disc(x, W * 0.66, nar ? 26 : 34, nar ? 10 : 13, '#f3e3b0', null); cloud(x, W * 0.54, nar ? 26 : 46, nar ? 0.55 : 0.85); cloud(x, W * 0.74, nar ? 88 : 104, nar ? 0.5 : 0.75);
-  hills(x, W, H * 0.72, nar ? 60 : 96, '#21446b', 1.1); hills(x, W, H * 0.86, nar ? 44 : 70, '#1d3f55', 3);
-  for (const [u, z] of [[0.045, 0.9], [0.955, 1.05], [0.985, 0.8]]) if (u > 0.5 || p.b >= 0) tree(x, W * u, G(W * u), z * (nar ? 0.62 : 1) * big);
   /* the hole, the half-width of its green, and the size of the angle arcs, which stop short of it */
   const hx = X(Hx), hw = Math.max(NEAR * s * Math.cos(p.b), BR * 1.5), cup = nar ? 9 : 12, wd = Math.min(nar ? 32 : 48, (hx - x0) * 0.6 / Math.cos(p.b)), rb = clamp(hx - x0 - 14, nar ? 38 : 46, nar ? 58 : 72), green = a => Math.abs(a - hx) < (wd + 5) * Math.cos(p.b);
-  /* a post every 10 m along the slope, but none on the green */
-  for (let i = Math.ceil(-x0 / (10 * s * Math.cos(p.b))); i * 10 * s * Math.cos(p.b) < W - x0; i++) { const a = x0 + i * 10 * s * Math.cos(p.b); if (i > 0 && !green(a)) line(x, [[a, G(a)], [a, G(a) - (nar ? 9 : 12)]], '#e9eef6', 3); }
-  x.fillStyle = '#24452f'; x.beginPath(); x.moveTo(0, G(0)); x.lineTo(W, G(W)); x.lineTo(W, H + 900); x.lineTo(0, H + 900); x.closePath(); x.fill(); line(x, [[0, G(0)], [W, G(W)]], '#6fbf83', 4);
-  for (let q = 9, i = 0; q < W; q += nar ? 26 : 34, i++) { const a = q + 9 * Math.sin(i * 5.3), h0 = (nar ? 4 : 6) + 2 * Math.sin(i * 3.1), y1 = G(a) - 1; if (green(a)) continue; x.strokeStyle = '#6fbf83'; x.lineWidth = 1.4; x.lineCap = 'round'; x.beginPath(); for (const d of [-2.4, 0, 2.6]) { x.moveTo(a + d * 0.4, y1); x.lineTo(a + d * 1.3, y1 - h0 * (d ? 0.75 : 1)); } x.stroke(); }
+  const near = nar ? 0.62 : 1; still(x, 'scene', [x0, y0, tan * 1000, SB, big, s, hx, wd].map(q => q.toFixed(1)) + '|' + game, W, H, c => {
+    bands(c, W, H * 0.8, ['#17386a', '#1b4174', '#204b7f', '#265589', '#2d6092', '#356b9a', '#3f76a2']); const mr = nar ? 11 : 15, ma = W * (nar ? 0.5 : 0.655), mb = nar ? 27 : 36; for (const [q, o] of [[2.1, 0.08], [1.5, 0.12]]) disc(c, ma, mb, mr * q, `rgba(255,224,150,${o})`, null); disc(c, ma, mb, mr, '#ffe09a', null);
+    const T = ['#94b4d0', '#6f94b7', '#587da3', '#466c93'], T2 = ['#7f9fc0', '#5f83a8', '#4e7399', '#436890']; cloud(c, W * (nar ? 0.24 : 0.4), nar ? 80 : 62, nar ? 0.5 : 0.9, T2, 1); cloud(c, W * 0.8, nar ? 116 : 128, nar ? 0.5 : 0.88, T, 0); if (G(W * 0.13) > (nar ? 280 : 330)) cloud(c, W * 0.1, nar ? 132 : 142, nar ? 0.36 : 0.74, T, 2); cloud(c, W * 0.56, H * 0.36, nar ? 0.38 : 0.62, T, 1); cloud(c, W * 0.95, H * 0.42, nar ? 0.34 : 0.5, T, 2);
+    /* the far ground stands behind the lowest part of the slope that shows, so there is always a view */
+    const hb = Math.min(H * 0.83, Math.max(G(0), G(W)) + (nar ? 8 : 12)), m = nar ? 0.64 : 1; hills(c, W, hb - 78 * m, 108 * m, '#33587f', 1.1, H); hills(c, W, hb - 56 * m, 78 * m, '#27496a', 4.2, H); treeline(c, W, hb - 36 * m, 72 * m, '#1c3d47', 3, 25 * m, 1); hills(c, W, hb - 36 * m, 72 * m, '#1c3d47', 3, H); course(c, W, hb, 64 * m, 3, m, H, a => a > x0 - 50 && a < x0 + rb + 40 || game && Math.abs(a - hx) < 70);
+    if (!up && !(game && hx > W * 0.745 - 40 && hx < W * 0.745 + 100)) { const a = W * 0.745, z = nar ? 0.5 : 0.8; clubhouse(c, a, hb - 64 * m * ridge(a + 37 * z, 3) + 3, z); }
+    for (const [u, z, kind] of [[0.02, 1.05, 1], [0.062, 0.85, 0], [0.905, 0.95, 1], [0.95, 1.1, 0], [0.99, 0.95, 1]]) if ((u > 0.5 || p.b >= 0) && !(game && Math.abs(W * u - hx) < (nar ? 24 : 40))) (kind ? oak : pine)(c, W * u, G(W * u), z * near * 1.12 * big);
+    c.save(); c.transform(1, -tan, 0, 1, 0, G(0)); ground(c, 0, W, H + Math.abs(tan) * W, { tall: nar ? 4.6 : 6.4, sod: 0.66, quiet: 1, bare: a => game && green(a) || a > x0 - 12 && a < x0 + rb * 1.3 }); c.restore();
+    /* a post every 10 m along the slope, but none on the green */
+    for (let i = Math.ceil(-x0 / (10 * s * Math.cos(p.b))); i * 10 * s * Math.cos(p.b) < W - x0; i++) { const a = x0 + i * 10 * s * Math.cos(p.b), h = nar ? 11 : 15; if (i > 0 && !green(a)) { line(c, [[a, G(a) + 2], [a, G(a) - h]], INK, 5.4); line(c, [[a, G(a) + 2], [a, G(a) - h]], '#e9eef6', 3); line(c, [[a, G(a) - h * 0.62], [a, G(a) - h * 0.44]], '#e23d4d', 3.2); } }
+    if (p.b >= -0.02 || x0 - 0.78 * ph > 20) bag(c, x0 - BR - (nar ? 0.66 : 0.62) * ph, G(x0 - BR - (nar ? 0.66 : 0.62) * ph) + 1.5, ph * 0.72);
+  });
 
   /* the hole, on its green: a cup cut straight down, as wide as the landing zone that counts, with an upright pin */
   const fh = (nar ? 40 : 54) * Math.min(1, big * 1.05), pinTop = G(hx) - fh, cb = G(hx) + hw * Math.abs(tan) + cup, wave = done && p.won && !Kit.reduce ? Math.sin(since * 6) * 1.6 * Math.exp(-since / 2.5) : 0;

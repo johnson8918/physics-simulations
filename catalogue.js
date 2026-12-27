@@ -73,6 +73,9 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [3], sections: ['3.4a'], title: "Newton’s third law on ice",
     page: 'sph3u/third-law.html',
     about: "Push two skaters apart and compare the forces, the accelerations and the speeds." },
+  { course: 'SPH3U', chapters: [3, 4], sections: ['3.4a', '4.2a', '4.2b'], title: "Tug-of-war",
+    page: 'sph3u/tug-of-war.html',
+    about: "Drag Mr. Li into the poutine, and find out why the floor, not the rope, picks the winner." },
 
   // SPH3U, chapter 4
   { course: 'SPH3U', chapters: [4], sections: ['4.1a'], title: "Skydiver and terminal speed",
@@ -91,6 +94,9 @@ const SIMULATIONS = [
     about: "Follow the energy along a track, build your own, or design theme park rides on a budget." },
 
   // SPH3U, chapter 6
+  { course: 'SPH3U', chapters: [6], sections: ['6.3'], title: "Coffee for Mr. Li",
+    page: 'sph3u/coffee-for-mr-li.html',
+    about: "Mix hot coffee and cold milk, then hit Mr. Li's perfect sipping temperature." },
   { course: 'SPH3U', chapters: [6], sections: ['6.4'], title: "Heating curve",
     page: 'sph3u/heating-curve.html',
     about: "Heat ice until it is steam and watch the particles, the graph and the energy at once." },
@@ -249,7 +255,7 @@ const SIMULATIONS = [
     about: "Fire ions into a field and sort isotopes like a mass spectrometer." },
   { course: 'SPH4U', chapters: [8], sections: ['8.4'], title: "Helical motion",
     page: 'sph4u/helical-motion.html',
-    about: "Send a charge through parallel electric and magnetic fields and watch a circle and a straight line make a helix." },
+    about: "Send a charge through parallel electric and magnetic fields and watch a helix form, or steer a charge that lights the aurora." },
 
   // SPH4U, chapter 9
   { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Water waves",
@@ -314,7 +320,7 @@ const SIMULATIONS = [
     about: "Fire single electrons at two slits and watch their dots build up a pattern." },
   { course: 'SPH4U', chapters: [12], sections: ['12.2a'], title: "Photoelectric effect",
     page: 'sph4u/photoelectric-effect.html',
-    about: "Test which light frees electrons, and what stops them." },
+    about: "Test which light frees electrons, or pick the light that opens an electric-eye door." },
   { course: 'SPH4U', chapters: [12], sections: ['12.2b'], title: "Hot objects and colour",
     page: 'sph4u/hot-objects.html',
     about: "Heat an object from dull red to blue-white and watch its spectrum grow and shift." },

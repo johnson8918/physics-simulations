@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tug-of-war · SPH3U</title>
+<meta name="description" content="Two teams pull on one rope. Find out why the friction on the floor, and not the rope, decides who wins.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=22"></script>
+<script src="../assets/site.js?v=22"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Two teams pull on one rope in a gym, with an inflatable pool of poutine between them. Arrows show the pull of the rope and the friction on each team."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Mr. Li’s team is heavier than yours. Can your team still win?</span></p>
+      <p><b>Try</b> <span>Draw an FBD for each team before you pull. Work out the largest static friction on each one.</span></p>
+      <p><b>Explain</b> <span>The rope pulls both teams equally hard. So what decides who slides? When do you need µ<sub>s</sub>, and when µ<sub>k</sub>?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>One team is winning. Does the rope pull harder on the winners, on the losers, or the same on both?</span></p>
+      <p><b>Try</b> <span>Raise the pull slowly and watch both friction arrows. Reset, change the shoes or the books, and pull again.</span></p>
+      <p><b>Explain</b> <span>What happens to the friction on a team at the moment it slips? Can a lighter team win?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Tug-of-war</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl" id="k1"><label for="gm">Grip of your soles µ<sub>s</sub> <output id="gmo"></output></label><input type="range" id="gm" autocomplete="off" min="0.1" max="1" step="0.01" value="0.2"></div>
+    <div class="ctl" id="k2" hidden><label for="gb">Books in the backpack <output id="gbo"></output></label><input type="range" id="gb" autocomplete="off" min="0" max="120" step="1" value="0" data-unit="kg"></div>
+    <div class="ctl" id="k3" hidden><label for="gp">Pull on the rope F<sub>T</sub> <output id="gpo"></output></label><input type="range" id="gp" autocomplete="off" min="200" max="2000" step="5" value="400" data-unit="N"></div>
+    <div class="row"><button class="btn acc" id="ggo">Heave!</button><button class="btn" id="gnew">New match</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Two teams, one light rope. Pull harder and see who slides into the poutine. The mass of a team includes the books or tests on its anchor’s back. Each bar fills with the friction on that team, and its white mark is F<sub>s,max</sub>.</p>
+    <div class="ctl"><label for="ft">Pull on the rope F<sub>T</sub> <output id="fto"></output></label><input type="range" id="ft" autocomplete="off" min="0" max="1800" step="10" value="400" data-unit="N"></div>
+    <div class="ctl"><label for="m1">Mass of your team <output id="m1o"></output></label><input type="range" id="m1" autocomplete="off" min="160" max="260" step="5" value="180" data-unit="kg"></div>
+    <div class="ctl"><label for="m2">Mass of Mr. Li’s team <output id="m2o"></output></label><input type="range" id="m2" autocomplete="off" min="160" max="260" step="5" value="220" data-unit="kg"></div>
+    <div class="ctl" style="gap:6px"><label id="s1l">Your team wears</label><div class="seg" id="s1" role="group" aria-labelledby="s1l"><button data-v="sock" aria-pressed="false">Socks</button><button data-v="dress" aria-pressed="false">Dress shoes</button><button data-v="run" aria-pressed="true">Runners</button></div></div>
+    <div class="ctl" style="gap:6px"><label id="s2l">Mr. Li’s team wears</label><div class="seg" id="s2" role="group" aria-labelledby="s2l"><button data-v="sock" aria-pressed="false">Socks</button><button data-v="dress" aria-pressed="true">Dress shoes</button><button data-v="run" aria-pressed="false">Runners</button></div></div>
+    <div class="row"><button class="btn acc" id="re">Reset</button></div>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><p>Uses g = 9.81 m/s². The rope is light, so it pulls equally hard on both teams. The winners stand still and pull the rope in hand over hand.</p></footer>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=12"></script>
+<script src="../assets/game.js?v=7"></script>
+<script src="../assets/tug.js?v=1"></script>
+<script>
+{
+const { $, C, f, clamp, mix, fit, txt, rr, arrow, tiles, unit, set, seg, loop, LS, LR, reduce } = Kit, T = Tug, G = 9.81;
+/* ---- the physics. One rope force ft for both teams. A team stays at rest while static friction can match the rope, and slides
+   with kinetic friction after that. q: { m, us, uk }, d: metres from the front shoes to the pool ---- */
+const team = q => ({ ...q, s: 0, v: 0, slip: false, a: 0, F: 0, max: q.us * q.m * G, kin: q.uk * q.m * G });
+function push(q, ft, dt, d) {
+  if (!q.slip && ft > q.max) q.slip = true;
+  if (!q.slip) { q.F = ft; q.a = q.v = 0; return 0; }
+  q.F = q.kin; q.a = (ft - q.kin) / q.m; const v = q.v + q.a * dt;
+  if (v <= 0) { q.s += q.a < 0 ? q.v * q.v / (-2 * q.a) : 0; q.v = 0; q.slip = false; q.F = Math.min(ft, q.max); q.a = 0; return 0; }
+  const s = q.s + (q.v + v) / 2 * dt; if (s < d) { q.s = s; q.v = v; return 0; }
+  /* it reaches the pool during this step: the time left over */
+  const left = d - q.s, u = Math.sqrt(q.v * q.v + 2 * q.a * left), tt = 2 * left / (q.v + u); q.s = d; q.v = u; return dt - tt + 1e-9;
+}
+const SHOES = { sock: { us: 0.3, uk: 0.22 }, dress: { us: 0.5, uk: 0.38 }, run: { us: 0.7, uk: 0.55 } };
+
+/* ---- the picture, shared by the simulation and the game. st: { A, B (teams), ft, d, fall (seconds since someone landed), who (loser: 0 or 1), wait, effort, ... } ---- */
+let haul = 0, clock = 0;
+function layout(x, W, H, nar) {
+  const cards = nar ? 92 : Math.round(clamp(H * 0.21, 108, 122)), strip = nar ? 28 : 36, floor = H - cards - (nar ? 30 : 50), n = nar ? 2 : 3, far = 0.62 + 1.8 + 0.76 * (n - 1) + 1.45;
+  return { W, H, nar, strip, cards, floor, n, k: Math.min(W / 2 / far, (floor - strip - (nar ? 64 : 120)) / 1.72), cx: W / 2 };
+}
+const vec = T.vec;
+function scene(x, L, st, dt) {
+  const { W, H, nar, floor, k, cx, n } = L, { A, B } = st, both = [A, B], PW = 0.62;
+  clock += dt; haul += dt * ((A.v || 0) + (B.v || 0));
+  x.drawImage(Game.sheet(x, 'gym', [st.game ? 1 : 0].join(), W, H, g => T.gym(g, L)), 0, 0, W, H);
+  T.board(x, L, st.board, clock); T.crowd(x, L, st.cheer ? clock : 0);
+  const toe = i => cx + (i ? 1 : -1) * (PW + st.d - both[i].s) * k;
+  for (const i of [0, 1]) if (both[i].s > 0.02) T.skids(x, Math.min(both[i].s, 0.42) * k, toe(i), floor, k, i ? 1 : -1, n);
+  T.pool(x, cx, floor, k, 0, clock);
+  /* who stands how: 0 relaxed, 1 pulling, 2 dragged, 3 cheering, 4 bracing after the fall */
+  const over = st.fall >= 0, eff = clamp(st.effort, 0, 1), cast = [];
+  for (const i of [0, 1]) for (let j = n - 1; j >= 0; j--) {
+    const q = both[i], lost = over && st.who === i, won = over && st.who !== i && !q.slip && !q.s, wob = reduce ? 0 : Math.sin(clock * 9 + j * 1.7 + i) * (q.v ? 0.012 : 0.004) * eff;
+    let P = T.blend(T.POSE.rest, T.POSE.pull, eff), mood = eff > 0.25 ? 'strain' : 'smile';
+    if (q.v > 0 || q.s > 0) { P = T.blend(P, T.POSE.drag, clamp(q.s / 0.12, 0, 1)); mood = 'wow'; }
+    else if (st.haul && !over) P = T.hauling(P, haul + j * 0.21, clamp(((A.v || 0) + (B.v || 0)) * 4, 0, 1));
+    if (over) { const u = clamp((st.fall - 0.1) / 0.45, 0, 1), e = u * u * (3 - 2 * u); if (won) { P = T.blend(P, T.POSE.cheer, e); mood = 'smile'; P = { ...P, hop: reduce ? 0 : Math.max(0, Math.sin(st.fall * 7 + j * 1.3)) * 0.05 * e }; } else { P = T.blend(P, T.POSE.brace, e); mood = 'wow'; } }
+    cast.push({ i, j, P: { ...P, hx: P.hx + wob }, mood, px: toe(i) + (i ? 1 : -1) * j * 0.76 * k, dive: lost && j === 0 });
+  }
+  const look = T.CAST, hold = c => T.hand(c, c.i ? -1 : 1, floor, k);
+  const main = cast.filter(c => !c.dive), dive = cast.find(c => c.dive);
+  for (const c of main) T.person(x, c.px, floor, k, c.i ? -1 : 1, c.P, look[c.i][c.j === n - 1 ? 2 : c.j], { mood: c.mood, shoe: both[c.i].shoe, grip: both[c.i].us, pack: c.j === n - 1 ? both[c.i].pack : null, part: 'back', wear: n });
+  /* the rope: tight while someone pulls, slack at rest and after the fall */
+  { const l = main.filter(c => !c.i), r = main.filter(c => c.i), a = l.map(hold), b = r.map(hold), y = floor - 0.97 * k, end = (i) => { const q = cast.find(c => c.i === i && c.j === n - 1); return q.px + (i ? 1 : -1) * 0.98 * k; };
+    const drift = (B.s - A.s) * -k; T.rope(x, over ? (a.length ? Math.max(...a.map(p => p[0])) : cx) : end(0), over ? (b.length ? Math.min(...b.map(p => p[0])) : cx) : end(1), y, k, over ? 1 : (1 - eff) * 0.16, cx + drift, over, floor, haul); }
+  for (const c of main) T.person(x, c.px, floor, k, c.i ? -1 : 1, c.P, look[c.i][c.j === n - 1 ? 2 : c.j], { mood: c.mood, part: 'front' });
+  if (dive) { const s = dive.i ? -1 : 1, u = clamp(st.fall / 0.5, 0, 1), P = T.blend(dive.P, T.POSE.sit, clamp(u * 1.25, 0, 1)), px = mix(toe(dive.i), cx - s * 0.02 * k, u), up = 0.34 * Math.sin(Math.PI * u) * k; if (u >= 0.72) { x.save(); x.beginPath(); x.rect(0, 0, W, floor - 0.23 * k); x.clip(); }
+    const o = { mood: u < 1 ? 'wow' : 'sad', shoe: both[dive.i].shoe, grip: both[dive.i].us, gravy: st.fall > 0.5 }; T.person(x, px, floor - up, k, s, P, look[dive.i][0], { ...o, part: 'back' }); T.person(x, px, floor - up, k, s, P, look[dive.i][0], { ...o, part: 'front' }); if (u >= 0.72) x.restore(); }
+  T.pool(x, cx, floor, k, 1, clock, dive && st.fall > 0.5); if (dive) T.splash(x, cx, floor, k, st.fall - 0.36);
+  for (const i of [0, 1]) if (both[i].v > 0.05 && !over) for (let j = 0; j < n; j++) T.puff(x, toe(i) + (i ? 1 : -1) * (j * 0.76 + 0.1) * k, floor, k, i ? 1 : -1, clock * 2.2 + j * 0.37, clamp(both[i].v, 0.3, 1));
+  /* forces: the rope on each team, friction on each team, all to one scale */
+  if (st.arrows && !over && st.ft > 1) {
+    const gap = Math.abs(toe(1) - toe(0)) / 2 + 0.22 * k - 3, sc = (nar ? 50 : 112) / st.big, w = nar ? 4 : 5.5, fs = nar ? 14 : 18;
+    for (const i of [0, 1]) { const o = i ? 1 : -1, q = both[i], l = Math.min(gap, Math.max(9, st.ft * sc)), x0 = toe(i) - o * 0.22 * k, y0 = floor - 1.16 * k;
+      T.arrow(x, x0, y0, x0 - o * l, y0, T.TEN, w); const mid = (toe(0) + toe(1)) / 2; vec(x, 'F', 'T', mid + o * Math.max(o * (x0 - o * l / 2 - mid), fs * 0.95), y0 - (nar ? 13 : 19), T.TEN, fs);
+      const lf = Math.max(9, q.F * sc), x1 = toe(i) + o * 0.1 * k, y1 = floor + (nar ? 13 : 20), c = q.slip ? T.KIN : T.STA; T.arrow(x, x1, y1, x1 + o * lf, y1, c, w); vec(x, 'F', q.slip ? 'k' : 's', x1 + o * (lf + (nar ? 13 : 20)), y1 + (nar ? 1 : 1), c, fs); }
+  }
+}
+/* a card under a team: each row is a list of [symbol, subscript, value, hot]. On the right, its shoe drawn large */
+function card(x, L, i, title, rows, q, bar) {
+  const { W, H, nar, cards } = L, w = nar ? (W - 18) / 2 : Math.min(372, (W - 44) / 2), px = i ? W - w - (nar ? 6 : 14) : nar ? 6 : 14, py = H - cards - (nar ? 4 : 10), h = cards - (nar ? 2 : 0), c = i ? '#7fd4ff' : '#ffb44d';
+  x.fillStyle = '#101b2c'; rr(x, px, py, w, h, nar ? 10 : 14); x.fill(); x.save(); x.clip(); x.fillStyle = c; x.fillRect(px, py, nar ? 5 : 7, h); x.restore(); rr(x, px, py, w, h, nar ? 10 : 14); x.strokeStyle = T.INK; x.lineWidth = 3; x.stroke();
+  const l = px + (nar ? 13 : 20), s = nar ? 14 : 16.5, rh = nar ? 19 : 23, y0 = py + (nar ? 34 : 43); txt(x, title, l, py + (nar ? 14 : 19), { s: nar ? 14.5 : 18, w: 800, c });
+  rows.forEach((row, j) => { let a = l; const y = y0 + j * rh; row.forEach(([m, n, v, hot], z) => { if (z) a += nar ? 9 : 16; if (m) a = T.sub(x, m, n, a, y, s, '#b9c7da'); a += txt(x, (m ? ' = ' : '') + v, a, y, { s, w: 800, c: hot ? C.YE : '#fff' }); }); });
+  { const k = nar ? 190 : 285, pw = (nar ? 0.345 : 0.36) * k, ph = bar ? h - (nar ? 31 : 40) : h - (nar ? 12 : 20), a = px + w - pw - (nar ? 6 : 10), b = py + (nar ? 6 : 10), g = b + ph - (nar ? 5 : 9); rr(x, a, b, pw, ph, nar ? 7 : 10); x.save(); x.clip(); x.fillStyle = '#d5dfe5'; x.fillRect(a, b, pw, ph); x.fillStyle = '#c98f4e'; x.fillRect(a, g, pw, ph); x.fillStyle = T.INK; x.fillRect(a, g, pw, 1.5); x.translate(a + pw / 2, g); x.scale(i ? -k : k, k); x.translate(-0.055, 0); T.shoe(x, q.shoe, 1 / k, q.us, 1); x.restore(); }
+  if (bar) { const by = py + h - (nar ? 16 : 24), bw = w - (nar ? 26 : 40), bh = nar ? 9 : 13, X = v => l + clamp(v / bar.big, 0, 1) * bw; x.fillStyle = '#2b3d59'; rr(x, l, by, bw, bh, bh / 2); x.fill(); x.save(); rr(x, l, by, bw, bh, bh / 2); x.clip(); x.fillStyle = q.slip ? T.KIN : T.STA; x.fillRect(l, by, X(bar.F) - l, bh); x.restore(); if (bar.max) { const u = X(bar.max); x.fillStyle = T.INK; x.fillRect(u - 3.5, by - 5, 7, bh + 10); x.fillStyle = '#fff'; x.fillRect(u - 1.5, by - 4, 3, bh + 8); } }
+}
+
+/* ---- the simulation ---- */
+const wear = { s1: 'run', s2: 'dress' }, S = { A: null, B: null, fall: -1, who: 0 }, D0 = 1.7;
+const reset = () => { S.A = team({ m: +$('m1').value, ...SHOES[wear.s1], shoe: wear.s1 }); S.B = team({ m: +$('m2').value, ...SHOES[wear.s2], shoe: wear.s2 }); S.fall = -1; };
+seg($('s1'), v => { wear.s1 = v; reset(); }); seg($('s2'), v => { wear.s2 = v; reset(); }); $('m1').addEventListener('input', reset); $('m2').addEventListener('input', reset); $('ft').addEventListener('input', () => { if (S.fall >= 0) reset(); });
+$('re').onclick = () => { $('ft').value = 400; $('ft').dispatchEvent(new Event('input', { bubbles: true })); reset(); }; reset();
+function drawSim(dt) {
+  const { x, W, H, nar } = fit($('view'), 0.6, 0.84, 580), L = layout(x, W, H, nar), ft = +$('ft').value, { A, B } = S;
+  if (S.fall < 0) { for (const [q, i] of [[A, 0], [B, 1]]) if (push(q, ft, dt, D0) && S.fall < 0) { S.fall = 0; S.who = i; } } else { S.fall += dt; A.v = B.v = 0; }
+  const over = S.fall >= 0, books = m => ({ kg: m - 150 }); A.pack = { ...books(A.m), kind: 'books' }; B.pack = LS('m2') ? { ...books(B.m), kind: 'tests' } : { kg: 60, kind: 'cover' };
+  $('fto').textContent = f(ft, 0) + ' N'; $('m1o').textContent = f(A.m, 0) + ' kg'; $('m2o').textContent = f(B.m, 0) + ' kg';
+  scene(x, L, { A, B, ft: over ? 0 : ft, d: D0, fall: S.fall, who: S.who, effort: ft / 900, haul: A.v > 0 || B.v > 0, arrows: true, big: 1800, cheer: over, board: { top: 'TUG-OF-WAR', low: over ? 'SPLAT!' : A.v || B.v ? 'SLIDING' : ft ? 'HOLDING' : 'READY' } }, dt);
+  Game.strip(x, W, L.strip, over ? A.slip && B.slip ? 'Both teams slid, and ' + (S.who ? 'Mr. Li' : 'yours') + ' got there first' : S.who ? 'Mr. Li is in the poutine' : 'Your team is in the poutine' : A.v && B.v ? 'Both teams are sliding' : A.v ? 'Your team is sliding' : B.v ? 'Mr. Li’s team is sliding' : ft ? 'Nobody slides: static friction holds both teams' : 'Pull on the rope');
+  for (const [q, i, k, t] of [[A, 0, 'm1', 'Your team'], [B, 1, 'm2', 'Mr. Li’s team']]) card(x, L, i, t, [[['m', '', LS(k) ? f(q.m, 0) + ' kg' : '?']], [['µ', 's', f(q.us, 2)], ['µ', 'k', f(q.uk, 2)]]], q, { F: over ? 0 : q.F, max: LS(k) ? q.max : 0, big: 1800 });
+  const N0 = v => unit(f(over ? 0 : v, 0), 'N');
+  tiles($('out'), [['Rope on your team F<sub>T</sub>', N0(ft)], ['Rope on Mr. Li’s F<sub>T</sub>', N0(ft)], ['Friction on your team', N0(A.F)], ['Friction on Mr. Li’s', N0(B.F)], ['Your F<sub>s,max</sub>', unit(f(A.max, 0), 'N')], ['Mr. Li’s F<sub>s,max</sub>', unit(f(B.max, 0), 'N')], ['Your acceleration', unit(f(over ? 0 : A.a, 2), 'm/s²')], ['Mr. Li’s acceleration', unit(f(over ? 0 : B.a, 2), 'm/s²')]], 'F<sub>s,max</sub> = µ<sub>s</sub>F<sub>N</sub>, F<sub>k</sub> = µ<sub>k</sub>F<sub>N</sub>');
+}
+
+/* ---- the game ---- */
+const { rnd, pick } = Game, J = { n: 0, st: 'set', t: 0, fall: -1, who: 0, A: null, B: null, q: null };
+const shoeFor = u => u < 0.36 ? 'sock' : u < 0.53 ? 'dress' : 'run', r2 = v => Math.round(v * 100) / 100;
+/* a dead heat between the two limits can't come up: no slider value lies that close to one */
+const tie = (v, by) => Math.abs(v - Math.round(v)) < by;
+/* one set of givens for a round. Every one can be won with a value that the slider has; tests/verdicts.js checks thousands */
+function deal(n) {
+  for (;;) {
+    const d = rnd(1.4, 1.8, 0.1), mB = rnd(190, 255, 5);
+    if (n === 0) { const m = rnd(160, 235, 5), us = rnd(0.38, 0.5, 0.01), need = us * mB / m; if (Math.abs(m - mB) < 15 || need < 0.42 || need > 0.9 || tie(need * 100, 0.08)) continue; return { d, m, mB, us, uk: r2(us - rnd(0.06, 0.12, 0.01)) }; }
+    if (n === 1) { const m = rnd(155, 180, 5), us = rnd(0.5, 0.62, 0.01), uA = rnd(0.55, 0.7, 0.01), x = us * mB / uA - m; if (x < 20 || x > 100 || Math.abs(us - uA) < 0.05 || tie(x, 0.25)) continue; return { d, m, mB, us, uk: r2(us - rnd(0.06, 0.12, 0.01)), uA }; }
+    if (n === 2) { const m = rnd(165, 250, 5), us = rnd(0.24, 0.34, 0.01), uA = rnd(0.25, 0.6, 0.01), q = uA * m / (us * mB); if (q < 1.09 || q > 1.2 || Math.abs(m - mB) < 15) continue; return { d, m, mB, us, uk: r2(us - rnd(0.05, 0.09, 0.01)), uA }; }
+    const m = rnd(180, 250, 5), us = rnd(0.4, 0.52, 0.01), gap = rnd(0.03, 0.07, 0.01), uA = rnd(0.55, 0.85, 0.01), t = rnd(1.6, 2.4, 0.1), a = 2 * d / t / t, ft = (us - gap) * mB * G + mB * a;
+    if (a < 0.6 || a > 1.3 || ft < us * mB * G * 1.04 || uA * m * G < ft * 1.12 || uA * m * G > 1950 || Math.abs(m - mB) < 15) continue; return { d, m, mB, us, uk: r2(us - gap), uA, t };
+  }
+}
+const NOTE = [
+  'Both teams pull harder and harder until one of them slips. Choose your soles so that Mr. Li’s team slips first, with your F<sub>s,max</sub> no more than 5% above theirs. An easy win and he’ll ask for a rematch.',
+  'Same rule, but now your soles are fixed. Load physics textbooks into your anchor’s backpack until your F<sub>s,max</sub> beats theirs by no more than 5%.',
+  'Now you set the pull. It has to get Mr. Li’s team sliding without your own team slipping.',
+  'Pull so that Mr. Li lands in the poutine just as the bell rings, within 0.1 s. His team starts from rest and slides from the first moment.'];
+const ASK = ['Round 1 of 4: choose your soles', 'Round 2 of 4: load the backpack', 'Round 3 of 4: choose the pull', 'Round 4 of 4: land him at the bell'];
+function ready() { J.st = 'set'; J.t = 0; J.fall = -1; const q = J.q, us = J.n ? q.uA : +$('gm').value, m = q.m + (J.n === 1 ? +$('gb').value : 0);
+  J.A = team({ m, us, uk: r2(us * 0.8), shoe: J.n ? shoeFor(us) : 'sole' }); J.B = team({ m: q.mB, us: q.us, uk: q.uk, shoe: shoeFor(q.us) }); J.A.pack = J.n === 1 ? { kg: +$('gb').value, kind: 'books' } : null; J.B.pack = null; }
+function round(n) { J.n = n; J.q = deal(n); $('k1').hidden = n !== 0; $('k2').hidden = n !== 1; $('k3').hidden = n < 2; set($('gnote'), NOTE[n]); ready(); if (n === 0) Game.set('gm', 0.2); if (n === 1) Game.set('gb', 0); if (n >= 2) Game.set('gp', 400); ready(); Game.say(ASK[n]); }
+for (const i of ['gm', 'gb', 'gp']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'go') return; if (J.st === 'end' && J.won) return; if (J.st === 'end') Game.say(ASK[J.n]); ready(); });
+$('gnew').onclick = () => { Sfx.cut(); round(0); };
+$('ggo').onclick = () => { if (J.st === 'go') return; if (J.st === 'end') { if (J.won) return round((J.n + 1) % 4); ready(); Game.say(ASK[J.n]); return; } J.st = 'go'; J.t = 0; Game.say('Heave!'); Sfx.ready(0.4); };
+/* the verdict, once the pull is over */
+function judge() {
+  const { A, B, n, q } = J, ratio = A.max / B.max; let ok = false, t = '';
+  if (n < 2) { ok = B.s > 0 && !A.slip && ratio <= 1.05 + 1e-9; t = ok ? 'By a hair! Mr. Li is in the poutine' : J.who === 0 && J.fall >= 0 ? (ratio > 0.95 ? 'So close: your team slipped just before his' : 'Your team slipped first: his F_s,max is higher') : ratio < 1.12 ? 'You won, but a little too easily. Rematch!' : 'Far too easy. Mr. Li wants a rematch!'; }
+  else { const ft = J.ft; if (J.fall < 0) t = 'Nobody moved: static friction matched the rope'; else if (A.slip) t = 'Both teams slid: you pulled harder than your own soles can hold'; else if (n === 2) { ok = true; t = 'Splat! Mr. Li is in the poutine'; } else { const e = J.at - q.t; ok = Math.abs(e) <= 0.1; t = ok ? 'Ding, splat! Right at the bell' : e > 0 ? 'The bell rang ' + (e < 0.35 ? 'just before' : 'well before') + ' he landed' : 'He landed ' + (e > -0.35 ? 'just before' : 'well before') + ' the bell'; } }
+  J.won = ok; J.st = 'end'; Game.done(ok); if (ok && n === 3) t += '. You win the match!'; Game.say(t.replace('F_s,max', 'friction limit'), ok ? 'win' : 'miss'); if (ok) Sfx.play('claps', { gain: 0.9 });
+}
+const SLIDE = { sock: 'glide', dress: 'drag', run: 'rubber', sole: 'rubber' };
+function draw(dt) {
+  const { x, W, H, nar } = fit($('view'), 0.6, 0.84, 580), L = layout(x, W, H, nar), { A, B, q, n } = J, low = Math.min(A.max, B.max); let ft = 0;
+  if (J.st === 'go') { const t1 = J.t; J.t += dt; const wind = 0.35;
+    /* rounds 1 and 2: the pull grows for two seconds and stays where someone slips. Rounds 3 and 4: the chosen pull, all at once */
+    if (n < 2) ft = Math.min(low * 1.00001, low * 1.00001 * Math.max(0, J.t - wind) / 2); else ft = J.t > wind ? +$('gp').value : 0; J.ft = ft;
+    const h = Math.min(dt, Math.max(0, J.t - wind)); if (J.fall < 0 && ft) for (const [w, i] of [[A, 0], [B, 1]]) { const over = push(w, ft, h, q.d); if (over && J.fall < 0) { J.fall = 0; J.who = i; J.at = J.t - wind - over; } }
+    if (J.fall >= 0) { J.fall += dt; A.v = B.v = 0; if (J.fall > 0.55) judge(); }
+    else if (n >= 2 && !A.slip && !B.slip && J.t > wind + 1.8) judge();
+    for (const w of [A, B]) if (w.v > 0) { const left = (Math.sqrt(w.v * w.v + 2 * w.a * (q.d - w.s)) - w.v) / w.a; Sfx.hold(SLIDE[w.shoe], clamp(0.25 + w.v * 0.4, 0, 0.8), 0.9 + 0.15 * w.v); Sfx.soon('in', 'splash', left + 0.36, { k: 0.7 }); }
+    if (n === 3) Sfx.soon('bell', 'ding', q.t - (J.t - wind), {}); J.shown = Math.max(0, J.t - wind);
+  } else if (J.st === 'end' && J.fall >= 0) J.fall += dt;
+  const go = J.st === 'go', aim = n < 2 ? 0.25 : clamp((+$('gp').value) / 1500, 0.12, 0.8), eff = go ? Math.max(aim, clamp(ft / 1000, 0, 1), J.t < 0.35 ? J.t / 0.35 * 0.6 : 0.6) : J.st === 'end' && J.fall < 0 ? 0.7 : aim;
+  const rang = n === 3 && (go || J.st === 'end') && J.shown >= q.t, tm = go || J.st === 'end' ? Math.min(J.st === 'end' && J.fall >= 0 ? J.at : J.shown || 0, 99) : 0;
+  const board = n === 3 ? { top: 'BELL AT ' + f(q.t, 1) + ' s', low: f(tm, 2), ring: rang && J.st === 'go' || (J.st === 'end' && J.shown >= q.t && J.fall < 1), time: 1 } : { top: 'TUG-OF-WAR', low: 'ROUND ' + (n + 1) };
+  scene(x, L, { game: 1, A, B, ft: go ? ft : 0, d: q.d, fall: J.fall, who: J.who, effort: eff, haul: A.v > 0 || B.v > 0, arrows: go, big: Math.max(A.max, B.max, +$('gp').value * (n > 1)), cheer: J.st === 'end' && J.won, board }, dt);
+  if (n === 3 && J.fall < 0) T.span(x, L, q.d, f(q.d, 1) + ' m', go);
+  Game.banner(x, W, nar, L.strip);
+  const mine = f(q.m, 0) + ' kg', books = f(+$('gb').value, 0) + ' kg';
+  card(x, L, 0, 'Your team', n === 0 ? [[['m', '', mine]], [['µ', 's', f(A.us, 2), 1]]] : n === 1 ? [[['m', '', mine]], [['', '', '+ ' + books + (nar ? '' : ' of books'), 1]], [['µ', 's', f(A.us, 2)]]] : [[['m', '', mine]], [['µ', 's', f(A.us, 2)]], [['F', 'T', f(+$('gp').value, 0) + ' N', 1]]], A);
+  card(x, L, 1, 'Mr. Li’s team', [[['m', '', f(B.m, 0) + ' kg']], [['µ', 's', f(B.us, 2)]], [['µ', 'k', f(B.uk, 2)]]], B);
+  $('gmo').textContent = f(+$('gm').value, 2); $('gbo').textContent = f(+$('gb').value, 0) + ' kg'; $('gpo').textContent = f(+$('gp').value, 0) + ' N';
+  const lock = go || J.st === 'end' && J.won; for (const i of ['gm', 'gb', 'gp']) $(i).disabled = lock; $('ggo').disabled = go; set($('ggo'), J.st === 'end' ? J.won ? n === 3 ? 'New match' : 'Next round' : 'Try again' : 'Heave!'); $('gnew').hidden = J.st === 'end' && J.won && n === 3;
+  /* after a win, the numbers behind it */
+  if (J.st === 'end' && J.won) { const r = [['Rope on your team F<sub>T</sub>', unit(f(J.ft, 0), 'N')], ['Rope on Mr. Li’s team F<sub>T</sub>', unit(f(J.ft, 0), 'N')], ['Your F<sub>s,max</sub>', unit(f(A.max, 0), 'N')], ['Mr. Li’s F<sub>s,max</sub>', unit(f(B.max, 0), 'N')]]; if (n === 3) r.push(['F<sub>k</sub> on Mr. Li’s team', unit(f(B.kin, 0), 'N')], ['Landed at', unit(f(J.at, 2), 's')]); show(r); } else show(null);
+}
+const show = r => { const h = r ? '<div class="tiles">' + r.map(([k, v]) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>' : ''; if ($('gout')._h !== h) $('gout').innerHTML = $('gout')._h = h; };
+/* the line at the top of the simulation, drawn like the game's */
+Game.strip = (x, W, h, t) => { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, h); txt(x, t, W / 2, h / 2 + 1, { a: 'center', s: W < 600 ? 14.5 : 18, w: 800, c: '#f4f7fb' }); };
+Sfx.use('rubber', 'drag', 'glide', 'splash', 'claps', 'ding');
+round(0); Game.setup({ canvas: 'view', aria: 'Your team and Mr. Li’s team hold one rope across a pool of poutine in a gym. Cards show each team’s mass and friction coefficients.', draw, leave() { Sfx.cut(); if (J.st === 'go') { ready(); Game.say(ASK[J.n]); } } });
+loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt); });
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'm1', from: 180, to: 240, base: { pre: '#s1 [data-v=run] | #s2 [data-v=run]', m2: 220, ft: 400 }, read: 'Friction on your team', name: 'the friction on your team', say: 'The rope pulls with 400 N and nobody slides. Your team’s mass goes from 180 kg to 240 kg.' },
+    { control: 'ft', from: 500, to: 900, base: { pre: '#s1 [data-v=run] | #s2 [data-v=run]', m1: 180, m2: 220 }, read: 'Friction on your team', name: 'the friction on your team', say: 'The pull goes from 500 N to 900 N, and nobody slides.' },
+    { control: 'm2', from: 170, to: 250, base: { pre: '#s1 [data-v=run] | #s2 [data-v=dress]', m1: 180, ft: 400 }, read: 'Mr. Li’s F', name: 'the largest static friction on Mr. Li’s team', say: 'Mr. Li’s team picks up ungraded tests. Its mass goes from 170 kg to 250 kg.' },
+  ],
+  mystery: { control: 'm2', name: 'the mass of Mr. Li’s team', unit: 'kg', base: { ft: 400 }, hide: ['Mr. Li’s F'], how: 'Raise the pull until his team slips, then use µ.' },
+  real: { 'Rope on your team': 0.02, 'Rope on Mr. Li’s': 0.02, 'Friction on your team': 0.02, 'Friction on Mr. Li’s': 0.02 },
+  table: { first: [{ name: 'Your shoes', get: () => Lab.picked('#s1 button') }, { name: 'Mr. Li’s shoes', get: () => Lab.picked('#s2 button') }], read: ['Rope on your team', 'Rope on Mr. Li’s', 'Friction on your team', 'Friction on Mr. Li’s', 'Your F', 'Mr. Li’s F'] },
+});
+</script>
+</body>
+</html>
