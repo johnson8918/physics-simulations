@@ -23,7 +23,7 @@
       <p class="onS"><b>Predict</b> <span>You swing at the same speed every time. For the longest shot up the hill, is the best angle 45°, a smaller one or a larger one?</span></p>
       <p class="onS"><b>Try</b> <span>Keep v<sub>i</sub> at 15 m/s and swing at different angles. The spots where earlier balls landed stay on the hill. Then tilt the hill downhill and do it again.</span></p>
       <p class="onG" hidden><b>Predict</b> <span>You want to reach a hole uphill with the slowest swing you can. Is the best angle 45°, a smaller one or a larger one?</span></p>
-      <p class="onG" hidden><b>Try</b> <span>Pick a slope and an angle. Work out the v<sub>i</sub> that reaches the hole, then swing to check. Do it again at a new angle, then with the hill tilted downhill.</span></p>
+      <p class="onG" hidden><b>Try</b> <span>Read the slope and the distance to the hole. Pick an angle, work out the v<sub>i</sub> that reaches the hole, then swing to check. Uphill and downhill holes both come up.</span></p>
       <p><b>Explain</b> <span>How does the best angle change as the slope tilts? Which equation links Δd<sub>x</sub> and Δd<sub>y</sub> where the ball lands?</span></p>
     </div>
   </div>
@@ -31,14 +31,14 @@
     <h1>Golf shot on a slope</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game" data-auto><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <p class="note onS">Hit a ball up or down a hill, then see how far it went across, up or down, and along the slope. White posts mark every 10 m.</p>
-    <p class="note onG" hidden>Set how far the hole is from the tee, measured along the slope. Work out a speed and an angle that reach it, then swing. A ball that lands within 0.3 m of the hole drops in. White posts mark every 10 m.</p>
+    <p class="note onG" hidden>The game places the hole, and you get three balls for it. Work out a speed and an angle that reach it from the tee, then swing. A ball that lands within 0.3 m of the hole drops in. White posts mark every 10 m.</p>
+    <p class="onG" id="gmsg" role="status" style="font-weight:700" hidden></p>
     <div class="ctl"><label for="sv"><span>Launch speed v<sub>i</sub></span> <output id="svo"></output></label><input type="range" id="sv" min="5" max="20" step="0.1" value="15"></div>
     <div class="ctl"><label for="sa"><span>Launch angle θ above the horizontal</span> <output id="sao"></output></label><input type="range" id="sa" min="5" max="80" step="1" value="50"></div>
-    <div class="ctl"><label for="sl">Slope angle φ <output id="slo"></output></label><input type="range" id="sl" min="-40" max="40" step="1" value="15"></div>
-    <div class="ctl onG" hidden><label for="sh"><span>Distance to the hole along the slope</span> <output id="sho"></output></label><input type="range" id="sh" min="10" max="30" step="1" value="20"></div>
+    <div class="ctl onS"><label for="sl">Slope angle φ <output id="slo"></output></label><input type="range" id="sl" min="-40" max="40" step="1" value="15"></div>
     <label class="sw">Show velocity components <input type="checkbox" id="sc"></label>
-    <div class="row"><button class="btn acc" id="go">Swing</button><button class="btn" id="re">Reset</button><button class="btn onG" id="nh" hidden>New hole</button></div>
-    <p class="onG" id="score" style="font-weight:700" hidden>Holes in one: 0 of 0</p>
+    <div class="row"><button class="btn acc" id="go">Swing</button><button class="btn onS" id="re">Reset</button><button class="btn onG" id="nh" hidden>New hole</button></div>
+    <p class="onG" id="score" style="font-weight:700" hidden>Holes made: 0 of 0</p>
     <div id="out"></div>
   </div>
 </section>
@@ -110,31 +110,43 @@ function dotted(x, at, T, col, r = 1.5, gap = 8, skip) {
 }
 /* true where a dot would sit on an arrow ([[a, b], ...]) or a word ([[left, top, right, bottom], ...]) */
 const covers = (arrows, words) => q => words.some(w => q[0] > w[0] && q[0] < w[2] && q[1] > w[1] && q[1] < w[3]) || arrows.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy) < 6; });
+/* the game's round: the slope b in degrees and the distance d it picked, the balls left, and how the round ended */
+const BALLS = 3, RD = { b: 0, d: 0, left: BALLS, over: '' };
 let t = 0, on = false, done = false, past = [], pre = 0, since = 0, zoom = 0, wide = 0;
-const read = () => {
-  const v = +$('sv').value, a = +$('sa').value * D, b = +$('sl').value * D, vx = v * Math.cos(a), vy = v * Math.sin(a), into = a <= b + 1e-9;
+const read = (deg = +$('sl').value) => {
+  const v = +$('sv').value, a = +$('sa').value * D, b = deg * D, vx = v * Math.cos(a), vy = v * Math.sin(a), into = a <= b + 1e-9;
   /* the ball is back on the slope when vy t - g t²/2 = vx t tan φ */
   const T = into ? 0 : 2 * (vy - vx * Math.tan(b)) / g, X = vx * T, Y = X * Math.tan(b);
-  return { v, a, b, vx, vy, T, X, Y, L: X / Math.cos(b), into, hole: GameTab.on ? +$('sh').value : 1e4, won: GameTab.on && !into && Math.abs(X / Math.cos(b) - +$('sh').value) <= NEAR, top: vy * Math.min(T, vy / g) - g * Math.min(T, vy / g) ** 2 / 2 };
+  return { v, a, b, vx, vy, T, X, Y, L: X / Math.cos(b), into, hole: GameTab.on ? RD.d : 1e4, won: GameTab.on && !into && Math.abs(X / Math.cos(b) - RD.d) <= NEAR, top: vy * Math.min(T, vy / g) - g * Math.min(T, vy / g) ** 2 / 2 };
 };
 const at = (p, q) => [p.vx * q, p.vy * q - g * q * q / 2], rest = () => { t = pre = since = 0; on = done = false; Sfx.cut(); };
-$('go').onclick = () => { const p = read(); rest(); if (!p.into) on = true; };
+$('go').onclick = () => { if (GameTab.on && RD.over) return RD.over === 'hit' ? fresh() : again(); const p = read(); rest(); if (!p.into) { on = true; if (GameTab.on) { shot = p; air = true; RD.left--; } } };
 $('re').onclick = () => { rest(); past = []; };
 let shot = read();
-/* the game: the hole, a score, and a new hole that can be reached */
-let hits = 0, shots = 0; const count = won => { shots++; if (won) hits++; $('score').textContent = `Holes in one: ${hits} of ${shots}`; }, slide = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); };
-$('nh').onclick = () => { for (let i = 0; i < 300; i++) { const b = -25 + Math.floor(Math.random() * 51), d = 12 + Math.floor(Math.random() * 19); if (Math.abs(d - $('sh').value) < 4 || d > 0.85 * 400 / (g * (1 + Math.sin(b * D)))) continue; slide('sl', b); slide('sh', d); if (!read().won) break; } };
-GameTab.change(() => { rest(); past = []; });
-const moved = () => { if (done) { const p = shot; past = past.filter(q => q.v === p.v && q.a !== p.a).concat(p).slice(-6); } rest(); };
-$('sa').addEventListener('input', moved); $('sh').addEventListener('input', moved); $('sl').addEventListener('input', () => { rest(); past = []; }); $('sv').addEventListener('input', () => { rest(); past = []; });
+/* the game picks the slope and the hole. A round ends when a ball drops in or when the balls run out */
+let air = false, hits = 0, first = 0, ended = 0, dealt = 0, kept = null;
+const slide = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); }, say = s => { $('gmsg').textContent = s; };
+const an = n => (n === 8 || n === 11 || n === 18 ? 'an ' : 'a ') + n;
+const place = () => `The hole is ${RD.d} m from the tee, ${RD.b > 0 ? `up ${an(RD.b)}° slope` : RD.b < 0 ? `down ${an(-RD.b)}° slope` : 'on level ground'}.`, stock = n => n === 1 ? '1 ball' : n + ' balls';
+const tally = () => { $('score').textContent = `Holes made: ${hits} of ${ended}` + (first ? `, ${first} in one` : ''); };
+const missed = p => { const m = p.L - p.hole; return `${f(Math.abs(m), Math.abs(m) < 0.95 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the hole`; };
+const count = won => { air = false; if (won) { RD.over = 'hit'; hits++; ended++; if (RD.left === BALLS - 1) first++; say(RD.left === BALLS - 1 ? 'Hole in one!' : `In the hole on swing ${BALLS - RD.left}!`); } else if (!RD.left) { RD.over = 'out'; ended++; say(`${missed(shot)}. That was your last ball. Try this hole again, or get a new one.`); } else say(`${missed(shot)}. ${stock(RD.left)} left.`); tally(); };
+/* a swing cut short by a slider or a tab still counts */
+const settle = () => { if (air) count(shot.won); };
+const again = () => { rest(); past = []; RD.left = BALLS; RD.over = ''; say(`${place()} You have ${stock(BALLS)}.`); };
+const fresh = () => { rest(); for (let i = 0; i < 4000; i++) { const kind = dealt < 2 ? dealt + 1 : Math.floor(Math.random() * 5), b = kind ? (kind % 2 ? 1 : -1) * (6 + Math.floor(Math.random() * 20)) : 0, d = 12 + Math.floor(Math.random() * 19); if (Math.abs(d - RD.d) < 4 || d > 0.85 * 400 / (g * (1 + Math.sin(b * D)))) continue; RD.b = b; RD.d = d; if (!read(b).won) break; } dealt++; slide('sl', RD.b); again(); };
+$('nh').onclick = () => { settle(); if (!RD.over && RD.left < BALLS) { ended++; tally(); } fresh(); };
+GameTab.change(on => { settle(); rest(); past = []; if (on) { kept = $('sl').value; if (RD.d) slide('sl', RD.b); else fresh(); } else if (kept !== null) slide('sl', kept); });
+const moved = () => { const fell = air; settle(); if (done || fell) { const p = shot; past = past.filter(q => GameTab.on ? q.v !== p.v || q.a !== p.a : q.v === p.v && q.a !== p.a).concat(p).slice(GameTab.on ? -2 : -6); } rest(); };
+$('sa').addEventListener('input', moved); $('sl').addEventListener('input', () => { rest(); past = []; }); $('sv').addEventListener('input', () => { if (GameTab.on) return moved(); rest(); past = []; });
 function hills(x, W, y, amp, col, k) { x.fillStyle = col; x.beginPath(); x.moveTo(0, y + 400); for (let i = 0; i <= W + 8; i += 8) x.lineTo(i, y - amp * (0.55 + 0.3 * Math.sin(i / 97 + k) + 0.15 * Math.sin(i / 41 + 2 * k))); x.lineTo(W, y + 400); x.closePath(); x.fill(); }
 function cloud(x, a, b, s) { x.fillStyle = '#2b4a72'; x.beginPath(); for (const [i, j, r] of [[0, 0, 13], [17, -8, 16], [36, -2, 14], [52, 2, 10]]) { x.moveTo(a + (i + r) * s, b + j * s); x.arc(a + i * s, b + j * s, r * s, 0, TAU); } x.fill(); x.fillRect(a, b, 52 * s, 12 * s); }
 function tree(x, a, b, s) { line(x, [[a, b + 2], [a, b - 10 * s]], '#6b4d33', 3.4 * s); x.fillStyle = '#2f7d4a'; x.strokeStyle = '#153a26'; x.lineWidth = 1.2; for (const [y, w] of [[-7, 11], [-15, 9], [-23, 6.5]]) { x.beginPath(); x.moveTo(a - w * s, b + y * s); x.lineTo(a, b + (y - 14) * s); x.lineTo(a + w * s, b + y * s); x.closePath(); x.fill(); x.stroke(); } }
 
 loop(dt => {
   const { x, W, H } = view(0.62, 1.12, 580), nar = W < 600, game = GameTab.on, p = shot = read(), up = p.b > 0, tan = Math.tan(p.b), deg = Math.round(p.b / D), th = Math.round(p.a / D);
-  $('svo').textContent = f(p.v) + ' m/s'; $('sao').textContent = th + '°'; $('slo').textContent = deg ? Math.abs(deg) + '° ' + (up ? 'uphill' : 'downhill') : '0° (level)'; $('sho').textContent = p.hole + ' m'; $('go').disabled = p.into;
-  if (on) { if (pre < BACK + DOWN) { pre += dt; for (const e of ['swing', 'strike']) Sfx.soon(e, e, BACK + DOWN - pre, { k: p.v / 20 }); } else { t += dt; if (p.won) { for (const [i, q] of [0.14, 0.27].entries()) Sfx.soon('cup' + i, 'knock', p.T + q - t, { k: 0.7 - 0.45 * i, rate: 2.3 + 0.25 * i }); } else Sfx.soon('turf', 'turf', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 25 }); if (t >= p.T) { t = p.T; on = false; done = true; if (game) count(p.won); } } } if (done) { since += dt; if (p.won) for (const [i, q] of [0.14, 0.27].entries()) Sfx.soon('cup' + i, 'knock', q - since, { k: 0.7 - 0.45 * i, rate: 2.3 + 0.25 * i }); } set($('go'), t || pre ? 'Swing again' : 'Swing');
+  $('svo').textContent = f(p.v) + ' m/s'; $('sao').textContent = th + '°'; $('slo').textContent = deg ? Math.abs(deg) + '° ' + (up ? 'uphill' : 'downhill') : '0° (level)'; $('go').disabled = game && (RD.over || on) ? on : p.into; $('nh').style.display = RD.over === 'hit' ? 'none' : '';
+  if (on) { if (pre < BACK + DOWN) { pre += dt; for (const e of ['swing', 'strike']) Sfx.soon(e, e, BACK + DOWN - pre, { k: p.v / 20 }); } else { t += dt; if (p.won) { for (const [i, q] of [0.14, 0.27].entries()) Sfx.soon('cup' + i, 'knock', p.T + q - t, { k: 0.7 - 0.45 * i, rate: 2.3 + 0.25 * i }); } else Sfx.soon('turf', 'turf', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 25 }); if (t >= p.T) { t = p.T; on = false; done = true; if (game) count(p.won); } } } if (done) { since += dt; if (p.won) for (const [i, q] of [0.14, 0.27].entries()) Sfx.soon('cup' + i, 'knock', q - since, { k: 0.7 - 0.45 * i, rate: 2.3 + 0.25 * i }); } set($('go'), game && RD.over ? RD.over === 'hit' ? 'Next hole' : 'Try it again' : (t || pre) && !game ? 'Swing again' : 'Swing');
 
   /* fit the shot, the flight and the landing; the ground below needs room for the measurements */
   /* the grass line is drawn SB below the path of the ball's centre, so the ball rests on top of it */
@@ -187,7 +199,7 @@ loop(dt => {
   }
   if (t && !done && $('sc').checked) velocity(x, BL, BR, p.vx, p.vy - g * t, nar ? 2.3 : 2.9);
   if (done) {
-    if (game) { const m = LR('Range along', p.L, 0.1) - p.hole, miss = Math.abs(p.L - p.hole) < 0.95 ? p.L - p.hole : m, dn = p.b < -0.1, tx = dn ? W - 14 : nar || p.b > 0.3 ? 14 : 26, ty = dn || p.b > 0.3 ? 48 : 22; if (!p.won || since > 0.14) txt(x, p.won ? 'Hole in one!' : `${f(Math.abs(miss), Math.abs(miss) < 0.95 ? 2 : 1)} m ${miss < 0 ? 'short of' : 'past'} the hole`, tx, ty, { a: dn ? 'right' : 'left', s: p.won ? S + 5 : S + 1, w: 800, c: p.won ? C.YE : '#fff' }); }
+    if (game) { const m = LR('Range along', p.L, 0.1) - p.hole, miss = Math.abs(p.L - p.hole) < 0.95 ? p.L - p.hole : m, dn = p.b < -0.1, tx = dn ? W - 14 : nar || p.b > 0.3 ? 14 : 26, ty = dn || p.b > 0.3 ? 48 : 22; if (!p.won || since > 0.14) txt(x, p.won ? RD.left === BALLS - 1 ? 'Hole in one!' : 'In the hole!' : `${f(Math.abs(miss), Math.abs(miss) < 0.95 ? 2 : 1)} m ${miss < 0 ? 'short of' : 'past'} the hole`, tx, ty, { a: dn ? 'right' : 'left', s: p.won ? S + 5 : S + 1, w: 800, c: p.won ? C.YE : '#fff' }); }
     /* the measured triangle hangs under the slope: across, up or down, and along */
     const E = P(p, p.T), leg = Math.abs(E[1] - y0), low = Math.max(E[1], y0), slab = SB / Math.cos(p.b), n = SB + S + (Math.abs(p.L / 2 - p.hole) * s < 130 ? cup : 0), ab = Math.abs(p.b), rl = f(LR('Range along', p.L, 0.1)), lab = [rl + ' m along the slope', rl + ' m'], wl = lab.map(q => Kit.width(x, q, S, 700) + 12), byCup = Math.abs(E[0] - hx) < hw + 5, ends = o => [(n + 10) * Math.tan(ab), ab > 0.02 ? Math.max(0, (n + 10 - o * Math.cos(ab)) / Math.sin(ab)) : 0], free = o => p.L * s - ends(o)[0] - ends(o)[1], fits = (() => { for (const i of [0, 1]) for (let o = slab; o <= slab + (i ? 90 : 46); o += 3) if (free(o) >= wl[i] && o * Math.cos(ab) + (ab < 0.35 ? 0 : 99) > n + 10 - Math.max(0, leg / 2 - 0) * Math.cos(ab)) return [i, o]; return [1, slab + 60]; })(), yb = Math.max(low + (fits[1] === slab + 60 ? Math.min(fits[1], Math.max(slab, (y0 + E[1]) / 2 - low + n * Math.cos(ab) + wl[1] / 2 * Math.sin(ab) + S * 0.5 + 6)) : fits[1]), hx < E[0] + hw + 14 ? cb + 13 : 0), off = yb - low, side = up ? E[0] : x0, OR = '#ffb35c', GR = '#7df0ae';
     const tiny = free(fits[1]) < wl[fits[0]] && ab < 0.35; line(x, [[x0, tiny ? yb - 7 : y0 + slab], [x0, yb + 6]], 'rgba(255,255,255,.4)', 1.2); line(x, [[E[0], tiny ? yb - 7 : byCup ? cb + 3 : E[1] + slab], [E[0], yb + 6]], 'rgba(255,255,255,.4)', 1.2);
@@ -198,6 +210,8 @@ loop(dt => {
     const [eu, el] = ends(off), sh = (up ? el - eu : eu - el) / 2, z = [(x0 + E[0]) / 2 + sh * Math.cos(p.b) + n * Math.sin(p.b), (y0 + E[1]) / 2 - sh * Math.sin(p.b) + n * Math.cos(p.b)]; x.save(); x.translate(...z); x.rotate(-p.b); txt(x, lab[fits[0]], 0, 0, { a: 'center', s: S, w: 800, c: C.YE }); x.restore();
   }
   golfBall(x, ...BL, BR, -t * 6);
+  /* the balls left in this round */
+  if (game) for (let i = 0; i < BALLS; i++) disc(x, p.b > 0.3 ? 20 + i * 17 : W - 20 - i * 17, p.b > 0.3 || p.b < -0.1 ? 74 : 48, 5.5, i < RD.left ? '#fff' : 'rgba(0,0,0,0)', i < RD.left ? '#94a1b5' : 'rgba(230,236,245,.35)', 1.4);
   sym(x, 't', '', p.b > 0.3 ? 14 : W - 14, 22, { vec: false, a: p.b > 0.3 ? 'left' : 'right', s: 16, tail: ' = ' + f(done ? LR('Time in the air', t, 0.01) : t, 2) + ' s' });
 
   const vf = p.vy - g * p.T, an = Math.round(Math.atan2(-vf, p.vx) / D), dir = !an ? '[R]' : an > 0 ? an === 90 ? '[D]' : `[R${an}D]` : `[R${-an}U]`, q = s0 => done ? s0 : '?';
