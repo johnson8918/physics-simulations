@@ -20,12 +20,12 @@
     <div class="stage"><canvas id="c1"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <div class="forG">
+      <div class="forG" hidden>
       <p><b>Predict</b> <span>Should you aim the spear above the fish you see, right at it or below it?</span></p>
       <p><b>Try</b> <span>Sketch the ray from the fish to the eye. Work out where the fish really is, then find the angle that reaches it.</span></p>
       <p><b>Explain</b> <span>Switch to the laser pointer. Why does it need a different aim from the spear?</span></p>
       </div>
-      <div class="forS" hidden>
+      <div class="forS">
       <p><b>Predict</b> <span>Light goes from glass into air. Will it bend toward the normal or away from it?</span></p>
       <p><b>Try</b> <span>Put glass on top and air below, then raise θ₁ slowly from 0°. Swap the two media and repeat.</span></p>
       <p><b>Explain</b> <span>What happens to the reflected beam near the critical angle? Why is there no critical angle from air into glass?</span></p>
@@ -34,8 +34,8 @@
   </div>
   <div class="panel">
     <h1>Refraction &amp; total internal reflection</h1>
-    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="game" aria-pressed="true">Spear a fish</button><button data-v="sim" aria-pressed="false">Simulation</button></div>
-    <div class="forG">
+    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Spear a fish</button></div>
+    <div class="forG" hidden>
     <p class="note">You see the fish by light that bends as it leaves the water. Set the angle of your throw, then let go. The spear leaves from eye level and flies in a straight line. Every throw is a new fish.</p>
     <div class="seg" id="gt" role="group" aria-label="What you aim"><button data-v="spear" aria-pressed="true">Spear</button><button data-v="laser" aria-pressed="false">Laser pointer</button></div>
     <div class="ctl"><label for="ga"><span>Aim, from the vertical</span> <output id="gao"></output></label><input type="range" id="ga" min="20" max="75" step="0.5" value="25"></div>
@@ -43,7 +43,7 @@
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
-    <div class="forS" hidden>
+    <div class="forS">
     <p class="note">A laser beam hits the boundary between two media. Watch the bend, the reflected beam and the wavelength change.</p>
     <div class="two">
       <div class="ctl"><label for="n1">Top medium</label>
@@ -58,7 +58,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG"><p>Water has <span class="nb">n = 1.33</span> and air has <span class="nb">n = 1.00</span>. A throw that passes within 10&nbsp;cm of the middle of the fish hits it. The spear’s drop and the drag of the water are left out. The fish is drawn where two eyes side by side would see it, straight above where it really is.</p></div></footer>
+<footer><div class="forG" hidden><p>Water has <span class="nb">n = 1.33</span> and air has <span class="nb">n = 1.00</span>. A throw that passes within 10&nbsp;cm of the middle of the fish hits it. The spear’s drop and the drag of the water are left out. The fish is drawn where two eyes side by side would see it, straight above where it really is.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -169,13 +169,12 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawRefraction(t);}catch
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=7"></script>
-<script src="../assets/game.js?v=4"></script>
+<script src="../assets/game.js?v=5"></script>
 <script>
 /* Spear a fish: the fish is drawn where the eye sees it, and the throw shows where it really is */
 {
-Sfx.use('swing', 'thud', 'ding', 'tick');
+Sfx.use('swing', 'splash', 'thud', 'ding', 'tick');
 const { $, C, D, TAU, f, clamp, mix, txt, width, line, arrow, disc, tiles, unit } = Kit, N = 1.33, NEAR = 0.1, BED = 2.15, MAN = 1.75, EYE = 0.875 * MAN;
-const FISH = [['#e08a3c', '#f6d9a8', '#8a4a1c'], ['#6fae52', '#e4efc0', '#33602a'], ['#c65a6b', '#f7d3cf', '#7a2a3b'], ['#5f9fd0', '#dcecf7', '#2a5580']];
 const K = { st: 'aim', kind: 'spear', t: 0, s: 0, n: 0 }; let R = null;
 /* one fish. h: eye above the water, a: angle of the light that reaches the eye, d: real depth. The rest follows from Snell's law */
 function fish(h, a, d) {
@@ -196,7 +195,7 @@ function fresh() {
 }
 function go() {
   if (K.st === 'fly') return; if (K.st === 'done') { fresh(); return; }
-  K.a = +$('ga').value; K.miss = pass(R, K.a, K.kind); K.hit = Math.abs(K.miss) <= NEAR; K.st = 'fly'; K.t = -Sfx.wait(); K.s = 0; Game.say(''); if (K.kind === 'spear') Sfx.play('swing', { k: 0.6 }); else Sfx.play('tick', { k: 0.5 });
+  K.a = +$('ga').value; K.miss = pass(R, K.a, K.kind); K.hit = Math.abs(K.miss) <= NEAR; K.st = 'fly'; K.wet = 0; K.t = -Sfx.wait(); K.s = 0; Game.say(''); if (K.kind === 'spear') Sfx.play('swing', { k: 0.6 }); else Sfx.play('tick', { k: 0.5 });
   const q = K.a * D, air = R.h / Math.cos(q); K.air = air; K.end = K.kind === 'spear' ? (K.hit ? Math.hypot(R.x, R.h + R.d) + 0.14 : (R.h + BED - 0.02) / Math.cos(q)) : 0;
 }
 function over() {
@@ -206,19 +205,42 @@ function over() {
 $('ggo').onclick = go; Kit.seg($('gt'), v => { K.kind = v; if (K.st !== 'fly') fresh(); });
 $('ga').addEventListener('input', () => { if (K.st === 'done') fresh(); });
 
-/* a fish L long, facing left. ghost: only its outline */
-function drawFish(x, px, py, L, c, wig, o = {}) {
-  const h = L * 0.21, P = q => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(p[0] * L, p[1] * L, p[2] * L, p[3] * L) : x.lineTo(p[0] * L, p[1] * L) : x.moveTo(p[0] * L, p[1] * L)); x.closePath(); };
-  const w = Math.sin(wig) * 0.035, INK = '#10202b', body = [[-0.5, 0.01], [-0.36, -0.17, -0.1, -0.18], [0.16, -0.17, 0.32, -0.05], [0.34, 0], [0.32, 0.06], [0.14, 0.17, -0.1, 0.17], [-0.38, 0.16, -0.5, 0.01]], tail = [[0.29, 0], [0.42, -0.06 + w, 0.52, -0.17 + w], [0.47, 0 + w, 0.51, 0.17 + w], [0.42, 0.07 + w, 0.29, 0]];
-  x.save(); x.translate(px, py); x.lineJoin = 'round'; x.lineWidth = Math.max(1.3, L * 0.022);
-  if (o.ghost) { x.globalAlpha = o.a ?? 0.8; x.setLineDash([5, 4]); x.strokeStyle = '#cfe6ee'; P(tail); x.stroke(); P(body); x.stroke(); x.restore(); return; }
-  x.globalAlpha = o.a ?? 1; x.strokeStyle = INK;
-  P(tail); x.fillStyle = c[2]; x.fill(); x.stroke(); P([[-0.14, -0.16], [-0.02, -0.29, 0.13, -0.24], [0.12, -0.18, 0.16, -0.13]]); x.fill(); x.stroke(); P([[-0.02, 0.15], [0.04, 0.25, 0.13, 0.24], [0.12, 0.18, 0.12, 0.14]]); x.fill(); x.stroke();
-  P(body); x.fillStyle = c[0]; x.fill(); x.save(); x.clip(); P([[-0.52, 0.05], [-0.2, 0.1, 0.36, 0.03], [0.36, 0.3], [-0.52, 0.3]]); x.fillStyle = c[1]; x.fill(); x.strokeStyle = c[2]; x.lineWidth = Math.max(1.2, L * 0.03); x.beginPath(); for (const q of [-0.08, 0.02, 0.12, 0.21]) { x.moveTo(q * L, -h); x.quadraticCurveTo((q + 0.03) * L, -h * 0.4, (q - 0.005) * L, 0.02 * L); } x.stroke(); x.restore(); P(body); x.strokeStyle = INK; x.lineWidth = Math.max(1.3, L * 0.022); x.stroke();
-  x.beginPath(); x.moveTo(-0.24 * L, -0.12 * L); x.quadraticCurveTo(-0.18 * L, 0, -0.25 * L, 0.12 * L); x.stroke(); P([[-0.17, 0.03], [-0.06, 0.0, -0.02, 0.08], [-0.1, 0.12, -0.17, 0.03]]); x.fillStyle = c[2]; x.fill();
-  disc(x, -0.36 * L, -0.035 * L, L * 0.045, '#fff', INK, 1); disc(x, -0.37 * L, -0.035 * L, L * (o.wow ? 0.014 : 0.024), INK, null); x.beginPath(); if (o.wow) { x.ellipse(-0.465 * L, 0.05 * L, L * 0.016, L * 0.024, 0, 0, TAU); x.fillStyle = INK; x.fill(); } else { x.moveTo(-0.49 * L, 0.025 * L); x.quadraticCurveTo(-0.45 * L, 0.05 * L, -0.42 * L, 0.04 * L); x.stroke(); }
+/* four lake fish, facing left, 100 units long with the nose at -50. back, side, belly, fins, fin edge and the marks on the side */
+const BODY = 'M-50 2C-45-7-31-18-11-19C9-20 23-10 33-6C34.5-2 34.5 3 33 6C22 9 9 17-9 18C-29 19-44 12-50 2Z', KIND = [
+  { back: '#4d6b2f', side: '#8fae4a', low: '#eef0cf', fin: '#7d9a45', edge: '#3a5026', mark(x) { /* a bass: a dark broken stripe */ x.fillStyle = '#33451f'; for (const [a, b, u, v] of [[-22, -1, 6, 2.6], [-11, 0, 6.5, 3.6], [1, 0, 6.5, 3.2], [12, 0, 6, 3], [22, 0, 5.5, 2.4], [31, 0, 4, 1.8]]) { x.beginPath(); x.ellipse(a, b, u, v, 0, 0, TAU); x.fill(); } } },
+  { back: '#8a6a1e', side: '#e0ac35', low: '#fbeec6', fin: '#ee7a33', edge: '#a3431b', mark(x) { /* a perch: dark bars */ x.fillStyle = '#4f5a26'; for (const [a, w, h] of [[-20, 3, 11], [-10, 3.4, 13], [0, 3.2, 11], [10, 3, 10], [19, 2.4, 7], [27, 1.8, 5]]) { x.beginPath(); x.moveTo(a - w, -22); x.quadraticCurveTo(a - w * 0.7, h * 0.3, a + 1, h); x.quadraticCurveTo(a + w * 0.8, h * 0.2, a + w, -22); x.fill(); } } },
+  { back: '#4f7d78', side: '#a9c9bd', low: '#f4f3ea', fin: '#d98a78', edge: '#7e4238', mark(x) { /* a rainbow trout: a pink band and spots */ x.fillStyle = '#e8798c'; x.beginPath(); x.moveTo(-30, -4); x.quadraticCurveTo(0, -8, 34, -3); x.lineTo(34, 2); x.quadraticCurveTo(0, 4, -30, 3); x.fill(); x.fillStyle = '#26413f'; for (let i = 0; i < 34; i++) { const a = -26 + (i * 37 % 60), b = -15 + (i * 23 % 13); x.beginPath(); x.arc(a, b, 0.95, 0, TAU); x.fill(); } } },
+  { back: '#2f6a86', side: '#58a9c4', low: '#f7c45a', fin: '#3f87a3', edge: '#1f4c62', mark(x) { /* a sunfish: an orange breast and blue lines on the cheek */ x.fillStyle = '#f0893a'; x.beginPath(); x.moveTo(-46, 7); x.quadraticCurveTo(-20, 5, -4, 20); x.lineTo(-46, 22); x.fill(); x.fillStyle = '#c9e06a'; for (let i = 0; i < 22; i++) { x.beginPath(); x.arc(-16 + (i * 29 % 46), -11 + (i * 17 % 20), 1.3, 0, TAU); x.fill(); } } },
+];
+/* a fish L long with its middle at (px, py). ghost: only its outline. wow: startled, with fins spread */
+function drawFish(x, px, py, L, k, wig, o = {}) {
+  const c = KIND[k], INK = '#10202b', u = L / 100, P = Game.path, w = Math.sin(wig), lw = Math.max(1.2, L * 0.016) / u, tall = k === 3 ? 1.2 : k === 2 ? 0.92 : 1;
+  const TAIL = 'M31-5C38-8 44-16 51-20C49-11 46-5 46 0C46 5 49 12 51 21C44 17 38 9 31 6Z', TOP = 'M-19-17C-17-27-11-32-5-31L-3-27L2-29L4-25L9-26L11-21L17-21L22-10C10-14-6-19-19-17Z', LOW = 'M5 15C8 24 14 27 20 25C19 19 20 14 22 9Z', BELLY = 'M-17 16C-16 26-10 29-5 27C-6 22-6 19-5 17Z';
+  x.save(); x.translate(px, py); x.scale(u, u * tall); x.lineJoin = x.lineCap = 'round'; x.lineWidth = lw;
+  if (o.ghost) { x.globalAlpha = o.a ?? 0.8; x.setLineDash([5 / u, 4 / u]); x.strokeStyle = '#cfe6ee'; for (const d of [TAIL, BODY]) x.stroke(P(d)); x.restore(); return; }
+  x.globalAlpha = o.a ?? 1; const fin = (d, rays, ax, ay, turn) => { x.save(); x.translate(ax, ay); x.rotate(turn); x.translate(-ax, -ay); x.fillStyle = c.fin; x.fill(P(d)); x.lineWidth = lw * 0.6; x.strokeStyle = c.edge; x.stroke(P(rays)); x.lineWidth = lw; x.strokeStyle = INK; x.stroke(P(d)); x.restore(); };
+  x.save(); x.transform(1, 0, 0, 1, 0, 0); fin(TAIL, 'M35-3L46-13M36 0L45-4M36 1L45 5M35 4L46 14', 31, 0, w * 0.16); x.restore();
+  fin(TOP, 'M-13-18L-9-29M-7-18L-4-27M-1-17L3-26M6-16L9-24M12-14L15-20', -4, -16, o.wow ? -0.08 : 0); fin(LOW, 'M10 15L14 23M15 13L18 21', 12, 12, o.wow ? -0.2 : 0); fin(BELLY, 'M-13 18L-10 26M-9 18L-7 25', -11, 16, o.wow ? -0.25 : w * 0.05);
+  x.fillStyle = c.side; x.fill(P(BODY)); x.save(); x.clip(P(BODY)); x.fillStyle = c.back; x.fill(P('M-52-2C-36-12-14-13 4-11C18-9 28-5 36-3L36-24L-52-24Z')); x.fillStyle = c.low; x.fill(P('M-52 5C-36 9-10 11 6 9C18 8 28 5 36 4L36 24L-52 24Z')); c.mark(x);
+  if (L > 48) { /* scales */ x.strokeStyle = 'rgba(16,32,43,.2)'; x.lineWidth = 0.7 / Math.max(1, u); x.beginPath(); for (let j = 0; j < 7; j++) for (let i = 0; i < 12; i++) { const a = -21 + i * 4.6 + (j % 2) * 2.3, b = -13 + j * 3.8; x.moveTo(a, b - 1.9); x.quadraticCurveTo(a + 2.6, b, a, b + 1.9); } x.stroke(); }
+  /* the head: a plain cheek with the gill cover behind it */
+  x.fillStyle = c.side; x.fill(P('M-52-24L-31-24C-23-12-22 6-30 17L-52 20Z')); x.fillStyle = c.back; x.fill(P('M-52-3C-44-8-34-11-26-12L-28-24L-52-24Z')); x.fillStyle = c.low; x.fill(P('M-52 6C-42 7-34 9-26 11L-32 22L-52 20Z')); x.restore();
+  x.strokeStyle = INK; x.lineWidth = lw; x.stroke(P(BODY)); x.lineWidth = lw * 0.8; x.stroke(P('M-30-14C-23-6-22 6-29 14')); fin('M-21 4C-14 0-5 3-2 10C-8 14-17 12-21 4Z', 'M-17 5L-7 8M-16 7L-8 11', -21, 4, o.wow ? -0.5 : 0.12 + w * 0.14);
+  x.lineWidth = lw * 0.6; x.fillStyle = '#f7d774'; x.beginPath(); x.arc(-37.5, -3.6, 4.7, 0, TAU); x.fill(); x.stroke(); x.fillStyle = INK; x.beginPath(); x.arc(-38, -3.6, o.wow ? 1.9 : 2.8, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(-39, -4.8, 0.95, 0, TAU); x.fill();
+  x.lineWidth = lw * 0.8; if (o.wow) { x.fillStyle = '#5b2430'; x.beginPath(); x.ellipse(-47.5, 3.4, 2.6, 3.2, 0.3, 0, TAU); x.fill(); x.stroke(); } else x.stroke(P('M-49.5 2.5C-46 5-43 5.5-40 5')); x.restore();
+}
+/* the splash where the spear goes in, t seconds ago: a crown of water, drops that rise and fall back, rings. big: how high, in pixels */
+const DROPS = (() => { const r = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(77), q = []; for (let i = 0; i < 26; i++) { const k = i % 2 ? 1 : -1; q.push([k * (0.12 + 0.85 * r()), 0.75 + 0.75 * r(), 0.035 + 0.05 * r(), 0.05 * r()]); } return q; })();
+function splash(x, a, b, big, t) {
+  if (t < 0 || t > 2.2) return; x.save(); x.lineJoin = x.lineCap = 'round';
+  for (const z of [0, 0.22, 0.44]) { const u = t - z; if (u > 0 && u < 1.7) { x.globalAlpha = (1 - u / 1.7) * 0.9; x.strokeStyle = '#d9f1f5'; x.lineWidth = 2.4 - z * 2; x.beginPath(); x.ellipse(a, b, big * (0.16 + 0.95 * u), big * (0.03 + 0.1 * u), 0, 0, TAU); x.stroke(); } }
+  x.globalAlpha = 1; const h = t < 0.13 ? Math.sin(t / 0.13 * Math.PI / 2) : Math.max(0, 1 - ((t - 0.13) / 0.6) ** 2), wide = big * (0.16 + 0.42 * Math.min(1, t / 0.55)); /* the crown: tongues of water leaning outward */
+  if (h > 0.02) { const T = [-1, -0.58, -0.2, 0.2, 0.58, 1], tall = [0.62, 0.95, 0.7, 0.8, 1, 0.6]; for (const [m, c] of [[1, '#8cc8d6'], [0.66, '#e9f8fb']]) { x.beginPath(); x.moveTo(a - wide * 0.62 * m, b + 3); T.forEach((k, i) => { const tx = a + wide * k * (0.7 + 0.5 * h) * m, ty = b - big * 0.62 * tall[i] * h * m, vx = a + wide * ((k + (T[i + 1] ?? k)) / 2) * 0.72 * m; x.quadraticCurveTo(a + wide * k * 0.62 * m, b - big * 0.2 * h * m, tx, ty); x.quadraticCurveTo(a + wide * (k + 0.1) * 0.74 * m, b - big * 0.16 * h * m, vx, b - big * 0.13 * h * m); }); x.lineTo(a + wide * 0.62 * m, b + 3); x.closePath(); x.fillStyle = c; x.fill(); if (m === 1) { x.strokeStyle = '#2b6c80'; x.lineWidth = 1.2; x.stroke(); } } }
+  for (const [vx, vy, r, z] of DROPS) { const u = t - z, y = vy * 2.75 * u - 3.4 * u * u; if (u < 0 || y < -0.01) continue; const px = a + vx * big * (0.1 + 0.95 * u), py = b - y * big * 1.2, slope = Math.atan2(-(vy * 2.75 - 6.8 * u) * 1.2, vx * 0.95), q = Math.max(1.5, r * big * 0.62); x.beginPath(); x.ellipse(px, py, q * 1.25, q * 0.8, slope, 0, TAU); x.fillStyle = '#e9f8fb'; x.fill(); x.strokeStyle = '#2b6c80'; x.lineWidth = 0.9; x.stroke(); }
   x.restore();
 }
+/* air dragged under by the spear: bubbles along its path that wobble up to the surface. path(m): the point m metres past the surface */
+function bubbles(x, path, far, s, yw, t) { if (t > 3) return; x.save(); for (let i = 0; i < 22; i++) { const m = (i + 0.5) / 22 * far, born = m / 3.6, u = t - born; if (u < 0) continue; const [a, b] = path(m), v = 0.35 + 0.3 * ((i * 7) % 5) / 5, y = b - v * s * u, r = (0.013 + 0.018 * ((i * 11) % 7) / 7) * s; if (y < yw + r + 1) continue; x.globalAlpha = Math.min(1, 3 - t); x.beginPath(); x.arc(a + 3 * Math.sin(u * 7 + i) + ((i * 5) % 7 - 3), y, r, 0, TAU); x.fillStyle = 'rgba(200,236,243,.35)'; x.fill(); x.strokeStyle = '#d9f1f5'; x.lineWidth = 1.2; x.stroke(); } x.restore(); }
 /* the lake at sunset, cut open: all of it stands still, so it is drawn once */
 const sheet = { key: '' }; const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 function lake(x, W, H, V) {
@@ -251,15 +273,15 @@ function spear(x, px, py, q, L) {
 function draw(dt, now) {
   const { x, W, H } = simFit($('c1'), 0.7, 1.05, 640), nar = W < 600, s = Math.min(W / 7.45, H / 5.9), x0 = 1.75 * s, yw = H - (BED + 0.28) * s, X = m => x0 + m * s, Y = m => yw - m * s, V = { X, Y, s, x0, yw }, r = R, a0 = +$('ga').value;
   $('gao').textContent = f(a0, 1) + '°'; if (K.st === 'fly') K.t += dt; else if (K.st === 'done') K.t += dt;
-  const st = K.st, a = st === 'aim' ? a0 : K.a, q = a * D, su = Math.sin(q), cu = Math.cos(q), E = [X(0), Y(r.h)], at = m => [E[0] + m * s * su, E[1] + m * s * cu], c = FISH[K.n % 4], LEN = 1.75, HOLD = 0.24, spears = K.kind === 'spear';
+  const st = K.st, a = st === 'aim' ? a0 : K.a, q = a * D, su = Math.sin(q), cu = Math.cos(q), E = [X(0), Y(r.h)], at = m => [E[0] + m * s * su, E[1] + m * s * cu], c = K.n % 4, LEN = 1.75, HOLD = 0.24, spears = K.kind === 'spear';
   lake(x, W, H, V); const wave = m => 2.2 * Math.sin(m / 26 + now * 1.6) + 1.2 * Math.sin(m / 11 - now * 2.1);
   for (const [p, b, h, z, col] of sheet.weeds) { x.strokeStyle = col; x.lineWidth = 3; x.lineCap = 'round'; for (const k of [-0.5, 0, 0.55]) { const g = Kit.reduce ? 0 : Math.sin(now * 1.1 + z + k * 2) * 0.12; x.beginPath(); x.moveTo(p + k * 7, b); x.quadraticCurveTo(p + k * 14 - g * h * 0.5, b - h * 0.5, p + k * 18 + g * h, b - h * (1 - Math.abs(k) * 0.4)); x.stroke(); } }
   dock(x, V, r);
   /* how far the throw has come */
   let tip = LEN - HOLD * 1.6, beamS = 0; const tip0 = tip;
-  if (st !== 'aim' && spears) { const v1 = 6, v2 = 3.6, t = st === 'fly' ? Math.max(0, K.t) : 1e9, d1 = K.air - tip0, t1 = d1 / v1; tip = Math.min(K.end, t < t1 ? tip0 + v1 * t : K.air + v2 * (t - t1)); if (st === 'fly') { if (K.hit) Sfx.soon('hit', 'thud', t1 + (K.end - K.air) / v2 - t, { k: 0.3 }); if (tip >= K.end) over(); } }
+  if (st !== 'aim' && spears) { const v1 = 6, v2 = 3.6, t = st === 'fly' ? Math.max(0, K.t) : 1e9, d1 = K.air - tip0, t1 = d1 / v1; tip = Math.min(K.end, t < t1 ? tip0 + v1 * t : K.air + v2 * (t - t1)); if (t >= t1) K.wet += K.wet ? dt : 1e-4; if (st === 'fly') { Sfx.soon('in', 'splash', t1 - t, { k: 0.8 }); if (K.hit) Sfx.soon('hit', 'thud', t1 + (K.end - K.air) / v2 - t, { k: 0.3 }); if (tip >= K.end) over(); } }
   if (st !== 'aim' && !spears) { beamS = st === 'fly' ? clamp(K.t / 0.5, 0, 1) : 1; if (beamS >= 1 && st === 'fly') over(); }
-  const done = K.st === 'done', show = done ? clamp(K.t / 0.35, 0, 1) : 0, sp = [X(r.xs), Y(0)], see = [X(r.x), Y(-r.up)], real = [X(r.x), Y(-r.d)], FL = Math.max(0.52 * s, 34), wig = now * 5;
+  const done = K.st === 'done', show = done ? clamp(K.t / 0.35, 0, 1) : 0, sp = [X(r.xs), Y(0)], see = [X(r.x), Y(-r.up)], real = [X(r.x), Y(-r.d)], FL = Math.max(0.8 * s, 46), wig = now * 5;
   /* the line of sight, and where it says the fish is */
   line(x, [E, sp], 'rgba(255,224,138,.85)', 2, [7, 6]); line(x, [sp, [mix(sp[0], see[0], 0.93), mix(sp[1], see[1], 0.93)]], 'rgba(255,224,138,.5)', 2, [3, 6]);
   const nh = 0.62 * s; line(x, [[sp[0], sp[1] - nh], [sp[0], sp[1] + (done ? nh : 0)]], 'rgba(240,244,250,.65)', 1.5, [5, 5]); x.strokeStyle = '#ffe08a'; x.lineWidth = 2; x.beginPath(); x.arc(sp[0], sp[1], nh * 0.62, -Math.PI / 2 - r.a * D, -Math.PI / 2); x.stroke();
@@ -278,7 +300,7 @@ function draw(dt, now) {
   if (!spears && beamS) { const e = [X(r.h * Math.tan(q)), Y(0)], b = Math.asin(su / N), len = Math.min((BED + 0.02) / Math.cos(b), K.hit ? Math.hypot(r.x - r.h * Math.tan(q), r.d) - 0.04 : 9), L1 = r.h / cu, tot = L1 + len, now1 = beamS * tot, p1 = at(Math.min(now1, L1)); line(x, [at(0.35), p1], 'rgba(90,255,150,.28)', 8); line(x, [at(0.35), p1], '#6dffa0', 3); if (now1 > L1) { const z = now1 - L1, p2 = [e[0] + z * s * Math.sin(b), e[1] + z * s * Math.cos(b)]; line(x, [e, p2], 'rgba(90,255,150,.28)', 8); line(x, [e, p2], '#6dffa0', 3); } if (done && K.hit) disc(x, ...real, 6 + 2 * Math.sin(now * 8), '#b6ffd0', '#fff', 1.5); }
   /* the surface */
   x.beginPath(); for (let m = 0; m <= W + 6; m += 6) x[m ? 'lineTo' : 'moveTo'](m, yw + (Kit.reduce ? 0 : wave(m))); x.strokeStyle = '#a8dbe2'; x.lineWidth = 2.4; x.stroke();
-  if (st !== 'aim' && spears && tip > K.air) { const e = at(K.air), u = st === 'fly' ? (tip - K.air) / 1.2 : 9; if (u < 1.6) for (const k of [0, 0.35]) if (u > k) { x.globalAlpha = Math.max(0, 1 - (u - k)); x.strokeStyle = '#e4f6fa'; x.lineWidth = 2; x.beginPath(); x.ellipse(e[0], yw, 10 + 46 * (u - k), 3 + 5 * (u - k), 0, 0, TAU); x.stroke(); x.globalAlpha = 1; } }
+  if (st !== 'aim' && spears && K.wet) { const e = at(K.air); bubbles(x, m => at(K.air + m), Math.max(0, K.end - K.air), s, yw, K.wet); splash(x, e[0], yw, 0.85 * s, Kit.reduce ? 0.3 + K.wet * 0.5 : K.wet); }
   /* the thrower: the far hand holds the spear behind the head, so that the spear lies along the line of sight */
   const mh = MAN * s, feet = [E[0] - 0.062 * mh, Y(r.deck)], hold = HOLD / MAN, hx = 0.062 - hold * su, hy = 0.875 + hold * cu, thrown = st !== 'aim' && spears, far = thrown ? [[0.12, 0.7], [0.22, 0.6]] : spears ? [[hx * 0.5 - 0.085, (0.722 + hy) / 2 - 0.02], [hx, hy]] : [[0.1, 0.7], [0.062 + 0.17 * su, 0.86 - 0.17 * cu]];
   People.stand(x, ...feet, mh, 1, { top: '#d8a531', pants: '#35606b', shoe: '#20343d', hair: '#3a2a20', toque: '#b8404c', mood: done && K.hit ? 'smile' : 'flat', far, near: [[0.03, 0.6], [0.09, 0.5]] });

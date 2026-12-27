@@ -20,12 +20,12 @@
     <div class="stage"><canvas id="c4"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <div class="forG">
+      <div class="forG" hidden>
       <p><b>Predict</b> <span>Will a laser with a longer wavelength make fringes closer together or farther apart?</span></p>
       <p><b>Try</b> <span>Measure Δy across one gap, then across as many gaps as you can and divide. Work out λ both ways.</span></p>
       <p><b>Explain</b> <span>Why does the longer measurement give a better λ? What would the photo look like with the slits closer together?</span></p>
       </div>
-      <div class="forS" hidden>
+      <div class="forS">
       <p><b>Predict</b> <span>You swap a red laser for a violet one. Will the bright fringes be closer together or farther apart?</span></p>
       <p><b>Try</b> <span>Change λ, d and L one at a time and record Δy. Then turn on Mystery in Lab tools, and use the ruler to find λ.</span></p>
       <p><b>Explain</b> <span>How does Δy depend on each one? Why can’t the particle model explain more than two bright fringes?</span></p>
@@ -34,8 +34,8 @@
   </div>
   <div class="panel">
     <h1>Young’s double-slit experiment</h1>
-    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="game" aria-pressed="true">Laser detective</button><button data-v="sim" aria-pressed="false">Simulation</button></div>
-    <div class="forG">
+    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Laser detective</button></div>
+    <div class="forG" hidden>
     <p class="note">A laser set off the museum alarm. The camera saw it shine through two slits, but only in black and white. Measure the bright fringes, work out λ, and accuse the suspect who owns that laser.</p>
     <div class="ctl"><label for="gr">Slide the ruler</label><input type="range" id="gr" min="0" max="24" step="0.1" value="12"></div>
     <div class="ctl" style="gap:6px;min-width:178px"><label id="gsl">Suspect’s laser, in nm</label><div class="seg" id="gs" style="gap:2px" role="group" aria-labelledby="gsl"></div></div>
@@ -43,7 +43,7 @@
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
-    <div class="forS" hidden>
+    <div class="forS">
     <p class="note">Laser light passes through two narrow slits onto a screen. The ruler is in millimetres.</p>
     <div class="ctl"><label for="yl">Wavelength λ <output id="ylo"></output></label><input type="range" id="yl" min="400" max="700" step="1" value="633"></div>
     <div class="ctl"><label for="yd">Slit separation d <output id="ydo"></output></label><input type="range" id="yd" min="0.10" max="0.30" step="0.005" value="0.20"></div>
@@ -54,7 +54,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG"><p>The photo and the ruler are to the same scale, in millimetres. The bright fringes are drawn equally bright, as with very narrow slits. All the wavelengths are those of real lasers. The people are made up.</p></div><div class="forS" hidden><p>The setup diagram is not to scale.</p></div></footer>
+<footer><div class="forG" hidden><p>The photo and the ruler are to the same scale, in millimetres. The bright fringes are drawn equally bright, as with very narrow slits. All the wavelengths are those of real lasers. The people are made up.</p></div><div class="forS"><p>The setup diagram is not to scale.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -182,7 +182,7 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawYoung(t);}catch(e){c
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=7"></script>
-<script src="../assets/game.js?v=4"></script>
+<script src="../assets/game.js?v=5"></script>
 <script>
 /* Laser detective: a black and white photo of a fringe pattern, and five suspects who each own a laser */
 {
@@ -197,7 +197,7 @@ function fresh() {
     const k = Math.floor(Game.random() * LASERS.length), near = Game.pick([k - 1, k + 1].filter(q => LASERS[q])), rest = LASERS.map((_, q) => q).filter(q => q !== k && q !== near); while (rest.length > 3) rest.splice(Math.floor(Game.random() * rest.length), 1);
     const r = { set: [k, near, ...rest].sort((a, b) => a - b).map(q => LASERS[q]), lam: LASERS[k], d: Game.rnd(0.12, 0.25, 0.01), L: Game.rnd(1.5, 3, 0.1), mid: Game.rnd(-3, 3, 0.1) }; r.dy = gap(r, r.lam); if (r.dy < 4.5 || r.dy > 10.5 || (R && R.lam === r.lam)) continue; r.who = WHO.map((_, q) => q).sort(() => Game.random() - 0.5); R = r; break;
   }
-  for (const k in strips) delete strips[k]; K.st = 'look'; K.t = 0; K.out = []; K.won = false; K.ruler = 0; Sfx.cut(); $('ggo').disabled = false; $('gnew').style.display = ''; $('ggo').textContent = 'Accuse'; $('gs').innerHTML = R.set.map((l, i) => `<button data-v="${i}" aria-pressed="false" style="padding:0 2px">${l}</button>`).join(''); [...$('gs').children].forEach((b, i) => { b.onclick = () => choose(i); }); choose(-1); Game.say('Whose laser made this pattern?');
+  for (const k in strips) delete strips[k]; $('gnew').style.display = ''; K.st = 'look'; K.t = 0; K.out = []; K.won = false; K.ruler = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Accuse'; $('gs').innerHTML = R.set.map((l, i) => `<button data-v="${i}" aria-pressed="false" style="padding:0 2px">${l}</button>`).join(''); [...$('gs').children].forEach((b, i) => { b.onclick = () => choose(i); }); choose(-1); Game.say('Whose laser made this pattern?');
 }
 function choose(i) { if (K.st === 'test') return; if (K.st === 'done') { if (K.won) return; K.st = 'look'; $('ggo').textContent = 'Accuse'; Game.say('Whose laser made this pattern?'); } K.pick = i; [...$('gs').children].forEach((b, q) => b.setAttribute('aria-pressed', q === i)); }
 function go() {
@@ -205,7 +205,7 @@ function go() {
   if (K.pick < 0) { Game.say('Pick a suspect first', 'miss'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s laser`);
 }
 function over() {
-  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; Game.done(K.won); Sfx.play(K.won ? 'ding' : 'thud', { k: 0.4 }); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; if (K.won) $('gnew').style.display = 'none'; $('ggo').textContent = K.won ? 'New case' : 'Try again';
+  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); Sfx.play(K.won ? 'ding' : 'thud', { k: 0.4 }); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New case' : 'Try again';
   Game.say(K.won ? `Case closed: it was the ${n}!` : `No match: these fringes are too ${l > R.lam ? 'far apart' : 'close together'}`, K.won ? 'win' : 'miss');
 }
 $('ggo').onclick = go; $('gnew').onclick = fresh;

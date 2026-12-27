@@ -20,12 +20,12 @@
     <div class="stage"><canvas id="c0"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <div class="forG">
+      <div class="forG" hidden>
       <p><b>Predict</b> <span>If the machine points straight at the surfer, on which side of the surfer will the waves pass?</span></p>
       <p><b>Try</b> <span>Work out θ₂ from the two distances, then θ₁. Next, find the f that gives the λ₂ the board needs.</span></p>
       <p><b>Explain</b> <span>You change f. Which of θ₂, λ₁ and λ₂ change, and why does the other one stay the same?</span></p>
       </div>
-      <div class="forS" hidden>
+      <div class="forS">
       <p><b>Predict</b> <span>Waves slow down in shallow water. Will their wavelength get longer, get shorter or stay the same?</span></p>
       <p><b>Try</b> <span>Lower v₂ and compare λ₁ with λ₂. Then change f and compare them again.</span></p>
       <p><b>Explain</b> <span>Which of v, f and λ stays the same across the boundary, and why must it? Why do the waves change direction?</span></p>
@@ -34,8 +34,8 @@
   </div>
   <div class="panel">
     <h1>Water waves: deep to shallow</h1>
-    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="game" aria-pressed="true">Surf pool</button><button data-v="sim" aria-pressed="false">Simulation</button></div>
-    <div class="forG">
+    <div class="seg" id="gview" role="group" aria-label="View"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Surf pool</button></div>
+    <div class="forG" hidden>
     <p class="note">The wave machine sends waves over the step into shallow water. Set its angle and its frequency so that the middle of the waves passes within 50 cm of the surfer, with the wavelength λ₂ that the board needs.</p>
     <div class="ctl"><label for="gq">Angle of incidence θ₁ <output id="gqo"></output></label><input type="range" id="gq" min="0" max="65" step="1" value="15"></div>
     <div class="ctl"><label for="gf">Frequency f <output id="gfo"></output></label><input type="range" id="gf" min="0.8" max="3" step="0.05" value="1"></div>
@@ -43,7 +43,7 @@
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
-    <div class="forS" hidden>
+    <div class="forS">
     <p class="note">Straight waves in a ripple tank cross from deep water into shallower water, where they slow down.</p>
     <div class="ctl"><label for="wf0">Frequency f <output id="wf0o"></output></label><input type="range" id="wf0" min="4" max="20" step="0.5" value="10"></div>
     <div class="ctl"><label for="wd0">Shallow-water speed v₂ <output id="wd0o"></output></label><input type="range" id="wd0" min="8" max="24" step="0.5" value="14"></div>
@@ -54,7 +54,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG"><p>Each depth has one wave speed here. In real water the speed also depends a little on the wavelength. The waves move at their true speed, and they spread slightly as they go, as real waves from a machine 8&nbsp;m wide would. The part that reflects at the step is left out. The surfer is drawn larger than life.</p></div><div class="forS" hidden><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
+<footer><div class="forG" hidden><p>Each depth has one wave speed here. In real water the speed also depends a little on the wavelength. The waves move at their true speed, and they spread slightly as they go, as real waves from a machine 8&nbsp;m wide would. The part that reflects at the step is left out. The surfer is drawn larger than life.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -149,7 +149,7 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawWater(t);}catch(e){c
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=7"></script>
-<script src="../assets/game.js?v=4"></script>
+<script src="../assets/game.js?v=5"></script>
 <script>
 /* Surf pool: waves cross from deep into shallow water, bend, and carry a surfer to the beach */
 {
@@ -169,14 +169,14 @@ function fresh() {
   K.won = false; aim();
 }
 const ask = () => `Send the surfer waves with λ₂ = ${f(R.need, 1)} m`;
-function aim() { K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('gnew').style.display = ''; $('ggo').textContent = 'Make waves'; Game.say(ask()); }
+function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Make waves'; Game.say(ask()); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
   K.a = +$('gq').value; K.f = +$('gf').value; Object.assign(K, { r: sent(R, K.a, K.f) }); K.hit = Math.abs(K.r.off) <= NEAR; K.fits = Math.abs(K.r.lam / R.need - 1) <= FIT; K.won = K.hit && K.fits; const s1 = Math.sin(K.a * D), c2 = Math.cos(K.r.b * D);
   K.reach = FROM / R.v1 + R.x * s1 / R.v1 + R.y * c2 / R.v2 + 1.2 / K.f; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('whump', { k: 0.4 }); $('ggo').disabled = true; Game.say('');
 }
 function over() {
-  K.st = 'done'; K.end = K.t; Game.done(K.won); $('ggo').disabled = false; if (K.won) $('gnew').style.display = 'none'; $('ggo').textContent = K.won ? 'New surfer' : 'Try again'; const m = Math.abs(K.r.off); Sfx.play(K.won ? 'ding' : 'puff', { k: 0.3 });
+  K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New surfer' : 'Try again'; const m = Math.abs(K.r.off); Sfx.play(K.won ? 'ding' : 'puff', { k: 0.3 });
   Game.say(K.won ? 'Surf’s up!' : !K.hit ? `The middle of the waves passed ${m < 1 ? Math.round(m * 100) + ' cm' : f(m, 1) + ' m'} too far ${K.r.off > 0 ? 'right' : 'left'}` : `Right on target, but λ₂ was ${f(K.r.lam, 2)} m`, K.won ? 'win' : 'miss');
 }
 $('ggo').onclick = go; $('gnew').onclick = fresh; for (const id of ['gq', 'gf']) $(id).addEventListener('input', () => { if (K.st !== 'aim') { if (K.won) fresh(); else aim(); } });
