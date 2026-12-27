@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=64"></script>
+<script src="../assets/site.js?v=65"></script>
 <section class="sim" id="p-muons">
   <div class="left">
     <div class="stage"><canvas id="c2"></canvas></div>
@@ -38,7 +38,7 @@
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
     <p class="note" id="gnote"></p>
-    <div class="ctl"><label for="gd">Distance below the balloon d <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0.5" max="8" step="0.01" value="4"></div>
+    <div class="ctl"><label for="gd">Distance down, d <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0.5" max="8" step="0.01" value="4"></div>
     <div class="ctl"><label for="gv"><span id="gvw">Speed of the muons v</span> <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="0.5" max="0.999" step="0.001" value="0.7"></div>
     <div class="ctl"><label for="gl">Tape <output id="glo"></output></label><input type="range" id="gl" autocomplete="off" min="0.1" max="8" step="0.01" value="4"></div>
     <div class="ctl"><label for="ga">Alarm <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.1" max="30" step="0.01" value="15"></div>
@@ -167,7 +167,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/muon-game.js?v=1"></script>
+<script src="../assets/muon-game.js?v=2"></script>
 <script src="../assets/lab.js?v=1"></script>
 <script>
 Lab.setup({

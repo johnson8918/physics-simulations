@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=64"></script>
+<script src="../assets/site.js?v=65"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of the applied force and friction over time."></canvas></div>
@@ -351,11 +351,11 @@ loop(dt => {
   txt(x, 'Force (N)', G0.x - (nar ? 24 : 34), sh + (nar ? 10 : 17), { s: nar ? 13.5 : 15, w: 700 });
   txt(x, 'Time (s)', G0.x + G0.w, H - (nar ? 9 : 13), { a: 'right', s: nar ? 12.5 : 14.5, w: 700, c: C.TM });
   x.save(); x.beginPath(); x.rect(G0.x - 4, G0.y - 4, G0.w + 8, G0.h + 8); x.clip();
-  const draw = (t, faint) => { let i = 1; while (i < t.length) { const k = t[i][3], p = [[q.px(t[i - 1][0]), q.py(t[i - 1][2])]]; let j = i; while (j < t.length && t[j][3] === k) p.push([q.px(t[j][0]), q.py(t[j][2])]), j++; line(x, p, faint ? 'rgba(190,205,230,.42)' : k === 0 ? C.CY : C.OR, faint ? 2 : nar ? 2.6 : 3.2, k === 2 ? [5, 4] : undefined); i = j; } };
-  draw(ghost, true); if (trail.length > 1) line(x, trail.map(p => [q.px(p[0]), q.py(p[1])]), C.YE, nar ? 5 : 6.5); draw(trail, false); x.restore();
+  const draw = (t, faint) => { let i = 1; while (i < t.length) { const k = t[i][3], p = [[q.px(t[i - 1][0]), q.py(t[i - 1][2])]]; let j = i; while (j < t.length && t[j][3] === k) p.push([q.px(t[j][0]), q.py(t[j][2])]), j++; line(x, p, faint ? 'rgba(190,205,230,.42)' : k === 0 ? C.CY : C.OR, faint ? 2.4 : nar ? 5 : 6.5, k === 2 ? [5, 4] : undefined); i = j; } };
+  draw(ghost, true); draw(trail, false); if (trail.length > 1) line(x, trail.map(p => [q.px(p[0]), q.py(p[1])]), C.YE, nar ? 1.6 : 2); x.restore();
   if (marks && marks.t >= x0) { const a = q.px(marks.t), b = q.py(marks.Fs), c = q.py(marks.Fk), so = { s: nar ? 13.5 : 16, vec: false }; const left = a - (nar ? 7 : 10) - (nar ? 36 : 42) < G0.x + 3; sym(x, 'F', 's,max', left ? G0.x + 4 : a - (nar ? 7 : 10), b - (left ? 20 : nar ? 9 : 11), { ...so, a: left ? 'left' : 'right', c: C.CY }); disc(x, a, b, 3.6, C.CY, '#fff', 1.4); const e = q.px(slid ? clock : marks.end || clock) + (nar ? 9 : 12), fits = e + (nar ? 20 : 24) < G0.x + G0.w + (nar ? 8 : 20); sym(x, 'F', 'k', fits ? e : e - (nar ? 18 : 24), fits ? Math.min(c, q.py(0) - (nar ? 15 : 18)) : c - (nar ? 15 : 18), { ...so, a: fits ? 'left' : 'right', c: C.OR }); }
   if (marks && trail.length) { const p = trail.reduce((g, z) => z[1] > g[1] ? z : g, trail[0]); if (p[1] > marks.Fs + 1e-6 && clock > p[0] + 0.25 && p[0] >= x0 && !(Math.abs(q.py(p[1]) - q.py(marks.Fk)) < 34 && Math.abs(q.px(p[0]) - q.px(slid ? clock : marks.end || clock)) < 34)) sym(x, 'F', 'a', q.px(p[0]) + (nar ? 7 : 10), Math.max(G0.y + 12, q.py(p[1]) - (nar ? 8 : 10)), { s: nar ? 13.5 : 16, vec: false, c: C.YE }); }
-  disc(x, q.px(clock), q.py(Fa), nar ? 5 : 6.5, C.YE, '#fff', 1.6); disc(x, q.px(clock), q.py(Ff), nar ? 4 : 5, FA, '#fff', 1.6);
+  disc(x, q.px(clock), q.py(Ff), nar ? 6 : 7.5, FA, '#fff', 1.6); disc(x, q.px(clock), q.py(Fa), nar ? 3 : 3.5, C.YE, '#0a101d', 1);
 
   loop.k = (loop.k || 0) + dt; if (loop.k > 0.1 || !loop.o) { loop.k = 0; loop.o = 1; const V = (a, b) => `<span class="v">${a}</span><sub>${b}</sub>`; tiles($('out'), [[slid ? 'Kinetic friction ' + V('F', 'k') : 'Static friction ' + V('F', 's'), unit(f(Ff), 'N')], ['Net force', unit(f(Fa - Ff), 'N')], ['Normal force ' + V('F', 'N'), unit(f(FN), 'N')], ['µ<sub>s</sub> and µ<sub>k</sub>', s.us + ' and ' + s.uk]]); }
 });

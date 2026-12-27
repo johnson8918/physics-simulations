@@ -13,9 +13,9 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop at the coffee stand. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping within 0.5 m of the yellow mark counts.'] };</script>
+<script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop close enough to the coffee stand to get his coffee. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping anywhere in the yellow zone counts, up to 1 m from its middle.'] };</script>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=64"></script>
+<script src="../assets/site.js?v=65"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -38,7 +38,7 @@
     <style>[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}</style>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
-    <p class="note">Mr. Li starts from rest at the gate. Get him to stop at the coffee stand, with his boots on the yellow mark. Within 0.5 m counts.</p>
+    <p class="note">Mr. Li starts from rest at the gate. Get him to stop in the yellow zone, close enough to reach his coffee. The zone goes 1 m each way from its middle.</p>
     <div class="seg" id="gseg" role="group" aria-label="Run"><button data-v="0" aria-label="Run 1, pick the wax">1</button><button data-v="1" aria-label="Run 2, the stand is on a second hill">2</button><button data-v="2" aria-label="Run 3, pick the slope">3</button><button data-v="3" aria-label="Run 4, pick both">4</button></div>
     <div class="ctl"><label for="gs"><span>Slope of the hill θ</span> <output id="gso"></output></label><input type="range" id="gs" autocomplete="off" min="5" max="35" step="1" value="10"></div>
     <div class="ctl"><label for="gw"><span>Ski wax μ<sub>K</sub></span> <output id="gwo"></output></label><input type="range" id="gw" autocomplete="off" min="0.02" max="0.40" step="0.01" value="0.05"></div>
@@ -61,7 +61,7 @@
     </div>
   </div>
 </section>
-<footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.<span class="forG" hidden> In the game, distances are measured along the snow, and Mr. Li is drawn larger than life. It leaves out air resistance. The bend at the bottom is short and smooth, so it doesn’t change his speed. If friction can hold him at the gate, he stays there. After he stops, he digs in his edges so that he doesn’t slide again.</span></p></footer>
+<footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.<span class="forG" hidden> In the game, distances are measured along the snow to the middle of the yellow zone, and Mr. Li is drawn larger than life. It leaves out air resistance. The bend at the bottom is short and smooth, so it doesn’t change his speed. If friction can hold him at the gate, he stays there. After he stops, he digs in his edges so that he doesn’t slide again.</span></p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=22"></script>
@@ -121,7 +121,7 @@ function crate(x, b, m, k) {
    phi the slope of the second part in degrees (up is positive, 0 is level), D metres along it to the stand, m kilograms, vb the speed for the radar sign (run 4).
    s is his place along the snow in metres: -L at the gate, 0 at the bottom of the hill, D at the stand */
 const Ski = (() => {
-  const { clamp, rr, width } = Kit, INK = '#14202e', NEAR = 0.5, VNEAR = 0.2, OVER = 6, g = g0, S = {}, YEL = '#ffd23a', ORG = '#ffb52e', RED = '#ff7a6b', CYA = '#6fd3ff', GRN = '#46e08b';
+  const { clamp, rr, width } = Kit, INK = '#14202e', NEAR = 1, VNEAR = 0.2, OVER = 6, g = g0, S = {}, YEL = '#ffd23a', ORG = '#ffb52e', RED = '#ff7a6b', CYA = '#6fd3ff', GRN = '#46e08b';
   const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
   const G = { n: 0, r: null, state: 'set', t: 0, end: 0, plan: null, won: false, crash: false, laps: 0, rate: 1 };
   const sin = d => Math.sin(d * D), cos = d => Math.cos(d * D), r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
@@ -145,11 +145,12 @@ const Ski = (() => {
     let r; for (let i = 0; i < 4000; i++) {
       const th = Game.rnd(14, 30, 1), mu = Game.rnd(0.1, 0.32, 0.01), L = Game.rnd(14, 26, 1), phi = n === 1 ? (G.laps % 2 ? -Game.rnd(3, 6, 1) : Game.rnd(4, 11, 1)) : 0; r = { n, th, mu, L, phi, D: 0, m: Game.rnd(66, 92, 1), vb: 0 };
       const p = plan(r, th, mu); if (p.stuck || p.a2 > -0.7 || p.a1 < 0.8) continue; r.D = r1(p.stop); r.vb = r1(p.v1); if (r.D < 9 || r.D > 20 || r.D < 0.5 * L || r.L + r.D > 42) continue;
-      if (!good(r, th, mu) || count(r) > 1) continue; if (slips(r).some(([, v]) => n < 2 ? Math.abs(v - mu) < 0.0095 : Math.abs(v - th) < 0.95)) continue;
+      if (!good(r, th, mu) || count(r) > 3 || good(r, n > 1 ? 10 : th, n === 2 ? mu : 0.05)) continue; /* at most 3 of the 39 waxes or 31 slopes win, never the ones the sliders start on, and no common mistake wins, exact or rounded */
+      if (slips(r).some(([, v]) => (n < 2 ? [v, +v.toFixed(2), +v.toFixed(3)] : [v, Math.round(v), +v.toFixed(1)]).some(z => n < 2 ? good(r, th, z) : good(r, z, mu)))) continue;
       if (G.r && G.r.n === n && (G.r.th === th || G.r.mu === mu)) continue; break;
     } return r;
   }
-  const HEAD = [() => 'pick the wax that stops him at the coffee stand', r => r.phi > 0 ? 'the stand is up a second hill. Pick the wax' : 'the stand is on a gentle downhill. Pick the wax', () => 'the wax is set. Pick the slope of the hill', r => `pass the radar at ${f(r.vb)} m/s, then stop at the stand. Pick both`];
+  const HEAD = [() => 'pick the wax that stops him in the yellow zone', r => r.phi > 0 ? 'the stand is up a second hill. Pick the wax' : 'the stand is on a gentle downhill. Pick the wax', () => 'the wax is set. Pick the slope of the hill', r => `pass the radar at ${f(r.vb)} m/s, then stop in the zone. Pick both`];
   function ready() { Object.assign(G, { state: 'set', t: 0, end: 0, plan: null, won: false, crash: false }); Sfx.cut(); Game.say(`Run ${G.n + 1} of 4: ${HEAD[G.n](G.r)}.`); }
   function deal(n) {
     G.n = n; G.r = make(n); const r = G.r; document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
@@ -159,8 +160,8 @@ const Ski = (() => {
   /* how it missed, and one thing to think about. Never the answer */
   function judge() {
     const r = G.r, p = G.plan, off = p.stop - r.D, spot = !p.stuck && Math.abs(off) <= NEAR + 1e-9, dv = p.v1 - r.vb, fast = r.n < 3 || Math.abs(dv) <= VNEAR + 1e-9; G.crash = !!p.hit; G.won = spot && fast; G.state = 'over'; Game.done(G.won);
-    if (G.won) { if (G.n === 3) G.laps++; return Game.say(['Perfect stop! One coffee for Mr. Li.', r.phi > 0 ? 'Perfect! Friction and gravity stopped him together.' : 'Perfect! Friction beat gravity on the way down.', 'Perfect slope! One coffee for Mr. Li.', 'The right speed and the right spot. All four coffees earned!'][G.n], 'win'); }
-    const how = p.stuck ? 'He didn’t move. ' : p.hit ? 'Too far! He’s in the snowbank. ' : spot ? 'Right spot, ' : off < 0 ? `Stopped ${f(-off)} m short. ` : `Went ${f(off)} m too far. `, slip = slips(r).filter(([k, v]) => r.n < 2 ? Math.abs(v - mu()) < 0.0051 : r.n === 2 && Math.abs(v - th()) < 0.51)[0];
+    if (G.won) { if (G.n === 3) G.laps++; const yes = Math.abs(off) <= 0.25 ? 'Perfect!' : 'Close enough!'; return Game.say([yes + ' One coffee for Mr. Li.', yes + (r.phi > 0 ? ' Friction and gravity stopped him together.' : ' Friction beat gravity on the way down.'), yes + ' One coffee for Mr. Li.', 'The right speed and the right spot. All four coffees earned!'][G.n], 'win'); }
+    const how = p.stuck ? 'He didn’t move. ' : p.hit ? 'Too far! He’s in the snowbank. ' : spot ? 'Right spot, ' : off < 0 ? `Stopped ${f(-off)} m before the middle. ` : `Went ${f(off)} m past the middle. `, slip = slips(r).filter(([k, v]) => r.n < 2 ? Math.abs(v - mu()) < 0.0051 : r.n === 2 && Math.abs(v - th()) < 0.51)[0];
     const why = p.stuck ? 'Compare mg sin θ with friction.' : r.n === 3 ? spot ? `but the radar says ${f(p.v1)} m/s.` : fast ? 'But the radar speed is right.' : `The radar says ${f(p.v1)} m/s.` :
       slip ? { N: 'Is F_N the same on the hill as on level snow?', hill: 'Friction acts on the first hill too.', g2: 'Gravity also acts along the second hill.' }[slip[0]] : off < 0 || p.stuck ? ['Too much friction?', 'Too much friction?', 'Did he need more speed?'][r.n] : ['Too little friction?', 'Too little friction?', 'Did he need less speed?'][r.n];
     Game.say(how + why.replace('F_N', 'the normal force'), 'miss');
@@ -214,12 +215,18 @@ const Ski = (() => {
     /* the open window: shelves, a machine, and someone in a tuque at the counter */
     P('M-38 -72H38V-32H-38Z', '#4a3324', INK); P('M-38 -56H-14M20 -58H38', 0, '#8a6040', 2.4); for (const [i, q] of [[-35, '#e8553f'], [-28, '#f2e7d2'], [-21, '#5fb0d8'], [23, '#f2e7d2'], [30, '#ffc23d']]) P(`M${i} ${i < 0 ? -64.4 : -66.4}H${i + 5}L${i + 4.2} ${i < 0 ? -57.4 : -59.4}H${i + 0.8}Z`, q, INK, 0.9);
     P('M16 -52H36V-32H16Z', '#aeb9c6', INK, 1.4); P('M19 -49H33V-44H19Z', '#e8553f', INK, 1); P('M22 -40V-37M30 -40V-37', 0, INK, 1.8); P('M19 -36H33', 0, '#6c7888', 1.6);
-    P('M-13 -32Q-13 -44 -5 -45H4Q12 -44 12 -32Z', '#3f9b7c', INK, 1.5); P('M-6 -32V-41H5V-32Z', '#f7efe0', INK, 1.1); P('M-8 -53Q-8 -44 -.5 -44Q7 -44 7 -53Z', '#c98a5c', INK, 1.4); P('M-9.6 -52Q-9.6 -63 -.5 -63Q8.6 -63 8.6 -52Q-.5 -54.6 -9.6 -52Z', '#e8553f', INK, 1.4); P('M-3 -65.6A2.6 2.6 0 1 0 2.2 -65.6A2.6 2.6 0 1 0 -3 -65.6Z', '#fff', INK, 1.1); P('M-4.4 -49.4V-49.2M3.4 -49.4V-49.2', 0, INK, 2); P('M-3 -47.2Q-.5 -45 2 -47.2', 0, INK, 1.1);
     P('M-43 -33H43V-27H-43Z', '#e7b478', INK); P('M-38 -26H38V-8H-38Z', '#2d4f46', INK, 1.4); c.fillStyle = '#f7efe0'; c.font = '800 13px "Hanken Grotesk",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('COFFEE', 0, -16.6);
     /* awning, with snow on the roof and a cup on top */
     const n = 8, w = 104 / n; for (let i = 0; i < n; i++) { const l = -52 + i * w, tl = -46 + i * 92 / n; P(`M${tl} -88L${l} -70Q${l + w / 2} -61 ${l + w} -70L${tl + 92 / n} -88Z`, i % 2 ? '#fff6e8' : '#e8553f', INK, 1.4); }
     P('M-52 -86Q-53 -96 -40 -95Q-30 -101 -16 -97Q-4 -102 10 -97.6Q24 -102 36 -96.4Q53 -97 52 -87Q49 -82 44 -86Q38 -81.6 33 -86Q24 -83 18 -86.4Q8 -82 0 -86Q-10 -82.6 -18 -86.4Q-28 -82 -34 -86Q-44 -81 -52 -86Z', '#fafdff', INK, 1.7); P('M-40 -90Q-28 -95 -18 -92M6 -92.6Q18 -96 28 -92.4', 0, '#c5dcea', 1.4);
     P('M-13 -118H13L9.6 -96H-9.6Z', '#fff', INK); P('M-11.6 -111H11.6L10.4 -103H-10.4Z', '#b0713e', INK, 1.1); P('M-14.6 -122H14.6V-117H-14.6Z', '#7b4a28', INK, 1.5); c.restore();
+  }
+  /* the person at the counter, seen through the window: over the counter and under the awning. at: how far along the counter they are, in the stand's units */
+  function seller(c, a, b, k, at) {
+    c.save(); c.translate(a, b); c.scale(k, k); const P = (d, q, e, w) => { const p = Game.path(d); if (q) { c.fillStyle = q; c.fill(p); } if (e) { c.strokeStyle = e; c.lineWidth = w || 1.8; c.lineJoin = c.lineCap = 'round'; c.stroke(p); } };
+    c.beginPath(); c.moveTo(-37, -34); c.lineTo(-37, -67.4); for (let i = 1; i < 7; i++) { const l = -52 + i * 13; c.quadraticCurveTo(l + 6.5, -60.2, Math.min(37, l + 13), i === 6 ? -67.4 : -69.2); } c.lineTo(37, -34); c.closePath(); c.clip(); c.translate(at, 0);
+    P('M-13 -32Q-13 -44 -5 -45H4Q12 -44 12 -32Z', '#3f9b7c', INK, 1.5); P('M-6 -32V-41H5V-32Z', '#f7efe0', INK, 1.1); P('M-8 -53Q-8 -44 -.5 -44Q7 -44 7 -53Z', '#c98a5c', INK, 1.4); P('M-9.6 -52Q-9.6 -63 -.5 -63Q8.6 -63 8.6 -52Q-.5 -54.6 -9.6 -52Z', '#e8553f', INK, 1.4); P('M-3 -65.6A2.6 2.6 0 1 0 2.2 -65.6A2.6 2.6 0 1 0 -3 -65.6Z', '#fff', INK, 1.1); P('M-4.4 -49.4V-49.2M3.4 -49.4V-49.2', 0, INK, 2); P('M-3 -47.2Q-.5 -45 2 -47.2', 0, INK, 1.1);
+    c.restore();
   }
   function hut(c, a, b, k) { /* the start gate's hut */
     c.save(); c.translate(a, b); c.scale(k, k); const P = (d, q, e, w) => { const p = Game.path(d); if (q) { c.fillStyle = q; c.fill(p); } if (e) { c.strokeStyle = e; c.lineWidth = w || 1.7; c.lineJoin = c.lineCap = 'round'; c.stroke(p); } };
@@ -264,7 +271,7 @@ const Ski = (() => {
     const boot = (d, dy, c) => { const s = [F(d - 0.056, dy), F(d - 0.062, dy + 0.12), F(d + 0.03, dy + 0.128), F(d + 0.042, dy + 0.07), [...F(d + 0.108, dy + 0.062), ...F(d + 0.106, dy)]]; shape(x, s, c, e * 1.5); mark(x, [F(d - 0.04, dy + 0.088), F(d + 0.03, dy + 0.094)], '#f2dcc0', Math.max(1, 0.014 * h)); mark(x, [F(d - 0.04, dy + 0.05), F(d + 0.036, dy + 0.052)], '#f2dcc0', Math.max(1, 0.014 * h)); };
     const back = q => { const [u, v] = q, U0 = u * h, V0 = v * h, X0 = U0 * cb + V0 * sb, Y0 = U0 * sb - V0 * cb; return [(X0 * ca + Y0 * sa) / h, (X0 * sa - Y0 * ca) / h]; }; /* a body point in the skis' own axes */
     const leg = (d, dy, c) => { const an = [d - 0.012, dy + 0.12], hp = back(p.hip), kn = joint(hp, an, 0.215, 0.205, 1); limb([hp, kn, an].map(q => F(...q)), 0.105, 0.08, c); };
-    const arm = (hand, c, skin) => { const el = joint(sh, hand, 0.165, 0.155, -1), H = U(...hand); limb([U(...sh), U(...el), U(mix(el[0], hand[0], 0.8), mix(el[1], hand[1], 0.8))], 0.082, 0.062, c); x.beginPath(); x.arc(H[0], H[1], 0.042 * h, 0, TAU); x.fillStyle = skin; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); };
+    const arm = (hand, c, skin) => { const el = joint(sh, hand, 0.165, 0.155, -1), H = U(...hand); limb([U(...sh), U(...el), U(mix(el[0], hand[0], 0.8), mix(el[1], hand[1], 0.8))], 0.082, 0.062, c); const Q = U(...el); palm(x, H[0], H[1], 0.036 * h, Math.atan2(H[1] - Q[1], H[0] - Q[0]), skin, e * 0.8); };
     /* far side, then near side */
     if (o.poles) stuck(x, o.poles[1], h, '#c2ccd8'); else pole(p.h2, p.p2, '#c2ccd8'); ski(0.05, 0.03, '#c9442f', '#ffd9a0'); boot(0.05, 0.065, '#6b3f20'); leg(0.05, 0.065, LI.farPants); arm(p.h2, LI.far, '#d9493a');
     ski(0, 0, '#f0603f', '#ffe3ad'); boot(0, 0.04, LI.shoe); leg(0, 0.04, LI.pants);
@@ -273,7 +280,12 @@ const Ski = (() => {
     limb([U(...p.hip), U(mix(p.hip[0], sh[0], 0.5) - 0.014, mix(p.hip[1], sh[1], 0.5) + 0.01), U(...sh)], 0.145, 0.175, LI.top); mark(x, [U(p.hip[0] + up[0] * 0.03 - up[1] * 0.05, p.hip[1] + up[1] * 0.03 + up[0] * 0.05), U(p.hip[0] + up[0] * 0.03 + up[1] * 0.05, p.hip[1] + up[1] * 0.03 - up[0] * 0.05)], '#2c3340', Math.max(1, 0.016 * h));
     { const q = [U(neck[0] - 0.045, neck[1] + 0.012), U(neck[0] + 0.052, neck[1] - 0.004)]; mark(x, q, INK, 0.06 * h + 2 * e); mark(x, q, '#e8553f', 0.06 * h); }
     { const c = U(...hd); x.save(); x.translate(c[0], c[1]); x.rotate(B * 0.7 + (o.nod || 0)); People.head(inked(x), 0, 0, h * 0.1, 1, { li: true, mood: o.mood }); x.restore(); }
-    if (o.poles) stuck(x, o.poles[0], h, '#e9eef6'); else pole(p.h1, p.p1, '#e9eef6'); if (o.cup) { cup(x, ...U(p.h2[0] + 0.035, p.h2[1] - 0.02), h * 0.0085, o.t, p.tilt); const H = U(...p.h2); x.beginPath(); x.arc(H[0], H[1], 0.042 * h, 0, TAU); x.fillStyle = '#d9493a'; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); } arm(p.h1, LI.top, '#f0603f');
+    if (o.poles) stuck(x, o.poles[0], h, '#e9eef6'); else pole(p.h1, p.p1, '#e9eef6'); if (o.cup) { cup(x, ...U(p.h2[0] + 0.035, p.h2[1] - 0.02), h * 0.0085, o.t, p.tilt); const H = U(...p.h2), Q = U(...joint(sh, p.h2, 0.165, 0.155, -1)); palm(x, H[0], H[1], 0.036 * h, Math.atan2(H[1] - Q[1], H[0] - Q[0]), '#d9493a', e * 0.8); } arm(p.h1, LI.top, '#f0603f');
+  }
+  /* a mitten or a hand at (a, b), r wide, reaching along the angle w, with the thumb on its forward or upper side */
+  function palm(x, a, b, r, w, c, e) {
+    x.save(); x.translate(a, b); x.rotate(w); x.scale(r, r); x.lineJoin = x.lineCap = 'round'; const T = () => { x.beginPath(); x.moveTo(-0.35, -0.45); x.quadraticCurveTo(-0.1, -1.3, 0.62, -1.42); }, B = () => { x.beginPath(); x.moveTo(-1.05, -0.62); x.bezierCurveTo(-0.3, -0.95, 1.25, -1, 1.3, 0.02); x.bezierCurveTo(1.3, 1, -0.3, 0.98, -1.05, 0.66); x.closePath(); }, d = e / r;
+    T(); x.strokeStyle = INK; x.lineWidth = 0.62 + 2 * d; x.stroke(); B(); x.lineWidth = 2 * d; x.stroke(); x.fillStyle = c; x.fill(); T(); x.strokeStyle = c; x.lineWidth = 0.62; x.stroke(); x.restore();
   }
   function cup(x, a, b, k, t, tilt = 0) { x.save(); x.translate(a, b); x.rotate(-tilt); x.scale(k, k); const P = (d, q, w) => { const p = Game.path(d); if (q) { x.fillStyle = q; x.fill(p); } x.strokeStyle = INK; x.lineWidth = w; x.lineJoin = x.lineCap = 'round'; x.stroke(p); }; P('M-6 -14H6L4.6 3H-4.6Z', '#fff', 1.8); P('M-5.4 -9H5.4L4.9 -3H-4.9Z', '#b0713e', 1.2); P('M-7 -17.4H7V-13.6H-7Z', '#7b4a28', 1.5); x.restore(); if (tilt < 0.3) steam(x, a - 19 * k * Math.sin(tilt), b - 19 * k * Math.cos(tilt), k, t); }
   function steam(x, a, b, k, t) { for (const i of [-3, 3]) { const w = Kit.reduce ? 0 : Math.sin(t * 2.4 + i) * 1.6; mark(x, [[a + i * k, b], [a + (i - 3 + w) * k, b - 5 * k, a + i * k, b - 9 * k], [a + (i + 3 - w) * k, b - 13 * k, a + i * k, b - 17 * k]], 'rgba(255,255,255,.92)', Math.max(1.4, 2 * k)); } }
@@ -295,10 +307,10 @@ const Ski = (() => {
   function card(x, a, b, w, h, c) { if (S.cards) S.cards.push([a, b, w, h]); box(x, a, b, w, h, 9, '#101a2b', 2.4); x.save(); rr(x, a + 1.2, b + 1.2, w - 2.4, h - 2.4, 8); x.clip(); x.fillStyle = c; x.fillRect(a, b, 6, h); x.restore(); }
 
   /* he has stopped at the stand: whoever is behind the counter holds out the cup, and he takes it once his poles are standing in the snow */
-  function atStand(x, a, b, A, h, E, now, deck, dy, ks) {
+  function atStand(x, a, b, A, h, E, now, deck, dy, ks) { /* deck: the middle of the person behind the counter, who has walked along to him */
     const poles = planted(a, b, A, h, E), p = atRest(E, [poles[0].own, poles[1].own]), B = A * (1 - p.up), U = (u, v) => [a + (u * Math.cos(B) + v * Math.sin(B)) * h, b + (u * Math.sin(B) - v * Math.cos(B)) * h], K = h * 0.0085, mine = E >= TAKE, take = REST[5][4], C = U(take[0] + 0.035, take[1] - 0.02);
     const out = ease((E - 0.9) / 0.9) * (1 - ease((E - TAKE - 0.05) / 0.7)); if (out > 0.02) { const e = clamp(h * 0.02, 1.2, 1.9), sh = [deck - 9 * ks, dy - 39 * ks], home = [deck - 13 * ks, dy - 35 * ks], q = [mix(home[0], C[0] + 6.5 * K, out), mix(home[1], C[1] + 1 * K, out)], el = [mix(sh[0], q[0], 0.5), mix(sh[1], q[1], 0.5) + 3.2 * ks];
-      People.limb(x, [sh, el, [mix(el[0], q[0], 0.8), mix(el[1], q[1], 0.8)]], 7 * ks, 5.4 * ks, '#3f9b7c', INK, e); if (!mine) cup(x, q[0] - 6.5 * K, q[1] - 1 * K, K, now); x.beginPath(); x.arc(q[0], q[1], 3.1 * ks, 0, TAU); x.fillStyle = '#c98a5c'; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); }
+      People.limb(x, [sh, el, [mix(el[0], q[0], 0.8), mix(el[1], q[1], 0.8)]], 7 * ks, 5.4 * ks, '#3f9b7c', INK, e); if (!mine) cup(x, q[0] - 6.5 * K, q[1] - 1 * K, K, now); palm(x, q[0], q[1], 2.7 * ks, Math.atan2(q[1] - el[1], q[0] - el[0]), '#c98a5c', e * 0.8); }
     skier(x, a, b, A, h, p, { v: 0, t: now, mood: 'smile', cup: mine, nod: p.nod, poles });
   }
 
@@ -314,7 +326,7 @@ const Ski = (() => {
     const u = nar ? clamp(W / 432, 0.8, 1.3) : clamp(W / 816, 0.78, 1.3), hs = (nar ? 54 : 78) * u, foot = nar ? 94 * u : 130 * u, left = (nar ? 58 : 104) * u, right = (nar ? 44 : 62) * u, tMax = pickS() ? 35 : T, wideL = r.L * (pickS() ? cos(5) : cos(T)), cp = cos(r.phi), sp = sin(r.phi), low = Math.max(0, -(r.D + OVER) * sp);
     const k = Math.min((W - left - right) / (wideL + (r.D + OVER) * cp), (H - bar - foot - hs * 1.62) / (r.L * sin(tMax) + low)), fx = left + wideL * k, fy = H - foot - low * k, ct = cos(T), st = sin(T), bend = Math.min(1.1, 9 / k);
     const raw = s => s < 0 ? [fx + s * ct * k, fy + s * st * k] : [fx + s * cp * k, fy - s * sp * k], ang = s => s < -bend ? T * D : s > bend ? -r.phi * D : mix(T * D, -r.phi * D, (s + bend) / (2 * bend)), P = s => { if (Math.abs(s) >= bend) return raw(s); const v = (s + bend) / (2 * bend), a = raw(-bend), b = raw(bend); return [(1 - v) ** 2 * a[0] + 2 * v * (1 - v) * fx + v * v * b[0], (1 - v) ** 2 * a[1] + 2 * v * (1 - v) * fy + v * v * b[1]]; };
-    const wall = r.D + OVER, ext = 0.62 * hs / k, top = P(-r.L - ext), gate = P(-r.L), end = P(wall), goal = P(r.D), ks = (nar ? 0.62 : 0.94) * u, deck = goal[0] + (nar ? 32 : 47) * u, dy = goal[1] - Math.max(0, sp) * (nar ? 32 : 47) * u * 0.5 - 1;
+    const wall = r.D + OVER, ext = 0.62 * hs / k, top = P(-r.L - ext), gate = P(-r.L), end = P(wall), goal = P(r.D), ks = (nar ? 0.62 : 0.94) * u, deck = goal[0] + 47 * ks, dy = goal[1] - Math.max(0, sp) * 47 * ks * 0.5 - 1;
     const sheet = Game.sheet(x, 'ski', [G.n, r.L, r.D, r.phi, T, bar].join(), W, H, c => {
       backdrop(c, W, H, bar, fy);
       /* trees behind the run */
@@ -328,10 +340,10 @@ const Ski = (() => {
       c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i < 26; i++) { const a = W * rand(i + 3), b = mix(bar + 60, H, rand(i + 71)), l = (6 + 12 * rand(i + 19)) * u; c.moveTo(a, b); c.quadraticCurveTo(a + l / 2, b - 2.4, a + l, b); } c.stroke();
       if (!nar) for (const [i, j, z] of [[0.045, 0.72, 1], [0.12, 0.9, 0.7], [0.5, 0.955, 0.8], [0.62, 0.93, 0.6]]) { const a = W * i, b = mix(bar, H, j), s = 9 * u * z; if (b < ground(a) + 40 * u) continue; shape(c, [[a - s, b], [a - s * 0.7, b - s * 0.6], [a, b - s * 0.8], [a + s * 0.9, b - s * 0.4], [a + s * 1.1, b + s * 0.1], [a + s * 0.3, b + s * 0.5], [a - s * 0.6, b + s * 0.4]], '#93abc0', 1.4, '#5f7d97'); }
       c.restore();
-      /* the measured strips: the hill, then the part to the stand, and the yellow mark */
+      /* the measured strips: the hill, then the part to the stand, and the yellow zone where a stop counts, to the same scale */
       const strip = (s0, s1, col, w) => { const q = [], n = 24; for (let i = 0; i <= n; i++) q.push(P(mix(s0, s1, i / n))); c.beginPath(); q.forEach(([a, b], i) => i ? c.lineTo(a, b + w / 2) : c.moveTo(a, b + w / 2)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'butt'; c.lineJoin = 'round'; c.stroke(); };
-      const sw = (nar ? 5 : 6.5) * u; strip(-r.L, 0, '#5b9fe0', sw); strip(0, r.D, '#3fae8a', sw); strip(r.D - NEAR, r.D + NEAR, YEL, sw * 1.7);
-      c.lineJoin = c.lineCap = 'round'; seq(c, [...edge, ...far]); c.strokeStyle = INK; c.lineWidth = nar ? 2 : 2.6; c.stroke(); for (const s of [-r.L, 0, r.D]) { const [a, b] = P(s), z = ang(s), l = (nar ? 9 : 12) * u; mark(c, [[a, b], [a - Math.sin(z) * l, b + Math.cos(z) * l]], INK, 2.2); }
+      const sw = (nar ? 5 : 6.5) * u; strip(-r.L, 0, '#5b9fe0', sw); strip(0, r.D, '#3fae8a', sw); strip(r.D - NEAR, r.D + NEAR, YEL, sw * 1.9);
+      c.lineJoin = c.lineCap = 'round'; seq(c, [...edge, ...far]); c.strokeStyle = INK; c.lineWidth = nar ? 2 : 2.6; c.stroke(); for (const s of [r.D - NEAR, r.D + NEAR]) { const [a, b] = P(s), z = ang(s), l = sw * 1.9; mark(c, [[a, b], [a - Math.sin(z) * l, b + Math.cos(z) * l]], INK, nar ? 1.8 : 2.2); } for (const s of [-r.L, 0, r.D]) { const [a, b] = P(s), z = ang(s), l = (nar ? 9 : 12) * u; mark(c, [[a, b], [a - Math.sin(z) * l, b + Math.cos(z) * l]], INK, 2.2); }
       /* angles: the hill from the level, and the second hill */
       const wedge = (dir, a, deg) => { const R = (nar ? 40 : 58) * u, l = R + 10 * u, y = fy; c.setLineDash([5, 4]); mark(c, [[fx, y], [fx + dir * l, y]], '#33506c', 1.6); c.setLineDash([]); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); if (dir < 0) c.arc(fx, y, R, Math.PI, Math.PI + deg * D); else c.arc(fx, y, R, -deg * D, 0); c.stroke(); };
       wedge(-1, 0, T); if (r.phi > 0) wedge(1, 0, r.phi); else if (r.phi < 0) { const R = (nar ? 40 : 58) * u; c.setLineDash([5, 4]); mark(c, [[fx, fy], [fx + R + 10 * u, fy]], '#33506c', 1.6); c.setLineDash([]); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(fx, fy, R, 0, -r.phi * D); c.stroke(); }
@@ -344,13 +356,14 @@ const Ski = (() => {
     /* the radar sign at the bottom of the hill */
     if (r.n === 3) { const z = (nar ? 0.86 : 1) * u, a = fx + (nar ? 4 : 6) * u, b = fy - 2, seen = p && !p.stuck && (G.state === 'over' || G.t >= p.t1), ok = seen && Math.abs(p.v1 - r.vb) <= VNEAR + 1e-9, hh = hs * 1.12; x.save(); x.translate(a, b - hh); x.scale(z, z); box(x, -2.4, 0, 4.8, hh / z, 1, '#7f8ea0', 1.6); box(x, -37, -61, 74, 64, 6, '#101a2b', 2.2); txt(x, 'RADAR', 0, -51, { a: 'center', s: 12, w: 800, c: '#c9d6e6' }); box(x, -31, -42, 62, 40, 4, '#05080f', 1.2, '#34445c'); txt(x, seen ? f(p.v1) : f(r.vb), 0, -29, { a: 'center', s: 20, w: 800, c: !seen ? YEL : ok ? GRN : RED }); txt(x, 'm/s', 0, -11, { a: 'center', s: 12, w: 800, c: '#c9d6e6' }); x.restore(); }
     steam(x, deck, dy - 124 * ks, 1.25 * ks, now);
+    const near = G.state === 'over' && G.won ? clamp((P(here.s)[0] - goal[0]) / ks, -24, 24) * ease(G.end / 1.1) : 0; seller(x, deck, dy, ks, near);
 
     /* Mr. Li */
     const [mx, my] = P(here.s), A = ang(here.s), go = G.state === 'go' ? clamp(G.t / 0.5, 0, 1) : 0, slow = p && !p.stuck && !p.hit ? clamp((p.T - G.t) / 1.1, 0, 1) : 1;
     if (moving) { /* snow thrown up behind the skis, more of it with more friction */ const n = Math.round(4 + 26 * M), v = clamp(here.v / 8, 0.1, 1); x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1; for (let i = 0; i < n; i++) { const c = ((now * (1.9 + rand(i)) + rand(i + 9)) % 1), l = (0.34 + (0.3 + 0.5 * rand(i + 30)) * c * v) * hs, up = (0.03 + 0.26 * v * rand(i + 50) * Math.sin(c * Math.PI)) * hs, q = (1 - c * 0.6) * (1.4 + 1.9 * rand(i + 80)) * (nar ? 0.8 : 1); x.beginPath(); x.arc(mx - Math.cos(A) * l + Math.sin(A) * up, my - Math.sin(A) * l - Math.cos(A) * up, q, 0, TAU); x.fill(); x.stroke(); } }
     if (G.state === 'over' && G.crash) { buried(x, end[0] + 0.12 * hs, end[1] - 0.02 * hs, hs, G.end); if (G.end < 0.9) { const q = G.end / 0.9; x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1.2; for (let i = 0; i < 22; i++) { const z = Math.PI * (1.02 + 0.96 * rand(i)), l = (0.3 + 1.1 * rand(i + 7)) * hs * Math.sqrt(q); x.beginPath(); x.arc(end[0] + Math.cos(z) * l, end[1] - 0.2 * hs + Math.sin(z) * l + q * q * 0.7 * hs, (1 - q) * (3 + 4 * rand(i + 3)) * (nar ? 0.7 : 1), 0, TAU); x.fill(); x.stroke(); } } }
-    else { const over = G.state === 'over', z = clamp(G.end / 0.45, 0, 1), pose = G.state === 'go' ? blend(blend(POSE.gate, POSE.tuck, go), POSE.stop, 1 - slow) : over && !G.won ? p.stuck ? blend(POSE.gate, POSE.sad, z) : blend(POSE.stop, POSE.sad, z) : POSE.gate; if (over && G.won) atStand(x, mx, my - 1, A, hs, G.end, now, deck, dy, ks); else skier(x, mx, my - 1, A, hs, pose, { v: here.v, t: now, mood: over ? G.won ? 'smile' : 'flat' : moving && here.v > 7.5 ? 'wow' : over ? 'flat' : 'smile', nod: over && !G.won ? 0.22 * z : 0 }); }
-    if (G.state !== 'set') { /* the point that is measured */ const l = (nar ? 7 : 10) * u, a = mx - Math.sin(A) * 2, b = my + 3; if (!G.crash) shape(x, [[a, b], [a + l * 0.62, b + l], [a - l * 0.62, b + l]], YEL, 1.6); }
+    else { const over = G.state === 'over', z = clamp(G.end / 0.45, 0, 1), pose = G.state === 'go' ? blend(blend(POSE.gate, POSE.tuck, go), POSE.stop, 1 - slow) : over && !G.won ? p.stuck ? blend(POSE.gate, POSE.sad, z) : blend(POSE.stop, POSE.sad, z) : POSE.gate; if (over && G.won) atStand(x, mx, my - 1, A, hs, G.end, now, deck + near * ks, dy, ks); else skier(x, mx, my - 1, A, hs, pose, { v: here.v, t: now, mood: over ? G.won ? 'smile' : 'flat' : moving && here.v > 7.5 ? 'wow' : over ? 'flat' : 'smile', nod: over && !G.won ? 0.22 * z : 0 }); }
+    if (G.state !== 'set') { /* the point that is measured */ const l = (nar ? 7 : 10) * u, a = mx - Math.sin(A) * 2, b = my + 3; if (!G.crash) shape(x, [[a, b], [a + l * 0.62, b + l], [a - l * 0.62, b + l]], '#e8553f', 1.6); }
 
     /* cards: the skis, his speed, and the forces on him */
     { const h = (nar ? 58 : 86) * u, w = (nar ? 158 : 216) * u, a = (nar ? 8 : 12) * u, b = H - h - (nar ? 8 : 11) * u, z = (nar ? 12.5 : 15) * u, iw = (nar ? 62 : 84) * u; card(x, a, b, w, h, ORG); base(x, a + w - iw - 7 * u, b + 7 * u, iw, h - 14 * u, M); const q = a + 14 * u; txt(x, 'Mr. Li’s skis', q, b + h * 0.21, { s: z * (nar ? 0.98 : 1), w: 800, c: ORG }); { let c = q + txt(x, 'μ', q, b + h * 0.53, { s: z, w: 800, c: '#c9d6e6' }); c += txt(x, 'K', c + 1, b + h * 0.53 + z * 0.3, { s: z * 0.72, w: 800, c: '#c9d6e6' }) + 1; txt(x, ' = ' + fine(M, 2), c, b + h * 0.53, { s: z, w: 800, c: pickW() ? YEL : '#fff' }); } { const c = q + txt(x, 'm', q, b + h * 0.82, { s: z, w: 800, c: '#c9d6e6' }); txt(x, ' = ' + r.m + ' kg', c, b + h * 0.82, { s: z, w: 800, c: '#fff' }); } }
@@ -368,7 +381,7 @@ const Ski = (() => {
     if (G.state === 'go' && window.TimeBar) TimeBar(G.plan.T - G.t, G.plan.T);
     Game.banner(x, W, nar, bar);
     /* givens for screen readers and full words; the working only after a win */
-    const row = [['Length of the hill', f(r.L) + ' m'], ['Slope of the hill θ', pickS() && G.state === 'set' ? 'you pick' : f(T, 0) + '°'], [r.phi > 0 ? 'Up the second hill to the stand' : r.phi < 0 ? 'Down the second hill to the stand' : 'Level snow to the stand', f(r.D) + ' m'], ...(r.phi ? [['Slope of the second hill', f(Math.abs(r.phi), 0) + '° ' + (r.phi > 0 ? 'up' : 'down')]] : []), ...(r.n === 3 ? [['Radar speed', f(r.vb) + ' m/s']] : [])], win = G.state === 'over' && G.won;
+    const row = [['Length of the hill', f(r.L) + ' m'], ['Slope of the hill θ', pickS() && G.state === 'set' ? 'you pick' : f(T, 0) + '°'], [r.phi > 0 ? 'Up the second hill to the middle of the zone' : r.phi < 0 ? 'Down the second hill to the middle of the zone' : 'Level snow to the middle of the zone', f(r.D) + ' m'], ...(r.phi ? [['Slope of the second hill', f(Math.abs(r.phi), 0) + '° ' + (r.phi > 0 ? 'up' : 'down')]] : []), ...(r.n === 3 ? [['Radar speed', f(r.vb) + ' m/s']] : [])], win = G.state === 'over' && G.won;
     Kit.tiles($('gout'), win ? [['a on the hill', f(p.a1, 2) + ' m/s² [down the hill]'], ['Speed at the bottom', f(p.v1) + ' m/s'], [r.phi ? 'a on the second hill' : 'a on level snow', f(Math.abs(p.a2), 2) + (r.phi > 0 ? ' m/s² [down the hill]' : r.phi < 0 ? ' m/s² [up the hill]' : ' m/s² [backward]')], ['Stops after', f(p.stop) + ' m']] : row, win ? 'On the hill, ma = mg sin θ − μ<sub>K</sub>mg cos θ. Every force has an m in it, so his mass doesn’t matter.' : '');
   }
   $('ggo').onclick = () => { if (G.state === 'go' || !G.r) return; if (G.state === 'over') { if (G.won) deal((G.n + 1) % 4); else ready(); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { G.plan = plan(G.r, th(), mu()); G.state = 'go'; G.t = 0; G.end = 0; G.rate = G.plan.T > 12 ? Math.ceil(G.plan.T / 7) : 1; if (G.plan.stuck) return judge(); if (G.rate > 1) Game.say(`He’s crawling, so this plays at ${G.rate} times real speed.`); }, G.r); }; /* a crawl is sped up, and says so */
