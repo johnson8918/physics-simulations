@@ -167,6 +167,7 @@ html.full.bare .panel{grid-area:3/1;display:flex;flex-direction:row;flex-wrap:wr
 html.full.bare .panel>:not(.vw-k),html.full.bare .panel :is(.dr-hint,.note,.formula,h1){display:none}
 html.full.bare .panel>.row{order:-1;flex:none;gap:8px;margin:0}
 html.full.bare .panel>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>.flow{flex:0 1 auto;max-width:none}
+html.full.bare .panel .ctl:not(.ty-on)>label{flex-wrap:wrap;gap:0 10px}
 html.full.bare .panel>.two{flex:1 1 300px;max-width:460px}
 html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px;white-space:nowrap}
 html.full.bare .panel>.sw{flex:none;gap:9px;margin:0}html.full.bare .panel>select{flex:0 1 210px;width:auto}
@@ -302,10 +303,11 @@ html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
     const redraw = () => { const go = () => dispatchEvent(new Event('resize')); go(); requestAnimationFrame(() => { go(); requestAnimationFrame(go); }); };
     /* the hands in 3D, and a picture that couldn't load, don't ask for their size: they get it here */
     addEventListener('resize', () => { if (stage.id === 'stage' || !stage.querySelector('canvas')) bigFit(0.68, 1, 1e4); });
-    let from = 0;
+    let from = 0, kept = false; /* kept: the picture was expanded before full screen, so it goes back to that afterwards */
     const set = (c, v) => {
       const was = on('wide') || on('full');
       if (!was && v) from = scrollY;
+      if (c === 'full') { if (v) kept = on('wide'); root.classList.toggle('wide', !v && kept); }
       root.classList.toggle(c, v);
       if (c === 'full') { root.classList.toggle('bare', v && !side()); for (const e of panel.children) e.classList.toggle('vw-k', !e.matches('.lab,details') && (e.matches('button,select') || !!e.querySelector('button,select,input:not([type=hidden])'))); for (const e of document.body.children) if (!e.contains(panel) && !e.matches('script,style,dialog')) e.inert = v; }
       if (!on('wide') && !on('full')) { stage.style.width = ''; stage.style.removeProperty('--bh'); }

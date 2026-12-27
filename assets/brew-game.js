@@ -195,7 +195,7 @@ const QUIP = { win: ['Ahh. Class may now begin.', 'Perfect. No quiz today.', 'Th
 const NOTE = {
   down: () => `Mr. Li’s coffee maker needs ${unit(J.D.Vs, 'V')}. The supply gives far more. Choose the secondary turns so that it brews.`,
   up: () => `This time the supply gives only ${unit(J.D.Vp, 'V')}, and the coffee maker needs ${unit(J.D.Vs, 'V')}. Choose the secondary turns.`,
-  battery: () => `There are two supplies on the shelf: a ${unit(J.D.Vb, 'V')} battery and ${unit(J.D.Vp, 'V')} AC. Pick one, then choose the secondary turns.`,
+  battery: () => `There are two supplies on the shelf: ${J.D.Vb === 18 ? 'an' : 'a'} ${unit(J.D.Vb, 'V')} battery and ${unit(J.D.Vp, 'V')} AC. Pick one, then choose the secondary turns.`,
   primary: () => 'Someone already wound the secondary coil and went home. Choose the primary turns.',
   current: () => `The voltage label fell off. When the coffee brews properly, the primary carries ${unit(amp(J.D.Ip).slice(0, -2), 'A')} and the coffee maker gets ${unit(amp(J.D.Is).slice(0, -2), 'A')}. Choose the secondary turns.`,
   line: () => 'The pole transformer outside feeds this machine straight from the power line. Choose the secondary turns.',

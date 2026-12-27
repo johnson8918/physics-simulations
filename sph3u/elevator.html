@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=63"></script>
-<script src="../assets/site.js?v=51"></script>
+<script src="../catalogue.js?v=64"></script>
+<script src="../assets/site.js?v=52"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A person on a spring scale in a moving elevator, with a free-body diagram and graphs of velocity and scale reading."></canvas></div>
@@ -230,7 +230,7 @@ loop(dt => {
   const area = (q0, zero, Y, i, col, name, extra) => { x.fillStyle = 'rgba(140,165,210,.08)'; x.fillRect(P.x, q0, P.w, P.h); line(x, [[P.x, Y(zero)], [now, Y(zero)]], '#8a9ab5', 1.4); if (extra) extra(); x.save(); x.beginPath(); x.rect(P.x, q0 - 3, P.w + 6, P.h + 6); x.clip(); line(x, hist.map(q => [tx(q[0]), Y(q[i])]), col, 2.6); x.restore(); const l = hist[hist.length - 1]; disc(x, now, Y(l[i]), 4.5, col, '#fff', 1.6); txt(x, name, P.x, q0 - 12, { s: nar ? 13 : 14.5, w: 700, c: col }); txt(x, '0', P.x - 9, Y(zero), { a: 'right', s: 12.5, c: C.TM }); };
   /* the stages, marked on both graphs and named on the lower one */
   const stages = (q0, names) => { if (!marks.length) return; const e = [...marks, Infinity], word = cut ? ['free fall', 'brakes', 'stopped'] : ['speeding up', 'constant v', 'slowing down', 'stopped'], tint = cut ? ['#ff9aa4', '#ffe27a', '#fff'] : ['#dfe7f3', '#dfe7f3', '#dfe7f3', '#dfe7f3'], fs = nar ? 12 : 13; word.forEach((n, i) => { if (clock <= e[i]) return; const a0 = Math.max(P.x, tx(e[i])), a1 = Math.min(now, tx(e[i + 1])); if (tx(e[i]) > P.x) line(x, [[a0, q0], [a0, q0 + P.h]], 'rgba(223,231,243,.55)', 1.3, [3, 3]); if (names && a1 - a0 > Kit.width(x, n, fs, 700) + 7) txt(x, n, (a0 + a1) / 2, free(q0, e[i]), { a: 'center', s: fs, w: 700, c: tint[i] }); }); };
-  const free = (q0, t0) => { const h = hist.find(q => q[0] > t0 + 0.05) || hist[hist.length - 1], at = [h[2], Fg].concat(gm ? guess : []).map(YN), spots = [q0 + P.h - (cut ? nar ? 10 : 12 : 8), q0 + P.h - 13, q0 + 8, q0 + P.h / 2], room = s => Math.min(...at.map(q => Math.abs(q - s))); return spots.find(s => room(s) >= 8) || spots.sort((p, q) => room(q) - room(p))[0]; };
+  const free = (q0, t0) => { const h = hist.find(q => q[0] > t0 + 0.05) || hist[hist.length - 1], at = [h[2], Fg].concat(gm ? guess : []).map(YN), spots = [q0 + P.h - (cut ? nar ? 10 : 12 : 11), q0 + P.h - 14, q0 + 8, q0 + P.h / 2], room = s => Math.min(...at.map(q => Math.abs(q - s))); return spots.find(s => room(s) >= 8) || spots.sort((p, q) => room(q) - room(p))[0]; };
   const bigV = cut ? VTOP : Math.max(4.6, ...hist.map(q => Math.abs(q[1]) * 1.08)); area(P.y, 0, q => P.y + P.h / 2 - q / bigV * P.h / 2, 1, C.GN, nar ? 'Velocity (up is +)' : 'Velocity (up is positive)', () => stages(P.y));
   const YN = q => y2 + P.h - 2 - q / (80 * 14.3) * (P.h - 6); area(y2, 0, YN, 2, C.CY, 'Scale reading', () => { stages(y2, true); line(x, [[P.x, YN(Fg)], [now, YN(Fg)]], C.OR, 1.8, [6, 4]); if (gm) line(x, [[P.x, YN(guess)], [now, YN(guess)]], PINK, 2); sym(x, 'F', 'g', P.x - 7, YN(Fg), { a: 'right', s: 13.5, c: C.OR, vec: false }); }); txt(x, 'time →', now, y2 + P.h + 11, { a: 'right', s: 12.5, c: C.TM });
 

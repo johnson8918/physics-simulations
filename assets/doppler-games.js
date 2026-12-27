@@ -392,7 +392,7 @@ const INTRO2 = {
   ticket: { t: 'Speeding Ticket', c: '#7cc8ff', goal: 'Catch Mr. Li speeding, using only the pitch of his horn.', e: ICON.ticket,
     steps: ['Watch him drive, then read the officer’s meter and the notes under the picture.', 'Work out his speed in km/h. Type it in or use the slider.', 'Compare it with the sign: <b>Ticket</b> or <b>No ticket</b>?', 'Press <b>Make the call</b>. Within 3 km/h counts.'] },
   coffee: { t: 'Save the Coffee', c: '#ffb35c', goal: 'Cover Mr. Li’s coffee just as the sonic boom arrives.', e: ICON.coffee,
-    steps: ['Read the numbers under the picture.', 'Work out the jet’s Mach number, or the time the boom takes to reach him. Then type it in or use the slider.', 'Press <b>Cover it</b>. He can only hold the lid down for one second.'] },
+    steps: ['Read the numbers under the picture.', 'Work out the jet’s Mach number, or the time the boom takes to reach him. Then type it in or use the slider.', 'Press <b>Set the alarm</b> or <b>Cover it</b>. He can only hold the lid down for one second.'] },
 };
 window.INTRO = { ...INTRO2.ticket };
 const seen = { ticket: true };
