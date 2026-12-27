@@ -15,7 +15,7 @@
   const lead = (v0, v) => v * v / g * Math.log((1 + v0 / v) / 2);
   /* one stretch of falling: mass m, C_d times area CA (a number or a function of time), from speed v. Returns [speed, distance] */
   function fall(m, CA, v, dt, t = 0) { const n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n, a = (t, v) => g - air(typeof CA === 'function' ? CA(t) : CA, v) / m; let s = 0; for (let i = 0; i < n; i++) { const a1 = a(t, v), a2 = a(t + h, v + a1 * h), w = v + (a1 + a2) / 2 * h; s += (v + w) / 2 * h; v = w; t += h; } return [v, s]; }
-  const FILL = 4, chuteCA = (c, body, Ac) => body * (1 - c) + CP * Ac * c ** 3;
+  const FILL = 4, chuteCA = (c, body, Ac) => body * (1 - c ** 3) + CP * Ac * c ** 3;
 
   /* ---------- the rounds ---------- */
   const CATCH = ['match', 'stack', 'chase'], ASK = ['steady', 'way', 'same', 'early'], LAND = ['area', 'open', 'spot'];
@@ -53,8 +53,10 @@
   const kinds = () => J.lap ? bag[J.n] : [CATCH[J.n], ASK[J.n], LAND[J.n]];
   function shuffle() { const s = q => q.slice().map(v => [Game.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]), a = s(CATCH), b = s(ASK), c = s(LAND); bag = a.map((v, i) => [v, b[i], c[i]]); }
   const u2 = s => `<span class="nb">${s}</span>`;
+  /* on the full screen the words in the panel are hidden. The quick question has to stay, or its answers mean nothing */
+  { const s = document.createElement('style'); s.textContent = 'html.full.bare .panel #gnote.q{display:block;order:-2;flex:1 1 280px;max-width:620px;margin:0}html.full.bare .panel .forG>.gask{flex:1 1 300px;max-width:460px}'; document.head.append(s); }
   function note() {
-    const c = J.c, l = J.l, e = $('gnote'); let t;
+    const c = J.c, l = J.l, e = $('gnote'); let t; e.classList.toggle('q', J.st === 'ask');
     if (J.st === 'ask') t = '<b>Quick question.</b> ' + QS[J.q].q(c);
     else if (part() === 'catch') t = { match: `Mr. Li’s pizza order fell out of the plane! It falls at a steady ${u2(f(c.vp) + ' m/s')}. He dives until he’s just above it. Which body area gives him the pizza’s speed, so that he can grab it?`,
       stack: `This order has no speed on it, only a mass and an area. Work out the pizza’s terminal speed. Then find the body area that makes Mr. Li fall just as fast.`,
@@ -93,7 +95,10 @@
 
   const HINT = { match: ['At terminal speed, which two forces are equal?', 'A larger area means a lower terminal speed.'], stack: ['Which two forces are equal on the pizza?', 'Mr. Li needs the same speed, but he has his own mass.'], chase: ['How much faster than the pizza must he fall?', 'Gap ÷ time gives the extra speed.'], area: ['Which two forces are equal on the way down?', 'A larger parachute means a lower speed.'], open: ['How long does the wind push him?', 'Find his terminal speed first, then the time.'], spot: ['How long does the wind need to reach the X?', 'Height ÷ time gives his speed.'] };
   const hint = k => HINT[k][Math.min(J.tries++, 1)];
-  function missCatch() { const c = J.c, r = J.r; Game.done(false); go('gone'); const say = c.kind === 'chase' ? r.off > 0 ? 'Too fast! The boxes bounced right off him. ' : `Too slow: still ${f(Math.max(1, J.gap), 0)} m away. ` : r.off > 0 ? `Too fast: he shot past it at ${f(r.v)} m/s. ` : `Too slow: at ${f(r.v)} m/s, the pizza got away. `; Game.say(say + hint(c.kind), 'miss'); }
+  function missCatch() { const c = J.c, r = J.r; Game.done(false); go('gone'); const say = c.kind === 'chase' ? r.off > 0 ? 'Too fast! The boxes bounced right off him. ' : `Too slow: still ${f(Math.max(1, J.gap), 0)} m away. ` : r.off > 0 ? `Too fast: he shot past it at ${f(J.v)} m/s. ` : `Too slow: at ${f(J.v)} m/s, the pizza got away. `; Game.say(say + hint(c.kind), 'miss'); }
+
+  /* on a phone the question can lie below the screen: move the page up just enough to show its answers */
+  const peek = () => { const d = $('gask').getBoundingClientRect().bottom - innerHeight + 14; if (d > 4 && d < 420) scrollBy({ top: d, behavior: reduce ? 'auto' : 'smooth' }); };
 
   /* ---------- time ---------- */
   const JUMP = 3.1; let rate = 1;
@@ -102,10 +107,10 @@
     if (J.st === 'jump') { rate = J.t0 / JUMP; J.v = J.vd * Math.tanh(g * Math.min(J.t * rate, J.t0) / J.vd); if (J.t >= JUMP) go('catch', { v: J.v0, s: 0 }); }
     else if (J.st === 'catch') {
       const chase = c.kind === 'chase', r = J.r; rate = chase ? c.T / 6 : 1.2; const h = dt * rate; J.s += h; if (hist.length < 900) hist.push([J.s, J.v]);
-      if (chase) { J.gap -= (r.v - c.vp) * h; const bang = J.gap <= 0; if (bang && r.won) { J.gap = 0; go('grab', { held: 1 }); } else if (bang && !J.hit) { J.hit = clock; } if (J.hit && clock - J.hit > 0.9 || !bang && J.s > c.T + 3 && !J.hit) missCatch(); }
-      else { const [v, s] = fall(c.M, CB * J.A, J.v, h); J.v = v; J.gap -= s - c.vp * h; if (r.won) { if (J.s > 6.2) go('grab', { held: 1 }); } else if (J.s > 8.4) missCatch(); }
+      if (chase) { J.gap -= (r.v - c.vp) * h; const bang = J.gap <= 0; if (bang && r.won) { J.gap = 0; go('grab', { held: 1, told: 0 }); } else if (bang && !J.hit) { J.hit = clock; } if (J.hit && clock - J.hit > 0.9 || !bang && J.s > c.T + 3 && !J.hit) missCatch(); }
+      else { const [v, s] = fall(c.M, CB * J.A, J.v, h); J.v = v; J.gap -= s - c.vp * h; if (r.won) { if (J.s > 6.2) go('grab', { held: 1, told: 0 }); } else if (J.s > 8.4) missCatch(); }
     } else if (J.st === 'gone') { J.gap -= (J.v - c.vp) * dt; J.gap = clamp(J.gap, -400, 400); if (J.hit) J.gap = Math.min(J.gap, -0.1); }
-    else if (J.st === 'grab') { J.held = 1; J.v = mix(J.v, c.vp, 1 - Math.exp(-dt * 2.5)); if (!J.told) { J.told = 1; J.won = true; Game.done(true); Game.say(c.kind === 'chase' ? 'Oof! Caught it, right on time.' : 'Got it! At the same speed, the pizza just floats beside him.', 'win'); } if (J.t > 2.4) { J.told = 0; J.right = 0; opts.forEach((b, i) => { b.innerHTML = QS[J.q].o[i]; b.setAttribute('aria-pressed', 'false'); }); go('ask', { v: c.vp }); } }
+    else if (J.st === 'grab') { J.held = 1; J.v = mix(J.v, c.vp, 1 - Math.exp(-dt * 2.5)); if (!J.told) { J.told = 1; J.won = true; Game.done(true); Game.say(c.kind === 'chase' ? 'Oof! Caught it, right on time.' : 'Got it! At the same speed, the pizza just floats beside him.', 'win'); } if (J.t > 2.4) { J.told = 0; J.right = 0; opts.forEach((b, i) => { b.innerHTML = QS[J.q].o[i]; b.setAttribute('aria-pressed', 'false'); }); go('ask', { v: c.vp }); setTimeout(peek, 80); } }
     else if (J.st === 'ask') { if (J.right && clock - J.right > 2.6) newLand(); else if (!J.right && J.t > 0.6 && Game.kind === 'win') Game.say('Quick question while he falls'); }
     else if (J.st === 'open') { rate = 1.3; const h = dt * rate, body = 2 * J.l.m * g / (RHO * c.vp * c.vp), [v] = fall(J.l.m, t => chuteCA(clamp(t / FILL, 0, 1), body, J.r.Ac), J.v, h, J.t * rate - h); J.v = v; J.c1 = clamp(J.t * rate / FILL, 0, 1); hist.push([J.t * rate, J.v]); if (J.c1 >= 1 && J.t * rate > FILL + 0.8) { go('down', { H: J.r.h, v: J.r.v, c1: 1 }); } }
     else if (J.st === 'down') { rate = 1 + J.H / 7; J.H -= J.r.v * rate * dt; if (J.H <= 0) { J.H = 0; go('land', { over: false, told: 0, t: 0 }); } }
@@ -239,6 +244,9 @@
     return top;
   }
 
+  /* the strip with the buttons (buttons.js) goes on under the picture, so it keeps the colour of what lies there: farmland far below, earth or water */
+  const foot = c => { const e = document.querySelector('.dk'); if (e && c) e.style.background = c; };
+
   /* ---------- the cards ---------- */
   const card = (x, r, c, title) => { rr(x, r.x, r.y, r.w, r.h, 10); x.fillStyle = '#101a2b'; x.fill(); x.save(); x.clip(); x.fillStyle = c; x.fillRect(r.x, r.y, 5, r.h); x.restore(); x.strokeStyle = INK; x.lineWidth = 2; x.stroke(); if (title) rich(x, title, r.x + 15, r.y + (r.s ? 14 : 18), r.s ? 13 : 14.5, c, 'left', 800); };
   /* the forces on him, as a box with its mass in it */
@@ -290,7 +298,7 @@
     let F = null, ftitle = '', fcol = C.OR; const steady = 'Forces: steady speed';
 
     if (st !== 'down' && st !== 'land') {
-      sky(x, S, 1); wind(x, S, vv, flying ? -20 * (1 - sm((J.t - 0.4) / 1.4)) * (st === 'jump' ? 1 : 0) : 0);
+      if (!nar) foot('#b5d9b7'); sky(x, S, 1); wind(x, S, vv, flying ? -20 * (1 - sm((J.t - 0.4) / 1.4)) * (st === 'jump' ? 1 : 0) : 0);
       const kP = Math.min(S.w / 9.6, S.h / 5.2), u = st === 'door' ? 0 : st === 'jump' ? J.t : 9, zoom = sm((u - 0.5) / 1.6), k = mix(kP, kF, zoom);
       const door = [S.x + S.w * 0.52, S.y + S.h * 0.47 + wob(3, 1.7)], fallP = falling(J.held && !flying ? mix(J.A, clamp(areaFor(c.M, CB, c.vp), 0.2, 0.8), st === 'grab' ? sm(J.t / 1.6) : 1) : J.A || 0.2);
       /* his pose, and where his hip is */
@@ -343,6 +351,7 @@
     const hA = fitA(r.h, S.h * 0.5 / k0), ht = squeeze(rem, hA), run = l.w * r.h / r.v, dA = fitA(run, (S.w * 0.6 + xl * k0 - S.w * 0.17) / k0), back = squeeze(l.w * rem / r.v, dA), px = X(xl - back);
     sky(x, S, rise ? rise / (S.h * 0.34) : 0); wind(x, S, 0, 0);
     const wet = how === 'river', fall1 = down ? -1 : t, info = { k0, how, since: wet ? fall1 : -1, since2: fall1 }; const top = field(x, S, X, Y, k, 0, info);
+    if (!nar) { const b = (S.y + S.h - gy) / k; foot(b < -0.95 ? '#b5d9b7' : X(EDGE + 0.3) < S.x + S.w * 0.52 ? '#206d8e' : b < 0.62 ? '#7cc068' : b < 1.12 ? '#a97b50' : '#946842'); }
     /* his pose */
     const sway = wob(0.05, 1.6), hard = how === 'spill'; let p = { ...POSE.hang, t1: 14 + wob(4, 2.2), t2: 2 + wob(4, 2.2, 1) }, sink = 0; if (!down) { const a = sm(t / 0.16), b = sm((t - (hard ? 0.55 : 0.3)) / 0.6); p = wet ? blend(p, { ...POSE.stand, lean: 0, s1: 20 }, sm(t / 0.4)) : blend(blend(p, hard ? POSE.flex : blend(POSE.stand, POSE.flex, 0.55), a), hard ? POSE.sad : POSE.stand, b); if (wet) sink = 0.92 * (1 - Math.exp(-t * 6)) + wob(0.03, 2); }
     if (down && rem < 4) p = blend(p, POSE.stand, sm((4 - rem) / 4) * 0.6);
