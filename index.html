@@ -51,12 +51,13 @@ const READY = ['winter', 'spring', 'summer', 'fall', 'new-year', 'christmas', 'l
 if (!READY.includes(LOOK.season)) { LOOK.season = 'winter'; LOOK.day = ''; }
 if (!READY.includes(LOOK.day)) LOOK.day = '';
 document.documentElement.dataset.season = LOOK.season;
+document.documentElement.dataset.day = LOOK.day;
 /* only today's drawings are asked for. Each file calls dress() with what goes where in the picture; if one can't be had, the rest still stands */
 const WEAR = [];
 let drawn = false;
 const dress = o => { WEAR.push(o); if (drawn) wear(); };
 const wear = () => { drawn = true; for (const o of WEAR.splice(0)) for (const k in o) { const e = document.querySelector('.scene ' + k); if (e) { const v = o[k].replace(/YEAR/g, LOOK.year); if (v[0] === '<') e.insertAdjacentHTML('beforeend', v); else e.textContent = v; } } };
-for (const n of [LOOK.season, LOOK.day]) if (n) { const s = document.createElement('script'); s.src = 'assets/seasons/' + n + '.js?v=7'; s.async = false; s.fetchPriority = 'high'; document.head.append(s); }
+for (const n of [LOOK.season, LOOK.day]) if (n) { const s = document.createElement('script'); s.src = 'assets/seasons/' + n + '.js?v=8'; s.async = false; s.fetchPriority = 'high'; document.head.append(s); }
 </script>
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url("assets/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-B1,U+B4-B8,U+BA-2FFFF}
@@ -75,6 +76,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 [data-season=spring] .hero{background:linear-gradient(#a8d8f3 0 30%,#bfe3f5 0 52%,#d8eef6 0 72%,#fbe6d6 0);--t1:#101b2e;--t2:#1f2f47;--mo:#4d86bd;--m1:#fbfdff;--m2:#e3edf6;--m3:#d0dfec;--c0:#8db3cf;--c1:#6f9abc;--cw:#d9ecf7;--st:#fff;--r0:#8f99a8;--r1:#d8c9a0;--r2:#ffe07a;--pa:#e0cc9a;--cq:#6d7787;--cs:#ea6a78;--k2:#8296b3;--k3:#6c82a1;--k4:#4d6080;--k5:#5a6f8e;--k6:none;--p2:#b89f6c;--d1:#4f9a4a;--d2:#3f8440;--t3:#0b4f86;--t4:#e0563f;--h0:#6fb29a;--h1:#9bd183;--h2:#c1e6a2;--h3:#7cc26d;--g0:#86cc70;--g1:#b2e491;--g3:#5fa758;--sn:#4fae78;--sm:#3a9666;--hq:#6bad62;--yd:#a6db8c}
 [data-season=summer] .hero{background:linear-gradient(#5fbdf0 0 30%,#7ccbf4 0 52%,#9bd9f7 0 72%,#c4eafa 0);--t1:#101b2e;--t2:#1f2f47;--mo:#4d86bd;--m1:#fbfdff;--m2:#e3edf6;--m3:#d0dfec;--c0:#74a9cc;--c1:#5890b8;--cw:#d9ecf7;--st:#fff;--r0:#8f99a8;--r1:#d8c9a0;--r2:#ffe07a;--pa:#e0cc9a;--cq:#6d7787;--cs:#ea6a78;--k2:#8296b3;--k3:#6c82a1;--k4:#4d6080;--k5:#5a6f8e;--k6:none;--p2:#b89f6c;--d1:#4f9a4a;--d2:#3f8440;--t3:#0a3f74;--t4:#c93c28;--h0:#3f9c72;--h1:#7fc75f;--h2:#aadd7c;--h3:#5fb350;--g0:#6cc24f;--g1:#9bdc70;--g3:#4b9c3f;--sn:#3f9f63;--sm:#2f8854;--hq:#4f9c46;--yd:#8bd069}
 [data-season=fall] .hero{background:linear-gradient(#2b2147 0 24%,#432f60 0 44%,#66446f 0 62%,#a56a78 0);--t1:#fff;--t2:#f6e4e6;--mo:#ffc98f;--m1:#ffdf9e;--m2:#f5c275;--m3:#e6ae60;--c0:#6b4a76;--c1:#875a80;--cw:#ffd98a;--st:#fff;--r0:#85818f;--r1:#cfc2a2;--r2:#ffd24a;--pa:#dccfae;--cq:#5f5c69;--cs:#ea6a78;--k2:#7d6e93;--k3:#695b80;--k4:#4a3f61;--k5:#57496e;--k6:none;--p2:#b0a07a;--d1:#c65a2e;--d2:#a5461f;--t3:#ffd60a;--t4:#ff9d4d;--h0:#6d4a55;--h1:#8d9f55;--h2:#b0bd74;--h3:#748a45;--g0:#879b4e;--g1:#b3c077;--g3:#5d7038;--sn:#3f8a62;--sm:#2f7552;--hq:#5c6f38;--yd:#9db063}
+[data-day=canada-day] .hero{background:linear-gradient(#1d2553 0 16%,#37366f 0 32%,#6d5089 0 62%,#b9707f 0);--t1:#fff;--t2:#f3e6ee;--t3:#ffd60a;--t4:#ff8f7a;--mo:#c9b6e6;--m1:#ffe9c4;--m2:#f2d3a0;--m3:#e3bf88;--c0:#454a82;--c1:#5d5b96;--cw:#ffd98a;--h0:#2d5358;--h1:#5d8a52;--h2:#86a866;--h3:#47743f;--g0:#548a45;--g1:#86b163;--g3:#3b6636;--sn:#2f7a56;--sm:#246247;--hq:#40703c;--yd:#6f9c5a;--r0:#686c80;--r1:#b7a98c;--cq:#4b5064}
 .hero .wrap{position:relative;z-index:1;pointer-events:none}
 .hero a{pointer-events:auto}
 .words{padding-block:20px 0}
@@ -95,7 +97,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .scene a{pointer-events:auto;cursor:pointer}
 .new{animation:new .35s}
 @keyframes new{from{opacity:0}}
-[data-season=summer] .m0{display:none}
+[data-season=summer] .m0,[data-day=canada-day] .sun,[data-day=canada-day] .cloud{display:none}
 .moon{transform:translate(28px,102px) scale(.75)}
 .orbit{transform-origin:0 0;animation:orbit 36s linear infinite}
 .ski{animation:wait 1.4s}
@@ -439,7 +441,8 @@ back();
 if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.querySelector('.scene').classList.toggle('rest', !e[0].isIntersecting); }).observe(document.querySelector('.hero'));
 }
 </script>
-<script src="assets/front-scene.js?v=8" async></script>
+<script src="assets/front-scene.js?v=9" async></script>
 <script src="assets/report.js?v=1" defer></script>
+<script src="assets/stars.js?v=2"></script>
 </body>
 </html>

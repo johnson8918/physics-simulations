@@ -167,6 +167,7 @@ html.full.bare .panel{grid-area:3/1;display:flex;flex-direction:row;flex-wrap:wr
 html.full.bare .panel>:not(.vw-k),html.full.bare .panel :is(.dr-hint,.note,.formula,h1){display:none}
 html.full.bare .panel>.row{order:-1;flex:none;gap:8px;margin:0}
 html.full.bare .panel>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>.flow{flex:0 1 auto;max-width:none}
+@media(min-width:961px){html.full.bare .panel>.ctl:has(>.seg>:nth-child(4)){flex:0 1 auto;max-width:none}}
 html.full.bare .panel .ctl:not(.ty-on)>label{flex-wrap:wrap;gap:0 10px}
 html.full.bare .panel>.two{flex:1 1 300px;max-width:460px}
 html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px;white-space:nowrap}
@@ -364,7 +365,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=14'; document.head.append(s); } /* the start screen and the How to play button */
-    { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=4'; document.head.append(s); } /* the game's buttons on the picture */
+    { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=5'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=2'; document.head.append(s); } /* the hand that shows the first steps in a game */
     { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=10'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
@@ -383,6 +384,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       gameTabs(panel);
       views(panel);
     }
+    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=2'; document.head.append(s); } /* stars, best scores and the class code */
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
