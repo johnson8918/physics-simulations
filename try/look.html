@@ -1,6 +1,0 @@
-<!DOCTYPE html><html><head><meta name="robots" content="noindex"><title>Look</title></head><body><pre id="o">start</pre><script>
-const o=document.getElementById('o');const say=t=>{o.textContent+='\n'+t};
-say('saved: '+localStorage.getItem('ottawa-sky')+' now '+Date.now());
-const t0=performance.now();
-fetch('https://api.open-meteo.com/v1/forecast?latitude=45.42&longitude=-75.7&current=weather_code',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>{say('status '+r.status);return r.text()}).then(t=>say(t+' in '+Math.round(performance.now()-t0)+' ms')).catch(e=>say('failed '+e));
-</script></body></html>
