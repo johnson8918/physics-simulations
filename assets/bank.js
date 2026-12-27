@@ -7,6 +7,9 @@
         L, a        the road's width in pixels, its bank angle in radians
         bend        radius of the curve in pixels   run     distance driven in pixels
         cs          car scale (1 is 100 pixels wide)   u    the car's middle along the slope, in pixels from the inner edge
+        marks       where the car has been (Bank.roll), for tire tracks in snow, cracks in ice and lines in puddles
+        zc, D        how far ahead of the front cut the car drives, and the eye's distance to it
+        spray, calm  water thrown up on the left and right, 0 to 1; calm for reduced motion
         brake       0 to 1: how brightly the family car's brake lights shine. Left out, the car has plain tail lights
         wet, snow    the road's surface      pizza   a pizza sign on the family car's roof, and slices that fly in a crash
         ice, race, nar      boxes   200 kg boxes on board (a part of one is drawn thinner; null hides them)   wing   0 to 1
@@ -25,7 +28,7 @@ window.Bank = (() => {
   const line = (x, q, c, w) => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
   const box = (x, a, b, w, h, r, fill, edge = EDGE, lw = 2) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
   /* the eye: straight in front of (vx, vy) on the front cut, D pixels away from it */
-  const eye = o => ({ vx: o.vx ?? o.w * (o.nar ? 0.3 : 0.36), vy: o.floor - (o.nar ? Math.min(116, o.floor - 42) : Math.min(262, o.floor - 78)), D: o.nar ? 250 : 470 });
+  const eye = o => ({ vx: o.vx ?? o.w * (o.nar ? 0.3 : 0.36), vy: o.floor - (o.nar ? Math.min(116, o.floor - 42) : Math.min(262, o.floor - 78)), D: o.D || (o.nar ? 250 : 470) });
   /* a point `s` pixels along the curve, X to the right of the inner edge and Y above the ground */
   function lens(o) { const { vx, vy, D } = eye(o), R = o.bend; return (X, Y, s) => { const t = s / R, q = R + X, z = q * Math.sin(t), k = D / (D + z); return [vx + (o.x0 + q * Math.cos(t) - R - vx) * k, vy + (o.floor - Y - vy) * k, k]; }; }
 
@@ -80,28 +83,65 @@ window.Bank = (() => {
     x.restore();
   }
 
-  /* ---- what lies on the road: pools of rain, packed snow with tire tracks, or glossy sheets of ice. A few large ones, each with its own outline.
-     pt(d, s) is the point d across from the middle of the road and s ahead, in the plane of the road, so that everything follows the curve and the bank */
-  const COVER = { gap: 720, long: 700 }, puff = (x, q, c) => { const n = q.length, m = i => [(q[i % n][0] + q[(i + 1) % n][0]) / 2, (q[i % n][1] + q[(i + 1) % n][1]) / 2]; x.beginPath(); x.moveTo(...m(0)); for (let i = 1; i <= n; i++) x.quadraticCurveTo(q[i % n][0], q[i % n][1], ...m(i)); x.closePath(); if (c) { x.fillStyle = c; x.fill(); } };
-  function cover(x, o, pt, s, i, u, L) {
-    const kind = o.snow ? 'snow' : o.ice ? 'ice' : 'wet', h = n => hash(i * 7.3 + n), len = (kind === 'snow' ? 270 + 60 * h(1) : 190 + 60 * h(1)) * u, mid = s + len, side = i % 2 ? 1 : -1;
+  /* ---- what lies on the road: pools of rain, packed snow or glossy sheets of ice, each with its own outline.
+     plot() is one of them, number i along the road: where it lies (z ahead of its place i * gap, d across from the middle) and whether a wheel is on it */
+  const COVER = { wet: 720, ice: 720, snow: 400, long: 700 }, kindOf = o => o.snow ? 'snow' : o.ice ? 'ice' : 'wet', puff = (x, q, c) => { const n = q.length, m = i => [(q[i % n][0] + q[(i + 1) % n][0]) / 2, (q[i % n][1] + q[(i + 1) % n][1]) / 2]; x.beginPath(); x.moveTo(...m(0)); for (let i = 1; i <= n; i++) x.quadraticCurveTo(q[i % n][0], q[i % n][1], ...m(i)); x.closePath(); if (c) { x.fillStyle = c; x.fill(); } };
+  const round = v => Math.sign(v) * Math.abs(v) ** 0.75;
+  function plot(kind, i, u, L) {
+    const h = n => hash(i * 7.3 + n), snow = kind === 'snow', side = i % 2 ? 1 : -1, len = (snow ? 95 + 95 * h(1) : 190 + 60 * h(1)) * u, mid = len + (snow ? 170 * h(7) * u : 0);
     /* across the lanes, always between the yellow and the white line */
-    const wd = L * (kind === 'snow' ? 0.3 + 0.03 * h(2) : 0.17 + 0.03 * h(2)), d0 = kind === 'snow' ? L * 0.02 * side : side * L * (0.13 + 0.03 * h(3)), a1 = h(4) * TAU, a2 = h(5) * TAU, a3 = h(6) * TAU;
-    const rim = t => 1 - 0.3 + 0.15 * Math.sin(2 * t + a1) + 0.1 * Math.sin(3 * t + a2) + (kind === 'wet' ? 0.11 * Math.sin(4 * t + a3) + 0.07 * Math.sin(7 * t + a1) : 0.05 * Math.sin(5 * t + a3)), round = v => Math.sign(v) * Math.abs(v) ** 0.75, P = (d, z) => pt(d, Math.max(0, z)), shape = (z, ds = 0) => Array.from({ length: 30 }, (_, j) => { const t = j * TAU / 30, q = rim(t) * z; return P(d0 + wd * q * round(Math.cos(t)), mid + ds * u + len * q * round(Math.sin(t))); }), inside = (a, b) => P(d0 + wd * a, mid + len * b), near = pt(d0, Math.max(0, mid))[2] > 0.24;
+    const wd = L * (snow ? 0.11 + 0.1 * h(2) : 0.17 + 0.03 * h(2)), d0 = snow ? (0.33 * L - wd) * (2 * h(3) - 1) : side * L * (0.13 + 0.03 * h(3)), a1 = h(4) * TAU, a2 = h(5) * TAU, a3 = h(6) * TAU;
+    const rim = t => 1 - 0.3 + 0.15 * Math.sin(2 * t + a1) + 0.1 * Math.sin(3 * t + a2) + (kind === 'wet' ? 0.11 * Math.sin(4 * t + a3) + 0.07 * Math.sin(7 * t + a1) : 0.05 * Math.sin(5 * t + a3));
+    return { len, mid, wd, d0, rim, on(d, z) { const p = (d - d0) / wd, q = (z - mid) / len, X = Math.sign(p) * Math.abs(p) ** (4 / 3), Y = Math.sign(q) * Math.abs(q) ** (4 / 3); return Math.hypot(X, Y) ** 0.75 < rim(Math.atan2(Y, X)); } };
+  }
+  /* is there something of this kind under the point d across and z along the road? */
+  const under = (o, d, z, u, L) => { const kind = kindOf(o), gap = COVER[kind] * u, n = Math.floor(z / gap); for (const i of [n, n - 1]) if (plot(kind, i, u, L).on(d, z - i * gap)) return true; return false; };
+
+  /* ---- where the car has been. m.p holds [z, d]: how far along the road its back was and how far across, both in pixels of the road.
+     Every tire's path follows from it: the front tires run m.F ahead of the back ones, so in a slide they leave paths of their own */
+  function roll(m, z, d, F, half, tire) { const p = m.p || (m.p = []), n = p.length, e = p[n - 1]; if (n && (z < e[0] - 1 || z > e[0] + 400)) p.length = 0; if (!p.length || z > p[p.length - 1][0] + 5) p.push([z, d]); else if (n > 1) p[p.length - 1][1] = d; else p[0][1] = d; m.z = z; m.d = d; m.F = F; m.half = half; m.tire = tire; while (p.length > 2 && p[1][0] < z - 1100) p.shift(); return m; }
+  const across = (m, z) => { const p = m.p; if (!p || !p.length || z < p[0][0] - 1 || z > m.z + 1) return null; if (z >= p[p.length - 1][0]) return m.d; let i = p.length - 1; while (i && p[i - 1][0] > z) i--; if (!i) return p[0][1]; const a = p[i - 1], b = p[i]; return a[1] + (b[1] - a[1]) * (z - a[0]) / Math.max(0.01, b[0] - a[0]); };
+  /* the paths of the four tires between the places z0 and z1 along the road */
+  function paths(m, z0, z1, step) {
+    const out = []; if (!m || !m.p) return out; for (const front of [1, 0]) for (const sd of [-1, 1]) { const f = front ? m.F : 0, q = [], a = Math.max(z0, m.p[0][0] + f), b = Math.min(z1, m.z + f); let apart = front; for (let z = a; ; z = Math.min(b, z + step)) { if (z > b) break; const d = across(m, z - f); if (d === null) break; if (!front) { const g = across(m, z - m.F); if (g === null || Math.abs(g - d) > 0.35 * m.tire) apart = 1; } q.push([z, d + sd * m.half]); if (z >= b) break; } if (q.length > 1 && apart) out.push({ q, sd, front }); }
+    return out;
+  }
+  /* pressed grooves with the marks of the treads. pt takes the place across and the place along the road */
+  function tracks(x, m, pt, z0, z1, u) {
+    for (const { q } of paths(m, z0, z1, 16 * u)) {
+      const w = m.tire; poly(x, [...q.map(p => pt(p[1] - w, p[0])), ...q.slice().reverse().map(p => pt(p[1] + w, p[0]))], '#93a5b7'); for (const g of [-1, 1]) line(x, q.map(p => pt(p[1] + g * w, p[0])), '#b9c7d4', Math.max(0.5, 1.6 * u * pt(...q[0].slice().reverse())[2]));
+      const gp = 15 * u, a = q[0][0], b = q[q.length - 1][0]; x.beginPath(); for (let z = Math.ceil(a / gp) * gp, j = 0; z < b - 6 * u; z += gp) { while (j < q.length - 2 && q[j + 1][0] < z) j++; const c = q[j][1] + (q[j + 1][1] - q[j][1]) * (z - q[j][0]) / Math.max(0.01, q[j + 1][0] - q[j][0]), A = pt(c - w * 0.72, z), B = pt(c, z + 6 * u), E = pt(c + w * 0.72, z); x.moveTo(A[0], A[1]); x.lineTo(B[0], B[1]); x.lineTo(E[0], E[1]); } x.strokeStyle = '#64788e'; x.lineWidth = Math.max(0.6, 2.2 * u * pt(...q[0].slice().reverse())[2]); x.lineJoin = 'round'; x.stroke();
+    }
+  }
+  /* cracks spread from the places where a tire pressed on the ice, a moment after it got there */
+  function cracks(x, m, pt, z0, z1, u, on) {
+    const gp = 58 * u; x.lineCap = x.lineJoin = 'round'; for (const { q, sd, front } of paths(m, z0, z1, 12 * u)) {
+      const at = z => { let j = 0; while (j < q.length - 2 && q[j + 1][0] < z) j++; return q[j][1] + (q[j + 1][1] - q[j][1]) * (z - q[j][0]) / Math.max(0.01, q[j + 1][0] - q[j][0]); }, b = q[q.length - 1][0], tip = m.z + (front ? m.F : 0), seg = []; let old = null;
+      for (let n = Math.ceil(q[0][0] / gp - 1); n * gp < b + gp; n++) { const id = n * 5.7 + sd * 31 + front * 13, z = (n + 0.5 * hash(id)) * gp; if (z < q[0][0] || z > b) continue; const c = at(z) + (hash(id + 1) - 0.5) * m.tire * 1.2, grow = Math.min(1, (tip - z) / (60 * u)); if (!on(c, z)) { old = null; continue; }
+        if (old) { const e = [(old[0] + c) / 2 + (hash(id + 2) - 0.5) * 16 * u, (old[1] + z) / 2]; seg.push([old, e, [c, z]]); } old = [c, z];
+        const N = 4 + (hash(id + 3) > 0.5), t0 = hash(id + 4) * TAU; for (let i = 0; i < N; i++) { const t = t0 + (i + 0.5 * hash(id + 5 + i)) * TAU / N, l = (24 + 46 * hash(id + 11 + i)) * u * grow, t2 = t + (hash(id + 17 + i) - 0.5) * 1.3, p = [c + l * 0.55 * Math.cos(t), z + l * 1.1 * Math.sin(t)], e = [p[0] + l * 0.5 * Math.cos(t2), p[1] + l * Math.sin(t2)]; seg.push([[c, z], p, e]); if (i % 2) seg.push([p, [p[0] + l * 0.35 * Math.cos(t2 + 1.2), p[1] + l * 0.7 * Math.sin(t2 + 1.2)]]); } }
+      if (!seg.length) continue; const k = pt(...q[q.length >> 1].slice().reverse())[2] * u, P = seg.map(g => g.map(v => pt(v[0], v[1]))); for (const [c, w, dy] of [['rgba(255,255,255,.85)', 1.6, 1.3], ['#3f7698', 1.9, 0]]) { x.beginPath(); for (const g of P) g.forEach((p, i) => i ? x.lineTo(p[0], p[1] + dy * k) : x.moveTo(p[0], p[1] + dy * k)); x.strokeStyle = c; x.lineWidth = Math.max(0.6, w * k); x.stroke(); }
+    }
+  }
+
+  /* pt(d, s) is the point d across from the middle of the road and s ahead, in the plane of the road, so that everything follows the curve and the bank */
+  function cover(x, o, pt, s, i, u, L) {
+    const kind = kindOf(o), pl = plot(kind, i, u, L), { len, wd, d0, rim } = pl, mid = s + pl.mid, P = (d, z) => pt(d, Math.max(0, z)), shape = (z, ds = 0) => Array.from({ length: 30 }, (_, j) => { const t = j * TAU / 30, q = rim(t) * z; return P(d0 + wd * q * round(Math.cos(t)), mid + ds * u + len * q * round(Math.sin(t))); }), inside = (a, b) => P(d0 + wd * a, mid + len * b), near = P(d0, mid)[2] > 0.24, k = P(d0, mid)[2] * u;
+    if (mid + len * 1.2 < 0) return;
+    /* what the tires did here, kept inside the outline */
+    const m = o.marks, z0 = o.run, lo = Math.max(z0, z0 + mid - len * 1.05), hi = z0 + mid + len * 1.05, press = go => { if (!m || !m.p || lo > m.z + m.F || hi < m.p[0][0]) return; x.save(); puff(x, shape(1)); x.clip(); go((d, z) => P(d, z - z0)); x.restore(); };
     if (kind === 'wet') {
       puff(x, shape(1.09), '#1b2538'); const q = shape(1), y = q.map(p => p[1]), g = x.createLinearGradient(0, Math.min(...y), 0, Math.max(...y) + 0.1); g.addColorStop(0, '#8d7ba8'); g.addColorStop(0.45, '#566c9c'); g.addColorStop(1, '#35577f'); puff(x, q, g);
-      if (!near) return; /* light along the far rim, and two streaks of sky on the water */ const e = []; for (let j = 0; j <= 10; j++) { const t = 0.5 + 2.1 * j / 10, z = rim(t) * 0.93; if (mid + len * z * round(Math.sin(t)) > 0) e.push(inside(z * round(Math.cos(t)), z * round(Math.sin(t)))); } const k = pt(d0, Math.max(0, mid))[2] * u; if (e.length > 1) line(x, e, 'rgba(214,226,245,.6)', Math.max(0.7, 1.9 * k));
+      if (!near) return; /* light along the far rim, and two streaks of sky on the water */ const e = []; for (let j = 0; j <= 10; j++) { const t = 0.5 + 2.1 * j / 10, z = rim(t) * 0.93; if (mid + len * z * round(Math.sin(t)) > 0) e.push(inside(z * round(Math.cos(t)), z * round(Math.sin(t)))); } if (e.length > 1) line(x, e, 'rgba(214,226,245,.6)', Math.max(0.7, 1.9 * k));
       for (const [a, b, c] of [[-0.4, 0.05, 0.3], [-0.12, 0.36, 0.02], [-0.44, -0.1, -0.3]]) if (mid + len * c > 0) line(x, [inside(a, c), inside(b, c)], 'rgba(227,236,250,.6)', Math.max(0.6, 2.2 * k));
-    } else if (kind === 'snow') {
-      puff(x, shape(1.05, -7), '#7f91a5'); puff(x, shape(1), '#eef4f9'); if (!near) return;
-      /* the tracks of the cars before: pressed grooves with the marks of the treads */
-      for (const c of [-0.135, 0.135]) { const m = (c * L - d0) / wd, hold = (() => { let a = 0, b = 0; for (let j = 0; j < 40; j++) { const t = j * TAU / 40, q = rim(t); if (Math.abs(q * round(Math.cos(t)) - m) < 0.1) { a = Math.min(a, q * round(Math.sin(t))); b = Math.max(b, q * round(Math.sin(t))); } } return [a, b]; })(), s0 = Math.max(0, mid + len * hold[0]), s1 = mid + len * hold[1]; if (s1 - s0 < 8 * u) continue; const n = 8, S = Array.from({ length: n + 1 }, (_, j) => s0 + (s1 - s0) * j / n), w = 0.036 * L;
-        poly(x, [...S.map(z => P(c * L - w, z)), ...S.slice().reverse().map(z => P(c * L + w, z))], '#93a5b7'); x.beginPath(); const gp = 34 * u; for (let z = mid - len + Math.ceil((s0 - mid + len) / gp) * gp; z < s1 - 10 * u; z += gp) { const p = P(c * L - w * 0.7, z), q = P(c * L, z + 11 * u), v = P(c * L + w * 0.7, z); x.moveTo(p[0], p[1]); x.lineTo(q[0], q[1]); x.lineTo(v[0], v[1]); } x.strokeStyle = '#6f8297'; x.lineWidth = Math.max(0.6, 2.4 * u * pt(c * L, Math.max(0, mid))[2]); x.lineJoin = 'round'; x.stroke(); }
-    } else {
-      puff(x, shape(1.07), '#5c93b3'); puff(x, shape(1), '#a6d2e6'); puff(x, shape(0.78, 8), '#bfe1ef'); if (!near) return; const k = pt(d0, Math.max(0, mid))[2] * u;
-      /* two bars of shine, then a crack with its branches */
+      /* the water that the tires pushed aside */
+      press(at => { for (const { q: p } of paths(m, lo, hi, 16 * u)) for (const [g, c, w] of [[-1.25, 'rgba(222,234,252,.75)', 2.4], [1.25, 'rgba(222,234,252,.75)', 2.4], [0, 'rgba(27,45,78,.5)', 7]]) line(x, p.map(v => at(v[1] + g * m.tire, v[0])), c, Math.max(0.6, w * u * at(p[0][1], p[0][0])[2])); });
+    } else if (kind === 'snow') { puff(x, shape(1.05, -7), '#7f91a5'); puff(x, shape(1), '#eef4f9'); if (near) press(at => tracks(x, m, at, lo, hi, u)); }
+    else {
+      puff(x, shape(1.07), '#5c93b3'); puff(x, shape(1), '#a6d2e6'); puff(x, shape(0.78, 8), '#bfe1ef'); if (!near) return;
+      /* two bars of shine */
       for (const [a, b] of [[-0.42, 0.13], [-0.18, 0.06]]) if (mid - len * 0.2 > 0) poly(x, [inside(a, -0.2), inside(a + b, -0.2), inside(a + b + 0.2, 0.36), inside(a + 0.2, 0.36)], '#fff');
-      if (k < 0.42 * u) return; const cr = [[0.62, -0.5], [0.4, -0.22], [0.5, 0.02], [0.24, 0.2], [0.3, 0.46]], tw = [[1, [0.12, -0.36]], [2, [0.68, 0.18]], [3, [0.02, 0.3]]], ok = q => mid + len * q[1] > 0; x.beginPath(); cr.forEach((q, j) => { const p = inside(...q); j && ok(cr[j - 1]) && ok(q) ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); for (const [j, q] of tw) if (ok(cr[j]) && ok(q)) { const p = inside(...cr[j]), v = inside(...q); x.moveTo(p[0], p[1]); x.lineTo(v[0], v[1]); } x.strokeStyle = '#4f86a8'; x.lineWidth = Math.max(0.6, 2 * k); x.lineCap = x.lineJoin = 'round'; x.stroke();
+      press(at => cracks(x, m, at, lo, hi, u, (d, z) => pl.on(d, z - z0 - s)));
     }
   }
   /* snow blown against the edges of the road: how far it reaches in at the distance z along the road, as a share of the road's width */
@@ -117,16 +157,16 @@ window.Bank = (() => {
     x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); skyline(x, o, vy, u); x.fillStyle = C.grass; x.fillRect(0, vy, w, h - vy);
     for (const sd of [-1, 1]) for (const [p, q] of [[95, 150], [215, 300], [400, 560], [760, 1000]]) poly(x, [...A.map(a => land(a, sd * (L / 2 + p * u))), ...A.slice().reverse().map(a => land(a, sd * (L / 2 + q * u)))], C.stripe);
     const E = L / 2, cr = nar ? 12 : 18, tone = snow ? { base: '#9aabbc', worn: '#74859a', seam: '#8595a7', lip: '#e4ecf3', skirt: '#c6d3de' } : ice ? { base: '#6d9fbd', worn: '#8bbad3', seam: '#6d9fbd', lip: '#7b8f8c', skirt: '#2d6660' } : { base: '#2e3b50', worn: '#222c3f', seam: '#263145', lip: '#6b6a63', skirt: '#2c5f47' };
-    const bands = ice ? [[-0.2, -0.13, tone.worn], [0.13, 0.17, tone.worn]] : [[-0.17, -0.1, tone.worn], [0.1, 0.17, tone.worn], ...(wet ? [[-0.29, -0.24, '#3e5470'], [-0.03, 0.04, '#394c67'], [0.25, 0.28, '#3e5470']] : [])];
+    const bands = snow ? [] : ice ? [[-0.2, -0.13, tone.worn], [0.13, 0.17, tone.worn]] : [[-0.17, -0.1, tone.worn], [0.1, 0.17, tone.worn], ...(wet ? [[-0.29, -0.24, '#3e5470'], [-0.03, 0.04, '#394c67'], [0.25, 0.28, '#3e5470']] : [])];
     /* things that stay at one place on the road, wherever the car is */
     const list = (gap, from, to, go) => { const k0 = Math.floor(run / gap), s0 = -(run - k0 * gap), out = []; for (let i = 0; i < 160; i++) { const s = s0 + i * gap; if (s > Math.min(far, to)) break; if (s >= from) out.push(go(s, k0 + i)); } return out; };
     const things = [], V = o.veil, clearOf = (X, half) => V ? 1 - V[2] * (1 - sm((V[0] - X - half) / 14)) : 1;
     list(nar ? 170 : 300, 0, 3600, s => { if (!ice) things.push([s, 0, () => { const a = at(s); line(x, [deck(a, -E * 0.88), deck(a, E * 0.88)], tone.seam, Math.max(0.6, 2 * land(a, 0)[2])); }]); });
-    list(COVER.gap, -COVER.long, 5000, (s, i) => things.push([Math.max(0, s), 0, () => cover(x, o, (d, z) => deck(at(z), d), s, i, 1, L)]));
+    list(COVER[kindOf(o)], -COVER.long, 5000, (s, i) => things.push([Math.max(0, s), 0, () => cover(x, o, (d, z) => deck(at(z), d), s, i, 1, L)]));
     /* trees stand on the ground on both sides; none where the bank is so high that only a treetop would show */
     for (const sd of [-1, 1]) list(nar ? 150 : 250, nar ? 14 : 24, 6000, (s, i) => { const z = hash(i * 2.3 + (sd > 0 ? 77 : 0)), a = at(s), up = sd * a.sb * L; if (up > 50 * u || sd > 0 && ((o.houses || []).some(q => s > q[0] - 330 * u && s < q[0] + 60 * u) || (o.signs || []).some(q => s > q[0] - 420 * u && s < q[0] + 30 * u))) return; const p = land(a, sd * (E + (nar ? 74 : 120) + (nar ? 90 : 170) * z)), k = p[2] * u * (0.95 + 0.5 * hash(i + 40 + sd)) * Math.min(1, (50 * u - up) / (22 * u)); if (k > 0.05) things.push([s, up > 6 ? -1 : 3, () => { const z = k * clearOf(p[0], 26 * k); if (z > 0.04) tree(x, p, z, hash(i + 11 + sd * 5) > 0.42, o); }]); });
     /* the guardrail follows the outer edge of every bank and sinks away where the road is flat */
-    const lift = (a, sd) => sm((sd * a.sb * L / (90 * u) - 0.12) / 0.5), hit = o.hit && o.hit.side > 0 ? o.hit.k * 9 * u * Math.min(1, o.hit.t / 0.06) : 0, out = s => hit * Math.max(0, 1 - s / (170 * u)) ** 1.5, rail = (a, sd, y, m = 1) => land(a, sd * (E * a.cb + cr * 0.5 + out(a.s) * m), 2 * a.H + y * u * lift(a, sd));
+    const lift = (a, sd) => sm((sd * a.sb * L / (90 * u) - 0.12) / 0.5), hit = o.hit && o.hit.side > 0 ? o.hit.k * 9 * u * Math.min(1, o.hit.t / 0.06) : 0, out = s => hit * Math.max(0, 1 - Math.abs(s - (o.zc || 0)) / (170 * u)) ** 1.5, rail = (a, sd, y, m = 1) => land(a, sd * (E * a.cb + cr * 0.5 + out(a.s) * m), 2 * a.H + y * u * lift(a, sd));
     for (const sd of [-1, 1]) {
       list(nar ? 80 : 140, 0, 4200, s => { const a = at(s); if (lift(a, sd) > 0.05) things.push([s, 1, () => line(x, [rail(a, sd, 0), rail(a, sd, 22)], '#6d7c94', Math.max(0.7, 5 * u * land(a, 0)[2]))]); });
       list(nar ? 320 : 560, nar ? 40 : 70, 9000, s => { const a = at(s), z = lift(a, sd); if (z > 0.05) things.push([s, 2, () => { const p = land(a, sd * (E * a.cb + cr * 0.9), 2 * a.H), k = p[2] * u * z; if (k < 0.05) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(0.8, 3 * k)); const bw = 30 * k, bh = 36 * k, b0 = p[1] - 72 * k, c = q => p[0] - sd * (0.5 - q) * -bw; box(x, p[0] - bw / 2, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.6, 1.4 * k)); poly(x, [[0.62, 0.14], [0.88, 0.14], [0.42, 0.5], [0.88, 0.86], [0.62, 0.86], [0.14, 0.5]].map(([q, r]) => [p[0] + sd * (q - 0.5) * bw, b0 + bh * r]), '#1a1f2c'); }]); });
@@ -147,7 +187,8 @@ window.Bank = (() => {
       for (const sd of [-1, 1]) if (q.some(a => lift(a, sd) > 0.02)) { strip(a => rail(a, sd, 9), a => rail(a, sd, 22, 1.25), '#a9b6c9'); strip(a => rail(a, sd, 14, 1.1), a => rail(a, sd, 16.5, 1.1), '#75849d'); line(x, q.filter(a => lift(a, sd) > 0.02).map(a => rail(a, sd, 22, 1.25)), '#e3eaf4', 1); }
       for (const t of mine) if (t[1] > 1) t[2]();
     }
-    x.restore(); trip.far = A.map(a => land(a, 0));
+    if (snow && o.marks && o.marks.p) for (const sd of [-1, 1]) if (paths(o.marks, run, run + 400, 40).some(p => p.q.some(v => sd * v[1] > L * 0.4))) { const q = []; for (let z = 0; z <= 420; z += 20) q.push([z, L * (0.5 - drift(run + z + sd * 400, z))]); x.save(); poly(x, [...q.map(v => deck(at(v[0]), sd * v[1])), ...q.slice().reverse().map(v => deck(at(v[0]), sd * E))], null); x.clip(); tracks(x, o.marks, (d, z) => deck(at(Math.max(0, z - run)), d), run, run + 420, 1); x.restore(); }
+    x.restore(); trip.far = A.map(a => land(a, 0)); trip.X = at(o.zc || 0).X;
   }
 
   function road(x, o) {
@@ -166,7 +207,7 @@ window.Bank = (() => {
     /* grass on top of the bank, then the road */
     const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], snow ? '#dfe8f0' : '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : snow ? '#9aabbc' : wet ? '#2e3b50' : '#3c4452');
     if (ice) { band(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); band(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else { if (wet) { band(L * 0.2, L * 0.25, 'rgba(150,195,235,.2)'); band(L * 0.47, L * 0.55, 'rgba(150,195,235,.16)'); band(L * 0.75, L * 0.78, 'rgba(150,195,235,.2)'); } for (const q of [0.36, 0.64]) band(L * (q - 0.035), L * (q + 0.035), snow ? 'rgba(52,64,82,.62)' : 'rgba(12,17,28,.22)'); }
-    if (wet || snow || ice) each(COVER.gap * u, -COVER.long * u, (s, i) => cover(x, o, (d, z) => on(L / 2 + d, Math.min(z, far)), s, i, u, L));
+    if (wet || snow || ice) each(COVER[kindOf(o)] * u, -COVER.long * u, (s, i) => cover(x, o, (d, z) => on(L / 2 + d, Math.max(0, Math.min(z, far))), s, i, u, L));
     if (!ice) each(nar ? 170 : 300, 0, s => line(x, [on(L * 0.06, s), on(L * 0.94, s)], 'rgba(10,15,25,.4)', Math.max(0.6, 2 * on(0, s)[2])));
     if (race) { const gp = nar ? 38 : 64, kerb = (d0, d1) => { band(d0, d1, '#e9eef6'); each(gp * 2, -gp, s => { const p = Math.max(0, s), q = Math.min(far, s + gp); if (q > p) poly(x, [on(d0, p), on(d1, p), on(d1, q), on(d0, q)], '#d2485a'); }); }; kerb(0, L * 0.065); kerb(L * 0.935, L); band(L * 0.085, L * 0.1, '#e9eef6'); band(L * 0.9, L * 0.915, '#e9eef6'); }
     else { band(L * 0.115, L * 0.14, '#ffcf3f'); band(L * 0.86, L * 0.885, '#f4f7fb'); }
@@ -215,6 +256,11 @@ window.Bank = (() => {
     const seen = (q, d) => { let A = 0; q.map(p => Q(...p)).forEach((p, i, v) => { const r = v[(i + 1) % v.length]; A += p[0] * r[1] - r[0] * p[1]; }); return A * d < 0; };
     const crate = (u, n, hh, z) => { const s = 9.5; face([[u - s, n + hh, z], [u + s, n + hh, z], [u + s, n + hh, z + 17], [u - s, n + hh, z + 17]], '#dbb87e', '#3a2a12', 1.1); const sd = Q(u, n, z)[0] > vx ? -1 : 1; face([[u + sd * s, n, z], [u + sd * s, n + hh, z], [u + sd * s, n + hh, z + 17], [u + sd * s, n, z + 17]], '#a07c45', '#3a2a12', 1.1); face([[u - s, n, z], [u + s, n, z], [u + s, n + hh, z], [u - s, n + hh, z]], '#c9a066', '#3a2a12', 1.2); if (hh > 6) face([[u - 2, n + 1, z], [u + 2, n + 1, z], [u + 2, n + hh - 1, z], [u - 2, n + hh - 1, z]], '#ecd8ae', null); };
     const stack = place => { let n = o.boxes || 0; for (let i = 0; n > 0.01; i++, n--) place(i, 14 * Math.min(1, n)); };
+    /* water thrown up by the wheels on side d: a sheet that opens outward, and drops. o.spray: how much on the left and on the right, 0 to 1 */
+    const splash = (d, n, big) => { const I = (o.spray || [])[d < 0 ? 0 : 1] || 0; if (I < 0.03) return; const t = o.t || 0, wob = i => o.calm ? 0 : 2.6 * Math.sin(t * 31 + i * 2.1 + n), S = big * (o.calm ? 0.5 * I : I), q = [[38, 2], [44, -7 * S], [51 + 4 * S, -21 * S + wob(1)], [59 + 9 * S, -31 * S + wob(2)], [64 + 10 * S, -19 * S], [73 + 21 * S, -25 * S + wob(4)], [73 + 14 * S, -11 * S], [86 + 24 * S, -10 * S + wob(5) * 0.6], [76 + 12 * S, 2]].map(p => [p[0] * d, p[1]]);
+      x.save(); x.beginPath(); x.rect(-220, -120, 440, 121); x.clip(); puff(x, q, '#6f9bd1'); x.strokeStyle = '#e6f0ff'; x.lineWidth = 1.5; x.stroke(); puff(x, q.map(p => [d * 46 + (p[0] - d * 46) * 0.62, p[1] * 0.6]), '#a9c8ee'); x.restore(); if (o.calm) return;
+      for (let i = 0; i < 8; i++) { const p = (t * 2.3 + hash(i + n * 9 + d)) % 1, j = Math.floor(t * 2.3 + hash(i + n * 9 + d)), a = hash(i * 3 + j + n), X = 52 + (34 + 66 * a) * p * 1.1, Y = (70 + 70 * hash(i + j * 2)) * p - 118 * p * p, z = (1.5 + 2.2 * hash(i + 5)) * Math.min(1, I * 1.4) * (1 - 0.4 * p); if (Y < 0) continue; x.beginPath(); x.arc(X * d, -Y * S * 0.8 - 2, z, 0, TAU); x.fillStyle = '#cfe2fa'; x.fill(); x.strokeStyle = '#3d5f94'; x.lineWidth = 0.9; x.stroke(); } };
+    if (o.spray && !o.race) slab(176, () => { for (const d of [-1, 1]) splash(d, 1, 0.7); });
     const lit = o.brake || 0, lamp = o.brake === undefined ? '#ff5a6a' : '#74203a', glow = (a, b, r, c) => { const g = x.createRadialGradient(a, b, r * 0.12, a, b, r); g.addColorStop(0, c + (0.66 * lit).toFixed(2) + ')'); g.addColorStop(0.45, c + (0.24 * lit).toFixed(2) + ')'); g.addColorStop(1, c + '0)'); x.fillStyle = g; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); };
     /* the brake lights shine on the road beside the car */
     if (lit) { x.save(); x.translate(c[0], c[1]); x.rotate(-a); x.scale(cs, cs); x.beginPath(); x.rect(-115, -70, 230, 70); x.clip(); x.scale(1, 0.42); for (const d of [-1, 1]) glow(d * 50, -8, o.wet || o.ice ? 64 : 52, 'rgba(255,40,56,'); x.restore(); }
@@ -250,6 +296,7 @@ window.Bank = (() => {
         else { /* the corner that was hit is crumpled in */ const z = 3 + 8 * dk, q = [[-41, -40], [44 - z * 0.6, -40], [47 - z * 0.4, -36], [46 - z, -31], [48 - z * 0.3, -26], [45 - z, -20], [48, -12], [-48, -12], [-48, -34]]; poly(x, q.map(p => [p[0] * sd, p[1]]), B, EDGE, 2); line(x, [[45 - z, -31], [36 - z, -29]].map(p => [p[0] * sd, p[1]]), Bd, 1.6); line(x, [[44 - z, -20], [33 - z, -23]].map(p => [p[0] * sd, p[1]]), Bd, 1.6); } x.strokeStyle = Bd; x.lineWidth = 1.6; x.beginPath(); x.moveTo(-26, -38.6); x.lineTo(-24, -22); x.lineTo(24, -22); x.lineTo(26, -38.6); x.stroke(); { x.save(); if (bad) { x.translate(-44 * sd, -16); x.rotate(sd * dk * 5.5 * RAD); x.translate(44 * sd, 16); } box(x, -48.5, -20.5, 97, 9, 4, Bd, EDGE, 1.4); x.restore(); } x.fillStyle = '#16233c'; x.fillRect(-20, -13.4, 40, 2.4);
         for (const d of [-1, 1]) { x.save(); x.scale(d, 1); if (bad && d === sd) { const z = 3 + 8 * dk; poly(x, [[27, -36], [45 - z, -35], [41 - z, -31], [45 - z, -26], [30, -26]], '#4a2230', EDGE, 1.3); poly(x, [[27, -36], [33, -36], [31, -31], [34, -26], [30, -26]], lit > 0.5 ? '#ff3347' : lamp, null); x.restore(); box(x, d * 32 - 4.5, -13.6 + 3 * dk, 9, 3.4, 1.7, '#c8d2e0', INK, 0.9); continue; } { const q = [[27, -36], [45, -36], [46, -26], [30, -26]]; poly(x, q, lamp, EDGE, 1.3); if (o.brake === undefined) { x.fillStyle = '#ffd9b0'; x.fillRect(31, -30, 8, 2.6); x.fillStyle = '#ffb3ba'; x.fillRect(31, -34, 11, 1.8); } else { x.fillStyle = '#b59a94'; x.fillRect(31, -29.6, 8, 2.2); if (lit) { x.globalAlpha *= lit; poly(x, q, '#ff2438', '#fff', 1.6); poly(x, [[30.5, -34], [42.5, -34], [43.2, -28.4], [32.4, -28.4]], '#ffc9c4', null); } } } x.restore(); box(x, d * 32 - 4.5, -13.6, 9, 3.4, 1.7, '#c8d2e0', INK, 0.9); }
         box(x, -11, -32.5, 22, 8.5, 1.4, '#eef2f8', INK, 1.1); x.fillStyle = '#7f8ca3'; for (let i = 0; i < 5; i++) x.fillRect(-7.6 + i * 3.4, -29.6, 2, 3);
+        if (o.spray) { x.save(); x.rotate(-lean); for (const d of [-1, 1]) splash(d, 2, 0.95); x.restore(); }
         if (lit) for (const d of [-1, 1]) if (!(bad && d === sd)) glow(d * 37, -31, 32, 'rgba(255,60,72,');
       });
     } else {
@@ -278,13 +325,13 @@ window.Bank = (() => {
     const land = X => X < x0 ? 0 : X < far ? (X - x0) * T : X < far + cr ? tall : Math.max(0, tall - (X - far - cr) / 0.35);
     let r = 41 + (side > 0 ? 7 : 0) + (race ? 100 : 0); const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) rnd();
     const S = Math.sin(a), Co = Math.cos(a), from = side > 0 ? [far - 4 * cs, tall + 14 * cs] : [x0 - 4 * cs, 5 * cs];
-    x.save(); x.globalAlpha = gone; x.beginPath(); x.rect(0, 0, w, h); x.clip();
+    x.save(); x.globalAlpha = gone; x.beginPath(); if (o.D) x.rect(-w, -h, 3 * w, 3 * h); else x.rect(0, 0, w, h); x.clip();
     /* the grass that the inner wheels push up */
     if (side < 0) { const p = pose(o), q = p.c[0] - Math.cos(p.a) * 50 * cs, z = ease(t / 0.4) * (0.9 + 0.8 * k); poly(x, [[q - 13 * z * cs, floor + 2], [q - 9 * z * cs, floor - 7 * z * cs], [q - 2 * cs, floor - 9 * z * cs], [q + 9 * cs, floor - 4 * z * cs], [q + 17 * cs, floor + 2]], '#6a5238', '#0b1220', 1.2); line(x, [[q - 10 * z * cs, floor - 7 * z * cs], [q - 2 * cs, floor - 9.5 * z * cs], [q + 5 * cs, floor - 6 * z * cs]], '#4f8a5c', nar ? 2 : 3.4); }
     const kinds = o.pizza ? ['pizza', side < 0 ? 'turf' : '#5b8ce6', 'pizza', side < 0 ? 'dirt' : '#c8d2e0'] : side < 0 ? ['turf', 'dirt', 'turf', 'dirt', 'turf', race ? '#c084fc' : '#5b8ce6'] : race ? ['#c084fc', '#8d99ac', '#5b8ce6', '#c084fc', '#c8d2e0'] : ['#5b8ce6', '#ff5a6a', '#c8d2e0', '#5b8ce6', '#ffb3ba'];
     for (let i = 0, n = 4 + Math.round(9 * k); i < n; i++) {
       const kind = kinds[i % kinds.length], z = (2.6 + 3.2 * rnd()) * (nar ? 0.72 : 1) * (0.8 + 0.4 * k), back = side > 0 ? rnd() < 0.72 ? -1 : 0.55 : rnd() < 0.5 ? -0.7 : 0.8; let X = from[0], Y = from[1] + 12 * cs * rnd(), u = back * (30 + 210 * k * rnd() + 40 * rnd()) * (0.35 + 0.65 * cs), v = (70 + 90 * rnd() + 190 * k * rnd()) * (0.35 + 0.65 * cs), turn = rnd() * 6, spin = (rnd() - 0.5) * 24, still = 0; const G = 760 * (0.35 + 0.65 * cs);
-      for (let q = 0; q < Math.min(t, 2.4) && !still; q += 1 / 60) { X += u / 60; v -= G / 60; Y += v / 60; turn += spin / 60; X = Math.max(z * 1.5, X); const g = land(X) + z * 0.45; if (Y < g) { Y = g; if (v < -70) { v *= -0.3; u *= 0.45; spin *= 0.4; } else still = 1; } }
+      for (let q = 0; q < Math.min(t, 2.4) && !still; q += 1 / 60) { X += u / 60; v -= G / 60; Y += v / 60; turn += spin / 60; if (!o.D) X = Math.max(z * 1.5, X); const g = land(X) + z * 0.45; if (Y < g) { Y = g; if (v < -70) { v *= -0.3; u *= 0.45; spin *= 0.4; } else still = 1; } }
       x.save(); x.translate(X, floor - Y); x.rotate(turn); if (kind === 'pizza') { const p = z * 1.5; poly(x, [[-p, -p * 0.75], [p, -p * 0.75], [0, p]], '#ffd23f', '#7a3b12', 1); line(x, [[-p, -p * 0.8], [p, -p * 0.8]], '#c98a3a', nar ? 1.8 : 3); x.fillStyle = '#d23c4d'; for (const [q, r] of [[-0.35, -0.25], [0.32, -0.2], [0, 0.3]]) { x.beginPath(); x.arc(q * p, r * p, p * 0.18, 0, TAU); x.fill(); } } else if (kind === 'turf' || kind === 'dirt') { poly(x, [[-z, z * 0.6], [-z * 0.9, -z * 0.3], [0, -z * 0.7], [z, -z * 0.2], [z * 0.8, z * 0.7]], '#6a5238', '#0b1220', 1); if (kind === 'turf') line(x, [[-z * 0.8, -z * 0.35], [0, -z * 0.75], [z * 0.85, -z * 0.3]], '#5fa06c', nar ? 1.6 : 2.4); } else poly(x, i % 2 ? [[-z, z * 0.5], [-z * 0.4, -z * 0.8], [z, -z * 0.2], [z * 0.5, z * 0.7]] : [[-z * 1.2, z * 0.4], [z * 0.3, -z * 0.7], [z, z * 0.5]], kind, EDGE, nar ? 0.8 : 1.1); x.restore();
     }
     /* dust: flat puffs that swell, drift back over the road and shrink away */
@@ -293,5 +340,5 @@ window.Bank = (() => {
     if (side > 0 && t < 0.2) { const c = [far - 2 * cs - S * 16 * cs + 6 * cs, floor - tall - Co * 24 * cs], R = (9 + 21 * k) * cs * (t < 0.05 ? 0.5 + t * 10 : 1 - (t - 0.05) * 2.5); for (const [m, col, ed] of [[1, '#ffd23f', '#0b1220'], [0.52, '#fff', null]]) poly(x, Array.from({ length: 16 }, (_, i) => { const q = R * m * (i % 2 ? 0.5 : i % 4 ? 0.85 : 1.1); return [c[0] + q * Math.cos(i * TAU / 16 + 0.2), c[1] + q * Math.sin(i * TAU / 16 + 0.2)]; }), col, ed, nar ? 0.9 : 1.4); }
     x.restore();
   }
-  return { road, cut, car, crash, trip, weather, tree };
+  return { road, cut, car, crash, trip, weather, tree, pose, roll, under };
 })();
