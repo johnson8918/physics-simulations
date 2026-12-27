@@ -7,7 +7,7 @@
    Flight.route(a, b)           { d, b }: kilometres and starting direction (degrees clockwise from [N]) of the shortest route between two [lat, lon], on the WGS 84 Earth
    Flight.at(lat, lon)          a place on the map, in km
    Flight.world(x, W, H, o)     the whole world on one rectangle, for picking cities. Answers { X(lon), Y(lat), k } in pixels. o: { l, r } the longitudes at the sides, top: the latitude at the top
-   Flight.map(x, v, o)          sea, land and the shading of the mountain ranges. v: { W, H, k, X(km), Y(km) }, k pixels per km. o.ring: circles at true distances from the takeoff city, every so many km. o.slide: see map. o.key: repaint when it changes
+   Flight.map(x, v, o)          o.calm: the quiet dark colours of the simulation, for world too. Sea, land and the shading of the mountain ranges. v: { W, H, k, X(km), Y(km) }, k pixels per km. o.ring: circles at true distances from the takeoff city, every so many km. o.slide: see map. o.key: repaint when it changes
    Flight.mark(x, name, px, py, s)   a small drawn landmark that stands on (px, py)
    Flight.plane(x, px, py, a, s, o)   the plane, nose along bearing a. o: { jet, spin, ghost, shade }
    Flight.cloud(x, px, py, s, n)      one flat cloud, three shapes
@@ -61,11 +61,16 @@ window.Flight = (() => {
   const clampU = v => Math.max(0, Math.min(1, v));
   const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
+  /* the colours of the ground. bright: the game. calm: the simulation, slate land on a dark sea with a light shore, so that what stands on the map shows best */
+  const TINT = {
+    bright: { sea: '#14446b', wave: 'rgba(150,205,240,.17)', floe: 'rgba(205,228,241,.34)', floe2: 'rgba(226,241,249,.5)', shoal: 'rgba(92,176,206,.34)', shoal2: 'rgba(126,205,224,.36)', land: '#4c8a4e', boreal: '#35744a', tundra: '#7f9a83', sand: '#c9a869', lush: '#2f7a45', range: ['rgba(92,84,58,.09)', 'rgba(92,84,58,.11)', 'rgba(92,84,58,.13)'], dark: ['20,38,34', 0.2], lit: ['244,240,214', 0.17], ice: '#e8f1f6', shore: 'rgba(10,28,40,.62)', border: 'rgba(245,250,240,.5)' },
+    calm: { sea: '#0c1a2d', wave: 'rgba(140,180,220,.08)', floe: 'rgba(150,180,205,.07)', floe2: 'rgba(160,190,212,.08)', shoal: 'rgba(70,112,146,.2)', shoal2: 'rgba(84,130,164,.2)', land: '#456371', boreal: '#3f5d6a', tundra: '#4c6875', sand: '#4e6a77', lush: '#3d5c66', range: ['rgba(18,30,42,.05)', 'rgba(18,30,42,.06)', 'rgba(18,30,42,.07)'], dark: ['12,24,36', 0.17], lit: ['206,224,236', 0.09], ice: '#6b8393', shore: 'rgba(158,188,206,.6)', border: 'rgba(200,218,230,.3)' } };
+
   /* the rectangle of the world, painted once for each size */
   let globe = null; const page = document.createElement('canvas'); let shown = '';
   function world(x, W, H, o) {
-    const z = x.getTransform().a, k = W / (o.r - o.l) / DEG, v = { W, H, k, X: e => (e / DEG - o.l) * k * DEG, Y: n => (merc(o.top) - n) * k }, key = [W, H, z, o.l, o.r, o.top].join();
-    if (shown !== key) { shown = key; if (!globe) { const was = [P, relief]; P = relief = null; level = true; globe = [paths(), hills()]; level = false; [P, relief] = was; } page.width = Math.ceil(W * z); page.height = Math.ceil(H * z); const g = page.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); paint(g, v, globe); }
+    const z = x.getTransform().a, k = W / (o.r - o.l) / DEG, v = { W, H, k, X: e => (e / DEG - o.l) * k * DEG, Y: n => (merc(o.top) - n) * k }, key = [W, H, z, o.l, o.r, o.top, o.calm].join();
+    if (shown !== key) { shown = key; if (!globe) { const was = [P, relief]; P = relief = null; level = true; globe = [paths(), hills()]; level = false; [P, relief] = was; } page.width = Math.ceil(W * z); page.height = Math.ceil(H * z); const g = page.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); paint(g, v, globe, o.calm); }
     x.drawImage(page, 0, 0, page.width, page.height, 0, 0, page.width / z, page.height / z); return { k: k * DEG, X: l => v.X(l * DEG), Y: a => v.Y(merc(a)) };
   }
 
@@ -73,27 +78,27 @@ window.Flight = (() => {
      the end, [x0, y0, x1, y1] in pixels, when the ground slides past; the sheet then reaches over all of it. It is painted again when the view changes */
   const sheet = document.createElement('canvas');
   function map(x, v, o = {}) {
-    const z = x.getTransform().a, ox = v.X(0), oy = v.Y(0), [a0, b0, a1, b1] = o.slide || [ox, oy, ox, oy], a = Math.max(a0, a1), b = Math.max(b0, b1), w = Math.ceil(v.W + Math.abs(a1 - a0)), h = Math.ceil(v.H + Math.abs(b1 - b0)), q = Math.min(z, Math.sqrt(12e6 / (w * h))), key = [w, h, a.toFixed(1), b.toFixed(1), v.k.toPrecision(6), q.toFixed(4), o.ring || 0, o.key || ''].join();
+    const z = x.getTransform().a, ox = v.X(0), oy = v.Y(0), [a0, b0, a1, b1] = o.slide || [ox, oy, ox, oy], a = Math.max(a0, a1), b = Math.max(b0, b1), w = Math.ceil(v.W + Math.abs(a1 - a0)), h = Math.ceil(v.H + Math.abs(b1 - b0)), q = Math.min(z, Math.sqrt(12e6 / (w * h))), key = [w, h, a.toFixed(1), b.toFixed(1), v.k.toPrecision(6), q.toFixed(4), o.ring || 0, o.key || '', o.calm].join();
     if (had !== key) {
       const pw = Math.ceil(w * q), ph = Math.ceil(h * q); if (sheet.width !== pw || sheet.height !== ph) { sheet.width = pw; sheet.height = ph; }
-      had = key; const g = sheet.getContext('2d'), u = { W: w, H: h, k: v.k, X: e => a + e * v.k, Y: n => b - n * v.k }; g.setTransform(q, 0, 0, q, 0, 0); paint(g, u); if (o.ring) rings(g, u, o.ring);
+      had = key; const g = sheet.getContext('2d'), u = { W: w, H: h, k: v.k, X: e => a + e * v.k, Y: n => b - n * v.k }; g.setTransform(q, 0, 0, q, 0, 0); paint(g, u, null, o.calm); if (o.ring) rings(g, u, o.ring);
     }
     x.drawImage(sheet, 0, 0, sheet.width, sheet.height, ox - a, oy - b, sheet.width / q, sheet.height / q);
   }
-  function paint(x, v, all) {
-    const { W, H, k, X, Y } = v, p = all ? all[0] : paths(), ox = X(0), oy = Y(0), wide = w => w / k * Math.min(1, Math.max(0.42, k / 0.036)); x.save(); x.fillStyle = '#060c18'; x.fillRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round';
-    x.beginPath(); if (all) x.rect(0, 0, W, H); else x.arc(ox, oy, EDGE * k, 0, TAU); x.fillStyle = '#14446b'; x.fill(); x.save(); x.clip();
+  function paint(x, v, all, calm) {
+    const c = TINT[calm ? 'calm' : 'bright'], { W, H, k, X, Y } = v, p = all ? all[0] : paths(), ox = X(0), oy = Y(0), wide = w => w / k * Math.min(1, Math.max(0.42, k / 0.036)); x.save(); x.fillStyle = '#060c18'; x.fillRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round';
+    x.beginPath(); if (all) x.rect(0, 0, W, H); else x.arc(ox, oy, EDGE * k, 0, TAU); x.fillStyle = c.sea; x.fill(); x.save(); x.clip();
     /* small waves, fixed to the sea */
-    x.strokeStyle = 'rgba(150,205,240,.17)'; x.lineWidth = 1.5; const g = 62, i0 = Math.floor(-ox / g) - 1, j0 = Math.floor(-oy / g) - 1; x.beginPath();
+    x.strokeStyle = c.wave; x.lineWidth = 1.5; const g = 62, i0 = Math.floor(-ox / g) - 1, j0 = Math.floor(-oy / g) - 1; x.beginPath();
     for (let i = i0; i * g + ox < W + g; i++) for (let j = j0; j * g + oy < H + g; j++) { const a = ox + (i + 0.8 * hash(i, j)) * g, b = oy + (j + 0.8 * hash(j, i + 9)) * g; x.moveTo(a - 9, b); x.quadraticCurveTo(a - 5, b - 4, a, b); x.quadraticCurveTo(a + 5, b + 4, a + 9, b); }
     x.stroke(); x.translate(ox, oy); x.scale(k, k);
-    x.fillStyle = 'rgba(205,228,241,.34)'; x.fill(p.floe); x.fillStyle = 'rgba(226,241,249,.5)'; x.fill(p.floe2);
+    x.fillStyle = c.floe; x.fill(p.floe); x.fillStyle = c.floe2; x.fill(p.floe2);
     /* shallow water along the shore, then the land and what grows on it */
-    x.strokeStyle = 'rgba(92,176,206,.34)'; x.lineWidth = wide(9); x.stroke(p.land); x.stroke(p.ice); x.strokeStyle = 'rgba(126,205,224,.36)'; x.lineWidth = wide(4.5); x.stroke(p.land); x.stroke(p.ice);
-    x.fillStyle = '#4c8a4e'; x.fill(p.land); x.save(); x.clip(p.land); x.fillStyle = '#35744a'; x.fill(p.boreal); x.fillStyle = '#7f9a83'; x.fill(p.tundra); x.fillStyle = '#c9a869'; x.fill(p.sand); x.fillStyle = '#2f7a45'; x.fill(p.lush); const m = all ? all[1] : hills(); for (const [q, w] of m.base) for (const [f, c] of [[2.1, 'rgba(92,84,58,.09)'], [1.6, 'rgba(92,84,58,.11)'], [1.05, 'rgba(92,84,58,.13)']]) { x.strokeStyle = c; x.lineWidth = w * f; x.stroke(q); } { const q = Math.min(1, Math.max(0.42, 0.075 / k)); /* softer close up */ x.fillStyle = `rgba(20,38,34,${0.2 * q})`; x.fill(m.dark); x.fillStyle = `rgba(244,240,214,${0.17 * q})`; x.fill(m.lit); } x.fillStyle = '#e8f1f6'; x.fill(p.cap); x.restore();
-    x.fillStyle = '#e8f1f6'; x.fill(p.ice); x.fillStyle = '#14446b'; x.fill(p.lakes);
-    x.strokeStyle = 'rgba(10,28,40,.62)'; x.lineWidth = wide(1.3); x.stroke(p.land); x.stroke(p.ice); x.lineWidth = wide(0.9); x.stroke(p.lakes);
-    x.strokeStyle = 'rgba(245,250,240,.5)'; x.lineWidth = wide(1.3); x.setLineDash([wide(5), wide(4)]); x.stroke(p.border); x.setLineDash([]); x.restore();
+    x.strokeStyle = c.shoal; x.lineWidth = wide(9); x.stroke(p.land); x.stroke(p.ice); x.strokeStyle = c.shoal2; x.lineWidth = wide(4.5); x.stroke(p.land); x.stroke(p.ice);
+    x.fillStyle = c.land; x.fill(p.land); x.save(); x.clip(p.land); x.fillStyle = c.boreal; x.fill(p.boreal); x.fillStyle = c.tundra; x.fill(p.tundra); x.fillStyle = c.sand; x.fill(p.sand); x.fillStyle = c.lush; x.fill(p.lush); const m = all ? all[1] : hills(); for (const [q, w] of m.base) for (const [i, f] of [2.1, 1.6, 1.05].entries()) { x.strokeStyle = c.range[i]; x.lineWidth = w * f; x.stroke(q); } { const q = Math.min(1, Math.max(0.42, 0.075 / k)); /* softer close up */ x.fillStyle = `rgba(${c.dark[0]},${c.dark[1] * q})`; x.fill(m.dark); x.fillStyle = `rgba(${c.lit[0]},${c.lit[1] * q})`; x.fill(m.lit); } x.fillStyle = c.ice; x.fill(p.cap); x.restore();
+    x.fillStyle = c.ice; x.fill(p.ice); x.fillStyle = c.sea; x.fill(p.lakes);
+    x.strokeStyle = c.shore; x.lineWidth = wide(1.3); x.stroke(p.land); x.stroke(p.ice); x.lineWidth = wide(0.9); x.stroke(p.lakes);
+    x.strokeStyle = c.border; x.lineWidth = wide(1.3); x.setLineDash([wide(5), wide(4)]); x.stroke(p.border); x.setLineDash([]); x.restore();
     x.restore();
   }
 

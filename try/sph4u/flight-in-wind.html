@@ -37,7 +37,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Pull the yellow arrow out of the plane: it points along the <b>heading</b>, and its length is the <b>airspeed</b>. Typing works too.', 'Fix the <b>time in the air</b>: the one in the box is a little off. Press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=91"></script>
+<script src="../assets/site.js?v=92"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A world map with twenty-three cities to pick. Westerly winds blow toward the northeast in the northern middle latitudes and toward the southeast in the southern ones. Easterly trade winds blow toward the southwest just north of the equator and toward the northwest just south of it. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"><button type="button" id="pop" tabindex="-1" aria-hidden="true" hidden></button></div></div>
@@ -86,7 +86,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </section>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/flight.js?v=6"></script>
+<script src="../assets/flight.js?v=7"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 {
@@ -235,10 +235,10 @@ function card(x, box, ink) {
 }
 function choice(x, W, H, nar) {
   /* wide enough for every city, Vancouver to Auckland, and tall enough for Novosibirsk and Punta Arenas */
-  const cv = $('view'), z = cv.offsetWidth ? cv.offsetWidth / W : 1, zy = cv.offsetHeight ? cv.offsetHeight / H : z, per = nar ? W / 322 : Math.min(W / 316, (H - 62) / 172), up = v => (2 * Math.atan(Math.exp(v * D)) - Math.PI / 2) / D, M = F.world(x, W, H, { l: 26 - W / per / 2, r: 26 + W / per / 2, top: nar ? Math.min(83, up(H / per - 74)) : Math.min(84.4, up(101 + 62 / per)) }); SEA = M; lay(W, H, nar, M, z); if (picked) { open = hover = ''; gust = null; }
-  { const y = M.Y(-83.6); if (y < H) { x.fillStyle = '#e8f1f6'; x.fillRect(0, y, W, H - y); } } /* on a tall phone the ice goes on to the edge */
+  const cv = $('view'), z = cv.offsetWidth ? cv.offsetWidth / W : 1, zy = cv.offsetHeight ? cv.offsetHeight / H : z, per = nar ? W / 322 : Math.min(W / 316, (H - 62) / 172), up = v => (2 * Math.atan(Math.exp(v * D)) - Math.PI / 2) / D, M = F.world(x, W, H, { l: 26 - W / per / 2, r: 26 + W / per / 2, top: nar ? Math.min(83, up(H / per - 74)) : Math.min(84.4, up(101 + 62 / per)), calm: !Game.on }); SEA = M; lay(W, H, nar, M, z); if (picked) { open = hover = ''; gust = null; }
+  { const y = M.Y(-83.6); if (y < H) { x.fillStyle = Game.on ? '#e8f1f6' : '#6b8393'; x.fillRect(0, y, W, H - y); } } /* on a tall phone the ice goes on to the edge */
   /* the belts: a faint tint, a hairline where they meet, and straight arrows streaming the way each one blows */
-  for (const k in BELT) { const B = BELT[k], w = B.hi > 90, y0 = M.Y(B.top), y1 = M.Y(B.low), lit = gust && gust.k === k; x.fillStyle = w ? `rgba(120,200,255,${lit ? 0.2 : 0.08})` : `rgba(255,196,110,${lit ? 0.24 : 0.09})`; x.fillRect(0, y0, W, y1 - y0); }
+  for (const k in BELT) { const B = BELT[k], w = B.hi > 90, y0 = M.Y(B.top), y1 = M.Y(B.low), lit = gust && gust.k === k; x.fillStyle = w ? `rgba(120,200,255,${lit ? 0.2 : 0.08})` : `rgba(255,196,110,${lit ? 0.24 : Game.on ? 0.09 : 0.05})`; x.fillRect(0, y0, W, y1 - y0); }
   x.save(); x.strokeStyle = 'rgba(240,247,255,.28)'; x.lineWidth = 1; x.beginPath(); for (const a of [60, 30, 0, -30, -60]) { x.moveTo(0, M.Y(a)); x.lineTo(W, M.Y(a)); } x.stroke(); x.lineCap = x.lineJoin = 'round';
   blow(M, W, H, nar); for (const k in BELT) { const w = BELT[k].hi > 90, y0 = M.Y(BELT[k].top), y1 = Math.min(H, M.Y(BELT[k].low)), h = (w ? 10.5 : 8.5) * (nar ? 0.72 : 1), lit = gust && gust.k === k, lw = w ? nar ? 2.2 : 3.1 : nar ? 1.8 : 2.5, soft = (nar ? 5 : 9) / (y1 - y0), ink = (c, o) => { const f = x.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, `rgba(${c},0)`); f.addColorStop(soft, `rgba(${c},${o})`); f.addColorStop(1 - soft, `rgba(${c},${o})`); f.addColorStop(1, `rgba(${c},0)`); return f; };
     x.beginPath(); for (const o of BLOW) if (o.k === k) { const [a, b] = o.q, t = Math.atan2(b - o.p[1], a - o.p[0]); x.moveTo(...o.p); x.lineTo(a, b); x.moveTo(a - h * Math.cos(t - 0.52), b - h * Math.sin(t - 0.52)); x.lineTo(a, b); x.lineTo(a - h * Math.cos(t + 0.52), b - h * Math.sin(t + 0.52)); }
@@ -291,7 +291,7 @@ loop(dt => {
   const hm = (() => { const m = (nar ? 0.8 : 1), own = c.home.map(v => v * m), bad = h => { const [a, ...r] = signs(h); return r.reduce((n, b) => n + Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), 0); }; if (!bad(own)) return own; const w = F.width(x, c.start, 14.5, 800) / 2 + 18; let best = own, low = 1e9; for (const h of [[44, 22], [-46, 22], [0, 66], [w, 2], [-w, 2], [w, -14], [-w, -14], [w, 34], [-w, 34]]) { const q = h.map(v => v * m), n = bad(q); if (n < low) { low = n; best = q; } } return best; })();
   x.save(); x.beginPath(); x.rect(0, 0, W, mh); x.clip();
   const far = (a, b) => { const L2 = (z[0] - o[0]) ** 2 + (z[1] - o[1]) ** 2, u = clamp(((a - o[0]) * (z[0] - o[0]) + (b - o[1]) * (z[1] - o[1])) / L2, 0, 1); return Math.hypot(a - o[0] - u * (z[0] - o[0]), b - o[1] - u * (z[1] - o[1])); };
-  F.map(x, vw, { key: c.key, ring: c.ring, slide: air1 && [X(0), Y(0), X(-e[0]), Y(-e[1])] });
+  F.map(x, vw, { key: c.key, ring: c.ring, calm: !game, slide: air1 && [X(0), Y(0), X(-e[0]), Y(-e[1])] });
   /* air: clouds, and wind marks as long as the wind is strong */
   x.save(); { x.beginPath(); x.arc(X(-off[0]), Y(-off[1]), F.EDGE * k, 0, TAU); x.clip(); }
   { const k0 = air1 ? look(fix, box).k : k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
@@ -301,7 +301,7 @@ loop(dt => {
       x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#a4e4ff'; x.lineWidth = nar ? 1.6 : 2;
       for (let i = -Math.ceil((dn + r1) / row); i <= (dn + r1) / row; i++) for (let e = -du - r1 - gap + (((run + (i & 1) * gap / 2 + du + r1) % gap) + gap) % gap; e < du + r1 + gap; e += gap) { const a = m0[0] + u[0] * e + n[0] * (i + 0.5) * row, b = m0[1] + u[1] * e + n[1] * (i + 0.5) * row, w = clamp((r1 - far(a, b)) / (r1 - r0), 0, 1); if (w < 0.02) continue; const t1 = [a + u[0] * l / 2, b + u[1] * l / 2]; x.globalAlpha = 0.78 * w; x.beginPath(); x.moveTo(a - u[0] * l / 2, b - u[1] * l / 2); x.lineTo(...t1); for (const m of [-1, 1]) { x.moveTo(t1[0] - hd * u[0] + m * hd * 0.62 * n[0], t1[1] - hd * u[1] + m * hd * 0.62 * n[1]); x.lineTo(...t1); } x.stroke(); }
       x.restore(); }
-    for (const q of CL) ride(q, 60, (a, b) => F.cloud(x, a, b, (nar ? 0.62 : 0.9), q[2])); }
+    if (!game) x.globalAlpha = 0.32; /* quiet clouds over the simulation's dark map */ for (const q of CL) ride(q, 60, (a, b) => F.cloud(x, a, b, (nar ? 0.62 : 0.9), q[2])); }
   x.restore();
   /* the stream the engines leave, moving like the motorboat's wake: puffs that come out of each engine, spread, curl a little and thin out. Each stays with the air it was made in, so it drifts
      with the wind, and the stream lies back along the heading while the path over the ground stays straight. It is drawn under the names and the path. With reduced motion it is two quiet lines */

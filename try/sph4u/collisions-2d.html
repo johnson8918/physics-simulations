@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=91"></script>
+<script src="../assets/site.js?v=92"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
@@ -298,26 +298,55 @@ function arrowOf(n, T = drag.T) {
 window.POINT = [() => { if (!pool || K.st !== 'ready' || !drag.T || drag.on) return null; const w = arrowOf('A'); return { x: w.a, y: w.b, turn: w.r + w.len + 14, from: -w.d * D }; }, 'go']; /* the first-time hand, pointer.js */
 window.DRAGS = () => { if (pool || !drag.T || K.st !== 'ready' || drag.on || $('go').disabled) return []; const l = ['A', 'B'].map(n => arrowOf(n)), tip = w => [w.a + Math.cos(w.d * D) * (w.r + w.len), w.b - Math.sin(w.d * D) * (w.r + w.len)], ok = i => { const e = $(['va', 'vb'][i]); return !e.disabled && !e.closest('.lab-gone'); }, i = ok(0) ? 0 : 1; return [{ id: 'puck', x: l[1].a, y: l[1].b, how: 'all', gap: l[1].r + 4, near: l.map(w => [w.a, w.b]) }, ok(i) && { id: 'arrow', x: tip(l[i])[0], y: tip(l[i])[1], how: 'all', skip: 2, a: -l[i].d, gap: 14, near: l.map(tip) }]; }; /* what can be dragged, for the hand in pointer.js */
 /* pool balls, flat: A is the ivory cue ball, B is orange with its letter in a white circle, like a numbered ball */
+/* the air table's pucks: a flat disc in its own colour, a paler rim, and a grip in the middle with the letter on it */
+const BODY = { A: ['#1f6fb8', '#174f86'], B: ['#c8600f', '#94450a'] }, INK = '#0b1424', PALE = '#dfe8f5';
+function flatPuck(x, px, py, r, name, ghost) {
+  const [body, dark] = BODY[name], rim = name === 'A' ? A2 : B2; x.save();
+  if (ghost) { x.globalAlpha = 0.55; x.setLineDash([3, 3]); disc(x, px, py, r - 0.5, 'rgba(15,25,44,.5)', rim, 1.3); x.setLineDash([]); x.globalAlpha = 0.5; txt(x, name, px, py + 1, { a: 'center', w: 800, s: Math.max(12, Math.min(16, r)), c: rim }); x.restore(); return; }
+  disc(x, px + 1.5, py + 2.5, r + 0.5, 'rgba(5,10,20,.45)', null); disc(x, px, py, r, rim, PALE, 1); disc(x, px, py, r * 0.87, body, INK, 1);
+  if (r > 13) { disc(x, px, py, r * 0.72, dark, null); for (let i = 0; i < 24; i++) { const g = i * TAU / 24, c = Math.cos(g), s = Math.sin(g); line(x, [[px + c * r * 0.75, py + s * r * 0.75], [px + c * r * 0.83, py + s * r * 0.83]], rim, 1, []); } disc(x, px, py, r * 0.6, body, rim, 1); }
+  txt(x, name, px, py + 1, { a: 'center', w: 800, s: Math.max(12, Math.min(17, r * 0.95)), c: '#fff' }); x.restore();
+}
+/* the plain dark background of this tab, with a faint grid */
+let wall0 = null;
+const drawn = (w, h, key, fn) => { const c = document.createElement('canvas'), k = Kit.dpr; c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const y = c.getContext('2d'); y.scale(k, k); fn(y); return { key, c }; }, lay = (x, o, a, b) => x.drawImage(o.c, a, b, o.c.width / Kit.dpr, o.c.height / Kit.dpr);
+function calm(x, W, H) {
+  const key = [W, H, Kit.dpr].join(); if (!wall0 || wall0.key !== key) wall0 = drawn(W, H, key, g => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#0f192c'); s.addColorStop(1, '#1f3a60'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(140,170,220,.07)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, H); } for (let j = 32.5; j < H; j += 32) { g.moveTo(0, j); g.lineTo(W, j); } g.stroke(); });
+  lay(x, wall0, 0, 0);
+}
+/* the air table: a slate frame with a post in each corner, a bumper wire round the inside, and a dark top with its air holes and a quiet line every 0.2 m */
+let top0 = null;
+function airTable(x, X, Y, w, h, rail, sc) {
+  const key = [w, h, Kit.dpr].join(); if (!top0 || top0.key !== key) top0 = drawn(w + 8, h + 10, key, g => {
+    g.translate(4, 4); const u = w - 2 * rail, v = h - 2 * rail, a = rail, b = rail;
+    g.fillStyle = 'rgba(5,10,20,.35)'; rr(g, 1, 4, w - 1, h, 16); g.fill(); g.fillStyle = '#33476a'; rr(g, 0, 0, w, h, 16); g.fill(); g.strokeStyle = '#8296b8'; g.lineWidth = 1.5; g.stroke();
+    g.strokeStyle = '#46597c'; g.lineWidth = 1; rr(g, 3.5, 3.5, w - 7, h - 7, 12.5); g.stroke();
+    g.save(); rr(g, a, b, u, v, 7); g.clip(); g.fillStyle = '#14233d'; g.fillRect(a, b, u, v);
+    const s = 0.2 * sc, cx = a + u / 2, cy = b + v / 2; g.fillStyle = 'rgba(130,150,184,.2)'; if (s / 4 > 9) for (let i = -26; i <= 26; i++) for (let j = -11; j <= 11; j++) if (i % 4 || j % 4) g.fillRect(cx + i * s / 4 - 0.6, cy + j * s / 4 - 0.6, 1.2, 1.2);
+    g.lineWidth = 1; for (let n = -7; n <= 7; n++) { g.strokeStyle = n ? 'rgba(130,155,200,.15)' : 'rgba(150,176,220,.36)'; g.beginPath(); g.moveTo(cx + n * s, b); g.lineTo(cx + n * s, b + v); g.moveTo(a, cy + n * s); g.lineTo(a + u, cy + n * s); g.stroke(); }
+    g.restore(); g.strokeStyle = INK; g.lineWidth = 2; rr(g, a - 0.5, b - 0.5, u + 1, v + 1, 7); g.stroke(); g.strokeStyle = '#8296b8'; g.lineWidth = 1; rr(g, a - 2.5, b - 2.5, u + 5, v + 5, 8.5); g.stroke();
+    for (const i of [rail * 0.72, w - rail * 0.72]) for (const j of [rail * 0.72, h - rail * 0.72]) { disc(g, i, j, rail * 0.36, '#a9bbd8', INK, 1); disc(g, i, j, rail * 0.13, '#33476a', null); }
+  });
+  lay(x, top0, X - 4, Y - 4);
+}
+/* where a puck was at equal times, 0.05 s apart: far apart means fast. None on the faint puck at its start, and none after the first wall, like the line */
+function dots(x, S, i, t, col, r) {
+  const o = K.plan, s = where(o, i, 0), a = s.x, b = s.y, wall = o.legs[i].find(g => g.wall); if (wall) t = Math.min(t, wall.t); x.fillStyle = col; x.beginPath(); for (let q = 0.05; q <= t; q += 0.05) { const w = where(o, i, q); if (Math.hypot(w.x - a, w.y - b) < r * 1.15) continue; const [X, Y] = S(w); x.moveTo(X + 1.9, Y); x.arc(X, Y, 1.9, 0, TAU); } x.fill();
+}
+/* squares behind the momentum arrows, as wide as the scale bar, starting where the first arrow starts */
+function squares(x, [a, b], z) {
+  const [l, t, r, d] = K.half; if (!(z > 8)) return; x.save(); x.beginPath(); x.rect(l, t, r - l, d - t); x.clip(); x.strokeStyle = 'rgba(140,170,220,.13)'; x.lineWidth = 1; x.beginPath(); for (let i = a - Math.ceil((a - l) / z) * z; i < r; i += z) { x.moveTo(i, t); x.lineTo(i, d); } for (let j = b - Math.ceil((b - t) / z) * z; j < d; j += z) { x.moveTo(l, j); x.lineTo(r, j); } x.stroke(); x.restore();
+}
 function puck(x, px, py, r, col, name, ghost) {
   if (pool) { const a = name === 'A', o = { a: 'center', w: 800, s: a ? Math.max(11, Math.min(18, r * 1.2)) : Math.max(9, Math.min(15, r * 0.95)), c: a ? '#1257a0' : '#1b2230' }; x.save(); if (ghost) x.globalAlpha = 0.3; disc(x, px, py, r, a ? '#fffaf0' : '#ff7f11', '#10161f', 2); if (!a) disc(x, px, py, r * 0.62, '#fffdf6', null); txt(x, name, px, py + 0.5, o); x.restore(); return; }
-  x.save(); if (ghost) x.globalAlpha = 0.28;
-  disc(x, px, py, r, col, '#0d1626', 2); if (r > 12) { disc(x, px, py, r * 0.8, 'rgba(255,255,255,.1)', 'rgba(255,255,255,.6)', 1.5); } /* the raised rim, and the flat top inside it */
-  txt(x, name, px, py + 1, { a: 'center', w: 800, s: Math.max(12, Math.min(17, r * 1.05)), c: '#fff' }); x.restore();
+  flatPuck(x, px, py, r, name, ghost);
 }
 /* the table keeps its shape and sits in the middle of the box x, y, w, h */
 function table(x, X, Y, w, h) {
   if (pool) return cloth(x, X, Y, w, h);
   const rail = 11, sc = Math.min((w - 2 * rail) / L, (h - 2 * rail) / (2 * HALF)), u = sc * L, v = sc * 2 * HALF;
   X += (w - u) / 2 - rail; Y += (h - v) / 2 - rail; w = u + 2 * rail; h = v + 2 * rail;
-  x.fillStyle = '#26324a'; rr(x, X, Y, w, h, 20); x.fill(); x.strokeStyle = '#5a6d90'; x.lineWidth = 1.5; x.stroke();
-  const a = X + rail, b = Y + rail; x.fillStyle = '#eef3f8'; rr(x, a, b, u, v, 10); x.fill();
-  x.save(); rr(x, a, b, u, v, 10); x.clip();
-  x.fillStyle = '#c3cedc'; const g = Math.max(17, u / 34); for (let i = a + g / 2; i < a + u; i += g) for (let j = b + v / 2 % g; j < b + v; j += g) { x.beginPath(); x.arc(i, j, 1.1, 0, TAU); x.fill(); }
-  x.lineWidth = 3; x.strokeStyle = '#eaa3a8'; x.beginPath(); x.moveTo(a + u / 2, b); x.lineTo(a + u / 2, b + v); x.stroke();
-  x.strokeStyle = '#a9c4e6'; x.beginPath(); x.arc(a + u / 2, b + v / 2, v * 0.2, 0, TAU); x.stroke();
-  for (const e of [a, a + u]) { x.beginPath(); x.arc(e, b + v / 2, v * 0.3, 0, TAU); x.stroke(); }
-  x.restore();
-  x.fillStyle = '#080d18'; for (const e of [X + 3, X + w - 8]) { rr(x, e, Y + h / 2 - h * 0.17, 5, h * 0.34, 2.5); x.fill(); }
+  const a = X + rail, b = Y + rail; airTable(x, X, Y, w, h, rail, sc);
   return { a, b, u, v, sc, X, Y, w, h };
 }
 
@@ -432,7 +461,7 @@ function chain(x, list, sum, ps, bx, by, bw, bh, s) {
   const pts = [[0, 0]]; list.forEach(([v]) => { const e = pts[pts.length - 1]; pts.push([e[0] + v.x * ps, e[1] - v.y * ps]); });
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), ox = bx + bw / 2 - (Math.min(...xs) + Math.max(...xs)) / 2, oy = by + bh / 2 - (Math.min(...ys) + Math.max(...ys)) / 2, P = pts.map(p => [p[0] + ox, p[1] + oy]), Z = P[P.length - 1];
   let far = P[0], fd = 0; for (const p of P) { const d = Math.hypot(p[0] - P[0][0], p[1] - P[0][1]); if (d > fd) { fd = d; far = p; } }
-  if (fd < 3) return; const ux = (far[0] - P[0][0]) / fd, uy = (far[1] - P[0][1]) / fd, thick = Math.max(...P.map(p => Math.abs((p[0] - P[0][0]) * uy - (p[1] - P[0][1]) * ux))), flat = thick < 13;
+  if (fd < 3) return; if (!pool) squares(x, P[0], K.unit); const ux = (far[0] - P[0][0]) / fd, uy = (far[1] - P[0][1]) / fd, thick = Math.max(...P.map(p => Math.abs((p[0] - P[0][0]) * uy - (p[1] - P[0][1]) * ux))), flat = thick < 13;
   let nx = uy, ny = -ux; if (ny > 0.001 || (Math.abs(ny) <= 0.001 && nx > 0)) { nx = -nx; ny = -ny; } /* the side that is up, or left for a vertical line */
   const big = list.map(([v]) => Math.hypot(v.x, v.y) * ps >= 4), n = big.filter(Boolean).length, back = n === 2 && list[0][0].x * list[1][0].x + list[0][0].y * list[1][0].y < 0;
   const segs = [], lane = (i, q) => flat ? [q[0] + nx * i * 9, q[1] + ny * i * 9] : q;
@@ -458,7 +487,7 @@ function chain(x, list, sum, ps, bx, by, bw, bh, s) {
 }
 
 Kit.loop(dt => {
-  const { x, W, H, nar } = Kit.fit($('view'), 0.78, 1, 700); Kit.back(x, W, H, false);
+  const { x, W, H, nar } = Kit.fit($('view'), 0.78, 1, 700); if (pool) Kit.back(x, W, H, false); else calm(x, W, H);
   $('muo').textContent = val('mu').toFixed(3); $('mao').textContent = f(val('ma')) + ' kg'; $('mbo').textContent = f(val('mb')) + ' kg'; for (const n of ['a', 'b']) $('v' + n + 'o').textContent = f(val('v' + n), pool ? 2 : 1) + ' m/s' + (val('v' + n) ? ' ' + toDir(val('d' + n)) : '');
   const { A, B } = K, tH = H * (nar ? (pool ? 0.62 : 0.57) : 0.62), T = table(x, 8, 30, W - 16, tH - 34), sc = (drag.T = T).sc, S = p => [T.a + p.x * sc, T.b + T.v / 2 - p.y * sc];
   if (K.st === 'run') {
@@ -468,14 +497,14 @@ Kit.loop(dt => {
     if (K.t >= o.te) K.st = 'done'; if (pool && !K.told) tell();
   }
   x.save(); rr(x, T.X, T.Y, T.w, T.h, 20); x.clip();
-  const cA = pool ? A2 : A1, cB = pool ? B2 : B1;
+  const cA = A2, cB = B2;
   if (pool && K.st === 'ready' && val('va') >= 0.05) { const e = { ...A }, w = ends(e), g = at(e, w.t), hot = (drag.on || drag.hover) === 'lA'; x.save(); x.globalAlpha = hot ? 0.9 : 0.4; line(x, [S(A), S(g)], '#fff', hot ? 2.5 : 1.5, [2, 6]); x.restore(); } /* only the way A is pointing */
-  if (K.st !== 'ready') [0, 1].forEach(i => { const p = path(K.plan, i, Math.max(0, K.t)).map(S); if (p.length > 1) line(x, p, i ? cB : cA, 2.5, [2, 5]); });
+  if (K.st !== 'ready') [0, 1].forEach(i => { const p = path(K.plan, i, Math.max(0, K.t)).map(S); if (p.length > 1) { if (pool) line(x, p, i ? cB : cA, 2.5, [2, 5]); else { const q = K.start[i ? 'B' : 'A']; x.save(); x.beginPath(); x.rect(T.a, T.b, T.u, T.v); x.arc(...S(q), q.r * sc, 0, TAU); x.clip('evenodd'); x.globalAlpha = 0.4; line(x, p, i ? cB : cA, 1.2, []); x.restore(); dots(x, S, i, Math.max(0, K.t), i ? cB : cA, q.r); } } });
   /* a velocity arrow starts at the edge of its puck; returns its tip */
   const vel = (P, v, col) => { const s = Math.hypot(v.x, v.y), [a, b] = S(P), g = Math.atan2(-v.y, v.x), r = P.r * sc + 2, l = s * REACH * sc; if (s >= 0.05) arrow(x, a + r * Math.cos(g), b + r * Math.sin(g), a + (r + l) * Math.cos(g), b + (r + l) * Math.sin(g), col, 4); return [a + (r + l) * Math.cos(g), b + (r + l) * Math.sin(g)]; };
   const v0 = P => ({ x: P.vx, y: P.vy }), S0 = K.start, far = (P, Q, n) => K.gone[n] = K.gone[n] || Math.hypot(P.x - Q.x, P.y - Q.y) > 0.6 * P.r;
   if (K.st !== 'ready') for (const [P, Q, c, n] of [[S0.A, A, cA, 'A'], [S0.B, B, cB, 'B']]) if (far(P, Q, n)) { puck(x, ...S(P), P.r * sc, c, n, true); x.save(); x.globalAlpha = 0.35; vel(P, v0(P), c); x.restore(); }
-  const stuck = K.st !== 'ready' && K.type === 'I' && K.plan.first !== null && K.t >= K.plan.first; if (stuck && Math.hypot(A.vx, A.vy) > 0.05) vel(pair(), v0(A), AB1); /* one arrow, from the front of the pair */
+  const stuck = K.st !== 'ready' && K.type === 'I' && K.plan.first !== null && K.t >= K.plan.first; if (stuck && Math.hypot(A.vx, A.vy) > 0.05) vel(pair(), v0(A), AB); /* one arrow, from the front of the pair */
   if (pool) { x.restore(); cue(x, T, S, W, tH); extras(x, S, sc, dt); x.save(); rr(x, T.X, T.Y, T.w, T.h, 20); x.clip(); }
   /* a ball in a pocket rolls to the middle of the hole and sits lower, in its shade */
   const put1 = (P, c, n) => { if (!P.hole) { if (pool) disc(x, S(P)[0] + 1.5, S(P)[1] + 2.5, P.r * sc, 'rgba(4,20,14,.3)', null); puck(x, ...S(P), P.r * sc, c, n); return; } const u = Math.min(1, P.since / (0.23 * rate())), p = S({ x: P.x + (P.hole.x - P.x) * u, y: P.y + (P.hole.y - P.y) * u }), z = P.r * sc * (1 - 0.14 * u); puck(x, ...p, z, c, n); disc(x, ...p, z + 1, `rgba(4,7,13,${0.25 * u})`, null); };
@@ -499,15 +528,17 @@ Kit.loop(dt => {
   txt(x, say, 14, 16, { w: 700, s: 14, c: pool ? (pulled ? C.TX : res[1]) : K.after ? C.GN : say.includes('miss') ? C.YE : C.TX });
   if (!(nar && K.st !== 'ready' && say.length > 26)) txt(x, pool && document.documentElement.classList.contains('bare') ? `Score: ${G.n}, N is up` : 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
   /* the arrows added tip to tail. The scale fits both sides, so it doesn't jump when they collide */
-  const top = tH + 4, bh0 = H - top - 8; Kit.panel(x, 8, top, W - 16, bh0);
+  const top = tH + 4, bh0 = H - top - 8; if (pool) Kit.panel(x, 8, top, W - 16, bh0); else { rr(x, 8, top, W - 16, bh0, 14); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke(); }
   txt(x, nar ? 'Momentum, tip to tail' : 'Momentum arrows added tip to tail', 22, top + 17, { c: C.TM, s: 13, w: 700 });
   const mv = (m, v) => ({ x: m * v.x, y: m * v.y }), add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), u0 = K.plan.u || { A: v0(S0.A), B: v0(S0.B) }, pA = mv(A.m, u0.A), pB = mv(B.m, u0.B), sum = add(pA, pB), after = K.plan.v && { A: mv(A.m, K.plan.v.A), B: mv(B.m, K.plan.v.B) };
   const span = l => { let a = 0, b = 0, x0 = 0, x1 = 0, y0 = 0, y1 = 0; for (const v of l) { a += v.x; b += v.y; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); } return [x1 - x0, y1 - y0]; };
   const bw = W * 0.5 - (nar && pool ? 86 : 62), bh = bh0 - (nar ? 88 : 104), by = top + (nar ? 56 : 62), all = [span([pA, pB]), ...(after ? [span([after.A, after.B])] : [])], big = Math.max(A.m * Math.hypot(S0.A.vx, S0.A.vy), B.m * Math.hypot(S0.B.vx, S0.B.vy), 1e-6);
   const ps = Math.min(...all.map(([w, h]) => Math.min(bw / Math.max(w, 1e-6), bh / Math.max(h, 1e-6)))) * Math.pow(Math.min(1, big / (pool ? 0.17 : 24)), nar ? 0.2 : 0.3), hy = top + (nar ? 37 : 42), x2 = W * 0.5 + 14;
   txt(x, 'Before', 22, hy, { w: 700 }); txt(x, 'After', x2, hy, { w: 700 }); line(x, [[W / 2, hy - 8], [W / 2, H - 18]], 'rgba(140,165,210,.22)', 1);
-  if (!K.plan.still) { const u = [.005, .01, .02, .05, .1, .2, .5, 1, 2, 5, 10, 20].find(v => v * ps >= 22) || 20, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
+  K.unit = 0; if (!K.plan.still) { const u = [.005, .01, .02, .05, .1, .2, .5, 1, 2, 5, 10, 20].find(v => v * ps >= 22) || 20, w = txt(x, u + ' kg·m/s', W - 22, top + 17, { a: 'right', s: 12, c: C.TM }), e = W - 30 - w, k = top + 17; K.unit = u * ps; line(x, [[e - u * ps, k - 5], [e - u * ps, k + 5]], C.TM, 2, []); line(x, [[e, k - 5], [e, k + 5]], C.TM, 2, []); line(x, [[e - u * ps, k], [e, k]], C.TM, 2, []); }
+  const lid = hy + 12, low = top + bh0 - 10; K.half = [18, lid, W / 2 - 8, low];
   chain(x, [[pA, A2, 'A(i)'], [pB, B2, 'B(i)']], sum, ps, 36, by, bw, bh, nar ? 15 : 16);
+  K.half = [W / 2 + 8, lid, W - 18, low];
   if (K.st === 'done' && !K.after) chain(x, [[pA, A2, 'A(f)'], [pB, B2, 'B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); /* they missed: nothing changed */
   else if (K.after) { if (K.type === 'I') chain(x, [[sum, AB, 'A+B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); else chain(x, [[after.A, A2, 'A(f)'], [after.B, B2, 'B(f)']], sum, ps, x2 + 22, by, bw, bh, nar ? 15 : 16); }
   else txt(x, '?', x2 + 22 + bw / 2, by + bh / 2, { a: 'center', w: 800, s: 24, c: C.TM });
