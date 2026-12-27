@@ -307,7 +307,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [11], sections: ['11.1'], title: "Frames of reference",
     page: 'sph4u/frames-of-reference.html',
     about: "A ball and a flash of light on a train, seen from two frames." },
-  { course: 'SPH4U', chapters: [11], sections: ['11.1'], title: "At the same time?",
+  { course: 'SPH4U', chapters: [11], sections: ['11.1'], title: "Lightning strike at the same time?",
     page: 'sph4u/simultaneity.html',
     about: "Watch two lightning strikes from a platform and from a fast train, then compare the clocks." },
   { course: 'SPH4U', chapters: [11], sections: ['11.2'], title: "The light clock",

@@ -3,7 +3,7 @@
 <head><meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>At the same time? · SPH4U</title>
+<title>Lightning strike at the same time? · SPH4U</title>
 <meta name="description" content="Watch two lightning strikes from a platform and from a fast train, then compare the clocks.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
@@ -26,7 +26,7 @@
     </div>
   </div>
   <div class="panel">
-    <h1>At the same time?</h1>
+    <h1>Lightning strike at the same time?</h1>
     <p class="note">Lightning hits the front and back of a train. A passenger stands in its middle, level with a person on the platform when the strikes happen in the platform’s frame.</p>
     <div class="seg" role="group" aria-label="Frame of reference" id="fr"><button data-v="P" aria-pressed="true">Platform’s view</button><button data-v="T" aria-pressed="false">Train’s view</button></div>
     <div class="ctl"><label for="be">Train speed v <output id="beo"></output></label><input type="range" id="be" min="0" max="0.6" step="0.05" value="0.5"></div>
@@ -37,15 +37,17 @@
 <footer><p>Extends lesson 11.1. The train is 600 m long in its own frame, and all times are read from clocks at the place where each event happens. Slowed down more than a million times.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
+<script src="../assets/sound.js?v=23"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, axes, tiles, unit, set, seg, loop , LS, LR, LP } = Kit;
+Sfx.use('bolt1', 'bolt2');
 const c = 300, HL = 300; let fr = 'P', on = false, t = null, seen = { P: false, T: false };
 /* distances in metres, times in microseconds; every time below comes from x' = γ(x − vt), t' = γ(t − vx/c²) */
 const model = b => { const G = 1 / Math.sqrt(1 - b * b), d = HL / G; return { b, G, d, P: { sF: 0, sB: 0, pF: d / (c * (1 + b)), pB: d / (c * (1 - b)), gF: d / c, gB: d / c }, T: { sF: -b, sB: b, pF: 1 - b, pB: 1 + b, gF: 1, gB: 1 } }; };
 const start = () => Math.min(model(+$('be').value)[fr].sF, 0) - 0.35, stop = () => model(+$('be').value)[fr].pB + 0.25;
-const reset = () => { on = false; t = null; }; seg($('fr'), v => { fr = v; reset(); }); $('be').oninput = () => { reset(); seen = { P: false, T: false }; }; $('re').onclick = () => { reset(); seen = { P: false, T: false }; };
-$('go').onclick = () => { if (t === null || t >= stop()) t = start(); on = !on; };
+const reset = () => { on = false; t = null; Sfx.cut(); }; seg($('fr'), v => { fr = v; reset(); }); $('be').oninput = () => { reset(); seen = { P: false, T: false }; }; $('re').onclick = () => { reset(); seen = { P: false, T: false }; };
+$('go').onclick = () => { if (t === null || t >= stop()) t = start(); on = !on; if (!on) Sfx.cut(); };
 /* words over the picture keep a dark outline, so a circle of light passing behind never hides them */
 const say = (x, s, px, py, o) => { x.font = '700 ' + o.s + 'px ' + (x.font.match(/px (.*)$/) || [0, 'sans-serif'])[1]; Kit.width(x, s, o.s, 700); x.textAlign = o.a || 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = '#0d1526'; x.lineWidth = 4; x.strokeText(s, px, py); txt(x, s, px, py, { w: 700, ...o }); };
 /* the train, kept quiet on purpose so that the lightning stands out: a dim body with a nose, plain windows, and an opening in the middle for the passenger */
@@ -65,6 +67,8 @@ function bolt(x, px, y0, y1, a, s) {
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), b = +$('be').value, M = model(b), E = M[fr], run = t !== null; if (on) { t += dt * 0.42; if (t >= stop()) { t = stop(); on = false; seen[fr] = true; } }
+  /* one crack of thunder for each bolt, heard as it strikes in the view shown: together from the platform, one after the other from the train */
+  if (on) for (const [s, n] of [['F', 'bolt1'], ['B', 'bolt2']]) { const q = (E['s' + s] - t) / 0.42; if (q > -0.05) Sfx.soon(s, n, Math.max(0, q)); }
   $('beo').textContent = b ? f(b, 2) + 'c' : '0'; set($('go'), on ? 'Pause' : run && t >= stop() ? 'Run again' : run ? 'Resume' : 'Run');
   const T = run ? t : fr === 'P' ? 0 : 0, half = fr === 'P' ? M.d : HL, mark = fr === 'P' ? M.d : HL / M.G / M.G, xt = q => fr === 'P' ? b * c * q : 0, xg = q => fr === 'P' ? 0 : -b * c * q; back(x, W, H, false);
 
