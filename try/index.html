@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Demos, Simulations and Games</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=78">
+<link rel="preload" as="script" href="catalogue.js?v=79">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -69,8 +69,8 @@ const wear = () => { drawn = true; for (const o of WEAR.splice(0)) for (const k 
 const SCENE = { asked: null, ask() {
   if (this.asked) return this.asked;
   const put = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.async = false; s.fetchPriority = 'high'; s.onload = s.onerror = ok; document.head.append(s); });
-  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=15')));
-  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=21'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
+  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=16')));
+  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=22'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
 } };
 if (SIDE === 'games') SCENE.ask();
 </script>
@@ -118,7 +118,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes fall{to{transform:translateY(420px)}}
 /* on a spring morning there is no moon: the satellite passes from west to east, out of the glow, and is gone past the edge */
 @keyframes cross{0%{opacity:0;transform:translateY(900px) rotate(-16deg) translateY(-900px)}14%{opacity:1}100%{opacity:1;transform:translateY(900px) rotate(19deg) translateY(-900px)}}
-@container hero (max-width:959px){.wide{display:none}.sun{transform:translate(187px,117px) scale(.45)}.dive{transform:translate(139px,111px) scale(.56)}.crane{transform:translate(202px,90px) scale(.58)}.fig{transform:scale(1.5)}[data-season=spring] .sun{transform:translate(130px,85px) scale(.58)}[data-season=spring] .moon{transform:translateY(76px)}[data-season=spring] .ride{transform:translate(0,-50px) scale(.72) translate(0,84px)}}
+@container hero (max-width:959px){.wide{display:none}.sun{transform:translate(187px,117px) scale(.45)}.dive{transform:translate(139px,111px) scale(.56)}.crane{transform:translate(147px,62px) scale(.7)}.fig{transform:scale(1.5)}[data-season=spring] .sun{transform:translate(130px,85px) scale(.58)}[data-season=spring] .moon{transform:translateY(76px)}[data-season=spring] .ride{transform:translate(0,-50px) scale(.72) translate(0,84px)}}
 .land{height:min(77cqi,360px);margin-top:min(-19cqi,-62px)}
 .scene{position:absolute;right:0;bottom:0;height:min(77cqi,360px);aspect-ratio:640/420;overflow:visible;pointer-events:none;font-family:var(--f)}
 .scene,.scene *{outline:0;-webkit-tap-highlight-color:transparent}
@@ -437,7 +437,7 @@ footer :focus-visible{outline-color:#22b8f0}
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone. <a href="teachers.html" style="display:inline-block;margin:-10px -6px;padding:10px 6px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">For teachers</a></p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=78"></script>
+<script src="catalogue.js?v=79"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
@@ -450,11 +450,11 @@ const BOOK = { SPH3U: 'Nelson Physics 11: University Preparation (2011)', SPH4U:
 let course = courses[0], chapter = 0, only = SIDE === 'games';
 const start = document.querySelector('.course');
 /* a chapter's unit (its colour) and its icon, 24 by 24 */
-const UNIT = { SPH3U: '1122333444555', SPH4U: '1113355544666' };
+const UNIT = { SPH3U: '1122333444555', SPH4U: '111335554466' };
 const HILL = 'M1.5 11c6 0 5 9.5 10.5 9.5s5-6 10.5-6M5 3.6a3 3 0 1 0 .1 0', PATH = 'M3 20C5 4 13 3 18 15m3.5-3.5L18 15l-4.5-2', PUSH = 'M8 8h8v8H8zM16 12h6m-3-3 3 3-3 3M8 12H2m3-3-3 3 3 3', WAVE = 'M2 12c2-9 5-9 6.7 0s4.7 9 6.6 0 4.7-9 6.7 0', MAGNET = 'M4 4v8a8 8 0 0 0 16 0V4h-5v8a3 3 0 0 1-6 0V4zM4 8.5h5m6 0h5';
 const ICON = {
   SPH3U: ['M4 12h15m-5-5 5 5-5 5M4 6v12', PATH, PUSH, 'M6 4h12v10H6zM2 19l3-3 3 3 3-3 3 3 3-3 3 3 2-2', HILL, 'M9 14V5a3 3 0 0 1 6 0v9a4.5 4.5 0 1 1-6 0zM12 9v9', 'M9 8.5a3.5 3.5 0 1 0 .1 0M16 7a3.5 3.5 0 1 0 .1 0M13 14.5a3.5 3.5 0 1 0 .1 0', WAVE, 'M8.5 6a6 6 0 1 0 .1 0M15.5 6a6 6 0 1 0 .1 0', 'M8 3v7a4 4 0 0 0 8 0V3m-4 11v7M3.5 5v5m17-5v5', 'M9 18h6m-5 3h4M9 15a6.5 6.5 0 1 1 6 0v0H9z', MAGNET, 'M2 18h2c0-14 6-14 6 0 0-14 6-14 6 0 0-14 6-14 6 0'],
-  SPH4U: [PATH, PUSH, 'M20 12a8 8 0 1 1-2.5-5.8M18 2v4.5h-4.5M12 12h0', 'M3 3v18m0-9h2l2-4 3 8 3-8 2 4h1m0-4h5v8h-5z', 'M7 11a4.5 4.5 0 1 0 .1 0M17 11a4.5 4.5 0 1 0 .1 0M12 8V3M8.5 8 6 4.5M15.5 8 18 4.5', 'M12 8a4 4 0 1 0 .1 0M5 17c-6 6 5 4 11-2S25 1 19 5', 'M12 8a4 4 0 1 0 .1 0M12 10.5v3M10.5 12h3M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', MAGNET, WAVE, 'M5 2v5m0 4v2m0 4v5M10 8a5.5 5.5 0 0 1 0 8M14 5a9.5 9.5 0 0 1 0 14M18 2.5a13 13 0 0 1 0 19', 'M12 3a9 9 0 1 0 .1 0M12 7v5l3.5 2', 'M12 11.5v1M12 7.5c5.5 0 10 2 10 4.5s-4.5 4.5-10 4.5S2 14.5 2 12s4.5-4.5 10-4.5M8.1 9.8C10.9 5 14.8 2 17 3.3s1.7 6.1-1.1 10.9S9.2 22 7 20.7s-1.7-6.1 1.1-10.9', 'M12 2.5a9.5 9.5 0 1 0 .1 0M12 6a2 2 0 1 0 .1 0M8 13a2 2 0 1 0 .1 0M16 13a2 2 0 1 0 .1 0'],
+  SPH4U: [PATH, PUSH, 'M20 12a8 8 0 1 1-2.5-5.8M18 2v4.5h-4.5M12 12h0', 'M3 3v18m0-9h2l2-4 3 8 3-8 2 4h1m0-4h5v8h-5z', 'M7 11a4.5 4.5 0 1 0 .1 0M17 11a4.5 4.5 0 1 0 .1 0M12 8V3M8.5 8 6 4.5M15.5 8 18 4.5', 'M12 8a4 4 0 1 0 .1 0M5 17c-6 6 5 4 11-2S25 1 19 5', 'M12 8a4 4 0 1 0 .1 0M12 10.5v3M10.5 12h3M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', MAGNET, WAVE, 'M5 2v5m0 4v2m0 4v5M10 8a5.5 5.5 0 0 1 0 8M14 5a9.5 9.5 0 0 1 0 14M18 2.5a13 13 0 0 1 0 19', 'M12 3a9 9 0 1 0 .1 0M12 7v5l3.5 2', 'M12 11.5v1M12 7.5c5.5 0 10 2 10 4.5s-4.5 4.5-10 4.5S2 14.5 2 12s4.5-4.5 10-4.5M8.1 9.8C10.9 5 14.8 2 17 3.3s1.7 6.1-1.1 10.9S9.2 22 7 20.7s-1.7-6.1 1.1-10.9'],
 };
 const keep = v => { try { return v === undefined ? sessionStorage.getItem('chapters') : sessionStorage.setItem('chapters', v); } catch (e) {} };
 
@@ -464,7 +464,7 @@ function read() {
   let saved = null;
   try { saved = localStorage.getItem('course'); } catch (e) {}
   course = courses.includes(c) ? c : courses.includes(saved) ? saved : courses[0];
-  chapter = courses.includes(c) ? +n || 0 : 0;
+  chapter = courses.includes(c) ? +n || 0 : 0; if (course === 'SPH4U' && chapter === 13) chapter = 12; /* the Standard Model is in Chapter 12 now, and old links still say 13 */
   draw();
 }
 function go(c, n) {

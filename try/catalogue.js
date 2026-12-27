@@ -46,7 +46,6 @@ const CHAPTERS = {
     10: "Wave effects of light",
     11: "Special relativity",
     12: "Quantum mechanics",
-    13: "The Standard Model",
   },
 };
 
@@ -76,13 +75,13 @@ const SIMULATIONS = [
     game: "Work out the shot from a new spot each time, and sink a perfect three-pointer." },
 
   // SPH3U, chapter 3
-  { course: 'SPH3U', chapters: [3, 4], sections: ['3.3', '3.4b', '4.2b'], title: "Cart and hanging mass",
+  { course: 'SPH3U', chapters: [3, 4], sections: ['3.3', '3.5', '4.3'], title: "Cart and hanging mass",
     page: 'sph3u/cart-on-a-table.html',
     about: "Let go of a cart tied to a hanging mass and watch the tension in the string change." },
   { course: 'SPH3U', chapters: [3], sections: ['3.4a'], title: "Newton’s third law on ice",
     page: 'sph3u/third-law.html',
     about: "Push two skaters apart and compare the forces, the accelerations and the speeds." },
-  { course: 'SPH3U', chapters: [3, 4], sections: ['3.4a', '4.2a', '4.2b'], title: "Tug-of-war", play: "Into the Gravy",
+  { course: 'SPH3U', chapters: [3, 4], sections: ['3.4a', '4.2a', '4.3'], title: "Tug-of-war", play: "Into the Gravy",
     page: 'sph3u/tug-of-war.html',
     about: "Change the mass and the shoes of two teams pulling on a rope, and compare the forces on each one.",
     game: "Pick soles with just enough grip to drag Mr. Li’s team into the poutine." },
@@ -124,7 +123,7 @@ const SIMULATIONS = [
     page: 'sph3u/half-life.html',
     about: "Watch hundreds of nuclei decay at random and still follow a smooth curve.",
     game: "Date the finds in Mr. Li’s museum from the isotope left in each one, and catch the fake." },
-  { course: 'SPH3U', chapters: [7], sections: ['7.4a', '7.6'], title: "Chain reaction", play: "Reactor Night Shift",
+  { course: 'SPH3U', chapters: [7], sections: ['7.4'], title: "Chain reaction", play: "Reactor Night Shift",
     page: 'sph3u/chain-reaction.html',
     about: "Raise and lower the control rods in a reactor core, and watch the number of free neutrons change.",
     game: "Work a night shift at the reactor, and keep a city’s lights on." },
@@ -187,10 +186,10 @@ const SIMULATIONS = [
     page: 'sph3u/right-hand-rules.html',
     about: "Turn a wire, a coil and a motor’s field around in 3D, and check each direction with your hand.",
     game: "Steer Mr. Li’s ship through the rings with nothing but the motor force." },
-  { course: 'SPH3U', chapters: [12, 13], sections: ['12.5', '13.3'], title: "DC motor and generator",
+  { course: 'SPH3U', chapters: [12, 13], sections: ['12.6', '13.3'], title: "DC motor and generator",
     page: 'sph3u/motor-and-generator.html',
     about: "Swap split rings for slip rings and see what the coil does." },
-  { course: 'SPH3U', chapters: [12], sections: ['12.5'], title: "Why motors need a split ring",
+  { course: 'SPH3U', chapters: [12], sections: ['12.6'], title: "Why motors need a split ring",
     page: 'sph3u/split-ring.html',
     about: "Run two motors side by side, one with a split ring and one without, and watch the current in each side of the coil." },
 
@@ -387,9 +386,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [12], sections: ['12.2b'], title: "Hot objects and colour",
     page: 'sph4u/hot-objects.html',
     about: "Heat an object from dull red to blue-white and watch its spectrum grow and shift." },
-
-  // SPH4U, chapter 13
-  { course: 'SPH4U', chapters: [13], title: "Build a particle",
+  { course: 'SPH4U', chapters: [12], sections: ['12.6'], title: "Build a particle",
     page: 'sph4u/quark-builder.html',
     about: "Combine quarks into protons, neutrons and other particles, then try to pull one out." },
 ];
