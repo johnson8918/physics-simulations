@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=83"></script>
+<script src="../assets/site.js?v=85"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Light reflecting from the two surfaces of a thin film, the two reflected waves and their sum, and a strip of reflected colours."></canvas></div>
@@ -37,7 +37,7 @@
 </section>
 <footer><p>Light hits the film straight on. The rays are drawn at an angle so that they can be told apart, and the thickness is not to scale.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, tiles, unit, set, seg, loop, nm, srgb, pure, reduce , LS, LR, LP } = Kit;
@@ -56,7 +56,7 @@ loop(dt => {
   /* the film and the two rays */
   const S = nar ? { x: 0, y: 0, w: W - 20, h: H * 0.4 - 10 } : { x: 0, y: 0, w: W * 0.49 - 24, h: H - 140 }, y0 = S.h * (nar ? 0.5 : 0.56), th = mix(2, nar ? S.h * 0.33 : 104, t / 600), thin = !nar && S.w < 330, y1 = y0 + th, tan = 0.42;
   x.save(); x.translate(nar ? 10 : 14, nar ? 10 : 17); panel(x, 0, 0, S.w, S.h); rr(x, 0, 0, S.w, S.h, 12); x.clip();
-  x.fillStyle = M.col; x.globalAlpha = 0.55; x.fillRect(S.x, y0, S.w, th); x.globalAlpha = 1; if (mode === 'coat') { x.fillStyle = '#31505e'; x.fillRect(S.x, y1, S.w, S.h - y1); } line(x, [[S.x, y0], [S.x + S.w, y0]], '#dbe8f5', 1.6); line(x, [[S.x, y1], [S.x + S.w, y1]], '#dbe8f5', 1.6);
+  x.fillStyle = M.col; x.globalAlpha = 0.55; x.fillRect(S.x, y0, S.w, th); x.globalAlpha = 1; if (mode === 'coat') { x.fillStyle = '#31505e'; x.fillRect(S.x, y1, S.w, S.h - y1); } line(x, [[S.x, y0], [S.x + S.w, y0]], '#dbe8f5', 1.6); Drag.lit(x, 'film', x => line(x, [[S.x, y1], [S.x + S.w, y1]], '#dbe8f5', 1.6));
   const cx = S.w * (nar ? 0.44 : 0.38), up = y0 - (nar ? 40 : 52), p1 = [cx, y0], dn = th * tan * 0.75, sep = 18 + 2 * dn, p2 = [cx + sep / 2, y1], p3 = [cx + sep, y0], ray = (a, b, c, w) => { line(x, [a, b], c, w); const m = [mix(a[0], b[0], 0.55), mix(a[1], b[1], 0.55)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 26) arrow(x, m[0] - (b[0] - a[0]) / L * 12, m[1] - (b[1] - a[1]) / L * 12, m[0] + (b[0] - a[0]) / L * 9, m[1] + (b[1] - a[1]) / L * 9, c, w + 1.2); };
   ray([cx - up * tan, y0 - up], p1, lc, 4); ray(p1, p2, lc, 3); ray(p2, p3, lc, 3); ray(p1, [cx + up * tan, y0 - up], C.CY, 3.4); ray(p3, [p3[0] + up * tan, y0 - up], C.OR, 3.4);
   txt(x, 'light in', cx - up * tan + (nar ? 8 : 0), y0 - up - 13, { a: nar ? 'right' : 'center', s: 13, w: 700 }); txt(x, '1', cx + up * tan - 2, y0 - up - 13, { a: 'center', s: 15, w: 800, c: C.CY }); txt(x, '2', p3[0] + up * tan, y0 - up - 13, { a: 'center', s: 15, w: 800, c: C.OR });
@@ -77,15 +77,15 @@ loop(dt => {
   txt(x, nar ? 'White light: reflected colour at each thickness' : 'In white light: the reflected colour at each thickness', Q.x, Q.y - 15, { s: nar ? 12.5 : 14, w: 700 });
   cache[key].forEach((c, i) => { x.fillStyle = c; x.fillRect(Q.x + i * 2, Q.y, Math.min(2.6, Q.w - i * 2), Q.h); }); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.4; x.strokeRect(Q.x, Q.y, Q.w, Q.h);
   for (let v = 0; v <= 600; v += nar ? 200 : 100) txt(x, v + (v === 600 ? ' nm' : ''), Q.x + v / 600 * Q.w + (v === 0 ? 0 : v === 600 ? 4 : 0), Q.y + Q.h + 14, { a: v === 0 ? 'left' : v === 600 ? 'right' : 'center', s: 12, c: C.TM });
-  const mx = Q.x + t / 600 * Q.w; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(mx, Q.y + 3); x.lineTo(mx - 6, Q.y - 6); x.lineTo(mx + 6, Q.y - 6); x.fill(); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#0a0f1a', 4); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#fff', 2);
+  const mx = Q.x + t / 600 * Q.w; Drag.lit(x, 'strip', x => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(mx, Q.y + 3); x.lineTo(mx - 6, Q.y - 6); x.lineTo(mx + 6, Q.y - 6); x.fill(); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#0a0f1a', 4); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#fff', 2); });
 
-  { const ox = nar ? 10 : 14, oy = nar ? 10 : 17, lo = 2, hi = nar ? S.h * 0.33 : 104; Drag.show(x, [{ key: 'strip', x: mx, y: Q.y + Q.h / 2, dir: 'ew', set: { th: a => (a - Q.x) / Q.w * 600 } }, { key: 'film', x: ox + S.w - (fits ? 26 : 54), y: oy + y1, R: nar ? 8 : 9, dir: 'ns', set: { th: (a, b) => (b - oy - y0 - lo) / (hi - lo) * 600 } }]); }
+  { const ox = nar ? 10 : 14, oy = nar ? 10 : 17, lo = 2, hi = nar ? S.h * 0.33 : 104; Drag.show(x, [{ own: true, key: 'film', x: ox + S.w * 0.8, y: oy + y1, seg: [[ox + S.w * (nar ? 0.6 : 0.02), oy + y1], [ox + S.w * 0.98, oy + y1]], R: 2, at: [ox + S.w * (nar ? 0.9 : 0.93), oy + y1], how: 'ns', gap: 10, set: { th: (a, b) => (b - oy - y0 - lo) / (hi - lo) * 600 } }, { own: true, key: 'strip', x: mx, y: Q.y + Q.h / 2, box: [mx - 5, Q.y - 6, 10, Q.h + 6], how: 'ew', hint: false, set: { th: a => (a - Q.x) / Q.w * 600 } }]); }
   tiles($('out'), [['Wavelength in the film', unit(f(l / M.n, 0), 'nm')], ['Extra distance 2t', unit(f(2 * t, 0), 'nm')], ['Reflected brightness', Math.min(100, Math.round(LR('Brightness', Math.round(r * 100), 0))) + '%'], ['In white light', `<span style="display:inline-block;width:64px;height:24px;border-radius:6px;vertical-align:-5px;border:1px solid var(--line);background:${colour(t, M)}"></span>`]],
     'λ<sub>film</sub> = λ/n, and each inversion acts like an extra ½λ');
 });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [

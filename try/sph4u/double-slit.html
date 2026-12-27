@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=83"></script>
+<script src="../assets/site.js?v=85"></script>
 <section class="sim" id="p-double-slit">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -56,7 +56,7 @@
 </section>
 <footer><div class="forG" hidden><p>The photo and the ruler are to the same scale, in millimetres. The bright fringes are drawn equally bright, as with very narrow slits. All the wavelengths are those of real lasers. The people are made up.</p></div><div class="forS"><p>The setup diagram is not to scale.</p></div></footer>
 
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -322,7 +322,8 @@ function draw(dt, now) {
   { const w1 = width(x, card, g, 800) + 34, w2 = width(x, card2, g, 800) + 34, a = W / 2 - (w1 + w2 + 12) / 2; for (const [t, l, w] of [[card, a, w1], [card2, a + w1 + 12, w2]]) { paper(l, top, w, cardH, '#f3e3a8'); txt(x, t, l + w / 2 + 6, top + cardH / 2 + 1, { a: 'center', s: g, w: 800, c: '#2a1c10' }); pin(x, l + 11, top + cardH / 2); } if (a > 150) { clue(x, a / 2 + 4, top + cardH / 2 + 2, 0.95, 0); clue(x, W - a / 2 - 4, top + cardH / 2 + 2, 0.95, 1); } }
   paper(pad - 4, py - 4, pw + 8, ph + 4, '#e8e8e4'); Game.put(x, Game.sheet(x, 'photo', [r.lam, r.d, r.L, r.mid].join(), pw, ph, c => { c.fillStyle = '#101112'; c.fillRect(0, 0, pw, ph); fringes(c, 0, ph * 0.06, pw, ph * 0.88, r.dy, r.mid, [244, 244, 240]); const q = rand(97); for (let i = 0; i < pw * ph / 26; i++) { c.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.16)'; c.fillRect(q() * pw, q() * ph, 1.4, 1.4); } }), pad, py); txt(x, 'CAMERA 2', pad + 8, py + (nar ? 9 : 12), { s: nar ? 10.5 : 12, w: 700, c: '#c9c9c4' }); { const on = Math.sin(now * 4) > 0; disc(x, pad + pw - 11, py + (nar ? 9 : 12), nar ? 3 : 4, on ? '#d8d8d4' : '#77777a', null); }
   /* the ruler lies just under the photo. Its marks and the fringes share one scale */
-  { x.save(); x.beginPath(); x.rect(0, ry - 2, W, rh + 8); x.clip(); const a = X(K.ruler - 40), b = X(K.ruler + 40); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, ry + 3, b - a, rh); x.fillStyle = '#e5c078'; x.fillRect(a, ry, b - a, rh); x.strokeStyle = INK; x.lineWidth = 1.3; x.strokeRect(a, ry, b - a, rh); x.fillStyle = '#cfa65c'; x.fillRect(a, ry + rh - 5, b - a, 4); x.beginPath(); for (let m = 0; m <= 80; m++) { const p = X(K.ruler - 40 + m); x.moveTo(p, ry); x.lineTo(p, ry + (m % 10 === 0 ? rh * 0.42 : m % 5 === 0 ? rh * 0.32 : rh * 0.19)); } x.strokeStyle = '#2a1c10'; x.lineWidth = nar ? 1 : 1.3; x.stroke(); for (let m = 0; m <= 80; m += 10) if (Math.abs(X(K.ruler - 40 + m) - W / 2) < W / 2 - (nar ? 22 : 26)) txt(x, m + ' mm', X(K.ruler - 40 + m), ry + rh * 0.65, { a: 'center', s: nar ? 12.5 : 14.5, w: 800, c: '#2a1c10' }); x.restore(); }
+  Drag.lit(x, 'gr', x => { x.save(); x.beginPath(); x.rect(0, ry - 2, W, rh + 8); x.clip(); const a = X(K.ruler - 40), b = X(K.ruler + 40); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, ry + 3, b - a, rh); x.fillStyle = '#e5c078'; x.fillRect(a, ry, b - a, rh); x.strokeStyle = INK; x.lineWidth = 1.3; x.strokeRect(a, ry, b - a, rh); x.fillStyle = '#cfa65c'; x.fillRect(a, ry + rh - 5, b - a, 4); x.beginPath(); for (let m = 0; m <= 80; m++) { const p = X(K.ruler - 40 + m); x.moveTo(p, ry); x.lineTo(p, ry + (m % 10 === 0 ? rh * 0.42 : m % 5 === 0 ? rh * 0.32 : rh * 0.19)); } x.strokeStyle = '#2a1c10'; x.lineWidth = nar ? 1 : 1.3; x.stroke(); for (let m = 0; m <= 80; m += 10) if (Math.abs(X(K.ruler - 40 + m) - W / 2) < W / 2 - (nar ? 22 : 26)) txt(x, m + ' mm', X(K.ruler - 40 + m), ry + rh * 0.65, { a: 'center', s: nar ? 12.5 : 14.5, w: 800, c: '#2a1c10' }); x.restore(); });
+  Drag.show(x, [{ own: true, key: 'gr', x: X(K.ruler), y: ry + rh / 2, box: [Math.max(0, X(K.ruler - 40)), ry, Math.min(W, X(K.ruler + 40)) - Math.max(0, X(K.ruler - 40)), rh], at: [W / 2, ry + rh + 1], gap: 14, how: 'ew', set: { gr: a => (a - W / 2) / mm + 12 } }]);
   /* the test: the suspect's laser through the same slits */
   paper(pad - 4, ty, pw + 8, th, '#0b0b0d'); if (K.st === 'look') txt(x, 'Test shot: the suspect’s laser, same slits, same screen', W / 2, ty + th / 2 + 1, { a: 'center', s: nar ? 12 : 14.5, w: 600, c: '#8d8f98' }); else { const l = r.set[K.pick], c = Kit.pure(l).match(/\d+/g).map(Number); x.save(); x.beginPath(); x.rect(pad, ty + 1, pw, th - 2); x.clip(); fringes(x, pad, ty + 1, pw, th - 2, gap(r, l), r.mid, c.map(v => Math.min(255, v + 25)), clamp(K.t / 0.9, 0, 1)); x.restore(); if (K.st === 'done') { /* thin marks where the photo's bright fringes are */ for (let k = -8; k <= 8; k++) { const p = X(r.mid + k * r.dy); if (p > pad && p < W - pad) line(x, [[p, ty - (nar ? 3 : 5)], [p, ty + (nar ? 5 : 8)]], '#fff', 2, []); } } }
   /* the line-up: each stands behind the sill and holds a board with the wavelength of the laser they own */
@@ -347,7 +348,7 @@ fresh(); Game.setup({ canvas: 'c4', aria: 'A black and white photo of a row of b
 window.GameTest = { K, get R() { return R; }, gap, fresh, go, choose, LASERS, show() { choose(R.set.indexOf(R.lam)); go(); } };
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [
