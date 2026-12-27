@@ -43,7 +43,7 @@ window.PREDICT = (() => {
     /* ---- SPH3U */
     'motion-graphs': graphs, 'crossing-a-river': river, 'river-crossing': river, 'golf-on-a-slope': golf, 'three-point-shot': three,
     'projectile-motion': {
-      at: 'top', q: 'One cannonball is fired sideways just as another is dropped. Which lands first?',
+      at: 'right', q: 'One cannonball is fired sideways just as another is dropped. Which lands first?',
       a: ['The dropped ball', 'The fired ball', '*They land together'],
       set: { ph: 20, pa: 0, pv: 20, pd: true }, run: ['#re', '#go', 'wait Time in the air 0.6'],
       say: 'They land together, {Time in the air} after they start.', why: 'Moving sideways doesn’t change the fall. Gravity accelerates both balls downward at the same rate.',
@@ -235,7 +235,7 @@ window.PREDICT = (() => {
       at: 'right', q: 'A magnet doesn’t stick to copper. How does it fall through a copper pipe?',
       a: ['As fast as through plastic', 'It gets stuck partway', '*Much more slowly'],
       tap: ['#met [data-v=Copper]', '#pole [data-v=N]'], set: { bb: 1, ww: 1.5, sl: false }, run: ['#re', '#go', 1.6],
-      say: 'It is still falling in copper, long after the other one has landed.', why: 'The moving magnet makes currents in the pipe, and the field of those currents pushes back against the fall.',
+      say: 'The magnet in plastic landed long before the one in copper.', why: 'The moving magnet makes currents in the pipe, and the field of those currents pushes back against the fall.',
     },
     'ac-generator-and-motor': {
       q: 'The coil of a generator turns twice as fast. What happens to the peak voltage?',

@@ -385,7 +385,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       views(panel);
     }
     { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=2&p=1'; document.head.append(s); } /* stars, best scores and the class code */
-    for (const f of ['predict-list', 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=1'; document.head.append(s); } /* one question when a simulation opens */
+    for (const f of ['predict-list', 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=2'; document.head.append(s); } /* one question when a simulation opens */
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
