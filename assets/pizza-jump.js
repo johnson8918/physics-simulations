@@ -54,9 +54,11 @@
   function shuffle() { const s = q => q.slice().map(v => [Game.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]), a = s(CATCH), b = s(ASK), c = s(LAND); bag = a.map((v, i) => [v, b[i], c[i]]); }
   const u2 = s => `<span class="nb">${s}</span>`;
   /* on the full screen the words in the panel are hidden. The quick question has to stay, or its answers mean nothing */
-  { const s = document.createElement('style'); s.textContent = 'html.full.bare .panel #gnote.q{display:block;order:-2;flex:1 1 280px;max-width:620px;margin:0}html.full.bare .panel .forG>.gask{flex:1 1 300px;max-width:460px}'; document.head.append(s); }
+  { const s = document.createElement('style'); s.textContent = 'html.full.bare .panel #gnote.q{display:block;order:-2;flex:1 1 280px;max-width:620px;margin:0}html.full.bare .panel .forG>.gask{flex:1 1 300px;max-width:460px}.dk:has(>.gask:not([hidden]))>span{visibility:hidden}.dk>.gask{position:absolute;inset:0 8px 4px;display:flex;align-items:center;justify-content:center;gap:8px;margin:0}.dk>.gask .btn.btn{flex:1 1 0;max-width:170px}.dk>.gask .btn.btn:disabled{opacity:.55}.dk>.gask .btn.btn[aria-pressed=true]{background:#ffd60a;opacity:1}'; document.head.append(s); }
+  /* the full screen of a phone has room for the question or its answers, not for both: there the answers stand on the strip under the picture, where the buttons are */
+  const seat = (() => { const a = $('gask'), home = document.createComment(''), small = matchMedia('(max-width:600px),(max-width:960px) and (max-height:500px)'); a.before(home); return () => { const h = document.documentElement.classList, dk = document.querySelector('.dk'), up = dk && J.st === 'ask' && small.matches && h.contains('full') && h.contains('bare'); if (up && a.parentNode !== dk) dk.append(a); else if (!up && a.parentNode === dk) home.after(a); }; })();
   function note() {
-    const c = J.c, l = J.l, e = $('gnote'); let t; e.classList.toggle('q', J.st === 'ask');
+    const c = J.c, l = J.l, e = $('gnote'); let t; e.classList.toggle('q', J.st === 'ask'); seat();
     if (J.st === 'ask') t = '<b>Quick question.</b> ' + QS[J.q].q(c);
     else if (part() === 'catch') t = { match: `Mr. Li’s pizza order fell out of the plane! It falls at a steady ${u2(f(c.vp) + ' m/s')}. He dives until he’s just above it. Which body area gives him the pizza’s speed, so that he can grab it?`,
       stack: `This order has no speed on it, only a mass and an area. Work out the pizza’s terminal speed. Then find the body area that makes Mr. Li fall just as fast.`,
