@@ -387,6 +387,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       gameTabs(panel);
       views(panel);
     }
+    if (window.DRAGS || window.Drag) if (!document.querySelector('script[src*="assets/pointer.js"]')) { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=3'; document.head.append(s); } /* the hand on what can be dragged, on a page with no game */
     { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=11'; document.head.append(s); } /* achievement stars, best scores and worksheets */
     for (const f of ['predict-list', ...(window.Lab ? [] : ['lab']), 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=3'; document.head.append(s); } /* Predict first, in Lab tools */
     const end = document.createElement('nav');
