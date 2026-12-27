@@ -388,6 +388,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     end.setAttribute('aria-label', 'More simulations');
     end.innerHTML = (mine[i - 1] ? `<a href="${link(mine[i - 1])}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a class="next" href="${link(mine[i + 1])}">${esc(mine[i + 1].title)} →</a>` : '');
     if (end.innerHTML) document.body.append(end);
+    { const s = document.createElement('script'); s.src = root + 'assets/report.js?v=1'; document.head.append(s); } /* Report a problem or share an idea */
   });
 })();
 
