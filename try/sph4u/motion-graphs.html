@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=64"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../assets/site.js?v=55"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -412,6 +412,7 @@ function draw(dt, now) {
   if (dt) rolling(moving || J.st === 'aim' && J.hold ? Math.abs(v) : 0, dt); if (moving && dt) { const left = (Rides.T - J.t) / rate; if (left > 0 && left < 0.6) Sfx.soon('bell', 'ding', left, { gain: 0.7 }); }
 }
 Sfx.use('wheels', 'rattle', 'ding', 'claps', 'thud');
+window.POINT = [() => J.st === 'aim' && J.k !== 'a' && !J.hold ? { x: L.px(J.z.d), y: L.y0 + (L.y1 - L.y0) * 0.5, drag: [62, 0], gap: 26 } : null, 'go', () => J.st === 'count' && !J.hold ? { x: L.px(J.z.d), y: L.y0 + (L.y1 - L.y0) * 0.5, hold: true } : null]; /* the first-time hand, pointer.js */
 fresh(); Game.ride = J; Game.setup({ canvas: 'view', aria: 'A school hallway where Mr. Li rides a scooter above a graph to match. Drag him along the hallway, or drive him with the left and right arrow keys.', draw, leave() { ready(goal(J.r)); } });
 }
 </script>
