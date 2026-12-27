@@ -14,8 +14,8 @@
 <style>.panel.pool .lab{display:none}#score{font-weight:700;font-size:15px;margin:0}#said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../catalogue.js?v=66"></script>
+<script src="../assets/site.js?v=59"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
@@ -51,7 +51,7 @@
 </section>
 <footer><p class="forA">The air under the pucks makes friction too small to matter, and they lose no speed at the walls. The motion is shown at about a third of its real speed. Off-centre hit: 0% is head-on, and at 100% the pucks would just miss.</p><p class="forP" hidden>The balls have equal mass (0.17 kg) and collide elastically. Rolling friction is 0.005 to 0.015 on a real table. 3 points if B stops with its centre in the ring, or drops in so slowly that it would have stopped within 6 cm. 1 point if it drops in faster. A cushion gives back 75% of the speed perpendicular to it, and on a real table that is 60 to 90%. Sliding and spin are left out. The table is a small one, so that the balls are easy to see. The motion is shown at its real speed.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=19"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
 const { $, C, TAU, D, f, txt, rr, disc, line, arrow, sym, set } = Kit;
@@ -294,6 +294,7 @@ function arrowOf(n, T = drag.T) {
   for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { drag.on = ''; cursor(); }); cv.addEventListener('pointerleave', () => { if (!drag.on) { drag.hover = ''; cursor(); } });
 }
 
+window.POINT = [() => { if (!pool || K.st !== 'ready' || !drag.T || drag.on) return null; const w = arrowOf('A'); return { x: w.a, y: w.b, turn: w.r + w.len + 14, from: -w.d * D }; }, 'go']; /* the first-time hand, pointer.js */
 /* pool balls, flat: A is the ivory cue ball, B is orange with its letter in a white circle, like a numbered ball */
 function puck(x, px, py, r, col, name, ghost) {
   if (pool) { const a = name === 'A', o = { a: 'center', w: 800, s: a ? Math.max(11, Math.min(18, r * 1.2)) : Math.max(9, Math.min(15, r * 0.95)), c: a ? '#1257a0' : '#1b2230' }; x.save(); if (ghost) x.globalAlpha = 0.3; disc(x, px, py, r, a ? '#fffaf0' : '#ff7f11', '#10161f', 2); if (!a) disc(x, px, py, r * 0.62, '#fffdf6', null); txt(x, name, px, py + 0.5, o); x.restore(); return; }

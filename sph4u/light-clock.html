@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../catalogue.js?v=66"></script>
+<script src="../assets/site.js?v=59"></script>
 <section class="sim" id="p-time">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -37,8 +37,10 @@
 
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/things.js?v=1"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
+Sfx.use('tick');
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,6 +101,8 @@ function drawClock(dt,t){
   {const gy=t1+h+7;x.fillStyle='#16251f';x.fillRect(0,gy,W,pH-gy);x.fillStyle='#2f5a41';x.fillRect(0,gy,W,3);People.stand(x,c1x+(nar?64:78),gy+7,ph,-1,{top:'#e07b39',hair:'#2a1c12'});}
   x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;x.beginPath();x.moveTo(c1x-38,t1);x.lineTo(c1x-38,t1+h);x.moveTo(c1x+38,t1);x.lineTo(c1x+38,t1+h);x.stroke();
   mirror(x,c1x,t1-2,false);mirror(x,c1x,t1+h+2,true);
+  /* each clock ticks as its light is back at the lower mirror. The ship's tick is lower, so the two can be told apart */
+  if(dt){const n=(q,u)=>Math.floor(q*cpx/u/(2*h));if(n(tau,1)>n(tau-dt,1))Sfx.play('tick',{k:1});if(n(tau,g)>n(tau-dt,g))Sfx.play('tick',{k:1,rate:.6});}
   const py1=t1+h-tri(tau*cpx);x.save();x.shadowColor=YE;x.shadowBlur=14;x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=2;x.beginPath();x.moveTo(c1x,t1);x.lineTo(c1x,t1+h);x.stroke();x.restore();
   glowDot(x,c1x,py1,5,'rgba(255,214,10,.95)');
   pill(x,'Earth\u2019s clock (at rest)',14,22);pill(x,'ticks: '+Math.floor(tau*cpx/(2*h)),W-14,22,{a:'right',c:YE,s:16});

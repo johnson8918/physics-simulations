@@ -18,10 +18,11 @@
 .cmp tbody th{text-align:left;white-space:nowrap}.cmp small{display:block;color:var(--mute);font-size:12.5px;font-weight:600}
 .cmp tr.sum>*{font-weight:800;font-size:16.5px;border-bottom:0}
 </style>
+<style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../catalogue.js?v=66"></script>
+<script src="../assets/site.js?v=59"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -67,6 +68,7 @@
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/space.js?v=1"></script>
 <script>
@@ -122,10 +124,11 @@ function dir8(deg){return dirS(deg,['E','N','W','S']);}
 function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 
 /* =========================== Ch 6 orbits =========================== */
+Sfx.use('rocket','thud','claps');
 const GG=6.67e-11,ME=5.97e24,RE=6.37e6,MS=1000;
 const O={run:false,p:null,v:null,trail:[],status:'ready',emin:0,far:null};
-function oReset(){O.run=false;O.hit=0;O.trail=[];O.far=null;O.status='ready';const r0=RE+ +$('oh').value*1000;O.p={x:0,y:r0};O.v={x:+$('ov').value*1000,y:0};}
-$('oGo').onclick=()=>{oReset();if(three)return;O.run=true;O.status='flying';};$('oRe').onclick=oReset;['oh','ov'].forEach(i=>$(i).addEventListener('input',oReset));oReset();
+function oReset(){Sfx.cut();O.run=false;O.hit=0;O.trail=[];O.far=null;O.status='ready';const r0=RE+ +$('oh').value*1000;O.p={x:0,y:r0};O.v={x:+$('ov').value*1000,y:0};}
+$('oGo').onclick=()=>{oReset();if(three)return;O.run=true;O.status='flying';Sfx.play('rocket',{k:0.7});};$('oRe').onclick=oReset;['oh','ov'].forEach(i=>$(i).addEventListener('input',oReset));oReset();
 
 /* ---- three launches at once ---- */
 let three=false;const N3=['Too slow','Circular','Escape'],C3=[OR,PU,CY],T3={};
@@ -134,11 +137,11 @@ function reset3(){const r0=RE+ +$('oh').value*1000,vc=Math.sqrt(GG*ME/r0);
   const v=[0.9*vc*Math.sqrt(2*RE/(RE+r0)),vc,vc*Math.SQRT2];Object.assign(T3,{r0,vc,run:false,go:false,t:0,view:0,hit:0,s:v.map(u=>({p:[0,r0],v:[u,0],v0:u,trail:[[0,r0]],end:false}))});}
 /* velocity Verlet: the energy stays put */
 function step3(q,h){const A=()=>{const r=Math.hypot(...q.p),k=-GG*ME/r**3;return [k*q.p[0],k*q.p[1]];};let a=A();q.v[0]+=a[0]*h/2;q.v[1]+=a[1]*h/2;const o=[...q.p];q.p[0]+=q.v[0]*h;q.p[1]+=q.v[1]*h;a=A();q.v[0]+=a[0]*h/2;q.v[1]+=a[1]*h/2;
-  const E1=(q.v0*q.v0)/2-GG*ME/T3.r0;if(Math.hypot(...q.p)<=RE){const r1=Math.hypot(...o),r2=Math.hypot(...q.p),f=(r1-RE)/(r1-r2||1);q.p=[o[0]+(q.p[0]-o[0])*f,o[1]+(q.p[1]-o[1])*f];const k=Math.sqrt(2*(E1+GG*ME/Math.hypot(...q.p)))/Math.hypot(...q.v);q.v=[q.v[0]*k,q.v[1]*k];q.end=true;}}
+  const E1=(q.v0*q.v0)/2-GG*ME/T3.r0;if(Math.hypot(...q.p)<=RE){const r1=Math.hypot(...o),r2=Math.hypot(...q.p),f=(r1-RE)/(r1-r2||1);q.p=[o[0]+(q.p[0]-o[0])*f,o[1]+(q.p[1]-o[1])*f];const k=Math.sqrt(2*(E1+GG*ME/Math.hypot(...q.p)))/Math.hypot(...q.v);q.v=[q.v[0]*k,q.v[1]*k];q.end=true;Sfx.play('thud',{k:0.4,gain:0.7});}}
 const skip=window.orbitSkip=['gv'];/* the data table leaves out the launch speed while its slider is away */
 function mode3(on){three=on;skip.length=0;skip.push('gv');if(on)skip.push('ov');$('ov').closest('.ctl').hidden=on;$('o1n').hidden=on;$('o3n').hidden=!on;oReset();reset3();}
 seg(['oOne','oThree'],id=>mode3(id==='oThree'));$('oh').addEventListener('input',reset3);reset3();
-$('oGo').addEventListener('click',()=>{if(three){reset3();T3.run=true;T3.go=true;}});$('oRe').addEventListener('click',reset3);
+$('oGo').addEventListener('click',()=>{if(three){reset3();T3.run=true;T3.go=true;Sfx.play('rocket',{k:0.7});}});$('oRe').addEventListener('click',reset3);
 function drawThree(dt,t){
   const {x,W,H}=fit($('c3'),0.7,1.15,640),far0=W<600?[44,64,14]:[70,96,26];space(x,W,H,t,{moon:far0});$('oho').textContent=(+$('oh').value).toLocaleString()+' km';Drag.show(x,[]);
   const nar=W<600,gw=nar?0:Math.min(300,W*0.35),bb=nar?142:0,VW=W-gw-(nar?0:14),VH=H-bb,cx=VW/2,cy=VH/2+(nar?8:6),{r0,s:Q}=T3,half=Math.min(cx,VH/2)*0.92,base=Math.max(2.5*RE,1.28*r0),fs=nar?13:14.5;
@@ -198,7 +201,7 @@ function drawOrbits(dt,t){
     for(let i=0;i<n;i++){const r=Math.hypot(O.p.x,O.p.y),a=-GG*ME/(r*r*r);O.v.x+=a*O.p.x*hh;O.v.y+=a*O.p.y*hh;O.p.x+=O.v.x*hh;O.p.y+=O.v.y*hh;
       /* the far side of the orbit, where the distance stops growing or shrinking */
       const rv=O.p.x*O.v.x+O.p.y*O.v.y;if(!O.far&&i+O.trail.length>0&&O.rv*rv<0&&O.p.y<0)O.far={x:O.p.x,y:O.p.y};O.rv=rv;
-      const rr2=Math.hypot(O.p.x,O.p.y);if(rr2<RE){O.run=false;O.status='crashed';break;}if(rr2>8*Vr){O.run=false;O.status='escaped';break;}}
+      const rr2=Math.hypot(O.p.x,O.p.y);if(rr2<RE){O.run=false;O.status='crashed';Sfx.play('thud',{k:0.4,gain:0.7});break;}if(rr2>8*Vr){O.run=false;O.status='escaped';break;}}
     O.trail.push(S(O.p));if(O.trail.length>2500)O.trail.shift();}
   /* the gravitational field: every arrow points at Earth's centre, and its length follows 1/r^2. Too weak to draw as an arrow: left out.
      Arrows fade beside the satellite and the words */
@@ -247,18 +250,18 @@ function drawOrbits(dt,t){
     'E<sub>g</sub> = −GMm / r, v<sub>c</sub> = √(GM / r), v<sub>esc</sub> = √(2GM / r)');
 }
 
-/* ---- Reach orbit: set the launch speed for a circular orbit at the altitude given. Space is silent, so the game is too ---- */
+/* ---- Reach orbit: set the launch speed for a circular orbit at the altitude given. Space is silent, so only the launch, a fall to Earth and a win are heard ---- */
 const LANE=0.05,J={st:'aim',t:0,p:null,v:null,trail:[],r0:0,view:0,turn:0,hit:0};
 function gFresh(){const old=J.r0;for(let i=0;i<50;i++){J.r0=RE+1000*Game.rnd(600,20000,100);if(Math.abs(J.r0/old-1)>0.15||!old)break;}gReady('Reach a circular orbit '+gkm(J.r0)+' up');}
 const gkm=r=>Math.max(0,Math.round((r-RE)/1e4)*10).toLocaleString()+' km';
 function gReady(say){J.st='aim';J.p=[0,J.r0];J.v=[0,0];J.trail=[];J.turn=0;J.hit=0;J.view=0;$('ggo').textContent='Launch';$('ggo').disabled=false;$('gnew').disabled=false;if(say)Game.say(say);}
-function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh();if(J.st==='lost')gReady();const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.v0=+$('gv').value*1000;J.v=[J.v0,0];J.trail=[[0,J.r0]];J.lo=J.hi=J.r0;J.st='fly';J.t=0;J.fall=false;Game.say('');$('ggo').disabled=true;$('gnew').disabled=true; }, J.r0);}
-function gEnd(won,say){J.st=won?'won':'lost';Game.done(won);Game.say(say,won?'win':'miss');$('ggo').disabled=false;$('gnew').disabled=false;$('ggo').textContent=won?'Next launch':'Try again';}
+function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh();if(J.st==='lost')gReady();const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.v0=+$('gv').value*1000;J.v=[J.v0,0];J.trail=[[0,J.r0]];J.lo=J.hi=J.r0;J.st='fly';J.t=0;J.fall=false;Sfx.play('rocket',{k:0.7});Game.say('');$('ggo').disabled=true;$('gnew').disabled=true; }, J.r0);}
+function gEnd(won,say){J.st=won?'won':'lost';Game.done(won);if(won)Sfx.play('claps',{gain:0.7});Game.say(say,won?'win':'miss');$('ggo').disabled=false;$('gnew').disabled=false;$('ggo').textContent=won?'Next launch':'Try again';}
 /* velocity Verlet, small steps: a circular lap takes 7 s and drifts by less than a thousandth of its radius */
 function gStep(h){const A=()=>{const k=-GG*ME/Math.hypot(...J.p)**3;return [k*J.p[0],k*J.p[1]];};const p=J.p,v=J.v,a0=Math.atan2(p[0],p[1]);let a=A();v[0]+=a[0]*h/2;v[1]+=a[1]*h/2;p[0]+=v[0]*h;p[1]+=v[1]*h;a=A();v[0]+=a[0]*h/2;v[1]+=a[1]*h/2;let d=Math.atan2(p[0],p[1])-a0;if(d<-Math.PI)d+=TAU;if(d>Math.PI)d-=TAU;J.turn+=d;}
 function gRun(dt){const vc=Math.sqrt(GG*ME/J.r0),h=dt*TAU*J.r0/vc/7,n=80;
   for(let i=0;i<n;i++){gStep(h/n);const r=Math.hypot(...J.p);J.lo=Math.min(J.lo,r);J.hi=Math.max(J.hi,r);
-    if(r<=RE){const k=RE/r;J.p=[J.p[0]*k,J.p[1]*k];J.fall=true;if(J.st==='fly')gEnd(false,'It fell back and hit Earth');break;}
+    if(r<=RE){const k=RE/r;J.p=[J.p[0]*k,J.p[1]*k];J.fall=true;Sfx.play('thud',{k:0.4,gain:0.7});if(J.st==='fly')gEnd(false,'It fell back and hit Earth');break;}
     if(J.st!=='fly')continue;const Et=(J.v[0]**2+J.v[1]**2)/2-GG*ME/r;
     if(J.lo>=J.r0*(1-LANE)&&J.hi<=J.r0*(1+LANE)){if(J.turn>=TAU)gEnd(true,'Circular orbit! One full lap in the lane');}
     /* out of the lane: wait for the far side of the path, or until it is a long way off */

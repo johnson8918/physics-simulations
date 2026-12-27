@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../catalogue.js?v=66"></script>
+<script src="../assets/site.js?v=59"></script>
 <section class="sim" id="p-frames">
   <div class="left">
     <div class="stage"><canvas id="c0" role="img" aria-label="A passenger throwing a ball inside a train that passes a station, and a person watching from the platform."></canvas></div>
@@ -39,8 +39,10 @@
 
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
+Sfx.use('flick');
 const $=id=>document.getElementById(id),{Rail}=Scenery;
 const TAU=Math.PI*2;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,7 +91,7 @@ document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.s
 let view='P',throwT=null,groundOff=0;
 $('vP').onclick=()=>{view='P';$('vP').setAttribute('aria-pressed','true');$('vT').setAttribute('aria-pressed','false');};
 $('vT').onclick=()=>{view='T';$('vT').setAttribute('aria-pressed','true');$('vP').setAttribute('aria-pressed','false');};
-$('go0').onclick=()=>{throwT=0;};['tv','bu'].forEach(i=>$(i).addEventListener('input',()=>{throwT=null;}));
+$('go0').onclick=()=>{throwT=0;if(+$('bu').value)Sfx.play('flick',{k:+$('bu').value/40,gain:1.6});};['tv','bu'].forEach(i=>$(i).addEventListener('input',()=>{throwT=null;}));
 function drawFrames(dt,t){
   const {x,W,H}=fit($('c0'),0.6,1.0,560),v=+$('tv').value,u=+$('bu').value;const bx=0;
   $('tvo').textContent=v+' m/s';$('buo').textContent=u+' m/s';

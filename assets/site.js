@@ -217,6 +217,8 @@ html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){.tw .gt{margin-left:0;margin-right:0}.vw button{font-size:13.5px}.vw .gi-b.gi-b{margin-left:0;font-size:13px}}
 html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:9px;font-size:14px}html.full .vw .gi-b.gi-b::after{inset:-5px}
 /* frame ends */
+/* the Sound switch leaves room for a long title on a phone */
+@media(max-width:430px){.panel .sfx-top{gap:8px}.panel .sfx.sfx{gap:5px;padding:0 9px 0 8px;font-size:13px}}
 `;
   document.head.append(css);
 
@@ -363,7 +365,8 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=14'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=4'; document.head.append(s); } /* the game's buttons on the picture */
-    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=8'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
+    { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=2'; document.head.append(s); } /* the hand that shows the first steps in a game */
+    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=9'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 

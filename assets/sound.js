@@ -226,6 +226,14 @@ const Sfx = (() => {
     /* recordings: a shopping cart pushed over tiles, on top of skateboard wheels on concrete. wheels is one cart going slowly; rattle is the same recording, denser. Use them through Sfx.wheels */
     wheels: { s: 6, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'wheels'); } },
     rattle: { s: 6, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'rattle'); } },
+    /* a recording: a rocket leaving, fading as it goes */
+    rocket: { s: 3.2, top: 0.24, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'rocket'); } },
+    /* a recording: steam let out of a valve */
+    steam: { s: 0.85, top: 0.1, file: 1, loop: 1, make(o, R, k) { take(o, 'steam'); } },
+    /* one squeeze of an oil sprayer: a quarter of a second of that recording */
+    spray: { s: 0.4, top: 0.13, soft: 0.6, file: 1, of: 'steam', make(o, R, k) { take(o, 'steam'); for (let i = 0; i < o.length; i++) { const t = i / R; o[i] *= Math.min(1, t / 0.02) * (t < 0.14 ? 1 : Math.exp(-(t - 0.14) / 0.05)); } } },
+    /* a recording: one push of a skate on ice */
+    skate: { s: 1.2, top: 0.26, soft: 0.5, file: 1, one: 1, make(o, R, k) { take(o, 'skate'); } },
     /* recordings: two cracks of lightning close by, each with its own short thunder */
     bolt1: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt1'); } },
     bolt2: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt2'); } },
@@ -311,7 +319,7 @@ const Sfx = (() => {
   let todo = []; const spare = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 400 }) : fn => setTimeout(fn, 40);
   const prepare = () => { const q = todo.shift(); if (!q || !ctx) return; if (have(q[0])) store(...q); else fetchTake(q[0]).then(() => { if (have(q[0])) { todo.push(q); if (todo.length === 1) spare(prepare); } }); if (todo.length) spare(prepare); };
   /* gentle versions of every sound first, so that nothing is worked out in the middle of the action */
-  const use = (...names) => { if (document.querySelector('.panel h1')) place(); else document.addEventListener('DOMContentLoaded', place); for (const v of [0, 1]) for (const k of [0.5, 1]) names.forEach(n => { if (BANK[n].loop || BANK[n].one ? !v && k === 1 : true) todo.push([n, k, v]); }); if (on) spare(open); };
+  const use = (...names) => { if (document.querySelector('.panel h1, .panel .gt')) place(); else document.addEventListener('DOMContentLoaded', place); for (const v of [0, 1]) for (const k of [0.5, 1]) names.forEach(n => { if (BANK[n].loop || BANK[n].one ? !v && k === 1 : true) todo.push([n, k, v]); }); if (on) spare(open); };
   const store = (name, k, v) => { const id = name + '|' + k + '|' + v; if (!kept[id]) { const q = make(name, ctx.sampleRate, { k, v }), b = ctx.createBuffer(1, q.length, ctx.sampleRate); b.getChannelData(0).set(q); kept[id] = b; } return kept[id]; };
   /* a version that is ready beats the right one that isn't: working one out now would hold up both sound and picture */
   const pick = (name, k, v) => BANK[name].one ? store(name, 1, 0) : kept[name + '|' + k + '|' + v] || kept[name + '|' + k + '|' + (1 - v)] || kept[name + '|' + (1.5 - k) + '|' + v] || kept[name + '|' + (1.5 - k) + '|' + (1 - v)] || store(name, k, v);
@@ -353,12 +361,12 @@ const Sfx = (() => {
 
   /* ---- the button */
   const icon = v => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z" fill="currentColor"/>${v ? '<path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2"/>' : '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>'}</svg>`;
-  const show = () => { if (button) { button.innerHTML = icon(on) + '<span>Sound ' + (on ? 'on' : 'off') + '</span>'; button.classList.toggle('on', on); } };
+  const show = () => { if (button) { button.innerHTML = icon(on) + '<span>' + (on ? 'Sound on' : 'Turn sound on') + '</span>'; button.classList.toggle('on', on); } };
   function turn(v) { on = S.on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {} if (!v) { cut(0.006); if (ctx && ctx.state === 'running') setTimeout(() => !on && ctx.suspend(), 250); } show(); }
   function place() {
-    const h = document.querySelector('.panel h1'); if (!h || button || !AC) return;
-    const css = document.createElement('style'); css.textContent = '.sfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.sfx{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mute);cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}.sfx.on{background:var(--cy);border-color:var(--cy);color:#06121c}.sfx:hover{filter:brightness(.97)}.sfx:focus-visible{outline:3px solid var(--cy);outline-offset:2px}@media(pointer:coarse){.sfx{min-height:44px}}'; document.head.append(css);
-    const box = document.createElement('div'); box.className = 'sfx-top'; h.before(box); button = document.createElement('button'); button.type = 'button'; button.className = 'sfx'; button.title = 'Turn the sound effects on or off'; box.append(h, button); show();
+    const h = document.querySelector('.panel h1'), tabs = h ? null : document.querySelector('.panel .gt'); if (!h && !tabs || button || !AC) return;
+    const css = document.createElement('style'); css.textContent = '.sfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.sfx{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 10px;border:2px solid var(--cy);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}.sfx.on{background:var(--cy);border-color:var(--cy);color:#06121c}.sfx:hover{filter:brightness(.97)}.sfx:focus-visible{outline:3px solid var(--cy);outline-offset:2px}@media(pointer:coarse){.sfx{min-height:44px}}'; document.head.append(css);
+    const box = document.createElement('div'); box.className = 'sfx-top'; if (h) h.before(box); else { box.style.cssText = 'justify-content:flex-end;margin:8px 0'; tabs.after(box); } button = document.createElement('button'); button.type = 'button'; button.className = 'sfx'; button.title = 'Turn the sound effects on or off'; box.append(...(h ? [h] : []), button); show();
     button.addEventListener('click', () => { turn(!on); if (on) { pressed = true; asked = -1e9; wake(); /* only the page's own sounds: a ball used to bounce here on every page */ } });
     /* a Lab prediction locks the controls while it runs, but the sound can always be turned off */
     if (window.MutationObserver) new MutationObserver(() => { if (button.disabled) button.disabled = false; }).observe(button, { attributes: true, attributeFilter: ['disabled'] });

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../catalogue.js?v=66"></script>
+<script src="../assets/site.js?v=59"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A three-dimensional surface whose height is electric potential, with a small charge moving over it, a map of equipotential lines and energy bars."></canvas></div>
@@ -40,8 +40,10 @@
 </section>
 <footer><p>Each large charge is a ball of radius 4.5 cm holding 4.0 nC. The bead has a mass of 1.0 mg and carries 1.0 nC. Uses <span class="nb">k = 8.99 × 10⁹ N·m²/C²</span>.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
+Sfx.use('stick');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, seg, refill, loop, frame, turn , LS, LR, LP } = Kit;
 const KE = 8.99e9, Q = 4e-9, R0 = 0.045, XM = 0.6, YM = 0.45, qb = 1e-9, mb = 1e-6, NX = 40, NY = 30, LEV = 100;
 const SRC = { p: [[0, 0, 1]], n: [[0, 0, -1]], d: [[-0.21, 0, 1], [0.21, 0, -1]], l: [[-0.21, 0, 1], [0.21, 0, 1]] }, view = { yaw: 24, pitch: 38, go: null };
@@ -65,7 +67,7 @@ const hue = v => { const t = clamp(v / 800, -1, 1), a = t < 0 ? [47, 111, 237] :
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), h = 0.0005;
-  if (on) { let n = Math.round(dt / h); while (n-- > 0 && !end) { const [ex, ey] = EF(b.x, b.y); b.vx += sg * qb * ex / mb * h; b.vy += sg * qb * ey / mb * h; b.x += b.vx * h; b.y += b.vy * h; if (S.some(([u, v]) => Math.hypot(b.x - u, b.y - v) < R0 + 0.008)) end = 'hit'; else if (Math.abs(b.x) > XM - 0.01 || Math.abs(b.y) > YM - 0.01) end = 'out'; } const l = trail[trail.length - 1]; if (Math.hypot(b.x - l[0], b.y - l[1]) > 0.008) trail.push([b.x, b.y]); if (end) on = false; }
+  if (on) { let n = Math.round(dt / h); while (n-- > 0 && !end) { const [ex, ey] = EF(b.x, b.y); b.vx += sg * qb * ex / mb * h; b.vy += sg * qb * ey / mb * h; b.x += b.vx * h; b.y += b.vy * h; if (S.some(([u, v]) => Math.hypot(b.x - u, b.y - v) < R0 + 0.008)) { end = 'hit'; Sfx.play('stick', { k: 0.5, rate: 1.5 }); } else if (Math.abs(b.x) > XM - 0.01 || Math.abs(b.y) > YM - 0.01) end = 'out'; } const l = trail[trail.length - 1]; if (Math.hypot(b.x - l[0], b.y - l[1]) > 0.008) trail.push([b.x, b.y]); if (end) on = false; }
   const Vb = V(b.x, b.y), e = EF(b.x, b.y), em = Math.hypot(...e), still = em < 6, EE = sg * qb * Vb, Ek = Math.max(0, b.E - EE), sp = Math.sqrt(2 * Ek / mb);
   const dir = (v, p, m) => Math.abs(v) < 0.005 ? '0 m' : f(Math.abs(v), 2) + ' m ' + (v > 0 ? p : m); $('sxo').textContent = dir(+$('sx').value, '[E]', '[W]'); $('syo').textContent = dir(+$('sy').value, '[N]', '[S]'); const yv = Math.round(view.yaw); if (+$('ya').value !== yv) { $('ya').value = yv; refill(); } $('yao').textContent = f(yv, 0) + '°'; set($('go'), end ? 'Start again' : on ? 'Pause' : trail.length > 1 ? 'Resume' : 'Let go');
   back(x, W, H);
