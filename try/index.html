@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Physics Demos, Simulations and Games</title>
+<meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
+<link rel="preload" as="script" href="catalogue.js?v=75">
+<link rel="icon" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<script>
+/* What the front page wears today, by the date in Toronto. Dec 1 winter, Mar 20 spring, Jun 21 summer, Sep 22 fall, with small touches around holidays.
+   To add a holiday: one line in DAYS and one file, assets/seasons/its-name.js.
+   To look at one early, add ?season=fall or ?season=halloween to the address, or a date, ?season=2027-10-31. */
+const lookOn = n => { /* n counts days, and 0 is Jan 1, 1970 */
+  const t = new Date(n * 864e5), y = t.getUTCFullYear(), md = t.getUTCMonth() * 100 + 100 + t.getUTCDate(), on = (m, d) => Date.UTC(y, m - 1, d) / 864e5;
+  const monday = (m, k) => { const a = on(m, 1); return a + (11 - a % 7) % 7 + 7 * k - 7; };
+  /* Easter Sunday, by the Gregorian rule */
+  const a = y % 19, c = Math.floor(y / 100), h = (19 * a + c - (c >> 2) - Math.floor((8 * c + 13) / 25) + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - a) / 11)), j = (y + (y >> 2) + i + 2 - c + (c >> 2)) % 7, easter = on(3, 28 + i - j);
+  /* Lunar New Year, 2027 to 2100: one letter or digit a year, counted in days from Jan 20 (1 is Jan 21, h is Feb 6). After 2100 there is simply no Lunar New Year look */
+  const lunar = parseInt('h6oe3mbuj8qf4nc2lash6pd3mcuj8qf4nd1k9sg6pe3mbui7qg4nd2k9sh6pe4lati7qg5nc1k'[y - 2027], 36);
+  /* each holiday: its own day, then how many days before and after it the page is dressed up */
+  const DAYS = {
+    christmas: [on(12, 25), 17, 3],
+    'new-year': [on(md > 700 ? 13 : 1, 1), 3, 5],
+    'lunar-new-year': [on(1, 20 + lunar), 3, 10],
+    valentines: [on(2, 14), 6, 1],
+    'pi-day': [on(3, 14), 6, 1],
+    easter: [easter, Math.min(9, easter - on(3, 20)), 3], /* never before spring */
+    'canada-day': [on(7, 1), 7, 5],
+    'back-to-school': [monday(9, 1), 7, 12],
+    thanksgiving: [monday(10, 2), 9, 2],
+    halloween: [on(10, 31), 14, 2],
+  };
+  /* where two overlap, the one whose own day is nearer */
+  const far = k => Math.abs(n - DAYS[k][0]), now = Object.keys(DAYS).filter(k => n >= DAYS[k][0] - DAYS[k][1] && n <= DAYS[k][0] + DAYS[k][2]).sort((a, b) => far(a) - far(b));
+  return { today: n, season: md < 320 || md >= 1201 ? 'winter' : md < 621 ? 'spring' : md < 922 ? 'summer' : 'fall', day: now[0] || '', own: now[0] ? DAYS[now[0]][0] : 0, year: new Date(n * 864e5 + 2592e5).getUTCFullYear(), eve: now[0] === 'new-year' && md > 700 };
+};
+/* eve: the last days of the old year, when the front page counts down */
+const LOOK = (() => {
+  const [m, d, y] = new Date().toLocaleDateString('en-US', { timeZone: 'America/Toronto' }).split('/').map(Number), today = Date.UTC(y, m - 1, d) / 864e5;
+  const ask = new URLSearchParams(location.search).get('season') || '';
+  if (/^\d{4}-\d\d-\d\d$/.test(ask)) return lookOn(Date.parse(ask) / 864e5);
+  if (ask) for (let i = 0; i < 366; i++) { const o = lookOn(today + i); if (o.day === ask) return o; if (o.season === ask) return { ...o, day: '' }; }
+  return lookOn(today);
+})();
+/* drawn so far; add a name here when its file is up. Any other day looks like winter */
+const READY = ['winter', 'spring', 'summer', 'fall', 'new-year', 'christmas', 'lunar-new-year', 'valentines', 'pi-day', 'easter', 'canada-day', 'back-to-school', 'thanksgiving', 'halloween'];
+if (!READY.includes(LOOK.season)) { LOOK.season = 'winter'; LOOK.day = ''; }
+if (!READY.includes(LOOK.day)) LOOK.day = '';
+/* the two sides of this page: Science demos, and Games with the season's picture. A new visitor gets the demos. The browser remembers the side used last.
+   An address with -games at its end, or with ?season=, ?weather= or ?countdown=, opens the games without changing what is remembered */
+const SIDE = (() => {
+  if (/[?&](season|weather|countdown)=/.test(location.search) || /(^#|-)games$/i.test(location.hash)) return 'games';
+  try { return localStorage.getItem('side') === 'games' ? 'games' : 'demos'; } catch (e) { return 'demos'; }
+})();
+document.documentElement.dataset.side = SIDE;
+document.documentElement.dataset.season = LOOK.season;
+document.documentElement.dataset.day = LOOK.day;
+/* only today's drawings are asked for. Each file calls dress() with what goes where in the picture; if one can't be had, the rest still stands */
+const WEAR = [];
+let drawn = false;
+const dress = o => { WEAR.push(o); if (drawn) wear(); };
+const wear = () => { drawn = true; for (const o of WEAR.splice(0)) for (const k in o) { const e = document.querySelector('.scene ' + k); if (e) { const v = o[k].replace(/YEAR/g, LOOK.year); if (v[0] === '<') e.insertAdjacentHTML('beforeend', v); else e.textContent = v; } } };
+/* the season's files, and then the file that moves the picture, are asked for only once the games side is shown, or about to be */
+const SCENE = { asked: null, ask() {
+  if (this.asked) return this.asked;
+  const put = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.async = false; s.fetchPriority = 'high'; s.onload = s.onerror = ok; document.head.append(s); });
+  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=13')));
+  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=19'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
+} };
+if (SIDE === 'games') SCENE.ask();
+</script>
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url("assets/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0-B1,U+B4-B8,U+BA-2FFFF}
+/* the device's own font, stretched to the same size, so that nothing moves when ours arrives */
+@font-face{font-family:HGF;src:local("Arial"),local("Roboto"),local("Liberation Sans");size-adjust:101%;ascent-override:99%;descent-override:30%;line-gap-override:0%}
+:root{color-scheme:light;--f:"Hanken Grotesk",HGF,system-ui,sans-serif;--bg:light-dark(#f3f5f8,#0b0f16);--ink:light-dark(#0f1520,#e9eef6);--card:light-dark(#ffffff,#151b26);--line:light-dark(#d5dbe5,#273040);--mute:light-dark(#556072,#9aa5b6);--acc:#ffd60a;--cy:#22b8f0;--ring:light-dark(#0b6fb8,#22b8f0)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:20px}
+/* the top picture: a snowy evening made of his games. Its drawing is anchored at the right and carries on past the left edge */
+.hero{position:relative;overflow:hidden;color:var(--t1);background:linear-gradient(#0b1020 0 24%,#0f1830 0 44%,#132243 0 62%,#182d56 0);container:hero/inline-size;--sw:#cdd8e4;--s2:#9fb2c8;--t1:#fff;--t2:#dbe6f6;--t3:#ffd60a;--t4:#22b8f0;--h0:#1d4270;--h1:#9dbbd9;--h2:#c4d7ea;--h3:#86a7cb;--g0:light-dark(#f3f5f8,#dde7f2);--g1:#fff;--g3:#c3d3e5;--sn:#f4fafd;--sm:#b9d3e4;--r0:#a5dcf2;--r1:#f6fafd;--r2:#ffcf3a;--pa:#cbb58f;--cq:#6f9dbd;--cs:#f7fbfe;--hq:#7f9fc4;--k2:#f7fbfe;--k3:#e6eff8;--k4:#b9cde2;--k5:#c3d6e8;--k6:#dff1fb;--st:#fff;--mo:#8fb4e6;--m1:#dfe5ef;--m2:#c3ccdb;--m3:#b3bdcf;--c0:#294a78;--c1:#3a6694;--cw:#f3d08a;--yd:#aec8e2;--p2:#a8926a;--d1:#f7fbfe;--d2:#d3e1ef;--w1:#22355c;--w2:#1b2b4d;--rn:#a9c3e6;--fe:none;--pu:#8ec5df}
+[data-season=spring] .hero{background:linear-gradient(#b4d8ea 0 26%,#d3e3e6 0 46%,#f4e2cd 0 64%,#ffd3ab 0);--sw:#dedad2;--s2:#b3aca0;--t1:#101b2e;--t2:#1f2f47;--mo:#4d86bd;--m1:#fbfdff;--m2:#e3edf6;--m3:#d0dfec;--c0:#8db3cf;--c1:#6f9abc;--cw:#d9ecf7;--st:#fff;--r0:#8f99a8;--r1:#d8c9a0;--r2:#ffe07a;--pa:#e0cc9a;--cq:#6d7787;--cs:#ea6a78;--k2:#8296b3;--k3:#6c82a1;--k4:#4d6080;--k5:#5a6f8e;--k6:none;--p2:#b89f6c;--d1:#4f9a4a;--d2:#3f8440;--t3:#0b4f86;--t4:#e0563f;--h0:#6fb29a;--h1:#9bd183;--h2:#c1e6a2;--h3:#7cc26d;--g0:#86cc70;--g1:#b2e491;--g3:#5fa758;--sn:#4fae78;--sm:#3a9666;--hq:#6bad62;--yd:#a6db8c;--w1:#fffaf3;--w2:#f3d9c8;--rn:#4a7390;--fe:#8aa9c2;--pu:#c3d3dc}
+[data-season=summer] .hero{background:linear-gradient(#5fbdf0 0 30%,#7ccbf4 0 52%,#9bd9f7 0 72%,#c4eafa 0);--sw:#dedad2;--s2:#b3aca0;--t1:#101b2e;--t2:#1f2f47;--mo:#4d86bd;--m1:#fbfdff;--m2:#e3edf6;--m3:#d0dfec;--c0:#74a9cc;--c1:#5890b8;--cw:#d9ecf7;--st:#fff;--r0:#8f99a8;--r1:#d8c9a0;--r2:#ffe07a;--pa:#e0cc9a;--cq:#6d7787;--cs:#ea6a78;--k2:#8296b3;--k3:#6c82a1;--k4:#4d6080;--k5:#5a6f8e;--k6:none;--p2:#b89f6c;--d1:#4f9a4a;--d2:#3f8440;--t3:#0a3f74;--t4:#c93c28;--h0:#3f9c72;--h1:#7fc75f;--h2:#aadd7c;--h3:#5fb350;--g0:#6cc24f;--g1:#9bdc70;--g3:#4b9c3f;--sn:#3f9f63;--sm:#2f8854;--hq:#4f9c46;--yd:#8bd069;--w1:#ffffff;--w2:#d6e9f5;--rn:#3f6d8d;--fe:#8aa9c2;--pu:#c3d3dc}
+[data-season=fall] .hero{background:linear-gradient(#2b2147 0 24%,#432f60 0 44%,#66446f 0 62%,#a56a78 0);--sw:#c8c0c2;--s2:#978d96;--t1:#fff;--t2:#f6e4e6;--mo:#ffc98f;--m1:#ffdf9e;--m2:#f5c275;--m3:#e6ae60;--c0:#6b4a76;--c1:#875a80;--cw:#ffd98a;--st:#fff;--r0:#85818f;--r1:#cfc2a2;--r2:#ffd24a;--pa:#dccfae;--cq:#5f5c69;--cs:#ea6a78;--k2:#7d6e93;--k3:#695b80;--k4:#4a3f61;--k5:#57496e;--k6:none;--p2:#b0a07a;--d1:#c65a2e;--d2:#a5461f;--t3:#ffd60a;--t4:#ff9d4d;--h0:#6d4a55;--h1:#8d9f55;--h2:#b0bd74;--h3:#748a45;--g0:#879b4e;--g1:#b3c077;--g3:#5d7038;--sn:#3f8a62;--sm:#2f7552;--hq:#5c6f38;--yd:#9db063;--w1:#6d4a78;--w2:#5a3c68;--rn:#d8c9e6;--fe:none;--pu:#a59bb3}
+[data-weather][data-season=winter] .hero{background:linear-gradient(#0d1322 0 24%,#121b31 0 44%,#172440 0 62%,#1c2f50 0);--w1:#2b3d60;--w2:#22314f}
+[data-weather][data-season=spring] .hero{background:linear-gradient(#b3c5d0 0 26%,#bccbd3 0 46%,#cfd8db 0 64%,#dfddd8 0);--w1:#eef1f2;--w2:#c9d3d9}
+[data-weather][data-season=summer]:not([data-day=canada-day]) .hero{background:linear-gradient(#92b7ce 0 30%,#9cbccf 0 52%,#b3cad7 0 72%,#ccdae1 0);--w1:#eceff1;--w2:#bccad4}
+[data-weather][data-season=fall] .hero{background:linear-gradient(#262235 0 24%,#372f49 0 44%,#50465d 0 62%,#7a6675 0);--w1:#5f556d;--w2:#4c4459}
+[data-weather][data-day=canada-day] .hero{--w1:#555172;--w2:#45425f}
+[data-day=canada-day] .hero{background:linear-gradient(#1d2553 0 16%,#37366f 0 32%,#6d5089 0 62%,#b9707f 0);--sw:#a7a3b4;--s2:#7f7b93;--t1:#fff;--t2:#f3e6ee;--t3:#ffd60a;--t4:#ff8f7a;--mo:#c9b6e6;--m1:#ffe9c4;--m2:#f2d3a0;--m3:#e3bf88;--c0:#454a82;--c1:#5d5b96;--cw:#ffd98a;--h0:#2d5358;--h1:#5d8a52;--h2:#86a866;--h3:#47743f;--g0:#548a45;--g1:#86b163;--g3:#3b6636;--sn:#2f7a56;--sm:#246247;--hq:#40703c;--yd:#6f9c5a;--r0:#686c80;--r1:#b7a98c;--cq:#4b5064;--w1:#4b4783;--w2:#3d3b72;--rn:#c9cdf0;--pu:#8a8cad}
+.hero .wrap{position:relative;z-index:1;pointer-events:none}
+.hero a{pointer-events:auto}
+.words{padding-block:20px 0}
+.hero h1{font-size:clamp(34px,9.6cqi,44px);font-weight:800;line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+.hero p{margin-top:10px;max-width:44ch;font-size:17px;line-height:1.45;color:var(--t2)}
+.hero .for{color:var(--t3);font-weight:700;text-wrap:balance}
+.hero p a{color:var(--t1);text-decoration:underline;text-decoration-color:var(--t4);text-decoration-thickness:2px;text-underline-offset:4px}
+.hero p a:hover{color:var(--t3);text-decoration-color:currentColor}
+.hero :focus-visible{outline-color:var(--t3);border-radius:4px}
+/* a holiday with a scene of its own puts the season's away */
+[data-day=thanksgiving] .goosepile,[data-day=back-to-school] .icetruck,[data-day=halloween] .treeplay,[data-day=halloween] .bigcup,[data-day=halloween] .brew,html:not([data-day=easter]) .ch,[data-day=easter] .po{display:none}
+.a-orbit:not(:empty)+.sat{display:none}
+/* New Year's: the countdown in one plain line */
+.hero .hail{margin:0}.hail b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;color:var(--t3);font-size:18px;font-weight:700;line-height:1.25}.hail i{font-style:normal}.hail span{color:var(--t1);font-size:14.5px;font-weight:600}.hail u{margin-right:2px;text-decoration:none;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
+[data-eve] .nye,html:not([data-eve]) .eve{display:none}
+#line{text-wrap:pretty}
+@container hero (min-width:960px){.hero #line{max-width:23.5em}}@container hero (min-width:1200px){.hero #line{max-width:25em}}
+@media(prefers-reduced-motion:no-preference){.rays{animation:orbit 120s linear infinite}[data-season=spring] .orbit{animation:cross 44s linear infinite}.fall{animation:fall 38s linear infinite}}
+@keyframes fall{to{transform:translateY(420px)}}
+/* on a spring morning there is no moon: the satellite passes from west to east, out of the glow, and is gone past the edge */
+@keyframes cross{0%{opacity:0;transform:translateY(900px) rotate(-16deg) translateY(-900px)}14%{opacity:1}100%{opacity:1;transform:translateY(900px) rotate(19deg) translateY(-900px)}}
+@container hero (max-width:959px){.wide{display:none}.sun{transform:translate(187px,117px) scale(.45)}.dive{transform:translate(139px,111px) scale(.56)}.crane{transform:translate(202px,90px) scale(.58)}.fig{transform:scale(1.5)}[data-season=spring] .sun{transform:translate(130px,85px) scale(.58)}[data-season=spring] .moon{transform:translateY(76px)}[data-season=spring] .ride{transform:translate(0,-50px) scale(.72) translate(0,84px)}}
+.land{height:min(77cqi,360px);margin-top:min(-19cqi,-62px)}
+.scene{position:absolute;right:0;bottom:0;height:min(77cqi,360px);aspect-ratio:640/420;overflow:visible;pointer-events:none;font-family:var(--f)}
+.scene a{pointer-events:auto;cursor:pointer}
+.new{animation:new .35s}
+@keyframes new{from{opacity:0}}
+[data-season=summer] .m0,[data-day=canada-day] .sun,[data-season=spring] .disc,.pud,.more,[data-weather=rain] .sun,[data-weather=snow] .sun,[data-weather] .stars{display:none}
+[data-weather=rain] .pud,[data-weather] .more{display:inline}.clouds,.wx,.wet{pointer-events:none}
+.wx-by{margin:0;padding:0 12px 14px;text-align:center;font-size:11px;line-height:17px}.wx-by a{color:#a3aec2;text-decoration:none}footer:has(.wx-by) .wrap{padding-bottom:22px}
+[data-season=spring] .orbit>g{transform:none}[data-season=spring] .orbit{opacity:0}
+.moon{transform:translate(149px,115px) scale(.45)}.ride{transform:translate(0,-50px) scale(1.3) translate(0,84px)}
+.orbit{transform-origin:0 0;animation:orbit 36s linear infinite}
+.ski{animation:wait 1.4s}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes wait{0%,99%{visibility:hidden}}
+@media(prefers-reduced-motion:no-preference){.car{visibility:hidden}}
+.flag{display:none}
+@container hero (min-width:560px){.hero h1{font-size:36px}.hero p{max-width:22em}.hero .for{max-width:none}.flag{display:inline}.moon{transform:translate(246px,48px) scale(.6)}.sun{transform:translate(179px,57px) scale(.6)}.dive{transform:translate(85px,50px) scale(.8)}.fig{transform:scale(1.2)}[data-season=spring] .sun{transform:translate(98px,61px) scale(.7)}[data-season=spring] .moon{transform:translateY(30px)}}
+@container hero (min-width:960px){
+.words{padding-block:28px 0;min-height:400px}
+.hero h1{font-size:46px;max-width:9em}
+.hero p{font-size:18px;max-width:20em}
+.land{display:none}
+.scene{height:420px}
+.moon{transform:none}.ride{transform:translate(0,-50px) scale(.85) translate(0,84px)}
+.hero .for{max-width:none}
+.flag{display:none}}
+@container hero (min-width:1060px){
+.words{padding-block:40px 0;min-height:440px}
+.hero h1{font-size:52px}
+.hero p{font-size:19px;max-width:22em}
+.scene{height:440px}
+.flag{display:inline}}
+@container hero (min-width:1200px){
+.words{padding-block:52px 0}
+.hero h1{font-size:60px}
+.hero p{max-width:25em}}
+/* room for the holiday message, clear of the trees under it */
+.rest *,[data-side=demos]:not([data-fade]) .scene *{animation-play-state:paused!important}
+/* two banners in one place, as high as the higher one, so the list below never moves. The calm one lies on top and fades */
+.tops{display:grid}.tops>*{grid-area:1/1}
+.hero.sci{z-index:1;--t1:#fff;--t2:#e3eaf6;--t3:#ffd60a;background:#0a1a33;isolation:isolate;transition:opacity .9s ease,visibility 0s}
+[data-side=games] .hero.sci{opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s .9s}
+html:not([data-side=games]):not([data-fade]) .hero:not(.sci){visibility:hidden}
+/* the old words leave before the new ones come, so that two titles never lie on top of each other */
+.hero .words{transition:opacity .4s ease .34s}
+[data-side=games] .sci .words,[data-side=demos] .hero:not(.sci) .words{opacity:0;transition:opacity .26s ease}
+.sci canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+/* the words stand on the dark side of it */
+.sci::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0a1a33 0,#0a1a33 38%,rgba(10,26,51,.66) 62%,rgba(10,26,51,.08) 84%)}
+.sci .words{display:flex;flex-direction:column;height:100%}
+.sci .fact{margin-top:auto;padding:22px 0 18px;max-width:none}
+.sci .fact b{display:block;margin-bottom:2px;color:#ffd60a;font-size:14.5px;font-weight:700}
+.sci .fact span{display:block;color:#fff;font-size:16.5px;line-height:1.4;text-wrap:pretty}
+.sci .fact:empty{display:none}
+/* the joke of the day: room is kept for it, so nothing moves when it arrives */
+/* the joke stands on a soft white panel, as big as the words. The hold around it keeps the room free on a phone, so nothing jumps when the joke comes in */
+.hold{margin-top:12px;min-height:112px}.pane{width:fit-content;max-width:min(100%,416px);padding:8px 13px 9px;border-radius:12px;background:rgba(255,255,255,.82);transition:opacity .4s}.pane:not(:has(.in)):not(:has(.hail:not([hidden]))){opacity:0}.hero .pane i,.hero .pane .fun i:not(:empty),.hero .pane span{color:#101b2e}.hero .pane b{color:#0b4a8f}.pane .hail b{gap:0 8px}.pane .hail u{font-size:22px}.pane .hail span{font-size:14px}
+.hero .fun{margin:0;max-width:none;font-size:16.5px;line-height:1.4;text-wrap:pretty}.fun b{display:block;margin-bottom:2px;color:var(--t3);font-size:14.5px;font-weight:700}.fun i:not(:empty){margin-right:.3em;color:var(--t1);font-style:normal}.fun span{display:block;color:var(--t1)}
+@container hero (min-width:960px){.hero .fun{max-width:21em}}
+#joke{opacity:0;transition:opacity .4s}#joke.in{opacity:1}
+@container hero (min-width:560px){.hold{min-height:80px;margin-top:9px}.pane{padding:6px 13px 7px}.hero .fun{font-size:16px;line-height:1.35}.pane .hail b{gap:0 10px}.pane .hail u{font-size:25px}.fun b{margin-bottom:1px}}@container hero (min-width:560px) and (max-width:959px){.pane{max-width:394px}}
+.hail:not([hidden])~.fun{margin-top:3px}.hail:not([hidden])~.fun b{display:none}
+@media (prefers-reduced-motion:reduce){#joke{transition:none}}
+@container hero (min-width:560px){.sci::before{background:linear-gradient(90deg,#0a1a33 0,#0a1a33 34%,rgba(10,26,51,.6) 62%,rgba(10,26,51,0) 82%)}.sci .fact{max-width:25em}}
+@container hero (min-width:960px){.sci .fact{padding-bottom:30px}.sci .fact span{font-size:17.5px}}
+/* THE SAME BLOCK IS IN index.html AND assets/site.js: the course switch, the Chapters button and the
+   chapter rows sit on the same spot on every page. Change both together. */
+.cs{flex:none;display:flex;gap:4px;width:276px;height:48px;padding:4px;border-radius:12px;background:#1a2338}
+.cs>*{flex:1 1 0;min-width:0;height:40px;margin:0;padding:0;border:0;border-radius:9px;background:none;display:flex;align-items:center;justify-content:center;color:#e9eef6;font:700 16px/1 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.cs>[aria-pressed=true],.cs>[aria-current]{background:#ffd60a;color:#0f1520}
+.cb{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;width:104px;height:44px;margin:0;padding:0;border:0;border-radius:12px;background:#ffd60a;color:#0f1520;font:700 14.5px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.cb.x{background:#1a2338;color:#e9eef6}
+.navbar{display:flex;align-items:center;gap:8px;height:60px;padding:0 10px;background:#0b1020}
+.cr{width:276px;height:42px;margin:0;padding:0 6px;display:flex;align-items:center;gap:7px;border:0;border-radius:10px;background:none;color:#e9eef6;font:600 15px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.cr i{flex:none;width:20px;font-style:normal;font-weight:800;color:#8fa0bd;text-align:right;font-variant-numeric:tabular-nums}
+.cr span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr b{flex:none;width:26px;padding:1px 0;border-radius:99px;background:#1f2a44;color:#c4cee0;font-size:13px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.cr:hover,.cb.x:hover{background:#1f2a44}
+.cr.on{background:#1f2a44;box-shadow:inset 4px 0 #ffd60a}
+.cr.on i{color:#ffd60a}.cr.on b{background:#33405f;color:#fff}
+.cl{color:#e9eef6;background:#0b1020;border:0;margin:0;padding:0;overflow:hidden}
+.cl nav{position:relative;overflow-y:auto;overscroll-behavior:contain;padding:0 0 calc(72px + env(safe-area-inset-bottom)) 12px;scrollbar-width:thin;scrollbar-color:#6b7da3 transparent}
+.cs :focus-visible,.cs>:focus-visible,.cb:focus-visible,.cl :focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
+@media(min-width:1000px){.cl .cb{display:none}.cl .navbar{height:68px;padding:12px;align-items:flex-start}}
+@media(max-width:999px){.navbar{padding:0 8px;gap:6px}.cb{width:94px;gap:6px}.cs{width:140px;height:44px}.cs>*{height:36px;font-size:14.5px}.cr{width:calc(100% - 8px)}}
+.cl:modal{position:fixed;inset:0 auto 0 0;max-width:none;max-height:none;height:100vh;height:100dvh;box-shadow:0 0 40px rgba(0,0,0,.5);animation:cl-in .18s ease-out}
+@media(max-width:999px){.cl[open]{width:min(330px,92vw)}}
+.cl::backdrop{background:rgba(5,8,16,.55)}
+@keyframes cl-in{from{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.cl:modal{animation:none}}
+/* hide or show the tabs: remembered on this device until it is pressed again */
+.tg{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:116px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:12px;background:#1a2338;color:#e9eef6;font:700 14.5px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+.tg:hover{background:#1f2a44}.tg:focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
+.tg i{font-style:normal}.tg .s1,.notabs .tg .s0{display:none}.notabs .tg .s1{display:inline}
+.tg path+path{display:none}.notabs .tg path+path{display:inline}
+/* END OF THE SHARED BLOCK */
+html{scrollbar-gutter:stable}
+.bar{position:sticky;top:0;z-index:6}
+@media(max-width:999px){.bar .tg{display:none}}
+/* the search box: assets/search.js fills both places. On a laptop it shares the row of All chapters, so no other row moves; on a phone, or with the tabs hidden, it is in the bar */
+.sr{position:relative;flex:none;border-radius:12px;background:#1a2338}
+.bar .sr{flex:0 1 132px;height:44px;margin-left:auto}.bar .sr~.tg{margin-left:0}
+.cl .sr,.cl:modal .sr{display:none}
+@media(max-width:999px){.bar .sr{height:44px}.bar .sr.on{position:absolute;z-index:1;inset:8px;height:auto}}
+@media(max-width:359px){.bar .sr:not(.on){flex-basis:44px}.bar .sr:not(.on) input::placeholder{color:transparent}}
+@media(min-width:1000px){html:not(.notabs) .bar .sr{display:none}.bar .sr.on{flex-basis:360px}
+.cl:not(:modal)>.navbar{position:relative;z-index:2}.cl:not(:modal) .sr{display:block;position:absolute;z-index:1;top:68px;right:12px;width:130px;height:42px;border-radius:10px}.cl:not(:modal) .sr.on{width:276px}
+.cl:not(:modal) .cr[data-n="0"]{width:140px;padding-left:12px}.cl:not(:modal) .cr[data-n="0"] i{display:none}}
+@media print{.sr{display:none}}
+@media(min-width:1000px){
+body{display:grid;grid-template-columns:300px minmax(0,1fr)}
+/* the bar holds only the Hide tabs button, over the picture; without the side panel it holds the course switch too */
+.bar{position:absolute;right:0;top:0;height:72px;padding:0 12px;background:none}
+.bar .cb,html:not(.notabs) .bar .cs{display:none}
+.notabs body{grid-template-columns:minmax(0,1fr)}
+.notabs .cl:not(:modal){display:none}
+.notabs .bar{position:sticky;background:#0b1020}
+.cl:not(:modal){display:grid;grid-template:68px minmax(0,1fr)/100%;position:sticky;top:0;width:300px;max-width:none;height:100vh;max-height:none;border-right:1px solid #1f2a42}}
+@media(max-width:999px){.cl[open]{display:grid;grid-template:60px minmax(0,1fr)/100%}}
+/* the two sides of the page. The dark half slides to the one that is shown */
+/* the course, large: the yellow half slides to the course that is chosen. It does what the small switch at the top does */
+.course{padding-top:20px;scroll-margin-top:44px}
+.course>div{position:relative;display:flex;max-width:480px;height:72px;padding:5px;border-radius:20px;background:#1a2338}
+.course>div::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(50% - 5px);border-radius:15px;background:#ffd60a}
+.course.two>div::before{transform:translateX(100%)}
+.course.go>div::before{transition:transform .28s cubic-bezier(.3,.9,.3,1)}
+.course button{position:relative;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;border-radius:15px;background:none;color:#e9eef6;font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.01em;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:color .2s}
+.course button span{display:block;margin-top:3px;font-size:14px;font-weight:600;letter-spacing:0}
+.course [aria-pressed=true]{color:#0f1520}
+.course [aria-pressed=false]:hover{color:#ffd60a}
+.course :focus-visible{outline:3px solid #22b8f0;outline-offset:-6px}
+@media(prefers-reduced-motion:reduce){.course.go>div::before{transition:none}}
+@media(min-width:1000px){html:not(.notabs) .course{scroll-margin-top:0}}
+.tools{display:flex;flex-wrap:wrap;column-gap:24px;container:tools/inline-size}
+.tools .course{flex:1 1 260px;max-width:480px}
+.mode{flex:1 1 340px;max-width:480px;padding-top:20px}
+.mode>div{position:relative;display:flex;height:72px;padding:5px;border:1.5px solid var(--line);border-radius:20px;background:var(--card)}
+.mode>div::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(50% - 5px);border-radius:14px;background:var(--ink);transition:transform .45s cubic-bezier(.4,0,.2,1)}
+[data-side=games] .mode>div::before{transform:translateX(100%)}
+.mode button{position:relative;flex:1 1 0;min-width:0;margin:0;padding:0 4px;border:0;border-radius:14px;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:750;line-height:1.1;white-space:nowrap;transition:color .45s}
+.mode button[aria-pressed=true]{color:var(--bg)}
+.mode span{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;opacity:.72}
+.mode svg{flex:none}
+.mode :focus-visible{outline:3px solid #22b8f0;outline-offset:-6px}
+/* one line where both fit, two lines on a phone */
+@container tools (max-width:810px){.mode button{gap:6px;font-size:16px}.mode svg{display:none}}
+@container tools (max-width:623px){.mode{padding-top:10px}.mode>div{height:54px;border-radius:17px}.mode>div::before,.mode button{border-radius:12px}.mode button{gap:5px;font-size:clamp(12.5px,4.3cqi,16px)}.mode span{font-size:.9em}}
+#list{transition:opacity .4s ease}#list.out{opacity:0;transition-duration:.22s}
+[data-stars][hidden]{display:none}
+/* room for the star total at the right end of the line with the two switches. stars.js reads --line and puts it there, else beside the first chapter's name */
+@media(min-width:1000px){@container tools (min-width:940px){.mode{--line:1;margin-right:274px}}
+@container tools (min-width:940px) and (max-width:1150px){.mode button{gap:6px;font-size:16px}.mode svg{display:none}}}
+.st-g .st-t{animation:come .5s}@keyframes come{from{opacity:0}}
+/* a chapter: short ones share a row, and every row is filled. --n cards, --cols to a row, --u the colour of its unit */
+main{min-height:100vh;--cols:1;padding-block:0 56px;display:flex;flex-wrap:wrap;column-gap:20px;align-content:start}
+@media(min-width:590px){main{--cols:2}}@media(min-width:860px) and (max-width:999px){main{--cols:3}}@media(min-width:1130px){main{--cols:3}}@media(min-width:1400px){main{--cols:4}}
+section{--u:light-dark(var(--l),var(--d));padding-top:34px;display:flex;flex-direction:column;flex:var(--n) 1 calc((100% + 20px)*min(var(--n),var(--cols))/var(--cols) - 20.5px);container:sec/inline-size}
+.u1{--l:#0b63a8;--d:#6cc2ff}.u2{--l:#b0420f;--d:#ff9f6e}.u3{--l:#187040;--d:#68d892}.u4{--l:#6a3fc4;--d:#bba2ff}.u5{--l:#8a5a00;--d:#ffcb52}.u6{--l:#ad2468;--d:#ff92c2}
+h2{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin-bottom:14px}
+h2 svg{flex:none;width:46px;height:46px;padding:10px;border-radius:14px;background:var(--u);color:var(--card);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h2 span{display:block;color:var(--u);font-size:14.5px;font-weight:750;letter-spacing:0;margin-bottom:2px}
+.grid{flex:1;margin-top:auto;display:grid;gap:12px}
+.card{display:grid;container:card/inline-size;border-radius:18px;background:var(--card);box-shadow:0 0 0 1px var(--line);transition:box-shadow .18s,transform .18s}
+.card:hover{box-shadow:0 0 0 2px var(--u),0 10px 24px rgba(8,20,45,.16);transform:translateY(-2px)}
+.card:active{transform:scale(.985);transition-duration:.05s}
+.in{position:relative;display:flex;flex-direction:column}
+.pic{flex:none;aspect-ratio:16/10;overflow:hidden;border-radius:18px 18px 0 0;background:#0b1020;color:#5d73a0;display:grid;place-items:center;font-size:44px;font-weight:800}
+.pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.card:hover img{transform:scale(1.04)}
+.txt{padding:13px 16px 17px;display:grid;gap:5px;align-content:start}
+.txt b{font-size:18px;font-weight:780;line-height:1.22;letter-spacing:-.005em;text-wrap:balance}
+.txt p{color:var(--mute);font-size:15px;line-height:1.45}
+.tags{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}
+.tag{color:var(--u);font-size:14px;font-weight:750;line-height:1.4;font-variant-numeric:tabular-nums}
+.play{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 7px;border-radius:99px;background:var(--acc);color:#0f1520;font-size:13px}
+.play::before{content:"";border:solid transparent;border-width:4.5px 0 4.5px 7.5px;border-left-color:currentColor}
+/* narrow columns: rows after the first card of a chapter. On the phone the first is a row too, so that all of them match */
+@container sec (max-width:459px){
+.card:not(:first-child) .in{display:grid;grid-template-columns:41% minmax(0,1fr);padding:9px}
+.card:not(:first-child) .pic{border-radius:11px}
+.card:not(:first-child) .txt{padding:0 5px 2px 13px;gap:3px}
+.card:not(:first-child) b{font-size:16.5px}
+.card:not(:first-child) p{font-size:14.5px;line-height:1.4}
+.card:not(:first-child) .tag{font-size:13px}
+.card:not(:first-child) .play{font-size:12px}}
+@media(max-width:559px){@container sec (max-width:459px){
+.card:first-child .in{display:grid;grid-template-columns:41% minmax(0,1fr);padding:9px}
+.card:first-child .pic{border-radius:11px}
+.card:first-child .txt{padding:0 5px 2px 13px;gap:3px}
+.card:first-child b{font-size:16.5px}
+.card:first-child p{font-size:14.5px;line-height:1.4}
+.card:first-child .tag{font-size:13px}
+.card:first-child .play{font-size:12px}}}
+/* wider: two, three or four to a row, and what is left over fills the last row */
+@container sec (min-width:460px){.grid{grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}.card{grid-column:span var(--c2)}}
+@container sec (min-width:720px){.card{grid-column:span var(--c3)}}
+@container sec (min-width:1040px){.card{grid-column:span var(--c4)}}
+/* a wide card: the picture beside the words, and the game tag with the words */
+@container card (min-width:440px){
+.in{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);align-items:center;padding:12px;height:100%}
+.pic{border-radius:12px;align-self:start}
+.txt{padding:4px 8px 4px 20px}
+.txt b{font-size:20px}}
+@container card (min-width:760px){
+.in{grid-template-columns:minmax(0,430px) minmax(0,1fr)}
+.txt{padding-left:30px;gap:8px}
+.txt b{font-size:28px;letter-spacing:-.015em}
+.txt p{font-size:17px;max-width:46ch}}
+.none{padding-top:34px;color:var(--mute);font-size:17px}
+.none button{border:0;background:none;padding:10px 0;color:var(--ring);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+footer{background:#0b1020;color:#c4cee0;font-size:15px}
+footer .wrap{padding-block:30px calc(34px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:14px 32px}
+footer p{flex:1 1 300px}
+footer nav{display:flex;gap:6px;margin-inline:-12px}
+footer nav a{padding:10px 12px;border-radius:10px;color:#fff;font-weight:700}
+footer nav a:hover{background:#1f2a44}
+footer :focus-visible{outline-color:#22b8f0}
+@media(max-width:520px){.wrap{padding-inline:16px}}
+@media print{.cl,.bar,.tools,.st-g{display:none!important}body{display:block}}
+@media(prefers-reduced-motion:reduce){*,::before{transition:none!important;animation:none!important}}
+</style>
+<script>try { if (localStorage.getItem('tabs') === 'off') document.documentElement.classList.add('notabs'); } catch (e) {}</script>
+</head>
+<body>
+<dialog class="cl" id="side" aria-label="Chapters">
+  <div class="navbar"><button type="button" class="cb x" id="shut"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><div class="cs" role="group" aria-label="Course"></div></div>
+  <div class="sr"></div>
+  <nav id="chapters" aria-label="Chapters"></nav>
+</dialog>
+<div>
+<div class="navbar bar"><button type="button" class="cb" id="tab" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button><div class="cs" role="group" aria-label="Course"></div><div class="sr"></div><button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button></div>
+<div class="tops">
+<header class="hero">
+  <div class="wrap words">
+    <h1>Physics Games</h1>
+    <p class="for">Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes.</p>
+    <p id="line"><a href="sph4u/banked-curve.html#game">Deliver pizza on icy curves</a>, <a href="sph4u/ramp-and-friction.html#game">ski to a stop at the coffee</a>, or <a href="sph4u/bungee-jump.html#game">bungee jump off a snowy bridge</a>.</p>
+    <script>
+    /* the line of the season or the holiday: [words] are links to the season's three pages */
+    { const TO = {'spring':['sph3u/crossing-a-river','sph4u/two-point-sources','sph4u/bungee-jump'],'summer':['sph4u/golf-on-a-slope','sph3u/terminal-speed','sph4u/bungee-jump'],'fall':['sph3u/resonance','sph3u/sound-waves','sph4u/bungee-jump'],'halloween':['sph4u/ramp-and-friction','sph3u/sound-waves','sph4u/bungee-jump']}, SAY = {
+      'spring': '[Cross the river for poutine], [lead a duck home on calm water], or [bungee jump off a bridge].',
+      'summer': '[Sink a golf shot from a hillside], [skydive after a falling pizza], or [bungee jump off a bridge].',
+      'fall': '[Push Mr. Li’s swing right on time], [clap to find a hidden goose], or [fall for a bungee jump].',
+      'new-year': '[Deliver pizza on icy curves], [ski to the first coffee of the year], or [bungee jump into YEAR].',
+      'christmas': '[Deliver Santa’s pizza on icy curves], [ski to a stop at the coffee], or [bungee jump off a snowy bridge].',
+      'lunar-new-year': '[Deliver pizza on icy curves], [ski into the New Year for coffee], or [bungee jump for good luck].',
+      'valentines': '[Deliver heart pizza on icy curves], [ski to coffee for two], or [fall hard on a bungee cord].',
+      'pi-day': '[Deliver pizza pi on icy curves], [ski to a stop at the coffee], or [bungee jump 3.14 times].',
+      'easter': '[Cross the river for chocolate], [lead a duck home on calm water], or [bungee jump like a bunny].',
+      'canada-day': '[Sink a golf shot from a hillside], [skydive after a falling pizza], or [bungee jump off a bridge, eh].',
+      'back-to-school': '[Sneak in one last golf shot], [skydive after a falling pizza], or [bungee jump before the bell].',
+      'thanksgiving': '[Push Mr. Li after too much pie], [clap to find a goose, not a turkey], or [bungee jump before dessert].',
+      'halloween': '[Send Mr. Li down the slide], [clap to find a ghostly goose], or [bungee jump off a haunted bridge].',
+    }, say = SAY[LOOK.day] || SAY[LOOK.season], to = (TO[LOOK.day] || TO[LOOK.season] || ['sph4u/banked-curve','sph4u/ramp-and-friction','sph4u/bungee-jump']).slice();
+    if (say) document.getElementById('line').innerHTML = say.replace('YEAR', LOOK.year).replace(/\[(.*?)\]/g, (m, t) => '<a href="' + to.shift() + '.html#game">' + t + '</a>'); }
+    </script>
+    <div class="hold"><div class="pane"><p class="hail" id="hail" hidden></p>
+    <p class="fact fun" id="fun"><b><i id="hello"></i>Physics joke of the day</b><span id="joke"></span></p></div></div>
+    <script>
+    /* the holiday's greeting, in front of the label of the joke. The joke itself comes from assets/jokes.js */
+    { const HAIL = {
+      'christmas': 'Merry Christmas!',
+      'lunar-new-year': 'Happy Lunar New Year!',
+      'valentines': 'Happy Valentine’s Day!',
+      'pi-day': 'Happy Pi Day!',
+      'easter': 'Happy Easter!',
+      'canada-day': 'Happy Canada Day!',
+      'back-to-school': 'Welcome back!',
+      'thanksgiving': 'Happy Thanksgiving!',
+      'halloween': 'Happy Halloween!',
+    }[LOOK.day], e = document.getElementById('hail'), hello = document.getElementById('hello'); if (HAIL) hello.textContent = HAIL;
+    /* New Year's: days, hours, minutes and seconds to midnight in Toronto, then Happy and the year. To try midnight itself: ?season=new-year&countdown=10 */
+    if (LOOK.day === 'new-year') {
+      const q = new URLSearchParams(location.search).get('countdown'), at = Date.UTC(LOOK.year, 0, 1, 5), hour = +new Date(at).toLocaleString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' });
+      const end = /^\d{1,8}$/.test(q || '') ? Date.now() + q * 1000 : LOOK.eve ? at - hour * 36e5 : 0, root = document.documentElement.dataset;
+      const happy = () => { delete root.eve; e.hidden = true; hello.textContent = 'Happy ' + LOOK.year + '!'; };
+      if (end > Date.now()) {
+        root.eve = ''; e.hidden = false; e.innerHTML = '<b role="timer"><i>' + LOOK.year + ' in</i> ' + ['days', 'hours', 'min', 'sec'].map(k => '<span><u></u> ' + k + '</span> ').join('') + '</b>';
+        const box = e.querySelectorAll('u'), tick = () => { const left = end - Date.now(); if (left <= 0) return happy(); const s = Math.ceil(left / 1000); [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach((v, i) => { v = i ? String(v).padStart(2, '0') : String(v); if (box[i].textContent !== v) box[i].textContent = v; if (!i) box[0].nextSibling.data = v === '1' ? ' day' : ' days'; }); setTimeout(tick, left % 1000 || 1000); };
+        tick();
+      } else happy();
+    }
+    }
+    </script>
+  </div>
+  <div class="land"></div>
+  <svg class="scene" viewBox="0 0 640 420" aria-hidden="true" focusable="false"><defs><g id="sp"><g transform="scale(.5)"><path d="M67 2c0 5-24 9-54 9s-55-4-55-9 25-9 55-9 54 4 54 9" fill="#3c6082" opacity="0"/><path d="m-10 2 3-35H8l2 35Z" fill="#7d5636" stroke="#14202e" stroke-width="3"/><path d="m0-77 25 33-5 1 36 25-16-7-12 10-17-7-17 7-17-7-15 7-18-3 36-25-5-1Z" fill="#1f6147" stroke="#14202e" stroke-width="3"/><path d="m0-74 19 26 22 21-17-8-11 4-12-9-15 10-14-4-20 10 28-24Z" fill="var(--sn)"/><path d="m24-35-11 4-12-9-15 10-14-4" fill="none" stroke="var(--sm)" stroke-width="2"/><path d="m0-106 21 30-4 1 29 25-13-6-10 9-14-7-14 8-14-7-12 6-15-3 29-25-4-1Z" fill="#236b4d" stroke="#14202e" stroke-width="3"/><path d="m0-103 16 23 18 21-14-8-9 4-10-9-13 10-11-4-17 11 23-25Z" fill="var(--sn)"/><path d="m20-67-9 4-10-9-13 10-11-4" fill="none" stroke="var(--sm)" stroke-width="2"/><path d="m0-134 17 26-4 1 24 25-11-6-8 10-11-8-11 8-11-7-10 6-12-3 24-25-3-1Z" fill="#287554" stroke="#14202e" stroke-width="3"/><path d="m0-132 13 20 14 21-12-7-6 4-8-9-10 10-9-5-14 11 19-25Z" fill="var(--sn)"/><path d="m15-98-6 4-8-9-10 10-9-5" fill="none" stroke="var(--sm)" stroke-width="2"/><path d="m0-163 12 24h-2l17 26-7-7-6 10-9-7-8 7-8-7-7 6-9-2 17-26h-2Z" fill="#2d7f5b" stroke="#14202e" stroke-width="3"/><path d="m0-161 9 17 11 21-9-7-4 4-6-9-8 10-7-4-9 10 13-25Z" fill="var(--sn)"/><path d="m11-130-4 4-6-9-8 10-7-4" fill="none" stroke="var(--sm)" stroke-width="2"/><path d="m0-192 8 21-2 1 12 25-5-6-4 9-5-7-6 8-5-8-5 7-5-3 11-25-2-1Z" fill="#338a63" stroke="#14202e" stroke-width="3"/><path d="m0-189 6 14 7 21-6-8-3 4-4-9-5 10-4-4-6 10 9-24Z" fill="var(--sn)"/><path d="m7-162-3 4-4-9-5 10-4-4" fill="none" stroke="var(--sm)" stroke-width="2"/></g><path d="M3-15q12 2 24 6l-7-3-7 4-9-2zm0-16q10 3 19 6l-6-3-6 4-7-2zm0-16 14 6-5-3-5 4-4-2z" fill="#123f33" opacity=".6"/><g class="a-pine"/></g></defs><g class="a-sky"/><a class="moon m0" href="sph4u/orbits-and-energy.html" tabindex="-1"><g class="disc"><circle cx="402" cy="104" r="64" fill="none" pointer-events="all"/><circle cx="402" cy="104" r="50" fill="none" stroke="var(--mo)" stroke-width="1.2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/></g><g transform="translate(402 104)"><g class="disc" transform="scale(.602)"><circle r="44" fill="var(--m1)"/><path d="M14-41.7a44 44 0 0 1-32 82 48 48 0 0 0 32-82" fill="var(--m2)"/><path d="M-22-14a9 7 0 1 0 .1 0zm16 26a12 10 0 1 0 .1 0zm9-40a6 5 0 1 0 .1 0zM24-4a5 5 0 1 0 .1 0z" fill="var(--m3)"/></g><g class="orbit"><g transform="rotate(-48)"><g class="ride" transform="translate(0 -50) scale(.85) translate(0 84)"><g class="a-orbit"/><g class="sat"><g transform="translate(0 -84) scale(.33)" stroke-linejoin="round" stroke-linecap="round"><path d="M-29 0h58" stroke="#14202e" stroke-width="4"/><path d="M-29 0h58" stroke="#dfe6f0" stroke-width="2"/><path d="M-29-8h19V8h-19zm39 0h19V8H10z" fill="#2c57b5" stroke="#f4f7fb" stroke-width="1.3"/><path d="M-19-8V8M20-8V8M-29-3h19m-19 6h19m20-6h19M10 3h19" stroke="#a9c2f0" stroke-width=".8"/><path d="M0 9v6" stroke="#f4f7fb" stroke-width="2"/><path d="M-8 16q8-8 16 0z" fill="#e6ecf5" stroke="#14202e" stroke-width="1.5"/><path d="M-7-9H7V9H-7z" fill="#e2a52c" stroke="#fff4d6" stroke-width="1.4"/><path d="M-6-8h8l-8 9z" fill="#f8d06a"/><path d="M1-5h4v4H1z" fill="#e6ecf5"/><path d="M0 4z" stroke="#1d2c4e" stroke-width="5"/><path d="M0 20z" stroke="#ffd60a" stroke-width="3"/><path d="M-4-10v-5" stroke="#f4f7fb"/><path d="M-4-16z" stroke="#ff5a6a" stroke-width="3"/></g></g></g></g></g></g></a><defs><g id="cA"><path d="M-44 0q-9-1-7-9 4-9 15-6 2-14 17-13 9-13 25-7 13-1 17 11 13-3 18 8 12 2 8 12-2 4-7 4z" fill="var(--w1)"/><path d="M-44 0q-9-1-7-9 9 6 23 2 16 6 32 0 16 6 30 1 9 3 16-3 2 8-8 9z" fill="var(--w2)"/></g><g id="cB"><path d="M-30 0q-8-2-4-9 6-6 13-1 5-12 19-9 13-5 19 6 10-2 14 6 3 7-5 7z" fill="var(--w1)"/><path d="M-30 0q-8-2-4-9 10 6 22 3Q2-1 14-6q10 4 17-1 3 7-5 7z" fill="var(--w2)"/></g></defs><g class="clouds"><use class="cld" href="#cA" data-c="112 0.8 8" transform="translate(300 112) scale(0.8)"/><use class="cld" href="#cB" data-c="70 0.9 10" transform="translate(480 70) scale(0.9)"/><use class="cld" href="#cA" data-c="60 0.7 7" transform="translate(140 60) scale(0.7)"/><use class="cld" href="#cB" data-c="96 0.8 9" transform="translate(-150 96) scale(0.8)"/><use class="cld" href="#cA" data-c="36 0.75 8.5" transform="translate(560 36) scale(0.75)"/><use class="cld" href="#cB" data-c="52 1 9.5" transform="translate(-420 52) scale(1)"/><use class="cld more" href="#cA" data-c="46 1.15 9" transform="translate(380 46) scale(1.15)"/><use class="cld more" href="#cB" data-c="96 1.2 11" transform="translate(230 96) scale(1.2)"/><use class="cld more" href="#cA" data-c="92 1.1 8" transform="translate(600 92) scale(1.1)"/><use class="cld more" href="#cB" data-c="40 1.3 10" transform="translate(-40 40) scale(1.3)"/><use class="cld more" href="#cA" data-c="70 1.2 8.6" transform="translate(-260 70) scale(1.2)"/><use class="cld more" href="#cB" data-c="120 1 9.4" transform="translate(420 120) scale(1)"/><use class="cld more" href="#cA" data-c="110 0.9 7.6" transform="translate(60 110) scale(0.9)"/></g><g class="a-high"/><g class="city"><path d="M538 132v-7" stroke="var(--c1)" stroke-width="1"/><path d="M538 125h6l-1.5 1.7 1.5 1.8h-6z" fill="#e8553f"/><path d="M500 184h76v30h-76zm-4-4h13v34h-13zm71 0h13v34h-13zm-46 1h8v33h-8zm26 0h8v33h-8zm-13.5-29h9v62h-9zm-1-2.5h11v4h-11zM583 190h16v24h-16zm29-8h40v32h-40zm-3-5h7v37h-7zm23 0h7v37h-7zm-208 13h11v24h-11zm13-8h10v32h-10zm12 5h13v27h-13zm15-9h11v36h-11zm13 8h12v28h-12zm-213 6h10v22h-10zm12-7h9v29h-9zm11 5h12v24h-12zm14-9h10v33h-10zm12 7h11v26h-11z" fill="var(--c0)"/><path d="m500 184 4-8h68l4 8zm-5-4 3-12h9l3 12zm71 0 3-12h9l3 12zm-46 1 5-11 5 11zm26 0 5-11 5 11zm-13.5-31 1.5-3 4-15.5 4 15.5 1.5 3zm49 41 6-8 3.5-9 3.5 9 6 8zm30.5-9 5-11h30l5 11zm-4.5-5 5-13 5 13zm23 0 5-13 5 13z" fill="var(--c1)"/><path d="M427.3 194h0m4.4 0h0m-4.4 4h0m4.4 0h0m-4.4 4h0m4.4 0h0m8.3-16h0m0 4h0m0 4h0m0 4h0m0 4h0m12.9-11h0m0 4h0m0 4h0m0 4h0m14.4-21h0m0 4h0m0 4h0m0 4h0m0 4h0m0 4h0m18.1-12h0m0 4h0m0 4h0m0 4h0M271 196h0m0 4h0m0 4h0m11.3-15h0m0 4h0m0 4h0m0 4h0m8.3-7h0m0 4h0m0 4h0m13.4-17h0m4 0h0m-4 4h0m4 0h0m-4 4h0m4 0h0m-4 4h0m4 0h0m-4 4h0m4 0h0m8.3-9h0m4.4 0h0m-4.4 4h0m4.4 0h0m-4.4 4h0m4.4 0h0M504 190h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m16.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m2.5-6h0m2.5 6h0m40.5-8h0m6 0h0m6 0h0m6 0h0m6 0h0m6 0h0" stroke="var(--cw)" stroke-width="1.8" stroke-linecap="round"/><circle cx="538" cy="157.6" r="2.6" fill="var(--cw)"/></g><path d="M-3000 420v-98l2100-10c200-22 340-20 480-8 70 4 230-4 330-42 80-30 150-50 280-52s210 7 320 2 170-6 390-6v214zM-89 263.8l5-13 5 13zm6.5-2.8 6-17.4 6 17.4zm8-3.2 7-21.8 7 21.8zm12.5-3.7 5-15.2 5 15.2zm14-5 6-19.6 6 19.6zm8-2.9 7-13 7 13zm12.5-3.2 5-17.4 5 17.4zm6.5-2.2 6-21.8 6 21.8zm17-4.8 7-15.2 7 15.2zm12.5-2.6 5-19.6 5 19.6zm6.5-1.7 6-13 6 13zm8-1.9 7-17.4 7 17.4zm23-4 5-21.8 5 21.8zm6.5-1.3 6-15.2 6 15.2zm8-1.4 7-19.6 7 19.6zm12.5-1.5 5-13 5 13zm14-1.8 6-17.4 6 17.4zm8-1 7-21.8 7 21.8zm12.5-1 5-15.2 5 15.2zm6.5-.6 6-19.6 6 19.6zm17-1.3 7-13 7 13zm12.5-.6 5-17.4 5 17.4zm80.1-1.6 4.4-10.8 4.4 10.8zm5.7 0 5.3-14.1 5.3 14.1zm7 0 6.1-17.4 6.1 17.4zm11 .1 4.4-12.4 4.4 12.4zm12.2.1 5.3-15.7 5.3 15.7zm7 .2 6.1-10.8 6.1 10.8zm10.9.1 4.4-14.1 4.4 14.1zm5.7.1 5.3-17.4 5.3 17.4zm14.9.4 6.1-12.4 6.1 12.4zm10.9.2 4.4-15.7 4.4 15.7zm5.7.2 5.3-10.8 5.3 10.8zm7 .2 6.1-14.1 6.1 14.1zm20.2.5 4.4-17.4 4.4 17.4zm5.6.2 5.3-12.4L358 216zm7 .2 6.1-15.7 6.1 15.7zm11 .3 4.4-10.8 4.4 10.8zm12.2.3 5.3-14.1 5.3 14.1zm7 .2 6.1-17.4 6.1 17.4zm11 .1 4.4-12.4 4.4 12.4zm5.7.2 5.3-15.7 5.3 15.7zm14.8.2 6.1-10.8 6.1 10.8zm11 0 4.4-14.1 4.4 14.1zm5.7 0 5.3-17.4 5.3 17.4zm7 0 6.1-12.4 6.1 12.4zm20.1-.1 4.4-15.7 4.4 15.7zm6.6-.1 3.5-7.6 3.5 7.6zm4.6-.1 4.2-9.4 4.2 9.4zm5.6-.2 4.9-11.1 4.9 11.1zm8.7-.2 3.5-8.5 3.5 8.5zm9.8-.4 4.2-10.2 4.2 10.2zm5.6-.2 4.9-7.6 4.9 7.6zm8.8-.3 3.5-9.4 3.5 9.4zm4.5-.3 4.2-11.1 4.2 11.1zm11.9-.5 4.9-8.5 4.9 8.5zm8.8-.3 3.5-10.2 3.5 10.2zm4.5-.3 4.2-7.6 4.2 7.6zm5.6-.2 4.9-9.4 4.9 9.4zm16.1-.6 3.5-11.1 3.5 11.1zm4.6-.2 4.2-8.5 4.2 8.5zm5.6-.2 4.9-10.2 4.9 10.2zm8.7-.2 3.5-7.6 3.5 7.6zm9.8-.4 4.2-9.4 4.2 9.4zm5.6-.2 4.9-11.1 4.9 11.1zm8.8-.2 3.5-8.5 3.5 8.5zm4.5-.1 4.2-10.2 4.2 10.2zm11.9-.3 4.9-7.6 4.9 7.6zm8.8-.2 3.5-9.4 3.5 9.4zm4.5-.1 4.2-11.1 4.2 11.1zm5.6-.1 4.9-8.5 4.9 8.5zm16.1-.3L659 201l3.5 10.2z" fill="var(--h0)"/><g class="car3"><g stroke="#14202e" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M-3000 420v-84l2300-6c180-10 340 0 480-8 100-6 180-20 228-62 24-24 44-39 84-40s328 7 568 0l240 200z" fill="var(--h1)"/><path d="M-3000 420v-84l2300-6c180-10 340 0 480-8 100-6 180-20 228-62 24-24 44-39 84-40s328 7 568 0v6c-240 8-400 0-560 2-40 2-54 12-78 34-46 44-132 64-242 72" fill="var(--h2)"/><path d="M-3000 420v-48l2700-6c260-26 360-66 490-74s230 60 710 80v48z" fill="var(--h3)"/><path d="m874.4 291.7-39.5 1.7-38.4 1.6-38.9 1.6-38.2 1.6-43 1.7a2998 2998 0 0 1-88.8 2.4c-15.4.2-30.3.4-47.3.3s-36.2-.5-54.2-1.2c-18.1-.8-35.8-1.7-54.2-3.2a578 578 0 0 1-107.9-17c-14.4-3.7-26.1-8-35.2-11.4s-13.6-6.6-19.6-9.3c-6-2.6-11.1-4.5-16.4-6.5a242 242 0 0 0-15.2-5.7c-4.8-1.5-8.4-2.6-13.7-3.6q-7.9-1.4-17.9-2.4c-6.8-.8-14.8-1.5-22.4-2.2-7.7-.7-16.2-1.5-23.7-2l-21.9-1.5-23.8-1.5q-11.6-.7-23.5-1.8c-8.1-.8-18.7-1.6-24.7-3.1s-10-4.2-10.9-5.8c-.9-1.7 3.9-3.2 5.3-4s2.6-.5 3.1-.6l57.6-.2 1.7.1c.2.1-1.3.4-.8.6s1.2.4 3.6.6l10.9.6 19.2.9 19.7.8a2241 2241 0 0 1 44.9 2.6c7.7.6 15.2 1 23.7 1.9s18.3 1.7 27 3.1c8.8 1.4 18 3.3 25.6 5.1 7.5 1.7 12.9 3.4 19.8 5.4 6.9 1.9 15 4.2 21.7 6.3s11.9 4.4 18.4 6.2a272 272 0 0 0 41 8.3q12 1.4 26.7 2.3a1147 1147 0 0 0 63.7 2q16.1.1 32.3-.1l33-.5 32.2-.8a4080 4080 0 0 1 65.1-2.1l31.2-1 31-1 32.4-1z" fill="var(--r1)"/><path d="m860.9 288.4-38.8 1.6-37.6 1.5-38.2 1.5-37.5 1.5a4452 4452 0 0 1-128.4 4c-14.9.1-29.4.4-45.6.3a1891 1891 0 0 1-52-1.2 1144 1144 0 0 1-105.1-8.8 572 572 0 0 1-48.4-9.8 305 305 0 0 1-34-10.7c-9-3.3-13.6-6.4-19.7-9s-11.4-4.5-16.8-6.5q-8-3.1-15.6-5.7c-5.1-1.5-9.1-2.7-14.7-3.7q-8.4-1.5-18.8-2.6l-22.6-2.1-23.5-2-22-1.5-23.3-1.4q-11.7-.7-23.2-1.7c-7.8-.8-17.8-1.5-23.4-2.9-5.7-1.4-9.6-3.8-10.6-5.3s3.5-2.9 4.8-3.6 2.4-.5 2.9-.6l47.9-.1 1 .1c0 .1-1.6.5-1 .8s1.7.6 4.4.9q4.1.4 12 .8l19.6.9 19.9.9 22.5 1.2 22.5 1.6q11.3.8 23.6 1.9c8.3.9 17.8 1.8 26.3 3.1s17.3 3.3 24.6 5 12.7 3.5 19.5 5.4c6.7 2 14.6 4.3 21.2 6.4 6.7 2.2 11.9 4.5 18.6 6.4s14.5 3.9 22 5.4a295 295 0 0 0 51.3 6.3 1075 1075 0 0 0 66.7 2.2l33.4-.2 33.7-.5 33.1-.9 34.4-1.1 31.7-1 31.7-1 31.6-1.1 32.9-1.1z" fill="var(--r0)"/><path d="m740.3 276.7-35.2 1.3-3-1 35-1.2zm-61.3 2.2-29 1-2.6-.9 28.8-1.1zm-67 2.4-37 .8-2-.9 36.6-.9zm-61.4 1.2-39 .3-1.5-1 38.7-.3zm-73.9-.3-40.1-1.9-.3-.9 39.4 1.8zm-74.1-4.6-38-5.5 1.2-.7 37 5.3zm-62.9-11.4-24-7.8 2-.4 23.6 7.6zM301 252.5l-15.4-5.1 1.8-.3 15.5 5.1zm-32.9-10.6-15.7-3.7 1.4-.4 15.9 3.7zm-32.6-6.3-19.5-1.9 1.1-.4 19.5 1.9zm-42.3-3.8-22.3-1.6 1-.4 22.4 1.6zm-39.9-2.7-22-1.3 1.2-.3 21.8 1.3zm-38.7-2.4-15.1-1.5 1.5-.3 14.9 1.4zm-25.1-4.2-.1-1.9 1.8-.1.2 1.9zm3.7-2.9h2.3-.6z" fill="var(--r2)"/><path d="m234.8 289.2 13.4-2.9 11.6-3.5 9.6-3.8 7.2-4.1-3.6-2.2-5.5-2.6-6-3.2-5.7-3-4.7-2.3-6.7-2.8-6.8-2.8-6.2-2.6-5.2-2-5.7-1.9-4.5-1.2-5.6-1.1-6.5-.9-7-.9-6.9-.7-6.4-.6-9.3 1-10 1.8-9.5 2.3-8.8 2.7-7.9 3-6.7 3.4-5.4 3.7-3.6 3.9-1.8 4.2.4 4.1 2.8 4.1 5.3 3.9 7.8 3.6 10.2 2.9 12.3 2.3 14 1.5 15.3.5 15.7-.4 15.6-1.3z" fill="var(--yd)"/><path d="m158.9 253.6-16 5.2 14.4 23.7 22.9-1.5 83.2-13-27.7-12.8z" fill="var(--hq)"/><path d="m214.9 276.2 5.3 3.6 6.6 3.6 7.9 3.6 9.1 3.5 10.2 3.3 11 3 11.7 2.7 12.3 2.1 12.7 1.6 12.8.8h12.7l12.5-1 11.7-2.3 9.7-3.6-32.4-6.8-.5 1.6-2.1 1.3-4.3.8-6.4.2-7.8-.5-8.9-1-9.4-1.6-9.5-2-9.3-2.4-8.8-2.6-8.1-2.8-7.1-2.9-6-3-4.9-2.9z" fill="var(--p2)"/><path d="m216.4 275.9 5.2 3.6 6.6 3.5 7.9 3.6 9 3.4 10.1 3.3 10.9 2.9 11.6 2.6 12.1 2.2 12.3 1.5 12.4.8h12.3l12-1 11.2-2.1 9.5-3.5-29.3-6.1-.7 1.8-2.6 1.4-4.8.9-6.7.1-8.2-.5-9.1-1-9.6-1.6-9.7-2.1-9.4-2.4-8.9-2.7-8.1-2.8-7.2-3-6.1-3-4.9-2.9z" fill="var(--pa)"/><path d="m222.8 279.6 16.4-3.4m-9.1 7.2 15.9-3.9m-7.3 7.7 15.3-4.5m-5.3 8.1 14.4-5.1m-3.3 8.5 13.2-5.7m-1.2 8.7 11.6-6.2m1.1 8.8 9.4-6.8m3.7 8.7 6.5-7.3m6.7 8.4 2.6-7.7m10.5 7.9-2.7-7.9m15.3 7.1-9.5-8m21.4 5.9-18.1-7.3" stroke="var(--p2)" stroke-width="1" fill="none"/><path d="m212.2 276.1 4.6 1.4 5.4 3.4 6.3 3 7 2.1 7.7 4.3 8.5 1.1 9 2.9 9.5 2.6 10.1 1 10.4 3.2 10.7-.2 11 1 11.2.7 11.2-1.5 11.1.1 10.2-3.4-5.6 2.4-8.8 1.9-9.4 1-9.6.4-9.8-.1-9.8-.7-9.8-1.1-9.7-1.5-9.4-1.8-9.1-2.1-8.7-2.4-8.1-2.5-7.5-2.7-6.8-2.7-6.1-2.8-5.3-2.8-4.5-2.8zm29.7-5.7 4.1.7 4.7 2.7 5.4 2.3 5.9 1.4 6.4 3.4 6.8.5 7.1 2.2 7.1 1.8 7.1.4 6.7 2.4 6.2-.7 5.4.6 4.4.5 3.1-1.3 1.6.7.4-1.7 5 6-1.8 1.1-3.1.8-4.4.5h-5.6l-6.4-.4-7-.8-7.4-1.1-7.6-1.4-7.6-1.6-7.5-1.9-7.1-2.1-6.7-2.2-6.1-2.3-5.6-2.3-4.8-2.3-4.2-2.4z" fill="var(--d1)"/><path d="m874.4 291.7-39.5 1.7-38.4 1.6-38.9 1.6-38.2 1.6-43 1.7a2998 2998 0 0 1-88.8 2.4c-15.4.2-30.3.4-47.3.3s-36.2-.5-54.2-1.2c-18.1-.8-35.8-1.7-54.2-3.2a578 578 0 0 1-107.9-17c-14.4-3.7-26.1-8-35.2-11.4s-13.6-6.6-19.6-9.3c-6-2.6-11.1-4.5-16.4-6.5a242 242 0 0 0-15.2-5.7c-4.8-1.5-8.4-2.6-13.7-3.6q-7.9-1.4-17.9-2.4c-6.8-.8-14.8-1.5-22.4-2.2-7.7-.7-16.2-1.5-23.7-2l-21.9-1.5-23.8-1.5q-11.6-.7-23.5-1.8c-8.1-.8-18.7-1.6-24.7-3.1s-10-4.2-10.9-5.8c-.9-1.7 3.9-3.2 5.3-4s2.6-.5 3.1-.6l-11.4.1c-.5.1-1.5-.2-3.2.7-1.6 1-7.5 2.9-6.7 4.9.8 1.9 5.1 5.1 11.6 6.9 6.5 1.7 18.6 2.6 27.2 3.5 8.6 1 16.3 1.4 24.5 2l24.5 1.6 21.8 1.5 23.9 2.1c7.7.8 15.8 1.5 22.2 2.3a159 159 0 0 1 16.1 2.3c4.7.9 7.3 1.7 11.6 3.2s9.4 3.6 14.3 5.7c4.9 2 9.5 3.8 15.3 6.5s10.1 6.2 19.6 10 21.7 8.7 37.6 13a627 627 0 0 0 121.3 20c20.5 1.9 39.7 2.9 59.6 3.8s41.2 1.2 59.6 1.4 34.3-.2 50.8-.4q24.4-.3 47.8-1 23.7-.6 46.6-1.6l45-2 39.9-1.7 40.7-1.8 40-1.8 41.1-1.8z" fill="var(--sw)"/><path d="m875.7 292 29.1 7.2m-53.4-6.2 28.2 7.3m-50.1-6.3 27.4 7.3m-52-6.3 26.4 7.5m-48.2-6.6 25.4 7.6m-49.9-6.6 24.4 7.7m-46.6-6.8 23.5 7.8m-49.3-6.7 22.3 7.9m-45.5-6.9 21.3 7.9m-48.2-6.9 19.8 8.1m-47-7.2 18.2 8.1m-44.4-7.6 16.6 8.3m-44.9-7.8 14.8 8.3m-43.2-8.1 12.8 8.3m-44.8-8.6 10.1 8.3m-42.1-9.3 6.9 8.2m-40.4-9.9 3.8 7.9m-36.5-10.4.5 7.5m-34.5-11.3-3.5 6.9m-30.6-12.5-8 5.8m-20.6-12.5-11.1 4.7m-9.7-11-12.3 3.9m-7-11.1-13.7 2.8m1.6-8.7-13.5 2.4m5.4-6.1-12.7 2.6m1.8-6.8-12.4 2.5m2.7-6.3-12 2.4m3-5.4-11.2 2.5m3.6-4.4-10 2.7m1.5-4.2-8.5 2.9m-3.4-4.4-7.7 3m-4.7-4.3-7.5 3m-7.5-4.3-7.6 2.9m-7.1-4.2-7.8 2.8m-4.7-3.8-7.6 2.9m-5.8-3.7-7.6 2.8m-7.4-3.7-8 2.7m-6.4-3.7-8.8 2.6m-4-3.6-9.1 2.6m-6.1-3.9-10 2.4m-4.7-4.6-11.7 2.1m2.2-5.6-12.5 1.4m11.1-4.8-12.1.9m16-3.5-11.1.3m14.8-1.2-10.8.2" stroke="var(--s2)" stroke-width=".9" fill="none"/><path d="m904.8 299.2-41.1 1.8-40 1.8-40.7 1.8-39.9 1.7-45 2a3339 3339 0 0 1-94.4 2.6c-16.5.2-32.4.5-50.8.4-18.4-.2-39.7-.6-59.6-1.4a1239 1239 0 0 1-122.9-11.2c-20.2-3.3-42-8.3-58-12.6s-28.1-9.2-37.6-13-13.8-7.2-19.6-10-10.4-4.5-15.3-6.5c-4.9-2.1-10-4.2-14.3-5.7a71 71 0 0 0-11.6-3.2 159 159 0 0 0-16.1-2.3c-6.4-.8-14.5-1.5-22.2-2.3l-23.9-2.1-21.8-1.5-24.5-1.6c-8.2-.6-15.9-1-24.5-2s-20.7-1.8-27.2-3.5c-6.5-1.8-10.8-5-11.6-6.9s5.1-3.9 6.7-4.9c1.7-.9 2.7-.6 3.2-.7" stroke="var(--s2)" stroke-width="1.3" fill="none"/><g class="a-road"/><g class="pud"><path d="M565.8 289.8q0-3.6 11.3-3.6t16.2 1.4 4.9 3-13 2.8-19.4-3.6" fill="var(--pu)"/><path d="M466.7 275.7q0-2.5 8.6-2.5t12.3 1 3.7 2-9.8 2-14.8-2.5" fill="var(--pu)"/><path d="M367.9 280.6q0-3.3 11.2-3.3t16 1.3 4.8 2.7-12.8 2.6-19.2-3.3" fill="var(--pu)"/><path d="M320 255.6q0-1.8 7.4-1.8t10.5.7 3.1 1.5-8.4 1.4-12.6-1.8" fill="var(--pu)"/></g><g class="car2"><g stroke="#14202e" stroke-linecap="round" stroke-linejoin="round"/></g><use href="#sp" transform="translate(104 238) scale(0.36)"/><use href="#sp" transform="translate(60 240) scale(0.34)"/><use href="#sp" transform="translate(82 247) scale(0.48)"/><use href="#sp" transform="translate(330 240) scale(0.3)"/><use href="#sp" transform="translate(498 254) scale(0.45)"/><use href="#sp" transform="translate(596 250) scale(0.42)"/><g class="a-mid"/><g class="hs"><g stroke-linejoin="round" stroke-linecap="round" stroke="#14202e"><path d="m219.3 173.5-3.4-.7-10.4.4 3.1.7z" fill="var(--k2)" stroke-width="1.3"/><path d="m208.6 173.9-3.1-.7V207l3.1 1.5z" fill="#7e3c2c" stroke-width="1.3"/><path d="m208.6 208.5 10.7-.8v-34.2l-10.7.4z" fill="#a4553f" stroke-width="1.3"/><path d="m220.9 171.2-4.1-.8-12.9.4 3.8.9z" fill="var(--k3)" stroke-width="1.2"/><path d="m207.7 171.7-3.8-.9v3.6l3.8 1z" fill="var(--k4)" stroke-width="1.2"/><path d="m207.7 175.4 13.2-.5v-3.7l-13.2.5z" fill="var(--k2)" stroke-width="1.2"/><path d="m180.1 233.8-18.8-16.1V253l18.8 23.4z" fill="#c98f42" stroke-width="1.6"/><path d="m180.1 276.4 77.5-11.9v-38.9l-37-31.6-40.5 39.8z" fill="#efc46c" stroke-width="1.6"/><path d="m180.1 265.5 77.5-10.9m-77.5.1 77.5-10m-77.5-.9 77.5-9m-73.3-3 69.8-7.3" fill="none" stroke="#d3a14b" stroke-width="1"/><path d="M180.1 265.5 161.3 244m18.8 10.7L161.3 235m18.8 8.8L161.3 226" fill="none" stroke="#ac7634" stroke-width="1"/><path d="m177 258.2-4.5-5v-18l4.5 4.2zm-9.5-10.5-3.7-4.1v-16.5l3.7 3.5z" fill="#ffe27d" stroke-width="1.4"/><path d="M174.7 255.7v-18.4m2.3 11.1-4.5-4.5m-6.9 1.7v-16.8m1.9 10-3.7-3.8" fill="none" stroke="#7a4a2e" stroke-width="1"/><path d="m180.1 276.4 2.5-.4v-42.5l-2.5.3zm75.4-11.6 2.1-.3v-38.9l-2.1.2z" fill="#f7e3b4" stroke-width=".8"/><path d="m210.5 265.7 20-2.9v-32.4l-20 2.1z" fill="#f7e3b4" stroke-width="1.1"/><path d="m213.1 265.4 14.9-2.2v-30.5l-14.9 1.6z" fill="#9c3b36" stroke-width="1.2"/><path d="M225.5 249.6z" fill="none" stroke="#ffd23f" stroke-width="2.2"/><path d="m216.3 245.6 8.6-1.1v-7.4l-8.6 1z" fill="#ffe27d" stroke-width=".9"/><path d="m236.8 253.2 14.2-1.9v-17.2l-14.2 1.7zm-48.9 6.6 15.9-2.1v-18.1l-15.9 1.8zm25.5-34.8 14.3-1.4v-13.2l-14.3 1.2z" fill="#ffe27d" stroke-width="1.3"/><path d="M243.9 252.2V235M196 258.7v-18.2m24.6-16.2V211m-7.2 7.3 14.3-1.3" fill="none" stroke="#7a4a2e" stroke-width="1"/><path d="M180.1 276.9v-7.8l-2.8-5.1-2.7-.2-2.5-1.3-2.4-5.2-2.3-1.9-2.2-.6-2.2-3.9-2-5v7.1z" fill="var(--d2)" stroke-width="1.1"/><path d="M178.3 276.8v-9.7l5.6 1.1 5.6 1.6 5.5-2 5.5 1.3 5.3 1.9v1.5z" fill="var(--d1)" stroke-width="1.1"/><path d="M235.1 268.1v-1.5l4.9-3.6 4.9-.2 4.9-3.3 4.8-.1 4.7-3.5v8.4z" fill="var(--d1)" stroke-width="1.1"/><path d="m237.5 264.3-2.8-2.1-28.6 4.2 2.3 2.2z" fill="var(--k3)" stroke-width="1.1"/><path d="m208.4 268.6-2.3-2.2v6l2.3 2.3z" fill="#9d8b70" stroke-width="1.1"/><path d="m208.4 274.7 29.1-4.5v-5.9l-29.1 4.3z" fill="#c4b397" stroke-width="1.1"/><path d="m239.9 269-2.4-1.8-29.1 4.5 2.1 1.9z" fill="var(--k3)" stroke-width="1.1"/><path d="m210.5 273.6-2.1-1.9v3l2.1 2z" fill="#9d8b70" stroke-width="1.1"/><path d="m210.5 276.7 29.4-4.7v-3l-29.4 4.6z" fill="#c4b397" stroke-width="1.1"/><path d="M173.5 244.5v-4.8l50.1-49.2 44.7 38.6v4.3l-44.7-36.5z" fill="var(--k2)" stroke-width="1.6"/><path d="m173.5 239.7-20.6-19.9 41.5-38.9 29.2 9.6z" fill="var(--k3)" stroke-width="1.6"/><path d="M173.5 244.5v-4.8l-20.6-19.9v3.8z" fill="var(--k4)" stroke-width="1.3"/><path d="m185 221.4-14.5-10.3m22.8-8.6-11.9-6.1" fill="none" stroke="var(--k5)" stroke-width="1.4"/><path d="M170.8 242.5v4.8m-6.4-11.3v6.5m-8-14.7v3.6" fill="none" stroke="var(--k6)" stroke-width="1.6"/></g></g><g class="a-hut"/><g class="sg" transform="translate(450.5 259.8) scale(.68)"><path d="M0 0v-34" stroke="#14202e" stroke-width="6"/><path d="M0 0v-34" stroke="#9aa8bd" stroke-width="3"/><path d="m0-66 20 20L0-26l-20-20z" fill="#f5c63c" stroke="#14202e" stroke-width="2.4" stroke-linejoin="round"/><path class="turn" d="M4-36v-7q0-5-5-5h-4m3-5-5 5 5 5" fill="none" stroke="#14202e" stroke-width="3"/><g class="a-sign"/></g><a href="sph4u/banked-curve.html" tabindex="-1"><g class="car" data-at="29.1"><g stroke="#14202e" stroke-linecap="round" stroke-linejoin="round"><path d="m340.3 265.1 56.8 11.1 11.2-7.8-54.7-9.9z" fill="var(--cq,#6f9dbd)" stroke="none"/><path d="m367.8 257-.4-1.9-.9-1.7-1.4-1.2-1.6-.7-1.6.1-1.4.8-.9 1.4-.3 1.7.3 1.8.9 1.7 1.4 1.2 1.6.7 1.6-.1 1.4-.7.9-1.4zm31.9 5.6-.3-2-1-1.8-1.6-1.3-1.7-.7-1.8.1-1.5.8-1 1.4-.3 1.8.3 2 1 1.7 1.5 1.3 1.8.7h1.7l1.6-.8 1-1.4z" fill="#1c2638" stroke-width=".9"/><path d="m395 270.4 9.8-6.4.7-4.5-9.7 6.1z" fill="#2b55a5" stroke-width="1.3"/><path d="m395.8 265.6 9.7-6.1-1.3-6.1-9.7 5.9z" fill="#2b55a5" stroke-width="1.3"/><path d="m394.5 259.3 9.7-5.9-7.8-1.8-10 5.7z" fill="#6b98ec" stroke-width="1.3"/><path d="m386.4 257.3 10-5.7-28.3-4-10.9 5.3z" fill="#6b98ec" stroke-width="1.3"/><path d="m357.2 252.9 10.9-5.3-11.7.3-11.4 5.2z" fill="#6b98ec" stroke-width="1.3"/><path d="m343.2 260.7 51.8 9.7.8-4.8-1.3-6.3-8.1-2-29.2-4.4-12.2.2-2.2 3.3z" fill="#3f74d6" stroke-width="1.3"/><path d="m398.6 263.5-.7-3.5 4.1-2.5.7 3.4z" fill="#eef2f8" stroke-width=".7"/><path d="m395.6 264.7-1-4.8 2-1.2 1 4.7zm9.7-6.1-1-4.6-1.8 1.1.9 4.6z" fill="#ff5a6a" stroke-width=".8"/><path d="m388.8 257.3 8.6-4.9-5.5-9.1-8.7 4.5z" fill="#2b55a5" stroke-width="1.3"/><path d="m383.2 247.8 8.7-4.5-19-2.8-9.3 4.2z" fill="#6b98ec" stroke-width="1.3"/><path d="m356.7 252.3 32.1 5-5.6-9.5-19.6-3.1z" fill="#3f74d6" stroke-width="1.3"/><path d="m388.8 255.6-3.9-6.8 7.1-3.6 4 6.3z" fill="#1b2b48" stroke-width=".8"/><path d="m359.3 251.6 12.5 2.1v-6.5l-7.4-1.2zm14.2 2.4 12.2 2.1-4.4-7.4-7.8-1.2z" fill="#ffe39a" stroke-width=".8"/><path d="m371.7 264.3.3.1v-8.6l-.3-.1zm-4.7-7.6 2.2.3v-.6l-2.2-.3z" fill="#2b55a5" stroke="none"/><path d="m357.7 262.5-.4-2.4-1.2-2.2-1.8-1.7-2.1-.8-2 .1-1.7 1-1.2 1.8-.4 2.2.4.9 1.2.2 1.7.4 2 .3 2.1.4 1.8.4 1.2.2zm33.2 6.2-.5-2.6-1.3-2.3-2-1.7-2.2-.9-2.3.1-1.9 1-1.3 1.8-.4 2.3.4 1 1.3.3 1.9.3 2.3.5 2.2.4 2 .3 1.3.3z" fill="#2b55a5" stroke="none"/><path d="m356.6 262.7-.3-1.9-1-1.8-1.4-1.3-1.7-.7-1.6.1-1.4.8-1 1.4-.3 1.8.3 1.9 1 1.8 1.4 1.3 1.6.7h1.7l1.4-.8 1-1.4zm33.1 6.2-.4-2-1-1.9-1.6-1.4-1.8-.7H383l-1.5.8-1.1 1.5-.3 1.9.3 2 1.1 1.9 1.5 1.4 1.9.7h1.8l1.6-.8 1-1.5z" fill="#1c2638" stroke-width="1"/><path d="m354.6 262.3-.2-1-.5-.9-.8-.7-.9-.4h-.8l-.8.5-.5.7-.2 1 .2 1 .5.9.8.7.8.4h.9l.8-.4.5-.8zm32.8 6.2-.2-1.1-.5-1-.9-.7-.9-.4h-1l-.8.4-.6.8-.2 1 .2 1.1.6 1 .8.7 1 .4h.9l.9-.4.5-.8z" fill="#c5cfdd" stroke-width=".6"/><path d="m382.8 245.6 3.6-1.7-1.3-8.9-3.6 1.6z" fill="#a52b3b" stroke-width="1"/><path d="m381.5 236.6 3.6-1.6-14.6-2.1-3.8 1.6z" fill="var(--cs,#f7fbfe)" stroke-width="1"/><path d="m365.4 243 17.4 2.6-1.3-9-14.8-2.1z" fill="#d23c4d" stroke-width="1"/><path d="m368.2 236.5 11.6 1.7-5.9 4.7z" fill="#ffd23f" stroke-width=".8"/></g></g></a><g class="mb"><g stroke-linejoin="round" stroke-linecap="round" stroke="#14202e"><path d="m319.9 272.5-1.2-.6v16.9l1.2.7z" fill="#6b4226" stroke-width="1"/><path d="m319.9 289.5 2.1-.4v-16.9l-2.1.3z" fill="#8a5a35" stroke-width="1"/><path d="m326.1 265.4-7.4-3.6-4 .6 7.4 3.7z" fill="var(--k2)" stroke-width="1.1"/><path d="m322.1 266.1-7.4-3.7-1.8 3 7.4 3.8z" fill="var(--k2)" stroke-width="1.1"/><path d="m320.3 269.2-7.4-3.8v5.4l7.4 3.9z" fill="#a83528" stroke-width="1.1"/><path d="m320.3 274.7 7.6-1.4v-5.4l-1.8-2.5-4 .7-1.8 3.1z" fill="#d9483b" stroke-width="1.1"/><path d="M325.9 270.3z" fill="none" stroke="#fff" stroke-width="2"/></g></g><g class="who walker" visibility="hidden" data-h="60" fill="none" stroke-linecap="round" stroke-linejoin="round"><g data-z="farm"><path data-k="fa" d="m.6-44.2-.8 9.9 6.7 3.5" stroke="#14202e" stroke-width="6.8"/><path data-k="fa" d="m.6-44.2-.8 9.9 6.7 3.5" stroke="#5c4390" stroke-width="4.2"/><g data-k="fh" transform="translate(8 -30) rotate(27.7) scale(1 1)"><g stroke="#14202e" stroke-linejoin="round" stroke-linecap="round"><path d="M-2.4-1.8Q0-2.8 2-2.4q1.6.6 1.6 2.5-.1 2-1.9 2.4-2.3.3-4.1-.7z" fill="#bd8759" stroke-width="1.4"/><path d="M3.5-.7 1.8-.8M3.5.8H1.8" stroke-width="1" fill="none"/><path d="M-.8-1.8Q-.1-4 1.3-3.7q1.2.6.3 1.9-.5.6-1.3.8" fill="#bd8759" stroke-width="1.3"/></g></g></g><g data-z="fleg"><path data-k="fl" d="m0-28-1.6 13.4L-9-4" stroke="#14202e" stroke-width="8"/><path data-k="fl" d="m0-28-1.6 13.4L-9-4" stroke="#2b3447" stroke-width="5.4"/><g data-k="fs" transform="translate(-9 -4) rotate(18) scale(1 1)"><g stroke="#14202e" stroke-linejoin="round"><path d="M-2.2-2Q-3-.2-2.8 2h9Q6.7.7 4.7.2T2-2z" fill="#4f2e17" stroke-width="1.7"/><path d="M-3.1 1.8h9.6q0 1.1-.9 1.1H1.1l-.4-.4H-.4l-.2.5h-2.5z" fill="#f3e9d6" stroke-width="1.3"/></g></g></g><g data-z="nleg"><path data-k="nl" d="m0-28 5.1 12.5L8.9-3.2" stroke="#14202e" stroke-width="8"/><path data-k="nl" d="m0-28 5.1 12.5L8.9-3.2" stroke="#3b465c" stroke-width="5.4"/><g data-k="ns" transform="translate(8.9 -3.2) rotate(-10) scale(1 1)"><g stroke="#14202e" stroke-linejoin="round"><path d="M-2.2-2Q-3-.2-2.8 2h9Q6.7.7 4.7.2T2-2z" fill="#6b3f20" stroke-width="1.7"/><path d="M-3.1 1.8h9.6q0 1.1-.9 1.1H1.1l-.4-.4H-.4l-.2.5h-2.5z" fill="#f3e9d6" stroke-width="1.3"/></g></g></g><path data-k="b" d="m-4.4-25.5-.4-15.6q.1-5 3.1-5.2H3q2.9.6 2.7 5.6L4.2-25.2q-4.4 1.7-8.6-.3" fill="#7a5cb8" stroke="#14202e" stroke-width="1.6"/><path data-k="k" d="m.6-44.8 1.1-2.9" stroke="#14202e" stroke-width="6.2" stroke-linecap="butt"/><path data-k="k" d="m.6-44.8 1.1-2.9" stroke="#d9a273" stroke-width="3.6" stroke-linecap="butt"/><g data-k="hd" transform="translate(2.9 -51.3) rotate(0) scale(1 1)"><g class="side"><path d="M-3.7 3.7q-2.2-2.5-1.7-5.5Q-4.2-6 .6-6q4.3.1 4.6 4.7l.1 1.2q1.2 1.3.8 1.9l-.8.1.1 1.8q-.5 2.4-3.2 2.4-4 0-5.9-2.4" fill="#d9a273" stroke="#14202e" stroke-width="1.3" stroke-linejoin="round"/><path d="M-4 3q-2.6-1.8-2.6-5.4.1-5.1 6.9-5.3 5.6.5 5.4 4.9Q3-3.7 1-2.2q-.9 1-1 2.3l-1.1.3-.3-1.1-1.2.2.1 2.4Q-3.6 2.2-4 3" fill="#4a4f5c" stroke="#14202e" stroke-width="1.3" stroke-linejoin="round"/><ellipse cx="-1.9" cy="1.1" rx="1" ry="1.3" fill="#d9a273" stroke="#a8764c" stroke-width="1"/><circle cx="3.5" cy=".1" r="1" fill="#14202e"/><path d="M2.5 3.1q1.2 1.3 2.5.3" fill="none" stroke="#14202e" stroke-width="1.1" stroke-linecap="round"/></g></g><g data-z="narm"><path data-k="na" d="m.6-44.2-7.9 6 1.1 7.5" stroke="#14202e" stroke-width="6.8"/><path data-k="na" d="m.6-44.2-7.9 6 1.1 7.5" stroke="#7a5cb8" stroke-width="4.2"/><g data-k="nh" transform="translate(-6 -29) rotate(81.8) scale(1 1)"><g stroke="#14202e" stroke-linejoin="round" stroke-linecap="round"><path d="M-2.4-1.8Q0-2.8 2-2.4q1.6.6 1.6 2.5-.1 2-1.9 2.4-2.3.3-4.1-.7z" fill="#d9a273" stroke-width="1.4"/><path d="M3.5-.7 1.8-.8M3.5.8H1.8" stroke-width="1" fill="none"/><path d="M-.8-1.8Q-.1-4 1.3-3.7q1.2.6.3 1.9-.5.6-1.3.8" fill="#d9a273" stroke-width="1.3"/></g></g></g></g><g class="a-back"/><path d="M-3000 440v-44c2100-4 2560 0 2680-8 130-10 190-76 290-76s220 52 350 68c50 7 100 8 160 8h420v52z" fill="var(--g0)"/><path d="M-3000 396c2100-4 2560 0 2680-8 130-10 190-76 290-76s220 52 350 68c50 7 100 8 160 8h420v5H480c-80 0-130-2-180-7-120-12-230-64-320-64s-170 68-310 76-1270 0-2670 4z" fill="var(--g1)"/><g class="a-land"/><use href="#sp" transform="translate(-204 398) scale(1.08)"/><use href="#sp" transform="translate(-150 378) scale(0.72)"/><g class="a-hill"/><g class="wet"/><g class="st" transform="translate(-100.2 -61.4) scale(1.16)"><path d="M504 390h124l8 5H512z" fill="var(--g3)"/><g transform="scale(.5)"><path d="M1016 766h224v14h-224Z" fill="#a9713f" stroke="#14202e" stroke-width="4"/><path d="M1053 766v14m38-14v14m37-14v14m37-14v14m38-14v14" fill="none" stroke="#7d5029" stroke-width="2"/><path d="M1032 610h192v156h-192Z" fill="#c98a4f" stroke="#14202e" stroke-width="4"/><path d="M1032 635h192m-192 25h192m-192 25h192m-192 24h192m-192 25h192" fill="none" stroke="#a56c37" stroke-width="3"/><path d="M1190 610h34v156h-34Z" fill="#583012" opacity="0"/><path d="M1049 626h158v90h-158Z" fill="#4a3324" stroke="#14202e" stroke-width="4"/><path d="M1049 660h50m71-5h37" fill="none" stroke="#8a6040" stroke-width="5"/></g><g class="mug"><g transform="scale(.5)"><path d="M1055 642h11l-2 15h-7Z" fill="#e8553f" stroke="#14202e" stroke-width="2"/></g></g><g transform="scale(.5)"><path d="M1070 642h10l-1 15h-8Z" fill="#f2e7d2" stroke="#14202e" stroke-width="2"/><path d="M1084 642h11l-2 15h-7Z" fill="#5fb0d8" stroke="#14202e" stroke-width="2"/><path d="M1176 638h10l-1 14h-7Z" fill="#f2e7d2" stroke="#14202e" stroke-width="2"/><path d="M1190 638h11l-2 14h-7Z" fill="#ffc23d" stroke="#14202e" stroke-width="2"/><path d="M1161 676h42v41h-42Z" fill="#aeb9c6" stroke="#14202e" stroke-width="3"/><path d="M1167 681h31v8h-31z" fill="#e8553f" stroke="#14202e" stroke-width="2"/><path d="M1177 690h10v5h-3v3h-4v-3h-3z" fill="#14202e"/><path d="M1192 695h0" stroke="#e8553f" stroke-width="5" stroke-linecap="round"/><path d="M1167 713h31" fill="none" stroke="#6c7888" stroke-width="4"/></g><g class="owner"><g transform="scale(.5)"><path d="m1106 728-1-34q1-14 14-17h16q13 3 14 17l-1 34z" fill="#3f9b7c" stroke="#14202e" stroke-width="3"/><path d="M1120 670h14v9q-7 6-14 0z" fill="#b87a4d" stroke="#14202e" stroke-width="2.6"/><path d="M1117 728v-34h20v34zm2-34-3-15m19 15 3-15" fill="#f7efe0" stroke="#14202e" stroke-width="2"/></g><g class="look"><g transform="translate(563.500 331.800) scale(.84) translate(-563.500 -335)"><g transform="scale(.5)"><path d="M1111 666q0 19 16 19t16-19Z" fill="#c98a5c" stroke="#14202e" stroke-width="3"/><path d="M1108 668q0-23 19-23t19 23q-19-6-38 0Z" fill="#e8553f" stroke="#14202e" stroke-width="3"/><path d="M1122 640c0 3 2 5 5 5s6-2 6-5-3-6-6-6-5 3-5 6Z" fill="#fff" stroke="#14202e" stroke-width="2"/></g><g class="face"><g class="eyes"><path d="M559.5 336.8h0m8 0h0" stroke="#14202e" stroke-width="2.2" stroke-linecap="round"/></g><g class="smile"><g transform="scale(.5)"><path d="M1122 678q5 4 10 0" fill="none" stroke="#14202e" stroke-width="2"/></g></g><g class="sip" visibility="hidden"><path d="M561.2 339.6q2.3-1.6 4.6 0 .1 2.9-2.3 2.9t-2.3-2.9z" fill="#5a1d1a" stroke="#14202e" stroke-width="1.1"/></g></g></g></g></g><g transform="scale(.5)"><path d="M1039 715h178v13h-178Z" fill="#e7b478" stroke="#14202e" stroke-width="4"/></g><path class="pour" d="M591 348.5v5" stroke="#7b4a28" stroke-width="1.4" opacity="0"/><g class="order" visibility="hidden"><g class="dish"><g stroke="#14202e"><path d="M-4.2-9.6h8.4L3.2 3h-6.4z" fill="#fff" stroke-width="1.3"/><path d="M-3.8-6.4h7.6l-.4 4.8h-6.8z" fill="#b0713e" stroke-width=".9"/><path d="M-4.9-12.2h9.8v2.8h-9.8z" fill="#7b4a28" stroke-width="1.1"/></g></g><path class="under" visibility="hidden" d="M-3.3 2.6Q0 5 3.3 2.6 0 .4-3.3 2.6z" fill="#e9eef4" stroke="#14202e" stroke-width="1"/></g><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g class="cloth" transform="translate(546 357.4)"><path d="M-8.5.4Q-1-1.8 7.5 0L7 6.6q-3-1-5.5.8-3-1.6-5.5.2-2-1.4-4-.4z" fill="#f4f7fb" stroke="#14202e" stroke-width="1.2"/><path d="M-7.8 4.2Q-4 2.8-1.5 4 3 2.6 6.8 3.6" stroke="#5fb0d8" stroke-width="1.1"/></g><g class="hand"><path class="arm" d="M555 343.4q-4.7 6-7.5 11.9" stroke="#14202e" stroke-width="7"/><g class="palm" transform="translate(547.5 355.3) rotate(90) scale(.8 -0.8)"><path d="M0 0z" stroke="#14202e" stroke-width="7.6"/><path d="M1-2.3q3-1.1 5.6-.5 3 .8 3 3.1-.1 2.3-3.2 2.6Q4 3.1 1 2.3z" fill="#c98a5c" stroke="#14202e" stroke-width="1.3"/><path d="M2.6 2.2Q4 4.6 6.4 4.3q1.2-.6.2-1.8L5 1.3" fill="#c98a5c" stroke="#14202e" stroke-width="1.2"/><path d="M9.2-.9H7M9.3.8H7.2" stroke="#14202e" stroke-width=".9"/></g><path class="arm" d="M555 343.4q-4.7 6-7.5 11.9" stroke="#3f9b7c" stroke-width="4.6"/><path d="m555 343.4 1.8.8" stroke="#3f9b7c" stroke-width="5.4"/></g><g class="hand"><path class="arm" d="M572 343.4q4.7 6 7.5 11.9" stroke="#14202e" stroke-width="7"/><g class="palm" transform="translate(579.5 355.3) rotate(90) scale(.8 0.8)"><path d="M0 0z" stroke="#14202e" stroke-width="7.6"/><path d="M1-2.3q3-1.1 5.6-.5 3 .8 3 3.1-.1 2.3-3.2 2.6Q4 3.1 1 2.3z" fill="#c98a5c" stroke="#14202e" stroke-width="1.3"/><path d="M2.6 2.2Q4 4.6 6.4 4.3q1.2-.6.2-1.8L5 1.3" fill="#c98a5c" stroke="#14202e" stroke-width="1.2"/><path d="M9.2-.9H7M9.3.8H7.2" stroke="#14202e" stroke-width=".9"/></g><path class="arm" d="M572 343.4q4.7 6 7.5 11.9" stroke="#3f9b7c" stroke-width="4.6"/><path d="m572 343.4-1.8.8" stroke="#3f9b7c" stroke-width="5.4"/></g></g><g transform="scale(.5)"><path d="M1049 730h158v31h-158Z" fill="#2d4f46" stroke="#14202e" stroke-width="3"/><path d="m1032 593-12 37q13 19 27 0l9-37Z" fill="#e8553f" stroke="#14202e" stroke-width="3"/><path d="m1056 593-9 37q13 19 27 0l6-37Z" fill="#fff6e8" stroke="#14202e" stroke-width="3"/><path d="m1080 593-6 37q13 19 27 0l3-37Z" fill="#e8553f" stroke="#14202e" stroke-width="3"/><path d="m1104 593-3 37q14 19 27 0v-37Z" fill="#fff6e8" stroke="#14202e" stroke-width="3"/><path d="M1128 593v37q14 19 27 0l-3-37Z" fill="#e8553f" stroke="#14202e" stroke-width="3"/><path d="m1152 593 3 37q14 19 27 0l-6-37Z" fill="#fff6e8" stroke="#14202e" stroke-width="3"/><path d="m1176 593 6 37q14 19 27 0l-9-37Z" fill="#e8553f" stroke="#14202e" stroke-width="3"/><path d="m1200 593 9 37q14 19 27 0l-12-37Z" fill="#fff6e8" stroke="#14202e" stroke-width="3"/><path d="M1026 586h204l-7 14h-190z" fill="#a9713f" stroke="#14202e" stroke-width="4"/></g><g class="a-roof"/><text class="name" x="564" y="377.2" text-anchor="middle" font-size="12.5" font-weight="800" fill="#f7efe0">COFFEE</text><g class="a-stand"/></g><g class="a-front"/><g class="wx" fill="none" stroke-linecap="round"/></svg><script>wear()</script>
+</header>
+<header class="hero sci">
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <div class="wrap words">
+    <h1>Physics Demos and Simulations</h1>
+    <p class="for">Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes.</p>
+    <p>Change one variable at a time, watch what happens, and check it against the math.</p>
+    <p class="fact" id="fact"></p>
+  </div>
+</header>
+</div>
+<div class="wrap tools">
+<div class="course"><div role="group" aria-label="Choose your course"><button type="button" data-c="SPH3U" aria-pressed="true">SPH3U<span>Grade 11 physics</span></button><button type="button" data-c="SPH4U" aria-pressed="false">SPH4U<span>Grade 12 physics</span></button></div></div>
+<div class="mode"><div role="group" aria-label="Education mode or Game mode"><button type="button" data-g="" aria-pressed="true"><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><path d="M1 7c1.700-7 3.300-7 5 0s3.300 7 5 0 3.300-7 5 0 3.300 7 5 0" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>Education mode <span></span></button><button type="button" data-g="1" aria-pressed="false"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M6 1h8c4 0 5 5 5 8.500 0 4-3.500 4.500-5 1H6c-1.500 3.500-5 3-5-1C1 6 2 1 6 1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h3M6.500 4.500v3M13.500 6h0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Game mode <span></span></button></div></div>
+</div>
+<!-- stars.js puts the star total here. It takes no height: the total stands on the line of the switches above, or at the end of the first chapter's heading where that line is too short -->
+<div class="wrap" data-stars></div>
+<main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
+<footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone. <a href="teachers.html" style="display:inline-block;margin:-10px -6px;padding:10px 6px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">For teachers</a></p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
+</div>
+
+<script src="catalogue.js?v=75"></script>
+<script>
+{
+/* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const courses = Object.keys(CHAPTERS);
+const shown = SIMULATIONS.filter(s => !s.draft);
+const name = (c, n) => (CHAPTERS[c] || {})[n] || '';
+let course = courses[0], chapter = 0, only = SIDE === 'games';
+const start = document.querySelector('.course');
+/* a chapter's unit (its colour) and its icon, 24 by 24 */
+const UNIT = { SPH3U: '1122333444555', SPH4U: '1113355544666' };
+const BOLT = 'M13 2 5 14h6l-1 8 9-13h-6z', PATH = 'M3 20C5 4 13 3 18 15m3.5-3.5L18 15l-4.5-2', PUSH = 'M8 8h8v8H8zM16 12h6m-3-3 3 3-3 3M8 12H2m3-3-3 3 3 3', WAVE = 'M2 12c2-9 5-9 6.7 0s4.7 9 6.6 0 4.7-9 6.7 0', MAGNET = 'M4 4v8a8 8 0 0 0 16 0V4h-5v8a3 3 0 0 1-6 0V4zM4 8.5h5m6 0h5';
+const ICON = {
+  SPH3U: ['M4 12h15m-5-5 5 5-5 5M4 6v12', PATH, PUSH, 'M6 4h12v10H6zM2 19l3-3 3 3 3-3 3 3 3-3 3 3 2-2', BOLT, 'M9 14V5a3 3 0 0 1 6 0v9a4.5 4.5 0 1 1-6 0zM12 9v9', 'M9 8.5a3.5 3.5 0 1 0 .1 0M16 7a3.5 3.5 0 1 0 .1 0M13 14.5a3.5 3.5 0 1 0 .1 0', WAVE, 'M8.5 6a6 6 0 1 0 .1 0M15.5 6a6 6 0 1 0 .1 0', 'M8 3v7a4 4 0 0 0 8 0V3m-4 11v7M3.5 5v5m17-5v5', 'M9 18h6m-5 3h4M9 15a6.5 6.5 0 1 1 6 0v0H9z', MAGNET, 'M2 18h2c0-14 6-14 6 0 0-14 6-14 6 0 0-14 6-14 6 0'],
+  SPH4U: [PATH, PUSH, 'M20 12a8 8 0 1 1-2.5-5.8M18 2v4.5h-4.5M12 12h0', 'M3 3v18m0-9h2l2-4 3 8 3-8 2 4h1m0-4h5v8h-5z', 'M7 11a4.5 4.5 0 1 0 .1 0M17 11a4.5 4.5 0 1 0 .1 0M12 8V3M8.5 8 6 4.5M15.5 8 18 4.5', 'M12 8a4 4 0 1 0 .1 0M5 17c-6 6 5 4 11-2S25 1 19 5', 'M12 8a4 4 0 1 0 .1 0M12 10.5v3M10.5 12h3M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2', MAGNET, WAVE, 'M5 2v5m0 4v2m0 4v5M10 8a5.5 5.5 0 0 1 0 8M14 5a9.5 9.5 0 0 1 0 14M18 2.5a13 13 0 0 1 0 19', 'M12 3a9 9 0 1 0 .1 0M12 7v5l3.5 2', 'M12 11.5v1M12 7.5c5.5 0 10 2 10 4.5s-4.5 4.5-10 4.5S2 14.5 2 12s4.5-4.5 10-4.5M8.1 9.8C10.9 5 14.8 2 17 3.3s1.7 6.1-1.1 10.9S9.2 22 7 20.7s-1.7-6.1 1.1-10.9', 'M12 2.5a9.5 9.5 0 1 0 .1 0M12 6a2 2 0 1 0 .1 0M8 13a2 2 0 1 0 .1 0M16 13a2 2 0 1 0 .1 0'],
+};
+const keep = v => { try { return v === undefined ? sessionStorage.getItem('chapters') : sessionStorage.setItem('chapters', v); } catch (e) {} };
+
+function read() {
+  const part = location.hash.slice(1).toUpperCase().split('-'), [c, n] = part;
+  if (part.includes('GAMES')) turn(true);
+  let saved = null;
+  try { saved = localStorage.getItem('course'); } catch (e) {}
+  course = courses.includes(c) ? c : courses.includes(saved) ? saved : courses[0];
+  chapter = courses.includes(c) ? +n || 0 : 0;
+  draw();
+}
+function go(c, n) {
+  try { localStorage.setItem('course', c); } catch (e) {}
+  history.replaceState(null, '', '#' + c.toLowerCase() + (n ? '-' + n : '') + (only ? '-games' : ''));
+  start.classList.add('go'); /* it slides only once someone chooses */
+  course = c; chapter = n; draw();
+}
+const GAMES = new Set('sph3u/chain-reaction sph3u/circuits sph3u/coffee-for-mr-li sph3u/crossing-a-river sph3u/doppler-and-mach-cone sph3u/faraday-ring sph3u/friction-up-close sph3u/golf-on-a-slope sph3u/guitar-strings sph3u/half-life sph3u/motion-graphs sph3u/projectile-motion sph3u/resonance sph3u/right-hand-rules sph3u/roller-coaster sph3u/sound-waves sph3u/terminal-speed sph3u/three-point-shot sph3u/tug-of-war sph3u/wire-to-electromagnet sph4u/airbag-crash sph4u/banked-curve sph4u/bungee-jump sph4u/charges-in-a-magnetic-field sph4u/collisions-2d sph4u/diffraction sph4u/double-slit sph4u/electric-field-lines sph4u/flight-in-wind sph4u/golf-on-a-slope sph4u/helical-motion sph4u/loudspeaker sph4u/motion-graphs sph4u/muon-race sph4u/orbits-and-energy sph4u/photoelectric-effect sph4u/projectile-motion sph4u/ramp-and-friction sph4u/refraction sph4u/right-hand-rules sph4u/river-crossing sph4u/rotating-frames sph4u/three-point-shot sph4u/twin-trip sph4u/two-point-sources sph4u/water-waves'.split(' ')), CHALLENGES = new Set('sph3u/elevator'.split(' ')); /* read from the pages when the site is published */
+function play(s) { const p = s.page.replace('.html', ''); return GAMES.has(p) ? '<span class="tag play">Game available</span>' : CHALLENGES.has(p) ? '<span class="tag play">Challenge available</span>' : ''; }
+const plays = s => play(s) !== '';
+const QUIZZES = new Set('sph3u/alpha-beta-gamma sph3u/connecting-meters sph3u/heating-curve sph3u/lenzs-law sph3u/pulses sph3u/standing-waves sph3u/wave-particles sph4u/ball-on-a-bus sph4u/electromagnetic-waves sph4u/mass-on-a-spring sph4u/slits-and-gratings sph4u/vertical-loop'.split(' ')), quiz = s => QUIZZES.has(s.page.replace('.html','')) ? '<span class="tag play">Quiz available</span>' : '';
+/* how wide card i of n is, in twelfths, with k to a row: the last rows share out so that nothing is left empty */
+function span(i, n, k) {
+  const r = n % k;
+  if (n <= k) return 12 / n;
+  if (k === 2) return r && !i ? 12 : 6;
+  if (r === 1) { const last = n - k - 1; return i < last ? 12 / k : k === 3 || i >= n - 2 ? 6 : 4; }
+  return r && i >= n - r ? 12 / r : 12 / k;
+}
+function card(s, n, i, of) {
+  const pic = s.page.split('/').pop().replace('.html', '.webp'), from = 'assets/previews/' + (only ? 'game/' : ''); /* previews/ has the simulations, previews/game/ the games */
+  return `<a class="card" href="${simLink(s, n)}${only ? '#game' : ''}" style="--c2:${span(i, of, 2)};--c3:${span(i, of, 3)};--c4:${span(i, of, 4)}"><div class="in"><div class="pic"><img src="${from}${pic}" srcset="${from}small/${pic} 400w, ${from}${pic} 640w" sizes="auto, (max-width:491px) 40vw, (max-width:589px) 92vw, 320px" alt="" loading="lazy" width="640" height="400"></div>
+    <div class="txt"><span class="tags"><span class="tag">${esc(simTag(s))}</span>${only ? '' : quiz(s)}</span><b>${esc(only && s.play || s.title)}</b><p>${esc(only ? s.game || s.about : s.about)}</p></div></div></a>`;
+}
+function draw() {
+  const from = $('chapters').scrollTop;
+  const mine = shown.filter(s => s.course === course);
+  const all = [...new Set(mine.flatMap(s => s.chapters))].sort((a, b) => a - b);
+  if (!all.includes(chapter)) chapter = 0;
+  for (const box of document.querySelectorAll('.cs')) box.innerHTML = courses.map(c => `<button type="button" data-c="${c}" aria-pressed="${c === course}">${c}</button>`).join('');
+  start.classList.toggle('two', course === courses[1]);
+  for (const b of start.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.c === course);
+  const row = (n, no, text, count) => `<button type="button" class="cr${n === chapter ? ' on' : ''}" data-n="${n}" aria-pressed="${n === chapter}"><i>${no}</i><span>${esc(text)}</span><b>${count}</b></button>`;
+  $('chapters').innerHTML = row(0, '', 'All chapters', (only ? mine.filter(plays) : mine).length) + all.map(n => row(n, n, name(course, n) || 'Chapter ' + n, mine.filter(s => s.chapters.includes(n) && (!only || plays(s))).length)).join('');
+  $('chapters').scrollTop = from;
+  if ($('side').open || from) keep(from);
+  /* on the full list a simulation appears once, under its first chapter */
+  const here = mine.filter(s => !chapter || s.chapters.includes(chapter)), games = here.filter(plays);
+  document.querySelectorAll('.mode button').forEach((b, i) => { b.setAttribute('aria-pressed', !!i === only); b.lastElementChild.textContent = (i ? games : here).length; });
+  /* the cards show the stars of their own side */
+  $('list').classList.toggle('demos', !only); document.title = only ? 'Physics Demos, Simulations and Games' : 'Physics Demos and Simulations';
+  $('list').innerHTML = (chapter ? [chapter] : all).map(n => {
+    const sims = (only ? games : here).filter(s => chapter || s.chapters[0] === n);
+    return sims.length ? `<section class="u${UNIT[course]?.[n - 1] || 1}" style="--n:${sims.length}"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[course]?.[n - 1] || WAVE}"/></svg><div><span>Chapter ${n}</span>${esc(name(course, n))}</div></h2><div class="grid">${sims.map((s, i) => card(s, n, i, sims.length)).join('')}</div></section>` : '';
+  }).join('') || '<p class="none">No games in this chapter yet. <button type="button">Show its simulations</button></p>';
+  const none = document.querySelector('.none button');
+  if (none) none.onclick = () => { showGames(false); document.querySelector('.mode button').focus({ preventScroll: true }); };
+  /* a small picture is missing: use the full one. No picture of the game: use the simulation's. No picture at all: show the chapter number */
+  document.querySelectorAll('.pic img').forEach(i => i.onerror = () => { if (i.srcset) i.srcset = ''; else if (i.src.includes('/game/')) i.src = i.src.replace('/game/', '/'); else i.parentElement.textContent = i.closest('section').querySelector('h2 span').textContent.replace('Chapter', 'Ch'); });
+}
+/* to the other side: the banners fade into each other, the list goes and the new one comes in the same place. Whoever asks for less motion gets the other side at once */
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement; let fading = 0;
+function turn(on, save) {
+  if (save) try { localStorage.setItem('side', on ? 'games' : 'demos'); } catch (e) {}
+  if (on === only) return; only = on; clearTimeout(fading);
+  const swap = () => { root.dataset.fade = ''; root.dataset.side = only ? 'games' : 'demos'; sides(); dispatchEvent(new Event('side')); fading = setTimeout(() => { delete root.dataset.fade; dispatchEvent(new Event('side')); }, calm.matches ? 0 : 950); };
+  /* the season's picture first gets its things on, then it is shown */
+  if (on && !SCENE.asked) { document.querySelectorAll('.mode button').forEach((b, i) => b.setAttribute('aria-pressed', !!i === only)); SCENE.ask().then(() => { if (only) swap(); }); } else swap();
+}
+/* only the banner that is seen can be read out or reached with the keyboard */
+const sides = () => { const [a, b] = document.querySelectorAll('.tops>.hero'); a.inert = !only; b.inert = only; };
+sides();
+const showGames = on => {
+  if (on === only) return; const list = $('list'); turn(on, true);
+  if (calm.matches) { go(course, chapter); top(); return; }
+  list.classList.add('out'); setTimeout(() => { go(course, chapter); top(); list.classList.remove('out'); }, 230);
+};
+/* the games side is on its way: the files are asked for when a finger or the pointer is near */
+{ const b = document.querySelector('.mode [data-g="1"]'); for (const k of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(k, () => SCENE.ask(), { once: true, passive: true }); }
+document.querySelectorAll('.mode button').forEach(b => b.onclick = () => showGames(!!b.dataset.g));
+for (const box of document.querySelectorAll('.cs')) box.onclick = e => { const b = e.target.closest('button'); if (b) { go(b.dataset.c, 0); top(); box.querySelector(`[data-c="${b.dataset.c}"]`).focus({ preventScroll: true }); } };
+start.onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.c, 0); };
+$('chapters').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  go(course, +b.dataset.n);
+  if ($('side').open) $('side').close(); else document.querySelector(`#chapters [data-n="${b.dataset.n}"]`).focus({ preventScroll: true });
+  top();
+};
+/* far down a long list: go back to where the new list starts */
+function top() { if (start.getBoundingClientRect().top < 0) start.scrollIntoView({ behavior: 'instant' }); }
+document.querySelector('footer nav').onclick = e => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault(); const c = a.hash.slice(1).toUpperCase(); if (c === 'GAMES') turn(true, true); go(c === 'GAMES' ? course : c, 0);
+  start.scrollIntoView({ behavior: 'instant' }); document.querySelector((c === 'GAMES' ? '.mode' : '.course') + ' [aria-pressed=true]').focus({ preventScroll: true });
+};
+$('tab').onclick = () => { $('side').showModal(); back(); $('chapters').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
+$('shut').onclick = () => $('side').close();
+$('side').onclick = e => { if (e.target === $('side') && $('side').open) $('side').close(); };
+matchMedia('(min-width:1000px)').addEventListener('change', () => $('side').open && $('side').close());
+addEventListener('hashchange', read);
+read();
+
+document.querySelector('.tg').onclick = () => {
+  const off = document.documentElement.classList.toggle('notabs');
+  try { localStorage.setItem('tabs', off ? 'off' : 'on'); } catch (e) {}
+  if (!off) back();
+};
+/* the list of chapters stays where it was scrolled to, here and on the simulation pages */
+const back = () => { $('chapters').scrollTop = +keep() || 0; };
+$('chapters').addEventListener('scroll', e => keep(e.target.scrollTop), { passive: true });
+back();
+/* the picture at the top rests while it is out of sight */
+if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.querySelector('.scene').classList.toggle('rest', !e[0].isIntersecting); }).observe(document.querySelector('.hero'));
+}
+</script>
+<script>
+/* the banner of the science side: waves on water from two sources that move in step, seen from above. The wavelength is the same everywhere, the sources are 3 wavelengths apart, and each wave gets weaker as 1/√r.
+   What depends on the place is worked out once; each picture then takes one cosine and one sine */
+{
+  const c = document.getElementById('sea'), x = c.getContext('2d'), root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 0, H = 0, A, B, pic, px, w0 = 0, h0 = 0, last = 0, on = true, frame = 0;
+  /* from the trough to the crest */
+  const TINT = new Uint32Array(256); { const p = [[8, 24, 50], [13, 52, 96], [26, 104, 158], [70, 176, 214], [196, 238, 248]]; for (let i = 0; i < 256; i++) { const u = i / 255 * 4, k = Math.min(3, u | 0), [r, g, b] = p[k].map((v, j) => Math.round(v + (p[k + 1][j] - v) * (u - k))); TINT[i] = 255 << 24 | b << 16 | g << 8 | r; } }
+  const place = () => {
+    const w = c.clientWidth || 1000, h = c.clientHeight || 440; if (w === w0 && h === h0) return; w0 = w; h0 = h;
+    const small = w < 560, q = small ? 2 : 3, L = (small ? 30 : 40) / q; W = c.width = Math.ceil(w / q); H = c.height = Math.ceil(h / q); pic = x.createImageData(W, H); px = new Uint32Array(pic.data.buffer); A = new Float32Array(W * H); B = new Float32Array(W * H);
+    const k = 2 * Math.PI / L, cx = W * (small ? 0.5 : 0.77), cy = H * (small ? 0.76 : 0.5), S = [cx - 1.5 * L, cx + 1.5 * L];
+    for (let j = 0, i = 0; j < H; j++) for (let z = 0; z < W; z++, i++) for (const s of S) { const r = Math.hypot(z - s, j - cy), a = Math.sqrt(L / (r + L * 0.35)); A[i] += a * Math.cos(k * r); B[i] += a * Math.sin(k * r); }
+  };
+  /* the crests move outward one wavelength in 1.6 seconds */
+  const draw = t => { place(); const w = 2 * Math.PI * t / 1600, C = 62 * Math.cos(w), D = 62 * Math.sin(w); for (let i = px.length; i--;) { const v = 104 + A[i] * C + B[i] * D; px[i] = TINT[v < 0 ? 0 : v > 255 ? 255 : v | 0]; } x.putImageData(pic, 0, 0); };
+  const seen = () => on && !document.hidden && (root.dataset.side !== 'games' || 'fade' in root.dataset);
+  const step = t => { frame = 0; if (!seen()) return; if (t - last > 38) { last = t; draw(t); } if (!calm.matches) frame = requestAnimationFrame(step); };
+  const go = () => { if (!frame && seen()) { last = -99; frame = requestAnimationFrame(step); } };
+  if ('IntersectionObserver' in window) new IntersectionObserver(e => { on = e[e.length - 1].isIntersecting; go(); }).observe(c);
+  addEventListener('side', go); addEventListener('resize', go); document.addEventListener('visibilitychange', go); calm.addEventListener('change', go); go();
+  /* one physics fact a day in Education mode and one joke in Game mode, by the date in Toronto, the same for everyone. The lists are assets/facts.js and assets/jokes.js */
+  const told = {}, tell = () => {
+    const kind = root.dataset.side === 'games' ? 'jokes' : 'facts'; if (told[kind]) return; told[kind] = 1;
+    const s = document.createElement('script'); s.src = 'assets/' + kind + '.js?v=2';
+    /* a preview (?season=) takes the line of the next day that really has that look */
+    s.onload = () => { let n = LOOK.today, o; for (let i = 0; i < 400 && (o = lookOn(n)) && (o.day !== LOOK.day || o.season !== LOOK.season); i++) n++; const t = lineOf(kind, n, lookOn), e = document.getElementById(kind === 'jokes' ? 'joke' : 'fact'); if (kind === 'facts') e.innerHTML = '<b>Physics fact of the day</b><span></span>'; (kind === 'jokes' ? e : e.lastChild).textContent = t; e.classList.add('in'); };
+    document.head.append(s);
+  };
+  tell(); addEventListener('side', tell);
+}
+</script>
+<script src="assets/search.js?v=1" defer></script>
+<script src="assets/report.js?v=1" defer></script>
+<script src="assets/stars.js?v=16"></script>
+</body>
+</html>
