@@ -11,29 +11,54 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=9">
+<script>window.INTRO = { t: 'Catch the Muons', c: '#ffb3dc', e: '<g stroke="#0f1520" stroke-width="2.4"><path d="M8 5l6 9M20 2l3 9M4 18l8 4" stroke="#ff7cc4" stroke-width="4" fill="none"/><circle cx="35" cy="36" r="20" fill="#ff7cc4"/><path d="M19 27h14l-1.500 7q-1.500 4-6 4-5 0-6-5zM51 27H37l1.500 7q1.500 4 6 4 5 0 6-5z" fill="#0f1520"/><path d="M22 30h5M40 30h5" stroke="#8fa6c8" stroke-width="2" fill="none"/><path d="M28 45q7 5 14 0" fill="none" stroke-width="2.800"/></g>', goal: 'Muons fall apart in millionths of a second. Help Mr. Li catch them before they’re gone.', steps: ['Read the numbers at the top. Each round asks for something different.', 'Work it out, then type it in or use the slider.', 'Press <b>Release</b> to let the muons go. Within 1 percentage point of the goal counts.', 'In the muon’s view, the <b>Tape</b> has to reach the detector and the <b>Alarm</b> has to ring as it arrives.'] };</script>
 </head>
 <body>
-<script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=57"></script>
+<script src="../catalogue.js?v=66"></script>
+<script src="../assets/site.js?v=59"></script>
 <section class="sim" id="p-muons">
   <div class="left">
     <div class="stage"><canvas id="c2"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Without relativity, half of the muons would be gone after about 0.5&nbsp;km. How much farther can they get at 0.98c?</span></p>
+      <p><b>Try</b> <span>Before you press the button, decide which clock measures Δtₛ and who measures Lₛ.</span></p>
+      <p><b>Explain</b> <span>Earth and the muon disagree about the time and the distance. What do they agree on?</span></p>
+      </div>
+      <div class="forS">
       <p><b>Predict</b> <span>Most muons at rest decay within a few microseconds. Will any of them make it 10.0&nbsp;km to the ground?</span></p>
       <p><b>Try</b> <span>Release the muons and compare the three groups. Repeat at 0.900c and 0.999c.</span></p>
       <p><b>Explain</b> <span>How would a person on Earth explain the survivors? How would a muon explain them?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Muon race</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label for="gd">Distance below the balloon d <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0.5" max="8" step="0.01" value="4"></div>
+    <div class="ctl"><label for="gv"><span id="gvw">Speed of the muons v</span> <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="0.5" max="0.999" step="0.001" value="0.7"></div>
+    <div class="ctl"><label for="gl">Tape <output id="glo"></output></label><input type="range" id="gl" autocomplete="off" min="0.1" max="8" step="0.01" value="4"></div>
+    <div class="ctl"><label for="ga">Alarm <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.1" max="30" step="0.01" value="15"></div>
+    <div class="row"><button class="btn acc" id="ggo">Release</button><button class="btn" id="gnew">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
     <p class="note">Cosmic rays make muons 10.0&nbsp;km up. At rest, a muon has a half-life <span class="nb">h = 1.56&nbsp;µs</span>. How many of 150 reach the ground? Compare the two relativity views with Newton.</p>
     <div class="ctl"><label for="b2">Muon speed v <output id="b2o"></output></label><input type="range" id="b2" min="0.9" max="0.999" step="0.001" value="0.995"></div>
     <div class="row"><button class="btn acc" id="go2">Release muons</button></div>
     <div id="r2"></div>
+    </div>
   </div>
 </section>
-<footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
+<footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.<span class="forG" hidden> In the game, a count within 1 percentage point of the goal wins, and so do a tape and an alarm within 3%. The balloon is only the start line: muons don’t age, so the half-life starts fresh there. The run is slowed down, and people and the lift are drawn larger than life.</span></p></footer>
+
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=20"></script>
+<script src="../assets/game.js?v=7"></script>
 
 <script>
 {
@@ -138,10 +163,11 @@ function drawMuons(dt,t){
 
 /* animation loop */
 let last=performance.now();
-function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawMuons(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(window.Game&&Game.on)Game.draw(t);else drawMuons(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
+<script src="../assets/muon-game.js?v=1"></script>
 <script src="../assets/lab.js?v=1"></script>
 <script>
 Lab.setup({
@@ -151,7 +177,7 @@ Lab.setup({
     { control: 'b2', from: 0.95, to: 0.995, run: false, read: 'Atmosphere', name: 'the thickness of the atmosphere in the muon’s frame', say: 'The muons speed up from 0.95c to 0.995c.' },
     { control: 'b2', from: 0.95, to: 0.995, run: false, read: 'Expected', name: 'the share of muons that reach the ground', say: 'The muons speed up from 0.95c to 0.995c.' },
   ],
-  table: { read: ['γ', 'Trip, Earth', 'Trip, muon', 'Atmosphere', 'Expected', 'Newton predicts', 'Reached the ground'] },
+  table: { skip: ['gd', 'gv', 'gl', 'ga'], read: ['γ', 'Trip, Earth', 'Trip, muon', 'Atmosphere', 'Expected', 'Newton predicts', 'Reached the ground'] },
 });
 </script>
 </body>

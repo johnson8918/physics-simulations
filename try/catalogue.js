@@ -312,7 +312,7 @@ const SIMULATIONS = [
     about: "See why a moving clock ticks more slowly." },
   { course: 'SPH4U', chapters: [11], sections: ['11.2', '11.3a'], title: "Muon race",
     page: 'sph4u/muon-race.html',
-    about: "Count how many muons reach the ground in each frame." },
+    about: "Race muons down a mountain before they decay, or count how many reach the ground in each frame." },
   { course: 'SPH4U', chapters: [11], sections: ['11.2', '11.3a'], title: "Twin trip",
     page: 'sph4u/twin-trip.html',
     about: "Send one twin to a star and back, then try to bring them home exactly 30 years younger." },

@@ -44,6 +44,7 @@
     'photoelectric-effect': { box: { gl: 'nm' } },
     'ramp-and-friction': { box: { gs: '°', gw: '' } },
     'refraction': { box: { ga: '°' } },
+    'muon-race': { fine: ['gd', 'gv', 'gl', 'ga'], box: { gd: 'km', gv: 'c', gl: 'km', ga: 'µs' } },
     'twin-trip': { fine: ['gd', 'gv'], box: { gd: 'ly', gv: 'c' } },
     'two-point-sources': { box: { gl: 'm' } },
     'water-waves': { box: { gq: '°', gf: 'Hz' } },
