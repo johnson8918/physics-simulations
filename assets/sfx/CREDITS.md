@@ -25,7 +25,7 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | stone.mp3 | built from Inside a train in Buenos Aires, freesound 165606 | felix.blume | CC0 |
 | stone.mp3, the pebbles | footsteps - gravel pavement.wav, freesound 117627, and Fotsteg på grus.wav, freesound 94344 | soundmary, Ryding | CC0 |
 | sweep.mp3 | built from brushing teeth, freesound 218196, and brushing teeth.wav, freesound 61534 | edhutschek, cognito perceptu | CC0 |
-| scooter.mp3 | worked out from noise, not a recording | this site | |
+| spin.mp3 | worked out from noise, not a recording | this site | |
 | cart.mp3 | worked out from noise, not a recording | this site | |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/

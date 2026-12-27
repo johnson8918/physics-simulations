@@ -222,10 +222,10 @@ const Sfx = (() => {
     cloth: { s: 1.2, top: 0.17, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 3800, d: 99, a: 0.45 }, n); for (let i = 0; i < 26; i++) hiss(o, R, { at: 0.046 * i, lo: 500, hi: 3000, d: 0.012, a: 0.4 + 0.2 * n() }, n); } },
     /* a recording: a train rolling, heard from inside */
     roll: { s: 4.04, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'roll'); } },
-    /* a kick scooter's small soft wheels on a smooth floor: an even hiss with a light hum. No rumble, and nothing in it repeats */
-    scooter: { s: 4.2, top: 0.15, file: 1, loop: 1, make(o, R, k) { take(o, 'scooter'); } },
-    /* a rubber sole that comes down on the floor and pushes off it */
-    push: { s: 0.3, top: 0.12, soft: 0.4, make(o, R, k, n) { hiss(o, R, { lo: 180, hi: 700, up: 0.009, d: 0.018, a: 0.9 }, n); hiss(o, R, { at: 0.012, lo: 700, hi: 1500 + 900 * k, up: 0.05, d: 0.035, a: 0.55 }, n); dull(o, R, 2200); dull(o, R, 3000); } },
+    /* the air of a small light wheel that spins: thin, with nothing low and no note in it */
+    spin: { s: 4.2, top: 0.065, file: 1, loop: 1, make(o, R, k) { take(o, 'spin'); } },
+    /* one spoke coming round: a soft light tick with a puff of air */
+    spoke: { s: 0.1, top: 0.18, hit: 0.004, soft: 0.45, make(o, R, k, n) { hiss(o, R, { lo: 1800, hi: 4200 + 1800 * k, up: 0.0012, d: 0.0035, a: 0.8 }, n); hiss(o, R, { lo: 900, hi: 2600, up: 0.008, d: 0.013, a: 0.38 }, n); } },
     /* a lab cart's small hard wheels on a wooden table: a light, even whirr */
     cart: { s: 4.2, top: 0.13, file: 1, loop: 1, make(o, R, k) { take(o, 'cart'); } },
     /* a wooden box dragged over a wooden floor: strokes of a wood plane, slowed and laid over one another, heard through a hollow box that catches and slips */
