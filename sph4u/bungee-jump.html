@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}.nudge{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.nudge .btn{min-height:40px;padding:0;font-size:20px;line-height:1}html.full.bare .panel>.forG>.ctl{min-width:250px}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=42"></script>
-<script src="../assets/site.js?v=39"></script>
+<script src="../catalogue.js?v=43"></script>
+<script src="../assets/site.js?v=40"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform on a bridge over the Rideau River, with a close-up of him and bars for each kind of energy."></canvas></div>
@@ -61,7 +61,7 @@
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=13"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/bungee.js?v=1"></script>
+<script src="../assets/bungee.js?v=2"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, txt, rr, panel, tiles, unit, set, loop, LS, LR, LP, reduce } = Kit, B = Bungee, G = 9.81, { rnd } = Game;
@@ -127,7 +127,7 @@ function closeup(x, a, b, w, h, st, nar, title) {
   if (seen) { if (q.d > q.h + 0.5) B.bubbles(x, cx, py - 0.5 * k, k, clock, yw); const gx = a + w - 0.42 * k; B.goose(x, gx, yw + top(gx) + 0.02 * k, k * 0.8, st.shock || 0, st.shock > 0.4); if (st.since >= 0) B.above(x, a, a + w, y1, yw, top, () => B.splash(x, cx, yw, k, st.since, st.z)); B.river(x, a, a + w, yw, y1 + vh + 2, k, clock, top, 1); }
   if (st.wet && q.d < q.h - 0.2) B.drips(x, cx, py, k, clock, seen ? yw : 1e9); if (st.spit >= 0) B.spout(x, cx - 0.03 * k, py - 1.44 * k, k, st.spit);
   /* the two forces on him, to one scale */
-  if (st.forces) { const sc = vh * 0.24 / (q.m * G * 2.2), Fx = pull(q), Fg = q.m * G, z = nar ? 14 : 18, lw = nar ? 4.5 : 6, yh = py - 0.98 * k, o = Math.min(0.78 * k, w / 2 - (nar ? 13 : 20)); const y2 = Math.min(yh + Fg * sc, y1 + vh - 5); B.arrow(x, cx - o, yh, y2, B.FG, lw); B.vec(x, 'F', 'g', cx - o, yh - (nar ? 11 : 15), B.FG, z); if (Fx > 1) { const y3 = Math.max(y1 + (nar ? 4 : 6), yh - Fx * sc); B.arrow(x, cx + o, yh, y3, B.FX, lw); B.vec(x, 'F', 'x', cx + o, yh + (nar ? 15 : 20), B.FX, z); } }
+  if (st.forces) { const sc = vh * 0.24 / (q.m * G * 2.2), Fx = pull(q), Fg = q.m * G, z = nar ? 14 : 18, lw = nar ? 4.5 : 6, yh = py - 0.98 * k, o = Math.min(0.92 * k, w / 2 - (nar ? 13 : 20)); const y2 = Math.min(yh + Fg * sc, y1 + vh - 5); B.arrow(x, cx - o, yh, y2, B.FG, lw); B.vec(x, 'F', 'g', cx - o, yh - (nar ? 11 : 15), B.FG, z); if (Fx > 1) { const y3 = Math.max(y1 + (nar ? 4 : 6), yh - Fx * sc); B.arrow(x, cx + o, yh, y3, B.FX, lw); B.vec(x, 'F', 'x', cx + o, yh + (nar ? 15 : 20), B.FX, z); } }
   x.restore();
   x.beginPath(); x.arc(a + (nar ? 13 : 18), b + hd / 2, nar ? 4 : 5, 0, 7); x.fillStyle = '#ff4d4d'; x.fill(); txt(x, title, a + (nar ? 23 : 31), b + hd / 2 + 1, { s: nar ? 13 : 15, w: 800 }); if (st.right) txt(x, st.right, a + w - (nar ? 9 : 14), b + hd / 2 + 1, { a: 'right', s: nar ? 13 : 15, w: 800, c: C.CY });
   rr(x, a, b, w, h, nar ? 10 : 14); x.strokeStyle = B.INK; x.lineWidth = 3; x.stroke();
@@ -138,10 +138,11 @@ const sm = u => u * u * (3 - 2 * u);
 /* what he looks like at this moment. how: 'up' (waiting), 'fly', 'dip', 'dry', 'soak'; t: seconds in that state */
 function looks(st, how, t, x) {
   const q = st.q, P = B.POSE, w = reduce ? 0 : 1; let p, mood = 'wow', hair = 'dry';
-  if (how === 'up') { p = B.blend(P.scared, P.crouch, st.ready || 0); mood = 'scared'; const s = w * Math.sin(clock * 17) * 0.012 * (1 - (st.ready || 0)); p = { ...p, kn: p.kn, aLx: p.aLx, hLx: p.hLx + s, hRx: p.hRx + s }; }
-  else { const u = sm(clamp(t / 0.35, 0, 1)), tight = sm(clamp(x / 3, 0, 1)), fast = clamp(Math.abs(q.v) / 9, 0, 1), fl = w * Math.sin(clock * 12) * 0.05, fl2 = w * Math.sin(clock * 12 + 2) * 0.05; p = { ...P.fall, hLy: P.fall.hLy + fl, hRy: P.fall.hRy + fl2, aLx: P.fall.aLx + fl * 1.2, aRx: P.fall.aRx - fl2, aLy: P.fall.aLy + fl2 * 0.7, aRy: P.fall.aRy + fl * 0.7 }; p = B.blend(P.crouch, p, u); p = B.blend(p, P.long, tight); hair = q.v > 4 ? 'up' : 'dry'; mood = tight > 0.4 && q.v > 0 ? 'squeeze' : 'wow'; if (st.umb) p = { ...p, hRx: mix(p.hRx, 0.4, 1), hRy: mix(p.hRy, 1.5, 1) };
-    if (how !== 'fly') { const e = sm(clamp(t / 0.5, 0, 1)); if (how === 'dip') { p = B.blend(p, { ...P.cheer, hLy: P.cheer.hLy + fl, hRy: P.cheer.hRy + fl2 }, e); mood = 'glee'; } else if (how === 'dry') { p = B.blend(p, P.limp, e); mood = t < 0.4 ? 'wow' : 'sad'; } else { p = B.blend(p, P.soak, e); mood = t < 0.5 ? 'wow' : 'sad'; hair = 'wet'; } if (st.umb) p = { ...p, hRx: 0.4, hRy: mix(1.5, how === 'dip' ? 1.55 : 1.25, e) }; } }
-  if (st.umb && how === 'up') p = { ...p, hRx: 0.34, hRy: 1.24 };
+  const grip = (q, u) => st.umb ? { ...q, sR: mix(q.sR, u[0], u[2] ?? 1), eR: mix(q.eR, u[1], u[2] ?? 1) } : q; /* the hand that holds the umbrella */
+  if (how === 'up') { const r = st.ready || 0, s = w * Math.sin(clock * 17) * (1 - r); p = grip(B.blend(P.scared, P.crouch, r), [32, 112]); mood = 'scared'; p = { ...p, sL: p.sL + s * 1.2, sR: p.sR - s * 1.2, aLx: p.aLx + s * 0.003, aRx: p.aRx + s * 0.003 }; }
+  else { const u = how === 'fly' ? sm(clamp(t / 0.36, 0, 1)) : 1, tight = sm(clamp(x / 3, 0, 1)), a = w * Math.sin(clock * 12), b = w * Math.sin(clock * 12 + 2.2); let F = { ...P.fall, sL: P.fall.sL + 11 * a, eL: P.fall.eL + 12 * b, sR: P.fall.sR + 11 * b, eR: P.fall.eR - 12 * a, aLx: P.fall.aLx + a * 0.05, aRx: P.fall.aRx - b * 0.05, aLy: P.fall.aLy + b * 0.035, aRy: P.fall.aRy + a * 0.035 };
+    p = grip(B.blend(F, P.long, tight), [68, 88]); if (u < 1) p = B.blend(grip(B.blend(P.scared, P.crouch, st.ready || 0), [32, 112]), p, u); hair = q.v > 4 ? 'up' : 'dry'; mood = tight > 0.4 && q.v > 0 ? 'squeeze' : 'wow';
+    if (how !== 'fly') { const e = sm(clamp(t / 0.55, 0, 1)); if (how === 'dip') { p = B.blend(p, grip({ ...P.cheer, sL: P.cheer.sL + 7 * a, sR: P.cheer.sR + 7 * b }, [78, 82]), e); mood = 'glee'; } else if (how === 'dry') { p = B.blend(p, grip(P.limp, [40, 104]), e); mood = t < 0.4 ? 'wow' : 'sad'; } else { p = B.blend(p, grip(P.soak, [46, 100]), e); mood = t < 0.5 ? 'wow' : 'sad'; hair = 'wet'; } } }
   st.pose = p; st.mood = mood; st.hair = hair; return st;
 }
 
@@ -221,7 +222,7 @@ function draw(dt) {
     if (q.hit || q.down) { J.st = 'end'; J.t = 0; J.sank = !!q.hit; J.won = J.v.ok; if (dip && J.since < 0) { J.since = 0; J.z = 0.25; } if (J.sank) { J.since = 0; J.z = clamp(0.35 + q.v / 18, 0.4, 1); if (left > 0) move(q, left, { wet: true, free: true }); } if (!dip && e > 0) J.wet = !J.sank; Game.done(J.v.ok); Game.say(J.v.say, J.v.ok ? 'win' : 'miss'); if (J.v.ok) Sfx.play('cheer', { gain: 0.8 }); }
   } else if (J.st === 'end') { J.t += dt; if (J.since >= 0) J.since += dt; if (J.t < 40) move(q, dt, { wet: J.sank || J.v.e > TOE, free: true, rub: J.sank ? 60 : 24 + 22 * clamp(J.t - 1, 0, 3) }); if (J.sank) { J.shock = Math.max(0, 1 - J.since / 1.8); if (J.since > 0.25) J.wet = true; if (J.since > 2.6) J.spit = J.since - 2.6; } }
   const E = energy(q), how = J.st === 'set' || J.st === 'crouch' ? 'up' : J.st === 'fly' ? 'fly' : J.v.dip ? 'dip' : J.v.e < 0 ? 'dry' : 'soak';
-  const st = looks({ q, load: (g.m - M0) / 40, umb: g.F ? 0.3 + g.F / 200 * 0.9 : 0, broken: J.sank, wet: J.wet, fish: J.sank && J.since > 1.2 && J.v.e > 4, since: J.since, z: J.z, spit: J.spit, shock: J.shock, tramp: g.vi > 0, sag, ready: J.st === 'crouch' ? sm(clamp(J.t / 0.4, 0, 1)) : 0, glad: J.st === 'end' && J.won && J.t < 9, big: 1,
+  const st = looks({ q, load: (g.m - M0) / 40, umb: g.F ? 0.3 + g.F / 200 * 0.9 : 0, broken: J.sank, wet: J.wet, fish: J.sank && J.since > 1.2 && J.v.e > 4, since: J.since, z: J.z, spit: J.spit, shock: J.shock, tramp: g.vi > 0, sag, ready: J.st === 'crouch' ? sm(clamp(J.t / 0.4, 0, 1)) : J.st === 'set' ? 0 : 1, glad: J.st === 'end' && J.won && J.t < 9, big: 1,
     lift: J.st !== 'set' && J.v && J.v.dip && J.v.e < 0 ? (-J.v.e + 0.06) * Math.exp(-(((J.st === 'end' ? J.t : J.st === 'fly' && q.v > 0 ? -q.v / 14 : -9) / 0.45) ** 2)) : 0 }, how, J.st === 'crouch' || J.st === 'set' ? 0 : J.t, E.x);
   if (how === 'fly' && q.v < 0) { st.mood = 'wow'; }
   bridge(x, L, st);

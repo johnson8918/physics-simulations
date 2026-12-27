@@ -34,24 +34,33 @@ const Bungee = (() => {
   }
 
   /* ---- Mr. Li ---- */
-  /* a pose, seen from the front: ankles, hands (left, right), knees and elbows out (1) or in (-1), toes pointed down (1) or flat (0), how much higher his body is with straight legs, head tilt in degrees */
-  const pose = (aL, aR, hL, hR, kn, el, toe, up, nod) => ({ lean: 0, up, aLx: aL[0], aLy: aL[1], aRx: aR[0], aRy: aR[1], hLx: hL[0], hLy: hL[1], hRx: hR[0], hRy: hR[1], kn, el, toe, nod });
+  /* a pose, seen from the front. aL, aR: ankles. arms: [left upper arm, left elbow, right upper arm, right elbow] in degrees. An upper arm is measured
+     outward from hanging straight down (0 down, 90 level, 180 up). An elbow is the turn of the forearm after it, on outward and up (+) or in toward the
+     body (-). The two bones never change length, so an arm can only turn. toe: pointed down (1) or flat (0), up: how much higher his body is with
+     straight legs, kn: knees out (1) or in (-1), nod: head tilt in degrees */
+  const pose = (aL, aR, arms, kn, toe, up, nod) => ({ lean: 0, up, aLx: aL[0], aLy: aL[1], aRx: aR[0], aRy: aR[1], sL: arms[0], eL: arms[1], sR: arms[2], eR: arms[3], kn, toe, nod });
   const POSE = {
-    scared: pose([-0.13, 0.09], [0.13, 0.09], [-0.06, 1.07], [0.06, 1.05], -1, 1, 0, 0, 0),
-    crouch: pose([-0.13, 0.09], [0.13, 0.09], [-0.36, 0.95], [0.36, 0.95], 1, 1, 0, 0, 0),
-    fall: pose([-0.27, 0.27], [0.2, 0.19], [-0.47, 1.62], [0.47, 1.6], 1, 1, 0.6, 0, 0),
-    long: pose([-0.085, 0.165], [0.085, 0.165], [-0.57, 0.87], [0.57, 0.87], 1, 1, 1, 0.088, 0),
-    cheer: pose([-0.085, 0.165], [0.09, 0.175], [-0.42, 1.66], [0.42, 1.66], 1, 1, 1, 0.08, 0),
-    limp: pose([-0.095, 0.165], [0.1, 0.185], [-0.31, 0.71], [0.31, 0.71], 1, 1, 1, 0.088, 6),
-    soak: pose([-0.11, 0.165], [0.115, 0.18], [-0.57, 0.88], [0.57, 0.88], 1, 1, 0.9, 0.088, 0),
+    scared: pose([-0.13, 0.09], [0.13, 0.09], [21, -13, 21, -13], -0.4, 0, 0, 0), /* stiff, arms at his sides */
+    crouch: pose([-0.13, 0.09], [0.13, 0.09], [40, -8, 40, -8], 1, 0, 0, 0),
+    fall: pose([-0.27, 0.27], [0.2, 0.19], [112, 44, 112, 44], 1, 0.6, 0, 0),
+    long: pose([-0.085, 0.165], [0.085, 0.165], [50, -14, 50, -14], 1, 1, 0.088, 0),
+    cheer: pose([-0.085, 0.165], [0.09, 0.175], [142, 14, 142, 14], 1, 1, 0.08, 0),
+    limp: pose([-0.095, 0.165], [0.1, 0.185], [17, -10, 17, -10], 1, 1, 0.088, 6),
+    soak: pose([-0.11, 0.165], [0.115, 0.18], [54, -36, 54, -36], 1, 0.9, 0.088, 0),
   };
+  /* from the shoulder: elbow and wrist of one arm, s: -1 left, 1 right on the picture */
+  const UP = 0.27, FORE = 0.235, SHO = [0.194, 1.204];
+  const reach = (P, s) => { const a = (s < 0 ? P.sL : P.sR) * RAD, b = a + (s < 0 ? P.eL : P.eR) * RAD, p = [s * SHO[0], SHO[1]], e = [p[0] + s * UP * Math.sin(a), p[1] - UP * Math.cos(a)]; return { p, e, w: [e[0] + s * FORE * Math.sin(b), e[1] - FORE * Math.cos(b)], b }; };
   const blend = (a, b, u) => { const o = {}; for (const i in a) o[i] = mix(a[i], b[i], u); return o; };
   const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = Math.min(Math.hypot(dx, dy), p + q - 1e-4), th = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r || 1), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
+  /* a rounded shape along p with widths w, g wider all round, in the colour already set */
+  let X = null; const limb0 = (p, w, g) => { const x = X; x.beginPath(); p.forEach(([a, b], i) => { const r = w[i] / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, t = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * t, d - v * t); x.lineTo(c + u * t, d + v * t); x.closePath(); } }); x.fill('nonzero'); };
   function limb(x, p, w, col, e) {
     const go = g => { x.beginPath(); p.forEach(([a, b], i) => { x.moveTo(a + w[i] / 2 + g, b); x.arc(a, b, w[i] / 2 + g, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, r = w[i] / 2 + g, s = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * s, d - v * s); x.lineTo(c + u * s, d + v * s); x.closePath(); } }); x.fill('nonzero'); };
     x.fillStyle = INK; go(e); x.fillStyle = col; go(0);
   }
   const SKIN = '#f0bd93', SHIRT = '#ffc93c', JEANS = '#3f62a0', SHOE = '#8a4f28', STRAP = '#2d4f86', HAIR = '#1b1d26';
+  const BODY = 'M-.16 -.83Q-.176 -1 -.205 -1.12Q-.262 -1.24 -.176 -1.285Q-.1 -1.312 -.07 -1.312Q0 -1.262 .07 -1.312Q.1 -1.312 .176 -1.285Q.262 -1.24 .205 -1.12Q.176 -1 .16 -.83Q0 -.8 -.16 -.83Z';
   const HAIRS = {
     dry: [['M-9.4 1.6Q-11.6 -3.4 -10.6 -7.6Q-8.8 -13.4 -2.4 -13.8Q3.6 -15.6 8 -12Q11.8 -8.8 10.6 -3.4L9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.2L3.3 -5.8L.8 -3.4L-1.8 -5.8L-4.3 -3.2L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', 1], ['M-7.6 -7Q-5.6 -11 -1 -11.6M-2 -8.4Q1 -11.6 5.4 -11.4M4.4 -8Q6.6 -9.6 8.6 -8.6', 0]],
     up: [['M-9.4 1.6Q-11 -4 -10.8 -8L-12.6 -15.6L-7.4 -13L-6.2 -21L-2.4 -14.6L1 -22.6L3.4 -14.6L8 -20.4L8.4 -12.8L12.8 -15Q11.6 -6 9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.4L3.3 -6L.8 -4L-1.8 -6L-4.3 -3.4L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', 1], ['M-7 -8L-8.6 -12.6M-3.4 -9.4L-4.8 -16.6M1 -9.8L1 -18M5.4 -9.4L6.4 -16', 0]],
@@ -86,7 +95,7 @@ const Bungee = (() => {
   }
   /* o: mood, hair ('dry', 'up', 'wet'), wet, load (0 to 1: how full the backpack is), umb (0: none, size of the umbrella), broken, part */
   function man(x, px, py, k, P, o = {}) {
-    const e = edge(k), hy = P.up || 0, S = q => [q[0] * k, -q[1] * k], wet = o.wet, top = wet ? dark(SHIRT, 0.82) : SHIRT, legs = wet ? dark(JEANS, 0.82) : JEANS;
+    X = x; const e = edge(k), hy = P.up || 0, S = q => [q[0] * k, -q[1] * k], wet = o.wet, top = wet ? dark(SHIRT, 0.82) : SHIRT, legs = wet ? dark(JEANS, 0.82) : JEANS;
     x.save(); x.translate(px, py); x.translate(0, -0.95 * k); x.rotate(P.lean * RAD); x.translate(0, 0.95 * k); x.lineJoin = x.lineCap = 'round';
     const M = list => { x.save(); x.scale(k, k); art(x, list, k); x.restore(); };
     /* the backpack, full of lab reports, seen past his shoulders */
@@ -94,8 +103,13 @@ const Bungee = (() => {
     if (o.load !== undefined) { const u = o.load, w = 0.24 + 0.1 * u, t = -1.24, n = Math.round(2 + 5 * u); for (let i = 0; i < n; i++) { const j = ((i * 5) % 3 - 1) * 0.012, a = w * 0.98, y = t - 0.062 * (i + 1); M([[`M${-a + j} ${y}L${a + j} ${y}L${a + j} ${y + 0.07}L${-a + j} ${y + 0.07}Z`, i % 2 ? '#fffdf4' : '#e6dfcc', INK, e / k * 0.8]]); }
       M([[`M${-w} -.74Q${-w - 0.05} -1 ${-w} ${t + 0.02}Q0 ${t - 0.05} ${w} ${t + 0.02}Q${w + 0.05} -1 ${w} -.74Q0 -.68 ${-w} -.74Z`, wet ? '#8d5a1c' : '#b9772a', INK], [`M${-w - 0.02} ${t + 0.12}Q0 ${t + 0.05} ${w + 0.02} ${t + 0.12}`, 0, '#7d4c14', 0.018], [`M${-w - 0.015} -.88L${-w + 0.06} -.88M${w - 0.06} -.88L${w + 0.015} -.88`, 0, '#7d4c14', 0.018]]); }
     x.restore();
-    const arm = s => { const q = s < 0 ? 'L' : 'R', a = [s * 0.185, 1.2], h = [P['h' + q + 'x'], P['h' + q + 'y']], u = clamp((h[1] - 0.92) / 0.2, 0, 1), e0 = joint(a, h, 0.27, 0.26, s), e1 = joint(a, h, 0.27, 0.26, -s), el = [mix(e0[0], e1[0], u), mix(e0[1], e1[1], u)], pts = [a, el, h].map(S); limb(x, pts, [0.125 * k, 0.1 * k, 0.078 * k], top, e); const c = [mix(pts[1][0], pts[2][0], 0.84), mix(pts[1][1], pts[2][1], 0.84)]; limb(x, [c, pts[2]], [0.082 * k, 0.08 * k], dark(top, 0.78), e * 0.4);
-      x.beginPath(); x.arc(...pts[2], 0.066 * k, 0, TAU); x.fillStyle = SKIN; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); if (k > 46) { x.lineWidth = Math.max(0.9, e * 0.55); const up = h[1] > 1.2 ? -1 : 1, r = 0.066 * k; x.beginPath(); for (const j of [-0.35, 0.05, 0.42]) { x.moveTo(pts[2][0] + j * r, pts[2][1] + up * r * 0.9); x.lineTo(pts[2][0] + j * r, pts[2][1] + up * r * 0.25); } x.stroke(); } };
+    /* one arm: sleeve, cuff, then a rounded hand with a thumb. It is one shape with one outline, and it runs into the shoulder of the shirt without a line between them */
+    const arm = s => { const { p, e: el, w, b } = reach(P, s), f = [s * Math.sin(b), -Math.cos(b)], n = [s * Math.cos(b), Math.sin(b)], deg = b / RAD, q = clamp((deg - 27) / 22, -1, 1), J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
+      const hand = g => { limb0([J(0.01, 0), J(0.05, 0), J(0.082, 0)], [0.08 * k, 0.112 * k, 0.09 * k], g); limb0([J(0.022, 0.03 * q), J(0.052, 0.066 * q)], [0.046 * k, 0.04 * k], g); };
+      x.fillStyle = INK; hand(e); x.fillStyle = SKIN; hand(0); if (k > 40 && Math.abs(q) > 0.5) { x.strokeStyle = '#b97b50'; x.lineWidth = Math.max(1, e * 0.6); x.beginPath(); x.moveTo(...J(0.034, 0.02 * q)); x.lineTo(...J(0.058, 0.036 * q)); x.stroke(); }
+      const pts = [p, el, w].map(S), W = [0.122 * k, 0.106 * k, 0.09 * k]; limb(x, pts, W, top, e);
+      x.save(); x.beginPath(); x.arc(...pts[2], W[2] / 2, 0, TAU); { const [ax, ay] = J(-0.036, -0.06), [bx, by] = J(-0.036, 0.06), [cx, cy] = J(0.08, 0.06), [dx, dy] = J(0.08, -0.06); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.lineTo(cx, cy); x.lineTo(dx, dy); x.closePath(); x.clip(); } x.fillStyle = dark(top, 0.78); limb0([pts[1], pts[2]], [W[1], W[2]], 0); x.restore();
+      x.save(); x.beginPath(); x.scale(k, k); x.clip(Game.path(BODY)); x.scale(1 / k, 1 / k); x.fillStyle = top; x.beginPath(); x.arc(pts[0][0], pts[0][1], W[0] / 2 + e * 1.3, 0, TAU); x.fill(); x.restore(); };
     const leg = s => { const q = s < 0 ? 'L' : 'R', a = [P['a' + q + 'x'], P['a' + q + 'y']], hip = [s * 0.082, 0.79 + hy], kn = joint(hip, a, 0.36, 0.355, s * P.kn * (P.kn > 0 ? 1 : 1)), f = S(a), T = P.toe;
       x.save(); x.translate(...f); x.rotate(s * -mix(0.16, 0.05, T)); x.scale(k, k); if (T < 0.5) art(x, [['M-.062 -.05Q-.09 .02 -.088 .06L.088 .06Q.09 .02 .062 -.05Z', wet ? dark(SHOE, 0.8) : SHOE, INK], ['M-.092 .058L.092 .058L.09 .088L-.09 .088Z', '#2a1a12', INK], ['M-.034 -.006L.034 .008M.034 -.006L-.034 .008M-.034 .024L.034 .036', 0, '#f2dcc0', 0.012]], k);
       else art(x, [['M-.06 -.06L-.07 .05Q-.066 .165 0 .167Q.066 .165 .07 .05L.06 -.06Z', wet ? dark(SHOE, 0.8) : SHOE, INK], ['M-.058 .096Q0 .072 .058 .096', 0, '#5a2f14', 0.013], ['M-.034 -.012L.034 .008M.034 -.012L-.034 .008M-.03 .03L.03 .044', 0, '#f2dcc0', 0.012], ['M.028 .13Q.044 .12 .046 .104', 0, '#c58a5c', 0.012]], k); x.restore();
@@ -104,12 +118,12 @@ const Bungee = (() => {
     M([['M-.168 -.86L-.17 -.76Q-.1 -.69 0 -.69Q.1 -.69 .17 -.76L.168 -.86Z', legs], ['M0 -.86L0 -.735', 0, dark(legs, 0.7), 0.014]]);
     /* neck and shirt */
     M([['M-.066 -1.27L-.062 -1.36L.062 -1.36L.066 -1.27Z', dark(SKIN, 0.88), INK]]);
-    const BODY = 'M-.16 -.83Q-.176 -1 -.205 -1.12Q-.262 -1.24 -.176 -1.285Q-.1 -1.312 -.07 -1.312Q0 -1.262 .07 -1.312Q.1 -1.312 .176 -1.285Q.262 -1.24 .205 -1.12Q.176 -1 .16 -.83Q0 -.8 -.16 -.83Z'; M([[BODY, top, INK]]); x.save(); x.scale(k, k); x.clip(Game.path(BODY)); art(x, [['M.09 -.78Q.12 -1.1 .1 -1.33L.32 -1.33L.3 -.78Z', dark(top, 0.84)], ['M-.17 -.876Q0 -.846 .17 -.876', 0, dark(top, 0.66), 0.014], ['M-.082 -1.31Q0 -1.236 .082 -1.31', 0, dark(top, 0.66), 0.02]], k); x.restore();
+    M([[BODY, top, INK]]); x.save(); x.scale(k, k); x.clip(Game.path(BODY)); art(x, [['M.09 -.78Q.12 -1.1 .1 -1.33L.32 -1.33L.3 -.78Z', dark(top, 0.84)], ['M-.17 -.876Q0 -.846 .17 -.876', 0, dark(top, 0.66), 0.014], ['M-.082 -1.31Q0 -1.236 .082 -1.31', 0, dark(top, 0.66), 0.02]], k); x.restore();
     /* the harness: shoulder straps, chest and waist belts, leg loops */
     { const st = (d, w = 0.042) => M([[d, 0, INK, w + 2 * e / k * 0.8], [d, 0, STRAP, w]]); x.lineCap = 'butt'; st('M-.12 -1.29Q-.13 -1.05 -.115 -.85'); st('M.12 -1.29Q.13 -1.05 .115 -.85'); st('M-.115 -1.08L.115 -1.08', 0.034); st('M-.16 -.845Q0 -.815 .16 -.845', 0.05); st('M-.158 -.715Q-.09 -.66 -.012 -.7', 0.04); st('M.158 -.715Q.09 -.66 .012 -.7', 0.04); M([['M-.036 -1.112L.036 -1.112L.036 -1.048L-.036 -1.048Z', '#dfe6ee', INK, e / k * 0.8], ['M-.032 -.872L.032 -.872L.032 -.794L-.032 -.794Z', '#dfe6ee', INK, e / k * 0.8]]); }
     /* the umbrella, in his right hand on the picture */
-    if (o.umb) umbrella(x, S([P.hRx, P.hRy]), k, o.umb, o.broken, e);
-    if (P.hLy < 1.2 || P.hRy < 1.2) { if (P.hLy < 1.2) arm(-1); if (P.hRy < 1.2) arm(1); } if (P.hLy >= 1.2) arm(-1); if (P.hRy >= 1.2) arm(1);
+    if (o.umb) { const { w, b } = reach(P, 1); umbrella(x, S([w[0] + 0.05 * Math.sin(b), w[1] - 0.05 * Math.cos(b)]), k, o.umb, o.broken, e); }
+    arm(-1); arm(1);
     head(x, 0, -1.495 * k, 0.175 * k, P.nod, o);
     x.restore();
   }
@@ -246,5 +260,5 @@ const Bungee = (() => {
   /* water spat out in an arc */
   function spout(x, px, y, k, t) { if (t < 0 || t > 1.5) return; const l = Math.sin(Math.min(1, t / 1.5) * Math.PI); x.lineCap = 'round'; for (const [c, w] of [[INK, 0.06 * k + 3], ['#9fdff0', 0.06 * k]]) { x.strokeStyle = c; x.lineWidth = w * Math.min(1, l * 1.6); x.beginPath(); x.moveTo(px, y); x.quadraticCurveTo(px - 0.3 * k * l, y - 0.28 * k * l, px - 0.52 * k * l, y + 0.2 * k * l); x.stroke(); } }
 
-  return { INK, FG, FX, HARN, TALL, POSE, at, art, edge, blend, vec, sub, arrow, span, edged, wid, man, cord, thick, deck, platform, trampoline, frame, sky, cloud, bank, scenery, staff, wave, river, fishy, weeds, goose, splash, above, ripple, bubbles, drips, spout, dark };
+  return { INK, FG, FX, HARN, TALL, POSE, at, art, edge, blend, vec, sub, arrow, span, edged, wid, man, cord, thick, deck, platform, trampoline, frame, sky, cloud, bank, scenery, staff, reach, wave, river, fishy, weeds, goose, splash, above, ripple, bubbles, drips, spout, dark };
 })();
