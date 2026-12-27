@@ -144,7 +144,7 @@ const FIVE = {
     sim: 'Both dummies have the same mass and the same speed, so ask which force graph will have the larger area under it. Press **Run the crash** and compare. Then tick **Show the average force**, and have students explain in one sentence what the airbag does.',
     game: 'Half of the class works out the shortest stopping time that is safe, and the other half works out the longest. Pick a time between them and press **Crash!** Then ask what could go wrong with a much softer airbag.' },
   'sph4u/collisions-2d': {
-    sim: 'Drag puck B a little to the side, so that the hit is off-centre, and press **Collide**. Students add the two momentum arrows after the collision tip to tail, and compare the sum with the arrow before. Switch to **Completely inelastic**, and ask what is still conserved.',
+    sim: 'Drag puck B a little to the side, so that the hit is off-centre, and press **Collide**. Students add the two momentum arrows after the collision tip to tail, and compare the sum with the sum before. Switch to **Completely inelastic**, and ask what is still conserved.',
     game: 'Students sketch the shot and mark the spot where ball A has to hit ball B, and one of them shoots. After each try, the class decides if the next one should be faster, slower or aimed differently. End by asking what makes B stop where it does.' },
   'sph4u/orbits-and-energy': {
     sim: 'Set **Launch speed** a little below the circular-orbit speed, and have everyone sketch the path before you launch. Do the same a little above that speed, and at the escape speed. Write ΣE beside each sketch, and ask what its sign tells you.',

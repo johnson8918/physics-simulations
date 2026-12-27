@@ -296,7 +296,7 @@ window.RingGame = (() => {
       else if (t > 0.5) { G.phase = 'drift'; G.t = 0; }
     } else if (G.phase === 'fly') { /* a steady push: the distance grows with the square of the time, and past the hoops the ship eases into the next room */
       const T = 1.75, u = clamp(t / T), s = SPAN * (u < 0.55 ? u * u / 0.55 : 0.55 + (u - 0.55) * 2 - (u - 0.55) ** 2 / 0.45), at = dir.clone().multiplyScalar(s); ship.position.copy(G.at).add(at);
-      if (!G.through && s > GATE) { G.through = true; aF.visible = ui.wF.visible = false; burst(G.at.clone().addScaledVector(dir, GATE), dir, 26, 4.2); Sfx.play('ding'); top(); }
+      if (!G.through && s > GATE) { G.through = true; chime = 0; aF.visible = ui.wF.visible = false; burst(G.at.clone().addScaledVector(dir, GATE), dir, 26, 4.2); Sfx.play('ding', { gain: 1.3 }); top(); }
       if (!G.nextG && u > 0.02) { G.next = G.at.clone().addScaledVector(dir, SPAN); const last = G.ring + 1 >= LEVELS[G.level].rings; G.old = q; if (!last) { G.ring++; G.q = deal(q.to); G.ring--; G.nextG = buildRoom(G.q, G.next); G.qNext = G.q; G.q = q; } else G.nextG = 1; }
       if (u >= 1) { G.through = false; ship.position.copy(G.next); drop(G.roomG); G.at.copy(G.next); G.ring++; aF.visible = ui.wF.visible = false;
         if (G.nextG === 1) { G.nextG = null; G.roomG = new THREE.Group(); G.phase = 'won'; G.t = 0; top(); burst(ship.position, V(0, 1, 0), 40, 4.5); Game.done(true); say(`Round ${G.level + 1} done, with ${G.lives} of ${LIVES} shields left! ${G.level < LEVELS.length - 1 ? 'Next: ' + LEVELS[G.level + 1].name + '.' : 'That was the last one.'}`, 'win'); Sfx.play('claps', { gain: 0.6 }); buttons(); }
@@ -332,9 +332,22 @@ window.RingGame = (() => {
       worst = Math.max(worst, best[1]); used.push([...best[0], bw, bh]); ui[w].position.set(0, 0, 0).addScaledVector(X, best[0][0]).addScaledVector(Y, best[0][1]).addScaledVector(off.copy(cam.position).sub(ship.position).normalize(), 0.9);
     }
   }
+  /* ---------- the hum of the ship: soft, low and wobbling, in the page's own sound box. It is a whole number of waves long, so it goes round without a seam.
+     The shared sound file blends the first quarter second with what comes after the end; the two are alike here, so the blend is evened out */
+  const HUM = { s: 2, top: 0.15, loop: 1, make(o, R) {
+    const N = 2 * R, x = o.length - N, w = TAU / R;
+    for (let i = 0; i < o.length; i++) { const p = 200 * w * i + 1.9 * Math.sin(6 * w * i), q = 100.5 * w * i + 0.8 * Math.sin(6 * w * i + 1), j = i < x ? i : i >= N ? i - N : -1, u = j / x * Math.PI / 2;
+      o[i] = (Math.sin(p) + 0.42 * Math.sin(2 * p) + 0.14 * Math.sin(3 * p) + 0.04 * Math.sin(4 * p) + 0.45 * Math.sin(2 * q) + 0.12 * Math.sin(4 * q)) * (1 + 0.22 * Math.sin(6 * w * i - 0.6)) / (j < 0 ? 1 : Math.sin(u) + Math.cos(u)); } } };
+  if (typeof Sfx !== 'undefined' && Sfx.bank) Sfx.bank.saucer = HUM;
+  /* it follows the speed of the ship: louder, higher and quicker as it goes, and gone when it stands. It steps back for the chime at the ring */
+  const TOPV = 13; let wasAt = null, chime = 9;
+  function hum(dt) {
+    chime += dt; const moving = G.phase === 'fly' || G.phase === 'bump' && !(G.hit && G.t < 1.77); if (!moving || !wasAt || !(dt > 0)) { wasAt = moving ? ship.position.clone() : null; return; }
+    const v = ship.position.distanceTo(wasAt) / dt, u = Math.min(1, v / TOPV); wasAt.copy(ship.position); if (v > 0.06) Sfx.hold('saucer', Math.min(1, v / 2) * (0.4 + 0.6 * u) * (1 - 0.55 * Math.exp(-(((chime - 0.12) / 0.22) ** 2))), 0.8 + 0.75 * u);
+  }
   let lastT = 0;
   G.frame = ms => {
-    const t = ms / 1000, dt = Math.min(0.05, lastT ? t - lastT : 0); lastT = t; G.clock = t; tick(dt);
+    const t = ms / 1000, dt = Math.min(0.05, lastT ? t - lastT : 0); lastT = t; G.clock = t; tick(dt); hum(dt);
     const lead = G.phase === 'fly' ? 1 - Math.exp(-dt * 7) : 1 - Math.exp(-dt * 6), goal = G.phase === 'fly' || G.phase === 'won' ? ship.position : G.at; view.at.lerp(goal, lead); place();
     rod.quaternion.slerp(rod.userData.turn, 1 - Math.exp(-dt * 14)); if (reduce) rod.quaternion.copy(rod.userData.turn);
     const r = rod.userData; r.u = (r.u + dt * (reduce ? 0.06 : 0.22)) % 1; off.copy(cam.position).sub(ship.position).normalize().applyQuaternion(qt.copy(rod.quaternion).invert()).multiplyScalar(0.1);
@@ -364,7 +377,7 @@ window.RingGame = (() => {
     padGeo = new THREE.LatheGeometry([[0, -0.15], [0.56, -0.15], [0.65, -0.12], [0.7, -0.05], [0.7, 0.05], [0.65, 0.12], [0.56, 0.15], [0, 0.15]].map(p => new THREE.Vector2(...p)), 36); padGeo.computeVertexNormals(); white = flat(0xffffff); stitch = new THREE.BoxGeometry(0.72, 0.09, 0.02);
     ringGeo = new THREE.TorusGeometry(0.86, 0.125, 16, 56); hoopGeo = new THREE.TorusGeometry(0.8, 0.055, 12, 48); starGeo = new THREE.SphereGeometry(0.15, 14, 10); starGeo.scale(0.75, 0.75, 1);
     wireGeo = new THREE.CylinderGeometry(0.075, 0.075, 4.8, 18); stubGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.5, 18); turnGeo = new THREE.TorusGeometry(0.62, 0.06, 12, 44); coneGeo = new THREE.ConeGeometry(0.17, 0.36, 18); circleGeo = new THREE.TorusGeometry(REACH, 0.022, 8, 120); stemGeo = new THREE.CylinderGeometry(0.022, 0.022, 4.4, 8); coneMat = flat(COL.I); coneE = flat(COL.e); lineMat = flat(0x4a9fe6); headMat = flat(0x9ad8ff);
-    buildSky(); buildField(); buildShip(); buildBits(); buildUI(); dress(0);
+    buildSky(); buildField(); buildShip(); buildBits(); buildUI(); dress(0); if (Sfx.bank && Sfx.bank.saucer) Sfx.use('saucer');
     handScene = new THREE.Scene(); handScene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.95)); const l = new THREE.DirectionalLight(0xffffff, 0.75); l.position.set(3, 5, 4); handScene.add(l); handCam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); hand = new THREE.Group(); grip2 = new THREE.Group(); handScene.add(hand, grip2);
     G.size(o.w, o.h);
   };
