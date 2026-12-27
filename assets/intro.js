@@ -73,7 +73,7 @@
     'friction-up-close': { t: 'Curling', c: '#9fd8ff', e: 'stone', goal: 'Make your stone stop on the button.',
       steps: ['Read the ice and the distance to the button.', 'Set the slider you get. Each stone gives you something different to choose.', 'Press <b>Throw</b>. A stone that touches the button counts. Yelling “HURRY HARD” is optional.'] },
     'guitar-strings': { t: 'Tune It Up', c: '#ffb35c', e: 'note', goal: 'The band goes on soon and Mr. Li’s guitar sounds terrible. Tune all six strings.',
-      steps: ['Read the string’s length, its mass per metre and the note it needs.', 'Set the <b>tension</b>.', 'Pluck it and watch the tuner. Then on to the next string.'] },
+      steps: ['Read the string’s numbers and its target note.', 'Work out the tension that gives that note, and set the slider.', 'Press <b>Pluck</b> and watch the tuner. Tune all six to start the show.'] },
     'resonance': { t: 'Swing Time', c: '#8be38f', e: 'swing', goal: 'Get Mr. Li swinging high enough to ring the bell with his shoes, on four swing sets.',
       steps: ['On the first swing, you push. Press <b>Push</b> each time you want to push him.', 'On the next three, a pusher keeps to your beat. Use <b>Start timing</b> to time his swing.', 'Set the <b>Push frequency</b> and press <b>Start pushing</b>. Ring the bell before the pushes run out.'] },
     /* ---- both courses */

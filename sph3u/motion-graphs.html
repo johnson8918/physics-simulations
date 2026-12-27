@@ -14,8 +14,8 @@
 <style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=32"></script>
-<script src="../assets/site.js?v=31"></script>
+<script src="../catalogue.js?v=33"></script>
+<script src="../assets/site.js?v=32"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -384,7 +384,7 @@ function draw(dt, now) {
   { const s = (J.lev ? ' = ' + num(J.lev, U[what]) : ' = 0'); sym(x, what, '', W / 2, top2 + 16, { a: 'center', c: COL[what], s: nar ? 15 : 16.5, tail: s }); }
   S.box(x, L.x0 - 9, ty - 5, L.x1 - L.x0 + 18, 10, 5, '#0b1322', '#5a6c8e', 1.4); if (J.lev) { x.fillStyle = COL[what]; const a = Math.min(lx(0), lx(J.lev)); x.fillRect(a, ty - 3, Math.abs(lx(J.lev) - lx(0)), 6); }
   for (let q = -n; q <= n + 1e-9; q += H) { const whole = q % 1 === 0; line(x, [[lx(q), ty + 7], [lx(q), ty + (whole ? 12 : 10)]], q ? '#8fa0bd' : '#fff', q ? 1.4 : 2.4); if (whole) txt(x, f(q, 0), lx(q), ty + 20, { a: 'center', s: nar ? 11.5 : 12.5, w: q ? 600 : 800, c: q ? '#b9c5da' : '#fff' }); }
-  if (nar) { txt(x, '◀', 14, ty, { a: 'center', s: 13, c: '#b9c5da' }); txt(x, '▶', W - 14, ty, { a: 'center', s: 13, c: '#b9c5da' }); } else { txt(x, '◀ backwards', L.x0 - 22, ty, { a: 'right', s: 14, w: 700, c: '#dbe4f3' }); txt(x, 'forwards ▶', L.x1 + 22, ty, { s: 14, w: 700, c: '#dbe4f3' }); }
+  if (nar || W < 640) { txt(x, '◀', 14, ty, { a: 'center', s: 13, c: '#b9c5da' }); txt(x, '▶', W - 14, ty, { a: 'center', s: 13, c: '#b9c5da' }); } else { txt(x, '◀ backwards', L.x0 - 22, ty, { a: 'right', s: 14, w: 700, c: '#dbe4f3' }); txt(x, 'forwards ▶', L.x1 + 22, ty, { s: 14, w: 700, c: '#dbe4f3' }); }
   { const a = lx(J.lev); S.box(x, a - 10, ty - 13, 20, 26, 7, '#e8503a', INK, 2); for (const q of [-4, 0, 4]) line(x, [[a + q, ty - 6], [a + q, ty + 6]], '#ffc3b5', 1.8); if (document.activeElement === $('glev')) S.box(x, a - 14, ty - 17, 28, 34, 9, 0, '#22b8f0', 3); }
   Game.banner(x, W, nar, top);
 
