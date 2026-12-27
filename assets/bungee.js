@@ -64,35 +64,57 @@ const Bungee = (() => {
   const HAIRS = {
     dry: [['M-9.4 1.6Q-11.6 -3.4 -10.6 -7.6Q-8.8 -13.4 -2.4 -13.8Q3.6 -15.6 8 -12Q11.8 -8.8 10.6 -3.4L9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.2L3.3 -5.8L.8 -3.4L-1.8 -5.8L-4.3 -3.2L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', 1], ['M-7.6 -7Q-5.6 -11 -1 -11.6M-2 -8.4Q1 -11.6 5.4 -11.4M4.4 -8Q6.6 -9.6 8.6 -8.6', 0]],
     up: [['M-9.4 1.6Q-11 -4 -10.8 -8L-12.6 -15.6L-7.4 -13L-6.2 -21L-2.4 -14.6L1 -22.6L3.4 -14.6L8 -20.4L8.4 -12.8L12.8 -15Q11.6 -6 9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.4L3.3 -6L.8 -4L-1.8 -6L-4.3 -3.4L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', 1], ['M-7 -8L-8.6 -12.6M-3.4 -9.4L-4.8 -16.6M1 -9.8L1 -18M5.4 -9.4L6.4 -16', 0]],
-    wet: [['M-9.8 4.6Q-11.4 -3 -9.8 -7.2Q-7.2 -11.6 0 -11.8Q7.2 -11.6 9.8 -7.2Q11.4 -3 9.8 4.6Q8.4 5 8.2 1.6L7.4 -2.6L5.4 .6Q4.4 1.8 3.8 -.2L2.8 -3.4L.7 2.2Q-.3 3.6 -1 1.4L-2 -3.4L-4 .8Q-5 2 -5.6 .2L-6.6 -2.8L-8 2.4Q-8.6 5 -9.8 4.6Z', 1], ['M-7 -6.4Q-6 -8.8 -3.4 -9.4M-2.4 -7.4Q0 -9.8 3 -9.2M4.6 -7Q6.4 -8.4 7.6 -6.6', 0]],
+wet: [['M-9.7 1.2Q-11.2 -4 -9.8 -7.6Q-7.2 -11.8 0 -12Q7.2 -11.8 9.8 -7.6Q11.2 -4 9.7 1.2Q10.6 4.4 9.6 6.6Q8.2 4.6 8.4 .8Q8.2 -2.4 6.8 -4.6Q6.8 -2.4 5.4 -.6Q5 -3 3.6 -4.6Q3.2 -2.6 1.6 -1.4Q1.6 -3.6 .4 -5.2Q-.8 -3.4 -2.6 -2.6Q-2.4 -4.2 -3 -5.2Q-4.2 -2.6 -6 -1.2Q-6 -3.4 -6.6 -4.8Q-8.2 -2.4 -8.4 .8Q-8.2 4.6 -9.6 6.6Q-10.6 4.4 -9.7 1.2Z', 1], ['M-7.4 -6Q-6.4 -9 -3.6 -9.8M-2.6 -7.2Q-.4 -9.8 2.6 -9.6M4.4 -7Q6.4 -8.6 7.8 -6.6', 0]],
   };
+  /* face: { c: how full his cheeks are, turn: 0 facing us, 1 turned to the left, tip: chin up, 0 to 1, run: water on his chin, 0 to 1 } */
+  const CALM = { c: 0, turn: 0, tip: 0, run: 0 };
+  /* the perch that comes along for the ride. PERCH: where it lies on his head, on the head's scale. f: { turn (radians), sq (squash), wag (tail) } */
+  const PERCH = [0.6, -13.4];
+  function perch(E, x, f) { x.translate(0, 4.4); x.rotate(f.turn || 0); x.scale(1 + (f.sq || 0), 1 - (f.sq || 0)); x.translate(0, -4.4); const w = 3 * (f.wag || 0); E([[`M7.6 0L13.6 ${-5 + w}Q12.4 ${w * 0.6} 13.8 ${4.4 + w}Z`, '#f08a35', INK, 0.9], ['M-3.4 -4.4Q0 -9 4.6 -4.2Z', '#f08a35', INK, 0.9], ['M-10 .8Q-6 -5.6 1 -5.2Q6 -4.6 8.8 0Q5.4 4.4 0 4.4Q-6.6 4.6 -10 .8Z', '#f2c84b', INK, 1.1], ['M-2.4 -5L-3 .4M1 -5L.6 .8M4.4 -3.8L4.2 .6', 0, '#8a6a1e', 1.4], ['M-7.6 -1.2A1 1 0 1 0 -5.6 -1.2A1 1 0 1 0 -7.6 -1.2Z', '#fff', INK, 0.8], ['M-9.4 1.4L-7.2 1.6', 0, INK, 0.8]]); }
+  /* the same fish on its own, in the river or in the air: its middle at (a, b), k pixels to a metre */
+  function swim(x, a, b, k, f) { const r = 0.175 * k, e = edge(k) * 10 / r; x.save(); x.translate(a, b); x.scale(r / 10, r / 10); x.lineJoin = x.lineCap = 'round'; perch(list => { for (const [d, fill, col, w = e] of list) { const p = Game.path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (col) { x.strokeStyle = col; x.lineWidth = w; x.stroke(p); } } }, x, f); x.restore(); }
   function head(x, cx, cy, r, tilt, o) {
-    const m = o.mood, e = edge(r / 0.175) * 10 / r, z = Math.max(1, 5.5 / r); x.save(); x.translate(cx, cy); x.rotate(tilt * RAD); x.scale(r / 10, r / 10); x.lineJoin = x.lineCap = 'round';
+    const m = o.mood, F = o.face || CALM, T = F.turn, e = edge(r / 0.175) * 10 / r, z = Math.max(1, 5.5 / r); x.save(); x.translate(cx, cy); x.rotate(tilt * RAD); x.scale(r / 10, r / 10); x.lineJoin = x.lineCap = 'round';
     const E = list => { for (const [d, fill, col, w = e] of list) { const p = Game.path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (col) { x.strokeStyle = col; x.lineWidth = w; x.stroke(p); } } };
-    for (const s of [-1, 1]) { x.save(); x.scale(s, 1); E([['M8.2 -1.4Q11.8 -2.6 11.8 1Q11.6 4.6 8.4 4.2Z', SKIN, INK], ['M9.4 .2Q10.6 .4 10 2.4', 0, '#b97b50', 0.9]]); x.restore(); }
-    const jaw = m === 'wow' ? 1.6 : 0; E([[`M-9 -3Q-9.4 5 -6.2 ${8 + jaw}Q-3.4 ${10.8 + jaw} 0 ${10.8 + jaw}Q3.4 ${10.8 + jaw} 6.2 ${8 + jaw}Q9.4 5 9 -3Q8.4 -10 0 -10Q-8.4 -10 -9 -3Z`, SKIN, INK]]);
+    for (const s of [-1, 1]) { x.save(); x.translate((s < 0 ? 2.2 : -0.9) * T, 0); x.scale(s, 1); E([['M8.2 -1.4Q11.8 -2.6 11.8 1Q11.6 4.6 8.4 4.2Z', SKIN, INK], ['M9.4 .2Q10.6 .4 10 2.4', 0, '#b97b50', 0.9]]); x.restore(); }
+    const jaw = m === 'wow' ? 1.6 : m === 'breath' ? 1.1 : 0, ck = F.c;
+    if (ck > 0.02) { const a = 9.2 + 3.1 * ck, b = 6.4 + 1.6 * ck; E([[`M-9 -3Q-9.3 -.6 -9.2 ${1.6 - 0.6 * ck}C${-a} ${2 - 0.4 * ck} ${-a - 0.2} ${7.6 + 0.4 * ck} ${-b} ${8.6 + 0.3 * ck}Q-4 ${10.6 - 0.5 * ck} 0 ${10.8 - 0.4 * ck}Q4 ${10.6 - 0.5 * ck} ${b} ${8.6 + 0.3 * ck}C${a + 0.2} ${7.6 + 0.4 * ck} ${a} ${2 - 0.4 * ck} 9.2 ${1.6 - 0.6 * ck}Q9.3 -.6 9 -3Q8.4 -10 0 -10Q-8.4 -10 -9 -3Z`, SKIN, INK]]); x.save(); x.globalAlpha *= ck; E([[`M${-a * 0.92} 4.9A2.1 1.7 0 1 0 ${-a * 0.92 + 4.2} 4.9A2.1 1.7 0 1 0 ${-a * 0.92} 4.9ZM${a * 0.92 - 4.2} 4.9A2.1 1.7 0 1 0 ${a * 0.92} 4.9A2.1 1.7 0 1 0 ${a * 0.92 - 4.2} 4.9Z`, '#f29a83']]); x.restore(); }
+    else E([[`M-9 -3Q-9.4 5 -6.2 ${8 + jaw}Q-3.4 ${10.8 + jaw} 0 ${10.8 + jaw}Q3.4 ${10.8 + jaw} 6.2 ${8 + jaw}Q9.4 5 9 -3Q8.4 -10 0 -10Q-8.4 -10 -9 -3Z`, SKIN, INK]]);
+    /* his eyes, glasses, nose and mouth move over together when he turns and lifts his chin */
+    x.save(); x.translate(-1.7 * T, -1 * F.tip); x.scale(1 - 0.08 * T, 1);
     /* eyes first, then the glasses, then the hair over them */
     const eye = (s) => { x.save(); x.translate(s * 4.4, 0.5); if (m === 'wow') E([['M-2.7 0A2.7 2.9 0 1 0 2.7 0A2.7 2.9 0 1 0 -2.7 0Z', '#fff', INK, 0.9 * z], [`M-1.05 ${0.4}A1.05 1.15 0 1 0 1.05 ${0.4}A1.05 1.15 0 1 0 -1.05 ${0.4}Z`, INK]]);
-      else if (m === 'scared') E([['M-2.4 0A2.4 2.5 0 1 0 2.4 0A2.4 2.5 0 1 0 -2.4 0Z', '#fff', INK, 0.9 * z], ['M-1.1 1.1A1.1 1.1 0 1 0 1.1 1.1A1.1 1.1 0 1 0 -1.1 1.1Z', INK]]);
-      else if (m === 'squeeze') { x.scale(s, 1); E([['M1.9 -1.6L-1.4 .3L1.9 2', 0, INK, 1.4 * z]]); }
+      else if (m === 'scared' || m === 'full') E([['M-2.4 0A2.4 2.5 0 1 0 2.4 0A2.4 2.5 0 1 0 -2.4 0Z', '#fff', INK, 0.9 * z], ['M-1.1 1.1A1.1 1.1 0 1 0 1.1 1.1A1.1 1.1 0 1 0 -1.1 1.1Z', INK]]);
+      else if (m === 'squeeze' || m === 'spit') { x.scale(s, 1); E([['M1.9 -1.6L-1.4 .3L1.9 2', 0, INK, 1.4 * z]]); }
+      else if (m === 'breath') E([['M-2 .2Q0 1.9 2 .2', 0, INK, 1.4 * z]]);
       else if (m === 'glee') E([['M-2 .9Q0 -2 2 .9', 0, INK, 1.5 * z]]);
       else if (m === 'sad') E([['M-1.15 .6A1.15 1.3 0 1 0 1.15 .6A1.15 1.3 0 1 0 -1.15 .6Z', INK], ['M-2 -1Q0 -1.7 2 -1', 0, INK, 0.9 * z]]);
       else E([['M-1.9 -.5L1.9 -.5', 0, INK, 1.3 * z], ['M-1.1 .7A1.1 1.1 0 1 0 1.1 .7Z', INK]]); x.restore(); };
     eye(-1); eye(1);
-    if (o.wet) { x.save(); x.rotate(9 * RAD); x.translate(0, 0.6); } E([['M-8.2 -2.7L-1 -2.7L-1 3.4L-8.2 3.4ZM1 -2.7L8.2 -2.7L8.2 3.4L1 3.4Z', 'rgba(255,255,255,.22)', INK, 1.5 * z], ['M-1 -.6Q0 -1.4 1 -.6M-8.2 -1L-9.6 -.4M8.2 -1L9.6 -.4', 0, INK, 1.4 * z]]); if (o.wet) { E([['M-6.8 1.6A.8 1 0 1 0 -5.2 1.6A.8 1 0 1 0 -6.8 1.6ZM5.4 -.4A.7 .9 0 1 0 6.8 -.4A.7 .9 0 1 0 5.4 -.4Z', '#bfeaf8']]); x.restore(); }
-    E([['M-.9 4.7Q0 5.6 1 4.6', 0, '#b97b50', 1.2]]);
+    if (o.wet) { x.save(); x.rotate(9 * RAD); x.translate(0, 0.6); } E([['M-8.2 -2.7L-1 -2.7L-1 3.4L-8.2 3.4ZM1 -2.7L8.2 -2.7L8.2 3.4L1 3.4Z', 'rgba(255,255,255,.22)', INK, 1.5 * z], [`M-1 -.6Q0 -1.4 1 -.6M-8.2 -1L${-9.6 + 1.4 * T} -.4M8.2 -1L${9.6 + 1.6 * T} -.4`, 0, INK, 1.4 * z]]); if (o.wet) { E([['M-6.8 1.6A.8 1 0 1 0 -5.2 1.6A.8 1 0 1 0 -6.8 1.6ZM5.4 -.4A.7 .9 0 1 0 6.8 -.4A.7 .9 0 1 0 5.4 -.4Z', '#bfeaf8']]); x.restore(); }
+    E([[T > 0.4 ? 'M-.6 3.4Q-2.6 4.8 -1.4 5.1Q-.4 5.4 .4 4.9' : 'M-.9 4.7Q0 5.6 1 4.6', 0, '#b97b50', 1.2]]);
+    x.translate(MOUTH[0] * T, 0);
     /* mouths */
-    if (m === 'wow') E([['M-3.6 7Q-3.4 5.6 0 5.6Q3.4 5.6 3.6 7Q3.8 11 0 11.2Q-3.8 11 -3.6 7Z', '#5b1d22', INK, 1], ['M-2.9 6.6Q0 5.9 2.9 6.6L2.6 7.4L-2.6 7.4Z', '#fff'], ['M-2 10Q0 8.4 2 10Q0 11 -2 10Z', '#e2685f']]);
+    if (m === 'full') E([['M-1.6 7.6Q0 6.9 1.6 7.6M-.9 8.7L.9 8.7', 0, INK, 1.2]]);
+    else if (m === 'spit') E([['M-2.1 7.7A2.1 1.9 0 1 0 2.1 7.7A2.1 1.9 0 1 0 -2.1 7.7Z', '#dc8a72', INK, 1], ['M-1.1 7.7A1.1 1 0 1 0 1.1 7.7A1.1 1 0 1 0 -1.1 7.7Z', '#5b1d22'], ...(ck > 0.25 ? [[`M4.2 6.2Q5.2 7.8 4 9.2`, 0, '#b97b50', 1]] : [])]);
+    else if (m === 'dribble') E([['M-2 7.2Q0 6.5 2 7.2Q1.6 9 0 9Q-1.6 9 -2 7.2Z', '#5b1d22', INK, 1]]);
+    else if (m === 'breath') E([['M-2.1 7.9A2.1 2.4 0 1 0 2.1 7.9A2.1 2.4 0 1 0 -2.1 7.9Z', '#5b1d22', INK, 1], ['M-1.3 9.3Q0 8.2 1.3 9.3Q0 10.4 -1.3 9.3Z', '#e2685f']]);
+    else if (m === 'wow') E([['M-3.6 7Q-3.4 5.6 0 5.6Q3.4 5.6 3.6 7Q3.8 11 0 11.2Q-3.8 11 -3.6 7Z', '#5b1d22', INK, 1], ['M-2.9 6.6Q0 5.9 2.9 6.6L2.6 7.4L-2.6 7.4Z', '#fff'], ['M-2 10Q0 8.4 2 10Q0 11 -2 10Z', '#e2685f']]);
     else if (m === 'scared') E([['M-3 7.4Q-2 6.2 -1 7.4Q0 8.6 1 7.4Q2 6.2 3 7.4', 0, INK, 1.2]]);
     else if (m === 'squeeze') E([['M-3.4 6.2L3.4 6.2L3 8.8L-3 8.8Z', '#fff', INK, 1.1], ['M-1.2 6.2L-1.1 8.8M1.2 6.2L1.1 8.8M-3.2 7.5L3.2 7.5', 0, INK, 0.7]]);
     else if (m === 'glee') E([['M-4 5.9Q0 6.9 4 5.9Q3.6 9.8 0 9.9Q-3.6 9.8 -4 5.9Z', '#5b1d22', INK, 1.1], ['M-3.5 6.4Q0 7.2 3.5 6.4L3.1 7.5Q0 8.1 -3.1 7.5Z', '#fff']]);
     else if (m === 'sad') E([['M-2.6 8.4Q0 6.2 2.6 8.4', 0, INK, 1.3]]);
     else E([['M-2.4 7.8Q-1 7 0 7.4Q1.4 8 2.4 7.2', 0, INK, 1.3]]);
-    for (const [d, f] of HAIRS[o.hair || 'dry']) E([[d, f ? HAIR : 0, f ? INK : '#5d6980', f ? e : 1.1]]);
+    if (F.run > 0.02) { x.globalAlpha *= Math.min(1, F.run * 1.6); E([['M-.9 8.6Q-1.5 9.8 -.8 11Q0 11.7 .5 10.8Q.7 9.8 .3 8.7Z', '#9fdff0', INK, 0.7]]); }
+    x.restore();
+    x.save(); x.translate(-0.5 * T, -0.3 * F.tip); for (const [d, f] of HAIRS[o.hair || 'dry']) E([[d, f ? HAIR : 0, f ? INK : '#5d6980', f ? e : 1.1]]); x.restore();
     if (m === 'scared') E([['M11.8 -8.6Q9.8 -5 11.4 -4.2Q13.4 -3.8 13.2 -5.8Z', '#bfe9ff', INK, 0.8]]);
-    if (o.fish) { /* a perch that came along for the ride */ x.save(); x.translate(0.6, -13.4); x.rotate((o.flap || 0) * 0.25); E([['M7.6 0L13.6 -5Q12.4 0 13.8 4.4Z', '#f08a35', INK, 0.9], ['M-3.4 -4.4Q0 -9 4.6 -4.2Z', '#f08a35', INK, 0.9], ['M-10 .8Q-6 -5.6 1 -5.2Q6 -4.6 8.8 0Q5.4 4.4 0 4.4Q-6.6 4.6 -10 .8Z', '#f2c84b', INK, 1.1], ['M-2.4 -5L-3 .4M1 -5L.6 .8M4.4 -3.8L4.2 .6', 0, '#8a6a1e', 1.4], ['M-7.6 -1.2A1 1 0 1 0 -5.6 -1.2A1 1 0 1 0 -7.6 -1.2Z', '#fff', INK, 0.8], ['M-9.4 1.4L-7.2 1.6', 0, INK, 0.8]]); x.restore(); }
+    if (o.fish) { x.save(); x.translate(PERCH[0], PERCH[1]); perch(E, x, o.fish); x.restore(); }
     x.restore();
   }
+  const MOUTH = [-1.1, 7.7]; /* the lips, on the head's own scale */
+  /* where his lips (chin: the bottom of his chin) are, in metres from his shoes, x to the right and y up */
+  const lips = (P, F, chin) => { const a = P.nod * RAD, u = (-1.7 + MOUTH[0] * 0.92) * F.turn, v = (chin ? 11.2 : MOUTH[1]) - F.tip, c = 0.0175; return [(u * Math.cos(a) - v * Math.sin(a)) * c, 1.495 + (P.up || 0) - (u * Math.sin(a) + v * Math.cos(a)) * c]; };
   /* o: mood, hair ('dry', 'up', 'wet'), wet, load (0 to 1: how full the backpack is), umb (0: none, size of the umbrella), broken, part */
   function man(x, px, py, k, P, o = {}) {
     X = x; const e = edge(k), hy = P.up || 0, S = q => [q[0] * k, -q[1] * k], wet = o.wet, top = wet ? dark(SHIRT, 0.82) : SHIRT, legs = wet ? dark(JEANS, 0.82) : JEANS;
@@ -148,27 +170,39 @@ const Bungee = (() => {
   }
 
   /* ---- the bridge deck with its railing and the people who came to watch, the platform and the frame that holds the cord. y: the platform's top, k: pixels to a metre ---- */
-  const FANS = [['#f2c14e', '#4a2c1c', '#c98a5c', 0], ['#5fb0d8', '#231712', '#8d5a3a', 1], ['#e2685f', '#c9772e', '#f0bd93', 2], ['#7cc68d', '#1b1d26', '#f0bd93', 3], ['#b58be0', '#2a1a14', '#8d5a3a', 2], ['#f08a35', '#6b4526', '#f0bd93', 1], ['#4f8fd0', '#1b1d26', '#c98a5c', 0], ['#f3e3b5', '#8a4b2a', '#f0bd93', 3]];
-  function fan(x, px, y, k, i, t, glad) {
-    const [top, hue, skin, cut] = FANS[((i % 8) + 8) % 8], e = edge(k), bob = glad && !reduce ? Math.abs(Math.sin(t * 7 + i * 1.9)) * 0.07 : 0; x.save(); x.translate(px, y - bob * k); x.scale(k, k);
-    if (glad) for (const s of [-1, 1]) { x.save(); x.scale(s, 1); const h = [0.3 + 0.03 * Math.sin(t * 9 + i), -1.78]; art(x, [[`M.17 -1.2L.3 -1.42L.29 -1.7`, 0, INK, 0.1 + 2 * e / k], [`M.17 -1.2L.3 -1.42L.29 -1.7`, 0, top, 0.1]], k); x.beginPath(); x.arc(h[0], h[1], 0.06, 0, TAU); x.fillStyle = skin; x.fill(); x.strokeStyle = INK; x.lineWidth = e / k; x.stroke(); x.restore(); }
-    art(x, [['M-.17 -.4L-.17 -.95Q-.19 -1.02 -.23 -1.05L-.235 -1.13Q-.21 -1.25 -.07 -1.27L.07 -1.27Q.21 -1.25 .235 -1.13L.23 -1.05Q.19 -1.02 .17 -.95L.17 -.4Z', top, INK]], k);
-    if (cut === 1) art(x, [['M-.2 -1.72Q-.26 -1.4 -.2 -1.16Q0 -1.1 .2 -1.16Q.26 -1.4 .2 -1.72Z', hue, INK]], k);
-    art(x, [['M-.16 -1.52Q-.16 -1.32 0 -1.31Q.16 -1.32 .16 -1.52Q.15 -1.68 0 -1.68Q-.15 -1.68 -.16 -1.52Z', skin, INK]], k);
-    art(x, [[cut === 0 ? 'M-.17 -1.52Q-.2 -1.74 0 -1.75Q.2 -1.74 .17 -1.52Q.1 -1.6 0 -1.6Q-.1 -1.6 -.17 -1.52Z' : cut === 1 ? 'M-.18 -1.48Q-.22 -1.75 0 -1.76Q.22 -1.75 .18 -1.48Q.12 -1.62 -.04 -1.63Q-.13 -1.6 -.18 -1.48Z' : cut === 2 ? 'M-.18 -1.5Q-.27 -1.56 -.21 -1.65Q-.22 -1.77 -.1 -1.76Q0 -1.84 .1 -1.77Q.23 -1.77 .21 -1.65Q.27 -1.56 .18 -1.5Q.13 -1.62 0 -1.6Q-.13 -1.62 -.18 -1.5Z' : 'M-.18 -1.55Q-.18 -1.78 0 -1.78Q.18 -1.78 .18 -1.55Z', cut === 3 ? '#d8433b' : hue, INK]], k);
-    if (cut === 3) art(x, [['M-.2 -1.59L.2 -1.59L.2 -1.52L-.2 -1.52Z', '#fff4e2', INK]], k);
-    art(x, [['M-.085 -1.47A.02 .024 0 1 0 -.045 -1.47A.02 .024 0 1 0 -.085 -1.47ZM.045 -1.47A.02 .024 0 1 0 .085 -1.47A.02 .024 0 1 0 .045 -1.47Z', INK], glad ? ['M-.07 -1.41Q0 -1.32 .07 -1.41Z', '#5b1d22', INK, 0.012] : ['M-.045 -1.395Q0 -1.375 .045 -1.395', 0, INK, 0.018]], k); x.restore();
+  const FANS = [['#9db4c9', '#4a2c1c', '#c98a5c', 0, '#4d5a70'], ['#6ea9c6', '#231712', '#8d5a3a', 1, '#3c4658'], ['#cf7f76', '#c9772e', '#f0bd93', 2, '#55617a'], ['#86b795', '#1b1d26', '#f0bd93', 3, '#6d5a48'], ['#a893c9', '#2a1a14', '#8d5a3a', 2, '#3c4658'], ['#d39a68', '#6b4526', '#f0bd93', 1, '#4d5a70'], ['#6f93c2', '#1b1d26', '#c98a5c', 0, '#6d5a48'], ['#dccfae', '#8a4b2a', '#f0bd93', 3, '#55617a']];
+  /* where a watcher's hand and elbow are. Shoulder and elbow only turn: hands on the rail (g 0), up in the air (g 1) */
+  const fanArm = (s, g, w) => { const a = mix(20, 128, g) * RAD, b = (mix(239, 172, g) + w * g) * RAD, p = [s * 0.19, 1.17], e = [p[0] + s * 0.2 * Math.sin(a), p[1] - 0.2 * Math.cos(a)]; return [p, e, [e[0] + s * 0.17 * Math.sin(b), e[1] - 0.17 * Math.cos(b)]]; };
+  const fanHand = (x, q, k, skin, e) => { x.beginPath(); x.arc(q[0], -q[1], 0.056, 0, TAU); x.fillStyle = skin; x.fill(); x.strokeStyle = INK; x.lineWidth = e / k; x.stroke(); };
+  /* a whole person, standing on the deck: legs and shoes, arms, body, head. g: 0 watching, 1 cheering */
+  function fan(x, px, y, k, i, t, g) {
+    const [top, hue, skin, cut, legs] = FANS[((i % 8) + 8) % 8], e = edge(k) * 0.85, dip = reduce ? 0 : g * 0.05 * (0.5 - 0.5 * Math.cos(t * 9 + i * 1.9)), S = q => [q[0], -q[1]]; x.save(); x.translate(px, y); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; X = x;
+    /* shoes stay on the deck; the knees bend as they bounce */
+    for (const s of [-1, 1]) { art(x, [[`M${s * 0.1 - 0.065} -.012L${s * 0.1 + 0.065} -.012Q${s * 0.1 + 0.07} -.085 ${s * 0.1} -.085Q${s * 0.1 - 0.07} -.085 ${s * 0.1 - 0.065} -.012Z`, '#6b4a35', INK, e / k]], k); }
+    const L = [-1, 1].map(s => [[s * 0.082, 0.76 - dip], [s * (0.092 + dip * 1.3), 0.43 - dip / 2], [s * 0.095, 0.1]].map(S)), W = [0.16, 0.135, 0.115];
+    x.fillStyle = INK; L.forEach(p => limb0(p, W, e / k)); x.fillStyle = legs; L.forEach(p => limb0(p, W, 0));
+    x.translate(0, dip); const A = [-1, 1].map(s => fanArm(s, g, reduce ? 0 : s * 7 * Math.sin(t * 9 + i)));
+    const arms = () => { for (const a of A) { const p = a.map(S), w = [0.105, 0.095, 0.085]; x.fillStyle = INK; limb0(p, w, e / k); x.fillStyle = g > 0.02 ? top : dark(top, 0.9); limb0(p, w, 0); if (g > 0.02) { const l = 0.04 / Math.hypot(a[2][0] - a[1][0], a[2][1] - a[1][1]); fanHand(x, [mix(a[2][0], a[2][0] + a[2][0] - a[1][0], l), mix(a[2][1], a[2][1] + a[2][1] - a[1][1], l)], k, skin, e); } } };
+    if (g > 0.02) arms();
+    if (cut === 1) art(x, [['M-.2 -1.62Q-.25 -1.36 -.2 -1.1Q0 -1.06 .2 -1.1Q.25 -1.36 .2 -1.62Z', hue, INK, e / k]], k);
+    art(x, [['M-.165 -.74Q-.17 -.98 -.215 -1.1Q-.235 -1.235 -.08 -1.262L.08 -1.262Q.235 -1.235 .215 -1.1Q.17 -.98 .165 -.74Q0 -.71 -.165 -.74Z', top, INK, e / k]], k);
+    if (g <= 0.02) arms();
+    art(x, [['M-.16 -1.52Q-.16 -1.32 0 -1.31Q.16 -1.32 .16 -1.52Q.15 -1.68 0 -1.68Q-.15 -1.68 -.16 -1.52Z', skin, INK, e / k]], k);
+    art(x, [[cut === 0 ? 'M-.17 -1.52Q-.2 -1.74 0 -1.75Q.2 -1.74 .17 -1.52Q.1 -1.6 0 -1.6Q-.1 -1.6 -.17 -1.52Z' : cut === 1 ? 'M-.18 -1.48Q-.22 -1.75 0 -1.76Q.22 -1.75 .18 -1.48Q.12 -1.62 -.04 -1.63Q-.13 -1.6 -.18 -1.48Z' : cut === 2 ? 'M-.18 -1.5Q-.27 -1.56 -.21 -1.65Q-.22 -1.77 -.1 -1.76Q0 -1.84 .1 -1.77Q.23 -1.77 .21 -1.65Q.27 -1.56 .18 -1.5Q.13 -1.62 0 -1.6Q-.13 -1.62 -.18 -1.5Z' : 'M-.18 -1.55Q-.18 -1.78 0 -1.78Q.18 -1.78 .18 -1.55Z', cut === 3 ? '#b9605a' : hue, INK, e / k]], k);
+    if (cut === 3) art(x, [['M-.2 -1.59L.2 -1.59L.2 -1.52L-.2 -1.52Z', '#efe6d6', INK, e / k]], k);
+    art(x, [['M-.085 -1.47A.02 .024 0 1 0 -.045 -1.47A.02 .024 0 1 0 -.085 -1.47ZM.045 -1.47A.02 .024 0 1 0 .085 -1.47A.02 .024 0 1 0 .045 -1.47Z', INK], g > 0.3 ? ['M-.07 -1.41Q0 -1.32 .07 -1.41Z', '#5b1d22', INK, 0.012] : ['M-.045 -1.395Q0 -1.375 .045 -1.395', 0, INK, 0.018]], k); x.restore();
   }
-  function deck(x, px, y, k, a, b, t, glad, room = 1.15) { /* from a to b, with an opening of room metres either side of the platform */
-    const e = edge(k), n0 = Math.floor((a - px) / (0.62 * k)), n1 = Math.ceil((b - px) / (0.62 * k)); x.lineJoin = 'round';
-    for (let i = n0; i <= n1; i++) if (Math.abs(i * 0.62) > room + 0.25 && ((i * 7) % 5 + 5) % 5 !== 2) fan(x, px + (i * 0.62 + 0.05 * ((i * 3) % 3)) * k, y, k, i * 3 + (i < 0 ? 1 : 0), t, glad);
-    for (const s of [-1, 1]) { const g = px + s * room * k, far = s < 0 ? a : b; if (s * (far - g) <= 0) continue; const bar = (u, h, c) => { x.beginPath(); x.rect(Math.min(g, far), y - u * k, Math.abs(far - g), h * k); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); };
-      x.beginPath(); for (let i = 0; i * 0.31 * k < Math.abs(far - g); i++) x.rect(g + s * i * 0.31 * k - 0.018 * k, y - 0.96 * k, 0.036 * k, 0.92 * k); x.fillStyle = '#3f6f63'; x.strokeStyle = INK; x.lineWidth = e * 0.8; x.stroke(); x.fill(); bar(1.03, 0.1, '#4f8a7b'); bar(0.14, 0.08, '#4f8a7b'); }
-    /* hands on the rail */
-    if (!glad) for (let i = n0; i <= n1; i++) if (Math.abs(i * 0.62) > room + 0.25 && ((i * 7) % 5 + 5) % 5 !== 2) { const c = FANS[(((i * 3 + (i < 0 ? 1 : 0)) % 8) + 8) % 8], fx = px + (i * 0.62 + 0.05 * ((i * 3) % 3)) * k; x.lineCap = 'round'; for (const s of [-1, 1]) { for (const [q, w] of [[INK, 0.09 * k + 2 * e], [dark(c[0], 0.88), 0.09 * k]]) { x.strokeStyle = q; x.lineWidth = w; x.beginPath(); x.moveTo(fx + s * 0.2 * k, y - 1.14 * k); x.lineTo(fx + s * 0.15 * k, y - 1.04 * k); x.stroke(); } x.beginPath(); x.arc(fx + s * 0.13 * k, y - 1.0 * k, 0.055 * k, 0, TAU); x.fillStyle = c[2]; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); } }
-    /* the slab and its girder */
+  /* back to front: the slab, the people on it, the railing, their hands on the rail. From a to b, with an opening of room metres either side of the platform. glad: 0 to 1 */
+  function deck(x, px, y, k, a, b, t, glad, end = b, room = 1.15) {
+    const e = edge(k), g = +glad || 0, step = 0.62, n0 = Math.floor((a - px) / (step * k)) - 1, n1 = Math.ceil((b - px) / (step * k)) + 1, who = []; /* end: people stand only up to here, so that nobody is cut in half */ x.lineJoin = 'round';
+    for (let i = n0; i <= n1; i++) if (Math.abs(i * step) > room + 0.25 && ((i * 7) % 5 + 5) % 5 !== 2) if (px + (i * step - 0.33) * k > a && px + (i * step + 0.33) * k < end) who.push([px + i * step * k, i * 3 + (i < 0 ? 1 : 0)]);
     x.fillStyle = '#c4ccd1'; x.fillRect(a - 4, y, b - a + 8, 0.24 * k); x.fillStyle = '#e2e8ea'; x.fillRect(a - 4, y, b - a + 8, 0.06 * k); x.fillStyle = '#4f8a7b'; x.fillRect(a - 4, y + 0.24 * k, b - a + 8, 0.56 * k); x.fillStyle = '#3f7467'; x.fillRect(a - 4, y + 0.68 * k, b - a + 8, 0.12 * k); x.strokeStyle = INK; x.lineWidth = e; x.beginPath(); for (const u of [0, 0.24, 0.8]) { x.moveTo(a - 4, y + u * k); x.lineTo(b + 4, y + u * k); } x.stroke();
     x.strokeStyle = '#356257'; x.lineWidth = Math.max(1, 0.035 * k); x.beginPath(); for (let i = Math.floor((a - px) / (0.8 * k)); i * 0.8 * k + px < b; i++) { x.moveTo(px + i * 0.8 * k, y + 0.27 * k); x.lineTo(px + i * 0.8 * k, y + 0.67 * k); } x.stroke();
+    for (const [f, i] of who) fan(x, f, y, k, i, t, g);
+    for (const s of [-1, 1]) { const o = px + s * room * k, far = s < 0 ? a - 4 : b + 4; if (s * (far - o) <= 0) continue; const bar = (u, h, c) => { x.beginPath(); x.rect(Math.min(o, far), y - u * k, Math.abs(far - o), h * k); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e * 0.85; x.stroke(); };
+      /* one bar halfway between two people and one in front of each, thin, so that legs show */
+      x.beginPath(); for (let i = 0; i * 0.31 * k < Math.abs(far - o); i++) x.rect(o + s * i * 0.31 * k - 0.014 * k, y - 0.96 * k, 0.028 * k, 0.8 * k); x.fillStyle = '#3f6f63'; x.strokeStyle = INK; x.lineWidth = Math.min(e * 0.7, 0.03 * k); x.stroke(); x.fill(); bar(1.03, 0.09, '#4f8a7b'); bar(0.2, 0.06, '#4f8a7b'); }
+    if (g <= 0.02) for (const [f, i] of who) { x.save(); x.translate(f, y); x.scale(k, k); for (const s of [-1, 1]) fanHand(x, fanArm(s, 0, 0)[2], k, FANS[((i % 8) + 8) % 8][2], e * 0.85); x.restore(); }
   }
   function platform(x, px, y, k, tramp) {
     const e = edge(k), B = (a, b, w, h, c, r = 0) => { rr(x, px + a * k, y + b * k, w * k, h * k, r * k); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); }, dy = tramp ? 0.3 : 0; x.lineJoin = 'round';
@@ -255,10 +289,46 @@ const Bungee = (() => {
   /* rings that run outward, seen from the side as low bumps on the surface */
   const ripple = (a, t, z, k) => { if (t < 0 || t > 6) return 0; const r = Math.abs(a) / k, q = r - 1.15 * t, env = Math.exp(-q * q / 0.35) * Math.exp(-t / 1.5) * z; return -0.17 * k * env * Math.cos(q * 7); };
   function bubbles(x, px, y, k, t, yw) { for (let i = 0; i < 12; i++) { const u = (t * 0.9 + i * 0.083) % 1, a = px + (((i * 37) % 11) / 11 - 0.5) * 0.9 * k + Math.sin(t * 5 + i) * 0.03 * k, b = y - u * 1.5 * k; if (b < yw + 0.08 * k) continue; x.beginPath(); x.arc(a, b, (0.025 + 0.035 * ((i * 5) % 4) / 4) * k, 0, TAU); x.fillStyle = 'rgba(223,246,251,.55)'; x.fill(); x.strokeStyle = '#dff6fb'; x.lineWidth = 1.3; x.stroke(); } }
-  /* drops running off someone who is wet */
-  function drips(x, px, y, k, t, yw) { for (let i = 0; i < 9; i++) { const u = (t * 1.3 + i * 0.29) % 1, a = px + [-0.4, 0.4, -0.12, 0.13, -0.22, 0.24, 0.02, -0.34, 0.33][i] * k, b = y - [0.85, 0.85, 0, 0, 0.6, 0.6, 0.65, 0.95, 0.95][i] * k + u * u * 1.6 * k; if (b > yw - 2) continue; const r = 0.024 * k; x.beginPath(); x.moveTo(a, b - r * 2.4); x.quadraticCurveTo(a + r * 1.3, b, a, b + r); x.quadraticCurveTo(a - r * 1.3, b, a, b - r * 2.4); x.closePath(); x.strokeStyle = INK; x.lineWidth = Math.max(1.6, edge(k) * 1.3); x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#9fdff0'; x.fill(); } }
-  /* water spat out in an arc */
-  function spout(x, px, y, k, t) { if (t < 0 || t > 1.5) return; const l = Math.sin(Math.min(1, t / 1.5) * Math.PI); x.lineCap = 'round'; for (const [c, w] of [[INK, 0.06 * k + 3], ['#9fdff0', 0.06 * k]]) { x.strokeStyle = c; x.lineWidth = w * Math.min(1, l * 1.6); x.beginPath(); x.moveTo(px, y); x.quadraticCurveTo(px - 0.3 * k * l, y - 0.28 * k * l, px - 0.52 * k * l, y + 0.2 * k * l); x.stroke(); } }
+  /* one drop of water: r its size, (u, v) which way it moves, for a tail when it is fast */
+  function drop(x, a, b, r, u, v, e) {
+    const l = Math.hypot(u, v), q = clamp(l * 0.16, 0, 0.9), c = l ? u / l : 0, d = l ? v / l : 1; x.beginPath();
+    if (q < 0.12) x.arc(a, b, r, 0, TAU); else { const n = Math.atan2(d, c); x.arc(a, b, r, n - 1.9, n + 1.9); x.quadraticCurveTo(a + Math.cos(n + 1.9) * r * 0.5 - c * r * (1 + q), b + Math.sin(n + 1.9) * r * 0.5 - d * r * (1 + q), a - c * r * (1.2 + 1.7 * q), b - d * r * (1.2 + 1.7 * q)); x.quadraticCurveTo(a + Math.cos(n - 1.9) * r * 0.5 - c * r * (1 + q), b + Math.sin(n - 1.9) * r * 0.5 - d * r * (1 + q), a + Math.cos(n - 1.9) * r, b + Math.sin(n - 1.9) * r); x.closePath(); }
+    x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = e * 2; x.stroke(); x.fillStyle = WATER; x.fill(); if (r > 3.2) { x.beginPath(); x.arc(a - r * 0.3, b - r * 0.25, r * 0.28, 0, TAU); x.fillStyle = '#fff'; x.fill(); }
+  }
+  const WATER = '#9fdff0';
+  /* drops running off someone who is wet: each one swells where it hangs, then lets go and falls. t: seconds since he got wet. At first they come fast, then slower */
+  function drips(x, px, y, k, t, yw, P) {
+    const e = Math.max(0.8, edge(k) * 0.6), w = 11 * (1 - Math.exp(-t / 11)), up = P.up || 0, from = []; /* w: the clock of the drops, running slower and slower */
+    for (const s of [-1, 1]) { const { w: h, b } = reach(P, s), a = P[s < 0 ? 'aLx' : 'aRx'], c = P[s < 0 ? 'aLy' : 'aRy']; from.push([h[0] + s * 0.105 * Math.sin(b), h[1] - 0.12 * Math.cos(b) + up], [a, c - 0.17], [s * 0.23, 0.72 + up], [s * 0.168, 1.4 + up]); }
+    from.forEach(([a, b], i) => { const T = 0.8 + (i * 7 % 5) * 0.13, n = w / T + i * 0.37, u = (n % 1) * T * Math.exp(t / 11), r = (0.02 + 0.006 * ((i * 5 + Math.floor(n)) % 3)) * k; const hang = 0.4, fall = u - hang, yy = y - b * k, xx = px + a * k; if (fall > 0.75) return;
+      if (fall < 0) { drop(x, xx, yy + r * 0.6, r * (0.35 + 0.65 * u / hang), 0, 0.8 * u / hang, e); return; } const h = yy + r * 0.6 + 4.905 * fall * fall * k; if (h > yw - 2) return; drop(x, xx, h, r, 0, 9.81 * fall * 0.7, e); });
+  }
 
-  return { INK, FG, FX, HARN, TALL, POSE, at, art, edge, blend, vec, sub, arrow, span, edged, wid, man, cord, thick, deck, platform, trampoline, frame, sky, cloud, bank, scenery, staff, reach, wave, river, fishy, weeds, goose, splash, above, ripple, bubbles, drips, spout, dark };
+  /* ---- the water he spits out. It leaves his lips as a stream and every bit of it then moves on its own under gravity.
+     log: what he was doing while he spat, [{ t, d, v }]: time, depth of his shoes (m) and speed (m/s, down). t: now.
+     Y(d): height on the picture of a depth, sy: its pixels to a metre; k: pixels to a metre for him and the water near him.
+     The stream starts strong and weakens; it thins as it speeds up, swells into beads and breaks into drops of mixed sizes ---- */
+  const JET = 1.45, BEAD = 0.032, NB = Math.ceil(JET / BEAD), BD = (() => { const r = rand(29); return Array.from({ length: NB + 1 }, () => ({ s: 0.62 + 0.62 * r(), a: r() - 0.5, b: r() - 0.5, c: r() })); })();
+  const flow = t => t <= 0 || t >= JET ? 0 : Math.min(1, t / 0.07) * (1 - t / JET) ** 0.75 * (1 + 0.06 * Math.sin(t * 23));
+  function jet(x, px, k, log, t, lip, chin, Y, sy, yw, top) {
+    if (!log || !log.length || t <= 0) return; X = x; const e = Math.max(0.9, edge(k) * 0.75), G = 9.81;
+    const was = q => { let i = Math.min(log.length - 1, Math.max(0, Math.floor(q * 60))); while (i > 0 && log[i].t > q) i--; while (i < log.length - 1 && log[i + 1].t <= q) i++; const a = log[i], b = log[i + 1] || a, u = b.t > a.t ? clamp((q - a.t) / (b.t - a.t), 0, 1) : 0; return [mix(a.d, b.d, u), mix(a.v, b.v, u)]; };
+    /* where the water that left at time q is now, and how fast it moves on the picture (m/s) */
+    const at1 = (q, from, v0, th, dt) => { const [d, v] = was(q), vx = -v0 * Math.cos(th), vy = -v0 * Math.sin(th); return { x: px + (from[0] + vx * dt) * k, y: Y(d) + v * dt * sy - from[1] * k + (vy * dt + G / 2 * dt * dt) * k, u: vx, v: v * sy / k + vy + G * dt }; };
+    const lands = (q, from, v0, th) => { const [d, v] = was(q), a = G / 2 * k, b = v * sy - v0 * Math.sin(th) * k, c = Y(d) - from[1] * k - yw, D = b * b - 4 * a * c; return D < 0 ? 0 : (-b + Math.sqrt(D)) / 2 / a; };
+    const push = q => (1 - clamp(q / JET, 0, 1)) ** 0.75, speed = f => 0.45 + 2 * f, angle = f => (4 + 34 * f) * RAD, rings = [], drops = [], runs = []; let run = null;
+    for (let i = 0; i < NB; i++) { const B = BD[i], mid = (i + 0.5) * BEAD; if (mid - BEAD / 2 > t) break; const fm = flow(mid), t0 = 0.1 + 0.17 * fm + 0.04 * B.c, age = t - mid, A = clamp((age - t0) / 0.13, 0, 1), S = A * A * (3 - 2 * A), pm = push(mid), v0 = speed(pm), th = angle(pm), off = Math.max(0, age - t0);
+      const L = lands(mid, lip, v0, th); if (age > L) { if (yw < 1e8 && i % 2 === 0) rings.push([at1(mid, lip, v0, th, L).x + B.a * 0.5 * off * k * 0.4, age - L, B.s]); run = null; continue; }
+      const R = (0.012 + 0.017 * fm) * k * B.s, wob = [B.a * 0.42 * off * k, B.b * 0.3 * off * k];
+      if (A >= 1) { const c = at1(mid, lip, v0, th, age); drops.push([c.x + wob[0], c.y + wob[1], R * 1.12, c.u, c.v]); if (B.c > 0.62) { const c2 = at1(mid, lip, v0, th, Math.max(0, age - BEAD * 0.55)); drops.push([c2.x - wob[0] * 0.6, c2.y + wob[1] * 0.3, R * 0.5, c2.u, c2.v]); } run = null; continue; }
+      for (let j = 0; j < 6; j++) { const ph = (j + 0.5) / 6, q0 = i * BEAD + ph * BEAD, q = mix(q0, mid, 0.55 * S); if (q0 > t) { break; } const f = flow(q), g = push(q), v1 = speed(g), c = at1(q, lip, v1, angle(g), Math.max(0, t - q)), z = (ph - 0.5) * 2, w = (0.0125 + 0.0125 * f) * k * Math.sqrt(v1 / Math.max(v1, Math.hypot(c.u, c.v)) * 0.6 + 0.4) * (f < 0.3 ? 0.5 + f / 0.6 : 1), bead = R * 1.12 * Math.sqrt(Math.max(0, 1 - z * z * 1.15)), rr = mix(w, bead, S);
+        if (rr < 0.35) { run = null; continue; } if (!run) runs.push(run = [[], []]); run[0].push([c.x + wob[0], c.y + wob[1]]); run[1].push(rr * 2); } }
+    /* the last of it runs off his chin */
+    [[JET - 0.02, 1], [JET + 0.24, 0.85], [JET + 0.62, 0.7]].forEach(([q, z], i) => { const g = 0.22, R = 0.021 * z * k; if (t < q) return; if (t < q + g) { const u = (t - q) / g; drops.push([px + chin[0] * k, Y(was(t)[0]) - chin[1] * k + R * 0.7 * u, R * (0.35 + 0.65 * u), 0, 1.2 * u]); return; } const a = t - q - g, c = at1(q + g, chin, 0, 0, a), l = lands(q + g, chin, 0, 0); if (a > l) { rings.push([c.x, a - l, z]); return; } drops.push([c.x, c.y + R * 0.7, R, 0, c.v]); });
+    for (const [a, u, z] of rings) { if (u > 0.75) continue; const y = yw + (top ? top(a) : 0), q = u / 0.75; x.save(); x.globalAlpha *= (1 - q); x.beginPath(); x.ellipse(a, y + 1, (0.03 + 0.24 * Math.sqrt(q)) * k * z, (0.008 + 0.035 * Math.sqrt(q)) * k * z, 0, 0, TAU); x.strokeStyle = '#fff'; x.lineWidth = Math.max(1, 0.012 * k); x.stroke(); x.restore(); if (u < 0.26 && k > 60) for (const s of [-1, 1]) drop(x, a + s * 0.35 * u * k, y - (1.15 * u - G / 2 * u * u) * k, 0.011 * k * z, s, -1, e * 0.8); }
+    x.lineJoin = x.lineCap = 'round'; for (const [c, g, m] of [[INK, e, 1], [WATER, 0, 1], ['#ecfafd', 0, 0.36]]) { x.fillStyle = c; for (const [p, w] of runs) limb0(m < 1 ? p.map(([a, b], i) => [a, b - w[i] * 0.16]) : p, w.map(q => q * m), g); }
+    for (const [a, b, r, u, v] of drops) if (r > 0.5) drop(x, a, b, r, u * 1.4, v * 1.4, e);
+  }
+
+  return { INK, FG, FX, HARN, TALL, POSE, at, art, edge, blend, vec, sub, arrow, span, edged, wid, man, cord, thick, deck, platform, trampoline, frame, sky, cloud, bank, scenery, staff, reach, wave, river, fishy, weeds, goose, splash, above, ripple, bubbles, drips, jet, lips, JET, swim, drop, PERCH, dark };
 })();
