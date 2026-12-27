@@ -116,7 +116,9 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
     });
     e.addEventListener('change', () => { if (e.value.trim()) tell(wrong()); });
     e.addEventListener('keydown', q => { if (q.key === 'Enter' && !q.isComposing) { q.preventDefault(); if (go.disabled) check(); else go.click(); } });
-    e.addEventListener('focus', () => { const s = document.querySelector('.stage'); if (s && touch()) { ctl.style.scrollMarginTop = e.style.scrollMarginTop = s.offsetHeight + 60 + 'px'; e.style.scrollMarginBottom = '90px'; } setTimeout(() => { if (document.activeElement === e && !e.readOnly) e.select(); }); });
+    e.addEventListener('focus', () => { const s = document.querySelector('.stage'); if (s && touch()) { ctl.style.scrollMarginTop = e.style.scrollMarginTop = s.offsetHeight + 60 + 'px'; e.style.scrollMarginBottom = '90px'; } setTimeout(() => { if (document.activeElement === e && !e.readOnly) e.select(); });
+      /* on a phone the picture stays at the top while the page scrolls: keep the box below it, not behind it */
+      setTimeout(() => { const w = document.querySelector('.win') || s; if (!w || document.activeElement !== e || document.documentElement.matches('.full')) return; const a = ctl.getBoundingClientRect(), b = w.getBoundingClientRect(); if (a.left < b.right && a.right > b.left && a.top < b.bottom + 4 && a.bottom > b.top) scrollBy({ top: a.top - b.bottom - 10 }); }, 60); });
     const show = () => {
       const on = inGame(); if (on === ctl.classList.contains('ty-on')) return; ctl.classList.toggle('ty-on', on); label.htmlFor = on ? e.id : id; if (on) { label.id = label.id || 'ty-' + id + '-l'; r.setAttribute('aria-labelledby', label.id); } else r.removeAttribute('aria-labelledby');
       if (on) sync(); else if (cfg.tabs && r.step === 'any') { const v = Math.round((proto.get.call(r) - r.min) / base) * base + +r.min; r.step = base; proto.set.call(r, +v.toFixed(6)); r.dispatchEvent(new Event('input', { bubbles: true })); } /* back on a step of the slider */
