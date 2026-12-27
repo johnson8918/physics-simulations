@@ -27,8 +27,8 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </head>
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Work out the <b>heading</b> and the <b>time in the air</b>, and type them in.', 'Press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
-<script src="../catalogue.js?v=36"></script>
-<script src="../assets/site.js?v=35"></script>
+<script src="../catalogue.js?v=37"></script>
+<script src="../assets/site.js?v=36"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A world map with the westerly and easterly winds and fifteen cities to pick. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"></div></div>
@@ -253,8 +253,8 @@ loop(dt => {
     const M = [(O[0] + a[0] + g[0]) / 3, (O[1] + a[1] + g[1]) / 3], hi = flat ? [d[1] * sd, -d[0] * sd] : null, lo = flat ? [-hi[0], -hi[1]] : null, shown = !bare && p.w && known && Math.hypot(a[0] - g[0], a[1] - g[1]) > 7, taken = [], arms = [bare ? null : [O, a], see && [mv(O, n2x), mv(g, n2x)], shown && [mv(a, n1x), mv(g, n1x)]].filter(Boolean), fz = nar ? 14 : 16, hw = nar ? 13 : 15, hh = nar ? 10 : 11, L0 = I.x + (nar ? 118 : 8), R0 = nar ? W - 90 : I.x + I.w - 8;
     /* tries places along the arrow, then farther out, until the name is clear of the others and of every arrow */
     const put = (u, v, n, col, out, more = []) => { const l3 = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; let nx = (v[1] - u[1]) / l3, ny = -(v[0] - u[0]) / l3; const c0 = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; if (out ? nx * out[0] + ny * out[1] < 0 : (c0[0] - M[0]) * nx + (c0[1] - M[1]) * ny < 0) { nx = -nx; ny = -ny; }
-      let best = null, low = 1e9; const spots = [...more]; const tries = (M, Q) => { for (const m of M) for (const q of Q) spots.push([u[0] + (v[0] - u[0]) * q + nx * (hw + 5) * m, u[1] + (v[1] - u[1]) * q + ny * (hh + 4) * m + 2]); }; tries([1, 1.45, 2, 2.8], [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1]); tries([-1, 1, -2, 2, 3.8], [0.5, 0.2, 0.8, -0.3, 1.3, -0.6, 1.6]);
-      spots.forEach(([a, b], i) => { a = clamp(a, L0 + hw, R0 - hw); b = clamp(b, I.y + (nar ? 34 : 134), I.y + I.h - (nar ? 10 : 164)); let c = i * 0.1; for (const t of taken) if (Math.abs(t[0] - a) < 2 * hw + 4 && Math.abs(t[1] - b) < 2 * hh + 2) c += 9; for (const [A, B] of arms) for (let k = 0; k <= 24; k++) if (Math.abs(A[0] + (B[0] - A[0]) * k / 24 - a) < hw + 1 && Math.abs(A[1] + (B[1] - A[1]) * k / 24 - b) < hh) { c += 4; break; } if (c < low) { low = c; best = [a, b]; } });
+      let best = null, low = 1e9; const spots = [...more]; const tries = (M, Q) => { for (const m of M) for (const q of Q) spots.push([u[0] + (v[0] - u[0]) * q + nx * (hw + 9) * m, u[1] + (v[1] - u[1]) * q + ny * (hh + 8) * m + 1]); }; tries([1, 1.45, 2, 2.8], [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1]); tries([-1, 1, -2, 2, 3.8], [0.5, 0.2, 0.8, -0.3, 1.3, -0.6, 1.6]);
+      spots.forEach(([a, b], i) => { a = clamp(a, L0 + hw, R0 - hw); b = clamp(b, I.y + (nar ? a - hw > I.x + 166 ? 17 : 34 : 134), I.y + I.h - (nar ? 10 : 164)); let c = i * 0.1; for (const t of taken) if (Math.abs(t[0] - a) < 2 * hw + 4 && Math.abs(t[1] - b) < 2 * hh + 2) c += 9; for (const [A, B] of arms) for (let k = 0; k <= 24; k++) if (Math.abs(A[0] + (B[0] - A[0]) * k / 24 - a) < hw + 4 && Math.abs(A[1] + (B[1] - A[1]) * k / 24 - b) < hh + 5) { c += 4; break; } if (c < low) { low = c; best = [a, b]; } });
       taken.push(best); sym(x, 'v', n, ...best, { a: 'center', c: col, s: fz }); };
     if (bare) ['Draw your triangle on paper,', 'then type your answers'].forEach((q, i) => txt(x, q, (L0 + R0) / 2, (B.t + B.b) / 2 + (i - 0.5) * (nar ? 17 : 20), { a: 'center', s: nar ? 11.5 : 13.5, w: 600, c: C.TM }));
     if (!bare) put(O, a, 'PA', C.YE, hi); if (see) put(mv(O, n2x), mv(g, n2x), 'PG', C.GN, lo); if (shown) put(mv(a, n1x), mv(g, n1x), 'AG', C.CY, back ? lo : hi, back ? [[a[0] + d[0] * (hw + 9), a[1] + d[1] * (hh + 7) + 2]] : []); }
