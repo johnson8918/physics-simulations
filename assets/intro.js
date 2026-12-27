@@ -1,6 +1,6 @@
 /* The start screen of every game: what to do in a few short steps and a Start button, over the game's own picture.
-   The game waits until Start: its clock, its motion and its sound. An Instructions button beside the two tabs brings
-   the steps back at any time and nothing in the game is lost.
+   The game waits until Start: its clock, its motion and its sound. A round question mark (Instructions) at the top right corner
+   of the picture brings the steps back at any time and nothing in the game is lost.
 
    site.js loads this file on pages that have the Simulation and Physics game tabs. Nothing changes in the pages.
 
@@ -161,15 +161,20 @@
 .gi.flat .gi-c{width:min(100%,50em);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.4em;align-items:center}
 .gi.flat .gi-h,.gi.flat p{grid-column:1/-1}.gi.flat .gi-s{margin-top:0}
 .gi-off{opacity:.38;pointer-events:none;user-select:none}
-.gt .gi-b{flex:0 0 auto;gap:7px;padding:0 14px;font-size:15px}
-.gi-b i{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#ffd60a;color:${INK};font:900 15px/1 "Hanken Grotesk",system-ui,sans-serif}
-.gt.gi-slim .gi-b{flex-direction:column;gap:2px;padding:0 5px;font-size:11px}.gi-slim .gi-b i{width:19px;height:19px;font-size:13px}
+/* the question mark: round, at the top right corner of the picture and never on it. On a computer it stands over the
+   Expand button, on a phone the two tabs leave it a corner of their row */
+.gt{position:relative}.gt.gi-in{padding-right:50px}
+.gt .gi-b.gi-b.gi-b.gi-b.gi-b{position:absolute;right:2px;top:calc(50% - 20px);flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:#ffd60a;color:${INK};box-shadow:0 2px 7px rgba(5,10,20,.35);font:900 25px/1 "Hanken Grotesk",system-ui,sans-serif}
+.gt .gi-b.gi-b.gi-b.gi-b.gi-b::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+.gt .gi-b.gi-b.gi-b.gi-b.gi-b.gi-b.gi-b:hover{background:#ffe98a;color:${INK}}.gt .gi-b.gi-b.gi-b.gi-b.gi-b:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
 .gt.gi-slim button:not(.gi-b){flex:1 1 auto;padding:0 5px;gap:5px;font-size:14.5px;white-space:normal}.gi-slim button:not(.gi-b) svg{width:18px;height:18px}
+@media(min-width:961px),(min-width:881px) and (min-height:501px){html:not(.full) .gt.gi-in{padding-right:0}html:not(.full) .gt .gi-b.gi-b.gi-b.gi-b.gi-b{right:-59px;top:3px;width:44px;height:44px}}
+.tw>.vw{pointer-events:none}.tw>.vw button{pointer-events:auto}
 @media(prefers-reduced-motion:no-preference){.gi{animation:gi-in .18s ease-out}.gi-c{animation:gi-up .34s cubic-bezier(.2,1.5,.4,1)}}
 @keyframes gi-in{from{opacity:0}}@keyframes gi-up{from{transform:translateY(26px) scale(.94)}}
-html.full .tw .gt.gi-in{width:min(100%,620px)}
+html.full .tw .gt.gi-in{width:min(100%,max(var(--gw,100%),480px));justify-content:center;padding:0 54px}html.full .gt.gi-in button:not(.gi-b){flex:0 1 227px}
 /* a phone: room for the steps, for as long as they show. Turned sideways, they take the whole screen */
-@media(max-width:880px) and (orientation:portrait),(max-width:600px){.stage.gi-on{min-height:min(440px,80vh);min-height:min(440px,80svh)}html.full .stage.gi-on{min-height:min(420px,64vh);min-height:min(420px,64svh)}html.full .tw .gt.gi-in{width:auto}}
+@media(max-width:880px) and (orientation:portrait),(max-width:600px){.stage.gi-on{min-height:min(440px,80vh);min-height:min(440px,80svh)}html.full .stage.gi-on{min-height:min(420px,64vh);min-height:min(420px,64svh)}html.full .tw .gt.gi-in{width:auto;padding:0 50px 0 0}html.full .gt.gi-in button:not(.gi-b){flex:1 1 auto}}
 @media(max-height:500px) and (orientation:landscape){.stage.gi-on .gi{position:fixed}}
 @media print{.gi{display:none}}`;
   document.head.append(css);
@@ -193,7 +198,7 @@ html.full .tw .gt.gi-in{width:min(100%,620px)}
   }
 
   const help = document.createElement('button');
-  help.type = 'button'; help.className = 'gi-b'; help.hidden = true; help.title = 'How to play'; help.innerHTML = '<i aria-hidden="true">?</i><span>Instructions</span>'; help.setAttribute('aria-expanded', 'false');
+  help.type = 'button'; help.className = 'gi-b'; help.hidden = true; help.title = 'Instructions'; help.setAttribute('aria-label', 'Instructions'); help.textContent = '?'; help.setAttribute('aria-expanded', 'false');
   box.append(help);
 
   let el = null, started = false, returnTo = null;
@@ -233,7 +238,7 @@ html.full .tw .gt.gi-in{width:min(100%,620px)}
     help.hidden = !on; box.classList.toggle('gi-in', on);
     if (!on) close(false); else if (!started) open(); slim();
   }
-  const slim = () => { const s = !help.hidden && box.clientWidth < 560; if (box.classList.contains('gi-slim') !== s) box.classList.toggle('gi-slim', s); };
+  const slim = () => { box.style.setProperty('--gw', stage.clientWidth + 'px'); const s = !help.hidden && box.clientWidth < 440; if (box.classList.contains('gi-slim') !== s) box.classList.toggle('gi-slim', s); };
   new MutationObserver(sync).observe(box, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] });
   if (window.ResizeObserver) { const o = new ResizeObserver(() => { fit(); slim(); }); o.observe(stage); o.observe(box); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);

@@ -358,7 +358,7 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
     /* the panel's height changes, and with it the room for the picture in full screen */
     all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=6'; document.head.append(s); } /* the start screen and the Instructions button */
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=7'; document.head.append(s); } /* the start screen and the Instructions button */
   };
 
   addEventListener('DOMContentLoaded', () => {
