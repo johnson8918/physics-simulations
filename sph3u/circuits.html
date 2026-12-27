@@ -134,7 +134,7 @@ loop((dt, now) => {
 </script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/fuse-party.js?v=1"></script>
-<script src="../assets/fuse-party-art.js?v=2"></script>
+<script src="../assets/fuse-party-art.js?v=3"></script>
 <script>
 /* The fuse party: the game tab. The rounds and the physics are in fuse-party.js, the drawings in fuse-party-art.js */
 {
@@ -220,7 +220,7 @@ function layout(x, W, H) {
   const high = strip + (small ? 27 : 42) * u + 3 * lh + 12 * m, room = floor - high, s = Math.min((room - 44 * m) / 100, cw * 0.8 / 100, small ? 0.84 * u : 1.12, n < 3 ? clamp((cw / 2 - 62 * m) / 56, 0.56 * u, 0.96) : 9), legs = clamp((room - 100 * s) * 0.45, 22 * m, 74 * m), mid = floor - legs - 50 * s;
   const rail = Math.max(high, Math.min(mid - 50 * s - 64 * m, floor - 190 * m)), spare = rail - high, flags = Math.min(13 * m, spare * 0.4), eave = rail - 3 * lh - 12 * m - flags - 6 * m * Math.min(1, spare / 20), ridge = Math.max(strip + (small ? 15 : 24) * u, eave - 92 * m);
   /* the closet: fuse, switch and supply, one over the other */
-  const f1 = Math.min((floor - rail - 26 * m) / 188, (wall - a - t) / (small ? 118 : 128), 1.06), sy = floor - 37 * f1, fy = rail + 12 * m + 30 * f1, ly = (fy + 30 * f1 + sy - 37 * f1) / 2, x0 = a + t + 34 * f1 + 3 * m;
+  const f1 = Math.min((floor - rail - 26 * m) / 188, (wall - a - t) / (small ? 152 : 128), 1.06), sy = floor - 37 * f1, fy = rail + 12 * m + 30 * f1, ly = (fy + 30 * f1 + sy - 37 * f1) / 2, x0 = a + t + 34 * f1 + 3 * m;
   return { W, H, small, u, m, strip, floor, y2, a, b, t, tw, wall, cw, slots, ls, lh, tag, s, mid, rail, flags, roof: [ridge, eave], f1, sy, fy, ly, x0, bw: 24 * f1, by: sy - 34 * f1, wo, wi: wo * 0.55, cr, capS, cap: H - cap / 2 - 0.5, label: rail - 9 * m - lh * 2.45 };
 }
 /* the main-line devices take the first places, then the branches, then whatever is unplugged */
@@ -274,13 +274,17 @@ function draw(dt, now) {
   spots = []; D.parts.forEach((p, i) => { const [a, b, k] = at1(i), z = Math.min(1, dt * 14); if (p.x === null || p.w !== W || p.h !== H || reduce) { p.x = a; p.y = b; p.z = k; } p.w = W; p.h = H; p.x += (a - p.x) * z; p.y += (b - p.y) * z; p.z += (k - p.z) * z; spots.push([p.x, p.y, Math.max(24 * u, 52 * p.z)]); x.globalAlpha = at[i] === 'O' ? 0.55 : 1; A.device(x, p.k, p.x, p.y, p.z, level(i), t); x.globalAlpha = 1; });
   D.parts.forEach((p, i) => { const v = level(i); if (v > 0.05) A.effect(x, p.k, p.x, p.y, p.z, v, t, g.cw / 2 - g.tw / 2 - 2, p.y - g.rail - 10 * m); });
   /* Mr. Li keeps a hand on the switch, and dances when it all works */
-  const fs = g.small ? 13 * u : 16, right = g.wall - g.tw / 2 - 2 * m, left = g.x0 + g.bw, fw = rate(D.fuse) + ' A fuse', over = g.small && g.floor - g.rail < 175 * m, two = over || width(x, fw, fs, 800) > right - left - 5 * m, lab = g.rail + ar + 4 * m + fs * 0.6, under = over ? g.rail + ar - fs * 0.3 : lab + (two ? fs * 1.1 : 0), /* over: on a low picture the words go above the fuse, which leaves room for Mr. Li */ hA = A.handle(g.x0, ly, f1, 1)[0], k = Math.min((g.floor - under - fs * 0.62) / 1.92, (right - hA - 6 * m) / 0.9, (right - g.x0 - 34 * f1) / 0.56, 108), h = A.handle(g.x0, ly, f1, K.lev), mx = Math.min(right - 0.3 * k, Math.max(hA + 8 * m + 0.62 * k, g.x0 + 34 * f1 + 0.26 * k)), my = g.floor - 1, hand = [(h[0] + 5 * f1 - mx) / k, (my - h[1]) / k], beat = Math.sin(t * 6.5) * go2, bad = K.st === 'done' && !J.won;
-  const pose = won ? { mood: 'glee', dip: 0.02 + 0.02 * Math.abs(beat), lean: 4 * beat, hat: 1, L: [-0.3 - 0.03 * beat, 1.56 + 0.07 * beat], R: [0.26 - 0.03 * beat, 1.56 - 0.07 * beat], bL: 1, bR: -1 } : { mood: K.melt > 0 ? 'wow' : bad ? 'sad' : 'calm', L: hand, bL: -1 }; if (K.melt > 0 && K.st === 'done') { pose.L = [-0.19, 1.64]; pose.R = [0.19, 1.64]; pose.bL = 1; pose.bR = -1; }
+  const fs = g.small ? 13 * u : 16, right = g.wall - g.tw / 2 - 2 * m, left = g.x0 + g.bw, fw = rate(D.fuse) + ' A fuse', over = g.small && g.floor - g.rail < 175 * m, two = over || width(x, fw, fs, 800) > right - left - 5 * m, lab = g.rail + ar + 4 * m + fs * 0.6, under = over ? g.rail + ar - fs * 0.3 : lab + (two ? fs * 1.1 : 0), /* over: on a low picture the words go above the fuse, which leaves room for Mr. Li */ hA = A.handle(g.x0, ly, f1, 1)[0], k = Math.min((g.floor - under - fs * 0.62) / 1.92, (right - hA - 6 * m) / 0.9, (right - g.x0 - 34 * f1) / 0.56, 108), h = A.handle(g.x0, ly, f1, K.lev), mx = Math.min(right - 0.3 * k, Math.max(hA + 6 * m + 0.52 * k, g.x0 + 34 * f1 + 0.26 * k)), my = g.floor - 1, hand = [(h[0] + 5 * f1 - mx) / k, (my - h[1]) / k], beat = Math.sin(t * 6.5) * go2, bad = K.st === 'done' && !J.won;
+  /* he faces the house, so what he feels shows in his body: arms up and a sway when it works, a hanging head when it doesn't, a jump back from the fuse when it blows */
+  const blew = K.melt > 0, hop = blew && go2 ? 0.09 * Math.sin(Math.PI * clamp(K.flash, 0, 1)) : 0;
+  const pose = won ? { dip: 0.01 + 0.02 * Math.abs(beat), lean: 4 * beat, hat: 1, L: [-0.31 - 0.02 * beat, 1.62 + 0.05 * beat], R: [0.31 - 0.02 * beat, 1.62 - 0.05 * beat], bL: 1, bR: -1 }
+    : blew ? { dip: 0.03, lean: 5, wide: 1, up: hop, L: [-0.36, 1.54], R: [0.4, 1.5], bL: 1, bR: -1 }
+    : bad ? { dip: 0.015, nod: 1, tilt: -10, L: hand, bL: 1 } : { L: hand, bL: 1 };
   A.man(x, mx, my, k, pose);
   const ck = Math.min(0.62 * m, (g.roof[0] - g.strip) / 40), cx = W * 0.42, cy = g.roof[0] - 2 * m, awake = K.st === 'done' ? 1 : 0; A.cat(x, cx, cy, ck, awake, won, t);
   /* lights out */
   if (K.dark > 0.02) {
-    x.fillStyle = `rgba(6,10,22,${0.62 * K.dark})`; x.fillRect(0, g.strip, W, H - g.strip); if (K.dark > 0.6) { const eye = (a, b, r2, w, c) => { for (const z of [-1, 1]) { disc(x, a + z * w, b, r2, c, null); disc(x, a + z * w, b, r2 * 0.42, INK, null); } }; eye(mx, my - 1.487 * k, 0.047 * k, 0.077 * k, '#ffffff'); eye(cx - 14 * ck, cy - 22 * ck, 4 * ck, 4 * ck, '#ffe04a'); }
+    x.fillStyle = `rgba(6,10,22,${0.62 * K.dark})`; x.fillRect(0, g.strip, W, H - g.strip); if (K.dark > 0.6) { const eye = (a, b, r2, w, c) => { for (const z of [-1, 1]) { disc(x, a + z * w, b, r2, c, null); disc(x, a + z * w, b, r2 * 0.42, INK, null); } }; eye(cx - 14 * ck, cy - 22 * ck, 4 * ck, 4 * ck, '#ffe04a'); }
   }
   if (K.flash > 0) A.fuse(x, g.x0, fy, f1, K.melt, K.flash);
   /* confetti, behind the words */
