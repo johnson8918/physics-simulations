@@ -222,7 +222,7 @@ const SIMULATIONS = [
     about: "Run the same crash twice and compare the force on the dummy as time passes." },
   { course: 'SPH4U', chapters: [5], sections: ['5.3', '5.5'], title: "2D collisions",
     page: 'sph4u/collisions-2d.html',
-    about: "Send one air hockey puck into another, then watch the momentum arrows add up to the same total." },
+    about: "Collide two air hockey pucks and add up the momentum arrows, or call a pool shot and stop the ball right at the pocket." },
 
   // SPH4U, chapter 6
   { course: 'SPH4U', chapters: [6], sections: ['6.2'], title: "Orbits and energy",
