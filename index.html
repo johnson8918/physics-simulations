@@ -69,8 +69,8 @@ const wear = () => { drawn = true; for (const o of WEAR.splice(0)) for (const k 
 const SCENE = { asked: null, ask() {
   if (this.asked) return this.asked;
   const put = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.async = false; s.fetchPriority = 'high'; s.onload = s.onerror = ok; document.head.append(s); });
-  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=16')));
-  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=22'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
+  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=17')));
+  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=23'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
 } };
 if (SIDE === 'games') SCENE.ask();
 </script>
@@ -107,6 +107,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero p a:hover{color:var(--t3);text-decoration-color:currentColor}
 .hero :focus-visible{outline-color:var(--t3);border-radius:4px}
 /* a holiday with a scene of its own puts the season's away */
+[data-day=back-to-school] .st{transform:translate(-196.2px,-61.4px) scale(1.16)}[data-day=back-to-school] .a-roof{transform:translate(-14px,-27px)}[data-day=back-to-school] .sg{transform:translate(378px,253px) scale(.68)}
 [data-day=thanksgiving] .goosepile,[data-day=back-to-school] .icetruck,[data-day=halloween] .treeplay,[data-day=halloween] .bigcup,[data-day=halloween] .brew,html:not([data-day=easter]) .ch,[data-day=easter] .po{display:none}
 .a-orbit:not(:empty)+.sat{display:none}
 /* New Year's: the countdown in one plain line */
