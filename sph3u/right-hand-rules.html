@@ -16,6 +16,11 @@
 @media(max-width:880px){#stage{height:max(50vh,250px);height:max(50svh,250px);min-height:0}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){#stage{height:calc(100vh - 16px);height:calc(100svh - 16px);min-height:0}}
 #stage canvas{display:block;width:100%;height:100%}
+/* in the game, the strip with Go stands under the scene: the box grows by it, and the scene keeps its own height */
+#stage{--sh:max(340px,min(640px,calc(100vh - 230px)))}html:is(.wide,.full) #stage{--sh:var(--bh)!important}
+@media(max-width:880px){#stage{--sh:max(250px,calc(55svh - 45px))}#stage.gi-on{min-height:min(440px,80svh)}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){#stage{--sh:max(200px,calc(100svh - 78px))}}
+#stage:has(>.df:not([hidden])){height:auto!important}#stage:has(>.df:not([hidden]))>canvas,#stage:has(>.df:not([hidden]))>.rg{height:var(--sh)}#stage:has(>.df:not([hidden]))>.rg{bottom:auto}
 #tag{position:absolute;left:16px;top:14px;font-weight:700;font-size:15px}
 .rule h2{font-size:23px;font-weight:700;margin-bottom:8px}
 .rule p{margin:0 0 6px}
@@ -63,7 +68,7 @@
       </div>
     </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-pic="no">
     <div class="gt" id="playSeg" role="group" aria-label="Simulation or game"><button id="goExplore" aria-pressed="true">Simulation</button><button id="goGame" aria-pressed="false">Physics game</button></div>
     <div id="ringBox" hidden>
       <h2>Steer by Hand</h2>
@@ -870,7 +875,7 @@ function setGame(on){if(on===RingGame.on)return;setQuiz(false);$('goExplore').se
 $('goExplore').onclick=()=>setGame(false);$('goGame').onclick=()=>setGame(true);
 
 /* ---------- loop ---------- */
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();RingGame.size(w,h);}
+function resize(){const w=stage.clientWidth,h=renderer.domElement.clientHeight||stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();RingGame.size(w,h);}
 window.DRAGS=()=>Qz.on||RingGame.on?[]:[{id:'view',c:stage,W:1,x:0.14,y:0.85*stage.clientHeight/stage.clientWidth,how:'view',all:true}]; /* what can be dragged, for the hand in pointer.js */
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
