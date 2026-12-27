@@ -80,7 +80,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 4
   { course: 'SPH3U', chapters: [4], sections: ['4.1a'], title: "Skydiver and terminal speed",
     page: 'sph3u/terminal-speed.html',
-    about: "Jump from a plane and watch air resistance grow until it matches gravity." },
+    about: "Watch air resistance grow until it matches gravity, or catch Mr. Li’s falling pizza and land without spilling his coffee." },
   { course: 'SPH3U', chapters: [4], sections: ['4.1b'], title: "Elevator and apparent weight",
     page: 'sph3u/elevator.html',
     about: "Ride an elevator on a springy scale and watch the normal force grow and shrink, or guess what the scale will read." },
@@ -159,7 +159,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 12
   { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4'], title: "From a wire to an electromagnet",
     page: 'sph3u/wire-to-electromagnet.html',
-    about: "Turn on a current, watch the compasses swing, then coil the wire and add an iron core." },
+    about: "Coil a wire, add an iron core and watch the compasses swing, or run a scrapyard crane and lift Mr. Li’s car." },
   { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4', '12.5'], title: "Right-hand rules in 3D",
     page: 'sph3u/right-hand-rules.html',
     about: "Turn a wire, a coil and a motor’s field around in 3D, then predict each direction with your hand." },
@@ -173,7 +173,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 13
   { course: 'SPH3U', chapters: [13], sections: ['13.1', '13.5'], title: "Faraday’s ring and the transformer",
     page: 'sph3u/faraday-ring.html',
-    about: "Switch a battery on and off, watch the field in the iron ring, then turn the ring into a transformer." },
+    about: "Switch a battery on and off, watch the field in the iron ring, or wind a transformer that runs Mr. Li’s coffee maker." },
   { course: 'SPH3U', chapters: [13], sections: ['13.2'], title: "Lenz’s law: magnet in a pipe",
     page: 'sph3u/lenzs-law.html',
     about: "Drop a magnet down a copper pipe and see which way the induced currents push." },

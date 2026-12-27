@@ -59,6 +59,8 @@
   };
 
   const BOOK = {
+    'wire-to-electromagnet': { t: 'Scrapyard Crane', c: '#ffc27a', e: P('M4 8H60', 'none', 6) + L('M4 8H60', '#f2c04e', 3) + L('M32 10V20', INK, 2.6) + P('M32 18L20 26H44z', 'none', 2.4) + P('M18 26h28v14H18z', '#d08a4c') + L('M18 30.500l28 2M18 35l28 2', INK, 1.8) + P('M16 40h32v4H16z', '#5d6a80') + P('M6 58v-6q1-2 6-2l5-6h24l8 6q9 0 9 4v4z', '#3f86d8') + P('M19 46h9v4H16zM31 46h9l4 4H31z', '#bfe0ee', 1.4) + O(18, 58, 4, '#dfe6ef') + O(47, 58, 4, '#dfe6ef'), goal: 'Mr. Li parked in the wrong yard. Lift five loads onto the trailer with an electromagnet you design.',
+      steps: ['Read the field the load needs, then work out the current or the number of turns. Some rounds have something to pick, too.', 'Press <b>Lift</b>. Too weak and it won’t hold. Too strong and other things fly up.', 'When the load is above the trailer, press <b>Turn the current off</b>.'] },
     'crossing-a-river': { t: 'River Crossing', c: '#6fd3ff', e: 'boat', goal: 'Get Mr. Li across the Ottawa River five times. The current has other plans.',
       steps: ['Read the river’s width, the boat’s speed and the current.', 'Work out what the crossing asks for: where he lands, how long it takes or which way to point the boat.', 'Type it in or use the slider, then press <b>Set off</b>. Landing within 4 m counts, and so does being within 1 s.'] },
     'river-crossing': { t: 'River Crossing', c: '#6fd3ff', e: 'boat', goal: 'Get Mr. Li across the Ottawa River five times. The current has other plans.',
@@ -66,6 +68,10 @@
     /* ---- Grade 11 */
     'circuits': { t: 'Don’t Blow the Fuse', c: '#ffd35c', e: 'note', goal: 'Get Mr. Li’s house ready for the party without blowing the fuse.',
       steps: ['Read what each device needs and how much current the fuse can take.', 'Choose <b>Series</b> or <b>Parallel</b> for each device.', 'Work out the current through the fuse, then type it in or use the slider.', 'Press <b>Throw the switch</b>, or tap it in the picture. The wiring and your number both have to be right.'] },
+    'faraday-ring': { t: 'Boom or Brew', c: '#ffc27a', e: 'mug', goal: 'Wind the transformer so that Mr. Li’s coffee maker gets the voltage it needs.',
+      steps: ['Read the numbers on the machine.', 'Work out the missing number of <b>turns</b>, then type it in or use the slider.', 'Press <b>Switch on</b>. Too little and he falls asleep. Too much and it goes boom.'] },
+    'terminal-speed': { t: 'Catch That Pizza', c: '#8fc8ea', e: 'pizza', goal: 'Catch Mr. Li’s falling pizza, then land softly enough to save his coffee.',
+      steps: ['Read the numbers and work out the <b>body area</b> he needs. Type it in or use the slider, then press <b>Jump!</b>', 'Answer one quick question while he falls.', 'Work out the parachute’s <b>area</b>, or the <b>height</b> where it is fully open. Press <b>Open the parachute</b>.', 'Too fast spills the coffee. Too slow, and the wind takes him into the river.'] },
     'coffee-for-mr-li': { t: 'Coffee for Mr. Li', c: '#5fd0c0', e: 'mug', goal: 'Mix the coffee to exactly the temperature Mr. Li ordered.',
       steps: ['Read his order on the chalkboard. One number is missing.', 'Work it out, then type it in or use the slider.', 'Press <b>Pour and serve</b> and brace for his review.'] },
     'elevator': { t: 'Guess the Scale', c: '#7cc8ff', e: 'scale', goal: 'Work out what the scale will read before you ride.',

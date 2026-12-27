@@ -47,6 +47,7 @@
   window.Countdown.start = (go, round) => {
     if (busy()) return; if (round !== undefined && round === was) return go(); was = round;
     const r = run = { left: 3, at: null, gone: false }, step = now => {
+      const foot = document.querySelector('.dk'); if (foot) foot.classList.toggle('dk-n', run === r && r.left > 0 && !(window.Game && Game.on === false)); /* the main button on the picture steps aside */
       if (run !== r) return; if (window.Game && Game.on === false) { run = null; return; }
       r.left -= r.at === null ? 0 : Math.min(0.05, Math.max(0, now - r.at) / 1000); r.at = now;
       if (r.left <= 0 && !r.gone) { r.gone = true; go(); }
@@ -55,8 +56,8 @@
     requestAnimationFrame(step);
   };
   for (const n of ['pointerdown', 'click']) addEventListener(n, e => {
-    const b = busy() && e.target.closest && e.target.closest('.panel button'); if (!b) return;
-    if (b.id === 'ggo') { e.stopImmediatePropagation(); e.preventDefault(); } else { run = null; was = undefined; }
+    const b = busy() && e.target.closest && e.target.closest('.panel button,.dk button'); if (!b) return;
+    if (b.matches('#ggo,.dk-m')) { e.stopImmediatePropagation(); e.preventDefault(); } else { run = null; was = undefined; }
   }, true);
 
   /* ---- the bar */

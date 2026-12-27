@@ -13,20 +13,38 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=56"></script>
-<script src="../assets/site.js?v=45"></script>
+<script src="../catalogue.js?v=63"></script>
+<script src="../assets/site.js?v=51"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An iron ring with a primary coil and a secondary coil, above graphs of the field and the voltage against time."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>You double the secondary turns and change nothing else. What happens to the voltage on the coffee maker?</span></p>
+      <p><b>Try</b> <span>Before you switch on, decide whether the voltage has to step up or step down. Then work out the turns.</span></p>
+      <p><b>Explain</b> <span>Is a transformer that gives a higher voltage also giving more power? Compare I<sub>p</sub> with I<sub>s</sub>.</span></p>
+      </div>
+      <div class="forS">
       <p><b>Predict</b> <span>You close the switch and leave it closed, so the battery keeps pushing current. What will the galvanometer needle do?</span></p>
       <p><b>Try</b> <span>Close the switch, wait, then open it. Swap the battery for AC. Then change the ring into a transformer and test both supplies.</span></p>
       <p><b>Explain</b> <span>The needle moves only while something is happening to the field. What is it? Why is a transformer no use with a battery?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Faraday’s ring and the transformer</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p><p class="gsr" id="gsr"></p>
+    <div class="seg" role="group" aria-label="Supply" id="gsrc" hidden><button type="button" data-v="dc" aria-pressed="true"></button><button type="button" data-v="ac" aria-pressed="false"></button></div>
+    <div class="ctl"><label for="ga"><span id="gal"></span></label><input type="range" id="ga" autocomplete="off" min="5" max="1000" step="5" value="5"></div>
+    <div class="row"><button type="button" class="btn acc" id="ggo">Switch on</button><button type="button" class="btn" id="gnew">New round</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout" role="status"></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="gflow"><button type="button" data-v="I" aria-pressed="true">Conventional flow</button><button type="button" data-v="e" aria-pressed="false">Electron flow</button></div></div>
+    </div>
+    <div class="forS">
     <p class="note">The primary coil makes a magnetic field in the iron. Nothing but that field links the two coils. On the field graph, the white line shows how steep the graph is right now.</p>
     <style>.flow{gap:6px}.flow .seg{grid-auto-columns:auto}.flow .seg button{font-size:14px;padding:0 3px;white-space:nowrap}.panel .flow p{text-wrap:pretty}#kind button{font-size:14px;padding:0 3px;white-space:nowrap}.stage canvas{touch-action:manipulation}[hidden]{display:none!important}</style>
     <div class="seg" role="group" aria-label="Device" id="kind"><button data-v="ring" aria-pressed="true">Faraday’s ring</button><button data-v="tr" aria-pressed="false">Transformer</button></div>
@@ -38,9 +56,11 @@
     <div class="ctl" id="kr"><label for="rl">Bulb resistance <output id="rlo"></output></label><input type="range" id="rl" min="10" max="100" step="2" value="12"></div>
     <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
     <div id="out"></div>
+    </div>
   </div>
 </section>
-<footer><p>Slowed down a lot: a real field builds up in a fraction of a second, and AC from an outlet repeats 60 times a second. The transformer is ideal, so it wastes no energy. In the transformer, each loop drawn stands for 25 turns. Marks move faster where the current is larger, but not in exact proportion.</p></footer>
+<footer><p class="forG" hidden>The transformer is ideal, so it wastes no energy, and its AC is slowed down a lot. A coil is drawn with far fewer loops than it has. A brew counts within 2% of the voltage it needs. This machine is only a game: never open a plug, an outlet or a real transformer.</p><p class="forS">Slowed down a lot: a real field builds up in a fraction of a second, and AC from an outlet repeats 60 times a second. The transformer is ideal, so it wastes no energy. In the transformer, each loop drawn stands for 25 turns. Marks move faster where the current is larger, but not in exact proportion.</p></footer>
+<style>.gsr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}.panel:not(.gm) .sfx{display:flex}.eq{display:grid;gap:6px;font-size:15px;border-left:3px solid var(--acc);padding:4px 0 4px 12px;line-height:1.4}.eq b{font-size:16px}footer .forG,footer .forS{display:block}</style>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=16"></script>
 <script>
@@ -61,7 +81,7 @@ $('sw').onclick = toggle; $('on').onclick = () => { if (!closed) toggle(); }; $(
 seg($('kind'), v => { if (v === kind) return; kind = v; clear(); amp = amps(); phi = 0; resid = 0; if (closed) { if (src === 'ac') startAC(); mark(); } }); seg($('flow'), v => flow = v);
 seg($('src'), v => { if (v === src) return; src = v; if (closed && v === 'ac') startAC(); if (closed) marks.push([clock, v === 'ac' ? 'to AC' : 'to battery']); });
 ['np', 'ns', 'vp'].forEach(i => $(i).addEventListener('input', () => { if (!closed && Math.abs(phi) < 0.01) clear(); }));
-$('view').addEventListener('click', ev => { const b = $('view').getBoundingClientRect(); if (hot && Math.hypot((ev.clientX - b.left) * hot.W / b.width - hot.x, (ev.clientY - b.top) * hot.H / b.height - hot.y) < 46) toggle(); });
+$('view').addEventListener('click', ev => { if (window.Game && Game.on) return; const b = $('view').getBoundingClientRect(); if (hot && Math.hypot((ev.clientX - b.left) * hot.W / b.width - hot.x, (ev.clientY - b.top) * hot.H / b.height - hot.y) < 46) toggle(); });
 function step(dt) {
   clock += dt; amp += (amps() - amp) * (1 - Math.exp(-dt * 9)); const tr = kind === 'tr', TAUF = (tr ? DCF * $('np').value / 100 : 1) / W0, k = Math.exp(-dt / TAUF), sc = 1 / (TAUF * W0 * (tr ? amps() : 1));
   if (closed && src === 'ac') { const u = clock - t0, d = resid * Math.exp(-u / TAUF); phi = amp * Math.sin(W0 * u) + d; e = Math.cos(W0 * u) - d * sc; return Math.cos(W0 * u); }
@@ -75,7 +95,8 @@ function march(x, pieces, off, gap, r, dir, still) {
 }
 function bulb(x, px, py, r, g) { if (g > 0.01) { const R = r * (1.3 + 1.2 * g), q = x.createRadialGradient(px, py, r * 0.7, px, py, R); q.addColorStop(0, `rgba(255,224,110,${0.15 + 0.6 * g})`); q.addColorStop(1, 'rgba(255,214,10,0)'); x.fillStyle = q; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill(); } disc(x, px, py, r, '#0c1526', null); disc(x, px, py, r, `rgba(255,220,90,${0.05 + 0.9 * g})`, '#fff', 2.4); const c = g > 0.45 ? '#5a3a00' : '#ffd98a', k = r * 0.62; line(x, [[px - k, py - k], [px + k, py + k]], c, 2.2); line(x, [[px - k, py + k], [px + k, py - k]], c, 2.2); }
 
-loop(dt => {
+loop((dt, now) => {
+  if (window.Game && Game.on) return Game.draw(now * 1000);
   const { x, W, H, nar } = fit($('view'), Math.max(0.66, 450 / ($('view').parentElement.clientWidth || 800)), 1.21, 530), tr = kind === 'tr', Np = +$('np').value, Ns = +$('ns').value, Vp = +$('vp').value, R = +$('rl').value, k = tr ? Ns / Np : 1, V = tr ? Vp : 1, Is = Vp * Ns / Np / R, Ip = Is * Ns / Np;
   if (paused) dt = 0; const sup = step(dt); const vs = k * V * e;
   if (dt || !hist.length) hist.push([clock, phi, e, vs, closed ? V * sup : 0]); const SPAN = nar ? 6.5 : 9; while (hist.length && hist[0][0] < clock - SPAN - 0.2) hist.shift(); marks = marks.filter(m => m[0] > clock - SPAN);
@@ -144,6 +165,10 @@ loop(dt => {
 });
 }
 </script>
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/game.js?v=7"></script>
+<script src="../assets/brew.js?v=1"></script>
+<script src="../assets/brew-game.js?v=2"></script>
 <script src="../assets/lab.js?v=1"></script>
 <script>
 Lab.setup({
@@ -155,7 +180,7 @@ Lab.setup({
   ],
   mystery: { control: 'ns', name: 'the number of secondary turns N<sub>s</sub>', unit: 'turns', base: { pre: '#kind [data-v=tr] | #src [data-v=ac] | #on' }, lock: ['#kind', '#src', '#sw'], how: 'Use the two voltages, or the two currents.' },
   real: { 'Primary voltage': 0.02, 'Secondary voltage': 0.02, 'Primary current': 0.02, 'Secondary current': 0.02 },
-  table: { first: [{ name: 'Device', get: () => Lab.picked('#kind button') }, { name: 'Supply', get: () => Lab.picked('#src button') }], read: ['Secondary voltage', 'Primary current', 'Secondary current'] },
+  table: { skip: ['ga'], first: [{ name: 'Device', get: () => Lab.picked('#kind button') }, { name: 'Supply', get: () => Lab.picked('#src button') }], read: ['Secondary voltage', 'Primary current', 'Secondary current'] },
 });
 </script>
 </body>

@@ -14,6 +14,8 @@
                      o.path: { s, k, tilt } at the same points for every frame: distance ahead in pixels, how sharply the road turns there (positive to the left,
                      1 over the radius in pixels) and its bank angle in radians (positive when the right side is up). o.cx, o.vx: the middle of the road at the
                      front cut and the eye. o.turn, o.t: the car's heading in radians and the time. o.houses: [distance ahead, mood 0, 1 or -1]
+                     o.signs: [distance ahead, 1 for a curve to the left or -1 to the right, the curve's number]
+   After a crash the car can drive on: hit.back goes from 0 to 1 while it comes back from the edge to o.u, and k has to fall to 0 with it
    Bank.cut, car and crash draw a curve to the right when the caller mirrors them and sets o.flip, which keeps words readable
    Bank.crash(x, o)  dust and flying bits, over the car. The car's own place and dents come from o.hit too */
 window.Bank = (() => {
@@ -65,6 +67,11 @@ window.Bank = (() => {
     x.restore();
   }
   /* rain or snow over the view */
+  /* the warning sign before a curve: a yellow diamond with a bent arrow, and the curve's number under it */
+  function post(x, p, k, dir, n) {
+    if (k < 0.04) return; x.save(); x.translate(p[0], p[1]); x.scale(k, k); x.lineJoin = 'round'; line(x, [[0, 0], [0, -62]], INK, 8.5); line(x, [[0, 0], [0, -62]], '#9aa8bd', 5); const m = 1.7; box(x, -17, -64, 34, 25, 4, '#fff', INK, 2.4); x.fillStyle = INK; x.font = '900 20px "Hanken Grotesk",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 0, -50.5);
+    x.translate(0, -94); x.scale(dir * m, m); poly(x, [[0, -20], [20, 0], [0, 20], [-20, 0]], '#f5c63c', INK, 2.6); line(x, [[4.5, 10.5], [4.5, 3], [2.6, -1.6], [-2.6, -3.6]], INK, 4); poly(x, [[-11.5, -3.6], [-2.6, -10], [-2.6, 2.8]], INK); x.restore();
+  }
   function weather(x, o) {
     if (!o.wet && !o.snow || !o.pizza) return; const { w, h, nar } = o, t = o.t || 0, n = nar ? 34 : 70, H = o.floor; x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
     if (o.wet) { x.strokeStyle = 'rgba(190,215,245,.42)'; x.lineWidth = nar ? 1 : 1.4; x.beginPath(); for (let i = 0; i < n; i++) { const v = 1.5 + hash(i), y = ((hash(i + 20) + t * v) % 1) * (H + 30) - 20, a = hash(i + 60 + Math.floor(hash(i + 20) + t * v)) * w * 1.1, l = (nar ? 8 : 14) * (0.7 + 0.5 * hash(i)); x.moveTo(a, y); x.lineTo(a - l * 0.22, y + l); } x.stroke(); }
@@ -88,13 +95,14 @@ window.Bank = (() => {
     list(nar ? 170 : 300, 0, 3600, s => { if (!ice) things.push([s, 0, () => { const a = at(s); line(x, [deck(a, -E * 0.88), deck(a, E * 0.88)], tone.seam, Math.max(0.6, 2 * land(a, 0)[2])); }]); });
     list(ice ? (nar ? 60 : 105) : nar ? 110 : 190, 0, 3200, (s, i) => things.push([s, 0, () => { const d = (hash(i * 3.7) - 0.5) * 0.64 * L; if (ice) return line(x, [deck(at(s), d), deck(at(s + (nar ? 26 : 46)), d)], '#d3eaf6', Math.max(0.6, 2.4 * land(at(s), 0)[2])); if (s < 0) return; const l = nar ? 30 : 52, q = []; for (let j = 0; j < 14; j++) q.push(deck(at(Math.max(0, s + l / 2 * (1 + Math.sin(j * TAU / 14)))), d + L * 0.045 * Math.cos(j * TAU / 14))); poly(x, q, snow ? '#dfe8f0' : '#5d7fa3'); }]));
     /* trees stand on the ground on both sides; none where the bank is so high that only a treetop would show */
-    for (const sd of [-1, 1]) list(nar ? 150 : 250, nar ? 14 : 24, 6000, (s, i) => { const z = hash(i * 2.3 + (sd > 0 ? 77 : 0)), a = at(s), up = sd * a.sb * L; if (up > 50 * u || sd > 0 && (o.houses || []).some(q => s > q[0] - 330 * u && s < q[0] + 60 * u)) return; const p = land(a, sd * (E + (nar ? 74 : 120) + (nar ? 90 : 170) * z)), k = p[2] * u * (0.95 + 0.5 * hash(i + 40 + sd)) * Math.min(1, (50 * u - up) / (22 * u)); if (k > 0.05) things.push([s, up > 6 ? -1 : 3, () => tree(x, p, k, hash(i + 11 + sd * 5) > 0.42, o)]); });
+    for (const sd of [-1, 1]) list(nar ? 150 : 250, nar ? 14 : 24, 6000, (s, i) => { const z = hash(i * 2.3 + (sd > 0 ? 77 : 0)), a = at(s), up = sd * a.sb * L; if (up > 50 * u || sd > 0 && ((o.houses || []).some(q => s > q[0] - 330 * u && s < q[0] + 60 * u) || (o.signs || []).some(q => s > q[0] - 420 * u && s < q[0] + 30 * u))) return; const p = land(a, sd * (E + (nar ? 74 : 120) + (nar ? 90 : 170) * z)), k = p[2] * u * (0.95 + 0.5 * hash(i + 40 + sd)) * Math.min(1, (50 * u - up) / (22 * u)); if (k > 0.05) things.push([s, up > 6 ? -1 : 3, () => tree(x, p, k, hash(i + 11 + sd * 5) > 0.42, o)]); });
     /* the guardrail follows the outer edge of every bank and sinks away where the road is flat */
     const lift = (a, sd) => sm((sd * a.sb * L / (90 * u) - 0.12) / 0.5), hit = o.hit && o.hit.side > 0 ? o.hit.k * 9 * u * Math.min(1, o.hit.t / 0.06) : 0, out = s => hit * Math.max(0, 1 - s / (170 * u)) ** 1.5, rail = (a, sd, y, m = 1) => land(a, sd * (E * a.cb + cr * 0.5 + out(a.s) * m), 2 * a.H + y * u * lift(a, sd));
     for (const sd of [-1, 1]) {
       list(nar ? 80 : 140, 0, 4200, s => { const a = at(s); if (lift(a, sd) > 0.05) things.push([s, 1, () => line(x, [rail(a, sd, 0), rail(a, sd, 22)], '#6d7c94', Math.max(0.7, 5 * u * land(a, 0)[2]))]); });
       list(nar ? 320 : 560, nar ? 40 : 70, 9000, s => { const a = at(s), z = lift(a, sd); if (z > 0.05) things.push([s, 2, () => { const p = land(a, sd * (E * a.cb + cr * 0.9), 2 * a.H), k = p[2] * u * z; if (k < 0.05) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(0.8, 3 * k)); const bw = 30 * k, bh = 36 * k, b0 = p[1] - 72 * k, c = q => p[0] - sd * (0.5 - q) * -bw; box(x, p[0] - bw / 2, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.6, 1.4 * k)); poly(x, [[0.62, 0.14], [0.88, 0.14], [0.42, 0.5], [0.88, 0.86], [0.62, 0.86], [0.14, 0.5]].map(([q, r]) => [p[0] + sd * (q - 0.5) * bw, b0 + bh * r]), '#1a1f2c'); }]); });
     }
+    for (const [s, dir, n] of o.signs || []) if (s > -40 && s < Math.min(far, 7000)) things.push([s, 3, () => { const a = at(Math.max(0, s)), p = land(a, E + (nar ? 40 : 66)), k = p[2] * u * 1.25; post(x, p, k, dir, n); }]);
     for (const [s, mood] of o.houses || []) if (s > 8 && s < Math.min(far, 9000)) things.push([s, 3, () => { const a = at(s), p = land(a, E + (nar ? 82 : 128)); house(x, p, p[2] * u * 1.35, mood, o); }]);
     things.sort((p, q) => q[0] - p[0] || p[1] - q[1]);
     /* from far to near in pieces, so that a near bank hides what lies behind it */
@@ -160,6 +168,7 @@ window.Bank = (() => {
   const RAD = Math.PI / 180, ease = t => 1 - (1 - Math.max(0, Math.min(1, t))) ** 2;
   function pose(o) {
     const { a, cs, x0, floor, u, hit } = o, at = (d, b = a) => [x0 + Math.cos(b) * d, floor - Math.sin(b) * d]; if (!hit) return { a, c: at(u) };
+    if (hit.back) { const b = hit.back, p = pose({ ...o, u: o.L / 2 + hit.side * (o.L / 2 - 50 * cs + (hit.side > 0 ? 14 * cs : 0)), hit: { ...hit, back: 0 } }), q = at(u); return { a: p.a + (a - p.a) * b, c: [p.c[0] + (q[0] - p.c[0]) * b, p.c[1] + (q[1] - p.c[1]) * b] }; }
     const { k, t, side } = hit, h = 48 * cs; let b, e;
     if (side > 0) { const push = t < 0.06 ? (2 + 4 * k) * t / 0.06 : 2 + 4 * k - (7 + 13 * k) * ease((t - 0.06) / 0.4), rock = (3 + 13 * k) * (t < 0.44 ? Math.sin(Math.PI * t / 0.44) : t < 0.66 ? 0.22 * Math.sin(Math.PI * (t - 0.44) / 0.22) : 0); b = a - rock * RAD; e = at(u + h + push * cs); return { a: b, c: [e[0] - Math.cos(b) * h, e[1] + Math.sin(b) * h] }; }
     /* as far as it can go with the race car's wide wing still in the picture */ const W = 2 * h, reach = d => { const r = Math.sqrt(W * W - (d * Math.sin(a)) ** 2) - d * Math.cos(a); return [r, Math.atan2(r * Math.sin(a), r * Math.cos(a) + d)]; }; let d = (12 + 18 * k) * cs; for (; d > 0; d -= 1) { const [r, q] = reach(d); if (at(r)[0] - Math.cos(q) * (h + 46 * cs) - Math.sin(q) * (o.race ? 74 : 40) * cs > 2) break; }
@@ -231,11 +240,11 @@ window.Bank = (() => {
 
   /* the crash itself: a star at the knock, dust, and bits that fly off, land and stay */
   function crash(x, o) {
-    const { hit, a, cs, x0, floor, L, w, h, ice, race, nar } = o; if (!hit) return; const { side, k, t } = hit, T = Math.tan(a), far = x0 + L * Math.cos(a), cr = nar ? 12 : 18, tall = L * Math.sin(a);
+    const { hit, a, cs, x0, floor, L, w, h, ice, race, nar } = o, gone = hit && hit.back !== undefined ? Math.max(0, Math.min(1, (1.5 - hit.t) / 0.5)) : 1; if (!hit || !gone) return; const { side, k, t } = hit, T = Math.tan(a), far = x0 + L * Math.cos(a), cr = nar ? 12 : 18, tall = L * Math.sin(a);
     const land = X => X < x0 ? 0 : X < far ? (X - x0) * T : X < far + cr ? tall : Math.max(0, tall - (X - far - cr) / 0.35);
     let r = 41 + (side > 0 ? 7 : 0) + (race ? 100 : 0); const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 4; i++) rnd();
     const S = Math.sin(a), Co = Math.cos(a), from = side > 0 ? [far - 4 * cs, tall + 14 * cs] : [x0 - 4 * cs, 5 * cs];
-    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
+    x.save(); x.globalAlpha = gone; x.beginPath(); x.rect(0, 0, w, h); x.clip();
     /* the grass that the inner wheels push up */
     if (side < 0) { const p = pose(o), q = p.c[0] - Math.cos(p.a) * 50 * cs, z = ease(t / 0.4) * (0.9 + 0.8 * k); poly(x, [[q - 13 * z * cs, floor + 2], [q - 9 * z * cs, floor - 7 * z * cs], [q - 2 * cs, floor - 9 * z * cs], [q + 9 * cs, floor - 4 * z * cs], [q + 17 * cs, floor + 2]], '#6a5238', '#0b1220', 1.2); line(x, [[q - 10 * z * cs, floor - 7 * z * cs], [q - 2 * cs, floor - 9.5 * z * cs], [q + 5 * cs, floor - 6 * z * cs]], '#4f8a5c', nar ? 2 : 3.4); }
     const kinds = o.pizza ? ['pizza', side < 0 ? 'turf' : '#5b8ce6', 'pizza', side < 0 ? 'dirt' : '#c8d2e0'] : side < 0 ? ['turf', 'dirt', 'turf', 'dirt', 'turf', race ? '#c084fc' : '#5b8ce6'] : race ? ['#c084fc', '#8d99ac', '#5b8ce6', '#c084fc', '#c8d2e0'] : ['#5b8ce6', '#ff5a6a', '#c8d2e0', '#5b8ce6', '#ffb3ba'];

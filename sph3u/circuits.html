@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=56"></script>
-<script src="../assets/site.js?v=45"></script>
+<script src="../catalogue.js?v=63"></script>
+<script src="../assets/site.js?v=51"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A battery connected to bulbs, with moving charges, ammeters and wires coloured by energy per charge."></canvas></div>
@@ -153,7 +153,7 @@ function fresh(step) {
   at = D.parts.map(p => p.off ? 'O' : 'S'); D.parts.forEach(p => { p.x = p.y = null; }); rows(); note(); Sfx.cut();
   Object.assign(K, { lev: 0, melt: 0, flash: 0, dark: 0 }); $('gnew').style.display = ''; $('gout').textContent = ''; blank(); plan();
 }
-const blank = () => { K.typed = false; gin.value = gin.min; const e = $('ty-gi'); if (e) e.value = ''; else $('gio').textContent = f(gin.value, 2) + ' A'; };
+const blank = () => { K.typed = false; gin.value = gin.min; gin.style.setProperty('--p', '0%'); const e = $('ty-gi'); if (e) e.value = ''; else $('gio').textContent = f(gin.value, 2) + ' A'; };
 function plan() { K.st = 'plan'; K.t = 0; K.on = 0; J = null; K.melt = 0; K.flash = 0; $('ggo').textContent = 'Throw the switch'; $('ggo').disabled = false; lock(false); ask(); }
 const GOAL = [() => 'Round 1: give both devices 12 V', () => 'Round 2: give all three devices 12 V', () => 'Round 3: run the lights, the speakers and two guest devices', () => `Round 4: the supply is ${D.Vs} V, but the devices need ${volt(D.Vd)} V`, () => `Round 5: pick a resistor so that each device gets ${volt(D.Vd)} V`];
 const ask = () => Game.say(GOAL[D.n]());

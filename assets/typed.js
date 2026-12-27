@@ -16,9 +16,12 @@
    Leave out games that are played by feel, by timing or by dragging. */
 (() => {
   const BOOK = {
+    'wire-to-electromagnet': { fine: ['gi'], box: { gi: 'A', gn: 'turns' } },
     'crossing-a-river': { box: { gx: 'm', gh: '°', gt: 's' } },
     'river-crossing': { box: { gx: 'm', gh: '°', gt: 's' } },
     'circuits': { fine: ['gi'], box: { gi: 'A' } },
+    'faraday-ring': { fine: ['ga'], box: { ga: 'turns' } },
+    'terminal-speed': { box: { ga: 'm²', gc: 'm²', gh: 'm' } },
     'coffee-for-mr-li': { box: { ga: t => /mass/i.test(t) ? 'g' : '°C' } },
     'doppler-and-mach-cone': { box: { gv: 'km/h', gm: '', gt: 's' } },
     'elevator': { box: { gs: 'N' } },
@@ -73,7 +76,7 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
   /* what was typed, as a number: 15, 15.2, 15,2, 14,000, 1.5e3, 1.5 × 10^3 or 1.5 × 10³, with or without its unit. null when it is none of these */
   const UP = '⁰¹²³⁴⁵⁶⁷⁸⁹', read = (t, unit, lo, hi) => {
     t = t.trim().replace(/[−–]/g, '-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, q => '^' + [...q].map(c => c === '⁻' ? '-' : UP.indexOf(c)).join(''));
-    const u = unit.replace(/^× 10.*? /, ''); if (u && t.toLowerCase().endsWith(u.toLowerCase())) t = t.slice(0, -u.length);
+    const u = unit.replace(/^× 10.*? /, ''); for (const w of [u, u.replace('²', '^2'), u.replace('²', '2')]) if (w && t.toLowerCase().endsWith(w.toLowerCase())) { t = t.slice(0, -w.length); break; }
     t = t.replace(/\s+/g, '').replace(/[×x*·]10\^?\(?([+-]?\d+)\)?$/i, 'e$1');
     if (/^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) { const v = +t.replace(/,/g, ''); if (v >= lo && v <= hi || t.split(',').length > 2) return v; }
     t = t.replace(',', '.'); return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? +t : null;
@@ -113,7 +116,9 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
     });
     e.addEventListener('change', () => { if (e.value.trim()) tell(wrong()); });
     e.addEventListener('keydown', q => { if (q.key === 'Enter' && !q.isComposing) { q.preventDefault(); if (go.disabled) check(); else go.click(); } });
-    e.addEventListener('focus', () => { const s = document.querySelector('.stage'); if (s && touch()) { ctl.style.scrollMarginTop = e.style.scrollMarginTop = s.offsetHeight + 60 + 'px'; e.style.scrollMarginBottom = '90px'; } setTimeout(() => { if (document.activeElement === e && !e.readOnly) e.select(); }); });
+    e.addEventListener('focus', () => { const s = document.querySelector('.stage'); if (s && touch()) { ctl.style.scrollMarginTop = e.style.scrollMarginTop = s.offsetHeight + 60 + 'px'; e.style.scrollMarginBottom = '90px'; } setTimeout(() => { if (document.activeElement === e && !e.readOnly) e.select(); });
+      /* on a phone the picture stays at the top while the page scrolls: keep the box below it, not behind it */
+      setTimeout(() => { const w = document.querySelector('.win') || s; if (!w || document.activeElement !== e || document.documentElement.matches('.full')) return; const a = ctl.getBoundingClientRect(), b = w.getBoundingClientRect(); if (a.left < b.right && a.right > b.left && a.top < b.bottom + 4 && a.bottom > b.top) scrollBy({ top: a.top - b.bottom - 10 }); }, 60); });
     const show = () => {
       const on = inGame(); if (on === ctl.classList.contains('ty-on')) return; ctl.classList.toggle('ty-on', on); label.htmlFor = on ? e.id : id; if (on) { label.id = label.id || 'ty-' + id + '-l'; r.setAttribute('aria-labelledby', label.id); } else r.removeAttribute('aria-labelledby');
       if (on) sync(); else if (cfg.tabs && r.step === 'any') { const v = Math.round((proto.get.call(r) - r.min) / base) * base + +r.min; r.step = base; proto.set.call(r, +v.toFixed(6)); r.dispatchEvent(new Event('input', { bubbles: true })); } /* back on a step of the slider */

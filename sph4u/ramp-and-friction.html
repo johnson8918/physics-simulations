@@ -14,8 +14,8 @@
 </head>
 <body>
 <script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop at the coffee stand. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping within 0.5 m of the yellow mark counts.'] };</script>
-<script src="../catalogue.js?v=56"></script>
-<script src="../assets/site.js?v=45"></script>
+<script src="../catalogue.js?v=63"></script>
+<script src="../assets/site.js?v=51"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -279,7 +279,7 @@ const Ski = (() => {
     if (!G.r) deal(G.n); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 52 : 40, { x, W, H, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 640 + bar), r = G.r, T = th(), M = mu();
     if (G.state === 'go') { G.t += Math.min(dt, 0.05) * G.rate; if (G.t >= G.plan.T) { G.t = G.plan.T; judge(); } } else if (G.state === 'over') G.end += dt;
     const p = G.plan, here = p ? at(p, r, G.t) : { s: -r.L, v: 0 }, moving = G.state === 'go' && here.v > 0;
-    $('gso').textContent = f(T, 0) + '°' + (pickS() ? '' : ' (set)'); $('gwo').textContent = f(M, 2) + (pickW() ? '' : ' (set)'); $('gs').disabled = !pickS() || G.state !== 'set'; $('gw').disabled = !pickW() || G.state !== 'set'; $('ggo').disabled = G.state === 'go'; Kit.set($('ggo'), G.state === 'over' ? G.won ? 'Next run' : 'Try again' : G.state === 'go' ? 'Skiing…' : 'Ski!'); $('gnew').hidden = G.state === 'over' && G.won; document.querySelectorAll('#gseg button').forEach(b => { b.disabled = G.state === 'go'; });
+    $('gso').textContent = f(T, 0) + '°' + (pickS() ? '' : ' (set)'); $('gwo').textContent = f(M, 2) + (pickW() ? '' : ' (set)'); $('gs').disabled = !pickS() || G.state !== 'set'; $('gw').disabled = !pickW() || G.state !== 'set'; $('ggo').disabled = $('gnew').disabled = G.state === 'go'; Kit.set($('ggo'), G.state === 'over' ? G.won ? 'Next run' : 'Try again' : G.state === 'go' ? 'Skiing…' : 'Ski!'); $('gnew').hidden = G.state === 'over' && G.won; document.querySelectorAll('#gseg button').forEach(b => { b.disabled = G.state === 'go'; });
     if (moving) Sfx.hold('snow', clamp(0.15 + here.v / 14, 0, 1) * (0.7 + 0.6 * M), 0.8 + here.v / 40); if (G.state !== 'set' && p && p.hit) Sfx.soon('bank', 'pow', (p.T - G.t) / G.rate, { k: clamp(p.vw / 10, 0.3, 1) }); if (G.state === 'over' && G.won) Sfx.soon('cup', 'ding', 0.35 - G.end, { k: 0.7 });
 
     /* where things go. The bottom of the hill stays put when the slope changes */
