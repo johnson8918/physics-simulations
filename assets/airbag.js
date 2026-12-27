@@ -80,7 +80,7 @@ const Airbag = (() => {
   }
   const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = clamp(Math.hypot(dx, dy), Math.abs(p - q) + 0.01, p + q - 0.01), t = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(t), a[1] + p * Math.sin(t)]; };
   /* the site's own head of Mr. Li, with a dark outline for bright scenes */
-  const kept = new WeakMap(), inked = x => { let q = kept.get(x); if (!q) kept.set(x, q = new Proxy(x, { get(o, p) { const v = o[p]; return typeof v === 'function' ? v.bind(o) : v; }, set(o, p, v) { o[p] = v === People.EDGE ? INK : v; return true; } })); return q; };
+  const kept = new WeakMap(), inked = x => { let q = kept.get(x); if (!q) kept.set(x, q = new Proxy(x, { get(o, p) { const v = o[p]; return typeof v === 'function' ? v.bind(o) : v; }, set(o, p, v) { o[p] = v === People.EDGE ? INK : v === 'rgba(255,255,255,.4)' ? '#6f7c93' : v; return true; } })); return q; };
 
   /* the cars. rear, nose: the ends. fold: how far the front folds. wr, wf, R: the wheels */
   const CARS = {
@@ -128,7 +128,7 @@ const Airbag = (() => {
   }
   const x1 = (p, q) => p.mark(q, '#bccadb', p.e * 0.9);
 
-  /* Mr. Li. c: where the front of his chest is (cm, 0 is the wheel). lean in degrees. o: { room, nod, mood, bare (no glasses), hands: [near, far] or null for the wheel, lunch, cup } */
+  /* Mr. Li. c: where the front of his chest is (cm, 0 is the wheel). lean in degrees. o: { room, nod, mood, knock (0 to 1: hair ruffled and glasses crooked), wob (the glasses rock, radians), hands: [near, far] or null for the wheel, lunch, cup } */
   function body(p, c, lean, o) {
     const { SKIN } = People, A = { ...People.LI }, th = lean * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), belly = o.lunch ? 5 : 0, hip = [c - 34 * sn / cs - 12.5 / cs, 50], at = (u, v) => [hip[0] + u * sn + v * cs, hip[1] + u * cs - v * sn], sho = at(46, -1), neck = at(53, 1.5), nod = th * 0.35 + (o.nod || 0), hd = [neck[0] + 3 + 10 * Math.sin(nod), neck[1] + 11 + 2 * Math.cos(nod)];
     const ank = [Math.min(o.tiny ? 11 : 27, hip[0] + 80), 33], knee = joint(hip, ank, 43, 42, 1);
@@ -141,13 +141,29 @@ const Airbag = (() => {
         p.mark([at(50.5, -5), [...at(48, 2), ...at(50.5, 6)]], '#343b49', p.e); if (p.big) p.mark([at(2, -10), at(1, 10 + belly)], '#343b49', p.e);
         /* seat belt: from the pillar over his shoulder, down to the buckle, and across his lap */
         { const w = 4.2 * p.k, q = [[-o.room - 46, 118], at(47, -8), [...at(30, 4), ...at(4, -7)]], z = [at(4, -9), [...at(1, 3), ...at(-1, 11 + belly)]]; for (const [col, lw] of [[INK, w + 1.5 * p.e], ['#c9d2de', w]]) { p.mark([q[0], q[1]], col, lw); p.mark([q[1], q[2]], col, lw); p.mark(z, col, lw); } }
-        { const [a, b] = p.P(...hd); p.x.save(); p.x.translate(a, b); p.x.rotate(nod); People.head(inked(p.x), 0, 0, 11 * p.k, 1, { li: !o.bare, hair: People.LI.hair, mood: o.mood, air: o.air }); p.x.restore(); }
+        { const [a, b] = p.P(...hd); p.x.save(); p.x.translate(a, b); p.x.rotate(nod); People.head(inked(p.x), 0, 0, 11 * p.k, 1, { li: !o.knock, hair: People.LI.hair, mood: o.mood }); if (o.knock) ruffled(p.x, 11 * p.k, o.knock, o.wob || 0); p.x.restore(); }
       }, arm };
     function arm(far) {
       const s = [sho[0] + (far ? 4 : 0), sho[1] - 1], H = o.hands && o.hands[far ? 1 : 0] || [far ? 6 + (o.push || 0) : 2.5 + (o.push || 0), far ? 93 : 86], R = 31, Q = 28, gap = Math.hypot(H[0] - s[0], H[1] - s[1]), z = Math.min(1, (R + Q - 1) / gap), h = [s[0] + (H[0] - s[0]) * z, s[1] + (H[1] - s[1]) * z], el = joint(s, h, R, Q, -1), col = far ? A.far : A.top, g = Math.atan2(-(h[1] - el[1]), h[0] - el[0]);
       if (!far && o.cup) o.cup(h, g); const w = [mix(el[0], h[0], 0.86), mix(el[1], h[1], 0.86)];
       hand(p, w, g, 1, far); p.limb([s, el, [mix(el[0], h[0], 0.8), mix(el[1], h[1], 0.8)]], 10.5, 7.4, col);
     }
+  }
+  /* after a hard hit: a few locks stick out of his usual hair, and his glasses hang crooked on his nose. Head at (0, 0), radius r, facing right; z from 0 to 1 */
+  function ruffled(x, r, z, wob) {
+    x.save(); x.scale(r, r); x.lineJoin = x.lineCap = 'round';
+    /* no eyebrow under the frame: with his glasses at a slant it would look like a frown */ x.fillStyle = People.SKIN; x.fillRect(0.34, -0.27, 0.46, 0.18);
+    /* each lock: two points inside the hair, the tip, and how far it bends */
+    for (const [a, b, c, d, u, v, n] of [[-1.04, -0.5, -0.86, -0.86, -1.42, -0.92, 0.06], [-0.86, -0.84, -0.56, -1.12, -1.2, -1.42, 0.1], [-0.6, -1.1, -0.24, -1.2, -0.74, -1.66, 0.14], [0.62, -1.12, 0.86, -0.82, 1.24, -1.14, -0.04], [0.56, -0.74, 0.84, -0.66, 0.92, -0.24, 0.1], [-1, -0.04, -0.88, 0.24, -1.26, 0.2, -0.05]]) {
+      const m = (a + c) / 2, q = (b + d) / 2, U = mix(m, u, z), V = mix(q, v, z);
+      x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo((a + U) / 2 + n, (b + V) / 2 + n * 0.4, U, V); x.quadraticCurveTo((c + U) / 2 + n, (d + V) / 2 + n * 0.4, c, d); x.fillStyle = People.LI.hair; x.fill(); x.strokeStyle = INK; x.lineWidth = Math.max(1.1 / r, 0.075); x.stroke();
+    }
+    /* the glasses turn about the nose: the arm has come off his ear */
+    x.translate(0.9, 0.04 + 0.16 * z); x.rotate(0.42 * z + wob); x.translate(-0.9, -0.04);
+    x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.2 / r, 0.09); x.beginPath(); x.moveTo(-0.26, 0.02); x.lineTo(0.4, 0); x.stroke();
+    x.beginPath(); x.rect(0.4, -0.14, 0.46, 0.38); x.fillStyle = '#f7fafe'; x.fill(); x.lineWidth = Math.max(1.15 / r, 0.13); x.stroke(); x.restore();
+    /* his eye, seen over or through the lens */
+    x.fillStyle = INK; x.beginPath(); x.arc(mix(0.67, 0.62, z) * r, 0.05 * r, Math.max(0.9, 0.1 * r), 0, TAU); x.fill();
   }
   const hand = (p, w, g, thumb, far) => { const [a, b] = p.P(...w); People.hand(p.x, [a, b], g, 11 * p.k * 0.92, -thumb, far ? '#d3a277' : People.SKIN, INK, p.e * 0.75); };
   function leg(p, h, n, a, c, shoe) {
@@ -251,12 +267,12 @@ const Airbag = (() => {
     /* he rides, he is thrown forward, he sinks into the bag, and he drops back into his seat */
     const back = over ? ease((end - (soft ? 0.9 : 0.5)) / 0.8) : 0, cm = st.s * 100, sNow = cm * (1 - back), jig = G.st === 'drive' && !fold && !Kit.reduce ? Math.sin(now * 31) * 0.35 : 0, push = Math.max(0, cm - room), ch = -room + sNow, lean = -6 + 28 * ease(sNow / 46);
     const g = clamp(fold * 1.15, 0, 1), slack = over ? ease((end - 0.4) / 0.9) : 0, inflated = 1 - (1 - g) ** 2;
-    const mood = over ? G.won ? 'smile' : end < 1.6 || bad || soft ? end < 1.7 ? 'wow' : 'flat' : 'flat' : crashed ? 'wow' : 'smile', bare = (bad || soft) && over || G.st === 'stop' && q.wheel && tt > q.tw, hop = bad && over ? Math.max(0, 1 - end / 0.5) : 0;
+    const mood = over ? G.won ? 'smile' : end < 1.6 || bad || soft ? end < 1.7 ? 'wow' : 'flat' : 'flat' : crashed ? 'wow' : 'smile', knock = (bad || soft) && over ? soft ? 1 : ease(end / 0.22) : G.st === 'stop' && q.wheel && tt > q.tw ? ease((tt - q.tw) / (q.end - q.tw)) : 0, wob = (bad || soft) && over && !Kit.reduce ? 0.3 * Math.exp(-4.5 * end) * Math.sin(15 * end) : 0, hop = bad && over ? Math.max(0, 1 - end / 0.5) : 0;
     /* a sip, once he has passed */
     const SIPT = 2.1, sip = G.won && over ? ease((end - 1.5) / 0.6) * (1 - ease((end - 3.5) / 0.7)) : 0, hold = G.won && over ? ease((end - 0.95) / 0.5) : 0;
     p.y = 0; const lift = jig; const P0 = pen(x, ox, gy - lift * k, k); P0.big = p.big;
     cabin(P0, c, room, { lunch: r.lunch });
-    const o = { room, nod: bad && over ? -0.5 * hop : 0, mood, bare, air: (bad || soft) && over && end < 2.6, lunch: r.lunch, push, tiny: c.tiny };
+    const o = { room, nod: bad && over ? -0.5 * hop : 0, mood, knock, wob, lunch: r.lunch, push, tiny: c.tiny };
     /* hands: on the wheel, thrown up when the bag is full, back on his knees after */
     const up = clamp(inflated * 1.2 - 0.2, 0, 1), rest = back; { const N = [mix(mix(2.5, ch + 34, up), ch + 27, rest), mix(mix(86, 104, up), 64, rest)], F = [mix(mix(6, ch + 40, up), ch + 30, rest), mix(mix(93, 110, up), 65, rest)]; N[0] = Math.min(N[0], 9); F[0] = Math.min(F[0], 12); if (N[1] > 101) N[1] = 101; if (F[1] > 104) F[1] = 104; o.hands = [N, F]; }
     const cupAt = [21, 104]; if (hold > 0) { const b0 = body(P0, ch, lean, { ...o, hands: null }), mouth = [b0.hd[0] + 15, b0.hd[1] - 9]; o.hands[0] = [mix(mix(o.hands[0][0], ch + 32, hold), mouth[0] - 1, sip), mix(mix(o.hands[0][1], 84, hold), mouth[1] + 1, sip)]; if (end > 1.2) o.cup = (hd) => { const [a, b] = P0.P(hd[0] + 3, hd[1] - 5); cup(x, a, b, k * 1.05, -0.75 * sip); }; }
@@ -273,8 +289,7 @@ const Airbag = (() => {
     shell(P0, c, fold, -move / c.R, 0);
     /* coffee, glasses, stars and one loud word */
     if (over && (bad || soft)) { const t = end, [u0, v0] = cupAt, fly = Math.min(t, 0.62), hgt = 60 * fly - 95 * fly * fly; { const [a, b] = P0.P(u0 - 5 * fly, v0 + Math.max(0, hgt)); if (t < 0.62) cup(x, a, b, k * 1.05, 2.5 * fly, 0); else { const [a2, b2] = P0.P(u0 - 3, v0 + 4); cup(x, a2, b2, k * 1.05, Math.PI / 2, 0); } }
-      for (let i = 0; i < 9; i++) { const vx = -26 + 44 * rand(i + 3), vy = 38 + 34 * rand(i + 30), z = Math.min(t, 0.8 + 0.3 * rand(i)), a = u0 + vx * z, b = v0 + 8 + vy * z - 70 * z * z; if (b > v0 - 2 && t < 1.1) drop(P0, a, b, 1.5 + 1.1 * rand(i + 8)); } x.save(); x.globalAlpha = ease((t - 0.35) / 0.3); P0.shape([[u0 - 16, v0 - 0.6], [u0 - 6, v0 + 2.2, u0 + 6, v0 - 0.4], [u0 + 5, v0 - 6, u0 + 2, v0 - 7], [u0, v0 - 3, u0 - 4, v0 - 4], [u0 - 6, v0 - 13, u0 - 9, v0 - 12], [u0 - 11, v0 - 4, u0 - 16, v0 - 0.6]], '#8a5630', INK, p.e * 0.7); x.restore();
-      /* his glasses fly up and land on his hair */ const w = Math.min(t, 0.75), [a, b] = P0.P(him.hd[0] + mix(8, 2, w / 0.75), him.hd[1] + 113 * w - 132 * w * w); specs(x, a, b, 11 * k, t < 0.75 ? t * (0.3 + TAU) / 0.75 : 0.3); }
+      for (let i = 0; i < 9; i++) { const vx = -26 + 44 * rand(i + 3), vy = 38 + 34 * rand(i + 30), z = Math.min(t, 0.8 + 0.3 * rand(i)), a = u0 + vx * z, b = v0 + 8 + vy * z - 70 * z * z; if (b > v0 - 2 && t < 1.1) drop(P0, a, b, 1.5 + 1.1 * rand(i + 8)); } x.save(); x.globalAlpha = ease((t - 0.35) / 0.3); P0.shape([[u0 - 16, v0 - 0.6], [u0 - 6, v0 + 2.2, u0 + 6, v0 - 0.4], [u0 + 5, v0 - 6, u0 + 2, v0 - 7], [u0, v0 - 3, u0 - 4, v0 - 4], [u0 - 6, v0 - 13, u0 - 9, v0 - 12], [u0 - 11, v0 - 4, u0 - 16, v0 - 0.6]], '#8a5630', INK, p.e * 0.7); x.restore(); }
     if (over && kind.startsWith('near')) { const t = end; for (let i = 0; i < 2; i++) { const z = Math.min(t, 0.55), a = cupAt[0] - 4 - (6 + 4 * i) * z, b = cupAt[1] + 10 + (22 - 8 * i) * z - 70 * z * z; if (t < 0.55) drop(P0, a, b, 1.4); } }
     if (over && (bad || soft)) { const n = 4, a = him.hd[0] + 1, b = him.hd[1] + 17, on = ease((end - 0.35) / 0.3); for (let i = 0; i < n; i++) { const w = (Kit.reduce ? 0 : now * 2.6) + i * TAU / n, z = Math.sin(w), [u, v] = P0.P(a + 17 * Math.cos(w), b - 4.6 * z); x.save(); x.globalAlpha = on; star(x, u, v, (3.6 + 0.8 * z) * k, '#ffd23a', 1.3); x.restore(); } }
     if (crashed) { const t = G.st === 'drive' ? (G.t - DRIVE) / 1.6 : G.st === 'stop' ? 0.31 + tt * SLOW / 1.6 : 2; if (t < 1.4) puffs(p, c.nose - c.fold - 8, 26, t, 10, 5, 22, '#e7e3da'); }
@@ -287,7 +302,6 @@ const Airbag = (() => {
     if (G.st === 'stop' || over) { const s = nar ? 12.5 : 15.5, a = nar ? 9 : 16, b = gy + (nar ? 9 : 12), u = 't = ' + f((over ? q.end : tt) * 1000, 0) + ' ms'; for (const [z, w] of [[u, a], ['v = ' + f(over ? 0 : st.v, 1) + ' m/s', a + (nar ? 68 : 96)]]) { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; tag(x, z, w + width(x, z, s, 800) / 2, b + 0.5, s); } }
     x.restore(); G.view = { k, ox, gy, room };
   }
-  function specs(x, a, b, r, turn) { x.save(); x.translate(a, b); x.rotate(turn); for (const i of [-1, 1]) { rr(x, i * r * 0.42 - r * 0.36, -r * 0.26, r * 0.72, r * 0.52, r * 0.08); x.fillStyle = '#eef6fd'; x.fill(); x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.6, r * 0.13); x.stroke(); } x.restore(); }
   /* words over the picture: a dark edge round each letter keeps them readable */
   function tag(x, t, a, b, s, c = '#fff') { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3.6; x.strokeText(Kit.minus(t), a, b); x.fillStyle = c; x.fillText(Kit.minus(t), a, b); }
 

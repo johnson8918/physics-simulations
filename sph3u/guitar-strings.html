@@ -24,7 +24,7 @@ html.full #hear{width:auto;flex:none}
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=89"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A guitar with six strings. A plucked string blurs, and a table gives each string’s tension, wave speed and frequency."></canvas></div>
@@ -135,9 +135,48 @@ let spots = null; $('view').addEventListener('click', e => { if (Game.on || !spo
 const Plain = {
   edge: '#8296b8',
   back(g, W, H) { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#0f192c'); s.addColorStop(1, '#1f3a60'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(140,170,220,.07)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, H); } for (let j = 32.5; j < H; j += 32) { g.moveTo(0, j); g.lineTo(W, j); } g.stroke(); },
+  /* the guitar in quiet colours: the same measurements as in the game, so every string, fret and peg stays where it was */
+  wood: { top: ['#c6a67a', '#ae8d61'], side: '#4b3b32', bind: '#e6decd', dark: '#43352f', board: '#26324a', fret: '#b9c7dd', pale: '#e4ebf5' },
+  shell(x, S, V, g) {
+    const h = [[-0.311, 0], [-0.311, -0.64, -0.25, -1, -0.125, -1], [0.005, -1, 0.05, -0.655, 0.14, -0.645], [0.2, -0.64, 0.235, -0.755, 0.305, -0.755], [0.385, -0.755, 0.4454, -0.6, 0.4454, -0.28]], P = (u, v, s) => [(u - 0.067) * S * (1 + g / (0.378 * S)) + 0.067 * S, v * (V + g) * s];
+    x.beginPath(); x.moveTo(...P(...h[0], 1)); for (const q of h.slice(1)) x.bezierCurveTo(...P(q[0], q[1], 1), ...P(q[2], q[3], 1), ...P(q[4], q[5], 1)); x.lineTo(...P(0.4454, -0.28, -1)); for (let i = 4; i > 0; i--) { const q = h[i]; x.bezierCurveTo(...P(q[2], q[3], -1), ...P(q[0], q[1], -1), ...P(...h[i - 1].slice(-2), -1)); } x.closePath();
+  },
+  still(x, o) {
+    const { S, V, sp, lw: L, hole: r } = o, c = Plain.wood, F = Gt.FRET, dot = (a, b, q) => { x.beginPath(); x.arc(a, b, q, 0, TAU); }, ink = (w, k = INK) => { x.strokeStyle = k; x.lineWidth = w; x.stroke(); }, fill = k => { x.fillStyle = k; x.fill(); }, box = (a, b, w, h, q) => Kit.rr(x, a, b, w, h, q);
+    x.lineJoin = x.lineCap = 'round'; Plain.shell(x, S, V, L * 0.9); fill(c.side); ink(L * 0.9); Plain.shell(x, S, V, -L * 0.7); fill(c.bind);
+    const g = x.createLinearGradient(0, -V, 0, V); g.addColorStop(0, c.top[0]); g.addColorStop(1, c.top[1]); Plain.shell(x, S, V, -L * 1.7); fill(g);
+    /* straight grain, the join down the middle, and a little shade along the edge */
+    x.save(); Plain.shell(x, S, V, -L * 1.7); x.clip(); x.strokeStyle = 'rgba(92,64,34,.1)'; x.lineWidth = Math.max(0.8, L * 0.3); x.beginPath(); for (let i = -12; i <= 12; i++) { x.moveTo(-0.4 * S, i * V / 12.5); x.lineTo(0.5 * S, i * V / 12.5); } x.stroke(); Plain.shell(x, S, V, -L * 1.7); for (const w of [2, 4, 6, 8, 10, 12, 14]) ink(L * w, 'rgba(70,48,26,.035)'); x.restore();
+    const hc = F(20) * S - r - 0.004 * S;
+    /* pickguard, rings, hole */
+    x.beginPath(); x.moveTo(hc + r * 0.98, r * 0.62); x.bezierCurveTo(hc + r * 1.05, r * 1.25, hc + r * 0.6, r * 1.6, hc - r * 0.1, r * 1.92); x.bezierCurveTo(hc - r * 0.95, r * 2.2, hc - r * 1.5, r * 1.7, hc - r * 1.12, r * 1.05); x.quadraticCurveTo(hc - r * 0.95, r * 0.8, hc - r * 0.86, r * 0.5); x.closePath(); fill('#5a473c');
+    dot(hc, 0, r * 1.33); fill(c.dark); dot(hc, 0, r * 1.29); fill(c.top[1]); dot(hc, 0, r * 1.2); fill(c.dark); dot(hc, 0, r * 1.16); fill(c.bind); dot(hc, 0, r * 1.07); fill(c.dark); dot(hc, 0, r); fill('#131a28');
+    /* bridge, saddle and pins */
+    const bh = sp * 6.2, bw = o.bridge || 0.0165 * S; box(-bw * 1.95, -bh, bw * 2.5, bh * 2, bw * 0.6); fill(c.dark); ink(L * 0.45); box(-bw * 0.17, -sp * 3, bw * 0.34, sp * 6, bw * 0.15); fill(c.pale); for (let i = 0; i < 6; i++) { dot(-bw * 1.12, (i - 2.5) * sp, Math.max(1.1, sp * 0.22)); fill(c.pale); }
+    /* head: straight sides, rounded corners */
+    const h = Gt.headLen(o), hn = Gt.half(o, 1), hy = hn * 1.62, q = h * 0.07; x.beginPath(); x.moveTo(S, -hn); x.quadraticCurveTo(S + h * 0.05, -hn * 1.02, S + h * 0.1, -hy * 0.94); x.quadraticCurveTo(S + h * 0.12, -hy, S + h * 0.16, -hy); x.lineTo(S + h - q, -hy * 1.05); x.quadraticCurveTo(S + h, -hy * 1.05, S + h, -hy * 1.05 + q); x.lineTo(S + h, hy * 1.05 - q); x.quadraticCurveTo(S + h, hy * 1.05, S + h - q, hy * 1.05); x.lineTo(S + h * 0.16, hy); x.quadraticCurveTo(S + h * 0.12, hy, S + h * 0.1, hy * 0.94); x.quadraticCurveTo(S + h * 0.05, hn * 1.02, S, hn); x.closePath(); fill(c.dark); ink(L * 0.9);
+    /* neck: board, dots, frets, nut */
+    const e = F(20) * S, ne = Gt.half(o, F(20)), neck = () => { x.beginPath(); x.moveTo(e, -ne); x.lineTo(S, -hn); x.lineTo(S, hn); x.lineTo(e, ne); x.closePath(); }; neck(); fill(c.board);
+    for (const n of [3, 5, 7, 9, 12, 15, 17]) { const a = (F(n) + F(n - 1)) / 2 * S, d = Math.min(sp * 0.27, (F(n - 1) - F(n)) * S * 0.27); for (const y of n === 12 ? [-sp * 0.96, sp * 0.96] : [0]) { dot(a, y, d); fill('#8fa3c4'); } }
+    x.lineCap = 'butt'; for (let n = 1; n <= 20; n++) { const a = F(n) * S, y = Gt.half(o, F(n)); x.beginPath(); x.moveTo(a, -y); x.lineTo(a, y); ink(clamp(0.0036 * S, 1, 3), c.fret); } x.lineCap = 'round'; neck(); ink(L * 0.9); box(S - 1, -hn, Math.max(3, 0.013 * S), hn * 2, 1.5); fill(c.pale); ink(L * 0.4);
+  },
+  /* the pegs turn with the tension, as before. tone(i): the colour of the peg that is picked */
+  pegs(x, o, turn, tone) {
+    const L = o.lw, h = Gt.headLen(o), hy = Gt.half(o, 1) * 1.62, r = h * 0.062, c = Plain.wood, ink = (w, k = INK) => { x.strokeStyle = k; x.lineWidth = w; x.stroke(); };
+    for (let i = 0; i < 6; i++) { const [a, b] = Gt.post(o, i), s = i < 3 ? -1 : 1, y = s * hy * 1.05, t = turn(i), w = h * (0.052 + 0.05 * Math.abs(Math.cos(t))), l = h * 0.17, y0 = y + s * h * 0.075; for (const [k, z] of [[INK, h * 0.05 + L * 0.7], ['#8296b8', h * 0.05]]) { x.beginPath(); x.moveTo(a, y); x.lineTo(a, y + s * h * 0.1); x.lineCap = 'butt'; ink(z, k); }
+      Kit.rr(x, a - w, Math.min(y0, y0 + s * l), w * 2, l, Math.min(w * 0.7, l * 0.28)); x.fillStyle = tone(i) || '#a9b9d3'; x.fill(); ink(L * 0.6); x.beginPath(); x.arc(a, b, r * 1.25, 0, TAU); x.fillStyle = '#6f84a8'; x.fill(); ink(L * 0.45); x.beginPath(); x.arc(a, b, r * 0.72, 0, TAU); x.fillStyle = c.pale; x.fill(); x.save(); x.translate(a, b); x.rotate(t); x.beginPath(); x.moveTo(-r * 0.5, 0); x.lineTo(r * 0.5, 0); ink(Math.max(1, r * 0.28), '#43546f'); x.restore(); }
+  },
+  /* the two posts that hold the single string, and the dial that reads its tension: the same sizes and the same scale as before */
+  clampPost(x, px, y, base, k) { const b = (a, q, w, h, r, c) => { Kit.rr(x, a, q, w, h, r); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = 2; x.stroke(); }; b(px - 34 * k, base - 17 * k, 48 * k, 17 * k, 4 * k, '#46597c'); b(px - 23 * k, y - 17 * k, 24 * k, base - y, 3 * k, '#6f84a8'); b(px - 5 * k, y - 9 * k, 9 * k, 18 * k, 3 * k, '#e4ebf5'); },
+  winch(x, px, y, base, k, share, turn) {
+    const b = (a, q, w, h, r, c) => { Kit.rr(x, a, q, w, h, r); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = 2; x.stroke(); }, dot = (a, q, r, c, w, e = INK) => { x.beginPath(); x.arc(a, q, r, 0, TAU); x.fillStyle = c; x.fill(); if (w) { x.strokeStyle = e; x.lineWidth = w; x.stroke(); } }, ray = (cx, cy, p, q, a, w, c) => { x.beginPath(); x.moveTo(cx + p * Math.cos(a), cy + p * Math.sin(a)); x.lineTo(cx + q * Math.cos(a), cy + q * Math.sin(a)); x.strokeStyle = c; x.lineWidth = w; x.stroke(); };
+    x.lineJoin = x.lineCap = 'round'; b(px - 14 * k, base - 17 * k, 92 * k, 17 * k, 4 * k, '#46597c'); b(px, y - 17 * k, 27 * k, base - y, 3 * k, '#6f84a8');
+    const cx = px + 45 * k, cy = y - 2 * k, r = 36 * k, A = u => (-220 + 260 * u) * Math.PI / 180, a = A(share); dot(cx, cy, r, '#46597c', 2); dot(cx, cy, r * 0.84, '#0f192c', 1.5, '#a9bbd8'); x.lineCap = 'butt'; x.beginPath(); x.arc(cx, cy, r * 0.5, A(0), a); x.strokeStyle = '#ffd45e'; x.lineWidth = r * 0.1; x.stroke(); x.lineCap = 'round'; for (let i = 0; i <= 10; i++) ray(cx, cy, r * 0.75, r * (i % 5 ? 0.66 : 0.6), A(i / 10), i % 5 ? 1.3 : 2, '#dfe8f5'); ray(cx, cy, 0, r * 0.62, a, 2.6 * k, '#e9eef6'); dot(cx, cy, r * 0.11, '#e9eef6');
+    const qx = px + 14 * k, qy = base - 34 * k, l = 21 * k; ray(qx, qy, 0, l, turn, 9 * k, INK); ray(qx, qy, 0, l, turn, 5 * k, '#a9bbd8'); dot(qx, qy, 5.5 * k, '#a9bbd8', 1.8); dot(qx + l * Math.cos(turn), qy + l * Math.sin(turn), 6.5 * k, '#dfe8f5', 1.8); b(px - 4 * k, y - 9 * k, 9 * k, 18 * k, 3 * k, '#e4ebf5');
+  },
   /* the guitar without its strings, on a sheet of its own first, to find its outline */
   guitar(g, W, H, o, ox, oy, e) {
-    const z = g.getTransform().a, c = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = Math.ceil(W * z); c.height = Math.ceil(H * z); return c; }), [a, b] = c.map(q => q.getContext('2d')); a.setTransform(z, 0, 0, z, ox * z, oy * z); a.lineJoin = a.lineCap = 'round'; Gt.still(a, o);
+    const z = g.getTransform().a, c = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = Math.ceil(W * z); c.height = Math.ceil(H * z); return c; }), [a, b] = c.map(q => q.getContext('2d')); a.setTransform(z, 0, 0, z, ox * z, oy * z); a.lineJoin = a.lineCap = 'round'; Plain.still(a, o);
     b.drawImage(c[0], 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#dfe8f5'; b.fillRect(0, 0, c[1].width, c[1].height); for (let i = 0; i < 16; i++) g.drawImage(c[1], e * Math.cos(i * TAU / 16), e * Math.sin(i * TAU / 16), c[1].width / z, c[1].height / z); g.drawImage(c[0], 0, 0, c[0].width / z, c[0].height / z);
   },
   card(x, a, b, w, h, r = 14) { Kit.rr(x, a, b, w, h, r); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = Plain.edge; x.lineWidth = 1.5; x.stroke(); },
@@ -155,16 +194,16 @@ function six(x, W, H, nar, dt) {
   /* the close-up: the same guitar enlarged about its 12th fret, the middle of the strings */
   const q = nar ? { x: 8, y: oy + o.V + 11, w: W - 16 } : { x: left + 412 * u, y: H - 14 * u - qh, w: 390 * u }; q.h = nar ? low - t - 4 - q.y : qh; const bar = nar ? 21 : Math.max(21, 23 * u), z = (q.h - bar) * 0.492 / Gt.half(o, 0.5), O = real(S0 * z, 3 * Math.sqrt(u)), tag = nar ? 24 : Math.max(24, 30 * u), cx = q.x + tag + (q.w - tag) / 2, cy = q.y + bar + (q.h - bar) / 2, Ox = cx - O.S / 2, seen = (q.w - tag) / 2 / z, mx = ox + o.S / 2, fh = Gt.half(o, 0.5) + (nar ? 4 : 7 * u);
   x.drawImage(Game.sheet(x, 'six', nar ? 1 : 0, W, H, g => {
-    g.save(); g.beginPath(); g.rect(0, 0, W, low); g.clip(); Plain.back(g, W, low); Plain.guitar(g, W, low, o, ox, oy, nar ? 1.4 : 2 * u);
+    g.save(); g.beginPath(); g.rect(0, 0, W, low); g.clip(); Plain.back(g, W, low); Plain.guitar(g, W, low, o, ox, oy, nar ? 1 : 1.3 * u);
     /* a beam from the part of the neck that is enlarged */
     g.beginPath(); g.moveTo(mx - seen, oy); g.lineTo(mx + seen, oy + fh); g.lineTo(q.x + q.w - 6, q.y + 4); g.lineTo(q.x + 6, q.y + 4); g.closePath(); g.fillStyle = 'rgba(170,205,255,.13)'; g.fill(); g.restore();
-    Plain.card(g, q.x, q.y, q.w, q.h, nar ? 9 : 13 * u); g.save(); Kit.rr(g, q.x + 1.5, q.y + 1.5, q.w - 3, q.h - 3, nar ? 8 : 12 * u); g.clip(); g.beginPath(); g.rect(q.x + tag, q.y + bar, q.w, q.h); g.clip(); g.fillStyle = '#16263f'; g.fillRect(q.x, q.y, q.w, q.h); g.translate(Ox, cy); Gt.still(g, O); g.restore();
+    Plain.card(g, q.x, q.y, q.w, q.h, nar ? 9 : 13 * u); g.save(); Kit.rr(g, q.x + 1.5, q.y + 1.5, q.w - 3, q.h - 3, nar ? 8 : 12 * u); g.clip(); g.beginPath(); g.rect(q.x + tag, q.y + bar, q.w, q.h); g.clip(); g.fillStyle = '#16263f'; g.fillRect(q.x, q.y, q.w, q.h); g.translate(Ox, cy); Plain.still(g, O); g.restore();
   }), 0, 0, W, H);
   for (let i = 0; i < 6; i++) S.sw[i].step(dt, freq(i), SLOW6);
   const order = [0, 1, 2, 3, 4, 5].filter(i => i !== S.pick).concat(S.pick), slow = $('slo').checked;
   /* big: in the close-up. Every width and swing there is z times its size on the whole guitar */
   const strings = (o, big) => { for (const i of order) { const w = S.sw[i], hw = half(i, nar ? 0.8 : u) * give(S.T[i]) * (big ? 1 : 1 / z), A = Math.min(hw * 2.3, O.sp * 0.34 * (big ? 1 : 1 / z)), s = slow && w.on ? w.shape() : null, B = !slow && w.t < 9 ? hw * (w.a || 0) * dying(w, i) : 0, k = thick(SET[i].mu, nar ? 0.95 : 1.1 * u); Gt.string(x, o, i, big ? k : Math.max(k / z * 1.25, nar ? 0.8 : u), s && (p => s(p) * A), { blur: B, q: Kit.reduce ? undefined : Math.sin(w.t * 97 + i * 2.1), reach: s ? w.reach * A : 0, c: i === S.pick ? '#ffe04a' : null }); } };
-  x.save(); x.translate(ox, oy); Gt.pegs(x, o, i => S.T[i] * 0.09, i => i === S.pick ? '#ffd45e' : null); o.edge = nar ? 1 : 1.5 * u; strings(o);
+  x.save(); x.translate(ox, oy); Plain.pegs(x, o, i => S.T[i] * 0.09, i => i === S.pick ? '#ffd45e' : null); o.edge = nar ? 1 : 1.5 * u; strings(o);
   /* the letters beside the pegs */
   const hy = Gt.half(o, 1) * 1.62 * 1.05, h = Gt.headLen(o); for (let i = 0; i < 6; i++) { const [a] = Gt.post(o, i), s = i < 3 ? -1 : 1; Game.label(x, SET[i].n, a, s * (hy + h * 0.255 + (nar ? 8 : 12 * u)), { s: nar ? 12.5 : 17 * u, c: i === S.pick ? '#ffe04a' : '#fff' }); }
   x.restore(); Kit.rr(x, mx - seen, oy - fh, 2 * seen, 2 * fh, nar ? 3 : 5 * u); x.strokeStyle = INK; x.lineWidth = nar ? 3.6 : 5 * u; x.stroke(); x.strokeStyle = '#ffe04a'; x.lineWidth = nar ? 1.6 : 2.4 * u; x.stroke();
@@ -192,7 +231,7 @@ function single(x, W, H, nar, dt) {
   { const wc = '#f3f7ef', s = nar ? (W < 370 ? 12.5 : 13.5) : 22 * u, l = nar ? 22 : W / 2 - 318 * u, r1 = nar ? 31 : 53 * u, r2 = nar ? 67 : 113 * u, show = LS('s1m') && LS('Linear density'), [m, e] = Gt.sci(q.mu);
     Gt.formula(x, show ? ['µ = ', { over: [['m'], ['L']] }, ' = ', { over: [[f(q.m * 1000, 1) + ' × 10', { p: '−3' }, ' kg'], [f(q.L, 2) + ' m']] }, ' = ', { c: '#ffe08a', row: [m + ' × 10', { p: f(e, 0) }, ' kg/m'] }] : ['µ = ', { over: [['m'], ['L']] }, ' = ?'], l, r1, s, wc);
     Gt.formula(x, show ? ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }, ' = ', { root: [{ over: [[f(q.T, 0) + ' N'], [m + ' × 10', { p: f(e, 0) }, ' kg/m']] }] }, ' = ', { c: '#ffe08a', row: [sig(LR('Wave speed', q.v, 1)) + ' m/s'] }] : ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }, ' = ', { c: '#ffe08a', row: [sig(LR('Wave speed', q.v, 1)) + ' m/s'] }], l, r2, s, wc); if (!nar) Gt.formula(x, ['f = ', { over: [['v'], ['2L']] }, ' = ', { c: '#ffe08a', row: [f(LR('Frequency', q.f, 0.1), 1) + ' Hz'] }], W / 2 + 108 * u, r1, s, wc); }
-  Gt.clampPost(x, x0, y, base, k); Gt.winch(x, x1, y, base, k, (q.T - 20) / 180, q.T * 0.12);
+  Plain.clampPost(x, x0, y, base, k); Plain.winch(x, x1, y, base, k, (q.T - 20) / 180, q.T * 0.12);
   let shape = null, at = null, dir = 1; if (p) { p.t += dt; p.s += q.v / SLOW1 * dt; const a = p.a * A * 0.55 * give(q.T) * Math.min(1, p.t / 0.15) * Math.exp(-p.t * 0.17); if (a < 0.7) S.pulse = null; else { const g = pulseAt(p, q.L); shape = px => a * g(px); const z = p.s % (2 * q.L); at = z < q.L ? z : 2 * q.L - z; dir = z < q.L ? 1 : -1; } } else if (S.one.on) { S.one.step(dt, q.f, SLOW1); const g = S.one.shape(), a = A * 0.3 * give(q.T); shape = px => a * g(px / q.L); }
   const n = 220, w = clamp(thick(q.mu, 1.5) * (nar ? 0.8 : u), 1.4, 9), mid = x0 + q.L / 2 * ppm, my = shape ? shape(q.L / 2) : 0;
   /* the dot's track */
