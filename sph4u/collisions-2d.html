@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Collisions on an air hockey table · SPH4U</title>
-<meta name="description" content="Collide two pucks on an air hockey table in one or two dimensions, or call a pool shot, and watch the momentum arrows add up to the same total.">
+<meta name="description" content="Collide two pucks on an air hockey table in one or two dimensions, or aim a pool shot, and watch the momentum arrows add up to the same total.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -14,7 +14,7 @@
 <style>.panel.pool .lab{display:none}#score{font-weight:700;font-size:15px;margin:0}#said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=20"></script>
+<script src="../catalogue.js?v=21"></script>
 <script src="../assets/site.js?v=22"></script>
 <section class="sim">
   <div class="left">
@@ -25,15 +25,14 @@
       <p class="forA"><b>Try</b> <span>Change one mass at a time, then pull B’s arrow so that they meet head on. Next, move puck B off the line, which makes it 2D.</span></p>
       <p class="forA"><b>Explain</b> <span>When equal pucks meet off-centre, what is the angle between their paths? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
       <p class="forP" hidden><b>Predict</b> <span>One pocket is nearly in line with A and B, and another is off to the side. If both are equally far from B, which one needs the faster shot?</span></p>
-      <p class="forP" hidden><b>Try</b> <span>Call a pocket and shoot. If B stops short or drops in too fast, change the speed and shoot again. Then raise the friction and call the same pocket.</span></p>
+      <p class="forP" hidden><b>Try</b> <span>Aim and shoot. If B stops short or drops in too fast, change the speed and shoot again. Then raise the friction and find the new speed.</span></p>
       <p class="forP" hidden><b>Explain</b> <span>A second pocket is twice as far from B. Must B leave the collision twice as fast to stop there? Use energy to explain.</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Collisions on <span class="forA">an air hockey table</span><span class="forP" hidden>a pool table</span></h1>
     <div class="gt" id="mode" role="group" aria-label="Simulation or game"><button data-v="air" aria-pressed="true">Simulation</button><button data-v="pool" aria-pressed="false">Physics game</button></div>
-    <p class="note forP" hidden>Call a pocket. Then aim A and set its speed so that B stops right at that pocket: inside the yellow ring, or only just dropping in. Drag the tip of A’s arrow, or pull the cue. To aim more finely, drag the dotted line far from A.</p>
-    <div class="ctl forP" hidden><label id="calll">Your pocket <output id="callo"></output></label><div class="seg" id="call" role="group" aria-labelledby="calll"><button data-h="0">NW</button><button data-h="4">N</button><button data-h="1">NE</button><button data-h="2">SW</button><button data-h="5">S</button><button data-h="3">SE</button></div></div>
+    <p class="note forP" hidden>Aim A and set its speed so that B stops right at the pocket with the yellow ring: inside the ring, or only just dropping in. Drag the tip of A’s arrow, or pull the cue. To aim more finely, drag the dotted line far from A.</p>
     <p class="note forA">Drag the pucks to where they start. Drag the tip of an arrow to set velocity: a longer arrow is faster. Puck B starts at rest, so pull its faint arrow to send it off. A heavier puck is wider.</p>
     <div class="seg forA" id="type" role="group" aria-label="Collision type"><button data-v="E" aria-pressed="true">Elastic</button><button data-v="I" aria-pressed="false">Completely inelastic</button></div>
     <div class="two forA">
@@ -107,7 +106,7 @@ function show(q) { const e = $('bo'), v = q === null ? 100 : Math.min(100, Math.
 function init() {
   const mk = (p, v, d, m, r) => { const u = vec(val(v), val(d)); return { x: p.x, y: p.y, vx: u.x, vy: u.y, m, r }; };
   K.A = mk(K.a, 'va', 'da', pool ? PL.m : val('ma'), rA()); K.B = mk(K.b, 'vb', 'db', pool ? PL.m : val('mb'), rB());
-  K.start = { A: { ...K.A }, B: { ...K.B } }; K.after = null; K.t = 0; K.gone = {}; K.told = null; K.glow = 0; K.nag = false; K.plan = run(K.A, K.B); Sfx.cut();
+  K.start = { A: { ...K.A }, B: { ...K.B } }; K.after = null; K.t = 0; K.gone = {}; K.told = null; K.glow = 0; K.plan = run(K.A, K.B); Sfx.cut();
 }
 /* pool: how fast a rolling ball slows, in m/s² */
 const slow = () => pool ? val('mu') * 9.81 : 0;
@@ -172,15 +171,15 @@ function plan(a, b, h, acc) {
   const g = Math.atan2(h.y - b.y, h.x - b.x), d = Math.hypot(h.x - b.x, h.y - b.y) - h.R, x = b.x - 2 * PL.r * Math.cos(g) - a.x, y = b.y - 2 * PL.r * Math.sin(g) - a.y, s = Math.hypot(x, y), q = Math.atan2(y, x), c = Math.cos(q - g), l = Math.atan2(b.y - a.y, b.x - a.x);
   return { d, c, v: Math.round(100 * Math.sqrt(2 * acc * (d / Math.max(c, 0.01) ** 2 + s))) / 100, q: Math.round(q / D * 10) / 10, off: Math.cos(l - g) > 0 ? (d + h.R) * Math.abs(Math.sin(l - g)) : 9 };
 }
-/* a new table: random places, kept only when at least two pockets can be called and aiming straight at B works for none of them */
+/* a new table: first a pocket, not the last one, then random places from which it can be made with any friction on the slider, while aiming straight at B misses it */
 function newShot() {
-  const rnd = (a, b) => a + (b - a) * Math.random(), ball = (p, v = 0, q = 0) => ({ ...p, vx: v * Math.cos(q * D), vy: v * Math.sin(q * D), r: PL.r, m: PL.m }), acc = 0.015 * 9.81; K.pocket = null; K.best = 0; K.a = { x: 0.35, y: -0.1 }; K.b = { x: 0.72, y: 0.02 };
-  for (let n = 0; n < 3000; n++) {
+  const rnd = (a, b) => a + (b - a) * Math.random(), ball = (p, v = 0, q = 0) => ({ ...p, vx: v * Math.cos(q * D), vy: v * Math.sin(q * D), r: PL.r, m: PL.m }), list = PL.holes.filter(o => o !== K.pocket), h = list[Math.floor(Math.random() * list.length)]; K.best = 0;
+  for (let n = 0; n < 40000; n++) {
     const a = { x: rnd(0.1, L - 0.1), y: rnd(0.1 - HALF, HALF - 0.1) }, b = { x: rnd(0.13, L - 0.13), y: rnd(0.13 - HALF, HALF - 0.13) }, s = Math.hypot(a.x - b.x, a.y - b.y); if (s < 0.24 || s > 0.6) continue;
-    let ok = 0; for (const h of PL.holes) { const p = plan(a, b, h, acc); if (p.off < h.R + RING + 0.01) { ok = 0; break; } if (p.d < 0.18 || p.d > 0.8 || p.c < 0.6) continue;
-      if ([[0, 0], [0.01, 0], [-0.01, 0], [0, 0.7], [0, -0.7]].every(([v, q]) => judge(run(ball(a, p.v + v, p.q + q), ball(b), acc), h).n === 3)) ok++; }
-    if (ok > 1) { K.a = a; K.b = b; return; }
+    const z = plan(a, b, h, 1); if (z.off < h.R + RING + 0.01 || z.d < 0.18 || z.d > 0.8 || z.c < 0.6) continue;
+    if ([0.015, 0.005, 0.03, 0.06, 0.1].every(mu => { const acc = mu * 9.81, p = plan(a, b, h, acc); return p.v < 2.9 && [[0, 0], [0.01, 0], [-0.01, 0], [0, 0.7], [0, -0.7]].every(([v, q]) => judge(run(ball(a, p.v + v, p.q + q), ball(b), acc), h).n === 3); })) { K.pocket = h; K.a = a; K.b = b; return; }
   }
+  K.pocket = PL.holes[1]; K.a = { x: 0.35, y: -0.1 }; K.b = { x: 0.72, y: 0.02 };
 }
 /* what a whole run is worth for pocket h. n: 3 right at the pocket, 1 in but too fast, 0 missed. t: when that is known. say, and nar for a phone */
 function judge(o, h) {
@@ -192,14 +191,13 @@ function judge(o, h) {
     if (!B) return out(3, `Right at the pocket! B stopped ${gap < 0.005 ? 'at its edge' : cm(gap) + ' from its edge'}`, 'Right at the pocket!'); if (o.a && B.hard * B.hard / 2 / o.a <= RING) return out(3, 'Right at the pocket! B only just dropped in', 'It only just dropped in!');
     return out(1, `In, but too fast: B still had ${f(B.hard, 2)} m/s`);
   }
-  if (B) return out(0, 'B went into a pocket you didn’t call', 'B went into another pocket');
+  if (B) return out(0, 'B went into a different pocket', 'B went into another pocket');
   if (o.tc === null) return out(0, 'A missed B, then met it off a cushion', 'A met B off a cushion');
   /* the way B set off, against the way to the pocket */
   const [bx, by] = o.at[1], s = Math.hypot(o.v.B.x, o.v.B.y) || 1, x = h.x - bx, y = h.y - by, on = (x * o.v.B.x + y * o.v.B.y) / s, side = (o.v.B.x * y - o.v.B.y * x) / s;
-  if (on > 0 && Math.abs(side) < h.R + 0.03) return walls.length ? out(0, 'Too fast: B bounced off the cushion by your pocket', 'Too fast: B bounced away') : out(0, `Good line, but B stopped ${cm(gap)} short`);
-  if (on <= 0) return out(0, 'B went the other way: hit its other side'); const u = side * o.v.B.y / s, w2 = -side * o.v.B.x / s, way = Math.abs(u) > Math.abs(w2) ? (u > 0 ? 'E' : 'W') : w2 > 0 ? 'N' : 'S'; return out(0, `B’s path was too far ${way} for your pocket`, `B’s path was too far ${way}`);
+  if (on > 0 && Math.abs(side) < h.R + 0.03) return walls.length ? out(0, 'Too fast: B bounced off the cushion by the pocket', 'Too fast: B bounced away') : out(0, `Good line, but B stopped ${cm(gap)} short`);
+  if (on <= 0) return out(0, 'B went the other way: hit its other side'); const u = side * o.v.B.y / s, w2 = -side * o.v.B.x / s, way = Math.abs(u) > Math.abs(w2) ? (u > 0 ? 'E' : 'W') : w2 > 0 ? 'N' : 'S'; return out(0, `B’s path was too far ${way} for the pocket`, `B’s path was too far ${way}`);
 }
-function call(i) { if (K.st === 'run') return; K.pocket = PL.holes[i]; ready(); }
 const straight = () => { $('da').value = Math.round(Math.atan2(K.b.y - K.a.y, K.b.x - K.a.x) / D * 10) / 10; };
 /* what each table looked like is kept while the other one shows */
 const kept = {};
@@ -215,7 +213,7 @@ function setMode(p) {
 function result(nar) {
   const o = K.plan, r = K.told; if (r) return [nar ? r.nar : r.say, r.n === 3 ? C.GN : C.YE];
   if (K.st !== 'ready') return [o.first !== null && K.t >= o.first ? 'After the collision' : 'Before the collision', C.TX];
-  if (!K.pocket) return K.nag ? ['Call a pocket first: tap one', C.YE] : ['Call a pocket: tap one', C.TX]; return o.still ? ['Give A some speed', C.TX] : [nar ? 'Stop B at your pocket' : 'Make B stop right at your pocket', C.TX];
+  return o.still ? ['Give A some speed', C.TX] : [nar ? 'Stop B at the ringed pocket' : 'Make B stop right at the ringed pocket', C.TX];
 }
 const G = { n: 0, shots: 0 }; /* the score: the best of each table counts */
 function tell() { const r = judge(K.plan, K.pocket); if (K.t < r.t - 1e-6) return; K.told = r; G.shots++; G.n += Math.max(0, r.n - K.best); K.best = Math.max(K.best, r.n); $('said').textContent = r.say; }
@@ -230,12 +228,11 @@ const put = (id, v) => { $(id).value = v; $(id).style.setProperty('--p', (v - $(
 function home() { K.keep = true; put('vb', 0); $('da').value = 0; $('db').value = 0; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
 function fresh() { put('va', 3); $('bo').value = 0; home(); }
 Kit.seg($('type'), v => { K.type = v; ready(); });
-$('go').onclick = () => { if (pool && K.told && K.told.n === 3) { newShot(); straight(); ready(); return; } if (pool && !K.pocket) { ready(); K.nag = true; $('said').textContent = 'Call a pocket first'; return; } init(); if (K.plan.still) return; K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
+$('go').onclick = () => { if (pool && K.told && K.told.n === 3) { newShot(); straight(); ready(); return; } init(); if (K.plan.still) return; K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
 $('re').onclick = () => { if (K.st === 'ready' && pool) { put('va', 1); straight(); ready(); } else if (K.st === 'ready') fresh(); else ready(); };
 $('home').addEventListener('input', () => { setMode(false); home(); });
 Kit.seg($('mode'), v => setMode(v === 'pool'));
 $('new').onclick = () => { newShot(); straight(); ready(); };
-$('call').querySelectorAll('button').forEach(b => { b.onclick = () => call(+b.dataset.h); });
 [['al', 1], ['ar', -1]].forEach(([i, k]) => { $(i).onclick = () => { if (K.st === 'run') return; $('da').value = Math.round((val('da') + k * 0.2) * 10) / 10; ready(); }; });
 /* the off-centre hit stays the same while a mass or an arrow changes, unless the pucks were placed by hand */
 $('bo').addEventListener('input', () => { K.keep = true; offset(val('bo') / 100); ready(); });
@@ -262,11 +259,9 @@ function arrowOf(n, T = drag.T) {
 {
   const cv = $('view'), locked = id => { const e = $(id); return e.disabled || !!e.closest('.lab-gone'); };
   /* 'A' or 'B' for a puck, 'vA' or 'vB' for its arrow */
-  /* a pocket under the pointer, by its number, or -1 */
-  const hole = (e, touch) => { const T = drag.T; if (!pool || !T || K.st === 'run') return -1; const [x, y] = Kit.at(cv, e); return PL.holes.findIndex(h => Math.hypot(x - T.a - h.x * T.sc, y - T.b - T.v / 2 + h.y * T.sc) < h.R * T.sc + (touch ? 9 : 4)); };
   const find = (e, touch) => {
     const T = drag.T; if (!T || K.st === 'run' || $('go').disabled) return ''; const [x, y] = Kit.at(cv, e), pad = touch ? 26 : 15; let best = '', q = 1;
-    if (pool) { const w = arrowOf('A'), i = hole(e, touch), c = Math.cos(w.d * D), s = -Math.sin(w.d * D), k = (x - w.a) * c + (y - w.b) * s, side = Math.abs((x - w.a) * s - (y - w.b) * c); const cueAt = (PL.r + pulled(val('va'), T)) * T.sc; if (K.st === 'ready' && k < -w.r - 4 && -k > cueAt - pad && -k < cueAt + STICK * T.sc && side < pad * 0.8 && i < 0) return 'cA'; const arrow = Math.hypot(x - w.a, y - w.b) < w.r + pad * 0.6 || (k > 0 && k < w.r + w.len + pad && side < pad); return arrow ? 'vA' : i >= 0 ? 'p' + i : K.st === 'ready' && k > 0 && side < pad && x > T.a && x < T.a + T.u && y > T.b && y < T.b + T.v ? 'lA' : ''; } /* the ball and its arrow, then the dotted line past the tip */
+    if (pool) { const w = arrowOf('A'), c = Math.cos(w.d * D), s = -Math.sin(w.d * D), k = (x - w.a) * c + (y - w.b) * s, side = Math.abs((x - w.a) * s - (y - w.b) * c); const cueAt = (PL.r + pulled(val('va'), T)) * T.sc; if (K.st === 'ready' && k < -w.r - 4 && -k > cueAt - pad && -k < cueAt + STICK * T.sc && side < pad * 0.8) return 'cA'; const arrow = Math.hypot(x - w.a, y - w.b) < w.r + pad * 0.6 || (k > 0 && k < w.r + w.len + pad && side < pad); return arrow ? 'vA' : K.st === 'ready' && k > 0 && side < pad && x > T.a && x < T.a + T.u && y > T.b && y < T.b + T.v ? 'lA' : ''; } /* the ball and its arrow, then the dotted line past the tip */
     for (const n of ['A', 'B']) {
       const w = arrowOf(n), d = Math.hypot(x - w.a, y - w.b), c = Math.cos(w.d * D), s = -Math.sin(w.d * D), tip = Math.hypot(x - w.a - c * (w.r + w.len), y - w.b - s * (w.r + w.len));
       if (d < w.r) { if (0.3 < q) { q = 0.3; best = n; } continue; } /* inside a puck: that puck, unless the other one's arrow tip is right there */
@@ -275,13 +270,12 @@ function arrowOf(n, T = drag.T) {
     }
     return best;
   };
-  const cursor = () => { const c = drag.on ? 'grabbing' : drag.hover[0] === 'p' ? 'pointer' : drag.hover ? 'grab' : ''; if (cv.style.cursor !== c) cv.style.cursor = c; };
-  if (window.dragOn) dragOn(cv, e => /^[^p]/.test(find(e, true)));
+  const cursor = () => { const c = drag.on ? 'grabbing' : drag.hover ? 'grab' : ''; if (cv.style.cursor !== c) cv.style.cursor = c; };
+  if (window.dragOn) dragOn(cv, e => !!find(e, true));
   cv.addEventListener('pointerdown', e => {
-    if (e.button) return; const n = find(e, e.pointerType === 'touch'); drag.tap = n[0] === 'p' ? +n[1] : -1; if (!n || n[0] === 'p') return; if (K.st !== 'ready') ready(); const [x, y] = Kit.at(cv, e), w = arrowOf(n.slice(-1));
+    if (e.button) return; const n = find(e, e.pointerType === 'touch'); if (!n) return; if (K.st !== 'ready') ready(); const [x, y] = Kit.at(cv, e), w = arrowOf(n.slice(-1));
     drag.on = n; drag.dx = w.a - x; drag.dy = w.b - y; drag.from = [x, y]; drag.slack = Math.hypot(x - w.a, y - w.b) - w.r - (w.faint ? 0 : w.len); drag.moved = false; drag.v0 = val('va'); drag.turn = pool && Math.hypot(x - w.a, y - w.b) > w.r + 8 ? w.d - Math.atan2(w.b - y, x - w.a) / D : 0; cv.setPointerCapture(e.pointerId); cursor();
   });
-  cv.addEventListener('click', () => { if (drag.tap >= 0) call(drag.tap); drag.tap = -1; });
   cv.addEventListener('pointermove', e => {
     if (!drag.on) { drag.hover = e.pointerType === 'touch' ? '' : find(e); cursor(); return; }
     if (K.st !== 'ready') { drag.on = ''; cursor(); return; }
@@ -349,8 +343,8 @@ function cloth(x, X, Y, w, h) {
   const W0 = w + 16, Y0 = Y - 3, H0 = h + 7, sc = Math.min(w / (L + 2 * PL.rail), h / (2 * HALF + 2 * PL.rail)), u = sc * L, v = sc * 2 * HALF, q = PL.rail * sc; X += (w - u) / 2 - q; Y += (h - v) / 2 - q; w = u + 2 * q; h = v + 2 * q;
   if (!felt || felt.sc !== sc) { const c = document.createElement('canvas'), k = Kit.dpr; c.width = Math.ceil((w + 4) * k); c.height = Math.ceil((h + 4) * k); const y = c.getContext('2d'); y.scale(k, k); y.translate(2, 2); build(y, sc, u, v, q, w, h); felt = { c, sc }; }
   room(x, W0, Y0, H0, X, Y, w, h); x.drawImage(felt.c, X - 2, Y - 2, felt.c.width / Kit.dpr, felt.c.height / Kit.dpr); const a = X + q, b = Y + q, at = o => [a + o.x * sc, b + v / 2 - o.y * sc];
-  /* the called pocket and the ring round it. Before the call, every pocket has a thin ring to tap */
-  PL.holes.forEach((o, i) => { const on = o === K.pocket, hot = drag.hover === 'p' + i; if (on) { x.save(); x.beginPath(); x.rect(a, b, u, v); x.clip(); const [i, j] = at(o), won = K.told && K.told.n === 3, z = (o.R + RING) * sc; x.beginPath(); x.arc(i, j, z, 0, TAU); x.arc(i, j, o.R * sc, 0, TAU, true); x.fillStyle = won ? 'rgba(80,255,150,.3)' : 'rgba(255,214,10,.24)'; x.fill(); disc(x, i, j, z, 'rgba(0,0,0,0)', won ? '#5dffa0' : '#ffd60a', 2.2); x.restore(); disc(x, i, j, o.R * sc - 1, 'rgba(0,0,0,0)', won ? '#5dffa0' : '#ffd60a', Math.max(2.5, o.R * sc * 0.13)); } else if ((!K.pocket && K.st === 'ready') || hot) disc(x, ...at(o), o.R * sc - 1, 'rgba(0,0,0,0)', hot ? '#fff' : 'rgba(255,214,10,.75)', hot ? 2.5 : 1.8); });
+  /* the picked pocket and the ring round it */
+  { const o = K.pocket; if (o) { x.save(); x.beginPath(); x.rect(a, b, u, v); x.clip(); const [i, j] = at(o), won = K.told && K.told.n === 3, z = (o.R + RING) * sc; x.beginPath(); x.arc(i, j, z, 0, TAU); x.arc(i, j, o.R * sc, 0, TAU, true); x.fillStyle = won ? 'rgba(80,255,150,.3)' : 'rgba(255,214,10,.24)'; x.fill(); disc(x, i, j, z, 'rgba(0,0,0,0)', won ? '#5dffa0' : '#ffd60a', 2.2); x.restore(); disc(x, i, j, o.R * sc - 1, 'rgba(0,0,0,0)', won ? '#5dffa0' : '#ffd60a', Math.max(2.5, o.R * sc * 0.13)); } }
   return { a, b, u, v, sc, X, Y, w, h };
 }
 function build(x, sc, u, v, q, w, h) {
@@ -395,7 +389,7 @@ function cue(x, T, S, W, tH) {
   if (K.st === 'run' && K.t < 0) { const u = 1 + s / SWING; gap = u < 0.4 ? back * (1 + 0.25 * Math.sin(Math.PI / 2 * u / 0.4)) : back * 1.25 * (1 - ((u - 0.4) / 0.6) ** 2); } else if (K.st === 'run') { gap = -Math.min(0.03, v * rate() * s * 0.8) + 0.25 * Math.max(0, s - 0.12); fade = Kit.clamp(1 - (s - 0.12) / 0.36, 0, 1); }
   const c = Math.cos(d), q = -Math.sin(d), [a, b] = S(A), at = l => [a - c * l, b - q * l], r0 = (A.r + gap) * sc, len = STICK * sc, w0 = Math.max(1.5, 0.0055 * sc), w1 = Math.max(2.8, 0.0125 * sc);
   /* it lets B and the marked pocket show through */
-  const over = (p, r) => { const [i, j] = S(p), k = -(i - a) * c - (j - b) * q; return k > r0 - r && k < r0 + len + r && Math.abs((i - a) * q - (j - b) * c) < r + w1; }; if (over(K.b, PL.r * sc) || (K.pocket && over(K.pocket, K.pocket.R * sc))) fade *= 0.45;
+  const over = (p, r) => { const [i, j] = S(p), k = -(i - a) * c - (j - b) * q; return k > r0 - r && k < r0 + len + r && Math.abs((i - a) * q - (j - b) * c) < r + w1; }; if (over(K.b, PL.r * sc) || over(K.pocket, K.pocket.R * sc)) fade *= 0.45;
   const part = (l0, l1, col, line) => { const w = l => w0 + (w1 - w0) * l / len, p = at(r0 + l0), z = at(r0 + l1), m = w(l0), n = w(l1); x.beginPath(); x.moveTo(p[0] - q * m, p[1] + c * m); x.lineTo(z[0] - q * n, z[1] + c * n); x.lineTo(z[0] + q * n, z[1] - c * n); x.lineTo(p[0] + q * m, p[1] - c * m); x.closePath(); x.fillStyle = col; x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = 1; x.stroke(); } };
   x.save(); x.beginPath(); x.rect(0, 28, W, tH - 27); x.clip(); x.globalAlpha = fade; const f = len / 100;
   part(0, len, '#dcb67c', '#1c120a'); part(0, 2.2 * f, '#3f8fd6'); part(2.2 * f, 5.6 * f, '#f7f2e4'); /* chalked tip, white ferrule, maple */
@@ -508,8 +502,8 @@ Kit.loop(dt => {
   } else rows.push(['Σ<span class="v">p</span> after', K.st === 'done' ? rows[pool ? 0 : 1][1] : '—'], ['ΣE<sub>k</sub> after', K.st === 'done' ? rows[pool ? 1 : 2][1] : '—'], ...(K.type === 'I' ? [['Both after', '—', 1]] : [['A after', '—'], ['B after', '—']])); /* the boxes are there from the start, so the buttons don't move when they fill */
   if (pool) rows.splice(4, 0, ['A before', K.plan.u ? say2(u0.A, 'm/s') : '—']);
   if (pool) { /* what there is to measure before the shot, then the score */
-    const h = K.pocket, a = K.a, b = K.b, way = (x, y) => toDir(Math.atan2(y, x) / D); rows.unshift(['A to B, centre to centre', f(Math.hypot(b.x - a.x, b.y - a.y), 3) + ' m ' + way(b.x - a.x, b.y - a.y)], ['B to the pocket’s edge', h ? f(Math.hypot(h.x - b.x, h.y - b.y) - h.R, 3) + ' m ' + way(h.x - b.x, h.y - b.y) : '—']);
-    $('callo').textContent = h ? '' : 'none yet'; $('call').querySelectorAll('button').forEach(e => e.setAttribute('aria-pressed', PL.holes[+e.dataset.h] === h)); $('score').textContent = `Score: ${G.n} point${G.n === 1 ? '' : 's'} from ${G.shots} shot${G.shots === 1 ? '' : 's'}`;
+    const h = K.pocket, a = K.a, b = K.b, way = (x, y) => toDir(Math.atan2(y, x) / D); rows.unshift(['A to B, centre to centre', f(Math.hypot(b.x - a.x, b.y - a.y), 3) + ' m ' + way(b.x - a.x, b.y - a.y)], ['B to the pocket’s edge', f(Math.hypot(h.x - b.x, h.y - b.y) - h.R, 3) + ' m ' + way(h.x - b.x, h.y - b.y)]);
+    $('score').textContent = `Score: ${G.n} point${G.n === 1 ? '' : 's'} from ${G.shots} shot${G.shots === 1 ? '' : 's'}`;
   }
   { const t = !pool ? 'Collide' : K.told && K.told.n === 3 ? 'Next shot' : 'Shoot'; if ($('go').textContent !== t) $('go').textContent = t; }
   Kit.tiles($('out'), rows, pool ? '“Before” and “after” are the moments just before and just after A and B touch. The touch is so short that friction has no time to change Σ<span class="v">p</span>. Left out: spin.' : K.type === 'E' ? 'Elastic: Σ<span class="v">p</span> and ΣE<sub>k</sub> are both conserved. “After” means just after A and B meet, before any wall.' : 'Completely inelastic: Σ<span class="v">p</span> is conserved, but E<sub>k</sub> is lost. “After” means just after A and B meet, before any wall.');
