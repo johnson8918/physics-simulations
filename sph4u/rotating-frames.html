@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=74"></script>
-<script src="../assets/site.js?v=80"></script>
+<script src="../catalogue.js?v=75"></script>
+<script src="../assets/site.js?v=83"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="A merry-go-round from above, with a rider holding a rope tied to the centre pole. Trees, a bench, a sandbox, a friend and a hedge stand round it"></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="A turntable from above, with a rider holding a rope tied to the centre pole. Round it are a mat with a padded wall and a grid of 1 metre squares"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
@@ -55,7 +55,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG" hidden><p>The picture is from above, so the ball’s height isn’t shown, and air resistance is left out. A teacher catches a ball that passes within 25&nbsp;cm. The throw speed is the speed the thrower gives the ball, measured on the platform.</p></div><p class="forS">The deck is smooth, so there is no friction on it, and only the rope pulls the rider in. Past the edge, the bark slows the rider down (μ<sub>k</sub> = 0.20) until they stop or bump into something.</p></footer>
+<footer><div class="forG" hidden><p>The picture is from above, so the ball’s height isn’t shown, and air resistance is left out. A teacher catches a ball that passes within 25&nbsp;cm. The throw speed is the speed the thrower gives the ball, measured on the platform.</p></div><p class="forS">The deck is smooth, so there is no friction on it, and only the rope pulls the rider in. Past the edge, a mat slows the rider down (μ<sub>k</sub> = 0.20) until they stop or reach the padded wall. The squares on the ground are 1&nbsp;m wide.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
@@ -87,11 +87,11 @@ function room(o, a, b) {
   if (o.r) return Math.hypot(a - o.p[0], b - o.p[1]) - o.r;
   const u = a - o.p[0], v = b - o.p[1], i = Math.abs(u * o.c + v * o.s) - o.box[0], j = Math.abs(v * o.c - u * o.s) - o.box[1]; return Math.hypot(Math.max(i, 0), Math.max(j, 0)) + Math.min(Math.max(i, j), 0);
 }
-const HEDGES = { t: 'hedge', say: 'Bumped into the hedge' };
+const HEDGES = { t: 'hedge', say: 'Stopped by the padded wall' };
 function touching(p, h, k) {
   let best = null; const c = Math.cos(h), s = Math.sin(h);
   for (const [i, j, r] of PARTS) { const a = p[0] + k * (i * c - j * s), b = p[1] + k * (i * s + j * c), l = Math.hypot(a, b) || 1, g = HEDGE - l - r * k; if (g <= 0 && (!best || g < best.g)) best = { g, o: HEDGES, at: [a + a / l * r * k, b + b / l * r * k] };
-    for (const o of ROUND) { const e = room(o, a, b) - r * k; if (e <= 0 && (!best || e < best.g - (best.o === HEDGES ? 1 : 0))) { const u = o.p[0] - a, v = o.p[1] - b, m = Math.hypot(u, v) || 1; best = { g: e, o, at: [a + u / m * r * k, b + v / m * r * k] }; } } }
+  } /* nothing but the wall is in the way */
   return best;
 }
 /* p0, v0: where and how fast the rider lets go; h0: the way the legs point; w: the turning; k: the rider's size */
@@ -108,7 +108,29 @@ function slide(p0, v0, h0, w, k) {
     const e = Math.min(1, (d - end) / 0.12), y = back * (1 - (1 - e) ** 2); return { p: [last[0][0] - u[0] * y, last[0][1] - u[1] * y], v: 0, h: last[2], over: 1 }; };
   return { pts, N, u, end, hit, v: last[1], k, at };
 }
-/* drawn by the same code as the game's teachers, further down */
+/* ---- the calm picture of the simulation: a plain turntable from above, a mat round it with a padded wall, and a grid of 1 m squares fixed to the ground ---- */
+const PALE = '#dfe8f5', plain = {
+  ground(x, O, sc, W, H, turn) {
+    const g = x.createRadialGradient(...O, sc, ...O, Math.hypot(W, H) / 2); g.addColorStop(0, '#1a2d4b'); g.addColorStop(1, '#0f192c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const n = Math.ceil(Math.hypot(W, H) / 2 / sc); x.save(); x.translate(...O); x.rotate(-turn); x.strokeStyle = 'rgba(150,180,228,.15)'; x.lineWidth = 1.2; x.beginPath(); for (let i = -n; i <= n; i++) { x.moveTo(i * sc, -n * sc); x.lineTo(i * sc, n * sc); x.moveTo(-n * sc, i * sc); x.lineTo(n * sc, i * sc); } x.stroke(); x.restore();
+    disc(x, ...O, (HEDGE + 0.06) * sc, 'rgba(120,155,210,.1)', '#46597c', 0.12 * sc); disc(x, ...O, HEDGE * sc, 'rgba(0,0,0,0)', '#8296b8', 1.5);
+  },
+  table(x, O, sc, q) {
+    x.save(); x.translate(...O); x.rotate(-q); x.scale(sc, sc); disc(x, 0, 0, RIM, '#4a5f86', '#dfe8f5', 0.022);
+    for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 1.9, i * TAU / 8, (i + 1) * TAU / 8); x.closePath(); x.fillStyle = i % 2 ? '#22344f' : '#2b4062'; x.fill(); }
+    x.strokeStyle = '#a9bbd8'; x.lineWidth = 0.014; x.beginPath(); for (let i = 0; i < 24; i++) { const c = Math.cos(i * TAU / 24), s = Math.sin(i * TAU / 24); x.moveTo(1.95 * c, 1.95 * s); x.lineTo(2.0 * c, 2.0 * s); } x.stroke(); disc(x, 0, 0, 1.9, 'rgba(0,0,0,0)', '#8296b8', 0.014); x.restore();
+  },
+  /* the rider from above on a calm day: the same figure as the game's people, with quieter colours and a thin light edge. s pixels a metre. loose: the hands have let go. part: 1 for the shadow alone, 0 or 2 for the person */
+  pads: null,
+  rider(x, s, loose, part, seen) {
+    if (part === 1) { x.fillStyle = 'rgba(5,9,18,.35)'; x.beginPath(); x.ellipse(0.02 * s, 0.03 * s, 0.26 * s, 0.37 * s, 0, 0, TAU); x.fill(); return; }
+    const m = x.getTransform(), z = Math.hypot(m.a, m.b) || 1, w = 1.7 * s, n = Math.ceil(w * z), e = clamp(s * 0.008, 0.75, 1.2), G = (this.pads = this.pads || [0, 1].map(() => document.createElement('canvas'))).map(c => { if (c.width !== n) c.width = c.height = n; const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, n, n); return g; }), wash = (g, how, c) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = how; g.fillStyle = c; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over'; };
+    G[0].setTransform(z, 0, 0, z, n / 2, n / 2); G[0].translate(-0.25 * s, 0); figure(G[0], s, { ...RIDER, calm: 1, oof: 0, wow: 0 }, loose ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, seen);
+    wash(G[0], 'source-atop', 'rgba(52,74,112,.17)'); G[1].drawImage(this.pads[0], 0, 0); wash(G[1], 'source-in', PALE);
+    const q = n / z, a = 0.25 * s - q / 2, b = -q / 2; for (let i = 0; i < 12; i++) x.drawImage(this.pads[1], a + e * Math.cos(i * TAU / 12), b + e * Math.sin(i * TAU / 12), q, q); x.drawImage(this.pads[0], a, b, q, q);
+  },
+};
+
 const RIDER = { top: '#ffc933', sleeve: '#ffd75e', hair: '#3a241a', shine: '#8a6248', shoe: '#e5383b', leg: '#4f79bd', sit: 1 }, FRIEND = { top: '#b48cff', sleeve: '#c9acff', hair: '#8f4524', shine: '#c97f4a', shoe: '#7a4fd0', leg: '#5a6fae', tail: 1 };
 
 Kit.loop((dt, now) => {
@@ -125,15 +147,14 @@ Kit.loop((dt, now) => {
   const S = (p, t = Q.t) => { const q = gnd ? 0 : -w * t, c = Math.cos(q), s = Math.sin(q); return [O[0] + (p[0] * c - p[1] * s) * sc, O[1] - (p[0] * s + p[1] * c) * sc]; };
   const at = (p, ang, fn) => { x.save(); x.translate(...S(p)); x.rotate(-(ang + turn)); fn(); x.restore(); };
   const d = Q.t - Q.t0, now1 = run && run.at(d + Q.b), since = run && run.hit && Q.b > 0 ? Q.b : -1, bumped = since >= 0, what = run && run.hit ? run.hit.o : null;
-  yard(x, O, sc, W, H, turn, what); ride(x, O, sc, a + turn, turn, true); if (what) shaken(x, O, sc, turn, what, run, Math.max(0, since));
-  { const fr = ROUND[0].p, catches = what === ROUND[0], p = S(fr), P = S(now1 ? now1.p : [r * Math.cos(a), r * Math.sin(a)]), face = Math.atan2(-fr[1], -fr[0]) + turn, see = Math.atan2(p[1] - P[1], P[0] - p[0]), look = clamp(Math.atan2(Math.sin(see - face), Math.cos(see - face)), -1.1, 1.1); x.save(); x.translate(...p); x.rotate(-face); teacher(x, sc * 1.02, FRIEND, catches && bumped ? [[0.3, 0.13], [0.3, -0.13]] : [[0.1, 0.27], [0.1, -0.27]], look, -Math.sin(face + look)); x.restore(); } /* a friend watches the rider go round */
+  plain.ground(x, O, sc, W, H, turn); plain.table(x, O, sc, a + turn);
   /* rider */
   const p = now1 ? now1.p : [r * Math.cos(a), r * Math.sin(a)], v = now1 ? [run.u[0] * now1.v, run.u[1] * now1.v] : [-r * w * Math.sin(a), r * w * Math.cos(a)], heading = now1 ? now1.h : a + Math.PI;
   const P = S(p), seen = P[0] > -30 && P[0] < W + 30 && P[1] > -30 && P[1] < H + 30;
   if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) { line(x, A, 'rgba(8,13,24,.75)', 6, [3, 7]); line(x, A, '#fff', 3.4, [3, 7]); } }
   else if (d > 0.02) { const A = [], n = Math.floor(Math.min(d, run.end) * run.N); for (let i = 0; i <= n; i += 4) A.push(S(run.pts[i][0], Q.t0 + i / run.N)); if (n % 4) A.push(S(run.pts[n][0], Q.t0 + n / run.N)); if (!now1.over) A.push(P); line(x, A, '#0b111d', 6); line(x, A, '#fff', 3); disc(x, ...A[0], 5, '#fff', '#0b111d', 2); }
   /* the rider's shadow goes under the rope, and the rider over it */
-  const sit = part => at(p, heading, () => { RIDER.oof = bumped && since < 0.42 && what !== ROUND[0]; RIDER.wow = Q.off && !now1.over; teacher(x, sc * k, RIDER, Q.off ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, -Math.sin(heading + turn), part); });
+  const sit = part => at(p, heading, () => plain.rider(x, sc * k, Q.off, part, -Math.sin(heading + turn)));
   /* rope: tight to the hands, or loose on the deck once the rider lets go */
   const rope = (pts) => { line(x, pts, '#0b111d', 7); line(x, pts, '#f3e3bd', 4); line(x, pts, '#b98f52', 4, [1.6, 5]); };
   if (Q.off) { const A = [], b0 = w * Q.t0 + (Q.t - Q.t0) * w + turn; for (let i = 0; i <= 26; i++) { const l = (r - 0.4 * k) * 0.72 * i / 26, b = b0 + 0.34 * Math.sin(i * 0.62) * (i / 26); A.push([O[0] + l * sc * Math.cos(b), O[1] - l * sc * Math.sin(b)]); } rope(A); }
@@ -141,8 +162,7 @@ Kit.loop((dt, now) => {
   if (!Q.off) rope([O, S([(r - 0.36 * k) * Math.cos(a), (r - 0.36 * k) * Math.sin(a)])]);
   disc(x, ...O, 0.13 * sc, '#c5cfdd', '#0b111d', 2.5); disc(x, ...O, 0.095 * sc, '#e3e9f2', '#8fa1bb', 1.5); disc(x, ...O, 0.045 * sc, '#e0b23c', '#0b111d', 1.5);
   /* on the smooth deck the rider keeps turning at the same rate after letting go: nothing twists them. The bark takes that away with the speed */
-  if (bumped) bump(x, S, sc, run, since); if (seen) sit(Q.off ? 0 : 2);
-  if (bumped && what.t !== 'friend' && what.t !== 'bench' && what.t !== 'sand') { x.save(); x.translate(P[0] - 0.05 * sc * k, P[1] - 0.05 * sc * k); x.rotate(0.6); x.beginPath(); x.ellipse(0, 0, 0.05 * sc, 0.027 * sc, 0, 0, TAU); x.fillStyle = '#5cc27c'; x.fill(); x.strokeStyle = '#0b111d'; x.lineWidth = 1.2; x.stroke(); x.restore(); } /* one leaf stays in their hair */
+  if (seen) { if (Q.off) sit(1); sit(2); }
   const Fc = m * w * w * r, l = Math.hypot(O[0] - P[0], O[1] - P[1]) || 1, ux = (O[0] - P[0]) / l, uy = (O[1] - P[1]) / l, big = Math.min(4.8 * Math.sqrt(Fc) + 8, r * sc * 0.78);
   const lab = (t, sub, px, py, col) => { x.font = '700 17px "Hanken Grotesk",system-ui,sans-serif'; x.save(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,11,20,.9)'; x.lineWidth = 5; const w0 = x.measureText(t).width; x.textAlign = 'left'; x.textBaseline = 'middle'; const w1 = w0 + (sub ? 9 : 0); x.strokeText(t, px - w1 / 2, py); x.shadowColor = '#060b16'; x.shadowBlur = 6; for (let i = 0; i < 3; i++) sym(x, t, sub, px, py, { a: 'center', c: col, s: 17 }); x.restore(); };
   const two = (x0, y0, x1, y1, col) => dart(x, [x0, y0], [x1, y1], 4.8, col);
@@ -169,7 +189,7 @@ Kit.loop((dt, now) => {
     Drag.show(x, Q.off ? [] : [{ x: O[0] - q, y: O[1] + q, dir: 135, set: { cr: (i, j) => Math.hypot(i - O[0], j - O[1]) / sc } }]); } /* it stays put while the rider goes around */
   x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, 0, W, 30); txt(x, gnd ? 'Ground view: the deck turns' : 'Turntable view: you turn with the deck', 14, 16, { w: 700, s: nar ? 13 : 14 }); if (Q.off && !now1.over) txt(x, 'slow motion', W - 14, 16, { a: 'right', s: 12, w: 700, c: C.YE });
   const still = now1 && now1.over; if (still || !gnd) { x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, H - 28, W, 28); }
-  if (still) txt(x, (what ? what.say || (what.t === 'tree' ? 'Bumped into a tree' : 'Bumped into a flower bush') : 'Slid to a stop on the bark') + '. Press Reset to ride again.', W / 2, H - 13, { a: 'center', s: 13, w: 700 });
+  if (still) txt(x, (what ? what.say : 'Slid to a stop on the mat') + '. Press Reset to try again.', W / 2, H - 13, { a: 'center', s: 13, w: 700 });
   else if (!gnd) { /* the key names the arrows, so no word has to sit on the ride */
     const key = [['outward', C.OR], ...(Q.off ? [['Coriolis', CO]] : [])], tail = Q.off ? ': fictitious forces' : ': a fictitious force', o = { s: 13, w: 700 }, wd = key.map(q => Kit.width(x, q[0], 13, 700) + 34), all = wd.reduce((s, q) => s + q, 0) + (key.length - 1) * 14 + Kit.width(x, tail, 13, 700); let X = (W - all) / 2;
     key.forEach(([n, c], i) => { x.save(); x.setLineDash([6, 4]); arrow(x, X, H - 14, X + 28, H - 14, c, 3.4); x.restore(); txt(x, n, X + 34, H - 13, { ...o, c }); X += wd[i] + (i < key.length - 1 ? 14 : 0); }); txt(x, tail, X, H - 13, { ...o, c: C.TX });
@@ -344,7 +364,7 @@ function figure(x, s, o, hands, look, seen) {
   for (const m of [0, 1]) { const g = m ? -1 : 1, h = hands[m], el = [h[0] * 0.42 - 0.03, g * 0.25 + (h[1] - g * 0.2) * 0.42 + g * 0.045], w = [el[0] + (h[0] - el[0]) * 0.74, el[1] + (h[1] - el[1]) * 0.74], u = Math.atan2(h[1] - el[1], h[0] - el[0]);
     limb(up([w, [w[0] + (h[0] - w[0]) * 0.5, w[1] + (h[1] - w[1]) * 0.5]]), 0.055, SKIN); limb(up([[0, g * 0.2], el, w]), 0.092, o.sleeve); strip(x, up([[el[0] + 0.03 * Math.cos(u) - 0.03 * Math.sin(u), el[1] + 0.03 * Math.sin(u) + 0.03 * Math.cos(u)], [el[0] - 0.01, el[1]]]), 'rgba(8,13,24,.4)', 0.012);
     const n = [-Math.sin(u) * 0.05, Math.cos(u) * 0.05]; strip(x, up([[w[0] - n[0], w[1] - n[1]], [w[0] + n[0], w[1] + n[1]]]), o.bald ? '#b9c3d3' : 'rgba(8,13,24,.55)', 0.02);
-    spot(x, h[0] - g * 0.045 * Math.sin(u) * -1, -(h[1] - g * 0.045 * Math.cos(u)), 0.024, SKIN, INK, 0.014); spot(x, h[0], -h[1], 0.052, SKIN, INK, 0.015); for (const v of [-0.4, 0.1, 0.6]) strip(x, up([[h[0] + 0.024 * Math.cos(u + v), h[1] + 0.024 * Math.sin(u + v)], [h[0] + 0.045 * Math.cos(u + v * 0.9), h[1] + 0.045 * Math.sin(u + v * 0.9)]]), 'rgba(140,88,50,.75)', 0.009); }
+    spot(x, h[0] - g * 0.045 * Math.sin(u) * -1, -(h[1] - g * 0.045 * Math.cos(u)), 0.024, SKIN, INK, 0.014); spot(x, h[0], -h[1], 0.052, SKIN, INK, 0.015); if (!o.calm) for (const v of [-0.4, 0.1, 0.6]) strip(x, up([[h[0] + 0.024 * Math.cos(u + v), h[1] + 0.024 * Math.sin(u + v)], [h[0] + 0.045 * Math.cos(u + v * 0.9), h[1] + 0.045 * Math.sin(u + v * 0.9)]]), 'rgba(140,88,50,.75)', 0.009); }
   /* shoulders and clothes */
   const body = [[0.1, 0], [0.115, 0.17, 0.05, 0.24], [0, 0.3, -0.065, 0.25], [-0.145, 0.15, -0.135, 0], [-0.145, -0.15, -0.065, -0.25], [0, -0.3, 0.05, -0.24], [0.115, -0.17, 0.1, 0]]; shape(x, body, o.top, INK, e);
   if (!glow) { x.save(); shape(x, body, null, null); x.clip();
@@ -353,7 +373,7 @@ function figure(x, s, o, hands, look, seen) {
   else { for (const m of [-1, 1]) strip(x, [[-0.1, m * 0.18], [0, m * 0.165, 0.09, m * 0.18]], '#8f1d22', 0.014); shape(x, [[0.12, 0.115], [0, 0.155, -0.1, 0.1], [-0.1, -0.1], [0, -0.155, 0.12, -0.115]], '#b3262c', INK, 0.012); }
   x.restore(); }
   /* the head */
-  x.rotate(-look); const S = F * 0.06; /* facing away, the face slides out of sight under the hair */
+  x.rotate(-look); if (o.calm) x.scale(0.93, 0.93); const S = F * 0.06; /* facing away, the face slides out of sight under the hair */
   if (o.tail) { x.save(); x.translate(-0.12, 0); x.scale(0.5 + 0.5 * F, 1 - 0.1 * (1 - F)); x.translate(0.12, 0); shape(x, [[-0.1, 0.035], [-0.2, 0.09, -0.27, 0.05], [-0.33, 0.02, -0.36, -0.035], [-0.27, -0.03, -0.24, -0.05], [-0.17, -0.07, -0.1, -0.035]], o.hair, INK, e); strip(x, [[-0.17, 0.02], [-0.25, 0.03, -0.31, -0.01]], o.shine, 0.011); x.restore(); strip(x, [[-0.155, -0.045], [-0.17, 0, -0.155, 0.045]], INK, 0.05); strip(x, [[-0.155, -0.04], [-0.17, 0, -0.155, 0.04]], '#46c0d8', 0.028); }
   for (const m of [-1, 1]) { spot(x, 0.012, m * 0.146, 0.03, SKIN, INK, 0.014); strip(x, [[0.004, m * 0.15], [0.02, m * 0.158]], '#a8744c', 0.009); }
   shape(x, [[0.17, 0], [0.17, 0.075, 0.1, 0.115], [0.04, 0.155, -0.03, 0.14], [-0.14, 0.11, -0.14, 0], [-0.14, -0.11, -0.03, -0.14], [0.04, -0.155, 0.1, -0.115], [0.17, -0.075, 0.17, 0]], SKIN, INK, e);

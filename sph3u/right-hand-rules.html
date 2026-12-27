@@ -31,6 +31,7 @@
 .rule .small{font-size:15px}
 #forceBox{display:grid;gap:14px}#forceBox[hidden],.ctl[hidden],.checks label[hidden],#revB[hidden]{display:none}
 #forceBox .formula{margin:0}
+.panel.gaming>:not(#playSeg):not(#ringBox):not(.sim-tags):not(.st):not(.sfx-top){display:none!important}#ringBox{display:grid;gap:12px}#ringBox[hidden]{display:none}#ringBox h2{font-size:21px;font-weight:800;margin:0}#ringBox p{margin:0;font-size:16.5px;line-height:1.55}
 .panel.quizzing>:not(#playSeg):not(#quiz):not(.sim-tags){display:none!important}.inv[hidden]{display:none}
 #quiz{display:grid;gap:12px}#quiz[hidden]{display:none}#quiz h2{font-size:20px;font-weight:700;line-height:1.35;margin:0;text-wrap:balance}
 #quiz u{text-decoration-thickness:3px;text-decoration-color:var(--acc);text-underline-offset:4px}
@@ -47,8 +48,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=74"></script>
-<script src="../assets/site.js?v=80"></script>
+<script src="../catalogue.js?v=75"></script>
+<script src="../assets/site.js?v=83"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
@@ -63,7 +64,13 @@
     </div>
   </div>
   <div class="panel">
-    <div class="gt" data-kind="challenge" id="playSeg" role="group" aria-label="Simulation or challenge"><button id="goExplore" aria-pressed="true">Simulation</button><button id="goQuiz" aria-pressed="false">Physics challenge</button></div>
+    <div class="gt" id="playSeg" role="group" aria-label="Simulation or game"><button id="goExplore" aria-pressed="true">Simulation</button><button id="goGame" aria-pressed="false">Physics game</button></div>
+    <div id="ringBox" hidden>
+      <h2>Steer by Hand</h2>
+      <div class="seg" id="gseg" role="group" aria-label="Round"><button data-r="0" aria-pressed="true" aria-label="Round 1">1</button><button data-r="1" aria-pressed="false" aria-label="Round 2">2</button><button data-r="2" aria-pressed="false" aria-label="Round 3">3</button><button data-r="3" aria-pressed="false" aria-label="Round 4">4</button><button data-r="4" aria-pressed="false" aria-label="Round 5">5</button></div>
+      <p id="gnote"></p>
+      <div class="row"><button class="btn" id="ghand" data-side="left" aria-pressed="false">Show a hand</button><button class="btn acc" id="ggo" disabled>Go</button></div>
+    </div>
     <div id="quiz" hidden></div>
     <div class="seg mode" role="group" aria-label="Rule">
       <button id="mWire" aria-pressed="true">Straight wire</button>
@@ -105,10 +112,13 @@
 <script src="../assets/vendor/OrbitControls.js"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/hands.js?v=3"></script>
+<script src="../assets/people.js?v=2"></script>
+<script src="../assets/ring-game.js?v=1"></script>
+<script src="../assets/quiz-button.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-Sfx.use('ding','stick','claps');
+Sfx.use('ding','stick','claps','whump','pad','thud','tick');
 /* th, side, field and what are for RHR #3: the arrow (current, electron flow or velocity) is at the angle th to B,
    turned to the side of the viewer when side is 1; field is 1 when B points right */
 const st={mode:'wire',flow:'I',s:1,on:true,lines:true,comp:true,hide:false,hand:{wire:true,sol:true,force:true},what:'wire',q:1,th:90,side:1,field:1};
@@ -847,22 +857,28 @@ function ask(i){Qz.i=i;Qz.q=Qz.list[i];Qz.done=Qz.over=false;quizState();quizNew
 function startRound(){Qz.list=newRound();Qz.right=[];ask(0);}
 /* into the challenge and back: Explore is just as it was */
 function setQuiz(on){
-  if(on===Qz.on)return;$('goExplore').setAttribute('aria-pressed',!on);$('goQuiz').setAttribute('aria-pressed',on);document.querySelector('.panel').classList.toggle('quizzing',on);document.querySelector('.inv').hidden=on;$('quiz').hidden=!on;controls.enabled=!on;
+  if(on===Qz.on)return;document.querySelector('.panel').classList.toggle('quizzing',on);document.querySelector('.inv').hidden=on;$('quiz').hidden=!on;controls.enabled=!on;
   if(on){Qz.back={st:{...st,hand:{...st.hand}},cam:camera.position.toArray()};Qz.on=true;startRound();}
   else{Qz.on=false;Object.assign(st,Qz.back.st);camera.up.copy(UP);camera.position.fromArray(Qz.back.cam);camera.lookAt(controls.target);sun.position.set(3,5,4);hemi.position.copy(UP);if(handKey)hands[handKey].visible=false;handKey='';clearWords();aCoil.visible=false;if(lab.wB)lab.wB.visible=true;buildForceLabels();noteFor=null;controls.update();apply();}
   $('foot').hidden=on;$('footDrag').textContent=on?'Drag to lean the picture and look around. It comes back when you let go.':'Drag to rotate, and pinch or scroll to zoom.';
 }
-$('goExplore').onclick=()=>setQuiz(false);$('goQuiz').onclick=()=>setQuiz(true);
+/* the second tab: the ring game, in its own scene on the same canvas */
+RingGame.setup({renderer,stage,w:stage.clientWidth,h:stage.clientHeight,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const quizButton=QuizButton({open(){setQuiz(true);},close(){setQuiz(false);}});
+function setGame(on){if(on===RingGame.on)return;setQuiz(false);$('goExplore').setAttribute('aria-pressed',!on);$('goGame').setAttribute('aria-pressed',on);document.querySelector('.panel').classList.toggle('gaming',on);document.querySelector('.inv').hidden=on;$('ringBox').hidden=!on;$('tag').hidden=on;controls.enabled=!on;
+  $('foot').hidden=on;$('footDrag').textContent=on?'Drag to turn the view a little.':'Drag to rotate, and pinch or scroll to zoom.';for(const k in lab)if(lab[k]&&lab[k].style)lab[k].style.visibility=on?'hidden':'';$('axes').style.visibility=on?'hidden':'';RingGame.show(on);if(!on){resize();noteFor=null;apply();}}
+$('goExplore').onclick=()=>setGame(false);$('goGame').onclick=()=>setGame(true);
 
 /* ---------- loop ---------- */
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();}
-window.DRAGS=()=>Qz.on?[]:[{id:'view',c:stage,W:1,x:0.14,y:0.85*stage.clientHeight/stage.clientWidth,how:'view',all:true}]; /* what can be dragged, for the hand in pointer.js */
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();RingGame.size(w,h);}
+window.DRAGS=()=>Qz.on||RingGame.on?[]:[{id:'view',c:stage,W:1,x:0.14,y:0.85*stage.clientHeight/stage.clientWidth,how:'view',all:true}]; /* what can be dragged, for the hand in pointer.js */
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const at=new THREE.Vector3(),way=new THREE.Vector3();
 let fph=0,cph=0,last=performance.now();
 renderer.setAnimationLoop(t=>{
   const dt=Math.min(0.05,(t-last)/1000);last=t;
+  if(RingGame.on){RingGame.frame(t);return;}
   const sp=reduce?0.25:1;
   if(st.on){fph+=dt*0.07*st.s*sp;cph+=dt*0.12*st.s*FLOW[st.flow].dir*sp;fdrift+=dt*0.16*sp;}
   moveHand(dt,reduce);

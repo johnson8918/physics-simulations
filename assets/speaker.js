@@ -97,7 +97,7 @@ const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
     for (const s of [-1, 1]) { x.save(); x.translate(s * 4.4, 0.5); if (mood === 'wow') E([['M-2.7 0A2.7 2.9 0 1 0 2.7 0A2.7 2.9 0 1 0 -2.7 0Z', '#fff', INK, 0.9 * z], ['M-1.05 .4A1.05 1.15 0 1 0 1.05 .4A1.05 1.15 0 1 0 -1.05 .4Z', INK]]); else if (mood === 'loud') E([[s < 0 ? 'M-1.9 -1.5L1.5 .2L-1.9 1.700' : 'M1.9 -1.5L-1.5 .2L1.9 1.700', 0, INK, 1.4 * z]]); else if (mood === 'glee') E([['M-2 .9Q0 -2 2 .9', 0, INK, 1.5 * z]]); else E([[`M${-1.25 + look} .3A1.25 1.3 0 1 0 ${1.25 + look} .3A1.25 1.3 0 1 0 ${-1.25 + look} .3Z`, INK]]); x.restore(); }
     if (mood === 'hear' || mood === 'huh') E([['M-7 -4.6Q-4.6 -6 -2.4 -4.8', 0, INK, 1.1 * z]]);
     x.save(); x.translate(gx * 4, gx * 2.4); x.rotate(gx); E([['M-8.2 -2.7L-1 -2.7L-1 3.4L-8.2 3.4ZM1 -2.7L8.2 -2.7L8.2 3.4L1 3.4Z', 'rgba(255,255,255,.22)', INK, 1.5 * z], ['M-1 -.6Q0 -1.4 1 -.6', 0, INK, 1.4 * z]]); if (!gx) E([['M-8.2 -1L-9.6 -.4M8.2 -1L9.6 -.4', 0, INK, 1.4 * z]]); x.restore(); E([['M-.9 4.7Q0 5.6 1 4.6', 0, LINE, 1.2]]);
-    if (mood === 'wow') E([['M-3.6 7Q-3.4 5.6 0 5.6Q3.4 5.6 3.6 7Q3.8 11 0 11.2Q-3.8 11 -3.6 7Z', '#5b1d22', INK, 1], ['M-2.9 6.6Q0 5.9 2.9 6.6L2.6 7.4L-2.6 7.4Z', '#fff']]); else if (mood === 'loud') E([['M-4.4 6.6Q-2.2 5.6 0 6.5Q2.2 7.4 4.6 6.3Q5.2 9.4 3 10.4Q1.4 9.6 0 10.2Q-2 11 -3.4 9.8Q-4.9 8.6 -4.4 6.6Z', '#5b1d22', INK, 1], ['M-3.7 7Q-2 6.3 0 7.1Q2 7.9 3.9 7L3.600 8.100Q1.8 8.900 0 8.200Q-1.8 7.400 -3.4 8.100Z', '#fff']]); else if (mood === 'glee') E([['M-4 5.9Q0 6.9 4 5.9Q3.6 9.8 0 9.9Q-3.6 9.8 -4 5.9Z', '#5b1d22', INK, 1.1], ['M-3.5 6.4Q0 7.2 3.5 6.4L3.1 7.5Q0 8.1 -3.1 7.5Z', '#fff']]); else if (mood === 'huh') E([['M-2.4 7.9L2.200 7.200', 0, INK, 1.3 * z]]); else if (mood === 'hear') E([['M-1.7 7.5Q0 6.600 1.7 7.5Q0 8.700 -1.7 7.5Z', '#5b1d22', INK, 1]]); else E([['M-2.6 7.1Q0 8.9 2.6 7.1', 0, INK, 1.3 * z]]);
+    if (mood === 'wow') E([['M-3.6 7Q-3.4 5.6 0 5.6Q3.4 5.6 3.6 7Q3.8 11 0 11.2Q-3.8 11 -3.6 7Z', '#5b1d22', INK, 1], ['M-2.9 6.6Q0 5.9 2.9 6.6L2.6 7.4L-2.6 7.4Z', '#fff']]); else if (mood === 'loud') E([['M-4.4 6.6Q-2.2 5.6 0 6.5Q2.2 7.4 4.6 6.3Q5.2 9.4 3 10.4Q1.4 9.6 0 10.2Q-2 11 -3.4 9.8Q-4.9 8.6 -4.4 6.6Z', '#5b1d22', INK, 1], ['M-3.7 7Q-2 6.3 0 7.1Q2 7.9 3.9 7L3.600 8.100Q1.8 8.900 0 8.200Q-1.8 7.400 -3.4 8.100Z', '#fff']]); else if (mood === 'glee') E([['M-4 5.9Q0 6.9 4 5.9Q3.6 9.8 0 9.9Q-3.6 9.8 -4 5.9Z', '#5b1d22', INK, 1.1], ['M-3.5 6.4Q0 7.2 3.5 6.4L3.1 7.5Q0 8.1 -3.1 7.5Z', '#fff']]); else if (mood === 'huh') E([['M-2.4 7.9L2.200 7.200', 0, INK, 1.3 * z]]); else if (mood === 'hear') E([['M-1.7 7.5Q0 6.600 1.7 7.5Q0 8.700 -1.7 7.5Z', '#5b1d22', INK, 1]]); else if (mood === 'calm') E([['M-2 7.3Q0 8.4 2 7.3', 0, INK, 1.2]]); else E([['M-2.6 7.1Q0 8.9 2.6 7.1', 0, INK, 1.3 * z]]);
     /* the hair. In the wind the fringe is blown off the forehead */
     if (up > 0.35) E([['M-9.4 1.6Q-11.4 -3.4 -9.600 -7.600Q-6.8 -13.200 -.4 -13.6Q6 -14.600 9.4 -10.6Q11.8 -7 10.4 -2.4L9.4 1.6Q9.200 -3 7.6 -5.8Q2 -9.600 -4.600 -8.200Q-8.600 -6 -9.4 1.600Z', HAIR, INK], ['M-7.6 -7.4Q-4.6 -11.4 1 -11.6M-3 -9.6Q2 -12 7.6 -9.4', 0, '#5d6980', 1.1]]);
     else E([['M-9.4 1.6Q-11.6 -3.4 -10.6 -7.6Q-8.8 -13.4 -2.4 -13.8Q3.6 -15.6 8 -12Q11.8 -8.8 10.6 -3.4L9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.2L3.3 -5.8L.8 -3.4L-1.8 -5.8L-4.3 -3.2L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', HAIR, INK], ['M-7.6 -7Q-5.6 -11 -1 -11.6M-2 -8.4Q1 -11.6 5.4 -11.4M4.4 -8Q6.6 -9.6 8.6 -8.6', 0, '#5d6980', 1.1]]);
@@ -129,8 +129,8 @@ const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
       x.save(); x.translate(0, d * k); x.scale(k, k); x.clip(P(BODY)); x.scale(1 / k, 1 / k); x.fillStyle = TOP; x.beginPath(); x.arc(s * 0.194 * k, -1.204 * k, 0.061 * k + e * 1.3, 0, TAU); x.fill(); x.restore();
     } };
     if (!o.over) arms();
-    const scarf = () => { x.save(); x.translate(0, d * k); tail(x, k, e, wind, t); x.restore(); M([['M-.098 -1.3Q-.112 -1.352 -.08 -1.372Q0 -1.33 .08 -1.372Q.112 -1.352 .098 -1.3Q0 -1.232 -.098 -1.3Z', SCARF, INK], ['M-.05 -1.337L-.056 -1.275M.052 -1.337L.058 -1.275', 0, SCARFD, 0.016]]); }; scarf();
-    x.save(); x.translate(...S([0, 1.5 - d])); if (o.nod) x.rotate(o.nod); const r = 0.0148 * k; x.scale(r, r); face(x, o.mood, clamp(k * 0.018, 0.9, 2.4) / r, Math.max(1, 0.55 / r), wind, t); x.restore(); if (o.over) { arms(); /* hands over his ears, the scarf still in front of his shoulders */ x.save(); x.beginPath(); x.rect(-k, (d - 1.315) * k, 2 * k, k); x.clip(); scarf(); x.restore(); }
+    const scarf = () => { x.save(); x.translate(0, d * k); tail(x, k, e, wind, t); x.restore(); M([['M-.098 -1.3Q-.112 -1.352 -.08 -1.372Q0 -1.33 .08 -1.372Q.112 -1.352 .098 -1.3Q0 -1.232 -.098 -1.3Z', SCARF, INK], ['M-.05 -1.337L-.056 -1.275M.052 -1.337L.058 -1.275', 0, SCARFD, 0.016]]); }; if (!o.calm) scarf();
+    x.save(); x.translate(...S([0, (o.calm ? 1.49 : 1.5) - d])); if (o.nod) x.rotate(o.nod); const r = (o.calm ? 0.0138 : 0.0148) * k; x.scale(r, r); face(x, o.mood, clamp(k * 0.018, 0.9, 2.4) / r, Math.max(1, 0.55 / r), wind, t); x.restore(); if (o.over) { arms(); /* hands over his ears, the scarf still in front of his shoulders */ x.save(); x.beginPath(); x.rect(-k, (d - 1.315) * k, 2 * k, k); x.clip(); scarf(); x.restore(); }
     x.restore();
   }
   /* him with a thin light edge, k pixels to the metre */
@@ -268,7 +268,7 @@ const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
     const w = Math.max(...rows.map(t => Kit.width(x, t, s, 700))) + 20, h = rows.length * (s + 4) + 12; l = clamp(l, 5, W - w - 5); const a = clamp(tx, l + 14, l + w - 14); x.lineJoin = 'round'; x.fillStyle = '#fffaf0'; x.strokeStyle = INK; x.lineWidth = 2;
     rr(x, l, y, w, h, 10); x.stroke(); const q = ty > y + h ? y + h - 1.5 : y + 1.5; x.beginPath(); x.moveTo(a - 6, q); x.lineTo(tx, ty); x.lineTo(a + 6, q); x.stroke(); x.fill(); rr(x, l, y, w, h, 10); x.fill(); rows.forEach((t, i) => Kit.txt(x, t, l + w / 2, y + 6.5 + (i + 0.5) * (s + 4), { a: 'center', s, w: 700, c: INK }));
   }
-  return { INK, CB, CF, CI, LOOK, WIDE, TALL, MOUTH, art, at, dot, box, arrow, words, man, speaker, front, air, room, thing, shelf, note, bubble, tone };
+  return { INK, CB, CF, CI, LOOK, WIDE, TALL, MOUTH, art, at, dot, box, arrow, words, body, man, speaker, front, air, room, thing, shelf, note, bubble, tone };
 })();
 
 /* ---------- sounds of its own: five short tunes made up for this page, a buzzing cone for a speaker that is turned up too far, and one drum hit ---------- */
@@ -317,27 +317,38 @@ const marks = (kind, cur, dim) => { const v = Math.abs(cur) < 0.06 ? 0 : Math.si
 const S = { sig: 'ac', way: 1, pole: 1, kind: 'I', ph: 0, cur: 0, go: 0, t: 0, trace: [], past: Past(), wind: 0, r: 2 };
 seg($('sig'), v => { S.sig = v; $('sfc').hidden = v !== 'ac'; }); flowControl($('flow'), v => { S.kind = v; });
 S.glide = null; $('rev').onclick = () => { S.way = -S.way; if (SAFE) Sfx.play('toggle', { k: 0.8 }); }; $('mag').onclick = () => { S.pole = -S.pole; if (SAFE) Sfx.play('toggle', { k: 0.6 }); };
+/* the calm look of this tab: a plain dark wall with a faint grid, a plain floor, and a thin pale edge round what stands on it */
+const PALE = '#dfe8f5', SLATE = { ...A.LOOK.sim, body: '#5d7396', edge: '#33476a' };
+/* the listener is the game's Mr. Li on a calm day, standing still: quieter colours and a thin light edge, painted once for each size */
+function listener(x, px, py, k) {
+  const w = 1.2 * k, h = 1.9 * k, up = 1.82 * k, e = clamp(k * 0.008, 0.75, 1.2), paint = (n, fn) => Game.sheet(x, n, k.toFixed(2), w, h, fn), him = g => { g.translate(w / 2, up); A.body(g, k, { mood: 'calm', calm: 1, L: REST, R: REST }); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(52,74,112,.17)'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; };
+  const a = paint('listener', him), b = paint('listener edge', g => { him(g); g.globalCompositeOperation = 'source-in'; g.fillStyle = PALE; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; });
+  for (let i = 0; i < 12; i++) x.drawImage(b, px - w / 2 + e * Math.cos(i * TAU / 12), py - up + e * Math.sin(i * TAU / 12), w, h); x.drawImage(a, px - w / 2, py - up, w, h);
+}
+function plainWall(x, W, H, floor) {
+  Game.put(x, Game.sheet(x, 'splain', floor, W, H, g => { const s = g.createLinearGradient(0, 0, 0, floor); s.addColorStop(0, '#0f192c'); s.addColorStop(1, '#1f3a60'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(140,170,220,.07)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, floor); } for (let j = 32.5; j < floor; j += 32) { g.moveTo(0, j); g.lineTo(W, j); } g.stroke(); g.fillStyle = '#263957'; g.fillRect(0, floor, W, H - floor); g.fillStyle = PALE; g.fillRect(0, floor - 0.75, W, 1.5); }), 0, 0);
+}
 function drawSim(dt, now) {
   const { x, W, H } = simFit($('view'), 0.6, 1, 620), nar = W < 599, G = plan(W, H, 0, nar), I = +$('si').value, N = +$('sn').value, B = +$('sb').value, f = +$('sf').value, ac = S.sig === 'ac', F = R.force(N, I, B, S.r); x$ = x; if (reduce) dt *= 0.5;
   $('sio').textContent = I.toFixed(1) + ' A'; $('sno').textContent = N; $('sbo').textContent = B.toFixed(2) + ' T'; $('sfo').textContent = f + ' Hz';
   S.t += dt; S.ph += dt * TAU * f / 200; const want = S.way * I * (ac ? Math.cos(S.ph) : 1); S.cur += (want - S.cur) * (dt ? 1 - Math.exp(-dt / 0.045) : 1); S.go += dt * S.cur / 3 * 0.9 * (S.kind === 'e' ? -1 : 1);
   const u = S.cur / I, Fn = F * u * S.pole, d = 13 * Math.sign(Fn) * Math.sqrt(Math.abs(Fn) / 30); S.past.add(S.t, d);
-  A.room(x, W, H, 0, G.floor, 0, 0);
+  /* the coil from the front stands at the top right, and the listener below it, so that the air between has the most room */
+  const R0 = nar ? Math.min(54, (G.floor - 1.76 * G.k - 46) / 2) : Math.min(78 * G.z, (G.floor - 1.76 * G.k - 40) / 1.9), cx = nar ? (G.right + W) / 2 : Math.min(W - R0 - 26, G.man + 0.62 * G.k + R0), cy = nar ? 25 + R0 : 34 + R0, tall = (nar ? 0.76 : 0.8) * G.k; G.man = cx;
+  plainWall(x, W, H, G.floor);
   const speed = 78, px = Math.min(1.1, 0.062 * speed * 200 / f / TAU) * G.s; airOf(G, a => S.past.at(S.t - a / speed) * px);
   /* the amplifier: the current it sends, over the last seconds */
+  A.box(x, G.ox - 1.6, G.floor - G.amp - 1.6, 154 * G.s + 3.2, G.amp - 1.8, 8.4, PALE); A.box(x, G.ox - 1.6, G.axis - 103 * G.s - 1.6, 154 * G.s + 3.2, 206 * G.s + 3.2, 7 * G.s + 1.6, PALE);
   const b = ampBox(x, G); if (!S.trace.length || S.t - S.trace[S.trace.length - 1][0] > 0.02) S.trace.push([S.t, S.cur]); while (S.trace.length && S.trace[0][0] < S.t - 3.2) S.trace.shift();
   const lab = nar ? 74 : 92 * G.z, sx = b.l + lab, sw = b.w - lab; A.words(x, [['I', '', 1], [' = ' + (Math.abs(S.cur) < 0.05 ? 0 : S.cur).toFixed(1) + ' A']], b.l + 1, b.t + b.h / 2, { s: nar ? 13 : 15, c: A.CI });
   A.box(x, sx, b.t, sw, b.h, 5, '#0d1526', INK, 1.4); x.save(); Kit.rr(x, sx, b.t, sw, b.h, 5); x.clip(); x.fillStyle = 'rgba(160,185,225,.35)'; x.fillRect(sx, b.t + b.h / 2 - 0.6, sw, 1.2); x.strokeStyle = A.CI; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); const Y = v => b.t + b.h / 2 - v / 3 * (b.h / 2 - 5); S.trace.forEach(([t, v], i) => { const a = sx + sw - 9 - (S.t - t) / 3.2 * sw; i ? x.lineTo(a, Y(v)) : x.moveTo(a, Y(v)); }); x.stroke(); A.dot(x, sx + sw - 9, Y(S.cur), 3.6, '#fff', INK, 1); x.restore();
   const [top, bottom] = marks(S.kind, u);
-  A.speaker(x, G.ox, G.axis, G.s, { look: A.LOOK.sim, pole: S.pole, cur: u * Math.sqrt(I / 3), kind: S.kind, turns: N / 10, d, push: Math.abs(Fn) < 0.3 ? 0 : Math.sign(Fn) * 5 + 30 * Fn / 30, phase: S.go, still: 1, top, bottom, names: 1, ws: G.ws, field: (B - 0.3) / 0.7 });
-  /* the coil from the front, above Mr. Li */
-  const R0 = nar ? Math.min(54, (G.floor - 1.76 * G.k - 46) / 2) : Math.min(78 * G.z, (G.floor - 1.76 * G.k - 40) / 1.9), cx = nar ? (G.right + W) / 2 : Math.min(W - R0 - 26, G.man + 0.62 * G.k + R0), cy = nar ? 25 + R0 : 34 + R0;
-  A.box(x, cx - R0 - 12, 5, 2 * R0 + 24, cy + R0 + (nar ? 25 : 31) - 5, 10, '#1a2540', '#5d7499', 1.2); txt(x, 'From the front', cx, nar ? 15 : 20, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#c9d6ea' }); A.front(x, cx, cy, R0, { pole: S.pole, kind: S.kind, phase: S.go });
+  A.speaker(x, G.ox, G.axis, G.s, { look: SLATE, pole: S.pole, cur: u * Math.sqrt(I / 3), kind: S.kind, turns: N / 10, d, push: Math.abs(Fn) < 0.3 ? 0 : Math.sign(Fn) * 5 + 30 * Fn / 30, phase: S.go, still: 1, top, bottom, names: 1, ws: G.ws, field: (B - 0.3) / 0.7 });
+  /* the coil from the front */
+  A.box(x, cx - R0 - 12, 5, 2 * R0 + 24, cy + R0 + (nar ? 25 : 31) - 5, 10, '#0f192c', '#8296b8', 1.5); txt(x, 'From the front', cx, nar ? 15 : 20, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#c9d6ea' }); A.front(x, cx, cy, R0, { pole: S.pole, kind: S.kind, phase: S.go });
   const fw = Math.abs(Fn) < 0.3 ? '' : Fn > 0 ? ' [toward you]' : ' [away]'; A.words(x, [['F', 'M', 1], [fw || ' = 0']], cx, cy + R0 + (nar ? 13 : 17), { a: 'center', s: nar ? 12.5 : 14, c: A.CF });
-  /* Mr. Li: he hears only a cone that keeps moving */
-  const loud = ac ? clamp((F - 14) / 9, 0, 1) : 0, soft = !ac || F < 3; S.wind += (loud - S.wind) * (1 - Math.exp(-dt * 4)); const bt = S.t * TAU * 0.8, w = S.wind;
-  const pose = S.pose = S.glide(w > 0.4 ? POSE.loud(S.t, w) : soft ? POSE.quiet() : POSE.dance(reduce ? 0 : bt), dt); A.man(x, G.man, G.floor + 3, G.k, { ...pose, t: reduce ? 0 : S.t });
-  if (soft && !ac) A.bubble(x, nar ? ['Is it on?'] : ['Is it on? I can’t hear a thing.'], G.man + 0.24 * G.k, G.floor - 1.2 * G.k, G.man + 0.13 * G.k, G.floor - 1.38 * G.k, nar ? 12.5 : 14.5, W);
+  /* the listener stands still, with his ears in the sound */
+  listener(x, G.man, G.floor + 0.5, tall);
   if (SAFE && ac && dt) Sfx.hold('pure', clamp(Math.sqrt(F / 30), 0.06, 1), f / 400);
   tiles($('out'), [['Wire in the field L', R.wire(N, S.r).toFixed(2) + ' m'], [`Push on the cone <span style="white-space:nowrap">${V('F')}<sub>M</sub></span>${ac ? ' at its largest' : ''}`, F.toFixed(2) + ' N' + (ac ? '' : S.way * S.pole > 0 ? ' [right]' : ' [left]')], ['The cone', ac ? `moves out and in ${f} times a second` : 'is held still, so there is no sound', 1]], `F<sub>M</sub> = ILB, with L = N(2πr) and r = 2.00 cm`);
 }

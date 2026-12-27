@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Demos, Simulations and Games</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=74">
+<link rel="preload" as="script" href="catalogue.js?v=75">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -427,7 +427,7 @@ footer :focus-visible{outline-color:#22b8f0}
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone. <a href="teachers.html" style="display:inline-block;margin:-10px -6px;padding:10px 6px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">For teachers</a></p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=74"></script>
+<script src="catalogue.js?v=75"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
@@ -462,7 +462,7 @@ function go(c, n) {
   start.classList.add('go'); /* it slides only once someone chooses */
   course = c; chapter = n; draw();
 }
-const GAMES = new Set('sph3u/chain-reaction sph3u/circuits sph3u/coffee-for-mr-li sph3u/crossing-a-river sph3u/doppler-and-mach-cone sph3u/faraday-ring sph3u/friction-up-close sph3u/golf-on-a-slope sph3u/guitar-strings sph3u/half-life sph3u/motion-graphs sph3u/projectile-motion sph3u/resonance sph3u/roller-coaster sph3u/sound-waves sph3u/terminal-speed sph3u/three-point-shot sph3u/tug-of-war sph3u/wire-to-electromagnet sph4u/banked-curve sph4u/bungee-jump sph4u/charges-in-a-magnetic-field sph4u/collisions-2d sph4u/diffraction sph4u/double-slit sph4u/electric-field-lines sph4u/flight-in-wind sph4u/golf-on-a-slope sph4u/helical-motion sph4u/loudspeaker sph4u/motion-graphs sph4u/muon-race sph4u/orbits-and-energy sph4u/photoelectric-effect sph4u/projectile-motion sph4u/ramp-and-friction sph4u/refraction sph4u/river-crossing sph4u/rotating-frames sph4u/three-point-shot sph4u/twin-trip sph4u/two-point-sources sph4u/water-waves'.split(' ')), CHALLENGES = new Set('sph3u/elevator sph3u/right-hand-rules sph4u/right-hand-rules'.split(' ')); /* read from the pages when the site is published */
+const GAMES = new Set('sph3u/chain-reaction sph3u/circuits sph3u/coffee-for-mr-li sph3u/crossing-a-river sph3u/doppler-and-mach-cone sph3u/faraday-ring sph3u/friction-up-close sph3u/golf-on-a-slope sph3u/guitar-strings sph3u/half-life sph3u/motion-graphs sph3u/projectile-motion sph3u/resonance sph3u/right-hand-rules sph3u/roller-coaster sph3u/sound-waves sph3u/terminal-speed sph3u/three-point-shot sph3u/tug-of-war sph3u/wire-to-electromagnet sph4u/airbag-crash sph4u/banked-curve sph4u/bungee-jump sph4u/charges-in-a-magnetic-field sph4u/collisions-2d sph4u/diffraction sph4u/double-slit sph4u/electric-field-lines sph4u/flight-in-wind sph4u/golf-on-a-slope sph4u/helical-motion sph4u/loudspeaker sph4u/motion-graphs sph4u/muon-race sph4u/orbits-and-energy sph4u/photoelectric-effect sph4u/projectile-motion sph4u/ramp-and-friction sph4u/refraction sph4u/right-hand-rules sph4u/river-crossing sph4u/rotating-frames sph4u/three-point-shot sph4u/twin-trip sph4u/two-point-sources sph4u/water-waves'.split(' ')), CHALLENGES = new Set('sph3u/elevator'.split(' ')); /* read from the pages when the site is published */
 function play(s) { const p = s.page.replace('.html', ''); return GAMES.has(p) ? '<span class="tag play">Game available</span>' : CHALLENGES.has(p) ? '<span class="tag play">Challenge available</span>' : ''; }
 const plays = s => play(s) !== '';
 const QUIZZES = new Set('sph3u/alpha-beta-gamma sph3u/connecting-meters sph3u/heating-curve sph3u/lenzs-law sph3u/pulses sph3u/standing-waves sph3u/wave-particles sph4u/ball-on-a-bus sph4u/electromagnetic-waves sph4u/mass-on-a-spring sph4u/slits-and-gratings sph4u/vertical-loop'.split(' ')), quiz = s => QUIZZES.has(s.page.replace('.html','')) ? '<span class="tag play">Quiz available</span>' : '';
@@ -596,6 +596,6 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
 </script>
 <script src="assets/search.js?v=1" defer></script>
 <script src="assets/report.js?v=1" defer></script>
-<script src="assets/stars.js?v=13&p=2"></script>
+<script src="assets/stars.js?v=16"></script>
 </body>
 </html>
