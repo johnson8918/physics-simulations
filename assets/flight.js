@@ -7,8 +7,7 @@
    Flight.route(a, b)           { d, b }: kilometres and starting direction (degrees clockwise from [N]) of the shortest route between two [lat, lon], on the WGS 84 Earth
    Flight.at(lat, lon)          a place on the map, in km
    Flight.world(x, W, H, o)     the whole world on one rectangle, for picking cities. Answers { X(lon), Y(lat), k } in pixels. o: { l, r } the longitudes at the sides, top: the latitude at the top
-   Flight.map(x, v, o)          sea, land and the shading of the mountain ranges. v: { W, H, k, X(km), Y(km) }, k pixels per km. o.key: repaint when it changes
-   Flight.rings(x, v, step)     circles at true distances from the takeoff city; answers [distance, radius] of each for the labels
+   Flight.map(x, v, o)          sea, land and the shading of the mountain ranges. v: { W, H, k, X(km), Y(km) }, k pixels per km. o.ring: circles at true distances from the takeoff city, every so many km. o.slide: see map. o.key: repaint when it changes
    Flight.mark(x, name, px, py, s)   a small drawn landmark that stands on (px, py)
    Flight.plane(x, px, py, a, s, o)   the plane, nose along bearing a. o: { jet, spin, ghost, shade }
    Flight.cloud(x, px, py, s, n)      one flat cloud, three shapes
@@ -62,15 +61,16 @@ window.Flight = (() => {
     x.drawImage(page, 0, 0, page.width, page.height, 0, 0, page.width / z, page.height / z); return { k: k * DEG, X: l => v.X(l * DEG), Y: a => v.Y(merc(a)) };
   }
 
-  /* the map is painted once, with room to spare on every side, then slid along; it is painted again when the scale changes or the spare room runs out */
-  const sheet = document.createElement('canvas'), SPARE = 150;
+  /* the map and its circles are painted once for a whole flight and then only copied. o.slide: where the takeoff city stands at the start and at
+     the end, [x0, y0, x1, y1] in pixels, when the ground slides past; the sheet then reaches over all of it. It is painted again when the view changes */
+  const sheet = document.createElement('canvas');
   function map(x, v, o = {}) {
-    const z = x.getTransform().a, ox = v.X(0), oy = v.Y(0), w = v.W + 2 * SPARE, h = v.H + 2 * SPARE, key = [v.W, v.H, v.k.toPrecision(6), z.toFixed(4), o.key || ''].join();
-    if (!had || had.key !== key || Math.abs(ox - had.ox) > SPARE || Math.abs(oy - had.oy) > SPARE) {
-      const pw = Math.ceil(w * z), ph = Math.ceil(h * z); if (sheet.width !== pw || sheet.height !== ph) { sheet.width = pw; sheet.height = ph; }
-      had = { key, ox, oy }; const g = sheet.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); paint(g, { W: w, H: h, k: v.k, X: e => v.X(e) + SPARE, Y: n => v.Y(n) + SPARE });
+    const z = x.getTransform().a, ox = v.X(0), oy = v.Y(0), [a0, b0, a1, b1] = o.slide || [ox, oy, ox, oy], a = Math.max(a0, a1), b = Math.max(b0, b1), w = Math.ceil(v.W + Math.abs(a1 - a0)), h = Math.ceil(v.H + Math.abs(b1 - b0)), q = Math.min(z, Math.sqrt(12e6 / (w * h))), key = [w, h, a.toFixed(1), b.toFixed(1), v.k.toPrecision(6), q.toFixed(4), o.ring || 0, o.key || ''].join();
+    if (had !== key) {
+      const pw = Math.ceil(w * q), ph = Math.ceil(h * q); if (sheet.width !== pw || sheet.height !== ph) { sheet.width = pw; sheet.height = ph; }
+      had = key; const g = sheet.getContext('2d'), u = { W: w, H: h, k: v.k, X: e => a + e * v.k, Y: n => b - n * v.k }; g.setTransform(q, 0, 0, q, 0, 0); paint(g, u); if (o.ring) rings(g, u, o.ring);
     }
-    x.drawImage(sheet, 0, 0, sheet.width, sheet.height, ox - had.ox - SPARE, oy - had.oy - SPARE, sheet.width / z, sheet.height / z);
+    x.drawImage(sheet, 0, 0, sheet.width, sheet.height, ox - a, oy - b, sheet.width / q, sheet.height / q);
   }
   function paint(x, v, all) {
     const { W, H, k, X, Y } = v, p = all ? all[0] : paths(), ox = X(0), oy = Y(0), wide = w => w / k * Math.min(1, Math.max(0.42, k / 0.036)); x.save(); x.fillStyle = '#060c18'; x.fillRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round';
@@ -164,6 +164,7 @@ window.Flight = (() => {
 
   function burst(x, a, b, t) { x.save(); x.lineCap = 'round'; for (const [dx, dy, t0, c, n] of [[-30, -58, 0, '#ffe04a', 11], [28, -70, 0.45, '#ff7a8a', 12], [2, -86, 0.9, '#7fe3ff', 13], [-36, -80, 1.5, '#a5f28f', 11], [32, -48, 1.9, '#ffd0f0', 11]]) { const u = ((t - t0) % 3.2) / 1.1; if (t < t0 || u > 1 || t > 9) continue; const R = 23 * (1 - (1 - u) ** 2.4); x.globalAlpha = Math.min(1, 2.4 * (1 - u)); x.strokeStyle = c; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < n; i++) { const g = i / n * TAU + t0, p = R * 0.6, d = 6 * u * u; x.moveTo(a + dx + p * Math.cos(g), b + dy + p * Math.sin(g) + d); x.lineTo(a + dx + R * Math.cos(g), b + dy + R * Math.sin(g) + d); } x.stroke(); } x.restore(); }
 
-  function rings(x, v, step) { x.save(); x.strokeStyle = 'rgba(235,244,255,.3)'; x.lineWidth = 1.2; x.setLineDash([2, 6]); const say = []; for (let d = step; d < EDGE; d += step) { const r = d * v.k; if (r < 40) continue; x.beginPath(); x.arc(v.X(0), v.Y(0), r, 0, TAU); x.stroke(); say.push([d, r]); } x.restore(); return say; }
-  return { at, centre, route, world, map, rings, mark, plane, cloud, rose, burst, label, width, EDGE };
+  /* only the circles that cross the picture are drawn: a short trip has 200 of them, most far outside it */
+  function rings(x, v, step) { x.save(); x.strokeStyle = 'rgba(235,244,255,.3)'; x.lineWidth = 1.2; x.setLineDash([2, 6]); const a = v.X(0), b = v.Y(0), far = Math.hypot(Math.max(a, v.W - a), Math.max(b, v.H - b)), near = Math.hypot(Math.max(0, -a, a - v.W), Math.max(0, -b, b - v.H)); for (let d = step; d < EDGE && d * v.k < far; d += step) { const r = d * v.k; if (r < 40 || r < near) continue; x.beginPath(); x.arc(a, b, r, 0, TAU); x.stroke(); } x.restore(); }
+  return { at, centre, route, world, map, mark, plane, cloud, rose, burst, label, width, EDGE };
 })();

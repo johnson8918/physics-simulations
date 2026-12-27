@@ -27,7 +27,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </head>
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Work out the <b>heading</b> and the <b>time in the air</b>, and type them in.', 'Press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
-<script src="../catalogue.js?v=47"></script>
+<script src="../catalogue.js?v=48"></script>
 <script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
@@ -77,7 +77,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </section>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=15"></script>
-<script src="../assets/flight.js?v=4"></script>
+<script src="../assets/flight.js?v=5"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 {
@@ -101,10 +101,12 @@ const now = () => {
   const a = [v * sa(h * D), v * ca(h * D)], q = [w * sa(to * D), w * ca(to * D)], g = [a[0] + q[0], a[1] + q[1]], vg = Math.hypot(...g), z = [c.d * sa(c.b * D), c.d * ca(c.b * D)], R = (g0 ? 0.01 : 0.02) * c.d;
   /* closest approach of the straight path to the city */
   const dot = z[0] * g[0] + z[1] * g[1], fwd = dot > 0.05 * c.d * vg && vg > 1e-6 ? dot : 0, near = fwd > 1e-6 ? fwd / vg / vg : 0, miss = fwd > 1e-6 ? Math.abs(z[0] * g[1] - z[1] * g[0]) / vg : c.d, hit = fwd > 0 && miss <= R, base = c.d / v;
-  const T = hit ? near : vg < 1 ? base : fwd > 0 ? Math.min(Math.max(near * 1.06, 0.45 * c.d / vg), 60 * base) : Math.min(0.55 * c.d / vg, 2 * base), sec = clamp(7 * T / base, 4, 16);
+  const T0 = hit ? near : vg < 1 ? base : fwd > 0 ? Math.min(Math.max(near * 1.06, 0.45 * c.d / vg), 60 * base) : Math.min(0.55 * c.d / vg, 2 * base);
+  /* the view never moves, so a flight that would leave the picture ends at its edge. It is off the map only if the city was still ahead */
+  const edge = hit || vg < 1 ? Infinity : leaves(g), T = Math.min(T0, edge), out = edge < T0 && !(fwd > 0 && edge >= near), sec = clamp(7 * T / base, out ? 2.5 : 4, 16);
   /* can any heading do it? The airspeed must cancel the part of the wind across the route and still move the plane forward */
   const u = [z[0] / c.d, z[1] / c.d], al = q[0] * u[0] + q[1] * u[1], ac = Math.abs(q[0] * u[1] - q[1] * u[0]), can = ac < v && Math.sqrt(v * v - ac * ac) + al > 1e-6;
-  return { c, v, w, h, from, to, a, q, g, vg, b: (Math.atan2(g[0], g[1]) / D + 360) % 360, z, R, near, miss, hit, T, rate: T / sec, idle: base / 7, can, fwd };
+  return { c, v, w, h, from, to, a, q, g, vg, b: (Math.atan2(g[0], g[1]) / D + 360) % 360, z, R, near, miss, hit, T, rate: T / sec, idle: base / 7, can, fwd, out };
 };
 const dir = (b, n = 1) => { b = (b % 360 + 360) % 360; const s = b > 90 && b < 270, a = s ? Math.abs(180 - b) : Math.min(b, 360 - b), e = b < 180 ? 'E' : 'W', z = 0.5 * 10 ** -n; return a < z ? (s ? '[S]' : '[N]') : a > 90 - z ? `[${e}]` : `[${s ? 'S' : 'N'}${f(a, n)}${e}]`; };
 const km = v => { const s = String(Math.round(v / 10) * 10); return s.length > 4 ? s.replace(/\B(?=(\d{3})+$)/g, ',') : s; };
@@ -138,7 +140,20 @@ $('gview').addEventListener('click', () => { restart(); if (prob && !solved) say
 /* clouds and wind marks ride with the air. Their places repeat every S pixels at the starting scale */
 const CL = [[0.08, 0.2, 0], [0.34, 0.72, 1], [0.6, 0.12, 2], [0.82, 0.55, 0], [0.16, 0.92, 2], [0.55, 0.42, 1]], ST = [[0.1, 0.5], [0.3, 0.25], [0.52, 0.8], [0.75, 0.3], [0.9, 0.9], [0.2, 0.05], [0.66, 0.58], [0.44, 0.03], [0.02, 0.76], [0.86, 0.1]];
 
-/* the picture's scale and place: wide enough for Ottawa, the city and the plane */
+/* the view of one trip, chosen from its two cities before takeoff and kept until the next trip. Both cities and their signs fit in box; the end of
+   every flight whose path over the ground points up to WRONG degrees to either side of the city fits in edge, where only the plane has to fit */
+const WRONG = 25; let VIEW = null, viewed = '';
+function still(c, box, edge) {
+  const key = [c.key, ...Object.values(box), ...Object.values(edge)].map(v => v.toFixed ? v.toFixed(1) : v).join(); if (viewed === key) return VIEW; viewed = key;
+  const pt = (g, d) => [d * Math.sin((c.b + g) * D), d * Math.cos((c.b + g) * D)], A = [[0, 0], pt(0, c.d)], B = [pt(180, 0.06 * c.d)]; for (let g = -WRONG; g <= WRONG; g += 5) B.push(pt(g, 1.06 * c.d * Math.cos(g * D)));
+  const side = (i, m, k, a0, a1, b0, b1) => { const a = A.map(p => p[i] * m * k), b = B.map(p => p[i] * m * k), lo = Math.max(a0 - Math.min(...a), b0 - Math.min(...b)), hi = Math.min(a1 - Math.max(...a), b1 - Math.max(...b)); return [lo, hi, clamp((a0 + a1 - Math.min(...a) - Math.max(...a)) / 2, lo, Math.max(lo, hi))]; }, both = k => [side(0, 1, k, box.l, box.r, edge.l, edge.r), side(1, -1, k, box.t, box.b, edge.t, edge.b)];
+  let lo = 1e-6, hi = 0.55; if (both(hi).some(q => q[0] > q[1])) { for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (both(m).some(q => q[0] > q[1])) hi = m; else lo = m; } } else lo = hi; const [u, v] = both(lo).map(q => q[2]), k = lo;
+  return VIEW = { k, X: e => u + e * k, Y: n => v - n * k, o: [u, v], edge };
+}
+/* hours until a plane with ground velocity g reaches the edge of the view */
+const leaves = g => { if (!VIEW) return Infinity; const { k, o, edge: e } = VIEW, a = g[0] * k, b = -g[1] * k; return Math.min(a > 0 ? (e.r - o[0]) / a : a < 0 ? (e.l - o[0]) / a : Infinity, b > 0 ? (e.b - o[1]) / b : b < 0 ? (e.t - o[1]) / b : Infinity); };
+
+/* the picture's scale and place when it moves with the air: wide enough for both cities and the plane */
 function look(pts, box) { const e = pts.map(p => p[0]), n = pts.map(p => p[1]), e0 = Math.min(...e), e1 = Math.max(...e), n0 = Math.min(...n), n1 = Math.max(...n), k = Math.min((box.r - box.l) / Math.max(e1 - e0, 1), (box.b - box.t) / Math.max(n1 - n0, 1), 0.55); const ce = (e0 + e1) / 2, cn = (n0 + n1) / 2, mx = (box.l + box.r) / 2, my = (box.t + box.b) / 2; return { k, X: v => mx + (v - ce) * k, Y: v => my - (v - cn) * k, ce, cn }; }
 
 /* ---- picking two cities ---- */
@@ -174,7 +189,11 @@ $('view').addEventListener('click', e => { if (!picking) return; const c = $('vi
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.7, 1, 560); clock += dt; if (picked) { picked += dt; if (picked > 0.9) { picking = false; picked = 0; } } if ($('pk').hidden === picking) $('pk').hidden = !picking;
   if (picking) { choice(x, W, H, nar); return; }
-  const p = now(), { c } = p, game = Game.on, dark = game && !solved;
+  /* the picture: signs and names keep inside box, the plane inside edge */
+  const c = trip(start, id), inset = nar ? 124 : 0, mw = nar ? W : W - 250, mh = H - inset, box = { l: c.home[0] < -20 ? nar ? 74 : 92 : nar ? 40 : 52, r: mw - (nar ? c.home[0] > 20 ? 76 : 62 : c.home[0] > 20 ? 84 : 74), t: nar ? 92 : 120, b: mh - (Math.abs(Math.cos(c.b * D)) > Math.abs(Math.sin(c.b * D)) * 0.5 ? nar ? 78 : 104 : nar ? 52 : 70) };
+  { const h1 = F.width(x, c.start, nar ? 13 : 14.5, 800) / 2 + 9, h2 = F.width(x, c.name, nar ? 13 : 14.5, 800) / 2 + 9; box.l = Math.max(box.l, h1 - c.home[0] * (nar ? 0.8 : 1), h2); box.r = Math.min(box.r, mw - h1 - c.home[0] * (nar ? 0.8 : 1), mw - h2); if (c.home[1] > 40) box.b = Math.min(box.b, mh - (nar ? 80 : 106)); }
+  const kept = still(c, box, { l: nar ? 14 : 20, r: mw - (nar ? 14 : 20), t: nar ? 62 : 72, b: mh - (nar ? 16 : 22) });
+  const p = now(), game = Game.on, dark = game && !solved;
   const step = on ? Math.min(dt * p.rate, p.T - t) : ended ? 0 : dt * p.idle; if (on) { t += step; if (t >= p.T - 1e-9) { t = p.T; on = false; ended = 1e-6; if (game) judge(p); } } else if (ended) ended += dt;
   if (on || !ended) { air[0] += p.q[0] * step; air[1] += p.q[1] * step; }
   const done = ended > 0, open = !game && $('pa').checked || t > 0, known = game || LS('vw'), late = done && !p.hit && !p.can;
@@ -182,34 +201,33 @@ loop(dt => {
   $('hdo').textContent = dir(p.h); $('vao').textContent = p.v + ' km/h'; $('vwo').textContent = p.w ? p.w + ' km/h' : 'no wind'; $('wfo').textContent = dir(p.from, 0) + ', toward ' + dir(p.to, 0); set($('go'), on ? 'Pause' : done ? 'Fly again' : t ? 'Resume' : 'Take off'); if (game && $('ggo').disabled !== (on || solved)) $('ggo').disabled = on || solved;
 
   /* the map, seen from the ground or moving along with the air */
-  const inset = nar ? 124 : 0, mw = nar ? W : W - 250, mh = H - inset, air1 = view === 'A' && !game, off = air1 ? [p.q[0] * t, p.q[1] * t] : [0, 0], me = [p.g[0] * t, p.g[1] * t], S = q => [q[0] - off[0], q[1] - off[1]];
-  const side = [p.z[1] * 0.13, -p.z[0] * 0.13], mid = [p.z[0] / 2, p.z[1] / 2], up = Math.abs(p.z[1]) > Math.abs(p.z[0]) * 0.5, box = { l: c.home[0] < -20 ? nar ? 74 : 92 : nar ? 40 : 52, r: mw - (nar ? c.home[0] > 20 ? 76 : 62 : c.home[0] > 20 ? 84 : 74), t: nar ? 92 : 120, b: mh - (up ? nar ? 78 : 104 : nar ? 52 : 70) };
-  { const h1 = F.width(x, c.start, nar ? 13 : 14.5, 800) / 2 + 9, h2 = F.width(x, c.name, nar ? 13 : 14.5, 800) / 2 + 9; box.l = Math.max(box.l, h1 - c.home[0] * (nar ? 0.8 : 1), h2); box.r = Math.min(box.r, mw - h1 - c.home[0] * (nar ? 0.8 : 1), mw - h2); if (c.home[1] > 40) box.b = Math.min(box.b, mh - (nar ? 80 : 106)); }
-  const fix = [[0, 0], p.z, [mid[0] + side[0], mid[1] + side[1]], [mid[0] - side[0], mid[1] - side[1]]], pts = [...fix, me]; if (!game && $('gh').checked) pts.push([p.a[0] * t, p.a[1] * t]);
-  /* moving with the air, the frame holds the whole flight from the start, so its scale never changes on the way */
-  if (air1) { pts.length = 0; const e = [p.q[0] * p.T, p.q[1] * p.T]; pts.push(...fix, ...fix.map(q => [q[0] - e[0], q[1] - e[1]]), [p.a[0] * p.T, p.a[1] * p.T]); }
-  const L = look(pts, box), { k } = L, X = v => L.X(v), Y = v => L.Y(v), at = q => { const s = S(q); return [X(s[0]), Y(s[1])]; }, vw = { W, H: mh, k, X: v => X(v - off[0]), Y: v => Y(v - off[1]) };
+  const air1 = view === 'A' && !game, off = air1 ? [p.q[0] * t, p.q[1] * t] : [0, 0], me = [p.g[0] * t, p.g[1] * t], S = q => [q[0] - off[0], q[1] - off[1]];
+  const side = [p.z[1] * 0.13, -p.z[0] * 0.13], mid = [p.z[0] / 2, p.z[1] / 2], fix = [[0, 0], p.z, [mid[0] + side[0], mid[1] + side[1]], [mid[0] - side[0], mid[1] - side[1]]], e = [p.q[0] * p.T, p.q[1] * p.T];
+  /* from the ground the view stands still. Moving with the air, the ground slides past, and the frame holds the whole flight from the start, so its scale never changes on the way */
+  const L = air1 ? look([...fix, ...fix.map(q => [q[0] - e[0], q[1] - e[1]]), [p.a[0] * p.T, p.a[1] * p.T]], box) : kept, { k } = L, X = v => L.X(v), Y = v => L.Y(v), at = q => { const s = S(q); return [X(s[0]), Y(s[1])]; }, vw = { W, H: mh, k, X: v => X(v - off[0]), Y: v => Y(v - off[1]) };
   const o = at([0, 0]), z = at(p.z), pl = at(me), sz = (nar ? 0.72 : 0.95);
   /* the takeoff city's sign: at its usual side, or the first side that is clear of the other city's sign and name */
   const signs = h => { const q = nar ? 0.8 : 1, g = q, z1 = nar ? 13 : 14.5, n1 = Math.max(28 * g, F.width(x, c.start, z1, 800) / 2 + 4), n2 = Math.max(28 * g, F.width(x, c.name, z1, 800) / 2 + 4), a = [o[0] + h[0], o[1] + h[1]]; return [[a[0] - n1, a[1] - 50 * g, a[0] + n1, a[1] + 23], [z[0] - 28 * g, z[1] - 62 * g - 8, z[0] + 28 * g, z[1] + 4], [z[0] - n2, z[1] + 2, z[0] + n2, z[1] + p.R * k + 22]]; };
   const hm = (() => { const m = (nar ? 0.8 : 1), own = c.home.map(v => v * m), bad = h => { const [a, ...r] = signs(h); return r.reduce((n, b) => n + Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), 0); }; if (!bad(own)) return own; const w = F.width(x, c.start, 14.5, 800) / 2 + 18; let best = own, low = 1e9; for (const h of [[44, 22], [-46, 22], [0, 66], [w, 2], [-w, 2], [w, -14], [-w, -14], [w, 34], [-w, 34]]) { const q = h.map(v => v * m), n = bad(q); if (n < low) { low = n; best = q; } } return best; })();
   x.save(); x.beginPath(); x.rect(0, 0, W, mh); x.clip();
   const far = (a, b) => { const L2 = (z[0] - o[0]) ** 2 + (z[1] - o[1]) ** 2, u = clamp(((a - o[0]) * (z[0] - o[0]) + (b - o[1]) * (z[1] - o[1])) / L2, 0, 1); return Math.hypot(a - o[0] - u * (z[0] - o[0]), b - o[1] - u * (z[1] - o[1])); };
-  F.map(x, vw, { key: c.key });
+  F.map(x, vw, { key: c.key, ring: c.ring, slide: air1 && [X(0), Y(0), X(-e[0]), Y(-e[1])] });
   /* air: clouds, and wind marks as long as the wind is strong */
   x.save(); { x.beginPath(); x.arc(X(-off[0]), Y(-off[1]), F.EDGE * k, 0, TAU); x.clip(); }
-  { const k0 = look(fix, box).k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
+  { const k0 = air1 ? look(fix, box).k : k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
     if (p.w && known && !air1) { const u = [p.q[0] / p.w, -p.q[1] / p.w], l = (nar ? 8 : 10) + p.w * (nar ? 0.13 : 0.17); for (const q of ST) ride(q, 80, (a, b) => { const e = [a + u[0] * l, b + u[1] * l], s = [a - u[0] * l, b - u[1] * l]; x.save(); x.lineCap = 'round'; x.strokeStyle = 'rgba(150,226,255,.62)'; x.lineWidth = nar ? 1.6 : 2; x.beginPath(); x.moveTo(...s); x.quadraticCurveTo(a - u[1] * 4, b + u[0] * 4, ...e); x.stroke(); x.beginPath(); for (const m of [-1, 1]) { x.moveTo(...e); x.lineTo(e[0] - 6 * u[0] + m * 4 * u[1], e[1] - 6 * u[1] - m * 4 * u[0]); } x.stroke(); x.restore(); }); }
     for (const q of CL) ride(q, 60, (a, b) => F.cloud(x, a, b, (nar ? 0.62 : 0.9), q[2])); }
   x.restore();
   /* true distances from Ottawa */
-  const say = F.rings(x, vw, c.ring), used = [], fs = nar ? 11.5 : 13, room = (s, a, b, h = fs) => { const w = F.width(x, s, fs) / 2 + 5, r = [a - w, b - h * 0.8, a + w, b + h * 0.8]; if (r[0] < 4 || r[2] > mw - 4 || r[1] < (nar ? 52 : 62) || r[3] > mh - 26 || used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return false; for (let i = -2; i <= 2; i++) if (far(a + i * w / 2, b) < (nar ? 20 : 26)) return false; used.push(r); return true; };
+  const used = [], fs = nar ? 11.5 : 13, room = (s, a, b, h = fs) => { const w = F.width(x, s, fs) / 2 + 5, r = [a - w, b - h * 0.8, a + w, b + h * 0.8]; if (r[0] < 4 || r[2] > mw - 4 || r[1] < (nar ? 52 : 62) || r[3] > mh - 26 || used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return false; for (let i = -2; i <= 2; i++) if (far(a + i * w / 2, b) < (nar ? 20 : 26)) return false; used.push(r); return true; };
   { const g = (nar ? 0.8 : 1); used.push(...signs(hm), [pl[0] - 17 * g, pl[1] - 17 * g, pl[0] + 17 * g, pl[1] + 17 * g]); }
   /* how far off: from the closest point of the path to the city. Its number takes the first place that is clear of the names, the paths and the plane */
   let off1 = null; if (!p.hit && p.fwd > 0 && t >= p.near) { const q = at([p.g[0] * p.near, p.g[1] * p.near]), s = km(p.miss) + ' km', w = F.width(x, s, fs + 1.5, 800) / 2 + 5, h = fs, segs = [[o, z], [o, pl], [q, z]], cost = ([a, b]) => { let n = a - w < 3 || a + w > mw - 3 || b - h < 56 || b + h > mh - 24 ? 99 : 0; for (const u of used) if (u[0] < a + w && u[2] > a - w && u[1] < b + h && u[3] > b - h) n += 20; if (Math.hypot(clamp(pl[0], a - w, a + w) - pl[0], clamp(pl[1], b - h, b + h) - pl[1]) < 24) n += 15; for (const [A, B] of segs) for (let i = 0; i <= 50; i++) { const u = A[0] + (B[0] - A[0]) * i / 50, v = A[1] + (B[1] - A[1]) * i / 50; if (Math.abs(u - a) < w && Math.abs(v - b) < h) { n += 3; break; } } return n; }; let best = null, low = 1e9; for (const u of [0.5, 0.35, 0.65, 0.2, 0.8]) for (const g of [0, 180, 45, 135, 225, 315, 90, 270]) for (const m of [1, 1.6, 2.3]) { const a = q[0] + (z[0] - q[0]) * u + Math.cos(g * D) * (w + 8) * m, b = q[1] + (z[1] - q[1]) * u + Math.sin(g * D) * (h + 8) * m, n = cost([a, b]) + 2 * m; if (n < low) { low = n; best = [a, b]; } } off1 = { q, s, at: low < 14 ? best : null }; if (off1.at) used.push([best[0] - w, best[1] - h, best[0] + w, best[1] + h]); }
+  /* a flight that ended at the edge of the picture says so beside the plane */
+  let gone = null; if (done && p.out) { const s = 'Off the map', w = F.width(x, s, fs + 1.5, 800) / 2 + 5, h = fs; let low = 1e9; for (const g of [180, 135, 225, 90, 270, 45, 315, 0]) for (const m of [1, 1.5]) { const a = clamp(pl[0] + p.g[0] / p.vg * Math.cos(g * D) * (w + 24) * m - p.g[1] / p.vg * Math.sin(g * D) * (w + 24) * m, w + 3, mw - w - 3), b = clamp(pl[1] - (p.g[1] / p.vg * Math.cos(g * D) + p.g[0] / p.vg * Math.sin(g * D)) * (h + 24) * m, 64 + h, mh - 26 - h); let n = m; if (Math.abs(pl[0] - a) < w + 20 && Math.abs(pl[1] - b) < h + 18) n += 15; for (const u of used.slice(0, 3)) if (u[0] < a + w && u[2] > a - w && u[1] < b + h && u[3] > b - h) n += 20; for (let i = 0; i <= 50; i++) if (Math.abs(o[0] + (pl[0] - o[0]) * i / 50 - a) < w && Math.abs(o[1] + (pl[1] - o[1]) * i / 50 - b) < h) { n += 3; break; } if (n < low) { low = n; gone = [a, b]; } } used.push([gone[0] - w, gone[1] - h, gone[0] + w, gone[1] + h]); }
   /* the other cities: a dot each, and the name where there is room */
   { const h = nar ? 11 : 12.5; for (const [n, q] of Object.entries(CITY)) { if (n === start || n === id) continue; const [a, b] = at(F.at(...q.at)); if (a < 4 || a > mw - 4 || b < (nar ? 54 : 64) || b > mh - 30) continue; Kit.disc(x, a, b, nar ? 2.4 : 3, '#fff', '#0a1526', 1.2); const w = F.width(x, q.name, h) / 2 + 8; for (const [u, v] of [[w, 0], [-w, 0], [0, 13], [0, -13], [w - 4, 11], [w - 4, -11], [4 - w, 11], [4 - w, -11], [w - 2, 18], [w - 2, -18], [2 - w, 18], [2 - w, -18]]) if (room(q.name, a + u, b + v, h)) { F.label(x, q.name, a + u, b + v, { s: h, w: 600, c: '#fff', e: 3.4 }); break; } } }
-  for (const [d, r] of say) { const s = km(d) + ' km'; for (const g of [45, -45, 60, -60, 32, -32, 75, -75, 95, -95, 120, -120, 150, 180]) { const a = (c.b + g) * D, px = o[0] + r * Math.sin(a), py = o[1] - r * Math.cos(a); if (room(s, px, py)) { F.label(x, s, px, py, { s: fs, c: '#dbe8f7' }); break; } } }
+  for (let d = c.ring; d < F.EDGE && d * k < 3 * W; d += c.ring) { const r = d * k, s = km(d) + ' km'; if (r < 40) continue; for (const g of [45, -45, 60, -60, 32, -32, 75, -75, 95, -95, 120, -120, 150, 180]) { const a = (c.b + g) * D, px = o[0] + r * Math.sin(a), py = o[1] - r * Math.cos(a); if (room(s, px, py)) { F.label(x, s, px, py, { s: fs, c: '#dbe8f7' }); break; } } }
   for (const [s, ...w] of SAY) for (let i = 0; i < w.length; i += 2) { const q = at(F.at(w[i], w[i + 1])); if (room(s, ...q)) { F.label(x, s, ...q, { s: fs, w: 600, c: 'rgba(240,247,255,.88)', e: 3 }); break; } }
 
   /* the route, the city and its landing circle */
@@ -226,6 +244,7 @@ loop(dt => {
   /* the trail stays in the air, so it lies back along the heading while the wind carries it */
   if (t) { const span = Math.min(t, 1.5 * p.rate), n = 14; x.save(); x.lineCap = 'round'; for (const m of [-1, 1]) for (let i = 0; i < n; i++) { const u = i / n * span, u1 = (i + 1) / n * span, pt = u => { const s = at([me[0] - p.a[0] * u, me[1] - p.a[1] * u]); return [s[0] + m * 8 * sz * Math.cos(p.h * D), s[1] + m * 8 * sz * Math.sin(p.h * D)]; }; if (u * p.v * k < 8) continue; x.globalAlpha = 0.55 * (1 - i / n) * (done ? Math.max(0, 1 - ended) : 1); x.strokeStyle = '#f4faff'; x.lineWidth = 1.6 + i * 0.22; x.beginPath(); x.moveTo(...pt(u)); x.lineTo(...pt(u1)); x.stroke(); } x.restore(); }
   if (off1) { line(x, [off1.q, z], C.RD, 2.6, [6, 5]); Kit.disc(x, ...off1.q, 3.5, C.RD, '#0a1526', 1.2); if (off1.at) F.label(x, off1.s, ...off1.at, { s: fs + 1.5, w: 800, c: '#ff9aa4' }); }
+  if (gone) F.label(x, 'Off the map', ...gone, { s: fs + 1.5, w: 800, c: '#ff9aa4' });
   if (done && p.hit) F.burst(x, ...z, ended);
   { const rise = t ? clamp(t / p.rate / 0.7, 0, 1) : 0, land = p.hit && t ? clamp((p.T - t) / p.rate / 0.9, 0, 1) : 1, lift = Math.min(rise, land); F.plane(x, ...pl, p.h * D, (nar ? 0.68 : 0.9) * mix(done ? 0.6 : 0.8, 1, lift), { jet: p.v >= 500, spin: on ? clock * 40 : 0.4, shade: lift > 0.15 }); }
 
@@ -234,7 +253,7 @@ loop(dt => {
 
   /* the line at the top, and the time scale */
   const h1 = nar ? 46 : 52, g0 = x.createLinearGradient(0, 0, 0, h1 + 14); g0.addColorStop(0, 'rgba(7,14,28,.94)'); g0.addColorStop(0.72, 'rgba(7,14,28,.86)'); g0.addColorStop(1, 'rgba(7,14,28,0)'); x.fillStyle = g0; x.fillRect(0, 0, W, h1 + 14);
-  const head = dark ? done ? p.hit ? `You reached ${c.name}, but at another time` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : `That heading took you away from ${c.name}` : on ? `Flying toward ${dir(p.h)}` : `Fly from ${c.start} to ${c.name}` : done ? p.hit ? `You reached ${c.name} in ${hrs(p.T)}!` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : p.vg < 1 ? 'The wind cancels your airspeed' : `The wind carried you away from ${c.name}` : t ? `${hrs(t)} in the air` : `Fly from ${c.start} to ${c.name}`;
+  const head = dark ? done ? p.hit ? `You reached ${c.name}, but at another time` : p.out && p.fwd > 0 ? `Off the map! That heading misses ${c.name} by ${km(p.miss)} km` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : `That heading took you away from ${c.name}` : on ? `Flying toward ${dir(p.h)}` : `Fly from ${c.start} to ${c.name}` : done ? p.hit ? `You reached ${c.name} in ${hrs(p.T)}!` : p.out && p.fwd > 0 ? `Off the map! You would miss ${c.name} by ${km(p.miss)} km` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : p.vg < 1 ? 'The wind cancels your airspeed' : `The wind carried you away from ${c.name}` : t ? `${hrs(t)} in the air` : `Fly from ${c.start} to ${c.name}`;
   const sub = dark ? `${km(c.d)} km ${dir(c.b)} of ${c.start}` : done ? late ? 'No heading works in this wind at this airspeed' : p.hit ? '' : 'Change the heading and fly again' : `${km(c.d)} km ${dir(c.b)} of ${c.start}`;
   txt(x, head, mw / 2, sub ? 16 : 24, { a: 'center', s: Math.min(1, (mw - 20) / Kit.width(x, head, nar ? 15.5 : 18, 800)) * (nar ? 15.5 : 18), w: 800, c: done ? p.hit && !dark ? '#ffe04a' : '#ffb3a7' : '#f4f7fb' }); if (sub) txt(x, sub, mw / 2, nar ? 35 : 38, { a: 'center', s: nar ? 12.5 : 14, w: 600, c: '#c4d2e6' });
   if (!dark) { const h = p.T ? on || t ? p.rate : p.idle : p.idle, s = air1 && t ? nar ? 'Seen from the air' : 'Seen from the air: the ground slides past' : `1 s here is ${h < 10 ? f(h, 1) : f(h, 0)} h${nar ? '' : ' of flying'}`; const mg = nar ? 10 : 14, wide = F.width(x, s, nar ? 11.5 : 13, 600), low = o[1] + hm[1] > mh - 42, right = low && o[0] + hm[0] - 30 < mg + wide && o[0] + hm[0] < mw / 2 + 12; F.label(x, s, right ? mw - mg : mg, mh - (nar ? 11 : 15), { a: right ? 'right' : 'left', s: nar ? 11.5 : 13, w: 600, c: '#e9eef6' }); }
@@ -265,7 +284,7 @@ loop(dt => {
   const result = done ? p.hit ? `Landed in ${c.name}` : p.fwd > 0 ? `Missed ${c.name} by ${unit(km(p.miss), 'km')}` : p.vg < 1 ? `The plane never left ${c.start}` : `Blown away from ${c.name}` : t ? 'Flying' : 'Waiting to take off';
   tiles($('out'), [[`Displacement to ${c.name}`, unit(km(c.d), 'km') + ` <span class="nb">${dir(c.b)}</span>`, 1], ['Velocity seen from the ground', open ? unit(f(p.vg, 0), 'km/h') + (p.vg < 0.5 ? '' : ` <span class="nb">${dir(p.b)}</span>`) : 'Shown after takeoff', 1], ['Time in the air', unit(f(t, p.T < 3 ? 2 : 1), 'h')], ['Flight', result, 1]],
     '<span class="v">v</span><sub>PG</sub> = <span class="v">v</span><sub>PA</sub> + <span class="v">v</span><sub>AG</sub>');
-  window.__f = p;
+  window.__f = p; window.__v = { ...VIEW, now: [k, ...at([0, 0]), ...pl], box: [mw, mh], away: air1 };
 });
 }
 </script>
