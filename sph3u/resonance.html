@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=50"></script>
-<script src="../assets/site.js?v=42"></script>
+<script src="../catalogue.js?v=51"></script>
+<script src="../assets/site.js?v=43"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three buildings of different heights on a city street in an earthquake, above a graph of sway against frequency."></canvas></div>
@@ -152,18 +152,20 @@ const pen = (x, q, col, w) => { x.beginPath(); q.forEach((p, i) => i ? p.length 
 const FACE = 'M-6.4 6Q-9.8 2 -9 -3Q-7 -10 1 -10Q8.2 -9.8 8.5 -2.4L8.7 -.6Q11.4 1.2 10.9 2.9Q10.3 3.9 8.8 3.5L8.9 6.4Q8 10.3 3.6 10.3Q-3 10.3 -6.4 6Z';
 const HAIR = {
   li: [['M-6.6 5Q-11.2 2 -11.2 -4Q-11.4 -11 -5 -12.8Q1 -15.2 6.8 -12.4Q11 -10 9.6 -5.4L8 -3.8L6.8 -6.2L5 -3.6L3.4 -6L1.4 -3.4L.1 -1.6L-.4 1L-1.9 .6L-2.4 -1.6L-4.7 -1L-4.4 3.6Q-6 3.8 -6.6 5Z', 1], ['M-8 -5Q-6 -10 -1 -11M-4 -5Q-1 -9.4 4 -10.4M1.6 -6.4Q4 -8.8 7 -9.2', 0]],
-  /* his hair in the wind of a fast swing: swept back going forward, blown over his face coming back */
-  back: [['M-6.6 5Q-10.6 3 -10.8 -1L-15 .4L-12.2 -4.4L-17 -5.6L-12 -8.6L-14.6 -12.4L-8 -11.8Q-2 -15 4.4 -12.6Q9.4 -10.6 9 -6.2L6.4 -7.4L4.4 -5.4L2.6 -6.8L.4 -4L-.4 1L-1.9 .6L-2.4 -1.6L-4.7 -1L-4.4 3.6Q-6 3.8 -6.6 5Z', 1], ['M-10 -5Q-6 -9.6 0 -10.6M-9 -8.6Q-4 -12 4 -10.8M-7 -2.6Q-4 -6.6 2 -8', 0]],
-  over: [['M-6.6 5Q-10.6 2 -10.4 -4Q-10 -11 -4 -12.6L-3.4 -14.4L1 -13.2L4 -15.6L6.4 -12.8L11 -13L10.6 -9.6L14 -7.4L10.6 -5.6L11.4 -2.6L7.4 -4.6L5.4 -2.8L3.8 -5.4L1.2 -3L.1 -1.6L-.4 1L-1.9 .6L-2.4 -1.6L-4.7 -1L-4.4 3.6Q-6 3.8 -6.6 5Z', 1], ['M-7 -6Q-3 -11 5 -11.4M-3 -5Q2 -9.4 9 -8.6M2 -5.8Q5 -7.6 8.6 -6.8', 0]],
   curly: [['M-5.4 4.6Q-9.4 5.4 -9.9 1.6Q-13 -.4 -11.2 -3.8Q-13.2 -7.4 -9.8 -9.4Q-9.4 -13.2 -5.4 -12.8Q-3.2 -16 .4 -14Q4 -16 6 -12.8Q9.8 -12.6 9.6 -9Q11.4 -6.4 8.8 -4.4Q6.6 -3.4 5.4 -5.4Q3.4 -3.4 1.4 -5Q.8 -2 -1.6 -1.6L-2.6 .6L-4.4 -.6Z', 1], ['M-8 -3Q-9 -6 -6 -7M-4 -8.6Q-4 -11.4 -1 -11M2 -8.4Q2.6 -11 5.4 -10', 0]],
   pony: [['M-6.2 4.6Q-11 2 -10.8 -4.6Q-10 -12.4 -1 -13Q8.6 -13 9.2 -5.2Q4 -5 1 -8Q.6 -3 -1.6 -1.4L-2.6 .8L-4.6 -.8L-4.4 3.4Z', 1], ['M-8 -5Q-6 -10 1 -10.6M-6 -3Q-3 -7 1 -8', 0]],
 };
+/* his hair in the wind. v: his speed in m/s, plus going forward. Up to CALM it doesn't move at all; from there it streams out behind him, more and more up to WILD.
+   The outline is always his usual hair, with a few tips drawn out of it, so it never jumps from one shape to another */
+const CALM = 2.3, WILD = 3.3, windOf = v => Math.sign(v) * soft((Math.abs(v) - CALM) / (WILD - CALM));
+const ROUND = [[[-6.6, 5], [-11.2, 2], [-11.2, -4]], [[-11.2, -4], [-11.4, -11], [-5, -12.8]], [[-5, -12.8], [1, -15.2], [6.8, -12.4]], [[6.8, -12.4], [11, -10], [9.6, -5.4]]], TIPS = { back: [[0.72, 3.4, 0.6], [1.3, 4.4, 0.4], [1.86, 3.4, -0.5]], front: [[2.62, 2.2, -1.3], [3.2, 3.6, -0.7], [3.72, 3, 0.4]] };
+const blown = u => { const n = Math.round(u * 40) / 40; if (!n) return HAIR.li[0][0]; const q = []; for (let i = 0; i <= 48; i++) { const t = i / 12, j = Math.min(3, Math.floor(t)), w = t - j, [a, c, b] = ROUND[j]; let px = (1 - w) ** 2 * a[0] + 2 * w * (1 - w) * c[0] + w * w * b[0], py = (1 - w) ** 2 * a[1] + 2 * w * (1 - w) * c[1] + w * w * b[1]; for (const [at, l, d] of n > 0 ? TIPS.back : TIPS.front) { const g = Math.max(0, 1 - Math.abs(t - at) / 0.27) ** 1.25 * Math.abs(n); px += (n > 0 ? -l : l) * g; py += d * g; } q.push(px.toFixed(2) + ' ' + py.toFixed(2)); } return 'M' + q.join('L') + 'L8 -3.8L6.8 -6.2L5 -3.6L3.4 -6L1.4 -3.4L.1 -1.6L-.4 1L-1.9 .6L-2.4 -1.6L-4.7 -1L-4.4 3.6Q-6 3.8 -6.6 5Z'; };
 function head(x, a, b, r, turn, c, mood) { /* r in the units of x, turn clockwise */
   const px = r * x.getTransform().a / 10 || r / 10, big = Math.hypot(x.getTransform().a, x.getTransform().b) * r, e = clamp(big * 0.13, 1.2, 2.4) * 10 / big; x.save(); x.translate(a, b); x.rotate(turn); x.scale(r / 10, r / 10); void px;
-  const E = list => { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, w = 1] of list) { const p = Game.path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(p); } } }, li = c.li, hue = c.hue, hair = li ? c.wind > 0.35 ? 'back' : c.wind < -0.35 ? 'over' : 'li' : c.hair;
+  const E = list => { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, w = 1] of list) { const p = Game.path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(p); } } }, li = c.li, hue = c.hue, hair = li ? 'li' : c.hair;
   if (hair === 'pony') { const s = c.sway || 0; E([[`M-7 -7Q-15 ${-12 + s} -18.5 ${-3 + s}Q-20 ${4 + s} -16 ${9 + s}Q-15.6 ${3 + s} -11 ${1 + s * 0.5}Q-8 -1 -7 -4Z`, hue, INK, e], ['M-9.4 -8.4L-7.6 -2.6', 0, '#ffd25a', 2.4]]); }
   E([[FACE, c.skin, INK, e]]);
-  for (const [d, f] of HAIR[hair]) E([[d, f ? hue : 0, f ? INK : li ? '#3d4658' : 'rgba(255,255,255,.18)', f ? e : 1.1]]);
+  for (const [d, f] of HAIR[hair]) E([[f && li ? blown(c.wind || 0) : d, f ? hue : 0, f ? INK : li ? '#3d4658' : 'rgba(255,255,255,.18)', f ? e : 1.1]]);
   E([['M-4.6 1.6Q-4.6 -.8 -2.8 -.6Q-1.2 0 -1.8 2.4Q-2.4 4.4 -3.6 4Q-4.6 3.4 -4.6 1.6Z', c.skin, INK, e * 0.7]]);
   const brow = q => E([[q, 0, dark(hue, 0.8), 1.7]]);
   if (mood === 'wow') { E([['M3.7 0A2.3 2.5 0 1 0 8.3 0A2.3 2.5 0 1 0 3.7 0Z', '#fff', INK, 0.9], ['M5.9 .2A.95 1 0 1 0 7.8 .2A.95 1 0 1 0 5.9 .2Z', INK]]); brow('M3.4 -5.2Q5.6 -6.8 7.8 -5.4'); }
@@ -355,7 +357,7 @@ function draw(dt) {
   const drawPusher = () => pusher(x, X, Y, k, c, { x: feetX, u, hand: K.hand, phone: idle, nod, feet, mood: done && K.won ? idle ? 'phone' : 'glee' : idle ? 'phone' : 'smile' });
   x.fillStyle = 'rgba(70,44,20,.32)'; x.beginPath(); x.ellipse(X(feetX), Y(0.0), 0.34 * k * z, 0.05 * k, 0, 0, TAU); x.fill(); { const sx = out([0, V.S], th), h = 1 - 0.4 * clamp((Hb + sx[1] - 0.5) / 1.2, 0, 1); x.fillStyle = 'rgba(70,44,20,.35)'; x.beginPath(); x.ellipse(X(sx[0] + 0.12), Y(-0.02), 0.42 * k * h, 0.055 * k * h, 0, 0, TAU); x.fill(); }
   drawPusher();
-  const fast = Math.abs(q.w) * r.L, wind = clamp(q.w * r.L / 2.6, -1, 1), slowed = run && q.on && q.w < -0.25; x.save(); x.translate(X(0), Y(Hb)); x.rotate(-th); x.scale(k, k); rider(x, P, k, th, slowed ? 'wow' : done && K.won || fast > 1.9 || th > 0.4 ? 'glee' : 'smile', K.pull > 0 ? 0 : wind); x.restore(); bar(x, X(0), Y(Hb), k);
+  const fast = Math.abs(q.w) * r.L, wind = windOf(q.w * r.L), slowed = run && q.on && q.w < -0.25; x.save(); x.translate(X(0), Y(Hb)); x.rotate(-th); x.scale(k, k); rider(x, P, k, th, slowed ? 'wow' : done && K.won || fast > 1.9 || th > 0.4 ? 'glee' : 'smile', K.pull > 0 ? 0 : wind); x.restore(); bar(x, X(0), Y(Hb), k);
   if (idle) { const w = nar ? 104 : 136, h = nar ? 38 : 48; watch(x, 14, top + h * 0.14 + 12, w, h, K.watch, K.timing); }
   strip(x, W, H, bot, nar, r, run || done); Game.banner(x, W, nar, top); if (window.TimeBar && run && !hand()) TimeBar(r.most / K.f + LONG + K.pull - (K.pull ? 0 : q.t), r.most / K.f + LONG + 0.9); panel(r, run, done);
 }

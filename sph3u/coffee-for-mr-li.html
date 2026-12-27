@@ -17,8 +17,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=50"></script>
-<script src="../assets/site.js?v=42"></script>
+<script src="../catalogue.js?v=51"></script>
+<script src="../assets/site.js?v=43"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A mug of hot coffee and a jug of cold milk on a café counter, each with a thermometer. A chalkboard shows both temperatures against time and the heat released and absorbed."></canvas></div>
@@ -171,7 +171,10 @@ function torso(x, X, Y, h, u, e) {
   const at = q => q.map((v, i) => i % 2 ? Y - v * h : X + v * h), m = ([a, b]) => at(a.map((v, i) => mix(v, b[i], u))), L = TORSO.l.map(m), R = TORSO.r.map(m), to = q => q.length > 2 ? x.quadraticCurveTo(...q) : x.lineTo(...q), LI = People.LI, line2 = (c, w, ...q) => { x.beginPath(); x.moveTo(...at(q[0])); q.slice(1).forEach(v => to(at(v))); x.strokeStyle = c; x.lineWidth = Math.max(1, w * h); x.stroke(); };
   People.limb(x, [at([mix(-0.002, 0, u), 0.75]), at([mix(-0.008, 0, u), 0.81])], h * 0.072, h * 0.068, People.SKIN, People.EDGE, e);
   x.save(); x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(...L[0]); L.slice(1).forEach(to); x.lineTo(...R[3].slice(-2)); /* down his back again */ x.quadraticCurveTo(R[3][0], R[3][1], R[2][2], R[2][3]); x.quadraticCurveTo(R[2][0], R[2][1], ...R[1]); x.lineTo(...R[0]); x.closePath(); x.strokeStyle = People.EDGE; x.lineWidth = 2 * e; x.stroke(); x.fillStyle = LI.top; x.fill();
-  const s = '#2c313b'; line2(s, 0.013, [-0.041, mix(0.768, 0.774, u)], [0, mix(0.752, 0.735, u), 0.041, mix(0.768, 0.774, u)]); x.globalAlpha = u; const z = mix(-0.07, 0, u); line2(s, 0.011, [z, 0.752], [z, 0.46]); x.restore();
+  /* a ribbed crew neck round the base of his neck. Its lowest point is at the front, so it comes round with him */
+  const lo = [[mix(-0.05, -0.05, u), mix(0.766, 0.786, u)], [mix(-0.012, 0, u), mix(0.752, 0.742, u), 0.05, mix(0.782, 0.786, u)]], hi = [[mix(0.041, 0.043, u), mix(0.801, 0.808, u)], [mix(-0.004, 0, u), mix(0.779, 0.772, u), mix(-0.047, -0.043, u), mix(0.791, 0.808, u)]], band = () => { x.beginPath(); x.moveTo(...at(lo[0])); to(at(lo[1])); to(at(hi[0])); to(at(hi[1])); x.closePath(); };
+  band(); x.fillStyle = LI.top; x.fill(); x.fillStyle = KNIT; x.fill(); if (h > 300) { x.save(); band(); x.clip(); const on = (p, q, k) => [(1 - k) ** 2 * p[0] + 2 * k * (1 - k) * q[0] + k * k * q[2], (1 - k) ** 2 * p[1] + 2 * k * (1 - k) * q[1] + k * k * q[3]]; for (let i = 1; i < 10; i++) line2(RIB, 0.0028, on(lo[0], lo[1], i / 10), on(hi[0], hi[1], 1 - i / 10)); x.restore(); }
+  line2(SEAM, 0.0045, ...lo); x.beginPath(); x.moveTo(...at(lo[1].slice(2))); to(at(hi[0])); to(at(hi[1])); to(at(lo[0])); x.strokeStyle = People.EDGE; x.lineWidth = e * 1.1; x.stroke(); x.restore();
 }
 /* his head at any stage of the turn, u, from People's side view (0) to its front view (1), and it matches both. The near ear, the glasses, the eyes and the hair tips travel round with him, and the far lens and ear come into view.
    Points are [right, down] in head radii. smile goes from 0 (a flat mouth) to 1. Each pair below is a point in the side view, then in the front view */
@@ -207,8 +210,16 @@ function hand(x, p, k, way, q, wrist, e) {
   const c = Math.cos(way), s = Math.sin(way), J = (a, b) => [p[0] + (c * (a - 0.05) - s * b) * k, p[1] + (s * (a - 0.05) + c * b) * k], all = g => { limb0(x, [wrist, J(0.01, 0)], [0.078 * k, 0.08 * k], g); limb0(x, [J(0.01, 0), J(0.05, 0), J(0.082, 0)], [0.08 * k, 0.112 * k, 0.09 * k], g); limb0(x, [J(0.022, 0.03 * q), J(0.052, 0.066 * q)], [0.046 * k, 0.04 * k], g); };
   x.save(); x.lineCap = 'round'; x.fillStyle = People.EDGE; all(e); x.fillStyle = People.SKIN; all(0); if (Math.abs(q) > 0.95) { x.strokeStyle = DARK; x.lineWidth = Math.max(1, e * 0.8); x.beginPath(); x.moveTo(...J(0.034, 0.02 * q)); x.lineTo(...J(0.058, 0.036 * q)); x.stroke(); } x.restore();
 }
-/* a sleeve from the shoulder to the end of its cuff, with one straight band at the end */
-function sleeve(x, a, b, c, h, col, e) { People.limb(x, [a, b, c], h * 0.068, h * 0.05, col, People.EDGE, e); const d = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, u = [(c[0] - b[0]) / d, (c[1] - b[1]) / d], m = [c[0] - u[0] * h * 0.004, c[1] - u[1] * h * 0.004]; x.save(); x.beginPath(); x.moveTo(m[0] - u[1] * h * 0.0245, m[1] + u[0] * h * 0.0245); x.lineTo(m[0] + u[1] * h * 0.0245, m[1] - u[0] * h * 0.0245); x.strokeStyle = '#2c313b'; x.lineWidth = Math.max(1, h * 0.01); x.lineCap = 'butt'; x.stroke(); x.restore(); }
+/* a sleeve from the shoulder to the wrist, with a ribbed cuff that ends in the same round curve as the sleeve, right against the hand */
+const KNIT = 'rgba(255,255,255,.09)', SEAM = '#363d4a', RIB = 'rgba(30,36,46,.38)';
+function sleeve(x, a, b, c, h, col, e) {
+  const d = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, u = [(c[0] - b[0]) / d, (c[1] - b[1]) / d], at = (l, s) => [c[0] + (u[0] * l - u[1] * s) * h, c[1] + (u[1] * l + u[0] * s) * h], W = 0.0275, P0 = at(-0.024, -W), P1 = at(-0.024, W), Q1 = at(0.001, W), Q0 = at(0.001, -W);
+  People.limb(x, [a, b, at(-0.022, 0)], h * 0.068, h * 0.052, col, People.EDGE, e); x.save(); x.lineCap = x.lineJoin = 'round';
+  const cuff = () => { x.beginPath(); x.moveTo(...P0); x.quadraticCurveTo(...at(-0.013, 0), ...P1); x.lineTo(...Q1); x.quadraticCurveTo(...at(0.015, 0), ...Q0); x.closePath(); };
+  cuff(); x.strokeStyle = People.EDGE; x.lineWidth = 2 * e; x.beginPath(); x.moveTo(...P1); x.lineTo(...Q1); x.quadraticCurveTo(...at(0.015, 0), ...Q0); x.lineTo(...P0); x.stroke(); cuff(); x.fillStyle = col; x.fill(); x.fillStyle = KNIT; x.fill();
+  if (h > 300) { x.strokeStyle = RIB; x.lineWidth = Math.max(0.8, h * 0.0028); x.beginPath(); for (const k of [-0.6, -0.2, 0.2, 0.6]) { const m = 0.0055 * (1 - k * k); x.moveTo(...at(-0.021 + m, k * W)); x.lineTo(...at(0.001 + m, k * W)); } x.stroke(); }
+  x.beginPath(); x.moveTo(...at(-0.023, -0.9 * W)); x.quadraticCurveTo(...at(-0.013, 0), ...at(-0.023, 0.9 * W)); x.strokeStyle = SEAM; x.lineWidth = Math.max(1, h * 0.0045); x.stroke(); x.restore();
+}
 /* the elbow of an arm from the shoulder a to the hand b, bent to the side way */
 function elbow(a, b, l1, l2, way = 1) { const dx = b[0] - a[0], dy = b[1] - a[1], d = clamp(Math.hypot(dx, dy), 0.03, (l1 + l2) * 0.999), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = way * Math.sqrt(Math.max(0, l1 * l1 - k * k)), ux = dx / d, uy = dy / d; return [a[0] + ux * k + uy * h, a[1] + uy * k - ux * h]; }
 
@@ -360,7 +371,7 @@ function drawGame(dt, clock) {
   { const c = Math.cos(g), z = Math.sin(g), f0 = FOOT * w; a.x += f0 * z; a.y += f0 * (1 - c); } /* the drawing turns about the inside floor, the sum above about the foot */
   const hold = turnBy([GRIP[0], -GRIP[1]]), at = [a.x + hold[0] * w, a.y - FOOT * w + hold[1] * w], size = lh * 0.555, near = [mix(lx - 0.058 * lh, at[0] + 0.012 * lh * Math.cos(g) - 0.01 * lh * Math.sin(g), k), mix(cy - lh * 0.012, at[1] + 0.012 * lh * Math.sin(g) + 0.01 * lh * Math.cos(g), k)], far2 = [lx - 0.144 * lh, cy - lh * 0.018];
   /* each arm: [shoulder, elbow, hand], with the shoulders side by side once he faces us */
-  const arm = (p, s0, l1, l2, way) => { const h = [(X - p[0]) / lh, (ly - p[1]) / lh]; return [[s0, 0.722], elbow([s0, 0.722], h, l1, l2, way), h]; }, N = arm(near, mix(-0.004, -0.092, turn), mix(0.142, 0.112, turn), mix(0.16, 0.086, turn), 1), Fa = arm(far2, mix(-0.004, 0.092, turn), 0.142, 0.152, mix(1, -1, turn)), P1 = ([a, b]) => [X - a * lh, ly - b * lh], end = A => { const [, a, b] = A, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = Math.max(0.3, 1 - 0.05 / d); return P1([mix(a[0], b[0], q), mix(a[1], b[1], q)]); };
+  const arm = (p, s0, l1, l2, way) => { const h = [(X - p[0]) / lh, (ly - p[1]) / lh]; return [[s0, 0.722], elbow([s0, 0.722], h, l1, l2, way), h]; }, N = arm(near, mix(-0.004, -0.092, turn), mix(0.142, 0.112, turn), mix(0.16, 0.086, turn), 1), Fa = arm(far2, mix(-0.004, 0.092, turn), 0.142, 0.152, mix(1, -1, turn)), P1 = ([a, b]) => [X - a * lh, ly - b * lh], end = A => { const [, a, b] = A, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = Math.max(0.3, 1 - 0.037 / d); return P1([mix(a[0], b[0], q), mix(a[1], b[1], q)]); };
   const e = Math.min(1.8, Math.max(1.1, lh * 0.016)), smile = over ? J.mood === 'win' ? smooth(J.after * 5 + (reduce ? 1 : 0)) : 0 : 1 - smooth((t - UP + 0.3) / 0.2), hr = lh * 0.086, hx = X - lh * mix(0.012, 0, turn), hy = ly - 0.878 * lh, /* the way a hand points: along the forearm, brought level by the share lie */ point = ([, a, b], lie) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.atan2(-(b[1] - a[1]) / d * (1 - lie), -(b[0] - a[0]) / d * (1 - lie) - lie); }, farCol = rgb(blend([52, 59, 73], [74, 82, 98], turn));
   /* the counter first; his far hand rests on it, and his body stops behind its back edge */
   Game.put(x, Game.sheet(x, 'gc' + nar, '1', W, H - cy + 2, g => counter(g, W, H, cy)), 0, cy); if (wide2 > 0.01) closeUp();

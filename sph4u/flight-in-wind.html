@@ -27,8 +27,8 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </head>
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Work out the <b>heading</b> and the <b>time in the air</b>, and type them in.', 'Press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
-<script src="../catalogue.js?v=50"></script>
-<script src="../assets/site.js?v=42"></script>
+<script src="../catalogue.js?v=51"></script>
+<script src="../assets/site.js?v=43"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A world map with the westerly and easterly winds and fifteen cities to pick. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"></div></div>
@@ -95,7 +95,7 @@ const belt = (p, q) => { const v = ([a, b]) => [Math.cos(a * D) * Math.cos(b * D
 const ROUTES = {}, trip = (a, b) => ROUTES[a + b] || (ROUTES[a + b] = (() => { const u = CITY[a], v = CITY[b], r = F.route(u.at, v.at), d = Math.round(r.d / 10) * 10, q = Math.round(r.b * 10) / 10 % 360; return { ...v, key: a + b, start: u.name, belt: belt(u.at, v.at), d, b: q, ring: d < 600 ? 100 : d < 1300 ? 200 : d < 2600 ? 500 : d < 4500 ? 1000 : d < 8600 ? 2000 : 5000, home: q > 315 || q < 45 ? [0, 66] : q < 100 ? [-4, 66] : [q < 180 ? -46 : 44, 22] }; })());
 /* seas and continents, each at the first place that has room */
 const SAY = [['Atlantic Ocean', 37, -48, 28, -60, 20, -40, 50, -35, 5, -30, -25, -20], ['Pacific Ocean', 34, -140, 15, -140, 2, -152, 35, -170, 20, 160, -20, -130, 35, 170], ['Arctic Ocean', 86, 60, 80, -160, 78, 150], ['Europe', 47, 18, 52, 30, 43, 4], ['Asia', 60, 105, 45, 85, 62, 80], ['Africa', 22, 5, 9, 20, -10, 25], ['South America', -12, -58, -5, -60, -30, -63], ['Greenland', 74, -41, 69, -43], ['Indian Ocean', -20, 80, -5, 70, -35, 95], ['Antarctica', -80, -120, -78, 60]];
-let id = '', start = '', picking = true, picked = 0, hover = '', prob = null, typed = null, solved = false, t = 0, on = false, view = 'G', clock = 0, air = [0, 0], ended = 0, told = '';
+let id = '', start = '', picking = true, picked = 0, hover = '', prob = null, typed = null, solved = false, t = 0, on = false, view = 'G', clock = 0, air = [0, 0], flow = 0, ended = 0, told = '';
 const now = () => {
   const c = trip(start, id), ca = Math.cos, sa = Math.sin, g0 = Game.on && prob, v = g0 ? prob.v : +$('va').value, w = g0 ? prob.w : +$('vw').value, h = g0 ? typed ? typed.h : c.b : (c.b + +$('hd').value + 360) % 360, from = g0 ? prob.from : +$('wf').value % 360, to = (from + 180) % 360;
   const a = [v * sa(h * D), v * ca(h * D)], q = [w * sa(to * D), w * ca(to * D)], g = [a[0] + q[0], a[1] + q[1]], vg = Math.hypot(...g), z = [c.d * sa(c.b * D), c.d * ca(c.b * D)], R = (g0 ? 0.01 : 0.02) * c.d;
@@ -137,8 +137,8 @@ Sfx.use('jet', 'wind', 'ding');
 Game.setup({ canvas: 'view', aria: 'A world map with two wind belts and fifteen cities to pick. Then a plane flies the heading that was typed, through a steady wind.', draw() {}, leave() { restart(); } });
 $('gview').addEventListener('click', () => { restart(); if (prob && !solved) say(''); }); choose();
 
-/* clouds and wind marks ride with the air. Their places repeat every S pixels at the starting scale */
-const CL = [[0.08, 0.2, 0], [0.34, 0.72, 1], [0.6, 0.12, 2], [0.82, 0.55, 0], [0.16, 0.92, 2], [0.55, 0.42, 1]], ST = [[0.1, 0.5], [0.3, 0.25], [0.52, 0.8], [0.75, 0.3], [0.9, 0.9], [0.2, 0.05], [0.66, 0.58], [0.44, 0.03], [0.02, 0.76], [0.86, 0.1]];
+/* clouds ride with the air. Their places repeat every S pixels */
+const CL = [[0.08, 0.2, 0], [0.34, 0.72, 1], [0.6, 0.12, 2], [0.82, 0.55, 0], [0.16, 0.92, 2], [0.55, 0.42, 1]];
 
 /* the view of one trip, chosen from its two cities before takeoff and kept until the next trip. Both cities and their signs fit in box; the end of
    every flight whose path over the ground points up to WRONG degrees to either side of the city fits in edge, where only the plane has to fit */
@@ -195,7 +195,7 @@ loop(dt => {
   const kept = still(c, box, { l: nar ? 14 : 20, r: mw - (nar ? 14 : 20), t: nar ? 62 : 72, b: mh - (nar ? 16 : 22) });
   const p = now(), game = Game.on, dark = game && !solved;
   const step = on ? Math.min(dt * p.rate, p.T - t) : ended ? 0 : dt * p.idle; if (on) { t += step; if (t >= p.T - 1e-9) { t = p.T; on = false; ended = 1e-6; if (game) judge(p); } } else if (ended) ended += dt;
-  if (on || !ended) { air[0] += p.q[0] * step; air[1] += p.q[1] * step; }
+  if (on || !ended) { air[0] += p.q[0] * step; air[1] += p.q[1] * step; flow += p.w * step; }
   const done = ended > 0, open = !game && $('pa').checked || t > 0, known = game || LS('vw'), late = done && !p.hit && !p.can;
   if (on) { Sfx.hold('jet', 0.6, 0.8 + 0.25 * p.v / 900); if (p.w && known) Sfx.hold('wind', 0.12 + 0.5 * p.w / 300, 0.8 + 0.5 * p.w / 300); if (p.hit) Sfx.soon('land', 'ding', (p.T - t) / p.rate, { k: 0.8 }); }
   $('hdo').textContent = dir(p.h); $('vao').textContent = p.v + ' km/h'; $('vwo').textContent = p.w ? p.w + ' km/h' : 'no wind'; $('wfo').textContent = dir(p.from, 0) + ', toward ' + dir(p.to, 0); set($('go'), on ? 'Pause' : done ? 'Fly again' : t ? 'Resume' : 'Take off'); if (game && $('ggo').disabled !== (on || solved)) $('ggo').disabled = on || solved;
@@ -215,7 +215,12 @@ loop(dt => {
   /* air: clouds, and wind marks as long as the wind is strong */
   x.save(); { x.beginPath(); x.arc(X(-off[0]), Y(-off[1]), F.EDGE * k, 0, TAU); x.clip(); }
   { const k0 = air1 ? look(fix, box).k : k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
-    if (p.w && known && !air1) { const u = [p.q[0] / p.w, -p.q[1] / p.w], l = (nar ? 8 : 10) + p.w * (nar ? 0.13 : 0.17); for (const q of ST) ride(q, 80, (a, b) => { const e = [a + u[0] * l, b + u[1] * l], s = [a - u[0] * l, b - u[1] * l]; x.save(); x.lineCap = 'round'; x.strokeStyle = 'rgba(150,226,255,.62)'; x.lineWidth = nar ? 1.6 : 2; x.beginPath(); x.moveTo(...s); x.quadraticCurveTo(a - u[1] * 4, b + u[0] * 4, ...e); x.stroke(); x.beginPath(); for (const m of [-1, 1]) { x.moveTo(...e); x.lineTo(e[0] - 6 * u[0] + m * 4 * u[1], e[1] - 6 * u[1] - m * 4 * u[0]); } x.stroke(); x.restore(); }); }
+    /* the wind of this trip: straight arrows in rows beside the route, all one way, as steady as the wind in the problem. Their length is the wind's speed on one scale for every trip
+       (800 km/h would be 320 pixels), and they drift along their own line as fast as the air moves on this map. They fade out away from the route */
+    if (p.w && known && !air1) { const u = [p.q[0] / p.w, -p.q[1] / p.w], n = [-u[1], u[0]], l = Math.max(10, p.w * 0.4), hd = Math.min(nar ? 6 : 7, 2.5 + l * 0.2), gap = l + (nar ? 64 : 104), row = nar ? 38 : 56, m0 = [(o[0] + z[0]) / 2, (o[1] + z[1]) / 2], du = Math.abs((z[0] - o[0]) * u[0] + (z[1] - o[1]) * u[1]) / 2, dn = Math.abs((z[0] - o[0]) * n[0] + (z[1] - o[1]) * n[1]) / 2, r0 = nar ? 46 : 74, r1 = nar ? 92 : 150, run = flow * k;
+      x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#a4e4ff'; x.lineWidth = nar ? 1.6 : 2;
+      for (let i = -Math.ceil((dn + r1) / row); i <= (dn + r1) / row; i++) for (let e = -du - r1 - gap + (((run + (i & 1) * gap / 2 + du + r1) % gap) + gap) % gap; e < du + r1 + gap; e += gap) { const a = m0[0] + u[0] * e + n[0] * (i + 0.5) * row, b = m0[1] + u[1] * e + n[1] * (i + 0.5) * row, w = clamp((r1 - far(a, b)) / (r1 - r0), 0, 1); if (w < 0.02) continue; const t1 = [a + u[0] * l / 2, b + u[1] * l / 2]; x.globalAlpha = 0.78 * w; x.beginPath(); x.moveTo(a - u[0] * l / 2, b - u[1] * l / 2); x.lineTo(...t1); for (const m of [-1, 1]) { x.moveTo(t1[0] - hd * u[0] + m * hd * 0.62 * n[0], t1[1] - hd * u[1] + m * hd * 0.62 * n[1]); x.lineTo(...t1); } x.stroke(); }
+      x.restore(); }
     for (const q of CL) ride(q, 60, (a, b) => F.cloud(x, a, b, (nar ? 0.62 : 0.9), q[2])); }
   x.restore();
   /* true distances from Ottawa */
