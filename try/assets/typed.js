@@ -30,7 +30,6 @@
     'resonance': { box: { gf: 'Hz' } },
     'roller-coaster': { box: { gh: 'm', gf: 'N' } },
     'sound-waves': { box: { gd: 'm' } },
-    'half-life': { fine: ['gd'], box: { gd: t => /million/.test(t) ? '' : 'years' } },
     'tug-of-war': { fine: ['gm', 'gb', 'gp'], box: { gm: '', gb: 'kg', gp: 'N' } },
     'projectile-motion': { go: 'go', fine: ['pv'], tabs: 'both', box: { pv: 'm/s', pa: '°' } },
     'golf-on-a-slope': { go: 'go', fine: ['sv'], tabs: 'both', box: { sv: 'm/s', sa: '°' } },

@@ -3,8 +3,8 @@
 <head><meta name="robots" content="noindex">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Coffee for Mr. Li · SPH3U</title>
-<meta name="description" content="Mix hot coffee and cold milk, then hit Mr. Li’s perfect sipping temperature.">
+<title>Mixing hot and cold liquids · SPH3U</title>
+<meta name="description" content="Mix a hot and a cold liquid in a beaker and follow the temperatures and the heat. In the game, mix coffee for Mr. Li.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -17,11 +17,11 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=73"></script>
+<script src="../catalogue.js?v=68"></script>
+<script src="../assets/site.js?v=74"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="A mug of hot coffee and a jug of cold milk on a café counter, each with a thermometer. A chalkboard shows both temperatures against time and the heat released and absorbed."></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="A beaker of hot water and a smaller beaker of cold salt water on a lab bench, each with a thermometer. Beside them, a graph shows both temperatures against time, and two bars show the heat released and absorbed."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
@@ -30,14 +30,14 @@
       <p><b>Explain</b> <span>When old coffee is topped up with fresh coffee, do you need the value of c? Why?</span></p>
       </div>
       <div class="forS">
-      <p><b>Predict</b> <span>A little cold milk goes into a lot of hot coffee. Which one changes temperature more? Which one has more heat transferred?</span></p>
-      <p><b>Try</b> <span>Pour with 300 g of coffee and 50 g of milk. Record ΔT and Q for each, then try 200 g of milk.</span></p>
+      <p><b>Predict</b> <span>A little cold salt water goes into a lot of hot water. Which one changes temperature more? Which one has more heat transferred?</span></p>
+      <p><b>Try</b> <span>Pour with 300 g of hot water and 50 g of salt water. Record ΔT and Q for each, then try 200 g of salt water.</span></p>
       <p><b>Explain</b> <span>What do the two Q bars always add up to? How can ΔT be so different when they do?</span></p>
       </div>
     </div>
   </div>
   <div class="panel">
-    <h1>Coffee for Mr. Li</h1>
+    <h1><span class="forS">Mixing hot and cold liquids</span><span class="forG" hidden>Coffee for Mr. Li</span></h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
     <p class="note" id="gnote"></p><p class="sr" id="gsr"></p>
@@ -47,17 +47,17 @@
     <div id="gout"></div>
     </div>
     <div class="forS">
-    <p class="note">Set the coffee and the milk, then pour. The heat leaves one liquid and enters the other.</p>
-    <div class="ctl"><label for="mc">Mass of coffee <output id="mco"></output></label><input type="range" id="mc" min="100" max="300" step="10" value="250"></div>
-    <div class="ctl"><label for="tc">Coffee temperature <output id="tco"></output></label><input type="range" id="tc" min="40" max="95" step="1" value="90"></div>
-    <div class="ctl"><label for="mm">Mass of milk <output id="mmo"></output></label><input type="range" id="mm" min="20" max="200" step="5" value="100"></div>
-    <div class="ctl"><label for="tm">Milk temperature <output id="tmo"></output></label><input type="range" id="tm" min="1" max="25" step="1" value="4"></div>
+    <p class="note">Set the hot water and the cold salt water, then pour. The heat leaves one liquid and enters the other. The colours are only there to tell the liquids apart.</p>
+    <div class="ctl"><label for="mc">Mass of hot water <output id="mco"></output></label><input type="range" id="mc" min="100" max="300" step="10" value="250"></div>
+    <div class="ctl"><label for="tc">Hot water temperature <output id="tco"></output></label><input type="range" id="tc" min="40" max="95" step="1" value="90"></div>
+    <div class="ctl"><label for="mm">Mass of salt water <output id="mmo"></output></label><input type="range" id="mm" min="20" max="200" step="5" value="100"></div>
+    <div class="ctl"><label for="tm">Salt water temperature <output id="tmo"></output></label><input type="range" id="tm" min="1" max="25" step="1" value="4"></div>
     <div class="row"><button class="btn acc" id="go">Pour and stir</button><button class="btn" id="re">Reset</button></div>
     <div id="out"></div>
     </div>
   </div>
 </section>
-<footer><p>Uses c = 4.18 × 10³ <span class="nb">J/(kg·°C)</span> for coffee, the same as water, and 3.9 × 10³ <span class="nb">J/(kg·°C)</span> for milk. Simplified: no heat goes to the mug, the spoon or the air. The time axis has no scale, because mixing speed depends on the stirring.<span class="forG" hidden> A sip counts as perfect within 1.0 °C.</span></p></footer>
+<footer><p>Uses c = 4.18 × 10³ <span class="nb">J/(kg·°C)</span> for <span class="forS">water</span><span class="forG" hidden>coffee, the same as water</span>, and 3.9 × 10³ <span class="nb">J/(kg·°C)</span> for <span class="forS">salt water that is about 6% salt</span><span class="forG" hidden>milk</span>. Simplified: no heat goes to the <span class="forS">beaker, the stirring rod</span><span class="forG" hidden>mug, the spoon</span> or the air. The time axis has no scale, because mixing speed depends on the stirring.<span class="forG" hidden> A sip counts as perfect within 1.0 °C.</span></p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/people.js?v=2"></script>
@@ -65,7 +65,9 @@
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, txt, rr, line, disc, width, axes, tiles, unit, loop, reduce, LS, LR } = Kit;
-const CC = 4180, CM = 3900, INK = '#10192b', CHALK = '#f3efe2', COF = [66, 36, 20], MLK = [250, 243, 226], HOT = '#ff9a3c', COLD = '#5cc8ff';
+const CC = 4180, CM = 3900, CHALK = '#f3efe2', COF = [66, 36, 20], MLK = [250, 243, 226], HOT = '#ff9a3c', COLD = '#5cc8ff';
+/* the outlines: dark on the game's bright kitchen, light on the simulation's dark lab */
+let INK = '#10192b', LAB = false; const lab = on => { LAB = on; INK = on ? '#e3ebf7' : '#10192b'; };
 const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, rgb = (c, k = 1) => `rgb(${c.map(v => Math.round(clamp(v * k, 0, 255)))})`, blend = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
 /* a little milk already turns coffee brown */
 const drink = part => blend(COF, [214, 168, 118], clamp(part, 0, 1) ** 0.6 * 1.05 > 1 ? 1 : clamp(part, 0, 1) ** 0.6 * 1.05);
@@ -83,6 +85,8 @@ const FLAT = 0.17, bend = (p, n = 5) => { const o = [p[0]]; for (let i = 1; i < 
 const SHAPE = {
   mug: { p: bend([[0.2, 0], [0.34, 0.01], [0.4, 0.2], [0.43, 0.55], [0.44, 1.02]]), out: 0, lift: 0, fill: 0.95, cap: 500, foot: 0.27 },
   jug: { p: bend([[0.12, 0], [0.19, 0.015], [0.3, 0.19], [0.345, 0.55], [0.385, 0.8], [0.42, 1.02]]), out: 0.15, lift: 0.045, fill: 0.92, cap: 250, foot: 0.2 },
+  beaker: { p: bend([[0.34, 0], [0.38, 0.01], [0.41, 0.05], [0.415, 0.3], [0.415, 1.06]]), out: 0.09, lift: 0.03, fill: 0.9, cap: 500, foot: 0.36, marks: [100, 200, 300, 400, 500] },
+  small: { p: bend([[0.34, 0], [0.38, 0.01], [0.41, 0.05], [0.415, 0.3], [0.415, 1.06]]), out: 0.12, lift: 0.04, fill: 0.9, cap: 250, foot: 0.36, marks: [50, 100, 150, 200, 250] },
   pot: { p: bend([[0.13, 0], [0.21, 0.0], [0.5, 0.2], [0.55, 0.42], [0.44, 0.63], [0.3, 0.74], [0.3, 0.9], [0.35, 1.02]]), out: 0.12, lift: 0.04, fill: 0.72, cap: 400, foot: 0.24 },
 };
 const WALL = 0.038, ring = (r, y, a, b, s = null, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const g = a + (b - a) * i / n, k = s ? Math.exp(-((Math.atan2(Math.sin(g), Math.cos(g)) / 0.4) ** 2)) : 0; return [r * Math.cos(g) + (s ? s.out * k : 0), y + r * FLAT * Math.sin(g) - (s ? s.lift * k : 0)]; });
@@ -108,27 +112,29 @@ const FOOT = 0.07, BULB = 0.046, TUBE = 0.034;
    v: { kind, x, y (middle of the foot), w, m (grams), col, turn, side (of the handle), swirl: [colour, strength], spoon, drops, air (off the counter),
         th: { T, at, ok, up, a } a thermometer, flow: [x of the lip, y of the lip, x where it lands, front, tail, colour] something poured in } */
 function vessel(x, v, t) {
-  const s = SHAPE[v.kind], w = v.w, g = v.turn || 0, px = 1 / w, E = Math.max(1.7, w * 0.021) * px, P = spin(s.in, g), area = v.m / s.cap * s.full, black = v.kind === 'pot', GL = '#d9edf2', turned = fn => { x.save(); x.rotate(g); fn(); x.restore(); }, stroke = (c, lw) => { x.strokeStyle = c; x.lineWidth = lw; x.stroke(); };
-  if (!v.air) { x.fillStyle = 'rgba(70,34,12,.36)'; x.beginPath(); x.ellipse(v.x + w * 0.09, v.y + w * 0.012, w * (s.foot + 0.16), w * 0.06, 0, 0, TAU); x.fill(); }
+  const s = SHAPE[v.kind], w = v.w, g = v.turn || 0, px = 1 / w, E = Math.max(1.7, w * 0.021) * px, P = spin(s.in, g), area = v.m / s.cap * s.full, black = v.kind === 'pot', GL = LAB ? 'rgba(200,220,245,.35)' : '#d9edf2', turned = fn => { x.save(); x.rotate(g); fn(); x.restore(); }, stroke = (c, lw) => { x.strokeStyle = c; x.lineWidth = lw; x.stroke(); };
+  if (!v.air) { x.fillStyle = LAB ? 'rgba(4,8,18,.5)' : 'rgba(70,34,12,.36)'; x.beginPath(); x.ellipse(v.x + w * 0.09, v.y + w * 0.012, w * (s.foot + 0.16), w * 0.06, 0, 0, TAU); x.fill(); }
   x.save(); x.translate(v.x, v.y - FOOT * w); x.scale(w, w); x.lineJoin = x.lineCap = 'round';
   const rim = (a, b) => { const o = ring(s.R + WALL, -s.H, a, b, s), i = ring(s.R, -s.H, a, b, s); pen(x, [...o, ...i.slice().reverse()], true); x.fillStyle = GL; x.fill(); pen(x, o); stroke(INK, E); pen(x, i); stroke(INK, E * 0.7); };
   turned(() => {
     /* the handle goes into the wall */
-    const k = v.side || -1, e = bend(EAR[v.kind].map(([r, h]) => [k * r, -h]), 7), lw = black ? 0.085 : 0.066; x.lineCap = 'butt'; pen(x, e); stroke(INK, lw + 2 * E); pen(x, e); stroke(black ? '#2b3448' : GL, lw); pen(x, e.map(([a, b]) => [a - k * 0.008, b - 0.006])); stroke(black ? '#3d4963' : '#ecf7fa', lw * 0.3); x.lineCap = 'round';
-    pen(x, [...s.outer, ...ring(s.R + WALL, -s.H, 0, -Math.PI, s)], true); x.fillStyle = 'rgba(214,238,245,.2)'; x.fill(); rim(Math.PI, TAU);
+    if (EAR[v.kind]) { const k = v.side || -1, e = bend(EAR[v.kind].map(([r, h]) => [k * r, -h]), 7), lw = black ? 0.085 : 0.066; x.lineCap = 'butt'; pen(x, e); stroke(INK, lw + 2 * E); pen(x, e); stroke(black ? '#2b3448' : GL, lw); pen(x, e.map(([a, b]) => [a - k * 0.008, b - 0.006])); stroke(black ? '#3d4963' : '#ecf7fa', lw * 0.3); x.lineCap = 'round'; }
+    pen(x, [...s.outer, ...ring(s.R + WALL, -s.H, 0, -Math.PI, s)], true); x.fillStyle = LAB ? 'rgba(170,200,240,.1)' : 'rgba(214,238,245,.2)'; x.fill(); rim(Math.PI, TAU);
   });
   const y = area > 1e-5 ? level(P, area) : null, q = []; if (y !== null) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[1] >= y) !== (b[1] >= y)) q.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])); }
   const l = Math.min(...q), r = Math.max(...q), cx = (l + r) / 2, rx = (r - l) / 2, ry = FLAT * Math.min(rx, s.R), wet = y !== null && q.length > 1; v.surface = v.y - FOOT * w + (wet ? y : 0) * w; v.depth = wet ? -y : 0;
   if (wet) {
-    x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.fillStyle = rgb(v.col); x.fill();
-    if (v.swirl && v.swirl[1] > 0.01) { x.save(); x.beginPath(); x.rect(-3, y + ry * 0.7, 6, 3); x.clip(); x.globalAlpha = Math.min(1, v.swirl[1]); x.strokeStyle = rgb(v.swirl[0]); for (let k = 0; k < 5; k++) { const h = -y, y0 = y + h * (0.16 + 0.18 * k); x.lineWidth = 0.04 + 0.03 * Math.sin(t * 2.1 + k * 2); x.beginPath(); for (let i = 0; i <= 14; i++) { const a = -0.42 + 0.84 * i / 14; x.lineTo(a, y0 + h * 0.07 * Math.sin(a * (7 + k) + t * (4 + k * 0.6) + k * 1.7)); } x.stroke(); } x.restore(); }
+    x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.fillStyle = rgb(v.col); x.globalAlpha = LAB ? 0.82 : 1; x.fill(); x.globalAlpha = 1;
+    if (v.swirl && v.swirl[1] > 0.01) { x.save(); x.beginPath(); x.rect(-3, y + ry * 0.7, 6, 3); x.clip(); x.globalAlpha = Math.min(1, v.swirl[1]) * (LAB ? 0.55 : 1); x.strokeStyle = rgb(v.swirl[0]); for (let k = 0; k < 5; k++) { const h = -y, y0 = y + h * (0.16 + 0.18 * k); x.lineWidth = 0.04 + 0.03 * Math.sin(t * 2.1 + k * 2); x.beginPath(); for (let i = 0; i <= 14; i++) { const a = -0.42 + 0.84 * i / 14; x.lineTo(a, y0 + h * 0.07 * Math.sin(a * (7 + k) + t * (4 + k * 0.6) + k * 1.7)); } x.stroke(); } x.restore(); }
     x.save(); x.beginPath(); x.rect(-3, y, 6, 3); x.clip(); turned(() => { x.fillStyle = 'rgba(16,14,30,.09)'; pen(x, [...s.p.map(([r, h]) => [r + 0.3, -h]), ...s.p.map(([r, h]) => [r * 0.62, -h]).reverse()], true); x.fill(); }); x.restore();
     /* the top of the liquid: a whole ellipse, with a paler edge where it meets the glass */
     x.beginPath(); x.ellipse(cx, y, rx, ry, 0, 0, TAU); x.fillStyle = rgb(blend(v.col, [255, 236, 205], 0.24)); x.fill(); stroke(rgb(v.col, 0.66), E * 0.8); if (rx > 0.12) { x.beginPath(); x.ellipse(cx, y, rx * 0.86, ry * 0.8, 0, 0, TAU); stroke(rgb(blend(v.col, [255, 236, 205], 0.42)), E * 0.6); } x.restore();
   }
   /* things standing in the liquid: seen dimly below its surface, clearly above it */
   const dip = (draw, veil, deep = 0.42) => { draw(); if (!wet) return; x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.clip(); x.globalAlpha *= deep; x.strokeStyle = x.fillStyle = rgb(v.col); veil(); x.restore(); };
-  if (v.spoon) { /* a teaspoon standing in the mug: it swings about the middle of its bowl */
+  if (v.spoon && LAB) { /* a glass stirring rod, moving round and round */
+    const a = 0.15 * Math.sin(t * 6), rod = (c, lw) => { x.beginPath(); x.moveTo(a - 0.06, -0.1); x.lineTo(a * 0.4 - 0.36, -1.62); stroke(c, lw); }; x.save(); x.globalAlpha = Math.min(1, v.spoon); dip(() => { rod('#e3ebf7', 0.062); rod('#9fb8d8', 0.034); }, () => { x.beginPath(); x.moveTo(a - 0.06, -0.1); x.lineTo(a * 0.4 - 0.36, -1.62); x.lineWidth = 0.062; x.stroke(); }, 0.35); x.restore();
+  } else if (v.spoon) { /* a teaspoon standing in the mug: it swings about the middle of its bowl */
     const a = 0.12 * Math.sin(t * 7), bx = a - 0.05, by = -0.215 + 0.02 * Math.cos(t * 7), top = [a * 0.5 - 0.35, -1.42], z = Math.atan2(top[0] - bx, by - top[1]), l = Math.hypot(top[0] - bx, top[1] - by), e2 = Math.min(E, 0.032), at = fn => { x.save(); x.translate(bx, by); x.rotate(z); fn(); x.restore(); };
     /* one outline: an egg-shaped bowl, a narrow neck and a handle that widens to a round end */
     const spoon = () => { x.beginPath(); x.moveTo(-0.021, -0.19); x.bezierCurveTo(-0.045, -0.15, -0.115, -0.11, -0.115, 0.005); x.bezierCurveTo(-0.115, 0.1, -0.06, 0.165, 0, 0.165); x.bezierCurveTo(0.06, 0.165, 0.115, 0.1, 0.115, 0.005); x.bezierCurveTo(0.115, -0.11, 0.045, -0.15, 0.021, -0.19); x.lineTo(0.034, -l + 0.04); x.quadraticCurveTo(0.036, -l - 0.012, 0, -l - 0.012); x.quadraticCurveTo(-0.036, -l - 0.012, -0.034, -l + 0.04); x.closePath(); };
@@ -138,12 +144,13 @@ function vessel(x, v, t) {
   if (v.flow) { const [a, b, to, u0, u1, c] = v.flow, end = wet ? y : -0.02, A = (a - v.x) / w, B = (b - v.y) / w + FOOT, D = (to - a) / w, at = k => [A + D * (1 - (1 - k) ** 2), B + (end - B) * k * (0.35 + 0.65 * k)], Q = Array.from({ length: 15 }, (_, i) => at(mix(u1, u0, i / 14))); pen(x, Q); stroke(INK, 0.07 + 2 * E); pen(x, Q); stroke(rgb(c), 0.07); pen(x, Q); stroke(rgb(blend(c, [255, 255, 255], 0.35)), 0.02); if (u0 >= 1 && wet) for (const k of [1, 1.9]) { x.beginPath(); x.ellipse(A + D, y, 0.075 * k, 0.075 * k * FLAT * 1.3, 0, 0, Math.PI); stroke(rgb(blend(c, [255, 255, 255], 0.3)), E * 0.9); } }
   /* the near side of the glass */
   turned(() => {
+    if (s.marks) { x.lineCap = 'butt'; for (const m of s.marks) { const b = level(s.in, m / s.cap * s.full), a = 0.415, big = w > 90, n = m === s.marks[4] || !big ? 0.4 : 0.32; x.beginPath(); for (let i = 0; i <= 6; i++) { const f = Math.PI - 0.1 - n * i / 6; x.lineTo(a * Math.cos(f), b + a * FLAT * Math.sin(f)); } stroke('rgba(255,255,255,.85)', E * 0.8); if (big) txt(x, m === s.marks[4] ? m + ' mL' : m, a * Math.cos(Math.PI - 0.1 - n) + 0.025, b + a * FLAT * Math.sin(n + 0.1), { s: 0.08, w: 700, c: 'rgba(255,255,255,.92)' }); } x.lineCap = 'round'; }
     if (v.kind === 'jug' && w > 45) { x.lineCap = 'butt'; for (const m of [50, 100, 150, 200, 250]) { const b = level(s.in, m / s.cap * s.full), a = s.p.reduce((o, [r, h]) => h <= -b ? r : o, 0.2), big = m % 100 === 0, n = big ? 0.72 : 0.4; x.beginPath(); for (let i = 0; i <= 6; i++) { const f = 0.12 + n * i / 6; x.lineTo(a * Math.cos(f), b + a * FLAT * Math.sin(f)); } stroke('rgba(16,25,43,.75)', E * 0.8); } x.lineCap = 'round'; }
-    x.beginPath(); for (const Q of [s.outer, s.in]) { Q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); } x.fillStyle = 'rgba(217,237,242,.93)'; x.fill('evenodd'); pen(x, s.in); stroke(INK, E * 0.7); pen(x, s.outer); stroke(INK, E);
-    pen(x, ring(s.foot * 0.86, 0.036, 0.3, Math.PI - 0.3, null, 12)); stroke('rgba(120,164,178,.9)', E * 0.9);
+    x.beginPath(); for (const Q of [s.outer, s.in]) { Q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); } x.fillStyle = LAB ? 'rgba(196,214,240,.5)' : 'rgba(217,237,242,.93)'; x.fill('evenodd'); pen(x, s.in); stroke(INK, E * 0.7); pen(x, s.outer); stroke(INK, E);
+    if (!LAB) { pen(x, ring(s.foot * 0.86, 0.036, 0.3, Math.PI - 0.3, null, 12)); stroke('rgba(120,164,178,.9)', E * 0.9); }
     if (black) { const a = 0.77, b = 0.88, R = 0.35; pen(x, [...ring(R, -b, Math.PI, 0), ...ring(R, -a, 0, Math.PI)], true); x.fillStyle = '#8fa1b8'; x.fill(); stroke(INK, E); pen(x, ring(R * 0.97, -b + 0.028, Math.PI - 0.12, 0.12)); stroke('#d5deea', 0.022); }
     /* one soft streak that follows the curve of the glass */
-    const shine = (h0, h1, k, lw) => { const Q = s.p.filter(e => e[1] >= h0 && e[1] <= h1).map(([r, h]) => [-r * k, -h + r * FLAT * 0.6]); if (Q.length > 1) { pen(x, Q); stroke('rgba(255,255,255,.38)', lw); } }; if (black) shine(0.24, 0.52, 0.78, 0.034); else shine(0.34, 0.8, 0.8, 0.034);
+    const shine = (h0, h1, k, lw) => { const Q = s.p.filter(e => e[1] >= h0 && e[1] <= h1).map(([r, h]) => [-r * k, -h + r * FLAT * 0.6]); if (Q.length > 1) { pen(x, Q); stroke('rgba(255,255,255,.38)', lw); } }; if (black) shine(0.24, 0.52, 0.78, 0.034); else if (!LAB) shine(0.34, 0.8, 0.8, 0.034);
     if (v.drops > 0) for (let i = 0; i < 9; i++) { const k = clamp(v.drops * 9 - i, 0, 1); if (!k) continue; const a = [-0.16, 0.05, -0.06, 0.13, -0.22, 0.19, -0.13, 0.02, 0.1][i], b = -[0.7, 0.55, 0.3, 0.2, 0.5, 0.75, 0.16, 0.84, 0.4][i], r = 0.026 * k; x.beginPath(); x.moveTo(a, b - r * 2.2); x.quadraticCurveTo(a + r * 1.4, b, a, b + r); x.quadraticCurveTo(a - r * 1.4, b, a, b - r * 2.2); x.fillStyle = '#a9defa'; x.fill(); stroke('#2c6f96', 1.1 * px); }
     rim(0, Math.PI);
   });
@@ -276,7 +283,7 @@ function board(g, a, b, w, h) { box(g, a, b, w, h, 7, '#b9793f', 2.6); rr(g, a +
 const MOVE = 0.65, POUR = 1.9, FALL = 0.16, gone = u => 1 - (1 - clamp(u, 0, 1)) ** 1.8; /* the flow dies away as the vessel empties */
 function pour(x, a, b, t, clock, pair) {
   const s = SHAPE[b.kind], full = b.m, rest = [b.x, b.y], go = smooth(t / MOVE), p = gone((t - MOVE) / POUR), home = smooth((t - MOVE - POUR - 0.1) / MOVE), left = full * (1 - p), lift = go * (1 - home), T2 = t - MOVE - POUR;
-  const turn = t <= 0 ? 0 : tilt(s, Math.max(1e-3, left / s.cap * s.full)) * smooth((t - MOVE * 0.35) / (MOVE * 0.65)) * (1 - home), lip = spin([s.in[s.in.length - 1]], turn)[0], top = a.y - (FOOT + SHAPE.mug.H) * a.w, spot = [a.x - a.w * 0.2, top - a.w * 0.16];
+  const turn = t <= 0 ? 0 : tilt(s, Math.max(1e-3, left / s.cap * s.full)) * smooth((t - MOVE * 0.35) / (MOVE * 0.65)) * (1 - home), lip = spin([s.in[s.in.length - 1]], turn)[0], top = a.y - (FOOT + SHAPE[a.kind].H) * a.w, spot = [a.x - a.w * 0.2, top - a.w * 0.16];
   const wb = b.w, w2 = FOOT * wb, to = [spot[0] - lip[0] * wb, spot[1] - lip[1] * wb + w2]; b.x = mix(rest[0], to[0], lift); b.y = mix(rest[1], to[1], lift) - Math.sin(Math.PI * lift) * a.w * 0.18; b.turn = turn; b.m = left;
   const inn = full * gone((t - MOVE - FALL) / POUR); a.m += inn; const share = inn / Math.max(1, a.m); a.col = pair(share); const fresh = t > MOVE + FALL ? (T2 < 0 ? 1 : Math.exp(-T2 / 0.6)) : 0; a.swirl = [b.col, 0.85 * fresh]; a.spoon = clamp((T2 - 0.2) / 0.2, 0, 1) * clamp((DONE - t) / 0.2, 0, 1);
   b.air = lift > 0.01; if (home >= 1 || t <= 0) { b.x = rest[0]; b.y = rest[1]; b.turn = 0; } if (t > MOVE && T2 < FALL) a.flow = [...spot, a.x - a.w * 0.1, clamp((t - MOVE) / FALL, 0, 1), clamp(T2 / FALL, 0, 1), b.col];
@@ -289,34 +296,39 @@ const mixing = (A, B, v) => v <= 0 ? [A[2], B[2]] : between(A, [B[0] * Math.max(
 const S = { t: 0, on: false }, val = id => +$(id).value;
 function reset() { S.on = false; S.t = 0; $('go').textContent = 'Pour and stir'; }
 $('go').onclick = () => { reset(); S.on = true; S.t = reduce ? DONE : 1e-3; }; $('re').onclick = reset; ['mc', 'tc', 'mm', 'tm'].forEach(i => $(i).addEventListener('input', reset));
+/* the lab: a dark wall with a faint grid and a pale bench */
+const WARM = [236, 104, 74], COOL = [62, 138, 236];
 function drawSim(dt, clock) {
-  const { x, W, H, nar } = fit($('view'), 0.65, 0.95, 560); if (S.on && S.t < DONE) S.t = Math.min(DONE, S.t + dt);
+  const { x, W, H, nar } = fit($('view'), 0.6, 0.95, 560); if (S.on && S.t < DONE) S.t = Math.min(DONE, S.t + dt);
   const mc = val('mc'), tc = val('tc'), mm = val('mm'), tm = val('tm'), A = [mc / 1000, CC, tc], B = [mm / 1000, CM, tm], Tf = final(A, B), u = S.t - MOVE - FALL, [T1, T2] = mixing(A, B, u), Q = A[0] * A[1] * (T1 - tc), done = S.t >= DONE;
-  $('mco').textContent = mc + ' g'; $('tco').textContent = tc + ' °C'; $('mmo').textContent = mm + ' g'; $('tmo').textContent = tm + ' °C';
-  const sh = nar ? H * 0.56 : H, sw = nar ? W : W * 0.55, cy = nar ? sh - 30 : H * 0.83, w = nar ? sh * 0.36 : Math.min(H * 0.25, sw * 0.31), fs = nar ? 13 : 16;
-  Game.put(x, Game.sheet(x, 'sw' + nar, '1', W, sh, g => { wall(g, W, sh, cy, { nar }); if (nar) { shelf(g, W - 88, sh * 0.42, 80, 0.8); } else { pane(g, sw * 0.09, H * 0.07, sw * 0.26, H * 0.2); shelf(g, sw * 0.5, H * 0.19, sw * 0.44, Math.min(1.1, W / 780)); } }), 0, 0);
-  Game.put(x, Game.sheet(x, 'sc' + nar, '1', W, sh - cy + 2, g => counter(g, W, sh, cy)), 0, cy);
-  const base = cy + (nar ? 6 : 13), a = { kind: 'mug', side: 1, x: nar ? W * 0.56 : sw * 0.66, y: base, w, m: mc, col: COF }, b = { kind: 'jug', x: nar ? W * 0.2 : sw * 0.24, y: base, w: w * 0.86, m: LS('mm') ? mm : 120, col: MLK, drops: LS('tm') ? clamp((16 - tm) / 15, 0, 1) : 0 };
-  pour(x, a, b, S.t, clock, q => drink(q)); a.th = { T: T1, at: 0.12 }; const k0 = S.t / 0.25; if (k0 < 1) b.th = { T: LS('tm') ? tm : null, at: 0, ...outOf(k0) };
-  steam(x, a.x, a.y - a.w * 1.09, a.w, T1, reduce ? 0.4 : clock); vessel(x, a, clock); tag(x, a, done || S.t <= 0 ? done ? deg(Tf) : tc + ' °C' : u <= 0 ? tc + ' °C' : deg(T1), fs, nar ? 4 : 0);
-  vessel(x, b, clock); if (S.t <= 0) tag(x, b, LS('tm') ? tm + ' °C' : '? °C', fs);
-  const ty = nar ? sh - 11 : cy + (H - cy) * 0.66; if (S.t < MOVE + POUR) { Game.label(x, 'Milk: ' + mm + ' g', nar ? W * 0.2 : sw * 0.24, ty, { s: fs }); Game.label(x, 'Coffee: ' + mc + ' g', a.x, ty, { s: fs }); } else Game.label(x, 'Coffee with milk: ' + (mc + mm) + ' g', nar ? a.x : a.x - 10, ty, { s: fs });
+  $('mco').textContent = mc + ' g'; $('tco').textContent = tc + ' °C'; $('mmo').textContent = mm + ' g'; $('tmo').textContent = tm + ' °C'; lab(true);
+  const sh = nar ? H * 0.57 : H, sw = nar ? W : W * 0.53, cy = nar ? sh - 40 : H - 74, w = nar ? Math.min(sh * 0.375, (cy - 14) / 2) : Math.min(H * 0.33, sw * 0.37), fs = nar ? 13 : 16;
+  Game.put(x, Game.sheet(x, 'lab' + nar, '1', W, H, g => {
+    const sky = g.createLinearGradient(0, 0, 0, sh); sky.addColorStop(0, '#0f192c'); sky.addColorStop(1, '#1d3354'); g.fillStyle = sky; g.fillRect(0, 0, W, sh); g.strokeStyle = 'rgba(140,170,220,.06)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, H); } for (let k = 32.5; k < H; k += 32) { g.moveTo(0, k); g.lineTo(W, k); } g.stroke();
+    const R = nar ? W : sw - 8, d = nar ? 13 : 24; g.fillStyle = '#5a6f92'; g.fillRect(0, cy, R, d); g.fillStyle = '#2c3d5a'; g.fillRect(0, cy + d, R, sh - cy - d); g.strokeStyle = '#dfe6f2'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, cy); g.lineTo(R, cy); g.stroke(); g.strokeStyle = 'rgba(223,230,242,.45)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, cy + d); g.lineTo(R, cy + d); g.stroke();
+    /* the graphs lie on a plain dark area of their own */
+    g.fillStyle = '#0b1220'; g.fillRect(nar ? 0 : R, nar ? sh : 0, W, H); g.strokeStyle = 'rgba(140,165,210,.3)'; g.lineWidth = 1.2; g.beginPath(); if (nar) { g.moveTo(0, sh); g.lineTo(W, sh); } else { g.moveTo(R, 0); g.lineTo(R, H); } g.stroke();
+  }), 0, 0);
+  const ax = nar ? W * 0.68 : sw * 0.68, bx0 = nar ? W * 0.25 : sw * 0.25, base = cy + (nar ? 8 : 16), a = { kind: 'beaker', x: ax, y: base, w, m: mc, col: WARM }, b = { kind: 'small', x: bx0, y: base, w: w * 0.79, m: LS('mm') ? mm : 120, col: COOL };
+  pour(x, a, b, S.t, clock, q => blend(WARM, COOL, q)); a.th = { T: T1, at: 0.16 }; const k0 = S.t / 0.25; if (k0 < 1) b.th = { T: LS('tm') ? tm : null, at: 0.08, ...outOf(k0) };
+  steam(x, a.x, a.y - a.w * 1.09, a.w, T1, reduce ? 0.4 : clock); vessel(x, a, clock); vessel(x, b, clock);
+  const over = (v, s) => txt(x, s, v.x + v.th.at * v.w, v.y - (FOOT + TOP) * v.w - fs * 0.85, { a: 'center', s: fs + 1, w: 800 }); over(a, done || S.t <= 0 ? done ? deg(Tf) : tc + ' °C' : u <= 0 ? tc + ' °C' : deg(T1)); if (S.t <= 0) over(b, LS('tm') ? tm + ' °C' : '? °C');
+  const d2 = nar ? 13 : 24, ty = nar ? cy + d2 + (sh - cy - d2) / 2 + 1 : cy + d2 + (H - cy - d2) / 2 + 1, name = (s, px, c) => txt(x, s, px, ty, { a: 'center', s: fs, w: 700, c }); if (S.t < MOVE + POUR) { name('Salt water: ' + (LS('mm') ? mm : '?') + ' g', bx0, '#8fd4ff'); name('Hot water: ' + mc + ' g', a.x, '#ffc08a'); } else name('Mixture: ' + (mc + mm) + ' g', a.x, C.TX);
 
-  /* the chalkboard: temperature against time, then the heat on one scale with zero in the middle */
-  const bx = nar ? 0 : sw + 6, by = nar ? sh : 14, bw = nar ? W : W - bx - 14, bh = nar ? H - sh : H - 28;
-  Game.put(x, Game.sheet(x, 'sb' + nar, '1', bw, bh, g => nar ? (g.fillStyle = '#223b36', g.fillRect(0, 0, bw, bh), g.strokeStyle = INK, g.lineWidth = 3, g.beginPath(), g.moveTo(0, 1), g.lineTo(bw, 1), g.stroke()) : board(g, 1.5, 1.5, bw - 3, bh - 3)), bx, by);
-  const G = nar ? { x: 40, y: by + 28, w: W * 0.5 - 46, h: bh - 28 - 28 } : { x: bx + 60, y: by + 58, w: bw - 60 - 78, h: bh * 0.53 - 58 - 14 }, s0 = nar ? 11.5 : 13;
-  const g = axes(x, { ...G, x0: 0, x1: 1, y0: 0, y1: 100, xt: 0, yt: nar ? 50 : 20, s: s0 }); txt(x, 'T (°C)', nar ? 8 : bx + 24, G.y - (nar ? 15 : 22), { s: nar ? 12 : 14, w: 700, c: CHALK }); txt(x, 'Time', G.x + G.w, G.y + G.h + (nar ? 13 : 17), { a: 'right', s: nar ? 12 : 14, w: 700, c: CHALK });
-  const U = clamp(u / STIR, 0, 1), hide = LS('tm'); if (S.t > 0 && u > 0) for (const [i, c] of [[0, HOT], [1, COLD]]) { if (i && !hide) continue; const q = []; for (let j = 0; j <= 60; j++) { const v = U * j / 60; q.push([g.px(v), g.py(mixing(A, B, v * STIR)[i])]); } line(x, q, c, nar ? 2.6 : 3.4); }
-  if (hide) disc(x, g.px(U), g.py(T2), nar ? 4.5 : 6, COLD, INK, 2); disc(x, g.px(U), g.py(T1), nar ? 4.5 : 6, HOT, INK, 2);
-  if (U < 0.02) { txt(x, 'coffee', g.px(0) + 13, g.py(tc) + (tc > 90 ? 9 : tc < 60 ? (nar ? -9 : -7) : 0), { s: nar ? 12.5 : 15, w: 700, c: HOT }); if (hide) txt(x, 'milk', g.px(0) + 13, g.py(tm) - (nar ? 7 : 9), { s: nar ? 12.5 : 15, w: 700, c: COLD }); }
-  else if (done) nar ? txt(x, 'T', g.px(1) - 34, g.py(Tf) - 14, { s: 14, w: 800, c: CHALK }) && txt(x, 'f', g.px(1) - 25, g.py(Tf) - 10, { s: 10, w: 800, c: CHALK }) : Kit.sym(x, 'T', 'f', g.px(1) + 13, g.py(Tf), { vec: false, s: 17, w: 800, c: CHALK });
-  const R = nar ? { x: W * 0.5 + 8, y: by, w: W * 0.5 - 16, h: bh } : { x: bx + 26, y: by + bh * 0.555, w: bw - 52, h: bh * 0.445 - 14 }, mid = R.x + R.w / 2, sc = R.w / 2 / 50000, bar = nar ? 14 : 28;
-  if (!nar) line(x, [[bx + 22, R.y], [bx + bw - 22, R.y]], 'rgba(243,239,226,.35)', 1.5); const y1 = R.y + (nar ? 15 : 30), gap = (R.h - (nar ? 22 : 44)) / 2;
-  [['Coffee releases', Q, HOT], ['Milk absorbs', -Q, COLD]].forEach(([n, q, c], i) => { const y = y1 + gap * i, v = Math.abs(q) < 50 ? '0 kJ' : (q > 0 ? '+' : '') + kj(q) + ' kJ'; txt(x, n, R.x, y, { s: nar ? 12 : 15, w: 700, c }); txt(x, LS('Qabsorbed') || !i ? v : '?', R.x + R.w, y, { s: nar ? 12 : 16, w: 800, c: CHALK, a: 'right' }); const yy = y + (nar ? 11 : 17); x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(R.x, yy, R.w, bar); if (Math.abs(q) > 50 && (LS('Qabsorbed') || !i)) { const l = q * sc; x.fillStyle = c; x.fillRect(Math.min(mid, mid + l), yy, Math.abs(l), bar); x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(Math.min(mid, mid + l), yy, Math.abs(l), bar); } });
-  const zy = y1 + gap + (nar ? 11 : 17) + bar; line(x, [[mid, y1 + (nar ? 9 : 13)], [mid, y1 + (nar ? 11 : 17) + bar + 3]], CHALK, 2); line(x, [[mid, zy - bar - 3], [mid, zy + 4]], CHALK, 2); txt(x, '0', mid, zy + (nar ? 11 : 14), { a: 'center', s: nar ? 11.5 : 14, w: 700, c: CHALK }); txt(x, '−', R.x + 4, zy + (nar ? 11 : 14), { a: 'center', s: 15, w: 800, c: CHALK }); txt(x, '+', R.x + R.w - 4, zy + (nar ? 11 : 14), { a: 'center', s: 15, w: 800, c: CHALK });
-  const no = '—', q = A[0] * A[1] * (Tf - tc);
-  tiles($('out'), [['Final temperature T<sub>f</sub>', done ? unit(f(Tf), '°C') : no, 1], ['ΔT of the coffee', done ? unit(f(Tf - tc), '°C') : no], ['ΔT of the milk', done ? unit(f(Tf - tm), '°C') : no], ['Q<sub>released</sub>', done ? unit(kj(q), 'kJ') : no], ['Q<sub>absorbed</sub>', done ? unit(kj(-q), 'kJ') : no], ['Q<sub>released</sub> + Q<sub>absorbed</sub>', done ? unit('0', 'kJ') : no, 1]], 'Q<sub>released</sub> + Q<sub>absorbed</sub> = 0, Q = mcΔT, ΔT = T<sub>f</sub> − T<sub>i</sub>');
+  /* temperature against time, then the heat on one scale with zero in the middle */
+  const bx = nar ? 0 : sw - 8, by = nar ? sh : 0, bw = W - bx, bh = nar ? H - sh : H, G = nar ? { x: 40, y: by + 28, w: W * 0.5 - 46, h: bh - 28 - 28 } : { x: bx + 58, y: by + 52, w: bw - 58 - 66, h: bh * 0.53 - 40 }, s0 = nar ? 11.5 : 13;
+  const g = axes(x, { ...G, x0: 0, x1: 1, y0: 0, y1: 100, xt: 0, yt: nar ? 50 : 20, s: s0 }); txt(x, nar ? 'T (°C)' : 'Temperature (°C)', nar ? 8 : bx + 22, G.y - (nar ? 15 : 24), { s: nar ? 12 : 14, w: 700 }); txt(x, 'Time', G.x + G.w, G.y + G.h + (nar ? 13 : 17), { a: 'right', s: nar ? 12 : 14, w: 600, c: C.TM });
+  const U = clamp(u / STIR, 0, 1), hide = LS('tm'); if (S.t > 0 && u > 0) for (const [i, c] of [[0, C.OR], [1, C.CY]]) { if (i && !hide) continue; const q = []; for (let j = 0; j <= 60; j++) { const v = U * j / 60; q.push([g.px(v), g.py(mixing(A, B, v * STIR)[i])]); } line(x, q, c, nar ? 2.6 : 3.2); }
+  if (hide) disc(x, g.px(U), g.py(T2), nar ? 4.5 : 6, C.CY, '#fff', 2); disc(x, g.px(U), g.py(T1), nar ? 4.5 : 6, C.OR, '#fff', 2);
+  if (U < 0.02) { txt(x, 'hot water', g.px(0) + 13, g.py(tc) + (tc > 90 ? 9 : tc < 60 ? (nar ? -9 : -7) : 0), { s: nar ? 12.5 : 15, w: 700, c: C.OR }); if (hide) txt(x, 'salt water', g.px(0) + 13, g.py(tm) - (nar ? 7 : 9), { s: nar ? 12.5 : 15, w: 700, c: C.CY }); }
+  else if (done) nar ? txt(x, 'T', g.px(1) - 34, g.py(Tf) - 14, { s: 14, w: 800 }) && txt(x, 'f', g.px(1) - 25, g.py(Tf) - 10, { s: 10, w: 800 }) : Kit.sym(x, 'T', 'f', g.px(1) + 13, g.py(Tf), { vec: false, s: 17, w: 800 });
+  const R = nar ? { x: W * 0.5 + 8, y: by, w: W * 0.5 - 16, h: bh } : { x: bx + 22, y: by + bh * 0.6, w: bw - 44, h: bh * 0.4 - 16 }, mid = R.x + R.w / 2, sc = R.w / 2 / 50000, y1 = R.y + (nar ? 15 : 24), gap = (R.h - (nar ? 22 : 36)) / 2, yb = nar ? 11 : 16, bar = nar ? 14 : Math.min(26, gap - yb - 16);
+  [[nar ? 'Hot water' : 'Hot water releases', Q, C.OR], [nar ? 'Salt water' : 'Salt water absorbs', -Q, C.CY]].forEach(([n, q, c], i) => { const y = y1 + gap * i, v = Math.abs(q) < 50 ? '0 kJ' : (q > 0 ? '+' : '') + kj(q) + ' kJ', see = LS('Qabsorbed') || !i; txt(x, n, R.x, y, { s: nar ? 12 : 15, w: 700, c }); txt(x, see ? v : '?', R.x + R.w, y, { s: nar ? 12 : 16, w: 800, a: 'right' }); const yy = y + yb; x.fillStyle = 'rgba(150,175,220,.13)'; x.fillRect(R.x, yy, R.w, bar); if (Math.abs(q) > 50 && see) { const l = q * sc; x.fillStyle = c; x.fillRect(Math.min(mid, mid + l), yy, Math.abs(l), bar); } line(x, [[mid, yy - 3], [mid, yy + bar + 3]], '#8a9ab5', 1.5); });
+  const zy = y1 + gap + yb + bar + (nar ? 11 : 13); txt(x, '0', mid, zy, { a: 'center', s: s0, c: C.TM }); txt(x, '−', R.x + 4, zy, { a: 'center', s: 15, w: 700, c: C.TM }); txt(x, '+', R.x + R.w - 4, zy, { a: 'center', s: 15, w: 700, c: C.TM });
+  const no = '—', q = A[0] * A[1] * (Tf - tc), dA = unit(f(Tf - tc), '°C'), dB = unit(f(Tf - tm), '°C');
+  tiles($('out'), [['Final temperature T<sub>f</sub>', done ? unit(f(Tf), '°C') : no, 1], ['ΔT of the hot water', done ? dA : no], ['ΔT of the salt water', done ? dB : no], ['Q<sub>released</sub>', done ? unit(kj(q), 'kJ') : no], ['Q<sub>absorbed</sub>', done ? unit(kj(-q), 'kJ') : no], ['Q<sub>released</sub> + Q<sub>absorbed</sub>', done ? unit('0', 'kJ') : no, 1]], 'Q<sub>released</sub> + Q<sub>absorbed</sub> = 0, Q = mcΔT, ΔT = T<sub>f</sub> − T<sub>i</sub>');
+  /* the star goals look these two up by their earlier names */
+  Kit.LP('ΔT of the coffee', done ? f(Tf - tc) + ' °C' : no); Kit.LP('ΔT of the milk', done ? f(Tf - tm) + ' °C' : no);
 }
 
 /* ---- the game. An order gives everything but one number. a is in the mug already, b is poured in */
@@ -360,6 +372,7 @@ function verdict() {
 $('ggo').onclick = serve; $('gnew').onclick = () => { if (J.st !== 'run') fresh(); }; $('ga').addEventListener('input', () => { if (J.st === 'lost' || J.st === 'won') { if (J.st === 'lost') ready(); } });
 
 function drawGame(dt, clock) {
+  lab(false);
   const { x, W, H, nar } = fit($('view'), 0.65, 0.95, 560), q = J.q, K = KINDS[q.kind], v = J.st === 'aim' ? val('ga') : J.v, [a0, b0] = set2(v), strip = nar ? 34 : 38, F = nar ? 1 : H / 530;
   $('gao').textContent = f(val('ga'), K.step < 1 ? 1 : 0) + ' ' + K.u; if (J.st === 'run') { J.t = Math.min(END, J.t + dt); if (J.t >= END) verdict(); } if (J.st === 'won' || J.st === 'lost') J.after += dt; const t = J.t, over = J.st === 'won' || J.st === 'lost';
   const cy = H * 0.845, base = cy + (nar ? 7 : 13), lx = W * (nar ? 0.835 : 0.84), lh = nar ? H * 0.94 : H * 1.08, w = lh * 0.085, ly = cy + lh * 0.45, clk = reduce ? 0.4 : clock;
@@ -449,12 +462,12 @@ window.GameTest = { turnHead, J, KINDS, order, load, served, answer, fresh, S, f
 Lab.setup({
   run: 'go',
   predict: [
-    { control: 'mm', from: 50, to: 150, base: { mc: 250, tc: 90, tm: 4 }, read: 'Final temperature', name: 'the final temperature', say: 'The mass of milk goes from 50 g to 150 g.', run: true },
-    { control: 'mm', from: 50, to: 150, base: { mc: 250, tc: 90, tm: 4 }, read: 'Qabsorbed', name: 'the heat absorbed by the milk', say: 'The mass of milk goes from 50 g to 150 g.', run: true },
-    { control: 'tc', from: 60, to: 90, base: { mc: 250, mm: 100, tm: 4 }, read: 'Qreleased + Qabsorbed', name: 'Q<sub>released</sub> + Q<sub>absorbed</sub>', say: 'The coffee goes from 60 °C to 90 °C.', run: true },
+    { control: 'mm', from: 50, to: 150, base: { mc: 250, tc: 90, tm: 4 }, read: 'Final temperature', name: 'the final temperature', say: 'The mass of salt water goes from 50 g to 150 g.', run: true },
+    { control: 'mm', from: 50, to: 150, base: { mc: 250, tc: 90, tm: 4 }, read: 'Qabsorbed', name: 'the heat absorbed by the salt water', say: 'The mass of salt water goes from 50 g to 150 g.', run: true },
+    { control: 'tc', from: 60, to: 90, base: { mc: 250, mm: 100, tm: 4 }, read: 'Qreleased + Qabsorbed', name: 'Q<sub>released</sub> + Q<sub>absorbed</sub>', say: 'The hot water goes from 60 °C to 90 °C.', run: true },
   ],
-  mystery: { control: 'tm', name: 'the starting temperature of the milk', unit: '°C', base: { mc: 250, tc: 90, mm: 150 }, hide: ['ΔT of the milk', 'Qabsorbed'], how: 'Pour, read the final temperature, then use Q released + Q absorbed = 0.' },
-  table: { skip: ['ga'], names: { mc: 'm coffee', tc: 'T coffee', mm: 'm milk', tm: 'T milk' }, read: ['Final temperature', 'ΔT of the coffee', 'ΔT of the milk', 'Qreleased', 'Qabsorbed'] },
+  mystery: { control: 'tm', name: 'the starting temperature of the salt water', unit: '°C', base: { mc: 250, tc: 90, mm: 150 }, hide: ['ΔT of the salt water', 'Qabsorbed'], how: 'Pour, read the final temperature, then use Q released + Q absorbed = 0.' },
+  table: { skip: ['ga'], names: { mc: 'm hot water', tc: 'T hot water', mm: 'm salt water', tm: 'T salt water' }, read: ['Final temperature', 'ΔT of the hot water', 'ΔT of the salt water', 'Qreleased', 'Qabsorbed'] },
 });
 </script>
 </body>

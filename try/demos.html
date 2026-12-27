@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Demos look</title><style>body{font:11px monospace;margin:2px}.c{position:relative;overflow:hidden;border:1px solid #888;display:inline-block;margin-right:3px;vertical-align:top}iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0;background:#fff}pre{white-space:pre-wrap;margin:1px 0}</style></head><body><pre id="o">loading</pre><div id="f"></div><script>
+/* ?p=page,page each at laptop and phone size. Steps with Shift: simulation, simulation with js run in it (?do=), game tab */
+const q=new URLSearchParams(location.search),SET=q.get('live')?'../':'',F=[],o=document.getElementById('o'),nap=ms=>new Promise(r=>setTimeout(r,ms)),DO=(q.get('do')||'').split('~~');let st=0,busy=0;
+const W=x=>x.i.contentWindow,D=x=>W(x).document;
+const wide=x=>D(x).documentElement.scrollWidth>D(x).documentElement.clientWidth+1?'TOO WIDE ':'';
+const top_=x=>{const e=D(x).querySelector('.gt')||D(x).querySelector('.stage');W(x).scrollTo(0,e.getBoundingClientRect().top+W(x).scrollY-(+q.get('up')||56))};
+(q.get('p')||'').split(',').forEach((p,n)=>{for(const [w,h,s] of [[+q.get('w')||1366,+q.get('h')||800,+q.get('s')||.5],[390,800,.5]]){const d=document.createElement('div'),i=document.createElement('iframe'),x={p,i,w,n,no:[]};d.className='c';d.style.width=w*s+'px';d.style.height=h*s+'px';i.width=w;i.height=h;i.style.transform=`scale(${s})`;i.src=SET+p+'.html'+(q.get('a')||'');d.append(i);document.getElementById('f').append(d);F.push(x);x.ready=new Promise(r=>i.onload=()=>{W(x).addEventListener('error',e=>x.no.push('ERROR '+e.message));W(x).addEventListener('keydown',e=>{if(e.key==='Shift')go()},true);setTimeout(r,1500)})}});
+const say=t=>o.textContent=t+'\n'+F.map(x=>x.p+' '+x.w+': '+wide(x)+(x.no.join('; ')||'ok')).join('\n');
+const S=[async()=>{await Promise.all(F.map(x=>x.ready));F.forEach(top_)},async()=>{for(const x of F)try{W(x).eval(DO[x.n]||DO[0]||'0')}catch(e){x.no.push('do '+e.message)}await nap(+q.get('t')||2500);F.forEach(top_)},async()=>{for(const x of F){const b=D(x).querySelectorAll('.gt button')[1];b&&b.click()}await nap(1500);F.forEach(top_)}];
+async function go(){if(busy||st>=S.length)return;busy=1;await S[st]();st++;busy=0;say('step '+st+' of 3')}
+addEventListener('keydown',e=>{if(e.key==='Shift')go()});go();
+</script></body></html>

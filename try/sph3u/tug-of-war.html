@@ -14,11 +14,11 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=73"></script>
+<script src="../catalogue.js?v=68"></script>
+<script src="../assets/site.js?v=74"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="Two teams pull on one rope in a gym, with an inflatable pool of poutine between them. Arrows show the pull of the rope and the friction on each team."></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="Two teams, Team A and Team B, pull on one rope on a gym floor. Arrows show the pull of the rope and the friction on each team."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
@@ -46,12 +46,12 @@
     <div id="gout"></div>
     </div>
     <div class="forS">
-    <p class="note">Two teams, one light rope. Each team pushes back on the floor. Push harder and see who slides into the poutine. The mass of a team includes the books or tests on its anchor’s back. Each bar fills with the friction on that team, and its white mark is F<sub>s,max</sub>.</p>
+    <p class="note">Two teams, one light rope. Each team pushes back on the floor. Push harder and see who slides over their line. The mass of a team includes the books on its anchor’s back. Each bar fills with the friction on that team, and its white mark is F<sub>s,max</sub>.</p>
     <div class="ctl"><label for="ft">Push of each team on the floor <output id="fto"></output></label><input type="range" id="ft" autocomplete="off" min="0" max="1800" step="10" value="400" data-unit="N"></div>
-    <div class="ctl"><label for="m1">Mass of your team <output id="m1o"></output></label><input type="range" id="m1" autocomplete="off" min="160" max="260" step="5" value="180" data-unit="kg"></div>
-    <div class="ctl"><label for="m2">Mass of Mr. Li’s team <output id="m2o"></output></label><input type="range" id="m2" autocomplete="off" min="160" max="260" step="5" value="220" data-unit="kg"></div>
-    <div class="ctl" style="gap:6px"><label id="s1l">Your team wears</label><div class="seg" id="s1" role="group" aria-labelledby="s1l"><button data-v="sock" aria-pressed="false">Socks</button><button data-v="dress" aria-pressed="false">Dress shoes</button><button data-v="run" aria-pressed="true">Runners</button></div></div>
-    <div class="ctl" style="gap:6px"><label id="s2l">Mr. Li’s team wears</label><div class="seg" id="s2" role="group" aria-labelledby="s2l"><button data-v="sock" aria-pressed="false">Socks</button><button data-v="dress" aria-pressed="true">Dress shoes</button><button data-v="run" aria-pressed="false">Runners</button></div></div>
+    <div class="ctl"><label for="m1">Mass of Team A <output id="m1o"></output></label><input type="range" id="m1" autocomplete="off" min="160" max="260" step="5" value="180" data-unit="kg"></div>
+    <div class="ctl"><label for="m2">Mass of Team B <output id="m2o"></output></label><input type="range" id="m2" autocomplete="off" min="160" max="260" step="5" value="220" data-unit="kg"></div>
+    <div class="ctl" style="gap:6px"><label id="s1l">Team A wears</label><div class="seg" id="s1" role="group" aria-labelledby="s1l"><button data-v="sock" aria-pressed="false">Socks</button><button data-v="dress" aria-pressed="false">Dress shoes</button><button data-v="run" aria-pressed="true">Runners</button></div></div>
+    <div class="ctl" style="gap:6px"><label id="s2l">Team B wears</label><div class="seg" id="s2" role="group" aria-labelledby="s2l"><button data-v="sock" aria-pressed="false">Socks</button><button data-v="dress" aria-pressed="true">Dress shoes</button><button data-v="run" aria-pressed="false">Runners</button></div></div>
     <div class="row"><button class="btn acc" id="re">Reset</button></div>
     <div id="out"></div>
     </div>
@@ -61,7 +61,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/tug.js?v=5"></script>
+<script src="../assets/tug.js?v=6"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, txt, rr, arrow, tiles, unit, set, seg, loop, LS, LR, reduce } = Kit, T = Tug, G = 9.81;
@@ -132,14 +132,38 @@ function scene(x, L, st, dt) {
       const lf = Math.max(9, q.F * sc), x1 = toe(i) + o * 0.1 * k, y1 = floor + (nar ? 13 : 20), c = q.slip ? T.KIN : T.STA; T.arrow(x, x1, y1, x1 + o * lf, y1, c, wide); vec(x, 'F', q.slip ? 'k' : 's', clamp(x1 + o * (lf + (nar ? 13 : 20)), nar ? 13 : 16, W - (nar ? 13 : 16)), y1 + 1, c, fs); }
   }
 }
+/* the simulation's own picture: the same people, rope and arrows on a plain gym floor. Each team loses when its front shoes cross its line */
+const LINE = 0.36, layoutS = (W, H, nar) => {
+  const cards = nar ? 98 : Math.round(clamp(H * 0.24, 108, 122)), strip = nar ? 28 : 36, floor = H - cards - (nar ? 36 : 62), n = nar ? 2 : 3, far = LINE + 2 * DMAX + 0.76 * (n - 1) + 1.36;
+  return { W, H, nar, strip, cards, floor, n, k: Math.min(W / 2 / far, (floor - strip - (nar ? 40 : 34)) / 1.72), cx: W / 2 };
+};
+function sceneS(x, L, st, dt) {
+  const { W, H, nar, floor, k, cx, n } = L, { w } = st, both = [w.A, w.B], dx = -w.s * k, over = st.fall >= 0, on = Math.abs(w.v) > 0.01, spin = w.A.slip && w.B.slip;
+  clock += dt; x.drawImage(Game.sheet(x, 'plain', '1', W, H, g => T.plain(g, L, LINE)), 0, 0, W, H); T.edges('#e8eef7');
+  const toe = i => cx + (i ? 1 : -1) * (LINE - 0.1 + st.d) * k + dx, back = i => i ? -w.s : w.s, drags = i => both[i].slip && back(i) < -1e-6, eff = clamp(st.effort, 0, 1) * (over ? 1 - clamp(st.fall / 0.6, 0, 1) : 1), cast = [];
+  for (const i of [0, 1]) { if (drags(i)) T.skids(x, Math.min(-back(i), 0.42) * k, toe(i), floor, k, i ? 1 : -1, n); spun[i] = clamp(spun[i] + (both[i].slip && !drags(i) && !over ? 1 : -1) * dt / 0.22, 0, 1); }
+  for (const i of [0, 1]) for (let j = n - 1; j >= 0; j--) {
+    const q = both[i], wob = reduce || over ? 0 : Math.sin(clock * 9 + j * 1.7 + i) * (on ? 0.012 : 0.004) * eff, calm = over ? 1 - clamp(st.fall / 0.6, 0, 1) : 1; let P = T.blend(T.POSE.rest, T.POSE.pull, eff);
+    if (drags(i)) { const u = clamp(-back(i) / 0.3, 0, 1) * calm; P = T.blend(P, T.POSE.drag, u * u * (3 - 2 * u)); } else { if (back(i) > 0) P = T.stepping(P, back(i)); if (spun[i] > 0) P = T.running(P, reduce ? 0.2 : clock * 2.6 + j * 0.37, spun[i] * spun[i] * (3 - 2 * spun[i])); }
+    cast.push({ i, j, P: { ...P, hx: P.hx + wob }, mood: eff > 0.25 ? 'strain' : 'smile', px: toe(i) + (i ? 1 : -1) * j * 0.76 * k });
+  }
+  const who = c => T.TEAMS[c.i][c.j === n - 1 ? 2 : c.j]; for (const c of cast) T.person(x, c.px, floor, k, c.i ? -1 : 1, c.P, who(c), { mood: c.mood, shoe: both[c.i].shoe, grip: both[c.i].us, pack: c.j === n - 1 ? both[c.i].pack : null, part: 'back' });
+  { const end = 0.76 * (n - 1) + 0.98, a = toe(0) - end * k, b = toe(1) + end * k; T.rope(x, a, b, floor - 0.97 * k, k, (a + b) / 2, 0); st.seen = { a, b, mid: (a + b) / 2, toes: [toe(0), toe(1)], k, W }; }
+  for (const c of cast) T.person(x, c.px, floor, k, c.i ? -1 : 1, c.P, who(c), { mood: c.mood, part: 'front' }); T.edges();
+  /* forces, all to one scale, in the same colours as on the other pages */
+  if (!over && w.T > 1) { const gap = Math.abs(toe(1) - toe(0)) / 2 + 0.22 * k - 3, sc = Math.min(nar ? 44 : 112, gap) / st.big, fs = nar ? 14 : 18, mid = (toe(0) + toe(1)) / 2;
+    for (const i of [0, 1]) { const o = i ? 1 : -1, q = both[i], l = Math.max(9, w.T * sc), x0 = toe(i) - o * 0.22 * k, y0 = floor - 1.18 * k, wd = nar ? 3 : 4;
+      arrow(x, x0, y0, x0 - o * l, y0, C.YE, wd); Kit.sym(x, 'F', 'T', mid + o * Math.max(o * (x0 - o * l / 2 - mid), fs), y0 - (nar ? 14 : 19), { c: C.YE, s: fs, a: 'center' });
+      const lf = Math.max(9, q.F * sc), x1 = toe(i) + o * 0.1 * k, y1 = floor + 0.2 * k + (nar ? 11 : 19), c = q.slip ? '#ff8f8f' : '#5cf09c'; arrow(x, x1, y1, x1 + o * lf, y1, c, wd); Kit.sym(x, 'F', q.slip ? 'k' : 's', x1 + o * (lf + (nar ? 13 : 18)), y1 + 1, { c, s: fs, a: 'center' }); } }
+}
 /* a card under a team: each row is a list of [symbol, subscript, value, hot]. On the right, its shoe drawn large */
-function card(x, L, i, title, rows, q, bar) {
-  const { W, H, nar, cards } = L, w = nar ? (W - 18) / 2 : Math.min(372, (W - 44) / 2), px = i ? W - w - (nar ? 6 : 14) : nar ? 6 : 14, py = H - cards - (nar ? 4 : 10), h = cards - (nar ? 2 : 0), c = i ? '#7fd4ff' : '#ffb44d';
-  x.fillStyle = '#101b2c'; rr(x, px, py, w, h, nar ? 10 : 14); x.fill(); x.save(); x.clip(); x.fillStyle = c; x.fillRect(px, py, nar ? 5 : 7, h); x.restore(); rr(x, px, py, w, h, nar ? 10 : 14); x.strokeStyle = T.INK; x.lineWidth = 3; x.stroke();
-  const l = px + (nar ? 13 : 20), s = nar ? (bar ? 13.5 : 14) : 16.5, rh = nar ? (bar ? 16 : 19) : 23, y0 = py + (nar ? (bar ? 33 : 35) : 43);
+function card(x, L, i, title, rows, q, bar, calm) {
+  const { W, H, nar, cards } = L, w = nar ? (W - 18) / 2 : Math.min(372, (W - 44) / 2), px = i ? W - w - (nar ? 6 : 14) : nar ? 6 : 14, py = H - cards - (nar ? 4 : 10), h = cards - (nar ? 2 : 0), c = calm ? i ? C.CY : C.OR : i ? '#7fd4ff' : '#ffb44d';
+  x.fillStyle = calm ? '#0f192c' : '#101b2c'; rr(x, px, py, w, h, nar ? 10 : 14); x.fill(); x.save(); x.clip(); x.fillStyle = c; x.fillRect(px, py, nar ? 5 : 7, h); x.restore(); rr(x, px, py, w, h, nar ? 10 : 14); x.strokeStyle = calm ? '#8a9ab5' : T.INK; x.lineWidth = calm ? 1.5 : 3; x.stroke();
+  const slim = calm && !nar && w < 330, l = px + (nar ? 13 : 20), s = slim ? 14.5 : nar ? (bar ? 13.5 : 14) : 16.5, rh = nar ? (bar ? 16 : 19) : 23, y0 = py + (nar ? (bar ? 33 : 35) : 43);
   if (nar && bar) rows = rows.flatMap(row => row.map(v => [v])); /* one value to a line on phones, clear of the shoe */ txt(x, title, l, py + (nar ? 14 : 19), { s: nar ? 14.5 : 18, w: 800, c });
-  rows.forEach((row, j) => { let a = l; const y = y0 + j * rh; row.forEach(([m, n, v, hot], z) => { if (z) a += nar ? 9 : 16; if (m) a = T.sub(x, m, n, a, y, s, '#b9c7da'); a += txt(x, (m ? ' = ' : '') + v, a, y, { s, w: 800, c: hot ? C.YE : '#fff' }); }); });
-  { const tiny = nar && w < 176, k = tiny ? 146 : nar ? 190 : 285, pw = (nar ? 0.345 : 0.36) * k, drop = tiny ? 20 : 0, ph = (bar ? h - (nar ? 31 : 40) : h - (nar ? 12 : 20)) - drop, a = px + w - pw - (nar ? 6 : 10), b = py + (nar ? 6 : 10) + drop, g = b + ph - (nar ? 5 : 9); rr(x, a, b, pw, ph, nar ? 7 : 10); x.save(); x.clip(); x.fillStyle = '#d5dfe5'; x.fillRect(a, b, pw, ph); x.fillStyle = '#c98f4e'; x.fillRect(a, g, pw, ph); x.fillStyle = T.INK; x.fillRect(a, g, pw, 1.5); x.translate(a + pw / 2, g); x.scale(i ? -k : k, k); x.translate(-0.055, 0); T.shoe(x, q.shoe, 1 / k, q.us, 1); x.restore(); }
+  rows.forEach((row, j) => { let a = l; const y = y0 + j * rh; row.forEach(([m, n, v, hot], z) => { if (z) a += nar || slim ? 9 : 16; if (m) a = T.sub(x, m, n, a, y, s, '#b9c7da'); a += txt(x, (m ? ' = ' : '') + v, a, y, { s, w: 800, c: hot ? C.YE : '#fff' }); }); });
+  { const tiny = nar && w < 176, k = tiny ? 146 : slim ? 200 : nar ? 190 : 285, pw = (nar ? 0.345 : 0.36) * k, drop = tiny ? 20 : 0, ph = (bar ? h - (nar ? 31 : 40) : h - (nar ? 12 : 20)) - drop, a = px + w - pw - (nar ? 6 : 10), b = py + (nar ? 6 : 10) + drop, g = b + ph - (nar ? 5 : 9); rr(x, a, b, pw, ph, nar ? 7 : 10); x.save(); x.clip(); x.fillStyle = calm ? '#22314c' : '#d5dfe5'; x.fillRect(a, b, pw, ph); if (calm) T.edges('#e8eef7'); x.fillStyle = calm ? '#b9824f' : '#c98f4e'; x.fillRect(a, g, pw, ph); x.fillStyle = T.INK; x.fillRect(a, g, pw, 1.5); x.translate(a + pw / 2, g); x.scale(i ? -k : k, k); x.translate(-0.055, 0); T.shoe(x, q.shoe, 1 / k, q.us, 1); x.restore(); if (calm) T.edges(); }
   if (bar) { const by = py + h - (nar ? 16 : 24), bw = w - (nar ? 26 : 40), bh = nar ? 9 : 13, X = v => l + clamp(v / bar.big, 0, 1) * bw; x.fillStyle = '#2b3d59'; rr(x, l, by, bw, bh, bh / 2); x.fill(); x.save(); rr(x, l, by, bw, bh, bh / 2); x.clip(); x.fillStyle = q.slip ? T.KIN : T.STA; x.fillRect(l, by, X(bar.F) - l, bh); x.restore(); if (bar.max) { const u = X(bar.max); x.fillStyle = T.INK; x.fillRect(u - 3.5, by - 5, 7, bh + 10); x.fillStyle = '#fff'; x.fillRect(u - 1.5, by - 4, 3, bh + 8); } }
 }
 
@@ -152,15 +176,17 @@ const reset = () => { S.w = world(team({ m: +$('m1').value, ...SHOES[wear.s1], s
 seg($('s1'), v => { wear.s1 = v; reset(); }); seg($('s2'), v => { wear.s2 = v; reset(); }); $('m1').addEventListener('input', reset); $('m2').addEventListener('input', reset); $('ft').addEventListener('input', () => { if (S.fall >= 0) reset(); });
 $('re').onclick = () => { $('ft').value = 400; $('ft').dispatchEvent(new Event('input', { bubbles: true })); reset(); }; reset();
 function drawSim(dt) {
-  const { x, W, H, nar } = fit($('view'), 0.6, 0.84, 580), L = layout(x, W, H, nar), p = +$('ft').value, { w } = S, { A, B } = w;
-  if (S.fall < 0) { if (push(w, p, dt, D0)) { S.fall = 0; S.who = w.s > 0 ? 1 : 0; Sfx.play('splash', { k: 0.7, after: 0.36 }); } else if (dt) scuffs([A, B], w.v, dt); } else { S.fall += dt; w.v = 0; }
-  const over = S.fall >= 0, books = m => ({ kg: m - 150 }), spin = A.slip && B.slip; A.pack = { ...books(A.m), kind: 'books' }; B.pack = LS('m2') ? { ...books(B.m), kind: 'tests' } : { kg: 60, kind: 'cover' };
+  const { x, W, H, nar } = fit($('view'), 0.53, 0.78, 520), L = layoutS(W, H, nar), p = +$('ft').value, { w } = S, { A, B } = w;
+  if (S.fall < 0) { if (push(w, p, dt, D0)) { S.fall = 0; S.who = w.s > 0 ? 1 : 0; } else if (dt) scuffs([A, B], w.v, dt); } else { S.fall += dt; w.v = 0; }
+  const over = S.fall >= 0, books = m => ({ kg: m - 150 }), spin = A.slip && B.slip; A.pack = { ...books(A.m), kind: 'books' }; B.pack = LS('m2') ? { ...books(B.m), kind: 'books' } : { kg: 60, kind: 'cover' };
   $('fto').textContent = f(p, 0) + ' N'; $('m1o').textContent = f(A.m, 0) + ' kg'; $('m2o').textContent = f(B.m, 0) + ' kg';
-  const st = S.st = { w, d: D0, fall: S.fall, who: S.who, effort: p / 900, arrows: true, big: 1800, cheer: over, board: { top: 'TUG-OF-WAR', low: over ? 'SPLAT!' : A.slip || B.slip ? 'SLIPPING' : p ? 'HOLDING' : 'READY' } }; scene(x, L, st, dt);
-  Game.strip(x, W, L.strip, over ? S.who ? 'Mr. Li is in the poutine' : 'Your team is in the poutine' : spin ? w.a ? 'Everybody’s feet are slipping' : 'Everybody’s feet are slipping, and nobody wins' : A.slip ? 'Your team is sliding' : B.slip ? 'Mr. Li’s team is sliding' : p ? 'Nobody slides: static friction holds both teams' : 'Push back on the floor');
-  for (const [q, i, k, t] of [[A, 0, 'm1', 'Your team'], [B, 1, 'm2', 'Mr. Li’s team']]) card(x, L, i, t, [[['m', '', LS(k) ? f(q.m, 0) + ' kg' : '?']], [['µ', 's', f(q.us, 2)], ['µ', 'k', f(q.uk, 2)]]], q, { F: over ? 0 : q.F, max: LS(k) ? q.max : 0, big: 1800 });
+  const st = S.st = { w, d: D0, fall: S.fall, who: S.who, effort: p / 900, big: 1800 }; sceneS(x, L, st, dt);
+  Game.strip(x, W, L.strip, over ? S.who ? 'Team B slid over its line, so Team A wins' : 'Team A slid over its line, so Team B wins' : spin ? w.a ? 'Both teams are slipping' : 'Both teams are slipping, and nobody wins' : A.slip ? 'Team A is sliding' : B.slip ? 'Team B is sliding' : p ? 'Nobody slides: static friction holds both teams' : 'Push back on the floor');
+  for (const [q, i, k, t] of [[A, 0, 'm1', 'Team A'], [B, 1, 'm2', 'Team B']]) card(x, L, i, t, [[['m', '', LS(k) ? f(q.m, 0) + ' kg' : '?']], [['µ', 's', f(q.us, 2)], ['µ', 'k', f(q.uk, 2)]]], q, { F: over ? 0 : q.F, max: LS(k) ? q.max : 0, big: 1800 }, 1);
   const N0 = v => unit(f(over ? 0 : v, 0), 'N');
-  tiles($('out'), [['Rope on your team F<sub>T</sub>', N0(w.T)], ['Rope on Mr. Li’s F<sub>T</sub>', N0(w.T)], ['Friction on your team', N0(A.F)], ['Friction on Mr. Li’s', N0(B.F)], ['Your F<sub>s,max</sub>', unit(f(A.max, 0), 'N')], ['Mr. Li’s F<sub>s,max</sub>', unit(f(B.max, 0), 'N')], ['Acceleration of everyone', unit(f(over ? 0 : Math.abs(w.a), 2), 'm/s²')], ['Speed of everyone', unit(f(over ? 0 : Math.abs(w.v), 2), 'm/s')]], 'F<sub>s,max</sub> = µ<sub>s</sub>F<sub>N</sub>, F<sub>k</sub> = µ<sub>k</sub>F<sub>N</sub>');
+  tiles($('out'), [['Rope on Team A F<sub>T</sub>', N0(w.T)], ['Rope on Team B F<sub>T</sub>', N0(w.T)], ['Friction on Team A', N0(A.F)], ['Friction on Team B', N0(B.F)], ['Team A’s F<sub>s,max</sub>', unit(f(A.max, 0), 'N')], ['Team B’s F<sub>s,max</sub>', unit(f(B.max, 0), 'N')], ['Acceleration of everyone', unit(f(over ? 0 : Math.abs(w.a), 2), 'm/s²')], ['Speed of everyone', unit(f(over ? 0 : Math.abs(w.v), 2), 'm/s')]], 'F<sub>s,max</sub> = µ<sub>s</sub>F<sub>N</sub>, F<sub>k</sub> = µ<sub>k</sub>F<sub>N</sub>');
+  /* the star goals look these readings up by their earlier names */
+  Kit.LP('Rope on your team', f(over ? 0 : w.T, 0) + ' N'); Kit.LP('Your Fs,max', f(A.max, 0) + ' N'); Kit.LP('Mr. Li’s Fs,max', f(B.max, 0) + ' N');
 }
 
 /* ---- the game ---- */
@@ -237,13 +263,13 @@ loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt); });
 <script>
 Lab.setup({
   predict: [
-    { control: 'm1', from: 180, to: 240, base: { pre: '#s1 [data-v=run] | #s2 [data-v=run]', m2: 220, ft: 400 }, read: 'Friction on your team', name: 'the friction on your team', say: 'Each team pushes back on the floor with 400 N and nobody slides. Your team’s mass goes from 180 kg to 240 kg.' },
-    { control: 'ft', from: 500, to: 900, base: { pre: '#s1 [data-v=run] | #s2 [data-v=run]', m1: 180, m2: 220 }, read: 'Friction on your team', name: 'the friction on your team', say: 'The push on the floor goes from 500 N to 900 N, and nobody slides.' },
-    { control: 'm2', from: 170, to: 250, base: { pre: '#s1 [data-v=run] | #s2 [data-v=dress]', m1: 180, ft: 400 }, read: 'Mr. Li’s F', name: 'the largest static friction on Mr. Li’s team', say: 'Mr. Li’s team picks up ungraded tests. Its mass goes from 170 kg to 250 kg.' },
+    { control: 'm1', from: 180, to: 240, base: { pre: '#s1 [data-v=run] | #s2 [data-v=run]', m2: 220, ft: 400 }, read: 'Friction on Team A', name: 'the friction on Team A', say: 'Each team pushes back on the floor with 400 N and nobody slides. Team A’s mass goes from 180 kg to 240 kg.' },
+    { control: 'ft', from: 500, to: 900, base: { pre: '#s1 [data-v=run] | #s2 [data-v=run]', m1: 180, m2: 220 }, read: 'Friction on Team A', name: 'the friction on Team A', say: 'The push on the floor goes from 500 N to 900 N, and nobody slides.' },
+    { control: 'm2', from: 170, to: 250, base: { pre: '#s1 [data-v=run] | #s2 [data-v=dress]', m1: 180, ft: 400 }, read: 'Team B’s F', name: 'the largest static friction on Team B', say: 'Team B picks up more books. Its mass goes from 170 kg to 250 kg.' },
   ],
-  mystery: { control: 'm2', name: 'the mass of Mr. Li’s team', unit: 'kg', base: { ft: 400 }, hide: ['Mr. Li’s F'], how: 'Raise the push until his team slips, then use µ.' },
-  real: { 'Rope on your team': 0.02, 'Rope on Mr. Li’s': 0.02, 'Friction on your team': 0.02, 'Friction on Mr. Li’s': 0.02 },
-  table: { first: [{ name: 'Your shoes', get: () => Lab.picked('#s1 button') }, { name: 'Mr. Li’s shoes', get: () => Lab.picked('#s2 button') }], read: ['Rope on your team', 'Rope on Mr. Li’s', 'Friction on your team', 'Friction on Mr. Li’s', 'Your F', 'Mr. Li’s F'] },
+  mystery: { control: 'm2', name: 'the mass of Team B', unit: 'kg', base: { ft: 400 }, hide: ['Team B’s F'], how: 'Raise the push until Team B slips, then use µ.' },
+  real: { 'Rope on Team A': 0.02, 'Rope on Team B': 0.02, 'Friction on Team A': 0.02, 'Friction on Team B': 0.02 },
+  table: { first: [{ name: 'Team A’s shoes', get: () => Lab.picked('#s1 button') }, { name: 'Team B’s shoes', get: () => Lab.picked('#s2 button') }], read: ['Rope on Team A', 'Rope on Team B', 'Friction on Team A', 'Friction on Team B', 'Team A’s F', 'Team B’s F'] },
 });
 </script>
 </body>
