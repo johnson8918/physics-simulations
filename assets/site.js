@@ -453,7 +453,7 @@ window.simFit = (c, rDesk, rPhone, maxH) => {
   const pw = Math.round(w * d), ph = Math.round(h * d), W = w * k, H = h * k;
   if (c.width !== pw || c.height !== ph) { c.width = pw; c.height = ph; c.style.height = h + 'px'; }
   const x = c.getContext('2d');
-  x.setTransform(d / k, 0, 0, d / k, 0, 0); x.clearRect(0, 0, W, H);
+  x.setTransform(d / k, 0, 0, d / k, 0, 0); x.clearRect(0, 0, W, H); c.W = W; /* for Kit.at: on a low screen the drawing is wider than the picture, and a finger's place has to be scaled to it */
   return { x, W, H };
 };
 
