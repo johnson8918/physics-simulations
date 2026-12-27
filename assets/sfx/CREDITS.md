@@ -11,10 +11,10 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | splash.mp3 | 120115_05 stones drop bath.WAV, freesound 174797 | toiletrolltube | CC0 |
 | plop.mp3 | Water drop, freesound 156907 | Elfman-Rox | CC0 |
 | boil.mp3 | sea_water_passing_through_pier_hole_01.flac, freesound 39901 | aesqe | CC BY 3.0 |
-| car.mp3 | Car Engine Idling.wav, freesound 154758 | jpkweli | CC0 |
-| bus.mp3 | Diesel-drive.wav, freesound 243783 | fastson | CC0 |
+| car.mp3 | samurai_tailpipe.wav and samurai_engine.wav, freesound 106015 and 106014 | Corsica_S | CC BY 3.0 |
+| bus.mp3 | Diesel Truck Idling Front.wav, freesound 128160 | ibirdfilm | CC0 |
 | wind.mp3 | 20080322.wind.strong.wav, freesound 51037 | dobroide | CC BY 3.0 |
-| jet.mp3 | Jet Plane 1, freesound 251959 | cliftonmcarlson | CC BY 3.0 |
+| jet.mp3 | Jet over Rosemont Horizon Parking Lot.wav, freesound 24796 | Terwelp | CC BY 3.0 |
 | plane.mp3 | VHCL_S_Airplane_Prop_001.wav, freesound 193767 | conleec | CC0 |
 | roll.mp3 | Inside a train in Buenos Aires, freesound 165606 | felix.blume | CC0 |
 | quake.mp3 | 20120202 Bangkok Thunderstorm, freesound 144891 | kijjaz | CC0 |

@@ -80,18 +80,28 @@ window.Bank = (() => {
     /* a point u across, n above the road and z ahead of the front cut, all in car units */
     const Q = (u, n, z) => { if (lean && n > 5) { const j = Math.min(1, (n - 5) / 9) * lean; [u, n] = [u + n * j, n - u * j]; } const k = D / (D + z * cs), p = c[0] + (up[0] * u + nn[0] * n) * cs, q = c[1] + (up[1] * u + nn[1] * n) * cs; return [vx + (p - vx) * k, vy + (q - vy) * k, k]; };
     const face = (q, fill, edge = EDGE, w = 1.6) => poly(x, q.map(p => Q(...p)), fill, edge, w * Math.max(0.6, cs)), slab = (z, go) => { const p = Q(0, 0, z); x.save(); x.translate(p[0], p[1]); x.rotate(-a); x.scale(cs * p[2], cs * p[2]); go(); x.restore(); };
+    /* does a panel face the eye? d: 1 for a top or the right side, -1 for the left side, its corners given from the back at the bottom */
+    const seen = (q, d) => { let A = 0; q.map(p => Q(...p)).forEach((p, i, v) => { const r = v[(i + 1) % v.length]; A += p[0] * r[1] - r[0] * p[1]; }); return A * d < 0; };
     const crate = (u, n, hh, z) => { const s = 9.5; face([[u - s, n + hh, z], [u + s, n + hh, z], [u + s, n + hh, z + 17], [u - s, n + hh, z + 17]], '#dbb87e', '#3a2a12', 1.1); const sd = Q(u, n, z)[0] > vx ? -1 : 1; face([[u + sd * s, n, z], [u + sd * s, n + hh, z], [u + sd * s, n + hh, z + 17], [u + sd * s, n, z + 17]], '#a07c45', '#3a2a12', 1.1); face([[u - s, n, z], [u + s, n, z], [u + s, n + hh, z], [u - s, n + hh, z]], '#c9a066', '#3a2a12', 1.2); if (hh > 6) face([[u - 2, n + 1, z], [u + 2, n + 1, z], [u + 2, n + hh - 1, z], [u - 2, n + hh - 1, z]], '#ecd8ae', null); };
     const stack = place => { let n = o.boxes || 0; for (let i = 0; n > 0.01; i++, n--) place(i, 14 * Math.min(1, n)); };
     face([[-49, 0, 4], [49, 0, 4], [46, 0, 214], [-46, 0, 214]], 'rgba(6,10,20,.42)', null);
     if (!o.race) {
       const B = '#3f74d6', Bd = '#2b55a5', Bl = '#5b8ce6';
       for (const u of [-46, 30]) slab(168, () => box(x, u, -19, 16, 18, 3, INK, null));
-      for (const d of [-1, 1]) { face([[d * 47, 10, 0], [d * 47, 38, 0], [d * 46, 35, 214], [d * 46, 10, 214]], Bd); { /* wheels on the side that shows */ const A = Q(d * 47, 10, 0), F = Q(d * 47, 10, 214); if (((F[0] - A[0]) * up[0] + (F[1] - A[1]) * up[1]) * d > 0) for (const z of [30, 176]) for (const [r, c] of [[11, INK], [5.5, '#c8d2e0']]) face(Array.from({ length: 18 }, (_, i) => [d * 47.2, 10 + r * Math.sin(i * TAU / 18), z + r * 1.7 * Math.cos(i * TAU / 18)]), c, r > 9 ? EDGE : null, 1); } face([[d * 37, 39, 34], [d * 29, 60, 66], [d * 29, 60, 128], [d * 37, 37, 164]], '#16253f', '#9fb4d8', 1.2); }
-      face([[-45, 36, 160], [45, 36, 160], [43, 32, 214], [-43, 32, 214]], Bl); for (const d of [-1, 1]) face([[d * 47, 37, 138], [d * 57, 38, 138], [d * 57, 45, 138], [d * 48, 45, 138]], Bd, EDGE, 1.1);
-      face([[-37, 39, 34], [37, 39, 34], [37, 37, 164], [-37, 37, 164]], '#16253f', null); face([[-29, 60, 66], [29, 60, 66], [28, 60, 128], [-28, 60, 128]], Bl);
-      /* back window with two heads behind it, then the boot */
-      face([[-37, 39, 34], [37, 39, 34], [29, 60, 66], [-29, 60, 66]], B); face([[-31, 41.5, 38], [31, 41.5, 38], [25, 57.5, 62], [-25, 57.5, 62]], '#12203a', '#9fb4d8', 1.3); for (const u of [-13, 13]) { face([[u - 5, 43, 40], [u + 5, 43, 40], [u + 4.4, 53, 55], [u - 4.4, 53, 55]], '#31486f', null); }
-      face([[-46, 39, 0], [46, 39, 0], [37, 39, 34], [-37, 39, 34]], Bl);
+      /* The body: walls, deck and cabin meet along the same edges, so no road shows between them. Only the wall and the windows that face the eye are drawn */
+      const pull = d => bad && d === sd ? 3 + 8 * dk : 0, W = d => [[46 - pull(d), 37, 0], [47, 38.5, 30], [47, 37.5, 164], [46.5, 32, 214]].map(p => [p[0] * d, p[1], p[2]]), wl = W(-1), wr = W(1);
+      for (const d of [-1, 1]) {
+        const w = d < 0 ? wl : wr, wall = [[w[0][0], 13, 0], [d * 47, 11, 30], [d * 47, 11, 180], [d * 46.5, 13, 214], w[3], w[2], w[1], w[0]]; if (!seen(wall, d)) continue;
+        face(wall, Bd); for (const z of [30, 176]) for (const [r, c] of [[11, INK], [5.5, '#c8d2e0']]) face(Array.from({ length: 18 }, (_, i) => [d * 46.8, 10 + r * Math.sin(i * TAU / 18), z + r * 1.7 * Math.cos(i * TAU / 18)]), c, r > 9 ? EDGE : null, 1);
+      }
+      for (let i = 2; i >= 0; i--) { const q = [wl[i], wr[i], wr[i + 1], wl[i + 1]]; if (seen(q, 1)) face(q, i === 1 ? B : Bl); }
+      for (const d of [-1, 1]) face([[d * 46, 36, 138], [d * 57, 38, 138], [d * 57, 45, 138], [d * 47, 44, 138]], Bd, EDGE, 1.1);
+      /* the cabin: t runs from its foot (0) to the roof (1) */
+      const side = (d, t, z) => [d * (44 - 13 * t), 38.2 + 21.8 * t, z], zb = t => 33 + 33 * t, zf = t => 164 - 36 * t;
+      for (const d of [-1, 1]) { const q = [side(d, 0, zb(0)), side(d, 0, zf(0)), side(d, 1, zf(1)), side(d, 1, zb(1))]; if (!seen(q, d)) continue; face(q, Bd); for (const [f0, f1] of [[t => zb(t) + 9, () => 93], [() => 100, t => zf(t) - 8]]) face([side(d, 0.12, f0(0.12)), side(d, 0.12, f1(0.12)), side(d, 0.86, f1(0.86)), side(d, 0.86, f0(0.86))], '#16253f', '#9fb4d8', 1.1); }
+      { const q = [[-31, 60, 66], [31, 60, 66], [31, 60, 128], [-31, 60, 128]]; if (seen(q, 1)) face(q, Bl); }
+      /* back window with two heads behind it */
+      face([[-44, 38.2, 33], [44, 38.2, 33], [31, 60, 66], [-31, 60, 66]], B); face([[-37.5, 41.2, 37.6], [37.5, 41.2, 37.6], [27.5, 57.4, 62], [-27.5, 57.4, 62]], '#12203a', '#9fb4d8', 1.3); for (const u of [-14, 14]) { face([[u - 5, 43, 40], [u + 5, 43, 40], [u + 4.4, 53, 55], [u - 4.4, 53, 55]], '#31486f', null); }
       const rows = []; stack((i, h) => rows.push([i, h])); if (rows.length) { for (const z of [72, 100]) face([[-27, 62.5, z], [27, 62.5, z], [27, 60, z], [-27, 60, z]], '#5d6b82', null); for (const [i, h] of rows) i < 3 ? crate((i - 1) * 20, 62.5, h, 80) : crate((i - 3.5) * 20, 76.5, h, 80); }
       if (o.pizza) { /* the sign on the roof */
         face([[-22, 60.5, 88], [22, 60.5, 88], [22, 60.5, 106], [-22, 60.5, 106]], '#5d6b82', null); face([[-30, 82, 88], [30, 82, 88], [30, 82, 104], [-30, 82, 104]], '#e8505f', EDGE, 1.2); const s = Q(0, 60, 88)[0] > vx ? -1 : 1; face([[s * 30, 63, 88], [s * 30, 82, 88], [s * 30, 82, 104], [s * 30, 63, 104]], '#a52b3b', EDGE, 1.1);
@@ -106,13 +116,13 @@ window.Bank = (() => {
         box(x, -11, -32.5, 22, 8.5, 1.4, '#eef2f8', INK, 1.1); x.fillStyle = '#7f8ca3'; for (let i = 0; i < 5; i++) x.fillRect(-7.6 + i * 3.4, -29.6, 2, 3);
       });
     } else {
-      const B = '#3f74d6', Bd = '#2b55a5', Bl = '#5b8ce6', K = '#1d2636', tyre = (u, w, h, z, len) => { const sh = Q(u + w / 2, 0, z)[0] > vx ? 0 : w, sp = u * sd > 0 ? splay : 0, V = (p, n, z) => [p - sp * n, n, z]; face([V(u + sh, 3, z), V(u + sh, h - 3, z), V(u + sh, h - 4, z + len), V(u + sh, 3, z + len)], '#070b14', '#8290a8', 1); face([V(u, h - 1, z), V(u + w, h - 1, z), V(u + w, h - 1, z + len * 0.8), V(u, h - 1, z + len * 0.8)], '#222c3e', '#8290a8', 1); slab(z, () => { x.transform(1, 0, sp, 1, 0, 0); box(x, u, -h, w, h, 5, INK, EDGE, 1.6); x.fillStyle = '#2a3548'; x.fillRect(u + w * 0.16, -h + 2.5, w * 0.68, h - 6); x.fillStyle = '#ffd23f'; x.fillRect(u + 1.8, -h + 5, 1.5, h - 10); x.fillRect(u + w - 3.3, -h + 5, 1.5, h - 10); }); };
+      const B = '#3f74d6', Bd = '#2b55a5', Bl = '#5b8ce6', K = '#1d2636', tyre = (u, w, h, z, len) => { const sh = Q(u + w / 2, 0, z)[0] > vx ? 0 : w, sp = u * sd > 0 ? splay : 0, V = (p, n, z) => [p - sp * n, n, z]; face([V(u + sh, 3, z), V(u + sh, h - 1, z), V(u + sh, h - 1, z + len * 0.8), V(u + sh, h - 7, z + len), V(u + sh, 3, z + len)], '#070b14', '#8290a8', 1); { const q = [V(u, h - 1, z), V(u + w, h - 1, z), V(u + w, h - 1, z + len * 0.8), V(u, h - 1, z + len * 0.8)]; if (seen(q, 1)) face(q, '#222c3e', '#8290a8', 1); } slab(z, () => { x.transform(1, 0, sp, 1, 0, 0); box(x, u, -h, w, h, 5, INK, EDGE, 1.6); x.fillStyle = '#2a3548'; x.fillRect(u + w * 0.16, -h + 2.5, w * 0.68, h - 6); x.fillStyle = '#ffd23f'; x.fillRect(u + 1.8, -h + 5, 1.5, h - 10); x.fillRect(u + w - 3.3, -h + 5, 1.5, h - 10); }); };
       /* front wing and wheels far ahead, the nose, the floor and side pods */
       face([[-46, 7, 226], [46, 7, 226], [46, 7, 240], [-46, 7, 240]], '#8b4fd0', EDGE, 1); tyre(-47, 17, 33, 186, 26); tyre(30, 17, 33, 186, 26);
-      face([[-9, 25, 150], [9, 25, 150], [4, 15, 238], [-4, 15, 238]], Bl, EDGE, 1.2); face([[-30, 6, 22], [30, 6, 22], [36, 6, 150], [-36, 6, 150]], K, '#8290a8', 1); face([[-12, 25, 58], [12, 25, 58], [31, 27, 128], [-31, 27, 128]], B); for (const d of [-1, 1]) face([[d * 12, 25, 58], [d * 31, 27, 128], [d * 34, 7, 128], [d * 15, 7, 58]], Bd, EDGE, 1.1);
+      face([[-9, 25, 150], [9, 25, 150], [4, 15, 238], [-4, 15, 238]], Bl, EDGE, 1.2); face([[-30, 6, 22], [30, 6, 22], [36, 6, 150], [-36, 6, 150]], K, '#8290a8', 1); { const q = [[-12, 25, 58], [12, 25, 58], [31, 27, 128], [-31, 27, 128]]; if (seen(q, 1)) face(q, B); } for (const d of [-1, 1]) { const q = [[d * 15, 7, 58], [d * 34, 7, 128], [d * 31, 27, 128], [d * 12, 25, 58]]; if (seen(q, d)) face(q, Bd, EDGE, 1.1); }
       /* cockpit: helmet and halo, then the airbox and engine cover */
       slab(136, () => { x.rotate(lean); x.beginPath(); x.arc(0, -40, 8, 0, TAU); x.fillStyle = '#ffd23f'; x.fill(); x.strokeStyle = EDGE; x.lineWidth = 1.6; x.stroke(); x.beginPath(); x.arc(0, -36, 14, Math.PI, TAU); x.strokeStyle = '#c8d2e0'; x.lineWidth = 3; x.stroke(); });
-      face([[-3.5, 26, 24], [3.5, 26, 24], [8, 53, 112], [-8, 53, 112]], Bl); for (const d of [-1, 1]) face([[d * 3.5, 26, 24], [d * 8, 53, 112], [d * 15, 25, 112], [d * 9, 14, 24]], Bd, EDGE, 1.1);
+      { const q = [[-3.5, 26, 24], [3.5, 26, 24], [8, 53, 112], [-8, 53, 112]]; if (seen(q, 1)) face(q, Bl); } for (const d of [-1, 1]) { const q = [[d * 9, 14, 24], [d * 15, 25, 112], [d * 8, 53, 112], [d * 3.5, 26, 24]]; if (seen(q, d)) face(q, Bd, EDGE, 1.1); }
       stack((i, h) => { const col = i % 2 ? 1 : -1, row = Math.floor(i / 2); crate(col * 19.5, 7 + row * 14, h, 34); });
       tyre(-50, 21, 37, 0, 30); tyre(29, 21, 37, 0, 30);
       slab(0, () => {

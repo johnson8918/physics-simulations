@@ -45,7 +45,7 @@
 </section>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/scenery.js?v=5"></script>
-<script src="../assets/sound.js?v=9"></script>
+<script src="../assets/sound.js?v=10"></script>
 <script>
 {
 Sfx.use('car');
@@ -112,7 +112,7 @@ loop(dt => {
   set($('go'), live ? 'Recording' : on ? 'Pause' : t >= T ? 'Replay' : 'Play'); $('go').disabled = live || ready; $('tm').disabled = live || ready;
   $('tm').value = t; refill();
   $('vio').textContent = f(Math.abs(vi), 0) + ' m/s' + dir(vi); $('aco').textContent = f(Math.abs(+$('ac').value)) + ' m/s²' + dir(+$('ac').value); $('tmo').textContent = f(t) + ' s';
-  const dn = d(t), vn = v(t); if ((on || live) && dt && Math.abs(vn) > 0.05) Sfx.hold('car', Math.min(1, 0.4 + Math.abs(vn) / 13), 0.75 + Math.min(1, Math.abs(vn) / 10) * 0.8); /* louder and higher the faster it goes, silent at rest */
+  const dn = d(t), vn = v(t); if ((on || live) && dt) Sfx.hold('car', Math.min(1, 0.35 + Math.abs(vn) / 13), 0.8 + Math.min(1, Math.abs(vn) / 10) * 0.9); /* it idles at rest, and gets louder and higher the faster it goes */
   const big = (fn, lo, to = T) => { let m = lo; for (let q = 0; q <= to + 1e-6; q += T / 160) m = Math.max(m, Math.abs(fn(q))); return m; };
   back(x, W, H, false);
 

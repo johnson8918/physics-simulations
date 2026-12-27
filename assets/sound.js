@@ -129,8 +129,8 @@ const Sfx = (() => {
   /* ---- the sounds. s: length in seconds, top: peak at full strength, soft: share of that at k = 0.
      hit: how far into the sound its moment comes, when that isn't the very start */
   const BANK = {
-    /* a recording: a jet passing over */
-    jet: { s: 2.1, top: 0.18, file: 1, loop: 1, make(o, R, k) { take(o, 'jet'); } },
+    /* a recording: a jet passing over, with its whine */
+    jet: { s: 2.25, top: 0.18, file: 1, loop: 1, make(o, R, k) { take(o, 'jet'); } },
     /* a recording: one wave coming in and running up the beach */
     roller: { s: 4.55, top: 0.34, file: 1, soft: 0.5, one: 1, raw: 1, make(o, R, k) { take(o, 'roller'); } },
     /* a recording: something heavy dropped into water */
@@ -234,13 +234,13 @@ const Sfx = (() => {
     /* a recording: a motorboat's engine */
     boat: { s: 1.29, top: 0.27, file: 1, loop: 1, make(o, R, k) { take(o, 'boat'); } },
     /* a recording: water running along a hull or a shore */
-    wash: { s: 4.3, top: 0.14, file: 1, loop: 1, make(o, R, k) { take(o, 'wash'); } },
+    wash: { s: 4.3, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'wash'); } },
     /* a recording: the sea */
     swash: { s: 3.25, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'swash'); } },
-    /* a recording: a diesel engine on the road */
-    bus: { s: 3.85, top: 0.23, file: 1, loop: 1, make(o, R, k) { take(o, 'bus'); } },
-    /* a recording: a car's engine */
-    car: { s: 3.45, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'car'); } },
+    /* a recording: a diesel engine, with its clatter */
+    bus: { s: 4.3, top: 0.23, file: 1, loop: 1, make(o, R, k) { take(o, 'bus'); } },
+    /* a recording: one car, at its tailpipe and under its hood */
+    car: { s: 4.3, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'car'); } },
     /* water warming: only the soft hiss that a kettle makes before it boils */
     simmer: { s: 3, top: 0.11, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 900, hi: 3600, d: 99, a: 0.5 }, n); swell(o, R, 0.3, 3, n); } },
     /* a recording: water gurgling through a hole in a pier, for a full boil */
@@ -258,7 +258,7 @@ const Sfx = (() => {
   function take(o, name) { const c = TAKES[name], q = BANK[name] || {}; let i = q.loop ? Math.round(0.2 * c.R) : c.at; for (let j = 0; j < o.length && i < c.d.length; j++, i++) o[j] = c.d[i]; if (q.loop) { const N = o.length, z = Math.round(0.02 * c.R); for (let j = 0; j < z; j++) { const u = j / z; o[j] = u * o[j] + (1 - u) * (c.d[Math.round(0.2 * c.R) + N + j] || 0); } } } /* packing the file leaves small differences between the two ends, so they are blended over the last step */
   function fetchTake(name) {
     const f = reel(name); if (fetchTake[f]) return fetchTake[f];
-    return fetchTake[f] = fetch(HOME + f + '.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => {
+    return fetchTake[f] = fetch(HOME + f + '.mp3?v=2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => {
       const d = b.getChannelData(0), q = BANK[f]; let m = 0, at = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (q && q.raw) at = Math.round(0.12 * ctx.sampleRate); else { while (at < d.length && Math.abs(d[at]) < 0.1 * m) at++; at = Math.max(0, at - Math.round(0.001 * ctx.sampleRate)); }
       TAKES[f] = { d, R: ctx.sampleRate, at };
     }).catch(() => { setTimeout(() => { delete fetchTake[f]; }, 5000); }); /* no network: that sound stays silent, the page goes on */
