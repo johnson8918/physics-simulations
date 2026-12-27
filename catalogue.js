@@ -300,7 +300,7 @@ const SIMULATIONS = [
     about: "Count how many muons reach the ground in each frame." },
   { course: 'SPH4U', chapters: [11], sections: ['11.2', '11.3a'], title: "Twin trip",
     page: 'sph4u/twin-trip.html',
-    about: "Send one twin to a star and back, then compare their ages." },
+    about: "Send one twin to a star and back, then try to bring them home exactly 30 years younger." },
   { course: 'SPH4U', chapters: [11], sections: ['11.3a'], title: "Length contraction",
     page: 'sph4u/length-contraction.html',
     about: "Measure a passing spaceship at different speeds." },

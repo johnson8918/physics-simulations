@@ -175,6 +175,8 @@ const Sfx = (() => {
       let m = 0; for (const e of o) m = Math.max(m, Math.abs(e)); for (let i = 0; i < N; i++) o[i] /= m;
       hiss(o, R, { at: 0.02, lo: 400, hi: 1900, up: 0.2, stay: 0.8, d: 0.6, a: 0.16 }, n); for (const [at, f, f1] of [[0.45, 1900, 2700], [0.95, 2500, 2050]]) tone(o, R, { at, f, f1, g: 0.09, up: 0.03, stay: 0.16, d: 0.04, a: 0.04 });
       for (let i = 0; i < N; i++) o[i] *= Math.min(1, Math.exp(-(i / R - 1.5) / 0.75)); gym(o, R, 0.3, 1.3); } },
+    /* an arena's buzzer: a horn driven by the mains, whose diaphragm is struck 120 times a second. Each strike is dead before the next, so it rasps and doesn't ring. Then the gym answers */
+    buzzer: { s: 1.7, one: 1, top: 0.17, soft: 1, make(o, R, k, n) { const long = 0.85, N = Math.round(0.02 * R), q = new Float32Array(N); each([[310, 0.0042, 0.7], [470, 0.0036, 1], [930, 0.0026, 1.05], [1720, 0.0018, 0.85], [2900, 0.0011, 0.55]], ([f, d, a]) => { for (let i = 0; i < N; i++) q[i] += a * Math.exp(-i / R / d) * Math.sin(TAU * f * i / R); }); for (let j = 0; j < long * 120; j++) { const t = Math.round(j * R / 120), e = Math.min(1, (j + 1) / 3) * (j % 2 ? 0.8 : 1) * (1 + 0.05 * n()); for (let i = 0; i < N && t + i < o.length; i++) o[t + i] += e * q[i]; } warm(o, 0.9); airy(o, R, 90); gym(o, R, 0.22, 1.1); } },
     /* a small crowd clapping */
     claps: { s: 2.4, one: 1, top: 0.17, soft: 0.6, make(o, R, k, n) { for (let i = 0; i < 230; i++) { const u = Math.abs(n()), f = 900 + 1500 * Math.abs(n()); hiss(o, R, { at: 2.2 * u, lo: f * 0.6, hi: f * 1.5, d: 0.006, up: 0.0006, a: (0.35 + 0.65 * Math.abs(n())) * Math.min(1, u * 14) * Math.min(1, (1 - u) * 1.8) }, n); } } },
     /* a car meeting a wall: the first hard blow, always at its own speed */
