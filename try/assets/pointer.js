@@ -27,15 +27,11 @@
        how   'ew' or 'ns': along that line. 'all': any way. 'rim': round (x, y), the hand at radius r and angle a. 'to': from here to the place [x, y] in to. 'view': turns a 3D picture
        a     degrees, y down: turns the arrows of 'all'. skip: one arrow left out, where it would run over a label or an arrow (0 is along a, then clockwise). gap: from (x, y) to where the arrows start. up: true brings the hand in from above, where its words are below
        near  the other places that count as this item. all: true where the whole picture does. bare: true where the page draws arrows of its own
-     The dots and the things (own: true) that Drag (drag.js) looks after need no line in the page. In a game, a slider whose thing can be dragged is shown in turn: the thing, the slider, the box.
+     The dots that Drag (drag.js) looks after need no line in the page.
    So that the picture stays calm: one item at a time, two short rounds each, then a rest. It steps aside for any press, key or slider, and after SHOWS times it stays away.
    Test: DragHand.on is the item that shows, or ''. */
 (() => {
   const pic = () => document.querySelector('.stage canvas');
-  /* what drag.js can take hold of itself: the laser, the spear, a rod. One for each name */
-  const things = () => { const c = pic(), l = window.Drag && Drag.things && c ? Drag.things(c).filter(h => h.hint !== false) : [], seen = {}; return l.filter(h => !seen[h.key] && (seen[h.key] = 1)).map(h => {
-    const m = h.at || (h.seg ? h.seg.slice(0, 2).reduce((a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : [h.x, h.y]), W = c._dw || c.W, u = h.turn, q = { id: h.key, W, gap: h.gap || (h.box ? (h.how === 'ns' ? h.box[3] : h.box[2]) / 2 : h.R || 8) + 7, near: l.filter(o => o.key === h.key).map(o => o.at || [o.x, o.y]), x: m[0], y: m[1], how: h.how || 'all', skip: h.skip, up: h.up, only: h.only, ids: Object.keys(h.set || {}).concat(h.ids || []) };
-    return u ? { ...q, x: u[0], y: u[1], how: 'rim', r: Math.hypot(m[0] - u[0], m[1] - u[1]), a: Math.atan2(m[1] - u[1], m[0] - u[0]) * 180 / Math.PI } : q; }); };
   /* the drawing: a hand (0, 0 is the tip of its finger), arrows and dashed rings, over the page. Under it everything can be pressed */
   const INK = '#142030', OR = '#ff8f26', HAND = 'M-4.200 4Q-4.200 -1 0 -1Q4.200 -1 4.200 4L4.200 17Q5.200 14.400 8 14.900Q11 15.500 11 19Q12.400 16.900 15 17.600Q17.600 18.400 17.600 21.600Q19 20.200 21 21.200Q23.200 22.400 23.200 25.400L23 33Q22.600 44 13 44L6 44Q0 44 -4 38L-11.400 27.600Q-13.200 24.200 -10.400 22.600Q-7.600 21.400 -5.600 24L-4.200 26Z', FOLDS = 'M4.200 17V25.500M11 19V26M17.600 21.600V27.500';
   const NS = 'http://www.w3.org/2000/svg', css = document.createElement('style');
@@ -83,7 +79,7 @@
     const c = pic(), b = c.getBoundingClientRect(), z = b.width / (c.W || b.width), x = b.left + s.x * z, y = b.top + s.y * z; if (y > b.bottom || y < b.top) return '';
     const go = still ? 0.6 : Math.sin(clamp((t - 0.7) / 2, 0, 1) * Math.PI * 2);
     if (s.turn) { const r = Math.max(26, s.turn * z), P = a => [x + r * Math.cos(a), y + r * Math.sin(a)], w = clamp(34 / r, 0.3, 0.95), [a, e] = [s.from - w, s.from + w], p = P(a), q = P(e), h = P(s.from + go * w); return both(`M${p.map(n1).join(' ')}A${n1(r)} ${n1(r)} 0 0 1 ${q.map(n1).join(' ')}`, 4.5) + head(...p, a - Math.PI / 2, 4.5) + head(...q, e + Math.PI / 2, 4.5) + hand(h[0] + 1, h[1] + 2, k, seen(t), still ? 1 : soft((t - 0.4) / 0.2) - soft((t - 2.8) / 0.2)); }
-    if (s.drag) { const [u, v] = s.drag, l = Math.hypot(u, v), g = s.gap || 14, i = u / l, j = v / l, a = Math.atan2(v, u), arm = m => both(`M${n1(x + m * i * g)} ${n1(y + m * j * g)}L${n1(x + m * i * l)} ${n1(y + m * j * l)}`, 5) + head(x + m * i * l, y + m * j * l, m < 0 ? a + Math.PI : a, 5); const e = s.only ? s.only * Math.abs(go) : go; return (s.only ? arm(s.only) : arm(-1) + arm(1)) + hand(x + e * u * 0.8 + (s.only ? 8 : 0), y + e * v * 0.8 + (s.only ? 0 : 4), k, seen(t), still ? 1 : soft((t - 0.4) / 0.2) - soft((t - 2.8) / 0.2), s.only ? -84 : -24); }
+    if (s.drag) { const [u, v] = s.drag, l = Math.hypot(u, v), g = s.gap || 14, i = u / l, j = v / l, a = Math.atan2(v, u), arm = m => both(`M${n1(x + m * i * g)} ${n1(y + m * j * g)}L${n1(x + m * i * l)} ${n1(y + m * j * l)}`, 5) + head(x + m * i * l, y + m * j * l, m < 0 ? a + Math.PI : a, 5); return arm(-1) + arm(1) + hand(x + go * u * 0.8, y + go * v * 0.8 + 4, k, seen(t), still ? 1 : soft((t - 0.4) / 0.2) - soft((t - 2.8) / 0.2)); }
     return dash(oval(x, y, 15)) + (s.hold ? hand(x, y + 2, k, 1, 1) : tapAt(x, y + 2, k, t));
   }
 
@@ -97,7 +93,7 @@
   const mine = e => { const s = on && list && list[at]; return s && typeof s !== 'function' && e.target.closest && home(s).contains(e.target) ? s : null; };
   /* the student is at it: the hand steps aside at once. The step is over a moment after the value has changed, or with the press of the button */
   for (const k of ['pointerdown', 'focusin', 'keydown']) addEventListener(k, e => { if (mine(e) && (k !== 'focusin' || e.target.matches('input:not([type=range])'))) quiet = 6; }, true); /* some pages put the focus on a slider themselves */
-  addEventListener('input', e => { if (mine(e) && (e.isTrusted || quiet > 0.6 || window.Drag && Drag.grabbed)) { quiet = 6; changed = performance.now(); } }, true);
+  addEventListener('input', e => { if (mine(e) && (e.isTrusted || quiet > 0.6)) { quiet = 6; changed = performance.now(); } }, true);
   /* the round, where a game says it: "Jump 1 of 5", "Ride 2: ...". 0 where it doesn't */
   const round = () => { for (const t of [window.Game && Game.text, ...['gnote', 'gname'].map(i => $(i) && $(i).textContent)]) { const m = /\b(?:Round|Jump|Crossing|Place|Ride|Shift|Run|Door|Car|Throw|Swing|Mission|Case|Hunt|Stone|Order) (\d+)\b/.exec(t || ''); if (m) return +m[1]; } return 0; };
   /* still in the first round: it says so, or nothing is won yet */
@@ -110,15 +106,6 @@
     if (mine(e) && b && !(home(s).querySelector('input[type=range]'))) next();
   }, true);
   stage.addEventListener('pointerdown', e => { if (!(on && list && typeof list[at] === 'function' && e.target === pic())) return; const v = now(); if (!v) return; const b = pic().getBoundingClientRect(), z = b.width / (pic().W || b.width); if (Math.hypot(e.clientX - b.left - v.x * z, e.clientY - b.top - v.y * z) > 90 + (v.turn || 0) * z) return; if (v.stay) { quiet = 0.8; hide(); } else next(); }, true);
-  /* the thing in the picture that this slider moves, every third time (the slider and its box in between) */
-  const thing = (r, n) => { const q = n % 3 ? null : things().find(q => q.ids.includes(r.id)); if (!q) return null; const c = pic(), b = c.getBoundingClientRect(), z = (c.W || b.width) / q.W, l = q.gap * z + (innerWidth < 600 ? 17 : 22); return q.how === 'rim' ? { x: q.x * z, y: q.y * z, turn: q.r * z, from: q.a * Math.PI / 180 } : { x: q.x * z, y: q.y * z, gap: q.gap * z, only: q.only, drag: q.how === 'ns' ? [0, l] : [l, 0] }; };
-  /* a thing that comes up only in a later round (the boat that starts upstream, the parachute) is shown once too, for two short rounds of the hand */
-  const met = new Set(), name = k => String(k).replace(/[0-9]+$/, ''); let rest = 0, lt = 0; for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { rest = 5; }, true);
-  function later(dt) {
-    if (window.Drag && Drag.grabbed) { met.add(name(Drag.grabbed)); rest = 1; } if (rest > 0) { rest -= dt; lt = 0; return hide(); }
-    const q = things().find(q => !met.has(name(q.id))), r = q && q.ids.map($).find(e => e && e.type === 'range'), s = r && thing(r, 0); if (!s) { lt = 0; return hide(); }
-    lt += dt; if (lt > 2 * T) { met.add(name(q.id)); lt = 0; return hide(); } const d = spot(s, innerWidth < 600 || innerHeight < 500 ? 0.7 : 0.85, lt % T); if (!d) return hide(); svg.innerHTML = d; if (!shown) { shown = true; svg.removeAttribute('hidden'); }
-  }
   const now = () => { const s = list && list[at]; if (typeof s !== 'function') return s && !off(s) ? s : null; try { return s(); } catch (e) { return null; } };
 
   /* the start screen and How to play stop the page's clock, so they are watched here and not in the frames */
@@ -128,9 +115,9 @@
     requestAnimationFrame(frameOf); const dt = Math.min(0.1, (ms - last) / 1000); last = ms;
     cover(); if (!inGame()) { hide(); list = null; away = true; return; } if (up) return hide();
     if (away) { away = false; was = 0; if (first()) on = true; } const n1st = round(); if (n1st && n1st !== was) { if (n1st > 1) over(); else if (was > 1) again(); was = n1st; }
-    if (document.querySelector('dialog[open]')) return hide(); if (!on) return later(dt);
+    if (!on || document.querySelector('dialog[open]')) return hide();
     if (!list) { const a = steps(); if (plan().includes('answer') && !a.some(s => s !== main && typeof s !== 'function' && s.matches('.ds>*'))) return hide(); /* something is moving: wait until the sliders are free again */ list = a; at = 0; t = n = 0; changed = null; quiet = 0.5; }
-    if (window.Drag && Drag.grabbed) { quiet = Math.max(quiet, 1.2); met.add(name(Drag.grabbed)); } if (quiet > 0) { quiet -= dt; hide(); const a = document.activeElement; if (changed && performance.now() - changed > 1300 && !(a && a.matches('.ty input') && performance.now() - changed < 2600)) next(); else if (quiet <= 0 && a && a.matches('.ty input')) quiet = 1; return; }
+    if (quiet > 0) { quiet -= dt; hide(); const a = document.activeElement; if (changed && performance.now() - changed > 1300 && !(a && a.matches('.ty input') && performance.now() - changed < 2600)) next(); else if (quiet <= 0 && a && a.matches('.ty input')) quiet = 1; return; }
     const s = now(); if (s === false) return next(); const nx = document.querySelector('.dk'); if (!s || nx && nx.classList.contains('dk-n')) { hide(); return; }
     t += dt; if (t > T) { t = 0; n++; } const k = innerWidth < 600 || innerHeight < 500 ? 0.7 : 0.85; let d = '';
     if (typeof list[at] === 'function') d = spot(s, k, t);
@@ -138,7 +125,7 @@
       const r = s.matches('input[type=range]') ? s : s.querySelector('input[type=range]'), e = r || s, b = e.getBoundingClientRect(), bar = document.querySelector('.sb-top'), top = bar && !document.documentElement.classList.contains('full') && getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().bottom : 0;
       /* below the screen: a small arrow at the right edge points down to it */
       if (b.width && b.top >= innerHeight - 24) { const y = innerHeight - 66 + (still ? 0 : 7 * Math.sin(t * Math.PI * 2 / 1.2)), x = innerWidth - 30; d = both(`M${x} ${n1(y)}V${n1(y + 24)}`, 5) + head(x, y + 24, Math.PI / 2, 5); }
-      else if (b.width && b.top >= top) d = r && thing(r, n) ? (t > 1 && met.add(name(things().find(q => q.ids.includes(r.id)).id)), spot(thing(r, n), k, t)) : r ? slide(r, home(r).querySelector('.ty input'), k, t, thing(r, 0) ? n % 3 - 1 : n) : dash(frame(b, 4)) + tapAt(b.left + b.width * (s.tagName === 'BUTTON' ? 0.82 : 0.5), b.top + b.height * 0.66, k, t);
+      else if (b.width && b.top >= top) d = r ? slide(r, home(r).querySelector('.ty input'), k, t, n) : dash(frame(b, 4)) + tapAt(b.left + b.width * (s.tagName === 'BUTTON' ? 0.82 : 0.5), b.top + b.height * 0.66, k, t);
     }
     if (!d) return hide(); svg.innerHTML = d; if (!shown) { shown = true; svg.removeAttribute('hidden'); }
   }
@@ -154,7 +141,7 @@
     const hide = () => { if (on) { on = ''; svg.setAttribute('hidden', ''); svg.innerHTML = ''; } }, aside = s => { hide(); t = 0; eased = null; wait = Math.max(wait, s); };
     /* the dots of drag.js count as one item: any of them shows how the rest go */
     const dots = () => { const c = pic(), l = window.Drag && Drag._list && c ? Drag._list(c).filter(h => !h.off) : []; if (!l.length) return []; const m = l[Math.floor((l.length - 1) / 2)]; return [{ id: 'dots', x: m.x, y: m.y, how: 'all', gap: 17, near: l.map(h => [h.x, h.y]), W: c._dw || c.W, slow: true }]; };
-    const items = () => { try { return (window.DRAGS ? DRAGS() : []).concat(things(), dots()).filter(q => q && isFinite(q.x) && isFinite(q.y)); } catch (e) { return []; } };
+    const items = () => { try { return (window.DRAGS ? DRAGS() : []).concat(dots()).filter(q => q && isFinite(q.x) && isFinite(q.y)); } catch (e) { return []; } };
     const place = q => { const c = q.c || pic(), b = c.getBoundingClientRect(), z = b.width / (q.W || c.W || b.width); return { b, z, P: (x, y) => [b.left + x * z, b.top + y * z] }; };
 
     /* what the student does. A press beside an item that moves on far enough is a drag of that item */
@@ -185,7 +172,6 @@
     const free = () => (!sim || sim.getAttribute('aria-pressed') === 'true') && !stage.classList.contains('gi-on') && !document.querySelector('dialog[open]') && !document.hidden;
     function frameOf(ms) {
       requestAnimationFrame(frameOf); const dt = Math.min(0.1, (ms - last) / 1000); last = ms;
-      if (window.Drag && Drag.grabbed) { done.add(Drag.grabbed); aside(6); }
       if (!free() || shows >= SHOWS) { hide(); wait = Math.max(wait, 1.2); t = 0; return; } if (wait > 0) { hide(); wait -= dt; return; }
       const l = items().filter(q => !done.has(q.id)); if (!l.length) return hide(); if (turn >= l.length) turn = 0; const q = l[turn], d = show(q, innerWidth < 600 || innerHeight < 500 ? 0.7 : 0.85, t % T); if (!d) { hide(); if (l.length > 1) turn++; wait = 0.5; return; }
       svg.innerHTML = d; if (!on) svg.removeAttribute('hidden'); on = q.id; t += dt;

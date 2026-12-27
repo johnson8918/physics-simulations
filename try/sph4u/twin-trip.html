@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=83"></script>
 <section class="sim" id="p-twins">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Earth, a star and a ship, with the ages of the twin on Earth and the twin in the ship."></canvas></div>
@@ -58,7 +58,7 @@
 
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/things.js?v=2"></script>
-<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
@@ -110,8 +110,8 @@ function drawTwins(dt,t){
   const p=trip?trip.p:0;space(x,W,H,t);
   const ex=W/2-half,sx=W/2+half,ly=H*0.3;
   Things.earth(x,ex,ly,er);
-  Drag.lit(x,'d4',x=>{x.strokeStyle='#ffcc33';x.lineWidth=3;x.lineCap='round';for(let i=0;i<12;i++){const q=i*TAU/12;x.beginPath();x.moveTo(sx+er*0.98*Math.cos(q),ly+er*0.98*Math.sin(q));x.lineTo(sx+er*1.22*Math.cos(q),ly+er*1.22*Math.sin(q));x.stroke();}
-  x.fillStyle='#ffcc33';x.strokeStyle='#fff3c4';x.lineWidth=2;x.beginPath();x.arc(sx,ly,er*0.8,0,TAU);x.fill();x.stroke();});
+  x.strokeStyle='#ffcc33';x.lineWidth=3;x.lineCap='round';for(let i=0;i<12;i++){const q=i*TAU/12;x.beginPath();x.moveTo(sx+er*0.98*Math.cos(q),ly+er*0.98*Math.sin(q));x.lineTo(sx+er*1.22*Math.cos(q),ly+er*1.22*Math.sin(q));x.stroke();}
+  x.fillStyle='#ffcc33';x.strokeStyle='#fff3c4';x.lineWidth=2;x.beginPath();x.arc(sx,ly,er*0.8,0,TAU);x.fill();x.stroke();
   txt(x,'Earth',ex,ly+er+22,{a:'center',w:700});txt(x,'Star',sx,ly+er+22,{a:'center',w:700});
   x.setLineDash([4,8]);x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1.5;x.beginPath();x.moveTo(ex+er+10,ly);x.lineTo(sx-er-10,ly);x.stroke();x.setLineDash([]);
   pill(x,'d = '+f1(d)+' ly',(ex+sx)/2,ly-48,{a:'center'});
@@ -119,7 +119,7 @@ function drawTwins(dt,t){
   x.save();x.translate(shx,ly);x.scale(dir,1);ship(x,0,0,Math.min(90,W*0.14),Math.min(22,W*0.035),moving,t);x.restore();
   {const l=(b*W*0.11)*dir,y=ly+27,s0=shx-l/2;x.strokeStyle=x.fillStyle='#3ddc84';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(s0,y);x.lineTo(s0+l-6*dir,y);x.stroke();x.beginPath();x.moveTo(s0+l+3*dir,y);x.lineTo(s0+l-8*dir,y-5);x.lineTo(s0+l-8*dir,y+5);x.closePath();x.fill();
     const lx=shx-4;txt(x,'v',lx,y+16,{s:15,w:700,c:'#3ddc84'});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,y+7);x.lineTo(lx+8,y+7);x.moveTo(lx+5,y+4.5);x.lineTo(lx+8,y+7);x.lineTo(lx+5,y+9.5);x.stroke();}
-  Drag.show(x,[{own:true,key:'d4',x:sx,y:ly,R:er*1.22,how:'ew',off:!!trip&&p<1,set:{d4:q=>((q-W/2)/(W*0.37)-fmin)/(1-fmin)*14+1}}]);
+  Drag.show(x,trip&&p<1?[]:[{key:'d4',x:sx,y:ly,look:'body',R:er*1.25,r:34,dir:'ew',set:{d4:q=>((q-W/2)/(W*0.37)-fmin)/(1-fmin)*14+1}},{key:'b4',x:ex+er+hl+12+b*W*0.055+14,y:ly+27,look:'ring',R:10,dir:'ew',avoid:180,off:!!trip,set:{b4:q=>(q-14-ex-er-hl-12)/(W*0.055)}}]);
   const by=H*0.58,cw=Math.min(240,W*0.4),chh=H*0.34;
   const card=(cx,name,age,col)=>{x.fillStyle='rgba(16,22,36,.85)';rr(x,cx-cw/2,by,cw,chh,16);x.fill();x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.stroke();
     txt(x,name,cx,by+chh*0.15,{a:'center',c:TM,w:700});const r=Math.min(cw*.135,chh*.19),nx=cx+cw*.2;Things.portrait(x,cx-cw*.24,by+chh*.93-r*2.25,r,age,name[0]==='E'?'#e07b39':'#2f8fc4');
@@ -276,7 +276,7 @@ function twin(x,px,py,h,age,suit,mood){const u=h/200*(1-0.05*Math.min(1,Math.max
   });}
 
 function drawGame(dt,t){
-  const {x,W,H}=fit($('c4'),0.62,1.15,560),m=J.m,d=gd(),b=gv(),q=trips(d,b),nar=W<600,ms=reduce?0:t*1000;sky(x,W,H);
+  const {x,W,H}=fit($('c4'),0.62,1.15,560),m=J.m,d=gd(),b=gv(),q=trips(d,b),nar=W<600,ms=reduce?0:t*1000;Drag.show(x,[]);sky(x,W,H);
   $('gdo').textContent=f1(d)+' ly';$('gvo').textContent=f2(b)+'c';
   const mg=nar?8:14,gap=nar?8:12,hd=nar?27:34,ph=Math.round(H*(nar?0.5:0.55)),pt=H-mg-ph,top=nar?42:40,room=pt-top,low=room<(nar?96:126),er=low?Math.min(nar?22:27,(room-53)/1.31):nar?22:33,hs=nar?29:low?36:50,up=low?hs*0.56+9.5:nar?28:42,dn=low?hs*0.56+3:nar?20:31,ny=low?er*1.31+(nar?10:12):er*0.76*1.72+(nar?11:14),ly=low?top+(room+up-Math.max(ny,dn+(nar?13:15)))/2:top+room*(nar?0.47:0.46);
   /* ---- the trip ---- */
@@ -284,8 +284,7 @@ function drawGame(dt,t){
   if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){if(!J.home&&dt)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}}
   const p=J.p,f=p<0.5?p*2:2-p*2,shx=a+f*(z-a),dir=p<0.5?1:-1,home=J.home>0,lab={a:'center',w:700,s:nar?13.5:15.5,h:1};
   x.setLineDash([3,8]);x.strokeStyle='rgba(214,228,255,.55)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(ex+er+9,ly);x.lineTo(sx-sr*1.72-8,ly);x.stroke();x.setLineDash([]);
-  Scenery.Globe.draw(x,ex,ly,er);const ty=ly+ny;txt(x,'Earth',ex,ty,lab);Drag.lit(x,'gd',x=>sun(x,sx,ly,sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t));txt(x,m.sun?m.sun[0]:'Star',sx,ty,lab);
-  Drag.show(x,[{own:true,key:'gd',x:sx,y:ly,R:sr*1.5,how:'ew',off:J.st!=='aim'&&J.st!=='lost',set:{gd:a=>((a-ex)/far-fmin)/(1-fmin)*28+2}}]);
+  Scenery.Globe.draw(x,ex,ly,er);const ty=ly+ny;txt(x,'Earth',ex,ty,lab);sun(x,sx,ly,sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t);txt(x,m.sun?m.sun[0]:'Star',sx,ty,lab);
   txt(x,'d = '+fine(d,1)+' ly',(ex+er+sx-sr*1.72)/2,ly-up,{...lab,s:nar?14:16.5});
   if(!home){/* the engine burns to leave and to turn around, and is off in between */const n=p<0.5?p:p-0.5,burn=p>0&&n<0.09?1-n/0.09*0.6:0;
     rocket(x,shx,ly,hl*2,dir,burn,ms);
@@ -314,7 +313,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   run: 'go4',

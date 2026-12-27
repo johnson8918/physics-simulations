@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=83"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
@@ -277,7 +277,7 @@ function bear(x, a, b, h, m) {
   x.save(); x.translate(a, b); x.scale(k, k); x.lineJoin = x.lineCap = 'round';
   /* the tail, then the far arm, behind the body */
   z('M-29-10C-36-15-41-9-37-4C-34 0-28-1-26-6Z', F);
-  arm(x, [13, -40], go([12, -30], [36, -40 - up * 0.4], joy), go([10, -18], [52, -61 - up], joy), S, E, w, { pads: joy > 0.6, tiny: h < 40 });
+  arm(x, [13, -40], go([12, -31], [27, -37 - up * 0.4], joy), go([10, -21], [39, -51 - up], joy), S, E, w, { pads: joy > 0.6, tiny: h < 40 });
   z('M-28 2C-38-17-34-43-20-56C-11-64 9-65 16-55C25-42 27-20 24 2Z', F);
   z('M-26.800 0.900C-35.500-18-32-41-20-53C-25-34-24-15-16 0.900Z', S, null);
   /* the near leg and its foot */
@@ -306,7 +306,7 @@ function bear(x, a, b, h, m) {
   z('M11-49C14-44 17-39 18-31.500L9.500-29.500C9-36 6-42 3-47Z', RD); z('M17.300-35L9.300-32.800', null, '#f4f8fb', 2);
   z('M-24.500-58C-12-48 8-47 20-56C22.500-54 22.500-49.500 20.500-47C8-38.500-14-39.500-26.500-50C-28-53-27-56.500-24.500-58Z', RD); z('M-20-51C-8-43.500 7-43 17-49', null, DR, w * 0.9);
   /* the near arm, from the shoulder, in front of the scarf */
-  arm(x, [-6, -35.5 + 3 * joy], go([1 - 2 * sad, -23], [15, -31 + up * 0.4], joy), go([14 - 2 * sad, -17 + 2 * sad], [35, -51 + up], joy), F, E, w, { open: joy > 0.4 ? [7, 2] : [9, 6], pads: joy > 0.6, tiny: h < 40 });
+  arm(x, [-6, -35.5 + 3 * joy], go([-0.5 - 1.5 * sad, -25], [9, -29 + up * 0.4], joy), go([10.5 - 1.5 * sad, -20 + 2 * sad], [23, -41 + up], joy), F, E, w, { open: joy > 0.4 ? [7, 2] : [9, 6], pads: joy > 0.6, tiny: h < 40 });
   x.restore();
 }
 /* one curtain of the aurora: pointed rays along a wavy lower edge, in flat steps of colour. up: how far it has spread, 0 to 1 */
@@ -373,7 +373,7 @@ Game.setup({ canvas: 'view', aria: 'A snowy night with two polar bears and a cab
 window.GameTest = { K, bear, get R() { return R; }, set R(v) { R = v; aim(); }, flight, judge, best, why, fresh, go, aim };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   run: 'go',
