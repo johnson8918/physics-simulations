@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=43"></script>
+<script src="../catalogue.js?v=44"></script>
 <script src="../assets/site.js?v=40"></script>
 <section class="sim">
   <div class="left">
@@ -37,7 +37,7 @@
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
     <p class="note" id="gnote"></p>
-    <div class="ctl" id="k1"><label for="gm">Grip of your soles µ<sub>s</sub> <output id="gmo"></output></label><input type="range" id="gm" autocomplete="off" min="0.1" max="1" step="0.01" value="0.2"></div>
+    <div class="ctl" id="k1"><label for="gm"><span>Grip of your soles µ<sub>s</sub></span> <output id="gmo"></output></label><input type="range" id="gm" autocomplete="off" min="0.1" max="1" step="0.01" value="0.2"></div>
     <div class="ctl" id="k2" hidden><label for="gb">Books in the backpack <output id="gbo"></output></label><input type="range" id="gb" autocomplete="off" min="0" max="120" step="1" value="0" data-unit="kg"></div>
     <div class="ctl" id="k3" hidden><label for="gp">Push back on the floor <output id="gpo"></output></label><input type="range" id="gp" autocomplete="off" min="200" max="2000" step="5" value="400" data-unit="N"></div>
     <div class="row"><button class="btn acc" id="ggo">Heave!</button><button class="btn" id="gnew">New match</button></div>
@@ -60,7 +60,7 @@
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=13"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/tug.js?v=3"></script>
+<script src="../assets/tug.js?v=4"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, txt, rr, arrow, tiles, unit, set, seg, loop, LS, LR, reduce } = Kit, T = Tug, G = 9.81;
@@ -84,10 +84,12 @@ const SHOES = { sock: { us: 0.3, uk: 0.22 }, dress: { us: 0.5, uk: 0.38 }, run: 
 
 /* ---- the picture, shared by the simulation and the game. st: { w (the world above), d, fall (seconds since someone landed), who (loser: 0 or 1), effort, ... } ---- */
 let clock = 0;
+/* how far each team is into running on the spot, 0 to 1, so that no foot jumps when the slipping starts or stops */
+const spun = [0, 0];
 /* the farthest that anyone slides: there is room for the winners to walk back that far */
 const DMAX = 1.1;
 function layout(x, W, H, nar) {
-  const cards = nar ? 92 : Math.round(clamp(H * 0.21, 108, 122)), strip = nar ? 28 : 36, floor = H - cards - (nar ? 30 : 50), n = nar ? 2 : 3, far = 0.62 + 2 * DMAX + 0.76 * (n - 1) + 1.3;
+  const cards = nar ? 98 : Math.round(clamp(H * 0.21, 108, 122)), strip = nar ? 28 : 36, floor = H - cards - (nar ? 30 : 50), n = nar ? 2 : 3, far = 0.62 + 2 * DMAX + 0.76 * (n - 1) + 1.4;
   return { W, H, nar, strip, cards, floor, n, k: Math.min(W / 2 / far, (floor - strip - (nar ? 64 : 120)) / 1.72), cx: W / 2 };
 }
 const vec = T.vec;
@@ -97,17 +99,17 @@ function scene(x, L, st, dt) {
   x.drawImage(Game.sheet(x, 'gym', [st.game ? 1 : 0].join(), W, H, g => T.gym(g, L)), 0, 0, W, H);
   T.board(x, L, st.board, clock); T.crowd(x, L, st.cheer ? clock : 0);
   /* both teams, the rope and the ribbon are drawn from this one shift, dx */
-  const toe = i => cx + (i ? 1 : -1) * (PW + st.d) * k + dx, back = i => i ? -w.s : w.s, drags = i => both[i].slip && back(i) < -1e-6;
+  const toe = i => cx + (i ? 1 : -1) * (PW + 0.1 + st.d) * k + dx, back = i => i ? -w.s : w.s, drags = i => both[i].slip && back(i) < -1e-6;
   for (const i of [0, 1]) if (drags(i)) T.skids(x, Math.min(-back(i), 0.42) * k, toe(i), floor, k, i ? 1 : -1, n);
   T.pool(x, cx, floor, k, 0, clock);
   /* who stands how: 0 relaxed, 1 pulling, 2 dragged, 3 cheering, 4 bracing after the fall */
   const over = st.fall >= 0, eff = clamp(st.effort, 0, 1), cast = [];
+  for (const i of [0, 1]) spun[i] = clamp(spun[i] + (both[i].slip && !drags(i) ? 1 : -1) * dt / 0.22, 0, 1);
   for (const i of [0, 1]) for (let j = n - 1; j >= 0; j--) {
     const q = both[i], lost = over && st.who === i, won = over && st.who !== i && !spin, wob = reduce ? 0 : Math.sin(clock * 9 + j * 1.7 + i) * (on ? 0.012 : 0.004) * eff;
     let P = T.blend(T.POSE.rest, T.POSE.pull, eff), mood = eff > 0.25 ? 'strain' : 'smile';
-    if (drags(i)) { P = T.blend(P, T.POSE.drag, clamp(-back(i) / 0.12, 0, 1)); mood = 'wow'; }
-    else if (q.slip) { P = T.running(P, reduce ? 0.2 : clock * 2.6 + j * 0.37); mood = 'wow'; }
-    else if (back(i) > 0) P = T.stepping(P, back(i));
+    if (drags(i)) { const u = clamp(-back(i) / 0.3, 0, 1), shake = reduce ? 0 : Math.sin(clock * 17 + j * 2.1) * 2.2 * u; P = T.blend(P, T.POSE.drag, u * u * (3 - 2 * u)); P = { ...P, t1: P.t1 + shake, t2: P.t2 - shake }; mood = 'wow'; }
+    else { if (back(i) > 0) P = T.stepping(P, back(i)); if (q.slip) mood = 'wow'; if (spun[i] > 0) P = T.running(P, reduce ? 0.2 : clock * 2.6 + j * 0.37, spun[i] * spun[i] * (3 - 2 * spun[i])); }
     if (over) { const u = clamp((st.fall - 0.1) / 0.45, 0, 1), e = u * u * (3 - 2 * u); if (won) { P = T.blend(P, T.POSE.cheer, e); mood = 'smile'; P = { ...P, hop: reduce ? 0 : Math.max(0, Math.sin(st.fall * 7 + j * 1.3)) * 0.05 * e }; } else { P = T.blend(P, T.POSE.brace, e); mood = 'wow'; } }
     cast.push({ i, j, P: { ...P, hx: P.hx + wob }, mood, px: toe(i) + (i ? 1 : -1) * j * 0.76 * k, dive: lost && j === 0 });
   }
@@ -133,9 +135,10 @@ function scene(x, L, st, dt) {
 function card(x, L, i, title, rows, q, bar) {
   const { W, H, nar, cards } = L, w = nar ? (W - 18) / 2 : Math.min(372, (W - 44) / 2), px = i ? W - w - (nar ? 6 : 14) : nar ? 6 : 14, py = H - cards - (nar ? 4 : 10), h = cards - (nar ? 2 : 0), c = i ? '#7fd4ff' : '#ffb44d';
   x.fillStyle = '#101b2c'; rr(x, px, py, w, h, nar ? 10 : 14); x.fill(); x.save(); x.clip(); x.fillStyle = c; x.fillRect(px, py, nar ? 5 : 7, h); x.restore(); rr(x, px, py, w, h, nar ? 10 : 14); x.strokeStyle = T.INK; x.lineWidth = 3; x.stroke();
-  const l = px + (nar ? 13 : 20), s = nar ? 14 : 16.5, rh = nar ? 19 : 23, y0 = py + (nar ? 34 : 43); txt(x, title, l, py + (nar ? 14 : 19), { s: nar ? 14.5 : 18, w: 800, c });
+  const l = px + (nar ? 13 : 20), s = nar ? (bar ? 13.5 : 14) : 16.5, rh = nar ? (bar ? 16 : 19) : 23, y0 = py + (nar ? (bar ? 33 : 35) : 43);
+  if (nar && bar) rows = rows.flatMap(row => row.map(v => [v])); /* one value to a line on phones, clear of the shoe */ txt(x, title, l, py + (nar ? 14 : 19), { s: nar ? 14.5 : 18, w: 800, c });
   rows.forEach((row, j) => { let a = l; const y = y0 + j * rh; row.forEach(([m, n, v, hot], z) => { if (z) a += nar ? 9 : 16; if (m) a = T.sub(x, m, n, a, y, s, '#b9c7da'); a += txt(x, (m ? ' = ' : '') + v, a, y, { s, w: 800, c: hot ? C.YE : '#fff' }); }); });
-  { const k = nar ? 190 : 285, pw = (nar ? 0.345 : 0.36) * k, ph = bar ? h - (nar ? 31 : 40) : h - (nar ? 12 : 20), a = px + w - pw - (nar ? 6 : 10), b = py + (nar ? 6 : 10), g = b + ph - (nar ? 5 : 9); rr(x, a, b, pw, ph, nar ? 7 : 10); x.save(); x.clip(); x.fillStyle = '#d5dfe5'; x.fillRect(a, b, pw, ph); x.fillStyle = '#c98f4e'; x.fillRect(a, g, pw, ph); x.fillStyle = T.INK; x.fillRect(a, g, pw, 1.5); x.translate(a + pw / 2, g); x.scale(i ? -k : k, k); x.translate(-0.055, 0); T.shoe(x, q.shoe, 1 / k, q.us, 1); x.restore(); }
+  { const tiny = nar && w < 176, k = tiny ? 146 : nar ? 190 : 285, pw = (nar ? 0.345 : 0.36) * k, drop = tiny ? 20 : 0, ph = (bar ? h - (nar ? 31 : 40) : h - (nar ? 12 : 20)) - drop, a = px + w - pw - (nar ? 6 : 10), b = py + (nar ? 6 : 10) + drop, g = b + ph - (nar ? 5 : 9); rr(x, a, b, pw, ph, nar ? 7 : 10); x.save(); x.clip(); x.fillStyle = '#d5dfe5'; x.fillRect(a, b, pw, ph); x.fillStyle = '#c98f4e'; x.fillRect(a, g, pw, ph); x.fillStyle = T.INK; x.fillRect(a, g, pw, 1.5); x.translate(a + pw / 2, g); x.scale(i ? -k : k, k); x.translate(-0.055, 0); T.shoe(x, q.shoe, 1 / k, q.us, 1); x.restore(); }
   if (bar) { const by = py + h - (nar ? 16 : 24), bw = w - (nar ? 26 : 40), bh = nar ? 9 : 13, X = v => l + clamp(v / bar.big, 0, 1) * bw; x.fillStyle = '#2b3d59'; rr(x, l, by, bw, bh, bh / 2); x.fill(); x.save(); rr(x, l, by, bw, bh, bh / 2); x.clip(); x.fillStyle = q.slip ? T.KIN : T.STA; x.fillRect(l, by, X(bar.F) - l, bh); x.restore(); if (bar.max) { const u = X(bar.max); x.fillStyle = T.INK; x.fillRect(u - 3.5, by - 5, 7, bh + 10); x.fillStyle = '#fff'; x.fillRect(u - 1.5, by - 4, 3, bh + 8); } }
 }
 

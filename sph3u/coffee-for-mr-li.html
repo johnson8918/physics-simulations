@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=43"></script>
+<script src="../catalogue.js?v=44"></script>
 <script src="../assets/site.js?v=40"></script>
 <section class="sim">
   <div class="left">
@@ -173,6 +173,34 @@ function torso(x, X, Y, h, u, e) {
   x.save(); x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(...L[0]); L.slice(1).forEach(to); x.lineTo(...R[3].slice(-2)); /* down his back again */ x.quadraticCurveTo(R[3][0], R[3][1], R[2][2], R[2][3]); x.quadraticCurveTo(R[2][0], R[2][1], ...R[1]); x.lineTo(...R[0]); x.closePath(); x.strokeStyle = People.EDGE; x.lineWidth = 2 * e; x.stroke(); x.fillStyle = LI.top; x.fill();
   const s = '#2c313b'; line2(s, 0.013, [-0.041, mix(0.768, 0.774, u)], [0, mix(0.752, 0.735, u), 0.041, mix(0.768, 0.774, u)]); x.globalAlpha = u; const z = mix(-0.07, 0, u); line2(s, 0.011, [z, 0.752], [z, 0.46]); x.restore();
 }
+/* his head at any stage of the turn, u, from People's side view (0) to its front view (1), and it matches both. The near ear, the glasses, the eyes and the hair tips travel round with him, and the far lens and ear come into view.
+   Points are [right, down] in head radii. smile goes from 0 (a flat mouth) to 1. Each pair below is a point in the side view, then in the front view */
+const TURN = (() => {
+  const curve = q => { const o = [q[0]]; for (const p of q.slice(1)) { const a = o[o.length - 1]; if (p.length < 4) o.push(p); else for (let i = 1; i <= 12; i++) { const k = i / 12; o.push([(1 - k) ** 2 * a[0] + 2 * k * (1 - k) * p[0] + k * k * p[2], (1 - k) ** 2 * a[1] + 2 * k * (1 - k) * p[1] + k * k * p[3]]); } } return o; };
+  const N = 180, reach = (Q, a) => { const c = Math.cos(a), s = Math.sin(a); let m = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], ex = q[0] - p[0], ey = q[1] - p[1], d = c * ey - s * ex; if (Math.abs(d) < 1e-9) continue; const t = (p[0] * ey - p[1] * ex) / d, k = (p[0] * s - p[1] * c) / d; if (t > m && k >= -1e-6 && k <= 1 + 1e-6) m = t; } return m; };
+  const side = curve([[0.62, 0.62], [0.98, 0.2, 0.9, -0.3], [0.7, -1, -0.1, -1], [-0.82, -0.98, -0.86, -0.22], [-0.88, -0.02], [-1.08, 0.2, -1.02, 0.3], [-0.88, 0.32], [-0.9, 0.62], [-0.82, 1.02, -0.36, 1.02], [0.3, 1.02, 0.62, 0.62]]), front = curve([[-0.94, -0.3], [-0.98, 0.46, -0.6, 0.78], [-0.34, 1.02, 0, 1.02], [0.34, 1.02, 0.6, 0.78], [0.98, 0.46, 0.94, -0.3], [0.9, -1, 0, -1], [-0.9, -1, -0.94, -0.3]]);
+  return {
+    face: Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [Math.cos(a), Math.sin(a), reach(side, a), reach(front, a)]; }),
+    crown: [[[0.66, 0.5], [0.98, 0.02]], [[1.1, 0.2, 1.1, -0.4], [1.02, -0.17, 1.06, -0.36]], [[1.12, -1.1, 0.5, -1.26], [1.18, -0.86, 0.8, -1.16]], [[-0.1, -1.5, -0.66, -1.22], [0.4, -1.52, -0.2, -1.36]], [[-1.06, -1.02, -0.94, -0.56], [-0.86, -1.34, -1.04, -0.78]], [[-0.94, -0.56, -0.94, -0.56], [-1.16, -0.4, -0.98, 0.02]]],
+    /* from the far temple round to the back of his neck: new tips come in from the far side as the near ones move away */
+    fringe: [[[-0.92, -0.54], [-0.84, -0.3]], [[-0.9, -0.525], [-0.68, -0.52]], [[-0.88, -0.507], [-0.42, -0.38]], [[-0.86, -0.49], [-0.2, -0.6]], [[-0.84, -0.473], [0.06, -0.4]], [[-0.81, -0.446], [0.3, -0.62]], [[-0.78, -0.42], [0.52, -0.4]], [[-0.7, -0.6], [0.74, -0.5]], [[-0.5, -0.4], [0.86, -0.3]], [[-0.36, -0.58], [0.89, -0.22]], [[-0.14, -0.36], [0.91, -0.17]], [[-0.02, -0.34, 0, 0.02], [0.92, -0.14, 0.93, -0.11]], [[0.18, 0.06], [0.95, -0.06]], [[0.24, -0.16], [0.955, -0.05]], [[0.46, -0.1], [0.96, -0.04]], [[0.42, 0.34], [0.97, -0.01]], [[0.6, 0.36, 0.66, 0.5], [0.975, 0, 0.98, 0.02]]],
+    strands: [[[[-0.66, -0.96], [-0.72, -0.66]], [[-0.24, -0.84, -0.02, -0.52], [-0.6, -1, -0.2, -1.14]]], [[[-0.3, -1.08], [-0.2, -0.76]], [[0.16, -0.9, 0.4, -0.5], [0, -1.04, 0.36, -1.18]]], [[[0.16, -1.12], [0.34, -0.76]], [[0.6, -1, 0.78, -0.5], [0.56, -0.98, 0.82, -0.86]]]],
+  };
+})();
+function turnHead(x, X, Y, r, u, smile) {
+  const { EDGE, SKIN, LI } = People, m = ([a, b]) => a.map((v, i) => (i % 2 ? Y : X) + r * mix(v, b[i], u)), at = (a, b) => [X + a * r, Y + b * r], lw = Math.max(1.1, r * 0.075), go = (q, first) => q.forEach((p, i) => first && !i ? x.moveTo(...p) : p.length > 2 ? x.quadraticCurveTo(...p) : x.lineTo(...p)), pen2 = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(); }, G = '#0b0e14';
+  const ear = (a, b, w, h, c, l) => { x.beginPath(); x.ellipse(...at(a, b), w * r, h * r, 0, 0, TAU); x.fillStyle = SKIN; x.fill(); pen2(c, l); };
+  x.save(); x.lineCap = x.lineJoin = 'round'; if (u > 0.35) ear(mix(-0.72, -0.96, smooth((u - 0.35) / 0.65)), 0.1, 0.16, 0.24, EDGE, lw);
+  x.beginPath(); TURN.face.forEach(([c, s, a, b], i) => { const k = mix(a, b, u), p = at(c * k, s * k); i ? x.lineTo(...p) : x.moveTo(...p); }); x.closePath(); x.fillStyle = SKIN; x.fill(); pen2(EDGE, lw);
+  x.beginPath(); go(TURN.crown.map(m), true); go(TURN.fringe.map(m)); x.closePath(); x.fillStyle = LI.hair; x.fill(); pen2(EDGE, lw); if (r > 9) for (const [i, s] of TURN.strands.entries()) { const up = i === 1 ? 0.15 * r * Math.sin(Math.PI * u) : 0; x.beginPath(); go(s.map(m).map(q => q.map((v, j) => j % 2 ? v - up : v)), true); pen2('#6f7c93', Math.max(0.9, r * 0.05)); }
+  /* the near ear slides round until his cheek hides half of it */
+  { const v = smooth((u - 0.45) / 0.55), a = mix(0.32, 0.96, Math.sin(u * Math.PI / 2)); x.save(); if (v > 0) { x.beginPath(); x.rect(X + mix(a - 0.22, 0.965, v) * r, Y - r, 2 * r, 2 * r); x.clip(); } ear(a, mix(0.18, 0.1, u), mix(0.15, 0.16, u), mix(0.21, 0.24, u), rgb(blend([168, 116, 76], [244, 247, 251], smooth((u - 0.3) / 0.5))), mix(Math.max(0.9, r * 0.06), lw, u)); x.restore(); }
+  const bar = (q, w) => { x.beginPath(); go(q.map(m), true); pen2(G, w); }, fw = Math.max(1.15, r * 0.13), L = [mix(-0.86, 0.14, u), mix(-0.4, 0.74, u)], Fa = [mix(-0.87, -0.74, u), mix(-0.87, -0.14, u)], top = mix(-0.14, -0.16, u), low = mix(0.24, 0.26, u), far = u > 0.03;
+  const lens = ([a, b], eye, R) => { x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); x.fillStyle = '#f7fafe'; x.fill(); x.save(); x.clip(); x.beginPath(); x.arc(...at(eye, 0.06), Math.max(0.9, R * r), 0, TAU); x.fillStyle = People.INK; x.fill(); x.restore(); x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); x.lineJoin = 'round'; pen2(G, fw); };
+  bar([[[0.26, 0.02], [0.94, -0.04]], [[-0.4, 0], [0.74, -0.02]]], Math.max(1.2, r * 0.09)); if (far) { if (u > 0.6) bar([[[-0.87, 0], [-0.94, -0.04]], [[-0.87, 0], [-0.74, -0.02]]], Math.max(1.2, r * 0.09)); lens(Fa, mix(-0.9, -0.44, u), 0.095); bar([[[-0.87, 0], [-0.14, 0]], [[-0.86, 0], [0.14, 0]]], Math.max(1.4, r * 0.11)); } lens(L, mix(-0.67, 0.44, u), mix(0.09, 0.095, u));
+  { const s = smile, a = [mix(-0.5, -0.4, s), mix(0.62, 0.54, s)], c = [mix(-0.68, -0.6, s), mix(0.62, 0.76, s)], b = [mix(-0.86, -0.84, s), mix(0.62, 0.58, s)], A = [mix(0.28, 0.32, s), mix(0.64, 0.56, s)], C = [0, mix(0.64, 0.86, s)], B = [mix(-0.28, -0.32, s), mix(0.64, 0.56, s)]; x.beginPath(); go([m([a, A]), m([[...c, ...b], [...C, ...B]])], true); pen2(People.INK, Math.max(mix(1, 1.1, u), r * mix(0.08, 0.1, u))); }
+  x.restore();
+}
 /* a closed hand, all in one outline: four short fingers side by side, with the thumb resting over them. p is the middle of the grip, u its size, wrist where the sleeve ends */
 const FIST = { finger: [[-0.48, -0.66], [-0.6, -0.22], [-0.6, 0.22], [-0.48, 0.64]], thumb: [[0.62, -0.62], [0.2, -1.12], [-0.34, -1.02]] };
 function fist(x, p, u, turn, wrist) {
@@ -323,10 +351,10 @@ function drawGame(dt, clock) {
   const hold = turnBy([GRIP[0], -GRIP[1]]), at = [a.x + hold[0] * w, a.y - FOOT * w + hold[1] * w], size = lh * 0.029, near = [mix(lx - 0.1 * lh, at[0], k), mix(cy - lh * 0.008, at[1], k)], far2 = [lx - 0.172 * lh, cy - lh * 0.014];
   /* each arm: [shoulder, elbow, hand], with the shoulders side by side once he faces us */
   const arm = (p, s0, l1, l2, way) => { const h = [(X - p[0]) / lh, (ly - p[1]) / lh]; return [[s0, 0.722], elbow([s0, 0.722], h, l1, l2, way), h]; }, N = arm(near, mix(-0.004, -0.092, turn), mix(0.142, 0.112, turn), mix(0.152, 0.086, turn), 1), Fa = arm(far2, mix(-0.004, 0.092, turn), 0.142, 0.152, mix(1, -1, turn)), P1 = ([a, b]) => [X - a * lh, ly - b * lh], end = A => { const [, a, b] = A, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = Math.max(0.3, 1 - 0.05 / d); return P1([mix(a[0], b[0], q), mix(a[1], b[1], q)]); };
-  const e = Math.min(1.8, Math.max(1.1, lh * 0.016)), mood = over ? J.mood === 'win' ? 'smile' : 'flat' : t > UP - 0.2 && t < OVER + 0.2 ? 'flat' : 'smile', hr = lh * 0.086, hx = X - lh * mix(0.012, 0, turn), hy = ly - 0.878 * lh, farCol = rgb(blend([52, 59, 73], [74, 82, 98], turn));
+  const e = Math.min(1.8, Math.max(1.1, lh * 0.016)), smile = over ? J.mood === 'win' ? smooth(J.after * 5 + (reduce ? 1 : 0)) : 0 : 1 - smooth((t - UP + 0.3) / 0.2), hr = lh * 0.086, hx = X - lh * mix(0.012, 0, turn), hy = ly - 0.878 * lh, farCol = rgb(blend([52, 59, 73], [74, 82, 98], turn));
   sleeve(x, P1(Fa[0]), P1(Fa[1]), end(Fa), lh, farCol, e); torso(x, X, ly, lh, turn, e);
-  /* the head is drawn side on, then from the front, narrowest as it passes from one to the other */
-  x.save(); x.translate(hx, 0); x.scale(1 - 0.2 * Math.sin(Math.PI * turn), 1); People.head(x, 0, hy, hr, turn < 0.5 ? -1 : 0, { li: true, mood }); x.restore();
+  /* the head turns with the body, and each settled view is the shared drawing */
+  if ((turn > 0 && turn < 1) || (smile > 0 && smile < 1)) turnHead(x, hx, hy, hr, turn, smile); else People.head(x, hx, hy, hr, turn ? 0 : -1, { li: true, mood: smile ? 'smile' : 'flat' });
   if (over) face(x, hx, hy, hr, J.mood, J.after, clk);
   Game.put(x, Game.sheet(x, 'gc' + nar, '1', W, H - cy + 2, g => counter(g, W, H, cy)), 0, cy);
   /* the far hand rests on the counter, and the end of its sleeve goes over the wrist */
@@ -372,7 +400,7 @@ function bubble(x, t, px, py, wmax, to, s, k) {
 }
 fresh(); Game.setup({ canvas: 'view', aria: 'Mr. Li waits behind a café counter. A chalkboard shows his order, and a mug and a jug or pot stand ready to be mixed.', draw: drawGame });
 loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt, t); });
-window.GameTest = { J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END, SIP, UP, OVER, SHAPE, BULB };
+window.GameTest = { turnHead, J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END, SIP, UP, OVER, SHAPE, BULB };
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>
