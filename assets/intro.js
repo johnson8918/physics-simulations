@@ -66,6 +66,8 @@
       steps: ['Read what the next ride will do.', 'Set <b>Your guess</b>. The pink line moves with it.', 'Press <b>Ride</b>. Within 20 N counts as right.'] },
     'roller-coaster': { t: 'Theme Park Designer', c: '#ffa26b', e: 'loop', goal: 'Design five rides that clear everything, stop at the mark and stay on budget.',
       steps: ['Read the numbers for the ride.', 'Set the <b>Starting height</b>. From ride 2 on, set the <b>Braking force</b> too.', 'Press <b>Test the ride</b>. Stop within 1.5 m of the mark and it opens.'] },
+    'sound-waves': { t: 'Find the Goose', c: '#8fc7e8', e: P('M23 60Q30 44 25 31Q20 17 32 14Q44 13 44 23Q43 30 36 31Q36 46 41 60Z', '#1d222b') + P('M43 19l15 5-15 4z', '#3a404c') + P('M31 21q6-2 6 4-1 6-7 5-3-5 1-9z', '#fff', 0) + O(38.500, 19.500, 1.800, '#fff', 0) + L('M15 20q-5 8 0 16M8 15q-8 13 0 26', '#ffe04a', 3), goal: 'A goose stole the answer key and hid in the dark. Find it with an echo, in five places, to get all five pages back.',
+      steps: ['Press <b>Clap</b> and read the time of the echo on the screen.', 'Work out how far away the goose is, and type the distance in.', 'Press <b>Send Mr. Li</b>. His net reaches 1.0 m each way. You get three tries before the goose moves.'] },
     'tug-of-war': { t: 'Tug-of-War', c: '#ffb35c', e: 'poutine', goal: 'Beat Mr. Li’s team in four rounds. The loser gets a poutine bath.',
       steps: ['Read both team cards.', 'Each round gives you one thing to choose. Type it in or use the slider.', 'Press <b>Heave!</b> and hold on to your socks.'] },
     'chain-reaction': { t: 'Reactor Night Shift', c: '#8be38f', e: 'tower', goal: 'Give the city the power it needs, all night long.',

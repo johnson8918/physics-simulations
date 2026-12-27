@@ -14,8 +14,8 @@
 <style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=54"></script>
-<script src="../assets/site.js?v=43"></script>
+<script src="../catalogue.js?v=55"></script>
+<script src="../assets/site.js?v=44"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -312,7 +312,7 @@ function drive(dt, rate) {
 }
 /* what went wrong, by where it went wrong. It never gives a slope, an area or a starting value */
 function why() {
-  const r = J.r, k = J.k, z = J.z, m = pct(), at = J.off.map((q, i) => [q[1] ? q[0] / q[1] : 0, i]).sort((a, b) => b[0] - a[0])[0], p = r.parts[at[1]], from = Math.round(p[0]) + ' s to ' + Math.round(p[1]) + ' s', low = m < Rides.PASS[k] || at[0] > 1 - Rides.PART, good = Rides.startOk(r, J.d0);
+  const r = J.r, k = J.k, z = J.z, m = pct(), at = J.off.map((q, i) => [q[1] ? q[0] / q[1] : 0, i]).sort((a, b) => b[0] - a[0])[0], p = r.parts[at[1]], from = Math.round(p[0]) + ' s to ' + Math.round(p[1]) + ' s', low = m < Rides.PASS[k] || at[0] > 1 - Rides.PART[k], good = Rides.startOk(r, J.d0);
   if (J.wall && k !== 'd') return 'He ran out of hallway' + (k === 'v' && !good ? ': check his initial position' : ', so he was moving too fast');
   if (k === 'd' && Math.abs(J.d0 - r.di) > 0.6) return 'Matched ' + m + '%: check his initial position';
   if (low) return 'Matched ' + m + '%: check ' + (k === 'd' ? 'the slope' : k === 'v' ? 'his velocity' : 'his acceleration') + ' from ' + from;
@@ -369,7 +369,7 @@ function draw(dt, now) {
   if (window.Countdown && (J.hold || J.keys)) { if (J.st === 'count') Countdown(J.c); else if (J.st === 'run') Countdown(-J.t / rate); }
   if (J.st === 'run') tell(); if (J.after !== undefined) J.after += dt; J.hit = Math.max(0, J.hit - dt * 1.6);
   /* how fast he moves, for the arrows, the legs and the way he leans */
-  const z = J.z, moving = J.st === 'run'; { const v = J.old === null || dt <= 0 ? 0 : (z.d - J.old) / (dt * (moving ? rate : 1)), w = J.fv; J.old = z.d; if (dt > 0) { const B = 8 * big(); J.fv += (clamp(v, -B, B) - J.fv) * Math.min(1, dt * 9); J.fa += (clamp((J.fv - w) / dt, -B, B) - J.fa) * Math.min(1, dt * 4); } } const v = J.fv / big(), a10 = J.fa / big(); /* the picture goes by how fast he crosses it, whatever the length of the hallway */
+  const z = J.z, moving = J.st === 'run'; { const v = J.old === null || dt <= 0 ? 0 : (z.d - J.old) / (dt * (moving ? rate : 1)), w = J.fv; J.old = z.d; if (dt > 0) { const B = 8 * big(); J.fv += (clamp(v, -B, B) - J.fv) * Math.min(1, dt * 9); J.fa += (clamp((J.fv - w) / (dt * (moving ? rate : 1)), -B, B) - J.fa) * Math.min(1, dt * 4); } } const v = J.fv / big(), a10 = J.fa / big(); /* the picture goes by how fast he crosses it, whatever the length of the hallway */
   /* sizes: the line of words, the hallway, the graph */
   const top = 36, hh = nar ? clamp(HH * 0.39, 165, 205) : clamp(HH * 0.4, 196, 240), fh = nar ? 50 : 58, floor = top + hh - fh, ry = floor + (nar ? 14 : 18), y1 = top + (nar ? 45 : 50), y2 = top + (nar ? 16 : 19), u = Math.min(nar ? 50 : 66, (ry - y1 - 10) / 1.95), pad = nar ? 38 : 58, long = half(), px = q => W / 2 + q * (W / 2 - pad) / long;
   L.y0 = top; L.y1 = top + hh + 3; L.u = u; L.px = px; L.inv = a => (a - W / 2) * long / (W / 2 - pad);

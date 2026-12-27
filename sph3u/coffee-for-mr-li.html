@@ -17,8 +17,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=54"></script>
-<script src="../assets/site.js?v=43"></script>
+<script src="../catalogue.js?v=55"></script>
+<script src="../assets/site.js?v=44"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A mug of hot coffee and a jug of cold milk on a café counter, each with a thermometer. A chalkboard shows both temperatures against time and the heat released and absorbed."></canvas></div>
@@ -59,6 +59,7 @@
 </section>
 <footer><p>Uses c = 4.18 × 10³ <span class="nb">J/(kg·°C)</span> for coffee, the same as water, and 3.9 × 10³ <span class="nb">J/(kg·°C)</span> for milk. Simplified: no heat goes to the mug, the spoon or the air. The time axis has no scale, because mixing speed depends on the stirring.<span class="forG" hidden> A sip counts as perfect within 1.0 °C.</span></p></footer>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=16"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
@@ -126,8 +127,13 @@ function vessel(x, v, t) {
     x.beginPath(); x.ellipse(cx, y, rx, ry, 0, 0, TAU); x.fillStyle = rgb(blend(v.col, [255, 236, 205], 0.24)); x.fill(); stroke(rgb(v.col, 0.66), E * 0.8); if (rx > 0.12) { x.beginPath(); x.ellipse(cx, y, rx * 0.86, ry * 0.8, 0, 0, TAU); stroke(rgb(blend(v.col, [255, 236, 205], 0.42)), E * 0.6); } x.restore();
   }
   /* things standing in the liquid: seen dimly below its surface, clearly above it */
-  const dip = (draw, veil) => { draw(); if (!wet) return; x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.clip(); x.globalAlpha *= 0.42; x.strokeStyle = x.fillStyle = rgb(v.col); veil(); x.restore(); };
-  if (v.spoon) { const a = 0.13 * Math.sin(t * 7), b = 0.02 * Math.cos(t * 7), h0 = -0.13 + b; x.save(); x.globalAlpha = Math.min(1, v.spoon); const top = [a * 0.5 - 0.34, -1.42]; dip(() => { pen(x, [[a - 0.05, h0], top]); stroke(INK, 0.034 + 2 * E); x.beginPath(); x.ellipse(a - 0.04, h0, 0.055, 0.085, -0.2, 0, TAU); stroke(INK, 2 * E); pen(x, [[a - 0.05, h0], top]); stroke('#d3dae6', 0.034); x.beginPath(); x.ellipse(a - 0.04, h0, 0.055, 0.085, -0.2, 0, TAU); x.fillStyle = '#d3dae6'; x.fill(); }, () => { x.beginPath(); x.moveTo(a - 0.05, h0); x.lineTo(...top); x.lineWidth = 0.034 + 2 * E; x.lineCap = 'butt'; x.stroke(); x.beginPath(); x.ellipse(a - 0.04, h0, 0.055 + E, 0.085 + E, -0.2, 0, TAU); x.fill(); }); x.restore(); }
+  const dip = (draw, veil, deep = 0.42) => { draw(); if (!wet) return; x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.clip(); x.globalAlpha *= deep; x.strokeStyle = x.fillStyle = rgb(v.col); veil(); x.restore(); };
+  if (v.spoon) { /* a teaspoon standing in the mug: it swings about the middle of its bowl */
+    const a = 0.12 * Math.sin(t * 7), bx = a - 0.05, by = -0.215 + 0.02 * Math.cos(t * 7), top = [a * 0.5 - 0.35, -1.42], z = Math.atan2(top[0] - bx, by - top[1]), l = Math.hypot(top[0] - bx, top[1] - by), e2 = Math.min(E, 0.032), at = fn => { x.save(); x.translate(bx, by); x.rotate(z); fn(); x.restore(); };
+    /* one outline: an egg-shaped bowl, a narrow neck and a handle that widens to a round end */
+    const spoon = () => { x.beginPath(); x.moveTo(-0.021, -0.19); x.bezierCurveTo(-0.045, -0.15, -0.115, -0.11, -0.115, 0.005); x.bezierCurveTo(-0.115, 0.1, -0.06, 0.165, 0, 0.165); x.bezierCurveTo(0.06, 0.165, 0.115, 0.1, 0.115, 0.005); x.bezierCurveTo(0.115, -0.11, 0.045, -0.15, 0.021, -0.19); x.lineTo(0.034, -l + 0.04); x.quadraticCurveTo(0.036, -l - 0.012, 0, -l - 0.012); x.quadraticCurveTo(-0.036, -l - 0.012, -0.034, -l + 0.04); x.closePath(); };
+    x.save(); x.globalAlpha = Math.min(1, v.spoon); dip(() => at(() => { spoon(); stroke(INK, 2 * e2); x.fillStyle = '#dbe2ec'; x.fill(); x.beginPath(); x.ellipse(0, 0.012, 0.078, 0.112, 0, 0, TAU); x.fillStyle = '#b3bfd0'; x.fill(); x.beginPath(); x.ellipse(0.012, 0.03, 0.056, 0.082, 0, 0, TAU); x.fillStyle = '#c9d2df'; x.fill(); }), () => at(() => { spoon(); x.lineWidth = 2 * e2; x.stroke(); x.fill(); }), 0.3); x.restore();
+  }
   if (v.th) { x.save(); x.globalAlpha = v.th.a ?? 1; dip(() => therm(x, v.th, E), () => { const z = -(v.th.up || 0); x.beginPath(); x.rect(v.th.at - TUBE - E, -TOP + z, 2 * (TUBE + E), TOP - 2 * BULB); x.arc(v.th.at, z - BULB - 0.012, BULB + E, 0, TAU); x.fill(); }); x.restore(); if (wet && !(v.th.up > 0.05)) { x.beginPath(); x.ellipse(v.th.at, y, TUBE * 1.75, TUBE * 0.62, 0, 0, Math.PI); stroke(rgb(blend(v.col, [255, 245, 225], 0.6)), E * 0.9); } }
   if (v.flow) { const [a, b, to, u0, u1, c] = v.flow, end = wet ? y : -0.02, A = (a - v.x) / w, B = (b - v.y) / w + FOOT, D = (to - a) / w, at = k => [A + D * (1 - (1 - k) ** 2), B + (end - B) * k * (0.35 + 0.65 * k)], Q = Array.from({ length: 15 }, (_, i) => at(mix(u1, u0, i / 14))); pen(x, Q); stroke(INK, 0.07 + 2 * E); pen(x, Q); stroke(rgb(c), 0.07); pen(x, Q); stroke(rgb(blend(c, [255, 255, 255], 0.35)), 0.02); if (u0 >= 1 && wet) for (const k of [1, 1.9]) { x.beginPath(); x.ellipse(A + D, y, 0.075 * k, 0.075 * k * FLAT * 1.3, 0, 0, Math.PI); stroke(rgb(blend(c, [255, 255, 255], 0.3)), E * 0.9); } }
   /* the near side of the glass */
@@ -299,6 +305,8 @@ function drawSim(dt, clock) {
 }
 
 /* ---- the game. An order gives everything but one number. a is in the mug already, b is poured in */
+/* one sip from the shared sound file, if it is there. The page's sound button comes with it, and nothing plays while sound is off */
+const fx = typeof Sfx === 'object' && Sfx.bank && Sfx.bank.sip ? Sfx : null; if (fx) fx.use('sip');
 const OK = 1, J = { st: 'aim', t: 0, q: null, n: 0, bad: 0, quip: '' };
 const KINDS = {
   milk: { note: 'Straight from the pot, it would melt his whiteboard markers. Set the mass of cold milk to pour in.', label: 'Mass of milk', min: 20, max: 240, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Coffee', Game.rnd(180, 260, 10), CC, Game.rnd(80, 94, 1)], b: ['Milk', 0, CM, Game.rnd(3, 8, 1)] }) },
@@ -326,7 +334,7 @@ function work() { /* after a perfect sip: his method with this order’s numbers
   $('gout').innerHTML = `<div class="eq"><span class="nb">${sub('Q', 'released')} + ${sub('Q', 'absorbed')} = 0</span><span><span class="nb">${n1}</span> <span class="nb">+ ${n2} = 0</span></span><b>${kind === 'heat' ? sub('T', A) + ' = ' + deg(v) : sub('m', B) + ' = ' + f(v / 1000, 3) + ' kg = ' + f(v, 0) + ' g'}</b></div>`;
 }
 const QUIP = { win: ['Ahh. Class may now begin.', 'Perfect. No quiz today.', 'Now that is specific heat.'], hot: ['My tongue! Call the fire hall!', 'Is this coffee or lava?', 'I can no longer taste physics.'], cold: ['Did this come from a snowbank?', 'I ordered coffee, not a popsicle.', 'Brrr. Skate on it instead.'], warm: ['Ow. A little too hot.', 'Close, but it still bites.'], cool: ['Hmm. A little too cool.', 'Close, but a bit sad.'] };
-const REACH = 0.45, SIP = DONE + 0.6, UP = SIP + 0.9, OVER = UP + 0.95, END = OVER + 1;
+const REACH = 0.45, SIP = DONE + 0.6, UP = SIP + 0.9, OVER = UP + 0.95, END = OVER + 1, LIPS = UP + 0.2;
 function serve() { if (J.st === 'run') return; if (J.st === 'won') return fresh(); if (J.st === 'lost') { ready(); } J.v = val('ga'); J.T = served(J.v); J.st = 'run'; J.t = reduce ? END : 1e-3; J.after = 0; $('ggo').disabled = $('gnew').disabled = true; Game.say('One coffee, coming up'); }
 function verdict() {
   const T = Math.round(J.T * 10) / 10, d = Math.round((T - J.q.Tf) * 10) / 10, won = Math.abs(d) <= OK, big = Math.abs(d) > 4; J.d = d; J.st = won ? 'won' : 'lost'; J.mood = won ? 'win' : d > 0 ? big ? 'hot' : 'warm' : big ? 'cold' : 'cool'; J.quip = QUIP[J.mood][(J.n + J.bad) % QUIP[J.mood].length];
@@ -364,10 +372,10 @@ function drawGame(dt, clock) {
     x.restore(); x.restore();
   };
   pour(x, a, b, t, clk, milky);
-  const raise = smooth((t - SIP) / (UP - SIP)), down = smooth((t - OVER) / (END - OVER)), turn = smooth((t - OVER - 0.12) / (END - OVER - 0.12)), tip = Math.sin(Math.PI * clamp((t - UP) / (OVER - UP), 0, 1)) ** 2, shake = over && J.mood === 'cold' && !reduce ? Math.sin(clock * 38) * lh * 0.0025 * smooth(J.after * 3) : 0, X = lx + shake;
+  const raise = smooth((t - SIP) / (UP - SIP)), down = smooth((t - OVER) / (END - OVER)), turn = smooth((t - OVER - 0.12) / (END - OVER - 0.12)), tip = Math.sin(Math.PI * clamp((t - UP) / (OVER - UP), 0, 1)) ** 2, shake = over && J.mood === 'cold' && !reduce ? Math.sin(clock * 38) * lh * 0.0025 * smooth(J.after * 3) : 0, X = lx + shake, meet = smooth((t - UP) / (LIPS - UP)) * (1 - smooth((t - OVER + 0.2) / 0.2));
   /* his near hand: k is 1 once it holds the handle, which is before the mug moves */
-  const k = smooth((t - SIP + REACH) / REACH), g = 0.52 * tip, S0 = SHAPE.mug, turnBy = p => spin([p], g)[0], lipAt = turnBy([S0.R + WALL * 0.6, -S0.H - FOOT]), lips = [lx - (0.086 + 0.03 * (1 - tip)) * lh, ly - 0.822 * lh], chest = [X + 0.05 * lh - GRIP[0] * w, ly - 0.63 * lh + (GRIP[1] + FOOT) * w];
-  a.x = mix(mix(a.x, lips[0] - lipAt[0] * w, raise), chest[0], down); a.y = mix(mix(base, lips[1] - lipAt[1] * w, raise), chest[1], down) - Math.sin(Math.PI * raise) * H * 0.02; a.turn = g; a.air = raise > 0.002; a.m *= 1 - 0.15 * smooth((t - UP) / (OVER - UP));
+  const k = smooth((t - SIP + REACH) / REACH), g = 0.52 * tip, S0 = SHAPE.mug, turnBy = p => spin([p], g)[0], lipAt = turnBy([S0.R + WALL * 0.6, -S0.H - FOOT]), lips = [lx - (0.086 + 0.03 * (1 - meet)) * lh, ly - 0.822 * lh], chest = [X + 0.05 * lh - GRIP[0] * w, ly - 0.63 * lh + (GRIP[1] + FOOT) * w];
+  a.x = mix(mix(a.x, lips[0] - lipAt[0] * w, raise), chest[0], down); a.y = mix(mix(base, lips[1] - lipAt[1] * w, raise), chest[1], down) - Math.sin(Math.PI * raise) * H * 0.02; a.turn = g; a.air = raise > 0.002; a.m *= 1 - 0.15 * smooth((t - LIPS) / (OVER - 0.2 - LIPS)); if (fx && J.st === 'run') fx.soon('sip', 'sip', LIPS - t, { k: 0.6 });
   { const c = Math.cos(g), z = Math.sin(g), f0 = FOOT * w; a.x += f0 * z; a.y += f0 * (1 - c); } /* the drawing turns about the inside floor, the sum above about the foot */
   const hold = turnBy([GRIP[0], -GRIP[1]]), at = [a.x + hold[0] * w, a.y - FOOT * w + hold[1] * w], size = lh * 0.555, near = [mix(lx - 0.058 * lh, at[0] + 0.012 * lh * Math.cos(g) - 0.01 * lh * Math.sin(g), k), mix(cy - lh * 0.012, at[1] + 0.012 * lh * Math.sin(g) + 0.01 * lh * Math.cos(g), k)], far2 = [lx - 0.144 * lh, cy - lh * 0.018];
   /* each arm: [shoulder, elbow, hand], with the shoulders side by side once he faces us */
@@ -418,7 +426,7 @@ function bubble(x, t, px, py, wmax, to, s, k) {
 }
 fresh(); Game.setup({ canvas: 'view', aria: 'Mr. Li waits behind a café counter. A chalkboard shows his order, and a mug and a jug or pot stand ready to be mixed.', draw: drawGame });
 loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt, t); });
-window.GameTest = { turnHead, J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END, SIP, UP, OVER, SHAPE, BULB };
+window.GameTest = { turnHead, J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END, SIP, UP, OVER, LIPS, SHAPE, BULB };
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>
