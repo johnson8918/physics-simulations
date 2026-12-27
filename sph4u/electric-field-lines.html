@@ -11,6 +11,11 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>
+#eTwo{display:grid;gap:inherit}#eTwo[hidden]{display:none}
+.more summary{cursor:pointer;font-weight:650;font-size:15px;color:var(--mute);padding:8px 0;min-height:28px}
+.more[open] summary{margin-bottom:6px}.more .note{margin:8px 0}
+</style>
 </head>
 <body>
 <script src="../catalogue.js?v=15"></script>
@@ -21,22 +26,29 @@
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>One charge is +2 µC and the other is −1 µC. If 8 field lines end on the −1, how many should leave the +2?</span></p>
-      <p><b>Try</b> <span>Press +2 and −1 and count the lines on each charge. Don’t miss the ones they share! Then hunt with the probe for the spot where the field is zero.</span></p>
+      <p><b>Try</b> <span>Slide the left charge to +2 µC and count the lines on each charge. Don’t miss the ones they share! Then hunt with the probe for the spot where the field is zero.</span></p>
       <p><b>Explain</b> <span>Where do the lines that aren’t shared go? Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Electric field lines &amp; equipotentials</h1>
-    <p class="note">Drag the charges. Tap one to change its size. Tap an empty spot to move the probe. The area is 1.0&nbsp;m wide.</p>
-    <div class="row"><button class="btn" id="eP">Add +</button><button class="btn" id="eN">Add −</button><button class="btn" id="eC">Clear</button></div>
-    <div class="row"><button class="btn" id="eD">Dipole</button><button class="btn" id="eL">Like charges</button><button class="btn" id="eT">+2 and −1</button><button class="btn" id="eF">Parallel plates</button></div>
-    <div class="ctl" id="eQc"><label for="eQ">Size of the ringed charge q <output id="eQo"></output></label><input type="range" id="eQ" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
+    <p class="note">Drag the charges. Tap an empty spot to move the probe. The area is 1.0&nbsp;m wide.</p>
+    <div class="seg" role="group" aria-label="Charges"><button id="eD" aria-pressed="true">Dipole</button><button id="eL" aria-pressed="false">Like charges</button><button id="eF" aria-pressed="false">Plates</button></div>
+    <div id="eTwo">
+      <div class="ctl"><label for="eA"><span id="eAn">Left charge</span> <output id="eAo"></output></label><input type="range" id="eA" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
+      <div class="ctl"><label for="eB"><span id="eBn">Right charge</span> <output id="eBo"></output></label><input type="range" id="eB" autocomplete="off" min="-3" max="3" step="1" value="-1"></div>
+    </div>
     <label class="sw">Show the line count <input type="checkbox" id="eN8" autocomplete="off"></label>
     <label class="sw">Show equipotential lines <input type="checkbox" id="eV"></label>
+    <details class="more" id="eM"><summary>Add more charges</summary>
+      <div class="row"><button class="btn" id="eP">Add +</button><button class="btn" id="eN">Add −</button><button class="btn" id="eC">Clear</button></div>
+      <p class="note" id="eQn">Tap a charge to change its size.</p>
+      <div class="ctl" id="eQc" hidden><label for="eQ">Size of the ringed charge <output id="eQo"></output></label><input type="range" id="eQ" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
+    </details>
     <div id="r4"></div>
   </div>
 </section>
-<footer><p>Uses k = 8.99 × 10⁹ N·m²/C². The picture is a flat slice through the charges’ real, 3D field. Every line shown is a true field line, and each charge gets lines in proportion to its size.</p></footer>
+<footer><p>Uses k = 8.99 × 10⁹ N·m²/C². The picture is a flat slice through the charges’ real, 3D field. Every line shown is a true field line, and each charge gets lines in proportion to its size. The field also reaches past the outermost line.</p></footer>
 
 <script>
 {
@@ -130,10 +142,16 @@ const FL=(()=>{
       let s=t,g=0;const path=[];while(P[s]&&g++<n+2){const [z,d]=P[s];path.push([z,d]);s=d>0?arcs[z].i:arcs[z].j;if(D[s]===0&&left[s]>0&&!P[s])break;}
       if(P[s]||!(left[s]>0))break;path.forEach(([z,d])=>m[z]+=d);left[s]--;left[t]--;}
     return {m,left};}
+  /* two equal and opposite charges: every line is a closed loop from one to the other. A line keeps cos θ1 − cos θ2 = c all the way
+     (θ from the axis at each charge), with c from 0 (out to infinity) to 2 (straight across). Pick the outermost loop that fits in the picture, then space the others evenly in c */
+  function dipole(N,Hm){const c=Q[0].s>0?Q[0]:Q[1],d=c===Q[0]?Q[1]:Q[0],ax=Math.atan2(d.y-c.y,d.x-c.x),half=N*Math.abs(c.s)/2,at=(k,sd)=>{const pts=[],t=trace(c,ax+sd*Math.acos(Math.max(-1,Math.min(1,k-1))),pts,Hm);pts.sg=1;pts.from=c;pts.end=t.to;pts.plan=d;return pts;};
+    const fits=k=>[1,-1].every(sd=>at(k,sd).every(p=>p[0]>0.018&&p[0]<0.982&&p[1]>0.018&&p[1]<Hm-0.018));let a=0.34,b=0.6;if(fits(a))b=a;else for(let i=0;i<8;i++){const m=(a+b)/2;if(fits(m))b=m;else a=m;}
+    const st=(2-b)/(half-0.5),L=[];for(let i=0;i<half;i++)for(const sd of [1,-1])L.push(at(b+i*st,sd));return L;}
   function make(all,N,Hm,quick){/* quick: fewer looks around while many charges are being dragged */
     Q=all.filter(c=>c.s);const out={lines:[],ends:new Map(all.map(c=>[c,0])),miss:0,shared:0};if(!Q.length)return out;
     q0=Q.reduce((a,c)=>a+c.s,0);const abs=Q.reduce((a,c)=>a+Math.abs(c.s),0);mid=[0,0];for(const c of Q){const w=q0?c.s/q0:1/Q.length;mid[0]+=w*c.x;mid[1]+=w*c.y;}
     size=Math.max(0.05,...Q.map(c=>Math.hypot(c.x-mid[0],c.y-mid[1])));Rf=Math.max(2.5,size*4*Math.sqrt(q0?abs/Math.abs(q0):1));
+    if(Q.length===2&&!q0){out.lines=dipole(N,Hm);out.shared=out.lines.length;for(const c of Q)out.ends.set(c,out.lines.length);return out;}
     /* on one straight line the picture has a mirror line, so lines go in pairs */
     const f=Q[0],e=Q.reduce((a,c)=>Math.hypot(c.x-f.x,c.y-f.y)>Math.hypot(a.x-f.x,a.y-f.y)?c:a,f),el=Math.hypot(e.x-f.x,e.y-f.y)||1,flat=Q.every(c=>Math.abs((c.x-f.x)*(e.y-f.y)-(c.y-f.y)*(e.x-f.x))/el<1e-3),two=flat?2:1,n0=Q.length>6?quick?12:18:48;deep=quick&&Q.length>6?3:6;
     const GR=Q.map(c=>groups(c,n0,Hm)),far=Q.length,id=new Map(Q.map((c,i)=>[c,i])),pair=new Map();
@@ -155,15 +173,21 @@ const FL=(()=>{
     return out;}
   return {make};})();
 const EF={q:[],probe:{x:0.5,y:0.3},dirty:true,lines:[],eq:[],drag:-1,H:0,sel:null};
-function efPreset(n){const h=EF.H||0.6;if(n==='F')EF.probe={x:0.5,y:h*0.45};if(n==='D')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];if(n==='T'){EF.q=[{x:0.2,y:h/2,s:2},{x:0.4,y:h/2,s:-1}];EF.probe={x:0.66,y:h*0.3};}
-  if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}pick(n==='F'?null:EF.q[0]);EF.dirty=true;}
-function pick(c){EF.sel=c||null;$('eQc').hidden=!c;if(c){$('eQ').value=c.s;refill();}}
+function efPreset(n){const h=EF.H||0.6,d=Math.min(0.077,(h/2-0.02)/3.92);/* close enough together that a dipole's loops fit, and that +2 and −1 have their spot of zero field in view */
+  if(n==='D')EF.q=[{x:0.5-d,y:h/2,s:1},{x:0.5+d,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];
+  if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}
+  EF.probe=n==='F'?{x:0.5,y:h*0.45}:n==='D'?{x:0.5,y:h*0.24}:{x:0.5,y:h*0.45};pick(null);tabs(n);EF.dirty=true;}
+const tabs=n=>[['eD','D'],['eL','L'],['eF','F']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',k===n?'true':'false'));
+/* two charges have a slider each; with more, the ringed one has a slider */
+const two=()=>EF.q.length===2;
+function pick(c){EF.sel=c&&!two()&&$('eM').open?c:null;$('eTwo').hidden=!two();$('eQc').hidden=!EF.sel;$('eQn').hidden=two()||!!EF.sel||!EF.q.length;if(two()){$('eA').value=EF.q[0].s;$('eB').value=EF.q[1].s;}if(EF.sel)$('eQ').value=EF.sel.s;refill();}
 $('eQ').addEventListener('input',()=>{if(EF.sel){EF.sel.s=+$('eQ').value;EF.dirty=true;}});
+['eA','eB'].forEach((id,i)=>$(id).addEventListener('input',()=>{if(two()){EF.q[i].s=+$(id).value;EF.dirty=true;}}));
 const sgn=v=>v>0?'+'+v:v<0?'−'+-v:'0';
-$('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eT').onclick=()=>efPreset('T');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];pick(null);EF.dirty=true;};
+$('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];pick(null);tabs();EF.dirty=true;};
 const gap=(x,y,me)=>EF.q.reduce((m,d)=>d===me?m:Math.min(m,Math.hypot(d.x-x,d.y-y)),9);
 /* a new charge goes to the emptiest of a few spots near the middle */
-const efAdd=s=>{if(EF.q.length>=20)return;const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);EF.dirty=true;};
+const efAdd=s=>{if(EF.q.length>=20)return;const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);tabs();EF.dirty=true;};
 $('eP').onclick=()=>efAdd(1);$('eN').onclick=()=>efAdd(-1);$('eV').addEventListener('change',()=>{EF.dirty=true;});
 /* the count for each charge, or for each size when there are many */
 function efCount(){const e=EF.F.ends,few=EF.q.length<=4,seen=new Set(),T=[];for(const c of EF.q){if(!few&&seen.has(c.s))continue;seen.add(c.s);T.push(['Lines on '+(few?'the ':'each ')+sgn(c.s)+' µC',e.get(c)]);}
@@ -195,14 +219,15 @@ let efInit=false;
 function drawEfield(){
   const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
   if(!(Math.abs(EF.H-Hm)<1e-6)){const s=EF.H?(Hm-EF.H)/2:0,y=v=>Math.min(Hm-0.03,Math.max(0.03,v+s));EF.q.forEach(c=>{c.y=y(c.y);});if(EF.probe)EF.probe.y=EF.H?EF.probe.y*Hm/EF.H:y(EF.probe.y);EF.H=Hm;EF.dirty=true;}/* keeps the charges centred when the phone is turned */
-  if(!efInit){efInit=true;efPreset('D');EF.probe.y=Hm*(Hm>0.9?0.26:0.45);}
+  if(!efInit){efInit=true;efPreset('D');}
   if(EF.dirty)efCompute(1,Hm);
   if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}
   x.strokeStyle='rgba(120,210,255,.8)';x.lineWidth=1.6;
+  const heads=[];/* arrows that would sit on top of each other are left out */
   for(const L of EF.lines){x.beginPath();L.forEach(([a,b],i)=>i?x.lineTo(a*sc,b*sc):x.moveTo(a*sc,b*sc));x.stroke();
     /* one arrow halfway along every stretch that shows */
-    let run=[],len=0;const cut=()=>{if(len>0.1){const [a,b]=run.find(r=>r[2]>=len*0.5),g=Math.atan2(b[1]-a[1],b[0]-a[0])+(L.sg>0?0:Math.PI),cx=b[0]*sc,cy=b[1]*sc;x.fillStyle='rgba(120,210,255,.95)';x.beginPath();
-        x.moveTo(cx+7*Math.cos(g),cy+7*Math.sin(g));x.lineTo(cx+7*Math.cos(g+2.5),cy+7*Math.sin(g+2.5));x.lineTo(cx+7*Math.cos(g-2.5),cy+7*Math.sin(g-2.5));x.fill();}run=[];len=0;};
+    let run=[],len=0;const cut=()=>{if(len>0.1){const [a,b]=run.find(r=>r[2]>=len*0.5),g=Math.atan2(b[1]-a[1],b[0]-a[0])+(L.sg>0?0:Math.PI),cx=b[0]*sc,cy=b[1]*sc,crowd=heads.some(h=>Math.hypot(h[0]-cx,h[1]-cy)<11);if(!crowd){heads.push([cx,cy]);x.fillStyle='rgba(120,210,255,.95)';x.beginPath();
+        x.moveTo(cx+7*Math.cos(g),cy+7*Math.sin(g));x.lineTo(cx+7*Math.cos(g+2.5),cy+7*Math.sin(g+2.5));x.lineTo(cx+7*Math.cos(g-2.5),cy+7*Math.sin(g-2.5));x.fill();}}run=[];len=0;};
     for(let i=1;i<L.length;i++){const p=L[i],o=L[i-1];if(p[0]<0.01||p[0]>0.99||p[1]<0.01||p[1]>Hm-0.01)cut();else{len+=Math.hypot(p[0]-o[0],p[1]-o[1]);run.push([o,p,len]);}}cut();}
   for(const c of EF.q){const px=c.x*sc,py=c.y*sc,r=efR(c.s);ball(x,px,py,r,c.s>0?'#e5484d':c.s?'#3b82f6':'#5b6880');if(c===EF.sel){x.strokeStyle='#ffd60a';x.lineWidth=2;x.beginPath();x.arc(px,py,r+4.5,0,TAU);x.stroke();}
     txt(x,sgn(c.s),px,py+0.5,{a:'center',s:EF.q.length>6?11:13+Math.abs(c.s),w:800,c:'#fff'});}
@@ -211,7 +236,8 @@ function drawEfield(){
   if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
     const at=s=>[P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3];let s=ex>=0?1:-1;const near=([a,b])=>a<16||a>W-16||b<30||b>H-14;const room=([a,b])=>{let m=1e9;for(const l of EF.lines)for(const q of l)m=Math.min(m,Math.hypot(q[0]*sc-a,q[1]*sc-b+3));return m;};if(near(at(s))&&!near(at(-s))||!near(at(-s))&&room(at(s))<13&&room(at(-s))>room(at(s))+3)s=-s;/* the other side of the arrow near an edge */const [la,lb]=at(s);vtx(x,'ε','',Math.max(16,Math.min(W-16,la)),Math.max(30,Math.min(H-14,lb)),{a:'center',c:YE});}
   x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
-  $('eQo').textContent=EF.sel?sgn(EF.sel.s)+'.0 µC'.replace('.0',EF.sel.s?'.0':''):'';
+  const mc=c=>sgn(c.s)+(c.s?'.0 µC':' µC');$('eQo').textContent=EF.sel?mc(EF.sel):'';
+  if(two()){const [a,b]=EF.q,l=a.x<=b.x;$('eAo').textContent=mc(a);$('eBo').textContent=mc(b);const A=l?'Left charge':'Right charge',B=l?'Right charge':'Left charge';if($('eAn').textContent!==A){$('eAn').textContent=A;$('eBn').textContent=B;}}
   const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
   tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—'],...($('eN8').checked&&EF.F&&EF.q.length?efCount():[])],
     '<span class="v">ε</span> = kq / r² from each charge, added as vectors. Field lines leave + and end on −.'+($('eV').checked&&EF.q.length?' They are drawn every '+efStep()/1000+' kV.':''));
