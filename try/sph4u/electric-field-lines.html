@@ -19,7 +19,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=65"></script>
-<script src="../assets/site.js?v=54"></script>
+<script src="../assets/site.js?v=57"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
@@ -335,7 +335,7 @@ function buttons() {
   $('hq').innerHTML = K.Q.map((c, i) => `<button data-i="${i}" aria-pressed="${i === 0}">${sg(c.q)}&nbsp;µC</button>`).join('');
   [...$('hq').children].forEach((b, i) => { b.onclick = () => { K.sel = i; sync(); }; });
 }
-$('hrk').innerHTML = RINKS.map((r, i) => `<button title="${r.name}">${i + 1}</button>`).join(''); [...$('hrk').children].forEach((b, i) => { b.onclick = () => rink(i); });
+$('hrk').innerHTML = RINKS.map((r, i) => `<button title="${r.name}">${i + 1}</button>`).join(''); [...$('hrk').children].forEach((b, i) => { b.onclick = () => { rink(i); if (!i && !K.won.some(Boolean)) HINT.on = true; }; });
 { const s = document.createElement('style'); s.textContent = '#hrk{gap:3px}#hrk button{padding:0}#hrk button.won::after{content:"★";color:#d99a00;font-size:12px;margin-left:1px}'; document.head.append(s); }
 /* the sliders show where the ringed charge is */
 function sync() { const c = K.Q[K.sel]; [...$('hq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === K.sel)); if (c.on) { $('hx').value = c.x; $('hy').value = LY - c.y; } $('hxo').textContent = c.on ? f(c.x, 2) + ' m' : 'on the bench'; $('hyo').textContent = c.on ? f(LY - c.y, 2) + ' m' : 'on the bench'; refill(); }
@@ -376,12 +376,11 @@ mine('pointermove', e => { const h = K.held; if (!h) { cv.style.cursor = pickAt(
 const drop = () => { const h = K.held; if (!h) return; K.held = null; cv.style.cursor = ''; if (h.ice === undefined) { if (h.was) { h.c.on = true; } } else if (h.ice) put(h.c, V.U(h.a), V.T(h.b)); else h.c.on = false; sync(); };
 for (const n of ['pointerup', 'pointercancel']) mine(n, drop);
 
-/* ---------- the first time: how to drag ----------
-   A hand takes a ghost of a charge off the bench and carries it along an arrow to an open spot on the ice, over and over, until the student takes hold of one (or moves a slider). A device shows it
-   once; How to play brings it back. The spot is never one that scores from there */
+/* ---------- the first round: how to drag ----------
+   A hand takes a ghost of a charge off the bench and carries it along an arrow to an open spot on the ice, over and over, until the student takes hold of one (or moves a slider). It is there in the
+   first round every time the page is opened, and again on coming back to the game with no rink won; How to play brings it back too. Nothing is remembered on the device. The spot is never one that scores from there */
 const HINT = { on: true, t: 0, n: 0, up: false, key: '', way: null };
-try { HINT.on = localStorage.getItem('hockey-drag') !== 'seen'; } catch (e) {}
-const learnt = () => { if (!HINT.on) return; HINT.on = false; try { localStorage.setItem('hockey-drag', 'seen'); } catch (e) {} };
+const learnt = () => { if (!HINT.on) return; HINT.on = false; };
 /* the way from a point a, b on the picture: straight up off the bench, then over the ice past everything that stands there */
 function way(c, a, b) {
   const { X, Y, s, br } = V, g = L.goal, r = RQ * s, box = [K.tag, PAL.box].filter(Boolean), round = [[X(L.puck.x), Y(L.puck.y), 0.09 * s], ...K.Q.filter(q => q.on && q !== c).concat(L.bolt || []).map(q => [X(q.x), Y(q.y), 0.08 * s])];
@@ -727,7 +726,7 @@ function draw(dt, now) {
   if (S && K.st === 'done') { out.push(['Time', unit(f(S.t, 2), 's')], ['Final speed', unit(f(Math.hypot(endAt[2], endAt[3]), 2), 'm/s')]); }
   tiles($('gout'), out, '<span class="v">F</span><sub>E</sub> = q<span class="v">ε</span>, and ε = kq / r² from each charge, added as vectors.');
 }
-rink(0); Game.setup({ canvas: 'c4', aria: 'An ice rink seen from above, with a charged puck, a net and fixed charges that can be dragged onto the ice. The line at the top says how each shot ended.', draw, leave() { if (K.st === 'fly') aim(); drop(); cv.style.cursor = ''; Sfx.cut(); } });
+rink(0); Game.setup({ canvas: 'c4', aria: 'An ice rink seen from above, with a charged puck, a net and fixed charges that can be dragged onto the ice. The line at the top says how each shot ended.', draw, leave() { if (K.st === 'fly') aim(); drop(); if (!K.won.some(Boolean)) HINT.on = true; cv.style.cursor = ''; Sfx.cut(); } });
 window.GameTest = { K, HINT, PAL, G, RINKS, rink, shoot, free, put, sync, get L() { return L; }, get V() { return V; }, verdict };
 }
 </script>
