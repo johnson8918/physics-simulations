@@ -185,6 +185,9 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [1], sections: ['1.6'], title: "Crossing the river",
     page: 'sph4u/river-crossing.html',
     about: "Aim a boat across a moving river and see which way it really goes." },
+  { course: 'SPH4U', chapters: [1], sections: ['1.6'], title: "Flying in the wind",
+    page: 'sph4u/flight-in-wind.html',
+    about: "Pick a heading so that the wind carries your plane from Ottawa to London, Sydney, Shanghai or Los Angeles." },
 
   // SPH4U, chapter 2
   { course: 'SPH4U', chapters: [2], sections: ['2.3', '2.4'], title: "Ramp and friction",

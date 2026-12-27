@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flying in the wind · SPH4U</title>
+<meta name="description" content="Pick a heading so that the wind carries a plane from Ottawa to London, Sydney, Shanghai or Los Angeles.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>
+#ct{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.rim{display:flex;justify-content:space-between;padding:0 6px;margin-top:-3px;font-size:12px;line-height:13px;font-weight:700;color:var(--mute)}
+.map summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center;gap:8px}
+.map summary::before{content:"";border:5px solid transparent;border-left:7px solid var(--mute);border-right:0;transition:transform .2s}
+.map[open] summary::before{transform:rotate(90deg)}
+.map ul{margin:4px 0 0;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:6px}
+</style>
+</head>
+<body>
+<script src="../catalogue.js?v=14"></script>
+<script src="../assets/site.js?v=17"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Map centred on Ottawa. A plane flies toward a city while the wind carries it sideways, with a vector triangle of its velocities."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>The wind blows across your route. If you point the plane straight at the city, where will it end up?</span></p>
+      <p><b>Try</b> <span>Press New wind and work out the heading before you take off. Reach all four cities.</span></p>
+      <p><b>Explain</b> <span>Which winds shorten the trip when the airspeed stays the same? When can no heading reach the city?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Flying in the wind</h1>
+    <p class="note">Fly from Ottawa to the city. The plane (P) moves through the air (A), and the air moves over the ground (G).</p>
+    <div class="ctl"><label>Fly to</label><div class="seg" role="group" aria-label="Fly to" id="ct"><button data-v="L" aria-pressed="true">London, UK</button><button data-v="S" aria-pressed="false">Sydney</button><button data-v="H" aria-pressed="false">Shanghai</button><button data-v="A" aria-pressed="false">Los Angeles</button></div></div>
+    <div class="ctl"><label for="hd"><span>Heading (0 points at the city)</span> <output id="hdo"></output></label><input type="range" id="hd" min="-90" max="90" step="0.5" value="0"></div>
+    <div class="row"><button class="btn acc" id="go">Take off</button><button class="btn" id="re">Reset</button><button class="btn" id="nw">New wind</button></div>
+    <div class="ctl"><label for="va"><span>Airspeed v<sub>PA</sub></span> <output id="vao"></output></label><input type="range" id="va" min="200" max="900" step="10" value="800"></div>
+    <div class="ctl"><label for="vw"><span>Wind speed v<sub>AG</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="300" step="5" value="150"></div>
+    <div class="ctl"><label for="wf"><span>Wind blows <u>from</u></span> <output id="wfo"></output></label><input type="range" id="wf" min="0" max="360" step="5" value="315"><div class="rim" aria-hidden="true"><i>N</i><i>E</i><i>S</i><i>W</i><i>N</i></div></div>
+    <div class="ctl"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="G" aria-pressed="true">The ground</button><button data-v="A" aria-pressed="false">The air</button></div></div>
+    <label class="sw">Show the path before takeoff <input type="checkbox" id="pa"></label>
+    <label class="sw">Add a plane in still air <input type="checkbox" id="gh"></label>
+    <div id="out"></div>
+    <details class="map"><summary>What this map simplifies</summary><ul>
+      <li>The ground is treated as flat, so the velocities add in two dimensions. The real Earth is a sphere.</li>
+      <li>Distances and directions measured from Ottawa are true. Places far from Ottawa look stretched, such as Australia, and a miss there is measured on this flat map.</li>
+      <li>[N] means north at Ottawa for the whole trip. On a real flight the compass heading keeps changing.</li>
+      <li>One steady wind blows the whole way, and the plane never runs out of fuel. Real winds change along the route.</li>
+    </ul></details>
+  </div>
+</section>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=8"></script>
+<script src="../assets/flight.js?v=1"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, txt, panel, line, arrow, sym, tiles, unit, set, seg, loop, LS, LP } = Kit, F = Flight;
+/* distance (km) and starting direction (degrees clockwise from [N]) of the shortest route from Ottawa, on the WGS 84 Earth */
+const CITY = {
+  L: { name: 'London', mark: 'London', d: 5380, b: 54.0, ring: 2000, home: [-4, 66], say: [[56, -96, 'Canada'], [71, -41, 'Greenland'], [37, -48, 'Atlantic Ocean'], [43, 4, 'Europe'], [23, 2, 'Africa'], [36, -100, 'United States']], ang: 96 },
+  S: { name: 'Sydney', mark: 'Sydney', d: 15860, b: 271.4, ring: 5000, home: [44, 22], say: [[58, -108, 'Canada'], [2, -152, 'Pacific Ocean'], [-24, 124, 'Australia'], [60, 105, 'Asia'], [-12, -58, 'South America'], [-80, -120, 'Antarctica'], [9, 20, 'Africa']], ang: 222 },
+  H: { name: 'Shanghai', mark: 'Shanghai', d: 11340, b: 345.1, ring: 5000, home: [0, 66], say: [[57, -108, 'Canada'], [86, 60, 'Arctic Ocean'], [30, -52, 'Atlantic Ocean'], [61, 88, 'Russia'], [35, -160, 'Pacific Ocean'], [47, 18, 'Europe'], [22, 5, 'Africa'], [22, 78, 'India']], ang: 262 },
+  A: { name: 'Los Angeles', mark: 'Los Angeles', d: 3810, b: 265.7, ring: 1000, home: [44, 22], say: [[54, -104, 'Canada'], [39, -97, 'United States'], [27, -103.5, 'Mexico'], [34, -133, 'Pacific Ocean'], [31, -69, 'Atlantic Ocean']], ang: 205 },
+};
+let id = 'L', t = 0, on = false, view = 'G', clock = 0, air = [0, 0], reached = {}, ended = 0, told = '';
+const now = () => {
+  const c = CITY[id], ca = Math.cos, sa = Math.sin, v = +$('va').value, w = +$('vw').value, h = (c.b + +$('hd').value + 360) % 360, from = +$('wf').value % 360, to = (from + 180) % 360;
+  const a = [v * sa(h * D), v * ca(h * D)], q = [w * sa(to * D), w * ca(to * D)], g = [a[0] + q[0], a[1] + q[1]], vg = Math.hypot(...g), z = [c.d * sa(c.b * D), c.d * ca(c.b * D)], R = 0.03 * c.d;
+  /* closest approach of the straight path to the city */
+  const dot = z[0] * g[0] + z[1] * g[1], fwd = dot > 0.05 * c.d * vg && vg > 1e-6 ? dot : 0, near = fwd > 1e-6 ? fwd / vg / vg : 0, miss = fwd > 1e-6 ? Math.abs(z[0] * g[1] - z[1] * g[0]) / vg : c.d, hit = fwd > 0 && miss <= R, base = c.d / v;
+  const T = hit ? near : vg < 1 ? base : fwd > 0 ? Math.min(Math.max(near * 1.06, 0.45 * c.d / vg), 60 * base) : Math.min(0.55 * c.d / vg, 2 * base), sec = clamp(7 * T / base, 4, 16);
+  /* can any heading do it? The airspeed must cancel the part of the wind across the route and still move the plane forward */
+  const u = [z[0] / c.d, z[1] / c.d], al = q[0] * u[0] + q[1] * u[1], ac = Math.abs(q[0] * u[1] - q[1] * u[0]), can = ac < v && Math.sqrt(v * v - ac * ac) + al > 1e-6;
+  return { c, v, w, h, from, to, a, q, g, vg, b: (Math.atan2(g[0], g[1]) / D + 360) % 360, z, R, near, miss, hit, T, rate: T / sec, idle: base / 7, can, fwd };
+};
+const dir = (b, n = 1) => { b = (b % 360 + 360) % 360; const s = b > 90 && b < 270, a = s ? Math.abs(180 - b) : Math.min(b, 360 - b), e = b < 180 ? 'E' : 'W', z = 0.5 * 10 ** -n; return a < z ? (s ? '[S]' : '[N]') : a > 90 - z ? `[${e}]` : `[${s ? 'S' : 'N'}${f(a, n)}${e}]`; };
+const km = v => { const s = String(Math.round(v / 10) * 10); return s.length > 4 ? s.replace(/\B(?=(\d{3})+$)/g, ',') : s; };
+const hrs = v => f(v, v < 100 ? 1 : 0) + ' h';
+const restart = () => { t = 0; on = false; ended = 0; Sfx.cut(); };
+seg($('ct'), v => { id = v; $('hd').value = 0; Kit.refill(); restart(); }); seg($('fr'), v => { view = v; });
+$('go').onclick = () => { if (ended) restart(); on = !on; if (!on) Sfx.cut(); }; $('re').onclick = restart;
+$('nw').onclick = () => { for (let i = 0; i < 400; i++) { $('vw').value = 60 + 5 * Math.floor(Math.random() * 37); $('wf').value = 5 * Math.floor(Math.random() * 72); $('hd').value = 0; const p = now(), a = p.q[0] * p.z[1] - p.q[1] * p.z[0]; if (p.can && p.w < 0.75 * p.v && Math.abs(a) / p.c.d > 0.35 * p.w && !p.hit) break; } Kit.refill(); restart(); };
+['hd', 'va', 'vw', 'wf'].forEach(i => $(i).addEventListener('input', restart));
+Sfx.use('plane', 'wind', 'ding');
+
+/* clouds and wind marks ride with the air. Their places repeat every S pixels at the starting scale */
+const CL = [[0.08, 0.2, 0], [0.34, 0.72, 1], [0.6, 0.12, 2], [0.82, 0.55, 0], [0.16, 0.92, 2], [0.55, 0.42, 1]], ST = [[0.1, 0.5], [0.3, 0.25], [0.52, 0.8], [0.75, 0.3], [0.9, 0.9], [0.2, 0.05], [0.66, 0.58], [0.44, 0.03], [0.02, 0.76], [0.86, 0.1]];
+
+/* the picture's scale and place: wide enough for Ottawa, the city and the plane */
+function look(pts, box) { const e = pts.map(p => p[0]), n = pts.map(p => p[1]), e0 = Math.min(...e), e1 = Math.max(...e), n0 = Math.min(...n), n1 = Math.max(...n), k = Math.min((box.r - box.l) / Math.max(e1 - e0, 1), (box.b - box.t) / Math.max(n1 - n0, 1)); const ce = (e0 + e1) / 2, cn = (n0 + n1) / 2, mx = (box.l + box.r) / 2, my = (box.t + box.b) / 2; return { k, X: v => mx + (v - ce) * k, Y: v => my - (v - cn) * k, ce, cn }; }
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), p = now(), { c } = p; clock += dt;
+  const step = on ? Math.min(dt * p.rate, p.T - t) : ended ? 0 : dt * p.idle; if (on) { t += step; if (t >= p.T - 1e-9) { t = p.T; on = false; ended = 1e-6; if (p.hit) reached[id] = 1; } } else if (ended) ended += dt;
+  if (on || !ended) { air[0] += p.q[0] * step; air[1] += p.q[1] * step; }
+  const done = ended > 0, open = $('pa').checked || t > 0, known = LS('vw'), late = done && !p.hit && !p.can;
+  if (on) { Sfx.hold('plane', 0.5, 0.7 + 0.6 * p.v / 900); if (p.w && known) Sfx.hold('wind', 0.12 + 0.5 * p.w / 300, 0.8 + 0.5 * p.w / 300); if (p.hit) Sfx.soon('land', 'ding', (p.T - t) / p.rate, { k: 0.8 }); }
+  $('hdo').textContent = dir(p.h); $('vao').textContent = p.v + ' km/h'; $('vwo').textContent = p.w ? p.w + ' km/h' : 'no wind'; $('wfo').textContent = dir(p.from, 0) + ', toward ' + dir(p.to, 0); set($('go'), on ? 'Pause' : done ? 'Fly again' : t ? 'Resume' : 'Take off');
+  for (const b of $('ct').children) { const n = b.dataset.v === 'L' ? 'London, UK' : CITY[b.dataset.v].name; set(b, (reached[b.dataset.v] ? '✓ ' : '') + n); }
+
+  /* the map, seen from the ground or moving along with the air */
+  const inset = nar ? 124 : 0, mw = nar ? W : W - 250, mh = H - inset, off = view === 'A' ? [p.q[0] * t, p.q[1] * t] : [0, 0], me = [p.g[0] * t, p.g[1] * t], S = q => [q[0] - off[0], q[1] - off[1]];
+  const side = [p.z[1] * 0.13, -p.z[0] * 0.13], mid = [p.z[0] / 2, p.z[1] / 2], up = Math.abs(p.z[1]) > Math.abs(p.z[0]) * 0.5, box = { l: nar ? 40 : 52, r: mw - (nar ? 62 : 74), t: nar ? 92 : 120, b: mh - (up ? nar ? 78 : 104 : nar ? 44 : 70) };
+  const fix = [[0, 0], p.z, [mid[0] + side[0], mid[1] + side[1]], [mid[0] - side[0], mid[1] - side[1]]], pts = [...fix, me]; if ($('gh').checked) pts.push([p.a[0] * t, p.a[1] * t]);
+  /* moving with the air, the frame holds the whole flight from the start, so its scale never changes on the way */
+  if (view === 'A') { pts.length = 0; const e = [p.q[0] * p.T, p.q[1] * p.T]; pts.push(...fix, ...fix.map(q => [q[0] - e[0], q[1] - e[1]]), [p.a[0] * p.T, p.a[1] * p.T]); }
+  const L = look(pts, box), { k } = L, X = v => L.X(v), Y = v => L.Y(v), at = q => { const s = S(q); return [X(s[0]), Y(s[1])]; }, vw = { W, H: mh, k, X: v => X(v - off[0]), Y: v => Y(v - off[1]) };
+  const hm = c.home.map(v => v * (nar ? 0.8 : 1)), o = at([0, 0]), z = at(p.z), pl = at(me), sz = nar ? 0.72 : 0.95;
+  x.save(); x.beginPath(); x.rect(0, 0, W, mh); x.clip();
+  const far = (a, b) => { const L2 = (z[0] - o[0]) ** 2 + (z[1] - o[1]) ** 2, u = clamp(((a - o[0]) * (z[0] - o[0]) + (b - o[1]) * (z[1] - o[1])) / L2, 0, 1); return Math.hypot(a - o[0] - u * (z[0] - o[0]), b - o[1] - u * (z[1] - o[1])); };
+  F.map(x, vw, { key: id, keep: (a, b) => far(a, b) > 22 && Math.hypot(a - o[0] - hm[0], b - o[1] - hm[1] + 20) > 34 && Math.hypot(a - z[0], b - z[1] + 34) > 36 });
+  /* air: clouds, and wind marks as long as the wind is strong */
+  { const k0 = look(fix, box).k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
+    if (p.w && known && view === 'G') { const u = [p.q[0] / p.w, -p.q[1] / p.w], l = (nar ? 8 : 10) + p.w * (nar ? 0.13 : 0.17); for (const q of ST) ride(q, 80, (a, b) => { const e = [a + u[0] * l, b + u[1] * l], s = [a - u[0] * l, b - u[1] * l]; x.save(); x.lineCap = 'round'; x.strokeStyle = 'rgba(150,226,255,.62)'; x.lineWidth = nar ? 1.6 : 2; x.beginPath(); x.moveTo(...s); x.quadraticCurveTo(a - u[1] * 4, b + u[0] * 4, ...e); x.stroke(); x.beginPath(); for (const m of [-1, 1]) { x.moveTo(...e); x.lineTo(e[0] - 6 * u[0] + m * 4 * u[1], e[1] - 6 * u[1] - m * 4 * u[0]); } x.stroke(); x.restore(); }); }
+    for (const q of CL) ride(q, 60, (a, b) => F.cloud(x, a, b, nar ? 0.62 : 0.9, q[2])); }
+  /* true distances from Ottawa */
+  const say = F.rings(x, vw, c.ring), used = [], fs = nar ? 11.5 : 13, room = (s, a, b, h = fs) => { const w = F.width(x, s, fs) / 2 + 5, r = [a - w, b - h * 0.8, a + w, b + h * 0.8]; if (r[0] < 4 || r[2] > mw - 4 || r[1] < (nar ? 52 : 62) || r[3] > mh - 26 || used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return false; for (let i = -2; i <= 2; i++) if (far(a + i * w / 2, b) < (nar ? 20 : 26)) return false; used.push(r); return true; };
+  used.push([o[0] + hm[0] - 34, o[1] + hm[1] - 54, o[0] + hm[0] + 34, o[1] + hm[1] + 24], [z[0] - 52, z[1] - 70, z[0] + 52, z[1] + 34]);
+  /* how far off: from the closest point of the path to the city. Its number takes the first place that is clear of the names, the paths and the plane */
+  let off1 = null; if (!p.hit && p.fwd > 0 && t >= p.near) { const q = at([p.g[0] * p.near, p.g[1] * p.near]), s = km(p.miss) + ' km', w = F.width(x, s, fs + 1.5, 800) / 2 + 5, h = fs, segs = [[o, z], [o, pl], [q, z]], cost = ([a, b]) => { let n = a - w < 3 || a + w > mw - 3 || b - h < 56 || b + h > mh - 24 ? 99 : 0; for (const u of used) if (u[0] < a + w && u[2] > a - w && u[1] < b + h && u[3] > b - h) n += 20; if (Math.hypot(clamp(pl[0], a - w, a + w) - pl[0], clamp(pl[1], b - h, b + h) - pl[1]) < 24) n += 15; for (const [A, B] of segs) for (let i = 0; i <= 50; i++) { const u = A[0] + (B[0] - A[0]) * i / 50, v = A[1] + (B[1] - A[1]) * i / 50; if (Math.abs(u - a) < w && Math.abs(v - b) < h) { n += 3; break; } } return n; }; let best = null, low = 1e9; for (const u of [0.5, 0.35, 0.65, 0.2, 0.8]) for (const g of [0, 180, 45, 135, 225, 315, 90, 270]) for (const m of [1, 1.6, 2.3]) { const a = q[0] + (z[0] - q[0]) * u + Math.cos(g * D) * (w + 8) * m, b = q[1] + (z[1] - q[1]) * u + Math.sin(g * D) * (h + 8) * m, n = cost([a, b]) + 2 * m; if (n < low) { low = n; best = [a, b]; } } off1 = { q, s, at: low < 14 ? best : null }; if (off1.at) used.push([best[0] - w, best[1] - h, best[0] + w, best[1] + h]); }
+  for (const [d, r] of say) { const s = km(d) + ' km'; for (const g of [0, 14, -14, 28, -28, 45, -45, 70, 100, 130, 160, 190]) { const a = (c.ang + g) * D, px = o[0] + r * Math.sin(a), py = o[1] - r * Math.cos(a); if (room(s, px, py)) { F.label(x, s, px, py, { s: fs, c: '#dbe8f7' }); break; } } }
+  for (const [la, lo, s] of c.say) { const q = at(F.at(la, lo)); if (room(s, ...q)) F.label(x, s, ...q, { s: fs, w: 600, c: 'rgba(240,247,255,.88)', e: 3 }); }
+
+  /* the route, the city and its landing circle */
+  line(x, [o, z], 'rgba(255,255,255,.75)', 1.8, [3, 6]); const rr0 = p.R * k; x.beginPath(); x.arc(...z, rr0, 0, TAU); x.fillStyle = 'rgba(255,214,10,.2)'; x.fill(); x.strokeStyle = C.YE; x.lineWidth = 2; x.stroke();
+  F.mark(x, 'Ottawa', o[0] + hm[0], o[1] + hm[1], sz);
+  F.mark(x, c.mark, z[0], z[1] - rr0 - 5, sz);
+  Kit.disc(x, ...o, 4.5, '#fff', '#0a1526', 1.5); if (!done || !p.hit) Kit.disc(x, ...z, 3.5, C.YE, '#0a1526', 1.2);
+
+  /* the path over the ground, or through the air; and the plane that has no wind */
+  if (!t && open && known) { const e = Math.min(p.T, p.near || p.T); line(x, [o, at([p.g[0] * e, p.g[1] * e])], C.GN, 2.6, [8, 6]); }
+  const from = view === 'A' ? [X(0), Y(0)] : o;
+  if ($('gh').checked) { const q = at([p.a[0] * t, p.a[1] * t]); if (t) { line(x, [o, q], 'rgba(255,214,10,.75)', 2, [4, 5]); F.plane(x, ...q, p.h * D, sz * 0.9, { jet: p.v >= 500, ghost: 1, spin: clock * 40 }); if (p.w && known) { const dx = pl[0] - q[0], dy = pl[1] - q[1], l = Math.hypot(dx, dy); if (l > 44) { const m = 20 / l; arrow(x, q[0] + dx * m, q[1] + dy * m, pl[0] - dx * m, pl[1] - dy * m, C.CY, 2.6); } } } }
+  if (t) line(x, [from, pl], view === 'A' ? C.YE : C.GN, 3.2, [9, 6]);
+  /* the trail stays in the air, so it lies back along the heading while the wind carries it */
+  if (t) { const span = Math.min(t, 1.5 * p.rate), n = 14; x.save(); x.lineCap = 'round'; for (const m of [-1, 1]) for (let i = 0; i < n; i++) { const u = i / n * span, u1 = (i + 1) / n * span, pt = u => { const s = at([me[0] - p.a[0] * u, me[1] - p.a[1] * u]); return [s[0] + m * 8 * sz * Math.cos(p.h * D), s[1] + m * 8 * sz * Math.sin(p.h * D)]; }; if (u * p.v * k < 8) continue; x.globalAlpha = 0.55 * (1 - i / n) * (done ? Math.max(0, 1 - ended) : 1); x.strokeStyle = '#f4faff'; x.lineWidth = 1.6 + i * 0.22; x.beginPath(); x.moveTo(...pt(u)); x.lineTo(...pt(u1)); x.stroke(); } x.restore(); }
+  if (off1) { line(x, [off1.q, z], C.RD, 2.6, [6, 5]); Kit.disc(x, ...off1.q, 3.5, C.RD, '#0a1526', 1.2); if (off1.at) F.label(x, off1.s, ...off1.at, { s: fs + 1.5, w: 800, c: '#ff9aa4' }); }
+  if (done && p.hit) F.burst(x, ...z, ended);
+  { const rise = t ? clamp(t / p.rate / 0.7, 0, 1) : 0, land = p.hit && t ? clamp((p.T - t) / p.rate / 0.9, 0, 1) : 1, lift = Math.min(rise, land); F.plane(x, ...pl, p.h * D, (nar ? 0.68 : 0.9) * mix(done ? 0.6 : 0.8, 1, lift), { jet: p.v >= 500, spin: on ? clock * 40 : 0.4, shade: lift > 0.15 }); }
+
+  /* names go over everything, so a plane that passes close never hides one */
+  F.label(x, 'Ottawa', o[0] + hm[0], o[1] + hm[1] + 13, { s: nar ? 13 : 14.5, w: 800 }); F.label(x, c.name, z[0], z[1] + rr0 + 12, { s: nar ? 13 : 14.5, w: 800 });
+
+  /* the line at the top, and the time scale */
+  const h1 = nar ? 46 : 52, g0 = x.createLinearGradient(0, 0, 0, h1 + 14); g0.addColorStop(0, 'rgba(7,14,28,.94)'); g0.addColorStop(0.72, 'rgba(7,14,28,.86)'); g0.addColorStop(1, 'rgba(7,14,28,0)'); x.fillStyle = g0; x.fillRect(0, 0, W, h1 + 14);
+  const head = done ? p.hit ? `You reached ${c.name} in ${hrs(p.T)}!` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : p.vg < 1 ? 'The wind cancels your airspeed' : `The wind carried you away from ${c.name}` : t ? `${hrs(t)} in the air` : `Fly from Ottawa to ${c.name}`;
+  const sub = done ? late ? 'No heading works in this wind at this airspeed' : p.hit ? '' : 'Change the heading and fly again' : `${km(c.d)} km ${dir(c.b)} of Ottawa`;
+  txt(x, head, mw / 2, sub ? 16 : 24, { a: 'center', s: nar ? 15.5 : 18, w: 800, c: done ? p.hit ? '#ffe04a' : '#ffb3a7' : '#f4f7fb' }); if (sub) txt(x, sub, mw / 2, nar ? 35 : 38, { a: 'center', s: nar ? 12.5 : 14, w: 600, c: '#c4d2e6' });
+  { const h = p.T ? on || t ? p.rate : p.idle : p.idle, s = view === 'A' && t ? nar ? 'Seen from the air' : 'Seen from the air: the ground slides past' : `1 s here is ${h < 10 ? f(h, 1) : f(h, 0)} h of flying`; const mg = nar ? 10 : 14, wide = F.width(x, s, nar ? 11.5 : 13, 600), low = o[1] + hm[1] > mh - 42, right = low && o[0] + hm[0] - 30 < mg + wide && o[0] + hm[0] < mw / 2 + 12; F.label(x, s, right ? mw - mg : mg, mh - (nar ? 11 : 15), { a: right ? 'right' : 'left', s: nar ? 11.5 : 13, w: 600, c: '#e9eef6' }); }
+  x.restore();
+
+  /* the vector triangle, tip to tail, and the wind rose */
+  const I = nar ? { x: 0, y: mh, w: W, h: inset } : { x: W - 236, y: 14, w: 222, h: H - 28 }; if (nar) { x.fillStyle = '#0c1526'; x.fillRect(I.x, I.y, I.w, I.h); } else panel(x, I.x, I.y, I.w, I.h);
+  txt(x, 'Velocities, tip to tail', I.x + 14, I.y + (nar ? 15 : 19), { s: nar ? 12 : 13, w: 700, c: C.TM });
+  { const y0 = I.y + (nar ? 41 : 46), dy = nar ? 29 : 27, s = nar ? 13 : 15, row = (i, n, q, v) => { const w = sym(x, 'v', n, I.x + 14, y0 + i * dy, { c: q, s: nar ? 15 : 17 }); if (nar) { const m = v.split(' ['); txt(x, m[0], I.x + 14 + w + 7, y0 + i * dy - (m[1] ? 6 : 0), { s: 12.5, w: 700, c: q }); if (m[1]) txt(x, '[' + m[1], I.x + 14 + w + 7, y0 + i * dy + 8, { s: 12.5, w: 700, c: q }); } else txt(x, v, I.x + 14 + 36, y0 + i * dy, { s, w: 700, c: q }); };
+    row(0, 'PA', C.YE, `${p.v} km/h ${dir(p.h)}`); row(1, 'AG', C.CY, !known ? 'hidden' : p.w ? `${p.w} km/h ${dir(p.to, 0)}` : 'no wind'); row(2, 'PG', C.GN, !open ? '?' : p.vg < 0.5 ? '0 km/h' : `${f(p.vg, 0)} km/h ${dir(p.b)}`); }
+  { const B = nar ? { l: 134, r: W - 104, t: I.y + 24, b: I.y + I.h - 12 } : { l: I.x + 42, r: I.x + I.w - 42, t: I.y + 142, b: I.y + I.h - 186 }, A = p.a, q0 = [[0, 0], A, open || known ? p.g : A], e = q0.map(v => v[0]), n = q0.map(v => v[1]), e0 = Math.min(...e), e1 = Math.max(...e), n0 = Math.min(...n), n1 = Math.max(...n), sc = Math.min((B.r - B.l) / Math.max(e1 - e0, 1), (B.b - B.t) / Math.max(n1 - n0, 1), (nar ? 74 : 190) / 800), cx = (B.l + B.r) / 2, cy = (B.t + B.b) / 2, m = v => [cx + (v[0] - (e0 + e1) / 2) * sc, cy - (v[1] - (n0 + n1) / 2) * sc];
+    const O = m([0, 0]), a = m(A), g = m(p.g), l = nar ? 3 : 3.6, flat = Math.abs(A[0] * p.g[1] - A[1] * p.g[0]) / Math.max(p.v, p.vg, 1) * sc < (nar ? 5 : 7), back = flat && A[0] * p.q[0] + A[1] * p.q[1] < 0, d = [Math.sin(p.h * D), -Math.cos(p.h * D)], sd = d[0] < -0.01 || Math.abs(d[0]) <= 0.01 && d[1] > 0 ? -1 : 1, mv = (q, n) => [q[0] - d[1] * sd * n, q[1] + d[0] * sd * n], n1x = back ? 10 : 0, n2x = flat ? back ? 20 : 10 : 0, see = open && p.vg > 0.5;
+    /* arrows that would lie on top of each other are set side by side */
+    if (see) arrow(x, ...mv(O, n2x), ...mv(g, n2x), C.GN, l); arrow(x, ...O, ...a, C.YE, l); if (p.w && known) arrow(x, ...mv(a, n1x), ...mv(g, n1x), C.CY, l);
+    /* each name sits outside the triangle, beside the middle of its arrow */
+    const M = [(O[0] + a[0] + g[0]) / 3, (O[1] + a[1] + g[1]) / 3], hi = flat ? [d[1] * sd, -d[0] * sd] : null, lo = flat ? [-hi[0], -hi[1]] : null, shown = p.w && known && Math.hypot(a[0] - g[0], a[1] - g[1]) > 7, taken = [], arms = [[O, a], see && [mv(O, n2x), mv(g, n2x)], shown && [mv(a, n1x), mv(g, n1x)]].filter(Boolean), fz = nar ? 14 : 16, hw = nar ? 13 : 15, hh = nar ? 10 : 11, L0 = I.x + (nar ? 118 : 8), R0 = nar ? W - 90 : I.x + I.w - 8;
+    /* tries places along the arrow, then farther out, until the name is clear of the others and of every arrow */
+    const put = (u, v, n, col, out, more = []) => { const l3 = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; let nx = (v[1] - u[1]) / l3, ny = -(v[0] - u[0]) / l3; const c0 = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; if (out ? nx * out[0] + ny * out[1] < 0 : (c0[0] - M[0]) * nx + (c0[1] - M[1]) * ny < 0) { nx = -nx; ny = -ny; }
+      let best = null, low = 1e9; const spots = [...more]; for (const m of [1, 1.45, 2, 2.8]) for (const q of [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1]) spots.push([u[0] + (v[0] - u[0]) * q + nx * (hw + 5) * m, u[1] + (v[1] - u[1]) * q + ny * (hh + 4) * m + 2]);
+      spots.forEach(([a, b], i) => { a = clamp(a, L0 + hw, R0 - hw); b = clamp(b, I.y + (nar ? 34 : 134), I.y + I.h - (nar ? 10 : 164)); let c = i * 0.1; for (const t of taken) if (Math.abs(t[0] - a) < 2 * hw + 4 && Math.abs(t[1] - b) < 2 * hh + 2) c += 9; for (const [A, B] of arms) for (let k = 0; k <= 24; k++) if (Math.abs(A[0] + (B[0] - A[0]) * k / 24 - a) < hw + 1 && Math.abs(A[1] + (B[1] - A[1]) * k / 24 - b) < hh) { c += 4; break; } if (c < low) { low = c; best = [a, b]; } });
+      taken.push(best); sym(x, 'v', n, ...best, { a: 'center', c: col, s: fz }); };
+    put(O, a, 'PA', C.YE, hi); if (see) put(mv(O, n2x), mv(g, n2x), 'PG', C.GN, lo); if (shown) put(mv(a, n1x), mv(g, n1x), 'AG', C.CY, back ? lo : hi, back ? [[a[0] + d[0] * (hw + 9), a[1] + d[1] * (hh + 7) + 2]] : []); }
+  { const r = nar ? 22 : 34, cx = nar ? W - 50 : I.x + I.w / 2, cy = nar ? I.y + 44 : I.y + I.h - 100; F.rose(x, cx, cy, r); if (p.w && known) { const u = [Math.sin(p.from * D), -Math.cos(p.from * D)], q = r - 1, l = 2 * q * (0.34 + 0.66 * p.w / 300); arrow(x, cx + u[0] * q, cy + u[1] * q, cx + u[0] * (q - l), cy + u[1] * (q - l), C.CY, nar ? 3.4 : 4.4); }
+    const wd = p.w || !known ? [`from ${dir(p.from, 0)}`, `toward ${dir(p.to, 0)}`] : ['no wind', '']; if (nar) wd.forEach((s, i) => txt(x, s, cx, I.y + 96 + i * 15, { a: 'center', s: 12, w: 700, c: C.CY })); else { txt(x, wd[1] ? 'Wind ' + wd[0] : wd[0], cx, I.y + I.h - 33, { a: 'center', s: 14, w: 700, c: C.CY }); txt(x, wd[1], cx, I.y + I.h - 15, { a: 'center', s: 14, w: 700, c: C.CY }); } }
+
+  LP('Ground speed', f(p.vg, 0) + ' km/h'); LP('Closest approach to the city', f(p.hit || p.fwd > 0 ? p.miss : c.d, 0) + ' km'); if (p.fwd > 0) LP('Time to the closest point', f(p.near, 1) + ' h');
+  const result = done ? p.hit ? `Landed in ${c.name}` : p.fwd > 0 ? `Missed ${c.name} by ${unit(km(p.miss), 'km')}` : p.vg < 1 ? 'The plane never left Ottawa' : `Blown away from ${c.name}` : t ? 'Flying' : 'Waiting to take off';
+  const span = Object.keys(reached).length;
+  tiles($('out'), [[`Displacement to ${c.name}`, unit(km(c.d), 'km') + ` <span class="nb">${dir(c.b)}</span>`, 1], ['Velocity seen from the ground', open ? unit(f(p.vg, 0), 'km/h') + (p.vg < 0.5 ? '' : ` <span class="nb">${dir(p.b)}</span>`) : 'Shown after takeoff', 1], ['Time in the air', unit(f(t, 1), 'h')], ['Cities reached', `${span} of 4`], ['Flight', result, 1]],
+    '<span class="v">v</span><sub>PG</sub> = <span class="v">v</span><sub>PA</sub> + <span class="v">v</span><sub>AG</sub>');
+  window.__f = p;
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'vw', from: 0, to: 250, base: { pre: '#ct [data-v=L]', hd: 0, va: 800, wf: 235 }, read: 'Ground speed', name: 'the speed seen from the ground', say: 'The wind goes from 0 to 250 km/h, blowing toward London. The airspeed stays at 800 km/h.' },
+    { control: 'va', from: 400, to: 900, base: { pre: '#ct [data-v=A]', hd: 0, vw: 100, wf: 355 }, read: 'Closest approach', name: 'how far the plane misses Los Angeles', say: 'The airspeed goes from 400 to 900 km/h. The wind blows across the route and the plane points straight at the city.' },
+    { control: 'wf', from: 325, to: 145, base: { pre: '#ct [data-v=L]', hd: 0, va: 800, vw: 200 }, read: 'Ground speed', name: 'the speed seen from the ground', say: 'A wind straight across the route turns around and blows the opposite way. The plane points at London.' },
+  ],
+  mystery: { control: 'vw', name: 'the wind speed', unit: 'km/h', min: 60, max: 280, how: 'Take off, then use the velocities of the plane to work it out.' },
+  real: { 'Time in the air': { abs: 0.1 }, 'Velocity seen': 0.01 }, calc: ['Displacement', 'Cities', 'Flight'],
+  table: { names: { hd: 'Heading (° right of the city, left is negative)', wf: 'Wind from (° clockwise from [N])' }, read: ['Time in the air', 'Velocity seen+', 'Closest approach'] },
+});
+</script>
+</body>
+</html>
