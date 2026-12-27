@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two-point-source interference · SPH4U</title>
+<meta name="description" content="Paddle a duck to the dock along a calm nodal line, or drag a probe through the pattern.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=63"></script>
+<section class="sim" id="p-two-source">
+  <div class="left">
+    <div class="stage"><canvas id="c3"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Where will the duck bob the least: straight out from the middle, or a little to one side?</span></p>
+      <p><b>Try</b> <span>Use PS₁ and PS₂ to work out a λ that puts a nodal line on the dock. Then find another n that works as well.</span></p>
+      <p><b>Explain</b> <span>Both frogs send waves to the duck. Why does the water under it stay calm? What limits how many nodal lines there are?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>You move the two sources farther apart. Will there be more nodal lines or fewer?</span></p>
+      <p><b>Try</b> <span>Count the nodal lines on one side, then switch them on to check. Repeat with a new d, then a new λ.</span></p>
+      <p><b>Explain</b> <span>Drag P along one nodal line. What stays the same? What happens at the centre when S₂ is out of phase?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Two-point-source interference</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">Two frogs bounce in time and make waves. Pick a wavelength and a nodal line so that the calm water leads straight to the dock at P, then let the duck go. It must arrive within 40 cm of P.</p>
+    <div class="ctl"><label for="gl">Wavelength λ <output id="glo2"></output></label><input type="range" id="gl" min="1" max="4" step="0.05" value="2"></div>
+    <div class="ctl" style="gap:6px"><label id="gnl">Nodal line the duck follows</label><div class="seg" id="gn" role="group" aria-labelledby="gnl"><button data-v="1" aria-pressed="true">n = 1</button><button data-v="2" aria-pressed="false">n = 2</button><button data-v="3" aria-pressed="false">n = 3</button></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Paddle</button><button class="btn" id="gnew">New dock</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Two dippers vibrate together. Drag the probe P, or tap where you want it.</p>
+    <p class="dr-hint">Drag the sources S₁ and S₂ apart.</p>
+    <div class="ctl dr"><label for="sd">Source separation d <output id="sdo"></output></label><input type="range" id="sd" min="1" max="10" step="0.1" value="4" data-unit="cm"></div>
+    <div class="ctl"><label for="sl">Wavelength λ <output id="slo"></output></label><input type="range" id="sl" min="0.8" max="4" step="0.05" value="1.6"></div>
+    <label class="sw">Show nodal lines <input type="checkbox" id="nod"></label>
+    <label class="sw">S₂ out of phase with S₁ <input type="checkbox" id="oop"></label>
+    <div id="r3"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>The pond is seen at a slant, so distances up and down the picture look about 20% shorter than they are. The waves are drawn higher than real ones. Far from the frogs the water on a nodal line is not perfectly flat, because the wave from the nearer frog is slightly bigger.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
+
+<script src="../assets/drag.js?v=5"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){const g=x.createRadialGradient(px,py,0,px,py,r*3);g.addColorStop(0,'#fff');g.addColorStop(0.25,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,r*3,0,TAU);x.fill();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const span=a1-a0,up=a1<0,m=span>0.5?(a0+a1)/2:(up?a0-0.32:a0-0.32),r=span>0.5?66:62;
+  txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:700,s:17});}
+
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.3 two-point source ---------- */
+let probe={x:27,y:22};
+function drawTwo(t){
+  const {x,W,H}=fit($('c3'),0.74,1.1,660),d=+$('sd').value,lam=+$('sl').value,oop=$('oop').checked,nod=$('nod').checked;
+  $('sdo').textContent=f1(d)+' cm';$('slo').textContent=f2(lam)+' cm';
+  const WW=40,HH=WW*H/W,k=TAU/lam,om=k*6,tt=reduce?0:t/1000,s1={x:20-d/2,y:5},s2={x:20+d/2,y:5},ph=oop?Math.PI:0;
+  ripple(x,W,H,WW,(px,py)=>{const r1=Math.hypot(px-s1.x,py-s1.y),r2=Math.hypot(px-s2.x,py-s2.y);
+      return (Math.cos(k*r1-om*tt)/Math.sqrt(1+r1/3)+Math.cos(k*r2-om*tt+ph)/Math.sqrt(1+r2/3))*0.8;},
+    null);
+  const sc=W/WW;probe.x=Math.min(WW-0.6,Math.max(0.6,probe.x));probe.y=Math.min(HH-0.6,Math.max(0.6,probe.y));
+  if(nod){x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.strokeStyle='#ff5470';x.lineWidth=2.5; /* each nodal line is a hyperbola with S1 and S2 as its foci */
+    const f0=d/2;for(let i=oop?0:1;;i++){const df=oop?i*lam:(i-0.5)*lam;if(df>=d-0.02)break;const a=df/2,bb=Math.sqrt(f0*f0-a*a);
+      for(const sg of (df===0?[1]:[1,-1])){x.beginPath();for(let j=0;j<=160;j++){const yy=-5+(HH+5)*j/160,px=(20+sg*a*Math.sqrt(1+(yy/bb)**2))*sc,py=(5+yy)*sc;j?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();}}x.restore();}
+  const P={x:probe.x*sc,y:probe.y*sc};
+  x.save();x.setLineDash([8,6]);x.strokeStyle='#ffd60a';x.lineWidth=2.5;x.shadowColor='#ffd60a';x.shadowBlur=8;
+  for(const s of [s1,s2]){x.beginPath();x.moveTo(s.x*sc,s.y*sc);x.lineTo(P.x,P.y);x.stroke();}x.restore();
+  for(const [s,n] of [[s1,'S₁'],[s2,'S₂']]){glowDot(x,s.x*sc,s.y*sc,6,'rgba(255,214,10,.9)');x.fillStyle='#ffd60a';x.beginPath();x.arc(s.x*sc,s.y*sc,5,0,TAU);x.fill();
+    txt(x,n,s.x*sc+(s===s1?-14:14),s.y*sc-16,{a:s===s1?'right':'left',w:800,s:16});}
+  x.strokeStyle='#ffd60a';x.lineWidth=2.5;x.beginPath();x.arc(P.x,P.y,13,0,TAU);x.stroke();
+  x.beginPath();for(const [a,b] of [[-20,-7],[7,20]]){x.moveTo(P.x+a,P.y);x.lineTo(P.x+b,P.y);x.moveTo(P.x,P.y+a);x.lineTo(P.x,P.y+b);}x.stroke();
+  x.fillStyle='#ffd60a';x.beginPath();x.arc(P.x,P.y,3,0,TAU);x.fill();
+  const pb=P.y>H-60;pill(x,'P · drag me',Math.min(W-60,Math.max(60,P.x)),pb?P.y-36:P.y+36,{a:'center',c:'#ffd60a'});
+  Drag.show(x,[[s1,-1],[s2,1]].map(([s,g])=>({key:'s'+g,x:s.x*sc,y:s.y*sc,look:'body',R:10,r:24,dir:'ew',set:{sd:a=>2*g*(a/sc-20)}})));
+  const r1=Math.hypot(probe.x-s1.x,probe.y-s1.y),r2=Math.hypot(probe.x-s2.x,probe.y-s2.y),pd=Math.abs(r1-r2),q=pd/lam;
+  let kind;
+  if(!oop){const n=Math.round(q+0.5);kind=Math.abs(q-(n-0.5))<0.1?'On nodal line n = '+n:Math.abs(q-Math.round(q))<0.1?'On an antinodal line':'Between lines';}
+  else{kind=Math.abs(q-Math.round(q))<0.1?'On a nodal line (out of phase)':Math.abs(q-(Math.round(q+0.5)-0.5))<0.1?'On an antinodal line (out of phase)':'Between lines';}
+  const N=Math.max(0,Math.ceil((d-0.02)/lam-(oop?0:0.5))-(oop?1:0));
+  const arr=[['PS₁',f1(r1)+' cm'],['PS₂',f1(r2)+' cm'],['|PS₁ − PS₂|',f2(q)+'λ'],['P is…',kind,1]];
+  if(nod)arr.splice(3,0,['Nodal lines each side',N]);
+  tiles($('r3'),arr,'Nodal lines: |PₙS₁ − PₙS₂| = (n − ½)λ');
+}
+(function(){const c=$('c3');let drag=false;
+  const at=e=>{const r=c.getBoundingClientRect(),s=40/r.width;return {x:(e.clientX-r.left)*s,y:(e.clientY-r.top)*s};};
+  const mv=e=>{const p=at(e),top=40*c.clientHeight/c.clientWidth;probe.x=Math.min(39.5,Math.max(0.5,p.x));probe.y=Math.min(top-0.5,Math.max(0.5,p.y));};
+  /* a finger on P drags it; anywhere else a swipe scrolls the page and a tap moves P */
+  const near=e=>{const p=at(e);return Math.hypot(p.x-probe.x,p.y-probe.y)*c.clientWidth/40<40;};
+  window.dragOn&&dragOn(c,near);
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!near(e))return;drag=true;c.setPointerCapture(e.pointerId);mv(e);});
+  c.addEventListener('pointermove',e=>{if(drag)mv(e);});c.addEventListener('click',mv);
+  for(const k of ['pointerup','pointercancel'])c.addEventListener(k,()=>{drag=false;});})();
+
+/* animation loop */
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawTwo(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=22"></script>
+<script src="../assets/game.js?v=7"></script>
+<script>
+/* Duck crossing: a duck rides a nodal line between the waves of two frogs, out to a dock at P */
+{
+Sfx.use('ribbit', 'quack', 'splash');
+const { $, C, TAU, f, clamp, mix, txt, line, disc, tiles, unit } = Kit, WIDE = 24, TILT = 0.8, NEAR = 0.4, OUT = 1.2, /* the duck starts this far in front of the frogs */ SPEED = 4.6, SWIM = 3.1;
+const TONES = [[-1, '#0c3732'], [-0.42, '#114439'], [-0.2, '#175346'], [-0.07, '#1d6352'], [0.07, '#2a7a60'], [0.2, '#439873'], [0.42, '#76bd8a'], [0.7, '#c6ebb9']];
+const K = { st: 'aim', t: 0, n: 1 }; let R = null;
+const rr1 = (x, y, d) => Math.hypot(x + d / 2, y), rr2 = (x, y, d) => Math.hypot(x - d / 2, y);
+/* a point on nodal line n, y metres out. side is 1 or -1. The line is a hyperbola with the sources as its foci */
+const onLine = (n, lam, d, side, y) => { const a = (n - 0.5) * lam / 2, b2 = d * d / 4 - a * a; return b2 <= 0 ? null : side * a * Math.sqrt(1 + y * y / b2); };
+/* how close the line comes to P, and where */
+function closest(r, n, lam) {
+  if ((n - 0.5) * lam >= r.d) return null; let best = null, low = 1e9; const go = (a, b, m) => { for (let i = 0; i <= m; i++) { const y = a + (b - a) * i / m, x = onLine(n, lam, r.d, r.side, y), q = Math.hypot(x - r.x, y - r.y); if (Math.abs(x) < WIDE / 2 - 0.7 && q < low) { low = q; best = y; } } };
+  go(0, r.y + 3, 200); if (best === null) return { y: 0, gap: 1e9 }; const c = best; go(Math.max(0, c - 0.1), c + 0.1, 100); return { y: best, gap: low };
+}
+function fresh() {
+  for (let i = 0; i < 500; i++) {
+    const r = { d: Game.rnd(4, 7, 0.5), x: Game.rnd(2, 9, 0.1) * Game.pick([1, -1]), y: Game.rnd(9, 12.5, 0.1) }; r.side = Math.sign(r.x); r.p1 = +rr1(r.x, r.y, r.d).toFixed(2); r.p2 = +rr2(r.x, r.y, r.d).toFixed(2); r.diff = Math.abs(r.p1 - r.p2);
+    /* at least two of the three lines can reach it, with a wavelength that is on the slider */
+    r.sol = [1, 2, 3].filter(n => { const l = r.diff / (n - 0.5); return l >= 1.05 && l <= 3.95; }); if (r.sol.length < 2 || (R && Math.abs(r.diff - R.diff) < 0.4) || (R && r.side === R.side && Game.random() < 0.6)) continue;
+    const now = closest(r, K.n, +$('gl').value); if (now && now.gap < 0.8) continue; R = r; break;
+  }
+  aim();
+}
+function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; K.won = false; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Paddle'; Game.say('Lead a calm line to the dock'); }
+function go() {
+  if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
+  K.lam = +$('gl').value; const c = closest(R, K.n, K.lam); if (!c) { Game.say(`There is no line n = ${K.n} at this wavelength`, 'miss'); return; }
+  K.c = c; K.won = c.gap <= NEAR; const y1 = Math.min(OUT, c.y * 0.5); K.path = [[onLine(K.n, K.lam, R.d, R.side, y1), y1]]; for (let y = y1 + 0.1; y < c.y; y += 0.1) K.path.push([onLine(K.n, K.lam, R.d, R.side, y), y]); const e = [onLine(K.n, K.lam, R.d, R.side, c.y), c.y]; K.path.push(e);
+  /* a duck that doesn't get to the dock on calm water turns toward it, and the waves tip it over */
+  const g = c.gap, u = K.won ? 1 : Math.min(1, 1.6 / g) * 0.8; K.path.push([mix(e[0], R.x, u), mix(e[1], R.y - 0.25, u)]); K.len = [0]; for (let i = 1; i < K.path.length; i++) K.len.push(K.len[i - 1] + Math.hypot(K.path[i][0] - K.path[i - 1][0], K.path[i][1] - K.path[i - 1][1])); K.calm = K.len[K.len.length - 2]; K.all = K.len[K.len.length - 1];
+  K.st = 'run'; K.t = 0; Sfx.play('ribbit', { k: 0.6 }); $('ggo').disabled = true; Game.say('');
+}
+function over() { $('gnew').style.display = K.won ? 'none' : ''; K.st = 'done'; K.end = K.t; Game.done(K.won); Sfx.play(K.won ? 'quack' : 'splash', { k: 0.4 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New dock' : 'Try again'; const g = K.c.gap; Game.say(K.won ? 'The duck is home!' : g > 20 ? 'Tipped over: that line never comes near the dock' : `Tipped over: the calm line passed ${g < 1 ? Math.round(g * 100) + ' cm' : f(g, 1) + ' m'} from P`, K.won ? 'win' : 'miss'); }
+const where = m => { const L = K.len; let i = 1; while (i < L.length - 1 && L[i] < m) i++; const u = clamp((m - L[i - 1]) / (L[i] - L[i - 1] || 1), 0, 1), a = K.path[i - 1], b = K.path[i]; return [mix(a[0], b[0], u), mix(a[1], b[1], u), b[0] - a[0]]; };
+$('ggo').onclick = go; $('gnew').onclick = fresh; const back = () => { if (K.st === 'aim') Game.say('Lead a calm line to the dock'); else if (K.won) fresh(); else aim(); }; $('gl').addEventListener('input', back); Kit.seg($('gn'), v => { K.n = +v; back(); });
+
+const INK = '#0c2620', rand = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+const shape = (x, q, fill, edge = INK, w = 1.6) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+/* a lily pad: a dark skirt, a green leaf with a notch, veins and a light rim */
+function pad(x, a, b, r, z, bloom) {
+  const v = TILT * 0.74, leaf = (q, dy) => { x.beginPath(); x.moveTo(a + r * 0.08 * Math.cos(z), b + dy + r * 0.08 * v * Math.sin(z)); x.ellipse(a, b + dy, q, q * v, 0, z + 0.26, z + TAU - 0.26); x.closePath(); };
+  leaf(r, r * 0.09 + 1); x.fillStyle = '#17512f'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6; x.stroke(); leaf(r, 0); x.fillStyle = '#3f9d52'; x.fill(); x.stroke(); leaf(r * 0.86, 0); x.fillStyle = '#54b562'; x.fill();
+  x.strokeStyle = '#8fd884'; x.lineWidth = Math.max(0.9, r * 0.035); x.beginPath(); for (let k = 1; k < 9; k++) { const t = z + 0.26 + (TAU - 0.52) * k / 9; x.moveTo(a, b); x.quadraticCurveTo(a + r * 0.4 * Math.cos(t + 0.1), b + r * 0.4 * v * Math.sin(t + 0.1), a + r * 0.82 * Math.cos(t), b + r * 0.82 * v * Math.sin(t)); } x.stroke();
+  if (bloom) flower(x, a - r * 0.06, b - r * 0.1, r * 0.8);
+}
+/* a water lily: petals from the back to the front */
+const PETAL = 'M0 0C-13-10-13-34 0-48C13-34 13-10 0 0Z';
+function flower(x, a, b, r) { const k = r / 62, P = (turn, tall, c) => { x.save(); x.translate(a, b); x.scale(k, k * 0.78); x.rotate(turn); x.scale(1, tall); const p = Game.path(PETAL); x.fillStyle = c; x.fill(p); x.lineWidth = 1.1 / k; x.strokeStyle = '#8c3a62'; x.stroke(p); x.restore(); }; for (const t of [-1.75, 1.75, -1.2, 1.2, -0.62, 0.62, 0]) P(t, 1, '#f08db5'); for (const t of [-1.45, 1.45, -0.8, 0.8, -0.26, 0.26]) P(t, 0.76, '#ffc3da'); disc(x, a, b - r * 0.1, r * 0.13, '#ffd23f', '#8c5a1c', 1); }
+/* a leopard frog sitting on its lily pad, facing us, 100 units wide. up: how high the pad is, in pixels. sq from 0 to 1: how low it crouches */
+const FROG = {
+  legs: 'M-26 -8C-60 -44 -72 -20 -58 -4C-66 0 -72 6 -66 8L-58 6L-60 12L-50 8L-46 13L-38 6C-30 4 -26 0 -26 -8Z', spots: 'M-56-22a4 3.5 0 1 0 8 0a4 3.5 0 1 0-8 0M-49-9a3 2.5 0 1 0 6 0a3 2.5 0 1 0-6 0',
+  body: 'M-32 2C-42-18-38-46-24-54L24-54C38-46 42-18 32 2C16 9-16 9-32 2Z', belly: 'M-20 3C-27-12-24-32-15-40L15-40C24-32 27-12 20 3C10 7-10 7-20 3Z',
+  arm: 'M-26-32C-36-22-34-10-30-2C-36 0-40 5-35 6L-30 5L-30 10L-24 6L-19 10L-17 3C-14 1-16-2-20-3C-22-12-20-22-18-28Z',
+  head: 'M-42-54C-46-66-40-76-32-79C-20-86 20-86 32-79C40-76 46-66 42-54C32-40-32-40-42-54Z', jaw: 'M-41-53C-24-44 24-44 41-53C32-40-32-40-41-53Z', dots: 'M-8-76a5 3 0 1 0 10 0a5 3 0 1 0-10 0M10-70a4 2.5 0 1 0 8 0a4 2.5 0 1 0-8 0M-20-69a3.5 2.2 0 1 0 7 0a3.5 2.2 0 1 0-7 0',
+};
+function frog(x, a, b, r, up, sq, now, blink) {
+  pad(x, a, b - up, r * 1.5, 0.95); const k = r / 46, y = b - up + r * 0.06, G = '#6cc04a', G2 = '#4c9a38', S = '#2c5f28', low = 1 - 0.13 * sq, wide = 1 + 0.05 * sq, both = (d, f, e, w) => { for (const m of [1, -1]) { x.save(); x.scale(m, 1); const p = Game.path(d); if (f) { x.fillStyle = f; x.fill(p); } if (e) { x.strokeStyle = e; x.lineWidth = w / k; x.stroke(p); } x.restore(); } }, one = (d, f, e, w) => { const p = Game.path(d); if (f) { x.fillStyle = f; x.fill(p); } if (e) { x.strokeStyle = e; x.lineWidth = w / k; x.stroke(p); } };
+  x.fillStyle = 'rgba(12,38,32,.35)'; x.beginPath(); x.ellipse(a, y + r * 0.1, r * 1.25, r * 0.28, 0, 0, TAU); x.fill(); x.save(); x.translate(a, y); x.scale(k * wide, k * low); x.lineJoin = x.lineCap = 'round';
+  both(FROG.legs, G2, INK, 1.7); both(FROG.spots, S); one(FROG.body, G, INK, 1.7); one(FROG.belly, '#eef5c6'); both(FROG.arm, G, INK, 1.5);
+  /* the throat fills with air as it rises */
+  const puff = 1 - sq; x.fillStyle = '#f7f3bd'; x.beginPath(); x.ellipse(0, -39, 15 + 8 * puff, 7 + 8 * puff, 0, 0, TAU); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2 / k; x.stroke();
+  for (const m of [-1, 1]) { x.fillStyle = G; x.beginPath(); x.arc(m * 25, -80, 14, 0, TAU); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.7 / k; x.stroke(); }
+  one(FROG.head, G, INK, 1.7); one(FROG.jaw, '#dff0a8'); one(FROG.dots, S); for (const m of [-1, 1]) { x.fillStyle = G; x.beginPath(); x.arc(m * 25, -77, 12, 0, TAU); x.fill(); }
+  x.strokeStyle = INK; x.lineWidth = 1.8 / k; x.beginPath(); x.moveTo(-40, -55); x.quadraticCurveTo(-24, -46, 0, -46); x.quadraticCurveTo(24, -46, 40, -55); x.stroke(); x.fillStyle = INK; for (const m of [-1, 1]) { x.beginPath(); x.ellipse(m * 5, -62, 1.5, 1.1, 0, 0, TAU); x.fill(); }
+  for (const m of [-1, 1]) { if (blink) { x.fillStyle = G2; x.beginPath(); x.arc(m * 25, -82, 10.5, 0, TAU); x.fill(); x.lineWidth = 1.4 / k; x.stroke(); x.beginPath(); x.moveTo(m * 25 - 9, -80); x.quadraticCurveTo(m * 25, -76, m * 25 + 9, -80); x.stroke(); continue; } x.fillStyle = '#ffd94f'; x.beginPath(); x.arc(m * 25, -82, 10.5, 0, TAU); x.fill(); x.lineWidth = 1.4 / k; x.stroke(); x.fillStyle = INK; x.beginPath(); x.ellipse(m * 24, -82, 6.8, 4.6, 0, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(m * 24 - 3, -84.5, 2, 0, TAU); x.fill(); }
+  x.restore();
+}
+/* a mallard hen from the side, 100 units long, swimming right */
+const HEN = {
+  body: 'M-52-20C-46-17-40-15-33-17C-20-27 6-29 22-22C36-17 43-6 38 5C22 15-20 16-36 6C-46 1-50-8-52-20Z', tail: 'M-53-21C-47-13-42-11-34-12C-36-5-40-1-43 1C-49-5-52-12-53-21Z',
+  breast: 'M12-28C20-14 20 2 12 16L44 12L46-20Z', low: 'M-40 4C-14 12 16 12 42 0L40 18L-40 18Z', wing: 'M20-16C4-26-20-22-38-12C-30-4-20 4-2 3C12 2 20-6 20-16Z', wing2: 'M-6-15C-16-15-28-13-38-11C-28-5-18 0-6 0Z', blue: 'M-20-3L-8-1.5L-5-6L-17-8Z',
+  neck: 'M13-20C14-32 18-38 19-46C19-62 30-69 40-68C52-67 58-57 54-47C52-41 47-39 44-34C42-28 42-22 41-14C32-8 20-12 13-20Z', bill: 'M53-55C60-55 66-51 74-49C77-47 75-43 71-43C63-43 58-43 52-45C54-48 54-52 53-55Z', gape: 'M54-48.5C61-47 67-47 73-47', open: 'M53-46C59-44 66-41 70-38C64-37 57-39 51-43Z',
+};
+const DOWN = '#f2cd74', BUFF = '#e3bd7c', BROWN = '#b27d45', DARK = '#7a5029', BILL = '#ee8a35'; /* one family, one set of colours: buff, brown and orange */
+/* a mallard duckling standing on its feet at (a, b), 100 units long: yellow down, a brown cap, back and eye stripe, pale spots. joy: it flaps and peeps */
+const CHICK = {
+  tail: 'M-38-46C-46-48-53-55-57-60C-56-52-55-49-52-45C-57-46-60-45-63-44C-55-38-48-32-40-28Z', body: 'M-44-36C-42-54-22-62 0-58C24-55 38-44 36-27C34-11 16-4-6-5C-30-6-46-18-44-36Z', back: 'M-44-36C-42-54-22-62 0-58C10-56 18-54 24-49C10-44-4-42-16-36C-26-31-36-26-42-26C-44-30-45-33-44-36Z',
+  wing: 'M-20-39C-8-46 9-43 14-33C10-21-8-17-20-24C-25-28-25-34-20-39Z', head: 'M5-68C5-86 18-97 33-97C50-97 61-85 60-70C59-55 47-46 32-46C16-46 5-54 5-68Z', cap: 'M6-74C9-89 20-97 33-97C46-97 56-90 59-79C48-84 38-84 28-80C20-76 14-73 6-74Z', stripe: 'M8-66C18-72 28-73 38-72L37-68C28-68 18-65 10-60Z', bill: 'M57-75C66-76 75-72 81-66C76-60 66-59 57-61C59-66 59-71 57-75Z', open: 'M57-63C64-61 71-58 76-54C70-50 62-51 55-56Z',
+};
+function duckling(x, a, b, L, dir, now, joy, z) {
+  const k = L / 100, w = Math.max(1.15, L * 0.034), one = (d, f, e, q = w) => { const p = Game.path(d); if (f) { x.fillStyle = f; x.fill(p); } if (e) { x.strokeStyle = e; x.lineWidth = q / k; x.stroke(p); } }, t = now * (joy ? 9 : 2.1) + z * 2.3, nod = joy ? 3 * Math.sin(t) : 2 * Math.max(0, Math.sin(t * 0.9)), look = !joy && Math.sin(now * 0.8 + z * 2) > 0.75 ? -5 : 0; x.save(); x.translate(a, b); x.lineJoin = x.lineCap = 'round';
+  x.fillStyle = 'rgba(60,34,14,.35)'; x.beginPath(); x.ellipse(0, 1, L * 0.36, L * 0.085, 0, 0, TAU); x.fill(); x.scale(dir * k, k);
+  for (const m of [-8, 12]) { x.strokeStyle = INK; x.lineWidth = 9; x.beginPath(); x.moveTo(m, -10); x.lineTo(m + 1, -1); x.stroke(); x.strokeStyle = BILL; x.lineWidth = 5; x.stroke(); x.beginPath(); x.moveTo(m - 3, 1); x.lineTo(m + 5, -5); x.lineTo(m + 14, 1); x.closePath(); x.fillStyle = BILL; x.fill(); x.strokeStyle = INK; x.lineWidth = w * 0.7 / k; x.stroke(); }
+  x.save(); x.rotate(0.02 * Math.sin(t)); one(CHICK.tail, DARK, INK, w * 0.9); one(CHICK.body, DOWN, INK); x.save(); x.clip(Game.path(CHICK.body)); one(CHICK.back, DARK); x.fillStyle = BUFF; for (const [u, v, q] of [[-28, -44, 4.5], [-10, -50, 4.5], [8, -50, 3.5]]) { x.beginPath(); x.ellipse(u, v, q * 1.3, q, -0.3, 0, TAU); x.fill(); } x.fillStyle = 'rgba(214,140,30,.28)'; x.beginPath(); x.ellipse(-4, -3, 40, 11, 0, 0, TAU); x.fill(); x.restore(); one(CHICK.body, null, INK);
+  x.save(); if (joy) { x.translate(-16, -36); x.rotate(0.5 + 0.55 * Math.sin(t * 2)); x.translate(16, 36); } one(CHICK.wing, BROWN, INK, w * 0.85); x.strokeStyle = BUFF; x.lineWidth = w * 0.7 / k; x.beginPath(); x.moveTo(-12, -30); x.quadraticCurveTo(-2, -26, 7, -29); x.stroke(); x.restore(); x.restore();
+  x.save(); x.translate(look, -nod); x.rotate(joy ? -0.12 : 0); if (joy && Math.sin(t) > -0.2) one(CHICK.open, '#c9641f', INK, w * 0.7); one(CHICK.bill, BILL, INK, w * 0.85); one(CHICK.head, DOWN, INK); x.save(); x.clip(Game.path(CHICK.head)); one(CHICK.cap, DARK); one(CHICK.stripe, DARK); x.fillStyle = 'rgba(226,130,70,.4)'; x.beginPath(); x.arc(41, -58, 5, 0, TAU); x.fill(); x.restore(); one(CHICK.head, null, INK); x.fillStyle = INK; x.beginPath(); x.arc(44, -70, 5.6, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(42.3, -72.4, 2.1, 0, TAU); x.fill(); x.restore(); x.restore();
+}
+/* the water round a swimming duck, L long with its waterline at (a, b): a soft edge that laps along the belly, and a short wake that slides back and fades within a body length, so that it can't be taken for the waves of the frogs */
+function wake(x, a, b, L, dir, now, go) {
+  x.save(); x.translate(a, b); x.scale(dir, 1); x.lineCap = 'round'; x.strokeStyle = '#d9f3d2';
+  if (go) for (let i = 0; i < 4; i++) { const u = (now * 1.15 + i / 4) % 1, q = L * (0.42 + 0.62 * u), h = L * (0.035 + 0.13 * u); x.globalAlpha = 0.75 * Math.sin(Math.min(1, u * 1.25 + 0.12) * Math.PI); if (x.globalAlpha < 0.02) continue; x.lineWidth = Math.max(1, L * 0.03 * (1.15 - u)); for (const k of [-0.75, 1]) { x.beginPath(); x.moveTo(-q, h * k + L * 0.03); x.quadraticCurveTo(-q + L * 0.07, h * k * 1.02 + L * 0.03, -q + L * 0.19, h * k * 0.55 + L * 0.03); x.stroke(); } }
+  else for (let i = 0; i < 2; i++) { const u = (now * 0.35 + i / 2) % 1; x.globalAlpha = 0.5 * Math.sin(u * Math.PI); x.lineWidth = Math.max(1, L * 0.022); for (const k of [-1, 1]) { x.beginPath(); x.ellipse(0, L * 0.05, L * (0.5 + 0.12 * u), L * (0.08 + 0.05 * u), 0, k > 0 ? 0.05 * Math.PI : 0.72 * Math.PI, k > 0 ? 0.28 * Math.PI : 0.95 * Math.PI); x.stroke(); } }
+  x.restore();
+}
+/* the duck in the water: bird() draws it. What is under the surface shows only dimly, and foam runs along the edge from the breast back to the tail. At rest it only laps */
+function lap(x, a, b, L, dir, now, go, tip, bird) {
+  const N = 22, half = L * (tip ? 0.36 : 0.47), top = u => b + L * (0.012 + (go ? 0.017 : 0.01) * Math.sin(u * 15 + now * (go ? 9 : 2.6)) + 0.012 * Math.sin(u * 7 - now * 3)) - L * (tip ? 0.085 : 0.05) * (2 * u - 1) ** 2, X = u => a + dir * (half - 2 * half * u) + (tip ? 0 : -dir * L * 0.03);
+  x.save(); x.lineCap = x.lineJoin = 'round'; const side = up => { x.beginPath(); x.moveTo(a + dir * L * 2, top(0)); for (let i = 0; i <= N; i++) x.lineTo(X(i / N), top(i / N)); x.lineTo(a - dir * L * 2, top(1)); x.lineTo(a - dir * L * 2, b + up * L * 2); x.lineTo(a + dir * L * 2, b + up * L * 2); x.closePath(); x.clip(); };
+  x.save(); side(1); x.globalAlpha = 0.2; bird(); x.restore(); x.save(); side(-1); bird(); x.restore();
+  /* foam: a line that is thick where the water piles up and thin behind, with small lumps riding along it */
+  const fat = u => L * Math.min(1, 9 * u + 0.1, 5 * (1 - u)) * (0.012 + (go || tip ? 0.03 : 0.012) * (tip ? 0.8 + 0.3 * Math.sin(u * 17 + now * 6) : (1 - u) ** 1.5 + 0.25 * Math.sin(u * 19 + now * 7) ** 2)); x.beginPath(); for (let i = 0; i <= N; i++) x[i ? 'lineTo' : 'moveTo'](X(i / N), top(i / N) - fat(i / N) * 0.6); for (let i = N; i >= 0; i--) x.lineTo(X(i / N), top(i / N) + fat(i / N)); x.closePath(); x.fillStyle = '#eefbe8'; x.fill();
+  if (go || tip) for (let i = 0; i < 9; i++) { const u = (now * 0.8 + i / 9) % 1, q = L * 0.026 * (1.25 - u) * (0.7 + 0.3 * Math.sin(i * 5)); disc(x, X(u), top(u) - q * 0.2, q, '#ffffff', null); }
+  if (go) for (let i = 0; i < 4; i++) { const t = (now * 2 + i / 4) % 1; disc(x, a + dir * L * (0.45 + 0.1 * t), b + L * (0.01 - 0.13 * Math.sin(t * Math.PI) * (0.6 + 0.4 * (i % 2))), L * 0.017 * (1.25 - t), '#eefbe8', null); }
+  /* soft ripples in front, no farther out than the duck is long */
+  for (let i = 0; i < 3; i++) { const u = (now * (go || tip ? 0.9 : 0.35) + i / 3) % 1, rx = half * (1.02 + 0.34 * u), ry = L * (0.13 + 0.15 * u); x.globalAlpha = 0.6 * Math.sin(Math.min(1, u * 1.1 + 0.1) * Math.PI); x.strokeStyle = '#cfeccb'; x.lineWidth = Math.max(0.9, L * 0.022 * (1.2 - u)); for (const [m, n] of [[0.1, 0.33], [0.4, 0.62], [0.7, 0.92]]) { x.beginPath(); x.ellipse(a, b + L * 0.02, rx, ry, 0, (m + 0.03 * Math.sin(now * 2 + i)) * Math.PI, n * Math.PI); x.stroke(); } }
+  x.restore();
+}
+/* the hen, L long, her waterline at (a, b). dir 1 swims right. tip: 1 upside down. o.calls: beak open. o.feet: standing */
+function duck(x, a, b, L, dir, roll, tip, o = {}) {
+  const k = L / 100, w = Math.max(1.3, L * 0.019), one = (d, f, e, q = w) => { const p = Game.path(d); if (f) { x.fillStyle = f; x.fill(p); } if (e) { x.strokeStyle = e; x.lineWidth = q / k; x.stroke(p); } }, scales = (list, c, r) => { x.strokeStyle = c; x.lineWidth = Math.max(0.9, L * 0.014) / k; x.beginPath(); for (const [u, v] of list) { x.moveTo(u + r, v - r * 0.5); x.quadraticCurveTo(u - r * 0.9, v - r * 0.8, u - r * 0.5, v + r * 0.7); } x.stroke(); }; x.save(); x.translate(a, b); x.scale(dir, 1); x.lineJoin = x.lineCap = 'round';
+  if (tip) { /* only the tail and the kicking feet are above the water */
+    x.scale(k, k); x.rotate(-0.08 + roll * 0.25); for (const [m, z] of [[-6, 0], [14, 2]]) { const q = 7 * Math.sin(o.t * 13 + z); for (const [c, d] of [[INK, 9], [BILL, 5]]) { x.strokeStyle = c; x.lineWidth = d; x.beginPath(); x.moveTo(m, -34); x.lineTo(m + q * 0.5, -56); x.stroke(); } x.save(); x.translate(m + q * 0.5, -56); x.rotate(q * 0.05); one('M-3 3L-9-16L0-13L6-20L10-10L18-10L5 4Z', BILL, INK, w * 0.9); x.restore(); }
+    one('M-33 12C-36-16-28-34-14-44C-10-50-8-58-7-66C2-60 10-52 14-44C28-36 36-18 33 12C22 27-22 27-33 12Z', BROWN, INK); scales([[-18, -24], [-4, -28], [10, -24], [-22, -10], [-8, -13], [6, -13], [20, -10]], DARK, 5); one('M-16-42C-10-50-8-58-7-66C2-60 10-52 14-44C6-38-8-36-16-42Z', BUFF, INK); one('M-9-46C-7-54-7-60-7-66C-2-62 2-57 5-52Z', DARK); x.restore(); return;
+  }
+  x.rotate(roll * 0.28); x.scale(k, k);
+  if (o.feet) for (const m of [-8, 10]) { for (const [c, d] of [[INK, 7.5], [BILL, 4.5]]) { x.strokeStyle = c; x.lineWidth = d; x.beginPath(); x.moveTo(m, 8); x.lineTo(m + 1, 22); x.stroke(); } one(`M${m - 3} 25L${m + 5} 19L${m + 14} 25Z`, BILL, INK, w * 0.8); }
+  one(HEN.tail, DARK, INK); one(HEN.body, BROWN, INK); x.save(); x.clip(Game.path(HEN.body)); one(HEN.tail, BUFF, DARK, w * 0.7); one(HEN.breast, '#c79456'); one(HEN.low, BUFF); scales([[-30, 1], [-18, 5], [-6, 7], [6, 7], [18, 3], [28, -3], [24, -11], [33, -10], [30, 3]], DARK, 3.6); x.restore(); one(HEN.body, null, INK);
+  one(HEN.wing, '#9b6a38', INK, w * 0.9); x.save(); x.clip(Game.path(HEN.wing)); one(HEN.wing2, DARK); scales([[-2, -14], [8, -14], [3, -7], [13, -8], [-3, -1]], BUFF, 3.6); x.restore(); one(HEN.blue, '#3d6fe0', '#fff', w * 0.8);
+  one(HEN.neck, BUFF, INK); x.save(); x.clip(Game.path(HEN.neck)); one('M10-22C22-14 34-15 46-21L46-4L10-6Z', '#c79456'); scales([[20, -20], [29, -17], [37, -19], [24, -30], [33, -29]], DARK, 2.6); one('M16-50C18-66 30-72 42-70C52-68 56-62 56-58C46-62 36-62 30-57C24-52 22-40 20-26L10-20Z', DARK); one('M28-55C36-58 46-58 56-54L55-50C46-53 36-52 28-50Z', DARK); x.restore(); one(HEN.neck, null, INK);
+  if (o.calls) one(HEN.open, '#c9641f', INK, w * 0.8); x.save(); if (o.calls) { x.translate(53, -50); x.rotate(-0.16); x.translate(-53, 50); } one(HEN.bill, BILL, INK, w * 0.9); one('M55-54C60-54 64-51 68-50C63-48 58-48 55-49Z', DARK); one(HEN.gape, null, '#8a4a1a', w * 0.7); x.restore();
+  x.fillStyle = INK; x.beginPath(); x.arc(43, -56, 4.6, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(41.6, -57.6, 1.7, 0, TAU); x.fill(); x.restore();
+}
+const buf = { key: '' }, cv2 = document.createElement('canvas'), pads = []; { const r = rand(913); for (let i = 0; i < 400 && pads.length < 15; i++) { const p = [(r() - 0.5) * 22.4, 1.6 + r() * 17, 0.42 + r() * 0.28, r() * 6, i % 3 === 0]; if (pads.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 3)) pads.push(p); } }
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c3'), 0.72, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, bank = nar ? 26 : 34, s = Math.min(W / WIDE, (H - strip - bank) / (TILT * 17.4)), y0 = strip + bank + 2.3 * s * TILT, lam = K.st === 'aim' ? +$('gl').value : K.lam, r = R, slow = Kit.reduce ? 0.4 : 1, amp = nar ? 5.5 : 8.5, X = m => W / 2 + m * s, Y = m => y0 + m * s * TILT;
+  $('glo2').textContent = f($('gl').value, 2) + ' m'; if (K.st !== 'aim') K.t += dt * slow; const run = K.st !== 'aim', k = TAU / lam, w = k * SPEED, clock = now * slow, RMAX = 34, N = 2048, T = buf.T || (buf.T = new Float32Array(N + 1)), front = run ? 1.5 * lam + K.t * SPEED : 0;
+  /* the height of the water at a distance from one frog: a table, looked up twice for every point */
+  for (let i = 0; i <= N; i++) { const q = i / N * RMAX, near = clamp((1.75 * lam - q) / (0.7 * lam), 0, 1), e = run ? Math.max(near, clamp((front - q) / lam, 0, 1)) : near; T[i] = e * 0.62 * Math.cos(k * q - w * clock) / Math.sqrt(1 + q / 3); }
+  const at = (a, b) => T[Math.min(N, Math.hypot(a + r.d / 2, b) * N / RMAX) | 0] + T[Math.min(N, Math.hypot(a - r.d / 2, b) * N / RMAX) | 0], fade = q => 0.62 / Math.sqrt(1 + q / 3);
+  /* water that really rises and falls: each column is drawn from the back to the front, moved up by its height */
+  const z = nar ? 1.3 : 1.6, lw = Math.round(W / z), lh = Math.round((H - strip) / z), key = [lw, lh, r.d, s.toFixed(3)].join(), m0 = (strip - y0) / (s * TILT), m1 = (H - y0) / (s * TILT) + 0.9, nj = Math.round((m1 - m0) * s * TILT / z * 1.0), qx = W / s / lw, qy = (m1 - m0) / nj;
+  if (buf.key !== key) { buf.key = key; cv2.width = lw; cv2.height = lh; buf.g = cv2.getContext('2d'); buf.im = buf.g.createImageData(lw, lh); buf.d = new Uint32Array(buf.im.data.buffer); buf.i1 = new Uint16Array(lw * nj); buf.i2 = new Uint16Array(lw * nj); for (let j = 0; j < nj; j++) for (let i = 0; i < lw; i++) { const a = (i + 0.5) * qx - W / s / 2, b = m0 + (j + 0.5) * qy; buf.i1[j * lw + i] = Math.min(N, Math.hypot(a + r.d / 2, b) * N / RMAX); buf.i2[j * lw + i] = Math.min(N, Math.hypot(a - r.d / 2, b) * N / RMAX); } }
+  if (!TONES.lut) { const c = TONES.map(([v, h]) => [v, parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]); TONES.lut = new Uint32Array(1025); for (let i = 0; i <= 1024; i++) { const v = i / 512 - 1; let q = c[0].slice(1); for (let n = 1; n < c.length; n++) { const u = clamp((v - c[n][0]) / 0.07 + 0.5, 0, 1); q = q.map((p, m) => p + (c[n][m + 1] - p) * u); } TONES.lut[i] = (255 << 24 | Math.round(q[2]) << 16 | Math.round(q[1]) << 8 | Math.round(q[0])) >>> 0; } }
+  { const d = buf.d, lut = TONES.lut, i1 = buf.i1, i2 = buf.i2, g = amp / z, tilt = lam / TAU / qy * 0.5; d.fill(lut[512]); for (let i = 0; i < lw; i++) { let old = T[i1[i]] + T[i2[i]], p0 = -1, v0 = 0; for (let j = 0; j < nj; j++) { const n = j * lw + i, h = T[i1[n]] + T[i2[n]], v = h * 0.5 + (old - h) * tilt * 1.3; old = h; const p1 = j - h * g; if (p1 > p0) { const m = 1 / (p1 - p0); for (let q = p0 < 0 ? 0 : Math.ceil(p0); q <= p1 && q < lh; q++) { const u = v0 + (v - v0) * (q - p0) * m; d[q * lw + i] = lut[u <= -1 ? 0 : u >= 1 ? 1024 : (u * 512 + 512) | 0]; } } p0 = p1; v0 = v; } } buf.g.putImageData(buf.im, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cv2, 0, strip, W, H - strip); }
+  /* the far bank, with reeds */
+  Game.put(x, Game.sheet(x, 'bank', bank, W, strip + bank + 24, g => {
+    const q = rand(31), b = strip + bank, edge = a => b - 6 + 4 * Math.sin(a / 41) + 2 * Math.sin(a / 17), shore = (dy, c) => { g.beginPath(); g.moveTo(0, 0); for (let a = 0; a <= W + 6; a += 6) g.lineTo(a, edge(a) + dy); g.lineTo(W + 6, 0); g.closePath(); g.fillStyle = c; g.fill(); };
+    shore(6, 'rgba(8,34,29,.55)'); shore(3, '#4e4029'); shore(0, '#8b7148'); shore(-4, '#2f6b3a'); shore(-13, '#28592f');
+    for (let i = 0; i < W / 26; i++) { const a = q() * W, c = edge(a) + 1, r = 3 + q() * 5; g.beginPath(); g.ellipse(a, c, r * 1.4, r, 0, 0, TAU); g.fillStyle = ['#8d979b', '#737e84', '#a3abad'][i % 3]; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }
+    for (let i = 0; i < W / 15; i++) { const a = q() * W, e = edge(a) - 6 - q() * 9; g.strokeStyle = q() < 0.5 ? '#4e9a4c' : '#3c8242'; g.lineWidth = 1.8; g.beginPath(); for (const k of [-4, -1.5, 1.5, 4]) { g.moveTo(a + k * 0.4, e); g.quadraticCurveTo(a + k * 0.7, e - 5, a + k * 1.5, e - 8); } g.stroke(); }
+    for (let n = 0; n < W / 70; n++) { /* clumps of cattails */ const c = (n + 0.2 + 0.6 * q()) * 70, m = 3 + Math.floor(q() * 4); for (let i = 0; i < m; i++) { const a = c + (i - m / 2) * 6 + q() * 3, h = 17 + q() * 11, e = edge(a) + 7, v = (i - m / 2) * 2.4, t = Math.max(strip + 2, e - h); g.strokeStyle = '#1f5a34'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(a, e); g.quadraticCurveTo(a, e - h * 0.6, a + v * 1.6, t + 4); g.stroke(); g.strokeStyle = i % 2 ? '#7cc05c' : '#5aa94f'; g.lineWidth = 2; g.stroke(); if (i % 2 === 0) { g.strokeStyle = '#3c2413'; g.lineWidth = 6; g.beginPath(); g.moveTo(a + v * 0.8, t + 11); g.lineTo(a + v, t + 4); g.stroke(); g.strokeStyle = '#9a5f32'; g.lineWidth = 3.8; g.stroke(); } } }
+  }), 0, 0);
+  /* lily pads show which water moves */
+  const lift = (a, b) => at(a, b) * amp, DL = (nar ? 38 : 56) * Math.min(1, s / (nar ? 15 : 28)), dw = 1.5 * s, seen = []; for (const [a, b, q, t, bl] of pads) if (Math.hypot(Math.abs(a) - r.d / 2, b) > 2 && !(b > 0 && Math.abs(a) < r.d / 2 && b < 2.5) && !(b > r.y - 1.6 && Math.abs(a - r.x) < 1.7) && Y(b) < H - 6 && Math.min(distTo(a, b, -r.d / 2), distTo(a, b, r.d / 2)) > 0) { pad(x, X(a), Y(b) - lift(a, b), q * s, t, bl); seen.push([X(a) - q * s, Y(b) - q * s * 0.6, X(a) + q * s, Y(b) + q * s * 0.6]); }
+  /* the dock, from P to the near shore, with two ducklings waiting */
+  const px = X(r.x), py = Y(r.y), PL = nar ? 7 : 10; x.fillStyle = 'rgba(6,26,22,.45)'; x.fillRect(px - dw / 2 + 6, py + 8, dw, H); x.fillStyle = '#5b3f27'; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.rect(px - dw / 2 + 1, py + 2, dw - 2, 7); x.fill(); x.stroke();
+  for (let y = py, i = 0; y < H; y += PL, i++) { x.fillStyle = ['#c69761', '#b98a55', '#cda06c', '#bd9059'][i * 7 % 4]; const o = (i * 5 % 3) - 1; x.beginPath(); x.rect(px - dw / 2 + o, y, dw, PL); x.fill(); x.strokeStyle = '#7d5a34'; x.lineWidth = 1.1; x.stroke(); if (!nar) { x.fillStyle = '#6b4c2b'; for (const c of [-1, 1]) { x.beginPath(); x.arc(px + c * (dw / 2 - 6) + o, y + PL / 2, 1, 0, TAU); x.fill(); } } }
+  { const p = Math.max(5, dw * 0.13); for (let y = py + 3; y < H; y += 3.6 * s) for (const c of [-1, 1]) { const a = px + c * dw / 2; x.fillStyle = '#6a4a2c'; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.rect(a - p / 2, y - 2, p, p * 1.7); x.fill(); x.stroke(); x.beginPath(); x.ellipse(a, y - 2, p / 2, p * 0.32, 0, 0, TAU); x.fillStyle = '#d9b27c'; x.fill(); x.stroke(); } }
+  const joy = K.st === 'done' && K.won, hop = u => joy ? Math.abs(Math.sin((now + u) * 7)) * 5 : 0; duckling(x, px - dw * 0.08, py + dw * 1.2 - hop(0), DL * 0.56, 1, now, joy, 0); duckling(x, px + dw * 0.08, py + dw * 2 - hop(0.2), DL * 0.56, -1, now, joy, 1);
+  /* the frogs */
+  const FR = (nar ? 16 : 23) * Math.min(1, s / (nar ? 15 : 28)), up = lift(-r.d / 2, 0) * 0.9, S1 = [X(-r.d / 2), Y(0)], S2 = [X(r.d / 2), Y(0)], sq = 0.5 - 0.5 * Math.cos(-w * clock); for (const S of [S1, S2]) frog(x, ...S, FR, up, sq, now, (now + S[0]) % 4.3 < 0.13); const g = nar ? 14 : 15.5; Game.label(x, 'S₁', S1[0] - FR * 1.5 - 12, S1[1] - FR * 1.1, { s: g + 1, c: '#ffe04a' }); Game.label(x, 'S₂', S2[0] + FR * 1.5 + 12, S2[1] - FR * 1.1, { s: g + 1, c: '#ffe04a' });
+  /* the known distances, until the duck leaves */
+  const ends = [S1, S2].map(S => { const l = Math.hypot(px - S[0], py - S[1]), u = [(px - S[0]) / l, (py - S[1]) / l]; return [[S[0] + u[0] * FR * 1.9, S[1] + u[1] * FR * 1.9], [px - u[0] * 13, py - u[1] * 13]]; });
+  if (K.st === 'aim') { ends.forEach(e => { line(x, e, INK, 4.5, [8, 6]); line(x, e, '#ffe04a', 2.2, [8, 6]); }); }
+  /* the duck and its wake of dots */
+  const start = Math.min(r.d / 2, (K.n - 0.5) * lam / 2), none = (K.n - 0.5) * lam >= r.d; let pos = [none ? r.side * start : onLine(K.n, lam, r.d, r.side, OUT), none ? 1.7 : OUT, r.side], tip = 0; if (run) { const m = Math.min(K.all, Math.max(0, K.t - 0.5) * SWIM); pos = where(m); if (K.st === 'run' && m >= K.all) over(); x.fillStyle = '#fff'; for (let q = 0.35; q < Math.min(m, K.calm); q += 0.5) { const p = where(q); x.beginPath(); x.arc(X(p[0]), Y(p[1]), nar ? 1.6 : 2.1, 0, TAU); x.fill(); } if (K.st === 'done' && !K.won) tip = 1; if (m > K.calm + 0.02 && Math.abs(pos[2]) < 0.01) pos[2] = Math.sign(r.x - pos[0]); }
+  if (joy) { const u = clamp((K.t - K.end) / 0.45, 0, 1); duck(x, mix(X(pos[0]), px, u), mix(Y(pos[1]), py + dw * 0.3 - DL * 0.1, u) - Math.sin(u * Math.PI) * 16 - (u === 1 ? hop(0.1) : 0), DL, r.side > 0 ? -1 : 1, 0, 0, { feet: u === 1, calls: K.t - K.end < 0.17 || K.t - K.end > 0.27 && K.t - K.end < 0.5 }); }
+  else { const h = lift(pos[0], pos[1]), slope = (lift(pos[0] + 0.3, pos[1]) - lift(pos[0] - 0.3, pos[1])) / (0.6 * s), dir = (pos[2] || r.side) < 0 ? -1 : 1, a = X(pos[0]), b = Y(pos[1]) - h; const swims = K.st === 'run' && K.t > 0.5; if (!tip) wake(x, a, b, DL, dir, now * slow, swims); lap(x, a, b, DL, dir, now * slow, swims, tip, () => duck(x, a, b + (tip ? 0 : DL * 0.05), DL, dir, clamp(-slope * dir * 4, -1, 1), tip, { t: now })); if (tip) { const u = clamp((K.t - K.end) / 0.7, 0, 1); if (u < 1) for (let i = 0; i < 7; i++) { const c = (i - 3) * 9 * u; disc(x, a + c, b - 26 * Math.sin(u * Math.PI) * (1 - Math.abs(i - 3) / 5), 2.6, '#d9f3d2', null); } } }
+  if (K.st === 'aim') { const segs = [...ends, ...seen, [S1[0] - FR * 2, S1[1] - FR * 2.2, S1[0] + FR * 2, S1[1] + FR], [S2[0] - FR * 2, S2[1] - FR * 2.2, S2[0] + FR * 2, S2[1] + FR], [px - dw / 2, py - 12, px + dw / 2, H], [X(pos[0]) - DL * 0.6, Y(pos[1]) - DL * 0.8, X(pos[0]) + DL * 0.6, Y(pos[1]) + 8]]; ends.forEach((e, i) => { const t = `PS${i ? '₂' : '₁'} = ${f(i ? r.p2 : r.p1, 2)} m`, tw = Kit.width(x, t, g, 800), spots = []; for (const u of [0.55, 0.45, 0.65, 0.35, 0.75, 0.25]) for (const o of [9, 17, 26, 38]) for (const k of i ? [1, -1] : [-1, 1]) spots.push([mix(e[0][0], e[1][0], u) + k * (tw / 2 + o), mix(e[0][1], e[1][1], u)]); const p = Game.place(tw, g, spots, segs, W, H); segs.push([p[0] - tw / 2, p[1] - g, p[0] + tw / 2, p[1] + g]); Game.label(x, t, ...p, { s: g, c: '#ffe04a' }); }); }
+  Game.label(x, 'P', px + r.side * (dw / 2 + (nar ? 13 : 19)), py + 6, { s: g + 1, c: '#ffe04a' }); Game.banner(x, W, nar, strip);
+  const out = [['PS₁', unit(f(r.p1, 2), 'm')], ['PS₂', unit(f(r.p2, 2), 'm')], ['Frogs apart, d', unit(f(r.d, 1), 'm')]]; if (K.st === 'done') out.push(['Calm line to P', K.c.gap > 20 ? 'never close' : unit(f(K.c.gap, 2), 'm')]); tiles($('gout'), out, 'Nodal lines: |PₙS₁ − PₙS₂| = (n − ½)λ');
+}
+const distTo = (a, b, sx) => { /* pads keep off the two measuring lines */ const vx = R.x - sx, vy = R.y, t = clamp(((a - sx) * vx + b * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(a - sx - t * vx, b - t * vy) - 0.8; };
+fresh(); Game.setup({ canvas: 'c3', aria: 'A pond with two frogs that bounce on lily pads and send out waves. A duck between them must reach a dock at P along calm water.', draw });
+window.GameTest = { K, get R() { return R; }, onLine, closest, fresh, go, set: r => { R = r; aim(); } };
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'sl', from: 1.2, to: 2.4, base: { sd: 4 }, read: '|PS₁', name: 'the path difference at P, in wavelengths', say: 'P stays where it is. The wavelength goes from 1.2 cm to 2.4 cm.' },
+    { control: 'sl', from: 1.2, to: 2.4, base: { sd: 4 }, read: 'PS₁', name: 'the distance PS₁', say: 'P stays where it is. The wavelength goes from 1.2 cm to 2.4 cm.' },
+    { control: 'sd', from: 2, to: 6, base: { sl: 1.6 }, read: '|PS₁', name: 'the path difference at P, in wavelengths', say: 'P stays where it is. The sources move apart, from 2.0 cm to 6.0 cm.' },
+  ],
+  mystery: { control: 'sl', name: 'the wavelength λ', unit: 'cm', min: 1, max: 3, hide: ['|PS₁'], how: 'Drag P onto a nodal line, count which one it is, and use PS₁ and PS₂.', tol: 0.08 },
+  real: { 'PS₁': { abs: 0.1 }, 'PS₂': { abs: 0.1 } },
+  table: { read: ['PS₁', 'PS₂', '|PS₁', 'P is'], skip: ['gl'] },
+});
+</script>
+</body>
+</html>

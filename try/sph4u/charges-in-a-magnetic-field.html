@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charges in a magnetic field · SPH4U</title>
+<meta name="description" content="Bend a disguised ion into the right jar, or sort isotopes like a mass spectrometer.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=63"></script>
+<section class="sim" id="p-bfield">
+  <div class="left">
+    <div class="stage"><canvas id="c6"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The ion enters moving down. Use RHR #3 to decide which way <span class="v">B</span> must point to bend it toward the yellow jar.</span></p>
+      <p><b>Try</b> <span>Sketch the path from the slit to the jar and mark r on it. Work out the field strength, then launch.</span></p>
+      <p><b>Explain</b> <span>Could two ions with different masses land in the same jar at the same speed and field? What would they need to have in common?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>Turn on “Predict first”. Use RHR #3 to decide which way the ion will curve.</span></p>
+      <p><b>Try</b> <span>Launch it to check. Then change the sign of the charge and the direction of <span class="v">B</span>, predicting each time.</span></p>
+      <p><b>Explain</b> <span>How do mass, speed and field strength each change the radius? Does the magnetic force ever change the ion’s speed?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Charges in a magnetic field</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="seg" id="gmode" role="group" aria-label="What you know about the ion"><button data-v="known" aria-pressed="true">Mass given</button><button data-v="mystery" aria-pressed="false">Mystery mass</button></div>
+    <div class="ctl"><label for="gB">Field strength <output id="gBo"></output></label><input type="range" id="gB" min="0.05" max="1" step="0.01" value="0.5"></div>
+    <div class="seg" id="gdir" role="group" aria-label="Field direction"><button data-v="in" aria-pressed="true"><span class="v">B</span>&nbsp;into page</button><button data-v="out" aria-pressed="false"><span class="v">B</span>&nbsp;out of page</button></div>
+    <div class="row"><button class="btn acc" id="ggo">Launch ion</button><button class="btn" id="gnew">New ion</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">An ion enters a uniform magnetic field and curves onto a detector. This is how a mass spectrometer sorts isotopes.</p>
+    <div class="seg" role="group" aria-label="Field direction"><button id="bIn" aria-pressed="true"><span class="v">B</span>&nbsp;into page</button><button id="bOut" aria-pressed="false"><span class="v">B</span>&nbsp;out of page</button></div>
+    <div class="seg" role="group" aria-label="Charge"><button id="q1" aria-pressed="true">+1</button><button id="q2" aria-pressed="false">+2</button><button id="qm" aria-pressed="false">−1</button></div>
+    <div class="ctl"><label for="bm">Ion mass <output id="bmo"></output></label><input type="range" id="bm" min="1" max="60" step="1" value="20"></div>
+    <div class="ctl"><label for="bv">Speed <output id="bvo"></output></label><input type="range" id="bv" min="1" max="8" step="0.1" value="4"></div>
+    <div class="ctl"><label for="bB">Field strength <output id="bBo"></output></label><input type="range" id="bB" min="0.05" max="0.6" step="0.01" value="0.3"></div>
+    <label class="sw">Hide the path <input type="checkbox" id="bP"></label>
+    <div class="row"><button class="btn acc" id="bGo">Launch ion</button><button class="btn" id="bIso">Fire isotope pair (m and m + 2)</button></div>
+    <div id="r6"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Uses <span class="nb">e = 1.60 × 10⁻¹⁹ C</span> and <span class="nb">1 u = 1.66 × 10⁻²⁷ kg</span>, with each ion’s mass to the nearest u. An ion that lands within <span class="nb">1.5 cm</span> of the middle of a jar goes in. The ions, and their hats, are drawn far larger than life.</p></div><div class="forS"><p>Uses e = 1.60 × 10⁻¹⁹ C.</p></div></footer>
+
+<script src="../assets/things.js?v=1"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2,D=Math.PI/180;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a',RD='#ff4d5e',GN='#3ddc84',OR='#ff9f43',PU='#c084fc';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function ball(x,px,py,r,fill,stroke){x.fillStyle=fill;x.beginPath();x.arc(px,py,r,0,TAU);x.fill();x.strokeStyle=stroke||'rgba(255,255,255,.85)';x.lineWidth=2;x.stroke();}
+/* vector label: letter with an arrow over it, optional subscript */
+function vtx(x,t,sub,px,py,o){o=o||{};const s=o.s||16;x.font=(o.w||700)+' '+s+'px '+FONT;const w1=x.measureText(t).width;x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;const w2=sub?x.measureText(sub).width+1:0;
+  let a=o.a==='center'?px-(w1+w2)/2:o.a==='right'?px-w1-w2:px;const col=o.c||TX;
+  x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.font=(o.w||700)+' '+s+'px '+FONT;x.fillText(t,a,py);
+  if(sub){x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;x.fillText(sub,a+w1+1,py+s*0.32);}
+  const ay=py-s*0.62;x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();x.moveTo(a+1,ay);x.lineTo(a+w1-1,ay);x.stroke();
+  x.beginPath();x.moveTo(a+w1+1,ay);x.lineTo(a+w1-4,ay-3);x.lineTo(a+w1-4,ay+3);x.closePath();x.fill();return w1+w2;}
+function arrow(x,x0,y0,x1,y1,col,w,head){const L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const g=Math.atan2(y1-y0,x1-x0),h=head||Math.min(13,L*0.45);
+  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w||3;x.lineCap='round';x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-h*0.7*Math.cos(g),y1-h*0.7*Math.sin(g));x.stroke();
+  x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(g-0.42),y1-h*Math.sin(g-0.42));x.lineTo(x1-h*Math.cos(g+0.42),y1-h*Math.sin(g+0.42));x.closePath();x.fill();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t){const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(const s of STARS){x.fillStyle='rgba(220,230,255,'+(0.45+0.4*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();}}
+function lab(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1626');g.addColorStop(1,'#070b13');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let j=0;j<H;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke();}}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const fills=[];document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+function seg(ids,cb){ids.forEach(id=>{$(id).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===id?'true':'false'));cb(id);};});}
+function dirS(deg,L){deg=((deg%360)+360)%360;const r=Math.round(deg);if(r%90===0)return '['+L[(r/90)%4]+']';const q=Math.floor(deg/90),a=deg-q*90;return '['+L[q]+Math.round(a)+L[(q+1)%4]+']';}
+function dir8(deg){return dirS(deg,['E','N','W','S']);}
+function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+
+const EQ=1.6e-19;
+/* =========================== Ch 8 charges in B =========================== */
+const MU=1.66e-27;const BF={dir:-1,qs:1,ions:[],s:0,predict:false};
+seg(['bIn','bOut'],id=>{BF.dir=id==='bIn'?-1:1;BF.ions=[];});seg(['q1','q2','qm'],id=>{BF.qs={q1:1,q2:2,qm:-1}[id];BF.ions=[];});
+/* BF.s is how far the ions have gone since launch, in picture widths */
+const bLaunch=ms=>{BF.s=0;BF.ions=ms.map((m,i)=>({m,col:i?'#ff7ab8':'#5ad1ff'}));};
+const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+$('bGo').onclick=()=>bLaunch([+$('bm').value]);$('bIso').onclick=()=>bLaunch([+$('bm').value,+$('bm').value+2]);
+['bm','bv','bB'].forEach(i=>$(i).addEventListener('input',()=>{BF.ions=[];}));
+function drawBfield(dt,t){
+  const {x,W,H}=fit($('c6'),0.66,1.15,620);lab(x,W,H);
+  const m=+$('bm').value,v=+$('bv').value*1e5,B=+$('bB').value,q=BF.qs*EQ,pred=$('bP').checked;
+  $('bmo').textContent=m+' u';$('bvo').textContent=f1(+$('bv').value)+' × 10⁵ m/s';$('bBo').textContent=f2(B)+' T';
+  const y0=Math.max(H*0.3,Math.min(H*0.36,H-W/4-14)),xs=W/2,scm=(W*0.44)/60; /* px per cm */
+  /* field region */
+  x.fillStyle='rgba(120,90,255,.08)';x.fillRect(0,y0,W,H-y0);
+  for(let i=0;i<14;i++)for(let j=0;j<8;j++){const px=(i+0.5)*W/14,py=y0+(j+0.5)*(H-y0)/8;const q=(B-0.05)/0.55,rb=3.5+5.5*q,cr=rb*0.66;x.strokeStyle='rgba(190,170,255,'+(0.28+0.4*q)+')';x.lineWidth=1+1.2*q;/* a stronger field draws bigger, bolder symbols */
+    if(BF.dir<0){x.beginPath();x.arc(px,py,rb,0,TAU);x.moveTo(px-cr,py-cr);x.lineTo(px+cr,py+cr);x.moveTo(px+cr,py-cr);x.lineTo(px-cr,py+cr);x.stroke();}
+    else{x.beginPath();x.arc(px,py,rb,0,TAU);x.stroke();x.fillStyle='rgba(190,170,255,'+(0.4+0.4*q)+')';x.beginPath();x.arc(px,py,1.4+1.6*q,0,TAU);x.fill();}}
+  txt(x,BF.dir<0?'[in]':'[out]',W-14,24,{a:'right',c:'#cbbcff',s:15});vtx(x,'B','',W-(BF.dir<0?46:56),24,{c:'#cbbcff',a:'right',s:17});
+  /* detector plate + ruler */
+  for(const [a,b] of [[-4,xs-12],[xs+12,W+4]])Things.box(x,a,y0-4,b-a,8,1,'#4a5a75','#c9d3e2',1.1);
+  for(let c=-60;c<=60;c+=10){const px=xs+c*scm;if(Math.abs(c)<1)continue;x.strokeStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(px,y0-4);x.lineTo(px,y0-12);x.stroke();
+    if(c%20===0)txt(x,Math.abs(c)+'',px,y0-20,{a:'center',s:11,c:TM});}
+  txt(x,W<600?'distance (cm)':'detector: distance from the slit (cm)',14,24,{s:12,c:TM});
+  /* source */
+  Things.box(x,xs-9,40,18,9,2,'#5d6b82','#c9d3e2',1.2);Things.box(x,xs-40,10,80,32,6,'#7a4a1c','#e8c79a',1.4);txt(x,'ion source',xs,26.5,{a:'center',s:13,w:700,c:'#fff'});
+  x.strokeStyle='rgba(255,255,255,.3)';x.setLineDash([3,4]);x.beginPath();x.moveTo(xs,46);x.lineTo(xs,y0);x.stroke();x.setLineDash([]);
+  /* radius & side: force direction for downward velocity: F = q v × B  → x-component sign = -(q sign)*(dir)... */
+  const side=(BF.qs>0?1:-1)*(BF.dir<0?1:-1);
+  const rad=mm=>mm*MU*v/(Math.abs(q)*B)*100; /* cm */
+  const r1=rad(m);
+  if(!pred){x.save();x.setLineDash([6,6]);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1.5;x.beginPath();x.arc(xs+side*r1*scm,y0,r1*scm,side>0?Math.PI:0,side>0?0:Math.PI,side>0);x.stroke();x.restore();}
+  /* The ion, waiting at the source or in flight. One distance s covers the straight part and the curve,
+     so nothing jumps at the slit. The speed on the picture is proportional to the real speed. */
+  const ys=58,Ls=y0-ys,ri=mm=>4+6*Math.sqrt((LS('bm')?mm:20)/60),fly=BF.ions.length>0,ions=fly?BF.ions:[{m,col:'#5ad1ff'}],one=ions.length===1;
+  if(fly)BF.s+=0.07*(v/1e5)*dt;
+  const s=fly?BF.s*W:0,go=ions.map(ion=>{const R=rad(ion.m)*scm;
+    const d=Math.max(0,s-Ls),a=Math.min(Math.PI,d/R),X=xs+side*R*(1-Math.cos(a)),Y=s<Ls?ys+s:y0+R*Math.sin(a);
+    return {ion,R,a,X,Y,r:ri(ion.m),out:X<-60||X>W+60||Y>H+60};});
+  for(const g of [...go].reverse()){if(s>0){x.save();x.strokeStyle=g.ion.col;x.lineWidth=2.5;x.shadowColor=g.ion.col;x.shadowBlur=8;x.beginPath();x.moveTo(xs,ys);x.lineTo(xs,Math.min(ys+s,y0));
+      if(g.a>0)x.arc(xs+side*g.R,y0,g.R,side>0?Math.PI:0,side>0?Math.PI-g.a:g.a,side>0);x.stroke();x.restore();}}
+  /* arrows: v keeps one length the whole way, F_M starts once the ion is inside the field */
+  {const g=go[0],{X,Y,a,r}=g,l=8+Math.min(76,y0-78)*(v/8e5),ux=side*Math.sin(a),uy=Math.cos(a),fx=side*Math.cos(a),fy=-Math.sin(a);
+   const al=one?1:1-ease(a/0.35),edge=(px,py)=>Math.max(0,Math.min(1,(Math.min(px,W-px,H-py)-12)/12));
+   if(!g.out&&a<Math.PI&&al>0){
+     /* on a tight circle (small) the letters sit outside it, and fade where they would meet the detector */
+     const Lf=W<600?38:44,small=g.R<70,clear=py=>small&&a>0?Math.max(0,Math.min(1,(py-y0-10)/8)):1;
+     if(one&&Y-y0>=Math.min(r,g.R*0.3)&&a>0){arrow(x,X,Y,X+fx*Lf,Y+fy*Lf,YE,3);const o=small?-(r+17):Lf+18,lx=X+fx*o,ly=small?Y+fy*o:Math.max(y0+20,Y+fy*(Lf+16));x.globalAlpha=edge(lx,ly)*clear(ly);vtx(x,'F','M',lx,ly,{c:YE,a:'center'});}
+     x.globalAlpha=al;arrow(x,X,Y,X+ux*(r+l),Y+uy*(r+l),GN,3);
+     /* the letter v starts on the right of its arrow, then slides round the tip to the outside of the curve */
+     const h=ease(a/0.9)*(small?Math.PI/2:side>0?Math.PI:0),late=ease(a/Math.PI*2-1),along=r+l*0.55+Math.sin(h)*(l*0.45+14),pe=Math.cos(h)*(14+r*late);
+     const lx=X+ux*along+uy*pe;let ly=Y+uy*along-ux*pe;if(!small&&a>Math.PI/2)ly=Math.max(y0+20,ly);
+     x.globalAlpha=al*edge(lx,ly)*clear(ly)*Math.max(0,Math.min(1,(Math.abs(ly-3-y0)-13)/7));/* gone while it passes the detector */vtx(x,'v','',lx,ly,{c:GN,s:14,a:'center'});x.globalAlpha=1;}}
+  for(const g of [...go].reverse())if(!g.out)ball(x,g.X,g.Y,g.r,g.ion.col);
+  const sg=1-ease(s/Ls*1.15);if(sg>0){x.globalAlpha=sg;txt(x,BF.qs>1?'2+':BF.qs>0?'+':'−',xs-go[0].r-6,go[0].Y,{a:'right',s:13,w:800,c:'#bfeaff'});x.globalAlpha=1;}
+  for(const {ion,a,R} of go)if(a>=Math.PI){const r=rad(ion.m),lx=xs+side*2*R;if(lx>0&&lx<W){const near=Math.abs(lx-xs)<44;pill(x,f1(LR('Lands at',2*r,.1))+' cm',near?xs+side*10:Math.min(W-30,Math.max(30,lx)),y0-(ion.col==='#ff7ab8'?60:42),{a:near?(side>0?'left':'right'):'center',c:ion.col,s:13});}}
+  const r2=rad(m+2);
+  const rows=[['Radius r = mv / qB',f1(r1)+' cm'],['Lands at 2r',f1(2*r1)+' cm '+(side>0?'right':'left')+(2*r1*scm>W/2?' (off the detector)':'')],['Force F<sub>M</sub> = qvB',sci(Math.abs(q)*v*B,2)+' N'],['Curves',side>0?'right':'left']];
+  if(BF.ions.length===2)rows.push(['Isotope spacing',f1(2*(r2-r1))+' cm',1]);
+  tiles($('r6'),pred&&s<Ls?[['Predict','Use RHR #3 to decide which way the ion curves, then launch.',1]]:rows,'qvB = mv² / r, so r = mv / qB.');
+}
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(window.Game&&Game.on)Game.draw(t);else drawBfield(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=22"></script>
+<script src="../assets/game.js?v=7"></script>
+<script>
+/* Catch the ion: a disguised ion leaves its source, bends in the field and has to land in the yellow jar, 2r from the slit */
+{
+/* the press that turns the sound on: a tap on glass */
+if (Sfx.bank && Sfx.bank.tink) Sfx.bank.bounce = Sfx.bank.tink;
+Sfx.use('tink', 'splat');
+const { $, C, D, TAU, f, clamp, mix, txt, width, line, arrow, disc, sym, tiles, unit } = Kit, E = 1.6e-19, U = 1.66e-27, HALF = 50, DEEP = 33, NEAR = 1.5, INK = '#0e1a33', YE = '#ffe04a', GH = '#ffb3d1';
+/* the ions: name, symbol, mass in u, charge in e, where it was found, colour once the disguise is off */
+const IONS = [
+  ['lithium', 'Li⁺', 7, 1, 'in a battery', '#ff7a6b', ' (no relation)'], ['helium', 'He⁺', 4, 1, 'in a sad balloon', '#9fd8ff'], ['sodium', 'Na⁺', 23, 1, 'on a salty chip', '#ffa92b'],
+  ['neon', 'Ne⁺', 20, 1, 'in a neon sign', '#ff8f5a'], ['potassium', 'K⁺', 39, 1, 'in a banana', '#d79bff'], ['magnesium', 'Mg²⁺', 24, 2, 'in spinach', '#8fdc8a'],
+  ['calcium', 'Ca²⁺', 40, 2, 'in a milk carton', '#ff8a4a'], ['iron', 'Fe²⁺', 56, 2, 'on a rusty bike', '#e08a5b'], ['nickel', 'Ni²⁺', 58, 2, 'in an old nickel', '#b9c6d3'],
+  ['fluorine', 'F⁻', 19, -1, 'in toothpaste', '#7fe0d0'], ['chlorine', 'Cl⁻', 35, -1, 'in a pool', '#a6e36a'], ['sulfur', 'S²⁻', 32, -2, 'in an old egg', '#b7d63a'],
+];
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
+const K = { st: 'aim', mode: 'known', t: 0, dir: 'in', safe: 0 }; let R = null;
+/* the radius of the path in cm, and the side an ion that starts downward bends to: 1 right, -1 left */
+const radius = (m, q, v, B) => m * U * v / (Math.abs(q) * E * B) * 100, side = (q, dir) => (q > 0 ? 1 : -1) * (dir === 'in' ? 1 : -1);
+/* where a shot ends. a: the angle it has turned through when it stops, far: how far from the slit it lands (plate only) */
+function shot(r, sd) {
+  if (2 * r <= HALF) return { r, sd, a: Math.PI, end: 'plate', far: 2 * r };
+  const wall = Math.acos(1 - HALF / r), floor = r > DEEP ? Math.asin(DEEP / r) : 9; return { r, sd, a: Math.min(wall, floor), end: floor < wall ? 'floor' : 'wall', far: null };
+}
+function jars(d, sd) { const q = [d]; const add = p => { if (p >= 9 && p <= 45.5 && q.every(z => Math.abs(z - p) >= 9)) q.push(p); }; add(2 * d); add(d / 2); for (let i = 0; i < 40 && q.length < 3; i++) add(Game.rnd(9, 45, 0.5)); return [...q.map(p => p * sd), ...q.map(p => -p * sd)]; }
+function fresh() {
+  const same = Game.random() < 0.5; /* whether the test shot lands on the side of the yellow jar */
+  let kind = null; for (let i = 0; i < 40000; i++) {
+    if (i % 4000 === 0) kind = Game.pick(IONS.filter(k => !R || k[0] !== R.name)); /* every ion comes up equally often */
+    const [name, sign, m, q, found, col, tail] = kind, v = Game.rnd(2, 6, 0.1), d = Game.rnd(14, 44, 0.5), dir = Game.pick(['in', 'out']), B = radius(m, q, v * 1e5, 1) / (d / 2), r = { name, sign, m, q, found, col, tail: tail || '', v, d, dir, B, sd: side(q, dir) };
+    if (B < 0.2 || B > 0.92 || (R && Math.abs(R.d - d) < 3) || Math.abs(d * B / $('gB').value - d) < 3) continue;
+    r.cups = jars(d, r.sd);
+    /* the test shot: the same ion at another speed and field, with a landing mark clear of the jars and of the other labels */
+    const w = { v: Game.rnd(2, 6, 0.1), B: Game.rnd(0.2, 0.9, 0.05), dir: Game.pick(['in', 'out']) }; w.far = 2 * radius(m, q, w.v * 1e5, w.B); w.sd = side(q, w.dir); r.test = w;
+    if ((w.sd === r.sd) !== same || w.far < 15 || w.far > (same ? 34 : 45) || Math.abs(w.v / v - 1) < 0.15 || Math.abs(w.B - B) < 0.04 || r.cups.some(c => Math.abs(c - w.sd * w.far) < 5) || (same && (d < 24 || w.far - d / 2 < 12))) continue;
+    R = r; break;
+  }
+  K.won = false; aim();
+}
+const NOTE = { known: 'A disguised ion shoots down through the slit. Set the strength and the direction of the field so that it bends into the yellow jar.', mystery: 'Now the mass and the sign of the charge are hidden too. The pink path is a test shot of the same ion, at another speed and field. Use it to work out what you need.' };
+function aim() { K.st = 'aim'; K.t = 0; Sfx.cut(); $('gnew').style.display = ''; $('ggo').disabled = false; $('ggo').textContent = 'Launch ion'; $('gnote').textContent = NOTE[K.mode]; Game.say('Catch the ion in the yellow jar'); }
+function go() {
+  if (K.st === 'fly') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
+  K.B = +$('gB').value; K.d = K.dir; K.s = shot(radius(R.m, R.q, R.v * 1e5, K.B), side(R.q, K.d)); K.x = K.s.end === 'plate' ? K.s.sd * K.s.far : null;
+  K.cup = K.x === null ? -1 : R.cups.findIndex(c => Math.abs(c - K.x) <= NEAR); K.won = K.cup === 0; K.st = 'fly'; K.t = -Sfx.wait(); $('ggo').disabled = true; $('gnew').style.display = 'none'; Game.say('');
+}
+function verdict() {
+  const { s, won, cup } = K, d = R.d, wide = s.far, right = s.sd === R.sd; if (won) return `Caught! It’s ${R.name}, ${R.sign}${R.tail}`;
+  if (s.end !== 'plate') return right ? 'Splat! The circle was too big for the chamber' : 'Wrong side, and into the wall!';
+  if (!right) return Math.abs(wide - d) <= NEAR ? 'Right distance, wrong side!' : `Wrong side! It landed ${f(wide, 1)} cm to the ${s.sd > 0 ? 'right' : 'left'}`;
+  const hit = cup > 0 ? 'Wrong jar!' : 'Splat!'; return Math.abs(wide - 2 * d) <= 2 * NEAR ? `${hit} That’s twice as far as the yellow jar` : Math.abs(wide - d / 2) <= NEAR / 2 ? `${hit} That’s half as far as the yellow jar` : `${hit} It landed ${f(wide, 1)} cm from the slit`;
+}
+function over() { K.st = 'done'; K.end = K.t; K.safe = K.cup >= 0 ? K.safe + 1 : 0; Game.done(K.won); $('ggo').disabled = false; $('gnew').style.display = K.won ? 'none' : ''; $('ggo').textContent = K.won ? 'New ion' : 'Try again'; Game.say(verdict(), K.won ? 'win' : 'miss'); }
+$('ggo').onclick = go; $('gnew').onclick = fresh; const back = () => { if (K.st === 'done') { if (K.won) fresh(); else aim(); } };
+$('gB').addEventListener('input', back); Kit.seg($('gdir'), v => { if (K.st !== 'fly') { K.dir = v; back(); } else K.next = v; }); Kit.seg($('gmode'), v => { K.mode = v; fresh(); });
+
+/* ---------- drawing ---------- */
+const box = (x, a, b, w, h, r, fill, edge = INK, lw = 1.6) => { x.beginPath(); x.roundRect(a, b, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const poly = (x, q, fill, edge = INK, lw = 1.6) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
+/* a vector's letter with a dark edge, so that it stays clear over the field's marks */
+function vec(x, t, sub, px, py, s, c) { const w = width(x, t, s, 700) + (sub ? width(x, sub, Math.round(s * 0.72), 700) + 1.5 : 0), a = px - w / 2; x.save(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = '#1c1f50'; x.lineWidth = 5; x.textAlign = 'left'; x.textBaseline = 'middle'; width(x, t, s, 700); x.strokeText(t, a, py); line(x, [[a, py - s * 0.62], [a + width(x, t, s, 700), py - s * 0.62]], '#1c1f50', 7, []); if (sub) { const u = width(x, t, s, 700); width(x, sub, Math.round(s * 0.72), 700); x.strokeText(sub, a + u + 1.5, py + s * 0.3); } x.restore(); sym(x, t, sub, a, py, { s, c }); }
+/* the ion, r in radius. dis: in disguise. mood: 'shifty', 'whee', 'smile' */
+function hat(x, r, lw) { poly(x, [[-0.72 * r, -0.6 * r], [-0.68 * r, -1.35 * r], [-0.62 * r, -1.62 * r, -0.2 * r, -1.55 * r], [0, -1.42 * r, 0.2 * r, -1.55 * r], [0.62 * r, -1.62 * r, 0.68 * r, -1.35 * r], [0.72 * r, -0.6 * r]], '#7b5a3c', INK, lw); poly(x, [[-0.71 * r, -0.92 * r], [0.71 * r, -0.92 * r], [0.73 * r, -0.62 * r], [-0.73 * r, -0.62 * r]], '#c33b4a', null); x.beginPath(); x.ellipse(0, -0.58 * r, 1.22 * r, 0.24 * r, 0, 0, TAU); x.fillStyle = '#8f6a48'; x.fill(); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(); }
+function specs(x, r, lw, look = 0) { for (const k of [-1, 1]) { disc(x, k * 0.42 * r, -0.08 * r, 0.35 * r, '#ffffff', INK, lw * 1.7); disc(x, (k * 0.42 + look * 0.12) * r, -0.06 * r, 0.14 * r, INK, null); } poly(x, [[-0.15 * r, 0.02 * r], [-0.26 * r, 0.42 * r, 0, 0.42 * r], [0.26 * r, 0.42 * r, 0.15 * r, 0.02 * r]], '#f2a58c', INK, lw * 0.8); poly(x, [[0, 0.4 * r], [-0.3 * r, 0.3 * r, -0.66 * r, 0.62 * r], [-0.3 * r, 0.78 * r, 0, 0.56 * r], [0.3 * r, 0.78 * r, 0.66 * r, 0.62 * r], [0.3 * r, 0.3 * r, 0, 0.4 * r]], '#3a2a20', INK, lw * 0.5); }
+function ion(x, px, py, r, o = {}) {
+  const lw = Math.max(1.2, r * 0.11); x.save(); x.translate(px, py); if (o.turn) x.rotate(o.turn); x.lineJoin = x.lineCap = 'round'; disc(x, 0, 0, r, o.col || '#a58bff', INK, lw * 1.2);
+  if (o.dis) { specs(x, r, lw, o.look); hat(x, r, lw); } else { for (const k of [-1, 1]) { disc(x, k * 0.36 * r, -0.12 * r, 0.24 * r, '#fff', INK, lw * 0.7); disc(x, k * 0.36 * r, -0.08 * r, 0.11 * r, INK, null); } x.beginPath(); x.arc(0, 0.16 * r, 0.42 * r, 0.12 * Math.PI, 0.88 * Math.PI); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(); }
+  x.restore();
+}
+/* what is left on the wall. (px, py) is on the wall, turn points its inside down. t: seconds since it hit */
+function splat(x, px, py, r, turn, t) {
+  const u = clamp(t / 0.14, 0, 1), w = r * mix(1, 1.75, u), h = r * mix(1.7, 0.86, u), lw = Math.max(1.2, r * 0.11); x.save(); x.translate(px, py); x.rotate(turn);
+  /* flecks */ for (let i = 0; i < 7; i++) { const a = (i + 0.5) / 7 * Math.PI, q = r * (1.5 + 1.1 * Math.abs(Math.sin(i * 7.7))) * clamp(t / 0.25, 0, 1); disc(x, Math.cos(a) * q * 1.35, Math.sin(a) * q * 0.9 + (Math.max(0, t - 0.2) * 2), r * (0.13 + 0.08 * Math.abs(Math.sin(i * 3.1))), '#a58bff', INK, 1); }
+  poly(x, [[-w, 0], [-w * 1.02, h * 0.42, -w * 0.72, h * 0.5], [-w * 0.6, h * 1.02, -w * 0.34, h * 0.84], [-w * 0.1, h * 1.3, w * 0.12, h * 0.96], [w * 0.36, h * 1.2, w * 0.5, h * 0.72], [w * 0.9, h * 0.72, w, 0]], '#a58bff', INK, lw * 1.2);
+  x.translate(0, h * 0.42); for (const k of [-1, 1]) { const a = k * 0.5 * r; disc(x, a, 0, 0.36 * r, '#fff', INK, lw * 1.3); line(x, [[a - 0.15 * r, -0.15 * r], [a + 0.15 * r, 0.15 * r]], INK, lw, []); line(x, [[a - 0.15 * r, 0.15 * r], [a + 0.15 * r, -0.15 * r]], INK, lw, []); } x.restore();
+}
+/* the hat comes off and drifts down inside the chamber */
+function lostHat(x, px, py, r, t, dir) { const u = Math.min(t, 1.1); x.save(); x.translate(px + dir * r * 2.6 * Math.min(1, u / 0.5), py + r * (1.6 + 1.6 * u) + 0.6 * r * Math.sin(u * 5)); x.rotate(dir * 0.5 * Math.sin(u * 4)); hat(x, r, Math.max(1.2, r * 0.11)); x.restore(); }
+/* a glass jar standing upside down on the plate, its lid cut open over the hole. (a, y) is on the underside of the plate, n: half the hole, q: half the width of the jar, p: the plate */
+const jarY = (y, p, q) => y - p - 6 - q * 1.12;
+function jar(x, a, y, n, q, p, star, front) {
+  const top = y - p - 6 - q * 2.24, edge = star ? '#6d4a00' : INK, B = () => { x.beginPath(); x.moveTo(a - q * 0.8, y - p - 5); x.quadraticCurveTo(a - q, y - p - 7, a - q, y - p - 6 - q * 0.42); x.lineTo(a - q, top + q * 0.42); x.quadraticCurveTo(a - q, top, a - q * 0.55, top); x.lineTo(a + q * 0.55, top); x.quadraticCurveTo(a + q, top, a + q, top + q * 0.42); x.lineTo(a + q, y - p - 6 - q * 0.42); x.quadraticCurveTo(a + q, y - p - 7, a + q * 0.8, y - p - 5); };
+  if (!front) { B(); x.closePath(); x.fillStyle = star ? '#ffeaa0' : '#74a3b0'; x.fill(); return; }
+  B(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = edge; x.lineWidth = star ? 2.6 : 1.8; x.stroke();
+  for (const k of [-1, 1]) { const u = k < 0 ? a - q * 0.92 : a + n; box(x, u, y - p - 7, q * 0.92 - n, 7, 1.5, star ? '#ffcf1f' : '#5d7487', edge, 1.4); }
+}
+/* the room behind, the coil round the chamber and the chamber itself: all of it stands still */
+function room(g, V) {
+  const { X, Y, s, W, H, strip, y0, p, fr, nar, yb } = V; g.fillStyle = '#2c6a75'; g.fillRect(0, 0, W, H); const th = nar ? 22 : 28; g.fillStyle = '#28636e'; for (let b = strip + th, j = 0; b < H; b += th, j++) for (let a = (j % 2 ? th : 0) - 2 * th, i = 0; a < W; a += 2 * th, i++) if ((i * 7 + j * 11) % 5 === 0) { g.beginPath(); g.roundRect(a + 2, b - th + 2, 2 * th - 4, th - 4, 2); g.fill(); }
+  /* a pipe along the wall behind the cards */
+  const py = strip + (y0 - strip) * 0.3; line(g, [[0, py], [W, py]], '#c27a3c', 10, []); for (const a of [0.29, 0.7]) box(g, W * a - 5, py - 9, 10, 18, 2, '#8fa9b0', null);
+  g.fillStyle = '#1f4e58'; g.fillRect(0, y0 - p, W, H);
+  /* the copper coil that makes the field runs all the way round */
+  const l = X(-HALF), r = X(HALF), t = y0; box(g, l - fr, t - p, r - l + 2 * fr, yb - t + fr + p, 10, '#b9713f', INK, 2); g.save(); g.beginPath(); g.roundRect(l - fr + 1, t - p + 1, r - l + 2 * fr - 2, yb - t + fr + p - 2, 9); g.clip(); g.strokeStyle = '#a05f33'; g.lineWidth = 1.6; g.beginPath(); for (let b = t; b < yb; b += 9) { g.moveTo(l - fr, b); g.lineTo(l, b); g.moveTo(r, b); g.lineTo(r + fr, b); } for (let a = l; a < r; a += 9) { g.moveTo(a, yb); g.lineTo(a, yb + fr); } g.stroke(); g.restore();
+  box(g, l - 3, t, r - l + 6, yb - t + 3, 3, '#8ea3b5', null); g.fillStyle = '#2b2f6e'; g.fillRect(l, t, r - l, yb - t);
+}
+/* the plate with its slit and the holes for the jars */
+function plate(x, V) { const { X, y0, p, W, fr, n, cups } = V, l = X(-HALF) - fr, r = X(HALF) + fr; const cut = [...cups.map(c => [X(c) - n, X(c) + n]), [X(0) - V.slit, X(0) + V.slit]].sort((a, b) => a[0] - b[0]); let a = l; for (const [u, v] of [...cut, [r, r]]) { box(x, a, y0 - p, u - a, p, 1.5, '#b3c1cd', INK, 1.6); a = v; } }
+/* the ion source: a tank with a porthole, then the rings that speed the ion up, then the nozzle at the slit */
+function source(x, V, now, hum) {
+  const { X, y0, p, strip, w, nar } = V, a = X(0), top = strip + (nar ? 7 : 9), por = V.por, pr = V.pr, tb = por + pr + (nar ? 9 : 12), bot = y0 - p;
+  /* cable */ { const z = tb + (bot - tb) * 0.16, c = a + w * 0.63, h = [[a + w * 0.45, top + 16], [c, top + 16], [c, z], [a + w * 0.3, z]]; line(x, h, INK, 7, []); line(x, h, '#4ba36b', 4, []); }
+  box(x, a - 5, tb - 3, 10, bot - tb + 3, 0, '#22385a'); const m = 3, gap = (bot - tb - 5) / m; for (let i = 0; i < m; i++) { const y = tb + 4 + gap * i, q = w * (0.36 - 0.055 * i), lit = hum > 0 && (hum * 3 | 0) >= i; box(x, a - q, y, q - 6, gap * 0.56, 2, lit ? '#ffcf3f' : '#8fa5b8', INK, 1.5); box(x, a + 6, y, q - 6, gap * 0.56, 2, lit ? '#ffcf3f' : '#8fa5b8', INK, 1.5); }
+  box(x, a - w / 2, top, w, tb - top, 11, '#d9853a', INK, 2); for (const [u, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) disc(x, a + u * (w / 2 - 8), v > 0 ? top + 16 : tb - 8, 2.4, '#8d4a20', null);
+  disc(x, a, por, pr + 4, '#c5d0da', INK, 1.8); disc(x, a, por, pr, '#1c2d55', INK, 1.5); if (!Kit.reduce) for (let i = 0; i < 5; i++) { const g = now * 1.3 + i * 1.3; disc(x, a + Math.cos(g) * pr * 0.78, por + Math.sin(g * 1.4) * pr * 0.72, 1.3, '#7fd3ff', null); }
+}
+/* the paper file on the ion */
+function file(x, V, r) {
+  const s = V.small ? 12.5 : 14, lh = s + (V.small ? 4 : 5), a = V.fx, b = V.fy, w = V.fw, h = V.fh, kn = K.mode === 'known' || (K.st === 'done' && K.won), n = Math.abs(r.q); x.save(); x.translate(a, b);
+  box(x, 0, 0, w, h, 3, '#fbf3df', INK, 1.7); x.fillStyle = '#c33b4a'; x.fillRect(1, 1, w - 2, lh + 3); txt(x, 'Mystery ion', 9, lh / 2 + 3, { s, w: 800, c: '#fff' });
+  const t0 = lh * 1.5 + 6, row = i => t0 + i * lh, k = '#1c2740'; txt(x, 'Found ' + r.found, 9, row(0), { s: s - (V.small ? 0.5 : 1), w: 600, c: '#6a5a3e' });
+  txt(x, 'q = ' + (kn ? (r.q > 0 ? '+' : '−') : '±') + (n > 1 ? n : '') + 'e' + (kn ? '' : ', sign hidden'), 9, row(1), { s, w: 800, c: k }); txt(x, kn ? 'm = ' + r.m + ' u' : 'm = ?', 9, row(2), { s, w: 800, c: k }); txt(x, 'v = ' + f(r.v, 1) + ' × 10⁵ m/s', 9, row(3), { s, w: 800, c: k });
+  disc(x, w - 12, lh / 2 + 2, 3.6, '#ffcf3f', INK, 1.2); x.restore();
+}
+/* Mr. Li in the control room */
+function control(x, V, now) {
+  const { nar } = V, a = V.wx, b = V.wy, w = V.ww, h = V.wh, won = K.st === 'done' && K.won, sad = K.st === 'done' && !K.won; box(x, a - 5, b - 5, w + 10, h + 10, 7, '#b3c1cd', INK, 1.8); x.save(); x.beginPath(); x.roundRect(a, b, w, h, 3); x.fillStyle = '#17324a'; x.fill(); x.clip();
+  for (let i = 0; i < 6; i++) { x.fillStyle = ['#3ddc84', '#ffcf3f', '#ff7a6b'][(i * 2 + (Kit.reduce ? 0 : Math.floor(now * 1.2 + i * 0.7))) % 3]; x.beginPath(); x.arc(a + w - 13 - (i % 3) * 11, b + 13 + (i / 3 | 0) * 11, 3, 0, TAU); x.fill(); } line(x, [[a, b + h * 0.36], [a + w * 0.2, b + h * 0.36]], '#29567a', 9, []);
+  const mh = h * 1.72, hop = won && !Kit.reduce ? Math.abs(Math.sin(now * 7)) * h * 0.05 : 0; People.stand(x, a + w * 0.44, b + h * 0.13 + mh - hop, mh, -1, { li: 1, top: '#e6ecf2', mood: won ? 'smile' : sad ? 'wow' : 'flat', near: won ? [[0.12, 0.8], [0.15, 0.95]] : sad ? [[0.1, 0.66], [0.09, 0.79]] : [[0.05, 0.6], [0.16, 0.6]], far: won ? [[-0.12, 0.8], [-0.17, 0.95]] : [[0.1, 0.62], [0.2, 0.61]] });
+  /* the desk */ x.fillStyle = '#5d7487'; x.fillRect(a, b + h * 0.86, w, h); line(x, [[a, b + h * 0.86], [a + w, b + h * 0.86]], INK, 1.8, []); for (let i = 0; i < 4; i++) disc(x, a + w * (0.14 + 0.24 * i), b + h * 0.94, 2.4, ['#ff7a6b', '#ffcf3f', '#7fd3ff', '#3ddc84'][i], INK, 0.9); x.restore(); box(x, a, b, w, h, 3, null, INK, 1.6);
+}
+/* a safety sign that keeps count */
+function signpost(x, a, b, w, h) { box(x, a, b, w, h, 5, '#e9c24d', INK, 2); box(x, a + 4, b + 4, w - 8, h - 8, 3, null, INK, 1.2); txt(x, 'Shots since', a + w / 2, b + 17, { a: 'center', s: 12.5, w: 700, c: INK }); txt(x, 'the last splat', a + w / 2, b + 32, { a: 'center', s: 12.5, w: 700, c: INK }); txt(x, String(K.safe), a + w / 2, b + h - 21, { a: 'center', s: 26, w: 800, c: '#b3202f' }); }
+/* a measured distance under the plate, from px a to px b at height y, with its label (skipped where there is no room) */
+function measure(x, a, b, y, t, col, g, tick = 6) { const l = Math.min(a, b), r = Math.max(a, b); for (const [c, w] of [[INK, 4.6], [col, 2.1]]) { line(x, [[a, y - tick], [a, y + tick]], c, w, []); line(x, [[b, y - tick], [b, y + tick]], c, w, []); line(x, [[a, y], [b, y]], c, w, []); } if (t) Game.label(x, t, (l + r) / 2, y + g * 0.5 + 8, { s: g, c: col, e: '#1c1f50' }); }
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c6'), 0.74, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, fr = nar ? 11 : 17, pad = nar ? 5 : 12, base = nar ? 38 : 34, low = nar ? 5 : 8, s = Math.min((W - 2 * fr - 2 * pad) / (2 * HALF), (H - strip - fr - base - low - (nar ? 160 : clamp(H * 0.38, 174, 204))) / DEEP), yb = H - low - base - fr, y0 = yb - DEEP * s, X = m => W / 2 + m * s, Y = m => y0 + m * s, p = nar ? 9 : 12, r = R;
+  if (K.next && K.st !== 'fly') { K.dir = K.next; K.next = null; }
+  const n = NEAR * s + 0.5, q = clamp(3.2 * s, 13, 24), w = nar ? 72 : 104, pr = nar ? 24 : 32, top = strip + (nar ? 7 : 9), por = top + pr + (nar ? 9 : 13), RI = nar ? 9 : 14.5, V = { X, Y, s, W, H, strip, y0, p, fr, nar, yb, n, cups: r.cups, slit: 1.3 * s + 1, w, pr, por };
+  K.V = V; const free = y0 - p - 6 - 2.24 * q - 23; V.fx = nar ? 7 : 16; V.fy = strip + (nar || free - strip < 119 ? 6 : 12); V.small = nar || free - V.fy < 108; V.fw = Math.min(W / 2 - w / 2 - V.fx - (nar ? 5 : 40), nar ? 148 : 196); V.fh = Math.min((V.small ? 16.5 : 19) * 5 + (V.small ? 10 : 12), free - V.fy);
+  V.wh = V.fh - 10; V.ww = Math.min(nar ? 104 : 128, V.wh * 1.35); V.wx = W - V.fx - V.ww - 5; V.wy = V.fy + 5;
+  $('gBo').textContent = f($('gB').value, 2) + ' T'; const aimed = K.st === 'aim', B = aimed ? +$('gB').value : K.B, dir = aimed ? K.dir : K.d, S = K.s, g = nar ? 13.5 : 15.5;
+  if (!aimed) K.t += dt;
+  Game.put(x, Game.sheet(x, 'room', [strip, y0, s].map(v => v.toFixed(2)).join(), W, H, h => room(h, V)), 0, 0);
+  /* labels under the plate come first, so that the field's marks keep clear of them */
+  const y1 = y0 + (nar ? 12 : 15), my = K.mode === 'mystery', T = r.test, TR = T.far / 2 * s, y2 = T.sd === r.sd || Math.sqrt(Math.max(0, TR * TR - (y1 - y0 + g * 1.1 + 10) ** 2)) < width(x, f(T.far, 1) + ' cm', g, 800) / 2 + 9 ? y0 + TR + (nar ? 11 : 15) : y1, tl = `Test shot: ${f(T.B, 2)} T [${T.dir}], ${f(T.v, 1)} × 10⁵ m/s`, keep = []; const tag = (t, cx, cy, gg) => { const k = width(x, t, gg, 800); keep.push([cx - k / 2 - 8, cy - gg * 0.5 - 7, cx + k / 2 + 8, cy + gg * 0.5 + 7]); };
+  if (aimed) { tag(f(r.d, 1) + ' cm', X(r.sd * r.d / 2), y1 + g * 0.5 + 8, g); keep.push([Math.min(X(0), X(r.sd * r.d)), y1 - 9, Math.max(X(0), X(r.sd * r.d)), y1 + 9]); if (my) { tag(f(T.far, 1) + ' cm', X(T.sd * T.far / 2), y2 + g * 0.5 + 8, g); keep.push([Math.min(X(0), X(T.sd * T.far)), y2 - 9, Math.max(X(0), X(T.sd * T.far)), y2 + 9]); tag(tl, W / 2, yb - (nar ? 15 : 19), nar ? 13 : 14.5); } }
+  const showR = K.st === 'done' && S.end === 'plate' && K.t - K.end > 0.45, rt = showR ? 'r = ' + f(S.r, 1) + ' cm' : '', rw = showR ? width(x, rt, g, 800) : 0, rin = showR && S.r * s * 0.86 > rw + 22, rp = showR ? (rin ? [X(S.sd * S.r) + rw / 2 + 9, y0 + S.r * s * 0.5] : [X(S.sd * S.r), y0 + S.r * s + g * 0.5 + 9]) : null; if (showR) { rp[0] = clamp(rp[0], X(-HALF) + rw / 2 + 8, X(HALF) - rw / 2 - 8); tag(rt, ...rp, g); }
+  /* the field: a stronger one has bigger, bolder marks */
+  { const u = B, rb = (nar ? 3 : 3.6) + (nar ? 3.4 : 5.4) * u, k = rb * 0.66; x.lineWidth = 1 + 1.1 * u; x.lineCap = 'round'; const c = `rgb(${Math.round(mix(112, 190, u))},${Math.round(mix(112, 178, u))},${Math.round(mix(196, 255, u))})`; x.strokeStyle = x.fillStyle = c; for (let j = 4; j < DEEP; j += 8) for (let i = -44; i <= 44; i += 8) { const a = X(i), b = Y(j); if (keep.some(z => a + rb > z[0] && a - rb < z[2] && b + rb > z[1] && b - rb < z[3])) continue; x.beginPath(); x.arc(a, b, rb, 0, TAU); if (dir === 'in') { x.moveTo(a - k, b - k); x.lineTo(a + k, b + k); x.moveTo(a + k, b - k); x.lineTo(a - k, b + k); x.stroke(); } else { x.stroke(); x.beginPath(); x.arc(a, b, 1.2 + 1.9 * u, 0, TAU); x.fill(); } } }
+  /* the test shot: its path, and the mark it left */
+  if (my && !(K.st === 'done' && K.won)) { const q1 = T.far / 2 * s, m = X(T.sd * T.far); x.save(); x.globalAlpha = aimed ? 1 : 0.35; x.setLineDash([2, 7]); x.lineCap = 'round'; x.strokeStyle = GH; x.lineWidth = nar ? 2.6 : 3.2; x.beginPath(); x.arc(X(T.sd * T.far / 2), y0, q1, 0, Math.PI); x.stroke(); x.setLineDash([]); poly(x, [[m - 9, y0], [m - 10, y0 + 5, m - 5, y0 + 5], [m - 2, y0 + 10, m + 1, y0 + 6], [m + 7, y0 + 7, m + 8, y0]], GH, INK, 1.3); x.restore(); }
+  /* the machine and what stands on it */
+  r.cups.forEach((c, i) => jar(x, X(c), y0, n, q, p, i === 0)); file(x, V, r); control(x, V, now); if (!nar) { const l = X(0) + w * 0.72 + 14, e = V.wx - 14; if (e - l > 104 && V.fh > 84) signpost(x, (l + e) / 2 - 52, V.fy + 2, 104, 80); }
+  /* how far the shot has come: one speed the whole way, in proportion to v */
+  const go1 = (y0 - por) / s, go2 = K.st === 'aim' ? 0 : S.r * S.a, speed = 12 * r.v, gone = aimed ? 0 : Math.max(0, K.t) * speed, hum = aimed ? 0 : clamp(gone / go1, 0.001, 0.99); source(x, V, now, K.st === 'fly' && gone < go1 ? hum : 0);
+  if (K.st === 'fly') { const left = (go1 + go2 - gone) / speed; Sfx.soon('end', K.cup >= 0 ? 'tink' : 'splat', left, { k: 0.7 }); if (gone >= go1 + go2) over(); }
+  const done = K.st === 'done', a = aimed ? 0 : clamp((gone - go1) / S.r, 0, S.a), P = (u, z = 1) => [X(S.sd * S.r * (1 - z * Math.cos(u))), y0 + S.r * s * z * Math.sin(u)];
+  /* its path so far */
+  if (!aimed && gone > go1) { const c = X(S.sd * S.r), rr = S.r * s; x.save(); x.beginPath(); x.rect(X(-HALF), y0, 2 * HALF * s, yb - y0); x.clip(); for (const [col, lw] of [[INK, 6.4], ['#8fe6ff', 3.2]]) { x.beginPath(); if (S.sd > 0) x.arc(c, y0, rr, Math.PI, Math.PI - a, true); else x.arc(c, y0, rr, 0, a); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'butt'; x.stroke(); } x.restore(); }
+  /* what is known, or what came of it */
+  if (aimed) { measure(x, X(0), X(r.sd * r.d), y1, f(r.d, 1) + ' cm', YE, g); if (my) { if (y2 > y1) for (const a of [0, T.sd * T.far]) line(x, [[X(a), y1 + 8], [X(a), y2]], '#b487b8', 1.2, [3, 4]); measure(x, X(0), X(T.sd * T.far), y2, f(T.far, 1) + ' cm', GH, g); Game.label(x, tl, W / 2, yb - (nar ? 15 : 19), { s: nar ? 13 : 14.5, c: GH, e: '#1c1f50' }); } }
+  else if (showR) { const c = X(S.sd * S.r), e = y0 + S.r * s; for (const [k, z] of [[INK, 5], ['#fff', 2.3]]) line(x, [[c, y0 + 4], [c, e]], k, z, []); disc(x, c, y0 + 5, nar ? 3.6 : 4.6, '#fff', INK, 1.4); Game.label(x, rt, ...rp, { s: g, a: 'center', e: '#1c1f50' }); }
+  plate(x, V);
+  /* the ion itself */
+  const kick = done ? K.t - K.end : 0;
+  if (aimed || gone < go1) { const yy = por + gone * s; if (gone * s < pr * 0.6 || aimed) ion(x, X(0), yy + (Kit.reduce || !aimed ? 0 : Math.sin(now * 2.4) * 1.5) + pr * 0.14, pr * 0.62, { dis: 1, look: Math.sin(now * 0.9) > 0 ? 1 : -1 }); }
+  else if (!done || K.cup < 0) { const [px, py] = P(a);
+    if (!done) { const vx = S.sd * Math.sin(a), vy = Math.cos(a), fx = S.sd * Math.cos(a), fy = -Math.sin(a), L = nar ? 26 : 36, M = RI + (nar ? 12 : 18) + r.v * (nar ? 2.2 : 3.2); const show = (k, l, t, sub, c) => { const [ux, uy] = k, ex = px + ux * l, ey = py + uy * l; arrow(x, px, py, ex, ey, c, 3); const tx = ex + ux * 14 - uy * 2, ty = ey + uy * 13 + 2; if (ty > y0 + 16 && tx > X(-HALF) + 14 && tx < X(HALF) - 14 && ty < yb - 10) vec(x, t, sub, tx, ty, nar ? 14 : 16, c); };
+      if (py > y0 + RI) { show([fx, fy], RI + L, 'F', 'M', YE); show([vx, vy], M, 'v', '', '#5ff0a0'); } if (py > y0 + RI * 0.6) ion(x, px, py, RI, { dis: 1, look: S.sd * (Math.sin(a) > 0.4 ? 1 : 0) }); else { x.save(); x.beginPath(); x.rect(0, y0 - (K.cup >= 0 && a > 1 ? p : 0), W, H); x.clip(); ion(x, px, py, RI, { dis: 1 }); x.restore(); } }
+    else { const turn = S.end === 'plate' ? 0 : S.end === 'floor' ? Math.PI : S.sd > 0 ? Math.PI / 2 : -Math.PI / 2; x.save(); x.beginPath(); x.rect(X(-HALF), y0 - 2, 2 * HALF * s, yb - y0 + 2); x.clip(); lostHat(x, px + (S.end === 'plate' ? 0 : S.end === 'wall' ? -S.sd * RI * 1.5 : 0), S.end === 'floor' ? py - RI * 6 : py, RI, kick, S.end === 'wall' ? -S.sd * 0.6 : Math.abs(px - X(S.sd * HALF)) < RI * 5 ? -S.sd : S.sd); splat(x, px, py, RI * 1.4, turn, kick); x.restore(); } }
+  else { /* caught: up the neck and into the bulb, where the disguise comes off */ const c = X(r.cups[K.cup]), cy = jarY(y0, p, q), u = clamp(kick / 0.22, 0, 1), bob = u === 1 && !Kit.reduce ? Math.sin(kick * 5) * q * 0.08 : 0, off = K.won && kick > 0.55, px = mix(X(K.x), c, u), py = mix(y0, cy + q * 0.12, u) + bob; ion(x, px, py, Math.min(RI, q * 0.62), { dis: !off, col: off ? r.col : null, look: kick % 1.4 > 0.7 ? 1 : -1 }); if (off && !Kit.reduce) { const z = kick - 0.55; if (z < 0.9) for (let i = 0; i < 10; i++) { const b = i / 10 * TAU, d = q * (1.3 + 1.3 * Math.sqrt(z)); disc(x, c + Math.cos(b) * d, cy + Math.sin(b) * d * 0.8, 2.8 * (1 - z / 0.9) + 0.4, i % 2 ? '#ffe04a' : '#fff', INK, 0.8); } } }
+  r.cups.forEach((c, i) => jar(x, X(c), y0, n, q, p, i === 0, 1));
+  { const cy = jarY(y0, p, q) - q - 9, c = X(r.cups[0]); if (done && K.won) { if (kick > 0.55) Game.label(x, r.sign, c, cy - (nar ? 6 : 8), { s: nar ? 16 : 19, c: '#fff', e: INK }); } else if (aimed) { const b = Kit.reduce ? 0 : Math.abs(Math.sin(now * 3)) * 3; poly(x, [[c - 4, cy - 12 - b], [c + 4, cy - 12 - b], [c + 4, cy - 7 - b], [c + 8, cy - 7 - b], [c, cy - b], [c - 8, cy - 7 - b], [c - 4, cy - 7 - b]], YE, INK, 1.5); } }
+  /* the panel under the chamber: the field that is set, and the two constants */
+  { const b = yb + fr + 1, h = base - 2, l = pad + 6, e = W - pad - 6; box(x, l, b, e - l, h, 5, '#c5d0da', INK, 1.8); const lw = nar ? 142 : 176; box(x, l + 6, b + 5, lw, h - 10, 4, '#1c1f50', INK, 1.4); sym(x, 'B', '', l + 6 + lw / 2, b + h / 2 + 2.5, { a: 'center', s: nar ? 14.5 : 16.5, w: 800, c: '#cfc4ff', tail: ` = ${fine(B, 2)} T [${dir}]` });
+    const c = '#24324c'; if (nar) { txt(x, 'e = 1.60 × 10⁻¹⁹ C', e - 9, b + h / 2 - 7.5, { a: 'right', s: 12, w: 700, c }); txt(x, '1 u = 1.66 × 10⁻²⁷ kg', e - 9, b + h / 2 + 8, { a: 'right', s: 12, w: 700, c }); } else txt(x, 'e = 1.60 × 10⁻¹⁹ C      1 u = 1.66 × 10⁻²⁷ kg', e - 14, b + h / 2 + 1, { a: 'right', s: 14, w: 700, c }); }
+  Game.banner(x, W, nar, strip);
+  const kn = !my || (done && K.won), sz = Math.abs(r.q) > 1 ? Math.abs(r.q) + 'e' : 'e', out = [['Charge q', kn ? (r.q > 0 ? '+' : '−') + sz : '±' + sz], ['Mass m', kn ? unit(r.m, 'u') : 'hidden'], ['Speed v', unit(f(r.v, 1) + ' × 10⁵', 'm/s')], ['Yellow jar', `${f(r.d, 1)} cm ${r.sd > 0 ? 'right' : 'left'}`]]; if (my) out.push(['Test shot of the same ion', `B = ${f(T.B, 2)} T [${T.dir}], v = ${f(T.v, 1)} × 10⁵ m/s, landed ${f(T.far, 1)} cm to the ${T.sd > 0 ? 'right' : 'left'}`, 1]); if (done && S.end === 'plate') out.push(['Your shot’s radius r', unit(f(S.r, 1), 'cm')], ['It landed', `${f(S.far, 1)} cm ${S.sd > 0 ? 'right' : 'left'}`]); tiles($('gout'), out, 'qvB = mv² / r, so r = mv / qB.');
+}
+fresh(); Game.setup({ canvas: 'c6', aria: 'A mass spectrometer cut open. An ion in a hat and glasses waits in its source above a slit. Below is a chamber with a magnetic field, and jars stand on the plate on both sides of the slit. One is yellow.', draw });
+window.GameTest = { K, IONS, get R() { return R; }, radius, side, shot, jars, fresh, go, aim, verdict, set: r => { R = r; aim(); } };
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'bGo',
+  predict: [
+    { control: 'bB', from: 0.2, to: 0.4, base: { bm: 20, bv: 4 }, read: 'Lands at', name: 'the distance to where it lands', say: 'The field strength goes from 0.20 T to 0.40 T.' },
+    { control: 'bm', from: 10, to: 30, base: { bv: 4, bB: 0.4 }, read: 'Force', name: 'the magnetic force on the ion', say: 'The ion’s mass goes from 10 u to 30 u.' },
+    { control: 'bv', from: 2, to: 6, base: { bm: 20, bB: 0.4 }, read: 'Lands at', name: 'the distance to where it lands', say: 'The ion’s speed triples.' },
+  ],
+  mystery: { control: 'bm', name: 'the mass of the ion', unit: 'u', min: 4, max: 40, hide: ['Radius', 'Isotope'], how: 'Launch the ion at different speeds and fields. Use where it lands to work out the mass.' },
+  real: { 'Lands at': 0.02, 'Isotope': { abs: 0.2 } },
+  table: { first: [{ name: 'Field', get: () => Lab.picked('bIn') }, { name: 'Charge', get: () => Lab.picked('q1') }], read: ['Radius', 'Lands at', 'Force', 'Isotope'], skip: ['gB'] },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two headlights or one? · SPH4U</title>
+<meta name="description" content="Drive a car away at night and watch diffraction blur its two headlights into one.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=63"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A car seen from above driving away from an opening, the diffraction pattern its two headlights make, and a graph of brightness against angle."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A car drives away from you at night. What will its two headlights look like from very far away?</span></p>
+      <p><b>Try</b> <span>Drive the car away until you can’t count two lights. Then change only the opening, only the colour or only the magnification.</span></p>
+      <p><b>Explain</b> <span>Which changes bring the two lights back, and which only make a bigger blur? Why do the largest telescopes look at the most distant objects?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Two headlights or one?</h1>
+    <p class="note">Light from both headlights diffracts as it enters the same round opening, such as the pupil of an eye.</p>
+    <p class="dr-hint">Drag the car nearer or farther.</p>
+    <div class="ctl dr"><label for="di">Distance to the car <output id="dio"></output></label><input type="range" id="di" min="2" max="20" step="0.5" value="4" data-unit="km"></div>
+    <div class="ctl"><label for="ww">Width of the opening w <output id="wwo"></output></label><input type="range" id="ww" min="2" max="8" step="0.5" value="5"></div>
+    <div class="ctl"><label for="wl">Wavelength λ <output id="wlo"></output></label><input type="range" id="wl" min="400" max="700" step="10" value="580"></div>
+    <div class="ctl"><label for="mg">Magnification of the picture <output id="mgo"></output></label><input type="range" id="mg" min="1" max="4" step="0.5" value="1"></div>
+    <label class="sw">Show each light’s own pattern <input type="checkbox" id="ea"></label>
+    <div id="out"></div>
+    <p class="formula">Slit: <span class="nb">sin θ<sub>1</sub> = λ/w.</span> Round opening: <span class="nb">sin θ<sub>1</sub> = 1.22 λ/w.</span></p>
+  </div>
+</section>
+<footer><p>Only diffraction is included, so this is the best any opening of that width can do. A real eye resolves about 0.02°. The headlights are 1.5 m apart and drawn as points of one colour. The picture is scaled so the brightest spot always looks the same, and the view from above isn’t to scale.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/drag.js?v=5"></script>
+<script>
+{
+const { $, C, TAU, D, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, axes, step, tiles, unit, loop, nm, srgb, pure, LS, LR, LP } = Kit, SEP = 1.5, HALF = 0.6e-3;
+/* brightness of light spread by a round opening: (2 J1(x) / x)^2, from a table of the Bessel function J1 */
+const TB = (() => { const a = []; for (let i = 0; i <= 2400; i++) { const z = i / 40; let s = 0; for (let k = 0; k < 200; k++) { const t = (k + 0.5) / 200 * Math.PI; s += Math.cos(t - z * Math.sin(t)); } a.push(z < 1e-6 ? 1 : (2 * s / 200 / z) ** 2); } return a; })();
+const spot = z => { const q = Math.abs(z) * 40, i = Math.floor(q); return i >= 2399 ? 0 : mix(TB[i], TB[i + 1], q - i); };
+let key = '', pic = null;
+function car(x, cx, cy, k) {
+  x.save(); x.translate(cx, cy); x.scale(k, k); x.fillStyle = '#c2374a'; rr(x, 0, -17, 66, 34, 9); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#16233c'; rr(x, 19, -13, 11, 26, 4); x.fill(); x.stroke(); rr(x, 47, -12, 8, 24, 3); x.fill(); x.stroke(); x.restore();
+}
+loop(() => {
+  const { x, W, H, nar } = fit($('view'), 0.74, 1, 590), L = +$('di').value * 1000, w = +$('ww').value / 1000, l = +$('wl').value * 1e-9, M = +$('mg').value;
+  $('dio').textContent = f(L / 1000) + ' km'; $('wwo').textContent = f(w * 1000) + ' mm'; $('wlo').textContent = f(l * 1e9, 0) + ' nm'; $('mgo').textContent = f(M) + '×';
+  back(x, W, H, false); const show = clamp(l * 1e9, 415, 660), lc = pure(show), a = SEP / L / 2, half = HALF / M;
+
+  /* seen from above */
+  const low = !nar && H < 520, sh = nar ? 88 : low ? 122 : 158, my = nar ? 40 : low ? 56 : 78, k = nar ? 0.6 : low ? 0.8 : 1, ox = nar ? 44 : 84, x1 = W - (nar ? 62 : 104), X = v => mix(ox, x1, v / 20), cx = X(L / 1000), dy = 13 * k, gap = (nar ? 1.7 : 2.3) * w * 1000;
+  txt(x, 'Seen from above', nar ? 10 : 24, nar ? 12 : 22, { s: nar ? 13 : 15, w: 700 }); txt(x, 'not to scale', W - (nar ? 12 : 24), nar ? 12 : 22, { a: 'right', s: nar ? 12.5 : 14, c: C.TM });
+  const by = sh - (nar ? 23 : 26); line(x, [[ox, by], [x1, by]], '#8a9ab5', 1.6); [0, 5, 10, 15, 20].forEach(v => { line(x, [[X(v), by - 5], [X(v), by + 5]], '#8a9ab5', 1.6); txt(x, v === 20 ? '20 km' : v, X(v), by + (nar ? 14 : 17), { a: 'center', s: nar ? 12 : 13, c: C.TM }); });
+  const back1 = nar ? 26 : 46; [-1, 1].forEach(s => { const m = (s * dy) / (cx - ox); line(x, [[cx, my + s * dy], [ox, my], [ox - back1, my - m * back1]], lc, 2); });
+  car(x, cx, my, k); [-1, 1].forEach(s => disc(x, cx + 2, my + s * dy, nar ? 3.6 : 5, lc, '#fff', 1.5));
+  x.fillStyle = '#66738a'; const th = nar ? 6 : 8, tall = nar ? 17 : low ? 26 : 38; [[my - tall, my - gap / 2], [my + gap / 2, my + tall]].forEach(([p, q]) => { x.fillRect(ox - th / 2, p, th, q - p); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.strokeRect(ox - th / 2, p, th, q - p); });
+
+  /* the picture: two overlapping patterns on one scale of angle */
+  const gx = nar ? 36 : 56, gw = W - gx - (nar ? 12 : 24), py = sh + (nar ? 23 : 34), ph = nar ? Math.round((H - 190) * 0.52) : low ? 96 : 148, K = [L, w, l, M, Math.round(gw), ph].join();
+  if (K !== key) {
+    key = K; const cw = Math.round(gw / 1.5), ch = Math.round(ph / 1.5), q = nm(show).map(v => Math.max(0, v)), m = Math.max(...q), rad = 2 * half / cw, z = Math.PI * w / l; if (!pic) pic = document.createElement('canvas'); pic.width = cw; pic.height = ch; const c = pic.getContext('2d'), im = c.createImageData(cw, ch), v = new Float32Array(cw * ch); let top = 0;
+    for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) { const u = (i + 0.5 - cw / 2) * rad, t = (j + 0.5 - ch / 2) * rad, b = spot(z * Math.hypot(u - a, t)) + spot(z * Math.hypot(u + a, t)); v[j * cw + i] = b; if (b > top) top = b; }
+    for (let i = 0; i < v.length; i++) { const s = v[i] / top, hot = 0.4 * s ** 4, r = srgb(q.map(g => g / m * s + hot)); im.data.set([r[0], r[1], r[2], 255], i * 4); } c.putImageData(im, 0, 0);
+  }
+  txt(x, 'What the eye or camera sees', gx - (nar ? 24 : 32), py - (nar ? 12 : 15), { s: nar ? 13 : 15, w: 700 }); x.save(); rr(x, gx, py, gw, ph, 8); x.clip(); x.fillStyle = '#000'; x.fillRect(gx, py, gw, ph); x.imageSmoothingEnabled = true; x.drawImage(pic, gx, py, gw, ph); x.restore(); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.4; rr(x, gx, py, gw, ph, 8); x.stroke();
+
+  /* the brightness along the middle of the picture */
+  const gy = py + ph + (nar ? 25 : 38), gh = H - gy - (nar ? 36 : 48), hd = half / D, xt = step(2 * hd, nar ? 5 : 8), dg = xt < 0.005 ? 3 : xt < 0.01 ? 3 : 2, g = axes(x, { x: gx, y: gy, w: gw, h: gh, x0: -hd, x1: hd, y0: 0, y1: 2.1, xt, yt: 1, fx: v => f(v, dg), s: nar ? 12 : 13 }), z = Math.PI * w / l;
+  txt(x, 'Brightness', gx - (nar ? 24 : 32), gy - (nar ? 13 : 16), { s: nar ? 13 : 15, w: 700 }); txt(x, 'Angle (°)', gx + gw, H - (nar ? 9 : 12), { a: 'right', s: nar ? 13 : 14, c: C.TM });
+  const plot = (fn, col, lw, dash) => { const p = []; for (let i = 0; i <= gw; i++) p.push([gx + i, g.py(fn((i / gw - 0.5) * 2 * half))]); line(x, p, col, lw, dash); }, one = s => t => spot(z * (t - s * a));
+  const both = t => one(-1)(t) + one(1)(t), sep = $('ea').checked; plot(both, '#fff', sep ? 2 : 2.6);
+  if (sep) { plot(one(-1), C.CY, 2.4, [7, 4]); plot(one(1), C.OR, 2.4, [7, 4]); let q = gx + gw; [['total', '#fff', 0], ['right light', C.OR, 1], ['left light', C.CY, 1]].forEach(([s, c, d]) => { q -= Kit.width(x, s, nar ? 12.5 : 14, 700); txt(x, s, q, gy - (nar ? 13 : 16), { s: nar ? 12.5 : 14, w: 700, c }); q -= nar ? 12 : 22; void d; }); }
+  Drag.show(x, [{ x: cx + 21 * k, y: my, look: 'body', R: 25 * k, r: 36, dir: 'ew', set: { di: q => (q - 21 * k - ox) / (x1 - ox) * 20 } }]);
+  tiles($('out'), [['Angle between the headlights', unit(f(2 * a / D, 4) + '°', '').replace('&nbsp;', '')], ['Angle from a centre to its first dark ring', unit(f(Math.asin(1.22 * l / w) / D, 4) + '°', '').replace('&nbsp;', '')]]);
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'di', from: 4, to: 16, base: { ww: 5, wl: 580 }, read: 'Angle between', name: 'the angle between the headlights', say: 'The car goes from 4 km away to 16 km away.' },
+    { control: 'di', from: 4, to: 16, base: { ww: 5, wl: 580 }, read: 'Angle from', name: 'how far each light spreads, from its centre to its first dark ring', say: 'The car goes from 4 km away to 16 km away.' },
+    { control: 'ww', from: 2, to: 8, base: { di: 8, wl: 580 }, read: 'Angle from', name: 'how far each light spreads, from its centre to its first dark ring', say: 'The opening gets wider, from 2.0 mm to 8.0 mm.' },
+  ],
+  table: { skip: ['mg'], read: ['Angle between', 'Angle from'], names: { 'Angle from': 'Angle from centre to first dark ring' } },
+});
+</script>
+</body>
+</html>
