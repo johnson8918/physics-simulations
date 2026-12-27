@@ -26,6 +26,7 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | stone.mp3, the pebbles | footsteps - gravel pavement.wav, freesound 117627, and Fotsteg på grus.wav, freesound 94344 | soundmary, Ryding | CC0 |
 | sweep.mp3 | built from brushing teeth, freesound 218196, and brushing teeth.wav, freesound 61534 | edhutschek, cognito perceptu | CC0 |
 | wheels.mp3, rattle.mp3 | built from Shopping Cart 01.wav, freesound 434885, and Skateboard rolling down concrete ramp.wav, freesound 243765 | Sonicorchestra, Bruno_Garcez | CC0 |
+| sip.mp3 | cut from a coffee slurp, freesound 568043, and gulping, freesound 841516 | benkenart, aobowser | CC0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 
