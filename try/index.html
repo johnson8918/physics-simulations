@@ -70,7 +70,7 @@ const SCENE = { asked: null, ask() {
   if (this.asked) return this.asked;
   const put = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.async = false; s.fetchPriority = 'high'; s.onload = s.onerror = ok; document.head.append(s); });
   const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=13')));
-  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=18'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
+  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=19'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
 } };
 if (SIDE === 'games') SCENE.ask();
 </script>
@@ -156,7 +156,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero h1{font-size:60px}
 .hero p{max-width:25em}}
 /* room for the holiday message, clear of the trees under it */
-@container hero (min-width:960px){.hero .fun{max-width:21em}}
 .rest *,[data-side=demos]:not([data-fade]) .scene *{animation-play-state:paused!important}
 /* two banners in one place, as high as the higher one, so the list below never moves. The calm one lies on top and fades */
 .tops{display:grid}.tops>*{grid-area:1/1}
@@ -176,6 +175,7 @@ html:not([data-side=games]):not([data-fade]) .hero:not(.sci){visibility:hidden}
 .sci .fact:empty{display:none}
 /* the joke of the day: room is kept for it, so nothing moves when it arrives */
 .hero .fun{margin-top:16px;max-width:24em;font-size:16.5px;line-height:1.4;text-wrap:balance}.fun b{display:block;margin-bottom:2px;color:var(--t3);font-size:14.5px;font-weight:700}.fun i:not(:empty){margin-right:.3em;color:var(--t1);font-style:normal}.fun span{display:block;min-height:4.2em;color:var(--t1)}
+@container hero (min-width:960px){.hero .fun{max-width:21em}}
 #joke{opacity:0;transition:opacity .4s}#joke.in{opacity:1}
 @container hero (min-width:560px){.fun span{min-height:2.8em}}
 .hail:not([hidden])~.fun{margin-top:8px}.hail:not([hidden])~.fun b{display:none}
