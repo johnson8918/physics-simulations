@@ -23,11 +23,11 @@ html.full #hear{width:auto;flex:none}
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=41"></script>
-<script src="../assets/site.js?v=38"></script>
+<script src="../catalogue.js?v=42"></script>
+<script src="../assets/site.js?v=39"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="A guitar with six strings. A plucked string swings slowly from side to side, and a table gives each string’s tension, wave speed and frequency."></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="A guitar with six strings. A plucked string blurs, and a table gives each string’s tension, wave speed and frequency."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
@@ -65,16 +65,17 @@ html.full #hear{width:auto;flex:none}
     <div class="ctl v1" hidden><label for="s1m">Mass of the string m <output id="s1mo"></output></label><input type="range" id="s1m" autocomplete="off" min="0.3" max="8" step="0.1" value="6.6" data-unit="g"></div>
     <div class="ctl v1" hidden><label for="s1L">Length L <output id="s1Lo"></output></label><input type="range" id="s1L" autocomplete="off" min="0.3" max="1" step="0.01" value="0.65" data-unit="m"></div>
     <div class="ctl"><label for="hard">How hard you pluck <output id="hardo"></output></label><input type="range" id="hard" autocomplete="off" min="20" max="100" step="5" value="60" data-unit="%"></div>
+    <label class="sw v6">Slow motion <input type="checkbox" id="slo" autocomplete="off"></label>
     <div id="out"></div>
     </div>
   </div>
 </section>
-<footer><div class="forS"><p>Real strings swing too fast to see, so the motion is slowed by the amount shown on the picture. The swings are drawn larger than life. A very hard pluck also stretches a real string a little, so its note starts slightly sharp. That is left out here. Linear densities are from D’Addario’s tables for a light acoustic set.</p></div><div class="forG" hidden><p>Each string vibrates in its fundamental mode. In tune means within 15 hundredths of a semitone. Every show uses a different set of strings.</p></div></footer>
+<footer><div class="forS"><p>A real string moves only a millimetre or so, far too fast to follow, so at real speed it looks like a narrow blur. Slow motion enlarges the movement so that the wave can be seen. A very hard pluck also stretches a real string a little, so its note starts slightly sharp. That is left out here. Linear densities are from D’Addario’s tables for a light acoustic set.</p></div><div class="forG" hidden><p>Each string vibrates in its fundamental mode. In tune means within 15 hundredths of a semitone. Every show uses a different set of strings.</p></div></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=13"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/strings.js?v=1"></script>
-<script src="../assets/guitar.js?v=1"></script>
+<script src="../assets/guitar.js?v=2"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, txt, tiles, unit, set, seg, loop, LS, LR } = Kit, Gt = Guitar, INK = Gt.INK;
@@ -109,9 +110,11 @@ $('six').outerHTML = SET.map((s, i) => `<div class="ctl v6"><label for="t${i}"><
 const fills = e => { const u = () => e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'); e.addEventListener('input', u); u(); };
 const hard = () => +$('hard').value / 100, freq = i => pitch(S.T[i], SET[i].mu, L0);
 const choose = i => { S.pick = i; $('pk').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
-/* a looser string swings further for the same pluck */
-const give = T => clamp((116 / T) ** 0.4, 0.8, 1.75);
-function pluck(i, quiet) { choose(i); S.sw[i].go(hard(), 1.9); S.heard[i] = S.clock; if (!quiet) Strings.pluck('s' + i, freq(i), { k: hard() }); }
+/* a looser string moves a little further for the same pluck. half: half the width of its blur in the middle, in pixels, less than its own thickness for an ordinary pluck */
+const give = T => clamp((116 / T) ** 0.5, 0.72, 2), half = (i, k) => (0.55 + 0.6 * thick(SET[i].mu, 1)) * k;
+/* the blur shrinks with the sound: the thin strings fall silent first */
+const dying = (w, i) => Math.exp(-w.t * [0.6, 0.66, 0.74, 0.84, 0.95, 1.05][i]) * Math.min(1, w.t / 0.03);
+function pluck(i, quiet) { choose(i); S.sw[i].go(hard()); S.heard[i] = S.clock; if (!quiet) Strings.pluck('s' + i, freq(i), { k: hard() }); }
 SET.forEach((s, i) => { const e = $('t' + i); fills(e); e.addEventListener('input', () => { S.T[i] = +e.value; choose(i); if (S.quiet) return; if (S.clock - S.heard[i] > 1.4) pluck(i); else Strings.bend('s' + i, freq(i)); }); });
 $('pk').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pluck(+b.dataset.i); });
 const strum = () => { SET.forEach((s, i) => { S.sw[i].go(hard()); S.heard[i] = S.clock; }); Strings.strum(SET.map((s, i) => ['s' + i, freq(i)]), { k: hard(), gap: 0.03 }); };
@@ -133,20 +136,20 @@ function six(x, W, H, nar, dt) {
   x.drawImage(Game.sheet(x, 'six', nar ? 1 : 0, W, H, g => { g.save(); g.beginPath(); g.rect(0, 0, W, low); g.clip(); Gt.box(g, W, low, o, ox, oy); g.translate(ox, oy); Gt.still(g, o); g.restore(); Gt.rim(g, W, low, t); }), 0, 0, W, H);
   for (let i = 0; i < 6; i++) S.sw[i].step(dt, freq(i), SLOW6);
   x.save(); x.translate(ox, oy); Gt.pegs(x, o, i => S.T[i] * 0.09, i => i === S.pick ? '#ffd45e' : null);
-  /* one string plucked by itself is given a wider swing than a strum, and is drawn on top */ for (const i of [0, 1, 2, 3, 4, 5].filter(i => i !== S.pick).concat(S.pick)) { const w = S.sw[i], A = o.sp * 1.05 * (w.big || 1) * give(S.T[i]), hot = i === S.pick, s = w.on ? w.shape() : null; Gt.string(x, o, i, thick(SET[i].mu, nar ? 1 : u) * (nar ? 1 : 1.15), s && (q => s(q) * A), { reach: s ? w.reach * A : 0, c: hot ? '#ffe04a' : null }); }
+  for (const i of [0, 1, 2, 3, 4, 5].filter(i => i !== S.pick).concat(S.pick)) { const w = S.sw[i], slow = $('slo').checked, hw = half(i, nar ? 0.95 : u) * give(S.T[i]), A = hw * 2.3, hot = i === S.pick, s = slow && w.on ? w.shape() : null, B = !slow && w.t < 9 ? hw * (w.a || 0) * dying(w, i) : 0; Gt.string(x, o, i, thick(SET[i].mu, nar ? 1 : u) * (nar ? 1 : 1.15), s && (q => s(q) * A), { blur: B, q: Kit.reduce ? undefined : Math.sin(w.t * 97 + i * 2.1), reach: s ? w.reach * A : 0, c: hot ? '#ffe04a' : null }); }
   /* the letters beside the pegs */
   const hy = Gt.half(o, 1) * 1.36 * 1.05, h = Gt.headLen(o); for (let i = 0; i < 6; i++) { const [a] = Gt.post(o, i), s = i < 3 ? -1 : 1; Game.label(x, SET[i].n, a, s * (hy + h * 0.255 + (nar ? 10 : 13 * u)), { s: nar ? 15 : 17 * u, c: i === S.pick ? '#ffe04a' : '#fff' }); }
   x.restore(); spots = { x0: ox, x1: ox + o.S, gap: o.sp * 0.75, y: [0, 1, 2, 3, 4, 5].map(i => oy + (i - 2.5) * o.sp * 0.93) };
   const v = SET.map((s, i) => speed(S.T[i], s.mu));
-  if (nar) { const i = S.pick, s = SET[i], y = low; x.fillStyle = '#101b2c'; x.fillRect(0, y, W, cards); x.fillStyle = INK; x.fillRect(0, y - 1.5, W, 3); const c = '#fff', B = (r, a, b) => Gt.formula(x, r, a, b, 15, c); txt(x, s.say[0].toUpperCase() + s.say.slice(1) + ' string', 14, y + 20, { s: 16, w: 800, c: '#ffe04a' }); B(['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], 150, y + 20); txt(x, 'slowed ' + SLOW6 + '×', W - 12, y + 20, { a: 'right', s: 13, w: 700, c: '#9fb0c8' }); B(['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], 14, y + 51); B(['f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz'], 150, y + 51); txt(x, noteOf(freq(i)).replace(', a bit', ','), W - 12, y + 51, { a: 'right', s: 15, w: 800, c: '#8cf0a8' }); return; }
+  if (nar) { const i = S.pick, s = SET[i], y = low; x.fillStyle = '#101b2c'; x.fillRect(0, y, W, cards); x.fillStyle = INK; x.fillRect(0, y - 1.5, W, 3); const c = '#fff', B = (r, a, b) => Gt.formula(x, r, a, b, 15, c); txt(x, s.say[0].toUpperCase() + s.say.slice(1) + ' string', 14, y + 20, { s: 16, w: 800, c: '#ffe04a' }); B(['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], 150, y + 20); if ($('slo').checked) txt(x, 'slow motion', W - 12, y + 20, { a: 'right', s: 13, w: 700, c: '#ffd45e' }); B(['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], 14, y + 51); B(['f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz'], 150, y + 51); txt(x, noteOf(freq(i)).replace(', a bit', ','), W - 12, y + 51, { a: 'right', s: 15, w: 800, c: '#8cf0a8' }); return; }
   const a = left + 412 * u;
-  if (u < 0.85) { /* a phone turned sideways: one string at a time, in words large enough to read */ const i = S.pick, q = SET[i], w = 390 * u, h = 118 * u, y = H - 134 * u, z = 23 * u; Gt.card(x, a, y, w, h, '#ffb52e', 13 * u); txt(x, q.say[0].toUpperCase() + q.say.slice(1) + ' string', a + 22 * u, y + 24 * u, { s: z, w: 800, c: '#ffe04a' }); txt(x, 'slowed ' + SLOW6 + '×', a + w - 16 * u, y + 24 * u, { a: 'right', s: 18 * u, w: 700, c: '#9fb0c8' }); Gt.formula(x, ['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], a + 22 * u, y + 58 * u, z, '#fff'); txt(x, noteOf(freq(i)).replace(', a bit', ','), a + w - 16 * u, y + 58 * u, { a: 'right', s: z, w: 800, c: '#8cf0a8' }); Gt.formula(x, ['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], a + 22 * u, y + 93 * u, z, '#fff'); txt(x, 'f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz', a + w - 16 * u, y + 93 * u, { a: 'right', s: z, w: 800 }); return; }
+  if (u < 0.85) { /* a phone turned sideways: one string at a time, in words large enough to read */ const i = S.pick, q = SET[i], w = 390 * u, h = 118 * u, y = H - 134 * u, z = 23 * u; Gt.card(x, a, y, w, h, '#ffb52e', 13 * u); txt(x, q.say[0].toUpperCase() + q.say.slice(1) + ' string', a + 22 * u, y + 24 * u, { s: z, w: 800, c: '#ffe04a' }); if ($('slo').checked) txt(x, 'slow motion', a + w - 16 * u, y + 24 * u, { a: 'right', s: 18 * u, w: 700, c: '#ffd45e' }); Gt.formula(x, ['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], a + 22 * u, y + 58 * u, z, '#fff'); txt(x, noteOf(freq(i)).replace(', a bit', ','), a + w - 16 * u, y + 58 * u, { a: 'right', s: z, w: 800, c: '#8cf0a8' }); Gt.formula(x, ['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], a + 22 * u, y + 93 * u, z, '#fff'); txt(x, 'f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz', a + w - 16 * u, y + 93 * u, { a: 'right', s: z, w: 800 }); return; }
   /* the table under the neck, one row for each string in the same order */
   const w = 390 * u, y0 = H - 141 * u, hh = 127 * u, rh = 16.6 * u, s = 14 * u, X = [18, 74, 176, 284, 372].map(q => a + q * u); Gt.card(x, a, y0, w, hh, '#ffb52e', 13 * u);
   const hd = (r, px, al) => { const z = Gt.formula(x, r, 0, 0, s, '#9fb0c8', 1); Gt.formula(x, r, al ? px - z : px, y0 + 15 * u, s, '#9fb0c8'); }; hd(['µ (kg/m)'], X[1] + 74 * u, 1); hd(['F', { s: 'T' }, ' (N)'], X[2] + 46 * u, 1); hd(['v (m/s)'], X[3] + 30 * u, 1); hd(['f (Hz)'], X[4], 1);
   SET.forEach((q, i) => { const y = y0 + 34 * u + i * rh, c = i === S.pick ? '#ffe04a' : '#fff', R = (t, px) => txt(x, t, px, y, { a: 'right', s, w: 800, c }); txt(x, q.n, X[0] + 6 * u, y, { a: 'center', s, w: 800, c }); const [m, e] = Gt.sci(q.mu), r = [m + ' × 10', { p: f(e, 0) }], z = Gt.formula(x, r, 0, 0, s, c, 1); Gt.formula(x, r, X[1] + 74 * u - z, y, s, c); R(f(S.T[i], 1), X[2] + 46 * u); R(f(LR('Wave speed', v[i], 1), 0), X[3] + 30 * u); R(f(LR('Frequency', freq(i), 0.1), 1), X[4]); });
   /* the two equations, and how much the motion is slowed */
-  Gt.card(x, a, 20 * u, w, 61 * u, null, 13 * u); const eq = ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }], ew = Gt.formula(x, eq, a + 20 * u, 50 * u, 17 * u, '#fff'); Gt.formula(x, ['f = ', { over: [['v'], ['2L']] }], a + 20 * u + ew + 26 * u, 50 * u, 17 * u, '#fff'); txt(x, 'Motion slowed', a + w - 16 * u, 41 * u, { a: 'right', s: 15 * u, w: 800, c: '#ffd45e' }); txt(x, SLOW6 + ' times', a + w - 16 * u, 61 * u, { a: 'right', s: 15 * u, w: 800, c: '#ffd45e' });
+  Gt.card(x, a, 20 * u, w, 61 * u, null, 13 * u); const eq = ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }], ew = Gt.formula(x, eq, a + 20 * u, 50 * u, 17 * u, '#fff'); Gt.formula(x, ['f = ', { over: [['v'], ['2L']] }], a + 20 * u + ew + 26 * u, 50 * u, 17 * u, '#fff'); { const slow = $('slo').checked, c = slow ? '#ffd45e' : '#9fb0c8'; txt(x, slow ? `Slow motion, ${SLOW6}×` : 'Real speed:', a + w - 16 * u, 41 * u, { a: 'right', s: 15 * u, w: 800, c }); txt(x, slow ? 'swing enlarged' : 'too fast to follow', a + w - 16 * u, 61 * u, { a: 'right', s: 15 * u, w: 800, c }); }
 }
 
 /* a pulse on a string held at both ends: the sum of its mirror images, so it comes back upside down from each end */
@@ -159,11 +162,11 @@ function single(x, W, H, nar, dt) {
     Gt.formula(x, show ? ['µ = ', { over: [['m'], ['L']] }, ' = ', { over: [[f(q.m * 1000, 1) + ' × 10', { p: '−3' }, ' kg'], [f(q.L, 2) + ' m']] }, ' = ', { c: '#ffe08a', row: [m + ' × 10', { p: f(e, 0) }, ' kg/m'] }] : ['µ = ', { over: [['m'], ['L']] }, ' = ?'], l, r1, s, wc);
     Gt.formula(x, show ? ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }, ' = ', { root: [{ over: [[f(q.T, 0) + ' N'], [m + ' × 10', { p: f(e, 0) }, ' kg/m']] }] }, ' = ', { c: '#ffe08a', row: [sig(LR('Wave speed', q.v, 1)) + ' m/s'] }] : ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }, ' = ', { c: '#ffe08a', row: [sig(LR('Wave speed', q.v, 1)) + ' m/s'] }], l, r2, s, wc); if (!nar) Gt.formula(x, ['f = ', { over: [['v'], ['2L']] }, ' = ', { c: '#ffe08a', row: [f(LR('Frequency', q.f, 0.1), 1) + ' Hz'] }], W / 2 + 108 * u, r1, s, wc); }
   Gt.clampPost(x, x0, y, base, k); Gt.winch(x, x1, y, base, k, (q.T - 20) / 180, q.T * 0.12);
-  let shape = null, at = null, dir = 1; if (p) { p.t += dt; p.s += q.v / SLOW1 * dt; const a = p.a * A * Math.min(1, p.t / 0.15) * Math.exp(-p.t * 0.17); if (a < 1) S.pulse = null; else { const g = pulseAt(p, q.L); shape = px => a * g(px); const z = p.s % (2 * q.L); at = z < q.L ? z : 2 * q.L - z; dir = z < q.L ? 1 : -1; } } else if (S.one.on) { S.one.step(dt, q.f, SLOW1); const g = S.one.shape(), a = A * 0.8; shape = px => a * g(px / q.L); }
+  let shape = null, at = null, dir = 1; if (p) { p.t += dt; p.s += q.v / SLOW1 * dt; const a = p.a * A * 0.55 * give(q.T) * Math.min(1, p.t / 0.15) * Math.exp(-p.t * 0.17); if (a < 0.7) S.pulse = null; else { const g = pulseAt(p, q.L); shape = px => a * g(px); const z = p.s % (2 * q.L); at = z < q.L ? z : 2 * q.L - z; dir = z < q.L ? 1 : -1; } } else if (S.one.on) { S.one.step(dt, q.f, SLOW1); const g = S.one.shape(), a = A * 0.3 * give(q.T); shape = px => a * g(px / q.L); }
   const n = 220, w = clamp(thick(q.mu, 1.5) * (nar ? 0.8 : u), 1.4, 9), mid = x0 + q.L / 2 * ppm, my = shape ? shape(q.L / 2) : 0;
   /* the dot's track */
-  x.setLineDash([3, 5]); x.lineCap = 'butt'; x.beginPath(); x.moveTo(mid, y - A * 1.12); x.lineTo(mid, y + A * 1.12); x.strokeStyle = '#ffe04a'; x.lineWidth = 2; x.stroke(); x.setLineDash([]);
-  if (S.one.on && !p) { const a = A * 0.8 * S.one.reach; x.beginPath(); for (const s of [1, -1]) for (let j = 0; j <= 40; j++) { const v = s > 0 ? j / 40 : 1 - j / 40; x.lineTo(x0 + v * q.L * ppm, y - s * a * Math.sin(Math.PI * v)); } x.fillStyle = 'rgba(255,255,255,.13)'; x.fill(); }
+  x.setLineDash([3, 5]); x.lineCap = 'butt'; x.beginPath(); x.moveTo(mid, y - A * 0.95); x.lineTo(mid, y + A * 0.95); x.strokeStyle = '#ffe04a'; x.lineWidth = 2; x.stroke(); x.setLineDash([]);
+  if (S.one.on && !p) { const a = A * 0.3 * give(q.T) * S.one.reach; x.beginPath(); for (const s of [1, -1]) for (let j = 0; j <= 40; j++) { const v = s > 0 ? j / 40 : 1 - j / 40; x.lineTo(x0 + v * q.L * ppm, y - s * a * Math.sin(Math.PI * v)); } x.fillStyle = 'rgba(255,255,255,.13)'; x.fill(); }
   const path = () => { x.beginPath(); for (let j = 0; j <= n; j++) { const v = j / n * q.L; x.lineTo(x0 + v * ppm, y - (shape ? shape(v) : 0)); } }; x.lineJoin = x.lineCap = 'round'; path(); x.strokeStyle = INK; x.lineWidth = w + 3; x.stroke(); path(); x.strokeStyle = '#f0c27a'; x.lineWidth = w; x.stroke(); if (w > 3.4) { x.setLineDash([1.6, 2.2]); x.lineCap = 'butt'; path(); x.strokeStyle = '#a8733a'; x.lineWidth = w * 0.86; x.stroke(); x.setLineDash([]); }
   x.beginPath(); x.arc(mid, y - my, nar ? 6.5 : 8.5 * u, 0, TAU); x.fillStyle = '#ffe04a'; x.fill(); x.strokeStyle = INK; x.lineWidth = 2.4; x.stroke();
   /* an arrow that rides under the pulse */
@@ -171,7 +174,7 @@ function single(x, W, H, nar, dt) {
   /* the key, on the bench */
   { const s = nar ? (W < 370 ? 13 : 14) : 17 * u, yy = nar ? H - 42 : H - 56 * u, gap = nar ? 22 : 0, xa = nar ? 24 : W / 2 - 326 * u, xb = nar ? 24 : W / 2 + 72 * u, yb = yy + gap; Gt.card(x, nar ? 6 : W / 2 - 352 * u, nar ? H - 58 : H - 78 * u, nar ? W - 12 : 704 * u, nar ? 53 : 70 * u, null, nar ? 10 : 13);
     x.beginPath(); x.arc(xa, yy, nar ? 6 : 8 * u, 0, TAU); x.fillStyle = '#ffe04a'; x.fill(); txt(x, 'one bit of the string: up and down only', xa + (nar ? 17 : 20 * u), yy, { s, w: 800, c: '#fff' }); x.beginPath(); x.moveTo(xb - 9 * k, yb); x.lineTo(xb + 10 * k, yb); x.moveTo(xb + 4 * k, yb - 6 * k); x.lineTo(xb + 10 * k, yb); x.lineTo(xb + 4 * k, yb + 6 * k); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#7fe3ff'; x.lineWidth = nar ? 3 : 4 * u; x.stroke();
-    txt(x, 'the pulse: along the string at v', xb + (nar ? 17 : 22 * u), yb, { s, w: 800, c: '#fff' }); txt(x, nar ? `slowed ${SLOW1}×` : `Motion slowed ${SLOW1} times`, nar ? W - 16 : W / 2, nar ? yb : H - 27 * u, { a: nar ? 'right' : 'center', s: nar ? 12.5 : 15.5 * u, w: 800, c: '#ffd45e' }); }
+    txt(x, 'the pulse: along the string at v', xb + (nar ? 17 : 22 * u), yb, { s, w: 800, c: '#fff' }); txt(x, nar ? 'slow motion' : `Slow motion, ${SLOW1}×, with the height enlarged`, nar ? W - 16 : W / 2, nar ? yb : H - 27 * u, { a: nar ? 'right' : 'center', s: nar ? 12.5 : 15.5 * u, w: 800, c: '#ffd45e' }); }
   spots = null;
 }
 function drawSim(dt) {
@@ -231,9 +234,11 @@ function draw(dt) {
   const feet = front - (nar ? 8 : 16 * u), kP = nar ? Math.min(1.42, (feet - strip - (sign ? 42 : 20)) / 102) : 1.98 * u;
   if (!nar) Gt.amp(x, W * 0.085, back + 26 * u, 1.75 * u); if (!nar) Gt.amp(x, W * 0.935, back + 26 * u, 1.75 * u);
   Gt.drums(x, W * (nar ? 0.525 : 0.515), back + (nar ? 10 : 15 * u), nar ? kP * 0.84 : 1.6 * u, mood, play ? [1 - near([1, 3], 0.4), 1 - near([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], 0.25), near([0, 2, 2.5, 4], 0.2)] : joy ? [1, 1, 0] : [0.12, 0.05, 0], play ? 0.07 * Math.sin(gigT * Math.PI) : 0);
-  const mini = (g, s, e) => { const o = { S: s, V: 0.25 * s, sp: 0.0135 * s, hole: 0.078 * s, lw: e * 0.8, detail: 0, head: 0.24 * s, bridge: 0.03 * s }; Gt.still(g, o); Gt.pegs(g, o, null, null, e * 0.7); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-o.bridge, (i - 2.5) * o.sp); g.lineTo(s, (i - 2.5) * o.sp * 0.86); g.strokeStyle = '#fdf6e6'; g.lineWidth = Math.max(0.6, 0.0035 * s); g.stroke(); } };
+  /* a plucked string on the stage only blurs a little, and fades with the note */
+  const sinceHit = play ? Math.min(...HITS.map(([a]) => ((gigT % 4) - a + 4) % 4)) * BEAT : 9, buzz = i => play ? Math.exp(-sinceHit * 1.1) : J.st === 'gig' && gigT >= 16 ? Math.exp(-(gigT - 16) * BEAT * 0.8) : J.st === 'hear' ? (i === J.i ? Math.exp(-J.t * 0.9) : 0) : J.st === 'end' && !J.won ? Math.exp(-(J.t - 1.15) * 0.9) : J.st === 'end' && i === J.i ? Math.exp(-J.t * 0.9) : 0;
+  const mini = (g, s, e) => { const o = { S: s, V: 0.25 * s, sp: 0.0135 * s, hole: 0.078 * s, lw: e * 0.8, detail: 0, head: 0.24 * s, bridge: 0.03 * s }; Gt.still(g, o); Gt.pegs(g, o, null, null, e * 0.7); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-o.bridge, (i - 2.5) * o.sp); g.lineTo(s, (i - 2.5) * o.sp * 0.86); g.strokeStyle = '#fdf6e6'; g.lineWidth = Math.max(0.6, 0.0035 * s); g.stroke(); const z = buzz(i); if (z > 0.05) Gt.shimmer(g, 0, s, (i - 2.5) * o.sp, (i - 2.5) * o.sp * 0.86, Math.max(0.7, 0.0065 * s) * z, '#fdf6e6'); } };
   Gt.player(x, W * (nar ? 0.215 : 0.262), feet, kP, Gt.LOOK.li, { mood, strum: st, fret: play ? [0.55, 0.3, 0.7, 0.3][Math.floor(gigT / 4) % 4] : 0.62, bob: hop, tap: play ? Math.max(0, Math.sin(gigT * TAU)) : 0, nod: play ? 0.09 * Math.sin(gigT * Math.PI) : 0, tool: mini });
-  Gt.player(x, W * (nar ? 0.77 : 0.738), feet, kP * 0.98, Gt.LOOK.bass, { mood, strum: play ? Math.sin(gigT * TAU) * 0.35 : 0.1, fret: play ? [0.75, 0.55, 0.66, 0.55][Math.floor(gigT / 4) % 4] : 0.66, bob: play ? -Math.abs(Math.cos(gigT * Math.PI)) * 1.5 : 0, tap: play ? Math.max(0, -Math.sin(gigT * TAU)) : 0, nod: play ? -0.09 * Math.sin(gigT * Math.PI) : 0, tool: (g, s, e) => Gt.bass(g, s, e, '#3d7bd9') });
+  Gt.player(x, W * (nar ? 0.77 : 0.738), feet, kP * 0.98, Gt.LOOK.bass, { mood, strum: play ? Math.sin(gigT * TAU) * 0.35 : 0.1, fret: play ? [0.75, 0.55, 0.66, 0.55][Math.floor(gigT / 4) % 4] : 0.66, bob: play ? -Math.abs(Math.cos(gigT * Math.PI)) * 1.5 : 0, tap: play ? Math.max(0, -Math.sin(gigT * TAU)) : 0, nod: play ? -0.09 * Math.sin(gigT * Math.PI) : 0, tool: (g, s, e) => { Gt.bass(g, s, e, '#3d7bd9'); if (play) Gt.shimmer(g, -0.04 * s, s, -0.027 * s, -0.021 * s, Math.max(0.8, 0.008 * s) * Math.exp(-(((gigT % 1) + 1) % 1) * 0.7), '#f2f5f8'); } });
   if (ouch || play || J.st === 'gig') Gt.notes(x, W * (nar ? 0.215 : 0.262) + 47 * kP, feet - 63 * kP, J.t, nar ? 0.62 : 0.95 * u, ouch, nar ? 4 : 5);
   Gt.crowd(x, L, J.t, joy, ouch);
   Game.banner(x, W, nar, strip);
