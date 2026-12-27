@@ -185,7 +185,7 @@ window.Stars = (() => {
       Game.done = won => { done.call(Game, won); if (rule.by === 'say') return; if (rule.win) { if (!won) round(false); return; } settle(''); pend = { won, t: setTimeout(() => settle(''), 400) }; };
       Game.say = (t, kind = '') => { const fresh = t !== Game.text || kind !== Game.kind; say.call(Game, t, kind); if (!fresh) return;
         if (pend && kind) settle(t); else if (Game.on !== false && kind && rule.by === 'say') round(kind === 'win', t); else if (rule.win && kind === 'win' && rule.win.test(t)) round(true, t);
-        if (!kind && t) last = t; };
+        if (!kind && t) { const o = last; last = t; if (rule.n && !level()) last = o; } }; /* a line like Heave! doesn't say which round it is, so the last one that did still counts */
     } else if (isGame) {
       /* pages with a score of their own. They are looked at twice a second */
       let old = null;
