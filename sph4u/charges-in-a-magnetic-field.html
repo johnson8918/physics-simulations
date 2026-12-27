@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-bfield">
   <div class="left">
     <div class="stage"><canvas id="c6"></canvas></div>
@@ -181,7 +181,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 /* Catch the ion: a disguised ion leaves its source, bends in the field and has to land in the yellow jar, 2r from the slit */
 {
@@ -355,7 +355,7 @@ fresh(); Game.setup({ canvas: 'c6', aria: 'A mass spectrometer cut open. An ion 
 window.GameTest = { K, IONS, get R() { return R; }, radius, side, shot, jars, fresh, go, aim, verdict, set: r => { R = r; aim(); } };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   run: 'bGo',

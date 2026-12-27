@@ -56,7 +56,7 @@
     'sph4u/mass-on-a-spring': 'hookes law simple harmonic motion shm elastic potential energy spring constant period amplitude oscillation damping',
     'sph4u/bungee-jump': 'elastic potential energy hookes law spring constant conservation of energy cord gravity',
     'sph4u/airbag-crash': 'impulse momentum force time graph crash car safety collision average force',
-    'sph4u/collisions-2d': 'conservation of momentum elastic inelastic collision glancing kinetic energy pool billiards air hockey vectors two dimensions',
+    'sph4u/collisions-2d': 'conservation of momentum elastic inelastic collision glancing kinetic energy pool billiards air hockey vectors 1d 2d one dimension two dimensions',
     'sph4u/orbits-and-energy': 'satellite escape velocity escape speed gravitational potential energy kepler ellipse universal gravitation earth total energy space',
     'sph4u/electric-field-lines': 'coulombs law point charge dipole equipotential electric field force electrostatics',
     'sph4u/electric-potential': 'voltage electric potential energy equipotential point charge potential difference electrostatics',

@@ -15,8 +15,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="A roller coaster cart on a track of hills and dips, with bars for its energies."></canvas></div>
@@ -74,7 +74,7 @@
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 {
 Sfx.use('roll', 'brakes', 'clunk', 'bang', 'claps');
@@ -243,7 +243,7 @@ const askFor=r=>{const l=r.parts.some(p=>p.t==='loop'),n=r.parts.filter(p=>p.t==
 function buttons(){const run=J.st==='run';$('ggo').disabled=$('gnew').disabled=run;$('ggo').textContent=J.st==='won'?(J.r.lv<4?'Next ride':'New park'):J.st==='lost'?'Test again':'Test the ride';for(const id of ['gh','gf'])$(id).disabled=run||J.st==='won';$('gseg').querySelectorAll('button').forEach(b=>{b.disabled=run;});}
 function fresh(lv){J.r=order(lv);J.T=null;$('gname').textContent='Ride '+(lv+1)+': '+RIDES[lv];$('gfb').hidden=!!J.r.fixed;$('gseg').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===lv));jReady(askFor(J.r));}
 function test(){if(J.st==='run')return;if(J.st==='won'){return fresh((J.r.lv+1)%5);}
-  const h=+$('gh').value,F=inF(),over=cost(J.r,h,F)-J.r.budget;if(over>0){jReady();return Game.say('Over budget by '+money(over)+', so it can’t be built','miss');}
+  const h=+$('gh').value,F=inF(),over=cost(J.r,h,F)-J.r.budget;if(over>0){jReady();return Game.no('Over budget by '+money(over)+', so it can’t be built',money(over));}
   jReady();J.h=h;J.F=F;J.T=lay(J.r,h);J.st='run';J.go=true;J.v=0;Game.say('');buttons();}
 function verdict(won,say){if(J.st!=='run')return;J.st=won?'won':'lost';J.after=0;Game.done(won);Game.say(say,won?'win':'miss');if(won){Sfx.play('claps');}buttons();}
 const f1s=v=>v.toFixed(1);
@@ -370,7 +370,7 @@ function drawGame(dt,t){
   Drag.show(x,[{own:true,key:'gh',x:X(c[0]),y:Y(gh),box:[X(c[0])-33*ck,Y(c[1])-32*ck,66*ck,32*ck],how:'ns',gap:nar?20:30,only:-1,off:live||J.z>1.01,set:{gh:(a,b)=>(g-b)/s-UP}}]); /* the car with its platform, before the test */
   /* the order sheet before the test, energy bars from then on */
   const bx=nar?0:mid?W-204:W-226,by=nar?H-bh:strip+(mid?3:12),bw=nar?W:mid?200:214,bH=nar?bh:mid?96:live?132:r.Ff?148:124,cs=nar||mid;x.fillStyle='#0b1322';if(nar)x.fillRect(bx,by,bw,bH);else{rr(x,bx,by,bw,bH,12);x.fill();}
-  if(!live){const C=cost(r,gh,gF),over=C>r.budget,rows=[['Car and load',r.m+' kg'],...(r.Ff?[['Rough track friction',r.Ff.toLocaleString('en-CA')+' N']]:[]),...(r.fixed?[['Braking force',r.fixed.toLocaleString('en-CA')+' N']]:[]),['Cost',money(C),over?'#ff8d7f':'#fff'],['Budget',money(r.budget),YE]],n=rows.length,rh=(bH-(cs?20:26))/Math.max(4,n);rows.forEach(([a,b,col],i)=>{const y=by+(cs?4:8)+rh*(i+0.5);txt(x,a,bx+14,y,{s:mid?11.5:nar?13:14,w:600,c:'#b9c6da'});txt(x,b,bx+bw-14,y,{a:'right',s:mid?12.5:nar?14:15,w:800,c:col||TX});});
+  if(!live){const C=cost(r,gh,gF),over=C>r.budget,rows=[['Car and load',r.m+' kg'],...(r.Ff?[['Rough track friction',r.Ff.toLocaleString('en-CA')+' N']]:[]),...(r.fixed?[['Braking force',r.fixed.toLocaleString('en-CA')+' N']]:[]),['Cost',money(C),over?'#ff8d7f':'#fff'],['Budget',money(r.budget),YE]],n=rows.length,rh=(bH-(cs?20:26))/Math.max(4,n);rows.forEach(([a,b,col],i)=>{const y=by+(cs?4:8)+rh*(i+0.5);txt(x,a,bx+14,y,{s:mid?11.5:nar?13:14,w:600,c:'#b9c6da'});txt(x,b,bx+bw-14,y,{a:'right',s:mid?12.5:nar?14:15,w:800,c:col||TX});if(over&&a==='Cost'&&window.Nope)Nope.box(x,bx+7,y-rh/2+1,bw-14,rh-2,6);});
     const y=by+bH-(cs?9:15),w=bw-28;x.fillStyle='#2a3750';rr(x,bx+14,y-3,w,6,3);x.fill();x.fillStyle=over?'#ff5a4d':'#46e08a';rr(x,bx+14,y-3,Math.max(6,w*Math.min(1,C/r.budget)),6,3);x.fill();}
   else{const mg=r.m*g0,bars=[['E','g',mg*c[1],'#5b9bff'],['E','k',Math.max(0,jEk(J.s)),'#46e08a'],['W','f',J.W,'#ff6b60'],['ΣE','',mg*J.h,YE]],rh=(bH-12)/4;bars.forEach(([a,b,q,col],i)=>{const y=by+6+rh*(i+0.5),lx=bx+(nar?44:42),len=(bw-(nar?44:42)-82)*Math.min(1,q/(mg*36));if(b){txt(x,a,lx-12,y,{a:'right',s:15,w:800});txt(x,b,lx-11,y+5,{s:10.5,w:800});}else txt(x,a,lx-5,y,{a:'right',s:15,w:800});x.fillStyle=col;rr(x,lx+2,y-rh*0.3,Math.max(3,len),rh*0.6,Math.min(4,Math.max(3,len)/2));x.fill();txt(x,f1(q/1000)+' kJ',lx+10+Math.max(3,len),y,{s:13,w:700,c:'#dbe6f4'});});}
   /* sounds */
@@ -393,7 +393,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   run: 'cGo',

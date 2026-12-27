@@ -5,6 +5,8 @@
    Game.setup({ canvas: 'c1', aria: 'what the picture shows', draw(dt, t) { ... }, leave() { ... } })
                                  the page opens on the simulation. An address that ends in #game opens on the game
    Game.say('text', 'win')       the line at the top of the picture, also read out by screen readers. 'win', 'miss' or nothing
+   Game.no('text', '$5')         the same line for a press that can't go ahead: nothing chosen, over budget. blocked.js adds the red flash and the buzz. It counts
+                                 as no try. The second words, found inside the first, are red
    Game.banner(x, W, nar)        draws that line; it takes two lines where one is too long. Call it last. With a height for
                                  a strip, it lies on a dark strip that tall, for pictures that are light at the top
    Game.done(won)                counts a round: won or not. Shown in the element with the id score
@@ -25,6 +27,8 @@ window.Game = (() => {
   G.pick = q => q[Math.floor(G.random() * q.length)];
   G.set = (id, v) => { const e = $(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
   G.say = (t, kind = '') => { if (t === G.text && kind === G.kind) return; G.text = t; G.kind = kind; if (live) live.textContent = t; };
+  G.no = (t, off = '') => { if (G.kind !== 'no') G.was = [G.text, G.kind]; G.text = t; G.kind = 'no'; G.off = off; if (live) { live.textContent = ''; setTimeout(() => { if (G.text === t && G.kind === 'no') live.textContent = t; }, 80); } if (window.Nope) Nope.game(); };
+  G.back = () => { if (G.kind === 'no') [G.text, G.kind] = G.was; }; /* the line from before the refusal */
   G.done = won => { G.tries++; if (won) G.won++; const e = $('score'); if (e) e.textContent = `Score: ${G.won} of ${G.tries}`; };
   G.place = (w, h, spots, segs, W, H) => {
     const cost = ([a, b]) => { const l = a - w / 2 - 4, r = a + w / 2 + 4, t = b - h / 2 - 2, u = b + h / 2 + 2; let n = l < 2 || r > W - 2 || t < 2 || u > H - 2 ? 100 : 0; for (const q of segs) { if (q.length === 4) { if (q[0] < r && q[2] > l && q[1] < u && q[3] > t) n += 10; } else for (let i = 0; i <= 60; i++) { const px = q[0][0] + (q[1][0] - q[0][0]) * i / 60, py = q[0][1] + (q[1][1] - q[0][1]) * i / 60; if (px > l && px < r && py > t && py < u) n++; } } return n; };
@@ -81,6 +85,7 @@ window.Game = (() => {
     if (strip) { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, strip); }
     if (!G.text) return; let s = nar ? 15.5 : 18, c = G.kind === 'win' ? '#ffe04a' : G.kind === 'miss' ? '#ffb3a7' : '#f4f7fb', w = width(x, G.text, s, 800), rows = [G.text];
     if (w > W - 24) { const q = G.text.split(' '); let k = 1, best = 1e9; for (let i = 1; i < q.length; i++) { const d = Math.max(width(x, q.slice(0, i).join(' '), s, 800), width(x, q.slice(i).join(' '), s, 800)); if (d < best) { best = d; k = i; } } rows[0] = q.slice(0, k).join(' '); rows[1] = q.slice(k).join(' '); if (strip && strip < 34) s = 13; }
+    if (G.kind === 'no' && window.Nope) return Nope.plate(x, W, rows, i => (strip ? strip / 2 + 1 - (rows.length - 1) * (s + 1) / 2 : nar ? 17 : 22) + i * (s + (strip ? 1 : 4)), s, strip, G.off);
     rows.forEach((t, i) => txt(x, t, W / 2, (strip ? strip / 2 + 1 - (rows.length - 1) * (s + 1) / 2 : nar ? 17 : 22) + i * (s + (strip ? 1 : 4)), { a: 'center', s, w: 800, c }));
   };
   function show(on) {

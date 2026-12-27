@@ -8,7 +8,7 @@
    When T is too long he reaches the wheel with speed left over, and the wheel stops him within PAD metres. The bag's impulse and the wheel's add up to the same mv.
    Units in here: kg, m, s, N. The drawing works in centimetres, with x = 0 at the steering wheel and forward to the right. */
 const Airbag = (() => {
-  const { $, f, clamp, mix, fit, txt, rr, line, unit, set, TAU, width } = Kit, INK = '#14202e', LI = 72.5, PAD = 0.04, CLEAR = 0.05, ROUND = 0.006, SLOW = 34;
+  const { $, f, clamp, mix, fit, txt, rr, line, unit, set, TAU, width } = Kit, INK = '#14202e', LI = 72.5, PAD = 0.04, CLEAR = 0.05, ROUND = 0.006, SLOW = 14;
   const G = { n: 0, r: null, st: 'set', t: 0, end: 0, run: null, won: false, past: [], T: 0 };
 
   /* ---------- the physics */
@@ -59,7 +59,7 @@ const Airbag = (() => {
   function ready() { Object.assign(G, { st: 'set', t: 0, end: 0, run: null, won: false, kind: '' }); Sfx.cut(); Game.say(`Round ${G.n + 1} of 4: ${HEAD[G.n]}`); }
   function start(n) { G.n = n; G.r = deal(n); G.past = []; document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n)); Game.set('gt', 10); ready(); }
   /* the film: he drives up (DRIVE seconds), the front folds (FOLD), then the stop, SLOW times slower than real */
-  const DRIVE = 1.25, FOLD = 0.5;
+  const DRIVE = 1.25, FOLD = 0.32;
   function go() {
     if (G.st === 'drive' || G.st === 'stop') return; if (G.st === 'over') { if (G.won) return start((G.n + 1) % 4); return ready(); }
     const count = window.Countdown && Countdown.start || (z => z()); count(() => { G.run = crash(G.r, T()); G.st = 'drive'; G.t = 0; Game.say('Here comes the wall...'); }, G.r);
@@ -118,8 +118,8 @@ const Airbag = (() => {
     const a = push; p.limb([[3 + a, 79], [30, 70]], 7, 8, '#2a3444'); p.limb([[-2.5 + a, 61], [0.5 + a, 70], [3 + a, 79], [5 + a, 88], [6.5 + a, 97]], 3.6, 3.6, '#222b38'); p.box(-0.5 + a, 71, 7, 16, 2.6, open ? '#8b98a9' : '#39465a', INK, p.e * 0.9);
   }
   /* the bag. l: its face, from his face down to his belly [[x, y] x3]; g: 0 to 1, how full it is; slack: 0 to 1 */
-  function bag(p, g, face, push, slack, vent) {
-    if (g <= 0) return; const { shape, mark, ball } = p, R = 3 + push, [A, B, C] = face, up = mix(10, 40, g) * (1 - 0.3 * slack), dn = mix(8, 33, g) * (1 - 0.15 * slack), cy = 82, thin = clamp((R - B[0]) / 34, 0, 1), bulge = (1 - thin) * 9 * g;
+  function bag(p, g, face, push, slack, vent, puff = 1, press = 0, top = 60) {
+    if (g <= 0) return; const { shape, mark, ball } = p, R = 3 + push, [A, B, C] = face, fat = clamp(1 + 0.3 * (puff - 1) + 0.12 * press, 0.8, 1.25), up = Math.min(top, mix(10, 40, g) * (1 - 0.3 * slack) * fat), /* top: his head presses the bag down when it is over it */ dn = mix(8, 33, g) * (1 - 0.15 * slack) * mix(1, fat, 0.7), cy = 82, thin = clamp((R - B[0]) / 34, 0, 1), bulge = (1 - thin) * 9 * g;
     const a = [mix(R - 8, A[0], g), mix(cy + 6, Math.min(A[1], cy + up - 6), g)], b = [mix(R - 11, B[0], g), cy + 2], c = [mix(R - 8, C[0], g), mix(cy - 5, Math.max(C[1], cy - dn + 7), g)], w = R - Math.min(a[0], b[0], c[0]);
     shape([[R, cy + 6], [R + 3 + bulge, cy + up * 0.55, R - w * 0.05 + bulge * 0.8, cy + up, R - w * 0.38, cy + up + 1], [a[0] + w * 0.24, cy + up + 1.5, a[0] - 1, cy + up * 0.95, a[0], a[1]], [mix(a[0], b[0], 0.5) - 1, mix(a[1], b[1], 0.4), b[0], mix(a[1], b[1], 0.7), b[0], b[1]], [b[0], mix(b[1], c[1], 0.4), c[0] - 1, mix(b[1], c[1], 0.6), c[0], c[1]], [c[0], cy - dn * 0.98, c[0] + w * 0.26, cy - dn - 1, R - w * 0.36, cy - dn], [R + bulge * 0.7, cy - dn, R + 3 + bulge, cy - dn * 0.5, R, cy - 6]], '#f5f8fc');
     if (g > 0.55) { x1(p, [[R - 1, cy + 4], [R - w * 0.2, cy + up * 0.4, R - w * 0.32, cy + up * 0.8]]); x1(p, [[R - 1, cy - 4], [R - w * 0.2, cy - dn * 0.4, R - w * 0.32, cy - dn * 0.8]]); if (w > 18) x1(p, [[mix(a[0], R, 0.32), cy + up * 0.72], [mix(b[0], R, 0.26), cy, mix(c[0], R, 0.32), cy - dn * 0.72]]); }
@@ -128,11 +128,11 @@ const Airbag = (() => {
   }
   const x1 = (p, q) => p.mark(q, '#bccadb', p.e * 0.9);
 
-  /* Mr. Li. c: where the front of his chest is (cm, 0 is the wheel). lean in degrees. o: { room, nod, mood, knock (0 to 1: hair ruffled and glasses crooked), wob (the glasses rock, radians), hands: [near, far] or null for the wheel, lunch, cup } */
+  /* Mr. Li. c: where the front of his chest is (cm, 0 is the wheel). lean in degrees. o: { room, nod (his head against his neck, radians), hop (his hips off the seat), kick (his feet, [forward, up]), jelly (his belly after lunch), mood, knock (0 to 1: hair ruffled and glasses crooked), wob (the glasses rock, radians), hands: [near, far] or null for the wheel, lunch, cup } */
   function body(p, c, lean, o) {
-    const { SKIN } = People, A = { ...People.LI }, th = lean * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), belly = o.lunch ? 5 : 0, hip = [c - 34 * sn / cs - 12.5 / cs, 50], at = (u, v) => [hip[0] + u * sn + v * cs, hip[1] + u * cs - v * sn], sho = at(46, -1), neck = at(53, 1.5), nod = th * 0.35 + (o.nod || 0), hd = [neck[0] + 3 + 10 * Math.sin(nod), neck[1] + 11 + 2 * Math.cos(nod)];
-    const ank = [Math.min(o.tiny ? 11 : 27, hip[0] + 80), 33], knee = joint(hip, ank, 43, 42, 1);
-    return { hip, at, sho, neck, hd, nod, belly, face: hd[0] + 11.5,
+    const { SKIN } = People, A = { ...People.LI }, th = lean * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), belly = o.lunch ? 5 + (o.jelly || 0) : 0, hip = [c - 34 * sn - 12.5 * cs, 50 + (o.hop || 0)], at = (u, v) => [hip[0] + u * sn + v * cs, hip[1] + u * cs - v * sn], sho = at(46, -1), neck = at(53, 1.5), nod = th * 0.35 + (o.nod || 0), hd = [neck[0] + 3 * Math.cos(nod) + 13 * Math.sin(nod), neck[1] + 13 * Math.cos(nod) - 3 * Math.sin(nod)];
+    const kick = o.kick || [0, 0], ank = [Math.min(o.tiny ? 11 : 27, hip[0] + 80) + kick[0], 33 + kick[1]], knee = joint(hip, ank, 43, 42, 1);
+    return { reach: [Math.hypot(ank[0] - hip[0], ank[1] - hip[1]), o.hands ? Math.max(...o.hands.map(h => Math.hypot(h[0] - sho[0], h[1] - sho[1]))) : 0], hip, at, sho, neck, hd, nod, belly, face: hd[0] + 11.5 * Math.cos(nod) - 1.5 * Math.sin(nod), brow: hd[1] - 4 * Math.cos(nod) - 7 * Math.sin(nod),
       far() { leg(p, [hip[0] + 3, hip[1]], [knee[0] + 4, knee[1]], [ank[0] + 5, ank[1]], A.farPants, '#6b3f20'); arm(1); },
       near() {
         leg(p, hip, knee, ank, A.pants, A.shoe);
@@ -253,6 +253,46 @@ const Airbag = (() => {
   const drop = (p, a, b, r) => { const [u, v] = p.P(a, b); x2(p.x, u, v, r * p.k); }, x2 = (x, u, v, r) => { x.beginPath(); x.arc(u, v, Math.max(1.3, r), 0, TAU); x.fillStyle = '#8a5630'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1; x.stroke(); };
   function puffs(p, a, b, t, n, seed, spread, col = '#fff') { for (let i = 0; i < n; i++) { const g = rand(seed + i) * TAU, q = t * (0.6 + 0.6 * rand(seed + i + 20)); if (q > 1 || q <= 0) continue; const z = spread * Math.sqrt(q); p.x.save(); p.x.globalAlpha = (1 - q) * 0.85; p.ball(a + z * Math.cos(g), b + z * Math.sin(g) * 0.7 + 6 * q, 2.5 + 5 * q, col, null); p.x.restore(); } }
 
+  /* ---------- how his body moves. His chest goes exactly where the physics puts it while the bag stops him. Everything else hangs on it by springs, as the parts of the
+     dummy in the simulation do: his chest leans over his lap belt, then his head tips, his arms fly forward, his feet lift. Then the bag and the belt push him back and he settles.
+     Worked out once for each try, in small steps of film time, so it is the same on every screen. u: film seconds since he touched the bag.
+     calm (less motion asked for on the device): the same places, with no overshoot, no fling and no wobble */
+  const STEP = 1 / 240, BEFORE = FOLD + 0.4, AFTER = 4.5, REST = -6;
+  function film(q, r, tiny) {
+    const calm = Kit.reduce, E = q.end * SLOW, room = r.d * 100, V = 100 * r.v / SLOW, n = Math.ceil((BEFORE + E + AFTER) / STEP) + 1, keys = ['c', 'lean', 'nod', 'hx', 'hy', 'fx', 'fy', 'kx', 'ky', 'hop', 'jelly', 'puff'], K = {}; keys.forEach(k => { K[k] = new Float32Array(n); });
+    const G0 = q.F / r.m / 9.81, hard = clamp(G0 / 45, 0, 1.5), soft = q.wheel, wait = soft ? 0.45 : 0.05 + 0.12 * (1 - Math.min(1, hard)), dip = calm ? 0 : 3.2, lag = Math.min(FOLD, 2 * dip / V);
+    /* a spring: w how quick, z how soon it stops swinging */
+    const sp = (s, goal, w, z) => { if (calm) { w = Math.min(w, 11); z = 1; } s[1] += (w * w * (goal - s[0]) - 2 * z * w * s[1]) * STEP; s[0] += s[1] * STEP; return s[0]; };
+    const c = [0, 0], lean = [REST, 0], nod = [0, 0], hx = [2.5, 0], hy = [86, 0], fx = [6, 0], fy = [93, 0], kx = [0, 0], ky = [0, 0], hop = [0, 0], jelly = [0, 0], puff = [0, 0];
+    let was = 0, vel = 0, flung = false, let0 = false;
+    for (let i = 0; i < n; i++) {
+      const u = i * STEP - BEFORE, push = u >= 0 && u < E, over = u >= E, hit = u >= -FOLD, wheel = push && soft && u > q.tw * SLOW;
+      /* chest: he braces against his seat, the car stops and he doesn't, the physics stops him, and then he is pushed back into his seat */
+      if (u < 0) c[0] = hit ? -dip + (u > -lag ? V / lag * (u + lag) ** 2 / 2 : 0) : -dip * ease((u + BEFORE) / 0.3);
+      else if (push) c[0] = 100 * at(q, r, u / SLOW).s; else { if (!let0) { let0 = true; c[0] = 100 * (q.s + (soft ? PAD : 0)); c[1] = 0; } if (u - E > wait) sp(c, 0, c[0] < 0 ? 19 : soft ? 5.5 : 7 + 2 * Math.min(1, hard), c[0] < 0 ? 0.5 : 0.5); }
+      if (lag === 0 && u < 0) c[0] = 0;
+      const C = c[0], v = i ? (C - was) / STEP : 0, acc = i > 1 ? (v - vel) / STEP : 0; was = C; vel = v;
+      /* his lap belt holds his hips, so his chest tips over them first; after that all of him slides */
+      const tip = Math.asin(clamp(C / 34 * 0.86 - 0.104, -0.17, soft ? mix(0.44, 0.28, ease((C - room * 0.55) / (room * 0.45))) : 0.44)) * 180 / Math.PI; sp(lean, tip + (push && !wheel ? 3 * hard : 0), 26, 0.62);
+      /* his head is thrown forward while he is stopped, then swings back and bobs. A dizzy sway is added in the scene */
+      sp(nod, push ? wheel ? 0.12 : 0.16 + 0.34 * hard : over && u - E < wait ? soft ? 0.1 : 0.2 * hard : hit && !push && !over ? -0.05 : clamp(-v * 0.0032, -0.12, 0.3), push ? 17 + 9 * Math.min(1, hard) : 13, 0.3); nod[0] = clamp(nod[0], -0.32, 0.62);
+      /* hands: the bag knocks them off the wheel, they fly out in front, then they drop and bounce on his knees */
+      const ch = -room + C, lap = [ch + 34, 64, ch + 38, 65], late = over ? u - E - wait - 0.1 : -1, low = ease((C - 6) / 16); /* deep in the bag his hands are lower, in front of his chest, clear of his face */
+      if (!flung && u > -FOLD * 0.45) { flung = true; if (!calm) { hy[1] = 150; fy[1] = 170; hx[1] = -70; fx[1] = -40; } }
+      const H = !flung ? [2.5, 86, 6, 93] : late > 0 ? lap : [Math.min(9, ch + 47), mix(103, 79, low), Math.min(11, ch + 52), mix(110, 84, low)], w = late > 0 ? 8.5 : 15, z = late > 0 ? 0.5 : 0.42; sp(hx, H[0], w, z + 0.2); sp(hy, H[1], w, z); sp(fx, H[2], w * 0.93, z + 0.2); sp(fy, H[3], w * 0.93, z);
+      hx[0] = Math.min(hx[0], 10); fx[0] = Math.min(fx[0], 12.5); hy[0] = Math.min(hy[0], 114); fy[0] = Math.min(fy[0], 117); for (const [s, lo] of [[hy, 62.5], [fy, 63.5]]) if (s[0] < lo) { s[0] = lo; s[1] = Math.abs(s[1]) * 0.35; }
+      /* feet and seat */
+      sp(ky, push && !calm ? 3 + 5 * Math.min(1.2, hard) : 0, 15, 0.4); if (ky[0] < 0) { ky[0] = 0; ky[1] = Math.abs(ky[1]) * 0.35; } sp(kx, push && !calm ? tiny ? 1.5 : 3 : 0, 14, 0.6);
+      sp(hop, push && !calm ? 2.2 * Math.min(1, hard) : 0, 16, 0.32); hop[0] = clamp(hop[0], -1.6, 4);
+      sp(jelly, 0, 21, 0.13); if (r.lunch && !calm) jelly[1] -= clamp(acc, -900, 900) * 0.06 * STEP * 4; jelly[0] = clamp(jelly[0], -2.2, 2.6);
+      /* the bag's skin: it shoots out a little too far, and shakes when he hits it and when he leaves it */
+      sp(puff, u > -FOLD * 0.85 ? 1 : 0, 24, 0.28); if (!calm && Math.abs(u) < STEP / 2) puff[1] += 2.5 + 2 * Math.min(1, hard);
+      const now = { c: C, lean: lean[0], nod: nod[0], hx: hx[0], hy: hy[0], fx: fx[0], fy: fy[0], kx: kx[0], ky: ky[0], hop: hop[0], jelly: jelly[0], puff: puff[0] }; for (const k of keys) K[k][i] = now[k];
+    }
+    return u => { const a = clamp((u + BEFORE) / STEP, 0, n - 1.001), i = Math.floor(a), o = {}; for (const k of keys) o[k] = mix(K[k][i], K[k][i + 1], a - i); return o; };
+  }
+  const still = { c: 0, lean: REST, nod: 0, hx: 2.5, hy: 86, fx: 6, fy: 93, kx: 0, ky: 0, hop: 0, jelly: 0, puff: 0 };
+
   /* ---------- the scene. S: { x, W, top, H (of the scene), n, r, drive (cm still to go), fold, s (cm he has moved), g (bag), t... } */
   function scene(x, W, top, h, nar, now) {
     const r = G.r, c = carOf(G.n), q = G.run, room = r.d * 100, foot = nar ? 26 : 34, gy = top + h - foot, wide = nar ? 384 : 430, k = Math.min(W / wide, (h - foot - (nar ? 10 : 14)) / (c.roof + 6)), ox = W * (nar ? 0.55 : 0.53), speed = 100 * r.v / 5, all = speed * DRIVE;
@@ -264,35 +304,35 @@ const Airbag = (() => {
     { const gap = 74, d = ((move % gap) + gap) % gap; for (let a = -ox / k - gap - d; a < (W - ox) / k + gap; a += gap) { x.fillStyle = '#e9edf2'; x.fillRect(ox + a * k, gy + foot * 0.8, 34 * k, Math.max(2, 2 * k)); } }
     if (G.st !== 'set') wall(p, c.nose + (all - gone) - c.fold * fold, G.n);
     { const [a, b] = p.P((c.rear + c.nose) / 2, -1); x.fillStyle = 'rgba(20,32,46,.28)'; x.beginPath(); x.ellipse(a, b, (c.nose - c.rear) / 2 * k, 3.4 * k, 0, 0, TAU); x.fill(); }
-    /* he rides, he is thrown forward, he sinks into the bag, and he drops back into his seat */
-    const back = over ? ease((end - (soft ? 0.9 : 0.5)) / 0.8) : 0, cm = st.s * 100, sNow = cm * (1 - back), jig = G.st === 'drive' && !fold && !Kit.reduce ? Math.sin(now * 31) * 0.35 : 0, push = Math.max(0, cm - room), ch = -room + sNow, lean = -6 + 28 * ease(sNow / 46);
-    const g = clamp(fold * 1.15, 0, 1), slack = over ? ease((end - 0.4) / 0.9) : 0, inflated = 1 - (1 - g) ** 2;
-    const mood = over ? G.won ? 'smile' : end < 1.6 || bad || soft ? end < 1.7 ? 'wow' : 'flat' : 'flat' : crashed ? 'wow' : 'smile', knock = (bad || soft) && over ? soft ? 1 : ease(end / 0.22) : G.st === 'stop' && q.wheel && tt > q.tw ? ease((tt - q.tw) / (q.end - q.tw)) : 0, wob = (bad || soft) && over && !Kit.reduce ? 0.3 * Math.exp(-4.5 * end) * Math.sin(15 * end) : 0, hop = bad && over ? Math.max(0, 1 - end / 0.5) : 0;
+    /* where every part of him is at this moment of the film */
+    const u = G.st === 'drive' ? G.t - DRIVE - FOLD : G.st === 'stop' ? tt * SLOW : over ? q.end * SLOW + end : -99, B = q && G.st !== 'set' ? (q.film = q.film || film(q, r, c.tiny))(u) : still;
+    const back = over ? ease((end - (soft ? 0.45 : 0.15)) / 0.6) : 0, cm = st.s * 100, jig = G.st === 'drive' && !fold && !Kit.reduce ? Math.sin(now * 31) * 0.35 : 0, push = Math.max(0, cm - room), ch = -room + B.c, lean = B.lean;
+    const g = clamp(fold * 1.15, 0, 1), slack = over ? ease((end - (soft ? 0.5 : 0.3)) / 0.8) : 0, inflated = 1 - (1 - g) ** 2;
+    const mood = over ? G.won ? end < 0.3 ? 'wow' : 'smile' : end < 1.6 || bad || soft ? end < 1.7 ? 'wow' : 'flat' : 'flat' : crashed || u > -FOLD - 0.3 ? 'wow' : 'smile', knock = (bad || soft) && over ? soft ? 1 : ease(end / 0.22) : G.st === 'stop' && q.wheel && tt > q.tw ? ease((tt - q.tw) / (q.end - q.tw)) : 0, wob = (bad || soft) && over && !Kit.reduce ? 0.3 * Math.exp(-4.5 * end) * Math.sin(15 * end) : 0, dizzy = (bad || soft) && over && !Kit.reduce ? 0.07 * Math.sin(end * 3.1) * ease((end - 0.8) / 0.8) : 0;
     /* a sip, once he has passed */
     const SIPT = 2.1, sip = G.won && over ? ease((end - 1.5) / 0.6) * (1 - ease((end - 3.5) / 0.7)) : 0, hold = G.won && over ? ease((end - 0.95) / 0.5) : 0;
-    p.y = 0; const lift = jig; const P0 = pen(x, ox, gy - lift * k, k); P0.big = p.big;
+    p.y = 0; const lift = jig + (crashed && !Kit.reduce ? 2.6 * Math.exp(-5.5 * (u + FOLD)) * Math.abs(Math.sin(13 * (u + FOLD))) : 0); const P0 = pen(x, ox, gy - lift * k, k); P0.big = p.big;
     cabin(P0, c, room, { lunch: r.lunch });
-    const o = { room, nod: bad && over ? -0.5 * hop : 0, mood, knock, wob, lunch: r.lunch, push, tiny: c.tiny };
-    /* hands: on the wheel, thrown up when the bag is full, back on his knees after */
-    const up = clamp(inflated * 1.2 - 0.2, 0, 1), rest = back; { const N = [mix(mix(2.5, ch + 34, up), ch + 27, rest), mix(mix(86, 104, up), 64, rest)], F = [mix(mix(6, ch + 40, up), ch + 30, rest), mix(mix(93, 110, up), 65, rest)]; N[0] = Math.min(N[0], 9); F[0] = Math.min(F[0], 12); if (N[1] > 101) N[1] = 101; if (F[1] > 104) F[1] = 104; o.hands = [N, F]; }
+    const o = { room, nod: B.nod + dizzy, hop: B.hop, kick: [B.kx, B.ky], jelly: B.jelly, mood, knock, wob, lunch: r.lunch, push, tiny: c.tiny, hands: [[B.hx, B.hy], [B.fx, B.fy]] };
     const cupAt = [21, 104]; if (hold > 0) { const b0 = body(P0, ch, lean, { ...o, hands: null }), mouth = [b0.hd[0] + 15, b0.hd[1] - 9]; o.hands[0] = [mix(mix(o.hands[0][0], ch + 32, hold), mouth[0] - 1, sip), mix(mix(o.hands[0][1], 84, hold), mouth[1] + 1, sip)]; if (end > 1.2) o.cup = (hd) => { const [a, b] = P0.P(hd[0] + 3, hd[1] - 5); cup(x, a, b, k * 1.05, -0.75 * sip); }; }
     const him = body(P0, ch, lean, o); him.far();
     if (!(G.won && over && end > 1.2) && !((bad || soft) && over)) { const spill = kind.startsWith('near') && over ? 0.18 * Math.sin(Math.min(1, end / 0.4) * Math.PI) : 0, [a, b] = P0.P(...cupAt); cup(x, a, b, k * 1.05, spill); }
+    /* his coffee lands behind him, on the dashboard */
+    if (over && (bad || soft)) { const t = end, [u0, v0] = cupAt, fly = Math.min(t, 0.62), hgt = 60 * fly - 95 * fly * fly; { const [a, b] = P0.P(u0 - 5 * fly, v0 + Math.max(0, hgt)); if (t < 0.62) cup(x, a, b, k * 1.05, 2.5 * fly, 0); else { const [a2, b2] = P0.P(u0 - 3, v0 + 4); cup(x, a2, b2, k * 1.05, Math.PI / 2, 0); } }
+      for (let i = 0; i < 9; i++) { const vx = -26 + 44 * rand(i + 3), vy = 38 + 34 * rand(i + 30), z = Math.min(t, 0.8 + 0.3 * rand(i)), a = u0 + vx * z, b = v0 + 8 + vy * z - 70 * z * z; if (b > v0 - 2 && t < 1.1) drop(P0, a, b, 1.5 + 1.1 * rand(i + 8)); } x.save(); x.globalAlpha = ease((t - 0.35) / 0.3); P0.shape([[u0 - 16, v0 - 0.6], [u0 - 6, v0 + 2.2, u0 + 6, v0 - 0.4], [u0 + 5, v0 - 6, u0 + 2, v0 - 7], [u0, v0 - 3, u0 - 4, v0 - 4], [u0 - 6, v0 - 13, u0 - 9, v0 - 12], [u0 - 11, v0 - 4, u0 - 16, v0 - 0.6]], '#8a5630', INK, p.e * 0.7); x.restore(); }
     steer(P0, push * 0.9, crashed);
-    const face = [[him.face - 1, him.hd[1] - 4], [ch - 0.5, 84], [ch + him.belly * 0.6 - 2, 60]], sag = over ? mix(1, 0.42, slack) : 1, vent = mix(1.6, 5.2, clamp((q ? q.T : 0.01) / 0.2, 0, 1) ** 0.6);
-    if (over && slack > 0) { const z = u => mix(u, 3 + push - (3 + push - u) * 0.34, slack); face.forEach((v, i) => { v[0] = z(Math.min(v[0], 0)); v[1] = mix(v[1], [96, 78, 62][i], slack); }); }
-    if (over && back > 0 && slack < 1) face.forEach(v => { v[0] = Math.max(v[0], ch - 1); });
-    bag(P0, inflated, face, push * 0.9, slack, vent);
+    const face = [[Math.min(him.face - 1, 1 + push), him.brow], [ch - 0.5, 84], [ch + him.belly * 0.6 - 2, 60]], vent = mix(1.6, 5.2, clamp((q ? q.T : 0.01) / 0.2, 0, 1) ** 0.6);
+    /* the bag stays on him while it pushes; when he falls back it follows him as far as its full size, shakes, and goes slack */
+    if (over) { const full = [-room + 13, -room - 0.5, -room - 2], shake = Kit.reduce ? 0 : 2.4 * Math.exp(-3.2 * end) * Math.sin(17 * end); face.forEach((v, i) => { v[0] = Math.max(Math.min(v[0], 2), mix(full[i], 3 + push - (3 + push - full[i]) * 0.34, slack) + shake * (i - 1)); v[1] = mix(v[1], [96, 78, 62][i], slack); }); }
+    bag(P0, inflated, face, push * 0.9, slack, vent, B.puff, G.st === 'stop' || over ? clamp((room + ch) / 40, 0, 1) : 0, mix(60, him.brow - 80, clamp((him.face + 13) / 12, 0, 1)));
     if (G.st === 'stop' && st.F) for (let i = 0; i < 5; i++) { const u = (now * 1.7 + i / 5) % 1; x.save(); x.globalAlpha = 0.7 * (1 - u); P0.ball(2 - 6 + u * 9, 106 + u * 15 + 2 * Math.sin(i * 2), 1.2 + 2.6 * u, '#eef4fa', '#b5c4d6', p.e * 0.6); x.restore(); }
     if (over && G.won) puffs(P0, 2, 100, end / 1.5, 9, 40, 20);
     him.near(); him.arm(0);
     shell(P0, c, fold, -move / c.R, 0);
-    /* coffee, glasses, stars and one loud word */
-    if (over && (bad || soft)) { const t = end, [u0, v0] = cupAt, fly = Math.min(t, 0.62), hgt = 60 * fly - 95 * fly * fly; { const [a, b] = P0.P(u0 - 5 * fly, v0 + Math.max(0, hgt)); if (t < 0.62) cup(x, a, b, k * 1.05, 2.5 * fly, 0); else { const [a2, b2] = P0.P(u0 - 3, v0 + 4); cup(x, a2, b2, k * 1.05, Math.PI / 2, 0); } }
-      for (let i = 0; i < 9; i++) { const vx = -26 + 44 * rand(i + 3), vy = 38 + 34 * rand(i + 30), z = Math.min(t, 0.8 + 0.3 * rand(i)), a = u0 + vx * z, b = v0 + 8 + vy * z - 70 * z * z; if (b > v0 - 2 && t < 1.1) drop(P0, a, b, 1.5 + 1.1 * rand(i + 8)); } x.save(); x.globalAlpha = ease((t - 0.35) / 0.3); P0.shape([[u0 - 16, v0 - 0.6], [u0 - 6, v0 + 2.2, u0 + 6, v0 - 0.4], [u0 + 5, v0 - 6, u0 + 2, v0 - 7], [u0, v0 - 3, u0 - 4, v0 - 4], [u0 - 6, v0 - 13, u0 - 9, v0 - 12], [u0 - 11, v0 - 4, u0 - 16, v0 - 0.6]], '#8a5630', INK, p.e * 0.7); x.restore(); }
+    /* stars and one loud word */
     if (over && kind.startsWith('near')) { const t = end; for (let i = 0; i < 2; i++) { const z = Math.min(t, 0.55), a = cupAt[0] - 4 - (6 + 4 * i) * z, b = cupAt[1] + 10 + (22 - 8 * i) * z - 70 * z * z; if (t < 0.55) drop(P0, a, b, 1.4); } }
     if (over && (bad || soft)) { const n = 4, a = him.hd[0] + 1, b = him.hd[1] + 17, on = ease((end - 0.35) / 0.3); for (let i = 0; i < n; i++) { const w = (Kit.reduce ? 0 : now * 2.6) + i * TAU / n, z = Math.sin(w), [u, v] = P0.P(a + 17 * Math.cos(w), b - 4.6 * z); x.save(); x.globalAlpha = on; star(x, u, v, (3.6 + 0.8 * z) * k, '#ffd23a', 1.3); x.restore(); } }
-    if (crashed) { const t = G.st === 'drive' ? (G.t - DRIVE) / 1.6 : G.st === 'stop' ? 0.31 + tt * SLOW / 1.6 : 2; if (t < 1.4) puffs(p, c.nose - c.fold - 8, 26, t, 10, 5, 22, '#e7e3da'); }
+    if (crashed) { const t = (u + FOLD) / 1.6; if (t < 1.4) puffs(p, c.nose - c.fold - 8, 26, t, 10, 5, 22, '#e7e3da'); }
     if (over && (bad || soft)) burst(x, ...P0.P(c.tiny ? 94 : 104, Math.min(134, (h - foot) / k - 35)), (c.tiny ? 76 : 84) * k, bad ? 'OUCH!' : 'HONK!', bad ? '#ffb347' : '#ffe15a', end);
     /* the room he has: a ruler on the road, with a mark for his chest */
     { const y = gy + (nar ? 6 : 8), hR = nar ? 6 : 8, L = ox - room * k, z = 0.05 * room * k; x.fillStyle = '#fffaf0'; x.fillRect(L, y, room * k, hR); x.fillStyle = '#f2a33c'; x.fillRect(ox - z, y, z, hR); if (G.st !== 'set') { x.fillStyle = soft || cm > room ? '#e8553f' : '#22b8f0'; x.fillRect(L, y, Math.min(cm, room) * k, hR); } x.strokeStyle = INK; x.lineWidth = 2; x.strokeRect(L, y, room * k, hR);
@@ -300,7 +340,7 @@ const Airbag = (() => {
       const s = nar ? 13 : 15.5, t = 'd = ' + (r.cm ? f(room, 1) + ' cm' : f(r.d, 2) + ' m'); x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; tag(x, t, ox + 9 + width(x, t, s, 800) / 2, y + hR / 2 + 0.5, s); }
     /* the clock */
     if (G.st === 'stop' || over) { const s = nar ? 12.5 : 15.5, a = nar ? 9 : 16, b = gy + (nar ? 9 : 12), u = 't = ' + f((over ? q.end : tt) * 1000, 0) + ' ms'; for (const [z, w] of [[u, a], ['v = ' + f(over ? 0 : st.v, 1) + ' m/s', a + (nar ? 68 : 96)]]) { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; tag(x, z, w + width(x, z, s, 800) / 2, b + 0.5, s); } }
-    x.restore(); G.view = { k, ox, gy, room };
+    x.restore(); G.view = { k, ox, gy, room, head: him.hd, hands: o.hands, face: him.face, chest: ch, leg: him.reach[0], arm: him.reach[1] };
   }
   /* words over the picture: a dark edge round each letter keeps them readable */
   function tag(x, t, a, b, s, c = '#fff') { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3.6; x.strokeText(Kit.minus(t), a, b); x.fillStyle = c; x.fillText(Kit.minus(t), a, b); }

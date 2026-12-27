@@ -413,7 +413,7 @@ function choose(g) {
 document.querySelectorAll('#gpick button').forEach(b => { b.onclick = () => { if (G.game !== b.dataset.v) choose(b.dataset.v); }; });
 document.querySelectorAll('#gcall button').forEach(b => { b.onclick = () => { if (T.st === 'think' || T.st === 'drive') { setCall(b.dataset.v); clearOut(); } }; });
 $('ggo').onclick = () => {
-  if (G.game === 'ticket') { if (T.st === 'won') return carRound(); if (T.st === 'play') return; if (!T.call) return tell('Ticket or no ticket? Choose one first.'); judge(+$('gv').value); }
+  if (G.game === 'ticket') { if (T.st === 'won') return carRound(); if (T.st === 'play') return; if (!T.call) { if (window.Nope) Nope.no('ggo', 'Ticket or no ticket? Choose one first.'); return tell('Ticket or no ticket? Choose one first.'); } judge(+$('gv').value); }
   else { if (J.st === 'won' || J.won && J.told) { J.won = false; return jetRound(); } if (J.st === 'play') return; cover(+$(J.n === 1 ? 'gm' : 'gt').value); }
 };
 $('gre').onclick = () => { if (G.game === 'ticket') { if (T.st === 'think') { T.st = 'drive'; T.t = 0; } } else if (J.st === 'think' || J.st === 'won') { if (J.st === 'won') { J.t = 0; J.st = 'play'; J.told = true; } } };

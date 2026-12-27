@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>2D collisions · SPH4U</title>
+<title>Collisions · SPH4U</title>
 <meta name="description" content="Collide two pucks on an air hockey table in one or two dimensions, or aim a pool shot, and watch the momentum arrows add up to the same total.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
@@ -14,15 +14,15 @@
 <style>.panel.pool .lab{display:none}#score{font-weight:700;font-size:15px;margin:0}#said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p class="forA"><b>Predict</b> <span>Two equal pucks collide elastically, head on, with B at rest. How fast will each one move afterwards?</span></p>
-      <p class="forA"><b>Try</b> <span>Change one mass at a time, then pull B’s arrow so that they meet head on. Next, move puck B off the line, which makes it 2D.</span></p>
+      <p class="forA"><b>Try</b> <span>Set the velocity of B to 0 and change one mass at a time. Then send B toward A again. Next, move puck B off the line, which makes it 2D.</span></p>
       <p class="forA"><b>Explain</b> <span>When equal pucks meet off-centre, what is the angle between their paths? In a completely inelastic collision, where does the missing E<sub>k</sub> go?</span></p>
       <p class="forP" hidden><b>Predict</b> <span>One pocket is nearly in line with A and B, and another is off to the side. If both are equally far from B, which one needs the faster shot?</span></p>
       <p class="forP" hidden><b>Try</b> <span>Aim and shoot. If B stops short or drops in too fast, change the speed and shoot again. Then raise the friction and find the new speed.</span></p>
@@ -30,10 +30,10 @@
     </div>
   </div>
   <div class="panel">
-    <h1>2D collisions</h1>
+    <h1>Collisions</h1>
     <div class="gt" id="mode" role="group" aria-label="Simulation or game"><button data-v="air" aria-pressed="true">Simulation</button><button data-v="pool" aria-pressed="false">Physics game</button></div>
     <p class="note forP" hidden>Aim A and set its speed so that B stops right at the pocket with the yellow ring: inside the ring, or only just dropping in. Drag the tip of A’s arrow, or pull the cue. To aim more finely, drag the dotted line far from A.</p>
-    <p class="note forA">Drag the pucks to where they start. Drag the tip of an arrow to set velocity: a longer arrow is faster. Puck B starts at rest, so pull its faint arrow to send it off. A heavier puck is wider.</p>
+    <p class="note forA">Drag the pucks to where they start. Drag the tip of an arrow to set velocity: a longer arrow is faster. A puck at rest has a faint arrow to pull on. A heavier puck is wider.</p>
     <div class="seg forA" id="type" role="group" aria-label="Collision type"><button data-v="E" aria-pressed="true">Elastic</button><button data-v="I" aria-pressed="false">Completely inelastic</button></div>
     <div class="two forA">
       <div class="ctl"><label for="ma"><span>m<sub>A</sub></span> <output id="mao"></output></label><input type="range" id="ma" min="0.5" max="4" step="0.1" value="2"></div>
@@ -41,8 +41,8 @@
     </div>
     <div class="ctl"><label for="va">Velocity of A <output id="vao"></output></label><input type="range" id="va" aria-label="Speed of A" min="0" max="6" step="0.1" value="3"></div>
     <div class="ctl forP" hidden><label for="mu"><span>Rolling friction, μ<sub>r</sub></span> <output id="muo"></output></label><input type="range" id="mu" aria-label="Coefficient of rolling friction" min="0" max="0.1" step="0.005" value="0.015"></div>
-    <div class="ctl forA"><label for="vb">Velocity of B <output id="vbo"></output></label><input type="range" id="vb" aria-label="Speed of B" min="0" max="6" step="0.1" value="0"></div>
-    <input type="hidden" id="home"><input type="hidden" id="bo" value="0"><input type="hidden" id="da" value="0"><input type="hidden" id="db" value="0">
+    <div class="ctl forA"><label for="vb">Velocity of B <output id="vbo"></output></label><input type="range" id="vb" aria-label="Speed of B" min="0" max="6" step="0.1" value="2"></div>
+    <input type="hidden" id="home"><input type="hidden" id="bo" value="0"><input type="hidden" id="da" value="0"><input type="hidden" id="db" value="180">
     <div class="row"><button class="btn acc" id="go">Collide</button><button class="btn" id="re">Reset</button><button class="btn forP" id="new" hidden>New shot</button></div>
     <div class="row forP" hidden><button class="btn" id="al">Aim a bit left</button><button class="btn" id="ar">Aim a bit right</button></div>
     <p class="forP" id="score" hidden></p><p id="said" role="status"></p>
@@ -225,13 +225,15 @@ function pair() {
 }
 const ready = () => { K.st = 'ready'; init(); };
 const put = (id, v) => { $(id).value = v; $(id).style.setProperty('--p', (v - $(id).min) / ($(id).max - $(id).min) * 100 + '%'); };
-window.PageState = () => { const a = { ...K.a }, b = { ...K.b }, k = K.keep, v = ['da', 'db', 'bo'].map(i => $(i).value); return () => { ['da', 'db', 'bo'].forEach((i, n) => { $(i).value = v[n]; }); K.a = { ...a }; K.b = { ...b }; K.keep = k; ready(); show(aim()); }; };
-function home() { K.keep = true; put('vb', 0); $('da').value = 0; $('db').value = 0; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
-function fresh() { put('va', 3); $('bo').value = 0; home(); }
+window.PageState = () => { const a = { ...K.a }, b = { ...K.b }, k = K.keep, v = ['da', 'db', 'bo'].map(i => $(i).value); return () => { K.rest = false; ['da', 'db', 'bo'].forEach((i, n) => { $(i).value = v[n]; }); K.a = { ...a }; K.b = { ...b }; K.keep = k; ready(); show(aim()); }; };
+/* B points toward A. It moves at 2 m/s when the page opens and after Reset, and starts at rest for the Lab tools (rest), which set it up with home */
+function home(vb = 0) { K.keep = true; put('vb', vb); $('da').value = 0; $('db').value = 180; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
+function fresh() { put('va', 3); $('bo').value = 0; home(K.rest ? 0 : 2); }
 Kit.seg($('type'), v => { K.type = v; ready(); });
-$('go').onclick = () => { if (pool && K.told && K.told.n === 3) { newShot(); straight(); ready(); return; } init(); if (K.plan.still) return; K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
+$('go').onclick = () => { if (pool && K.told && K.told.n === 3) { newShot(); straight(); ready(); return; } init(); if (K.plan.still) { if (window.Nope) Nope.no('go', pool ? 'Give the shot some speed first.' : 'Nothing is moving yet. Pull an arrow or raise a speed first.'); return; } K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
 $('re').onclick = () => { if (K.st === 'ready' && pool) { put('va', 1); straight(); ready(); } else if (K.st === 'ready') fresh(); else ready(); };
-$('home').addEventListener('input', () => { setMode(false); home(); });
+$('home').addEventListener('input', () => { setMode(false); K.rest = true; home(); });
+$('vb').addEventListener('input', () => { if (val('vb')) K.rest = false; });
 Kit.seg($('mode'), v => setMode(v === 'pool'));
 $('new').onclick = () => { newShot(); straight(); ready(); };
 [['al', 1], ['ar', -1]].forEach(([i, k]) => { $(i).onclick = () => { if (K.st === 'run') return; $('da').value = Math.round((val('da') + k * 0.2) * 10) / 10; ready(); }; });
@@ -246,7 +248,7 @@ const clear = () => Math.hypot(K.a.x - K.b.x, K.a.y - K.b.y) >= rA() + rB() + 0.
 function place(p, q, r, x, y) { const o = { ...p }; p.x = x; p.y = y; inside(p, r); apart(p, q); inside(p, r);
   { const u = seen(), s = Math.hypot(u.x, u.y), k = s > 1e-9 ? ((p.x - q.x) * u.y - (p.y - q.y) * u.x) / s : 1; if (Math.abs(k) < 7 / drag.T.sc) { const o2 = { ...p }; p.x -= k * u.y / s; p.y += k * u.x / s; inside(p, r); if (!clear()) Object.assign(p, o2); } } /* catches lightly where they meet head on */
   if (!clear()) Object.assign(p, o); else { K.keep = false; ready(); show(aim()); } }
-home();
+home(2);
 /* Before a run, the whole puck is one handle and its velocity arrow is another: inside a puck it is always the puck. A puck at rest shows a short faint arrow to pull on.
    After a run, the faded puck is the handle: it puts both back first */
 const drag = { on: '', hover: '', T: null }, FAINT = 23;
@@ -475,7 +477,7 @@ function chain(x, list, sum, ps, bx, by, bw, bh, s) {
     const ways = [[dy / l, -dx / l], [-dy / l, dx / l]]; if (l < 18) for (let i = 0; i < 12; i++) ways.push([Math.cos(i * TAU / 12), Math.sin(i * TAU / 12)]); /* a short arrow can have its name anywhere round it */
     for (const [a, b] of ways) for (const t of l < 18 ? [0.5] : [0.5, 0.35, 0.65, 0.2, 0.8, 1.05]) for (const gap of [6, 14, 24]) {
       const cx = g.p[0] + dx * t + a * (gap + Math.abs(a) * w / 2 + Math.abs(b) * h / 2), cy = g.p[1] + dy * t + b * (gap + Math.abs(a) * w / 2 + Math.abs(b) * h / 2), r = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
-      let c = gap * 0.1 + Math.abs(t - 0.5) * 3 + (flat && (g.sum ? b < 0 : b > 0) ? 2 : 0); for (const q of segs) c += hits(r, q) * 5; if (meets(r, head)) c += 60; { const far = q => { const X = q.q[0] - q.p[0], Y = q.q[1] - q.p[1], k = Kit.clamp(((cx - q.p[0]) * X + (cy - q.p[1]) * Y) / (X * X + Y * Y || 1), 0, 1); return Math.hypot(cx - q.p[0] - k * X, cy - q.p[1] - k * Y); }, own = far(g); for (const q of segs) if (q !== g && !flat && far(q) < own - 1) c += 12; }
+      let c = gap * 0.1 + Math.abs(t - 0.5) * 3 + (flat && (g.sum ? b < 0 : b > 0) ? 2 : 0); for (const q of segs) c += hits(r, q) * 5; if (meets(r, head)) c += 60; { const far = q => { const X = q.q[0] - q.p[0], Y = q.q[1] - q.p[1], k = Kit.clamp(((cx - q.p[0]) * X + (cy - q.p[1]) * Y) / (X * X + Y * Y || 1), 0, 1); return Math.hypot(cx - q.p[0] - k * X, cy - q.p[1] - k * Y); }, own = far(g); for (const q of segs) if (q !== g && (!flat || !pool) && far(q) < own - 1) c += 12; }
       if (r[0] < bx - 14 || r[2] > bx + bw + 14 || r[1] < by - 22 || r[3] > by + bh + 24) c += 40; all.push({ c, r, cy });
     }
     return all.sort((a, b) => a.c - b.c).slice(0, 14);
@@ -526,7 +528,7 @@ Kit.loop(dt => {
   const flat1 = oneD();
   const res = pool ? result(nar) : [''], pulled = drag.on.length === 2 ? drag.on[1] : '', say = pool && !pulled ? res[0] : pulled ? pulled + ': ' + $('v' + pulled.toLowerCase() + 'o').textContent : K.st === 'ready' ? (K.plan.still ? 'Pull an arrow to begin' : K.plan.tc === null ? 'These two will miss' : flat1 ? 'One dimension: press Collide' : 'Two dimensions: press Collide') : K.after ? (stuck ? 'Stuck together' : 'After the collision') : K.plan.tc !== null || K.t < K.plan.ev[0]?.t ? 'Before the collision' : K.plan.first !== null && K.t >= K.plan.first ? 'They missed, then met off a wall' : 'They missed';
   txt(x, say, 14, 16, { w: 700, s: 14, c: pool ? (pulled ? C.TX : res[1]) : K.after ? C.GN : say.includes('miss') ? C.YE : C.TX });
-  if (!(nar && K.st !== 'ready' && say.length > 26)) txt(x, pool && document.documentElement.classList.contains('bare') ? `Score: ${G.n}, N is up` : 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
+  if (pool ? !(nar && K.st !== 'ready' && say.length > 26) : Kit.width(x, say, 14, 700) + Kit.width(x, 'from above, N is up', 12) + 40 < W) txt(x, pool && document.documentElement.classList.contains('bare') ? `Score: ${G.n}, N is up` : 'from above, N is up', W - 14, 16, { a: 'right', s: 12, c: C.TM });
   /* the arrows added tip to tail. The scale fits both sides, so it doesn't jump when they collide */
   const top = tH + 4, bh0 = H - top - 8; if (pool) Kit.panel(x, 8, top, W - 16, bh0); else { rr(x, 8, top, W - 16, bh0, 14); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke(); }
   txt(x, nar ? 'Momentum, tip to tail' : 'Momentum arrows added tip to tail', 22, top + 17, { c: C.TM, s: 13, w: 700 });
@@ -564,7 +566,7 @@ Kit.loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   run: 'go',

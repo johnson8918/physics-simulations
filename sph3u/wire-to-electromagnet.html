@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Compasses on a card around a current-carrying wire, which can be wound into a coil with an iron core."></canvas><div id="gbtn" hidden><button class="btn acc" id="ggo">Lift</button><button class="btn" id="goff" hidden>Turn the current off</button></div></div>
@@ -224,7 +224,7 @@ loop((dt, T) => {
 });
 }
 </script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style><style id="gcss">#gbtn{position:absolute;z-index:2;display:grid}#gbtn .btn{min-height:0;height:100%;width:100%;padding:0 6px;border-radius:12px;font-size:inherit;font-weight:800;line-height:1.15;text-wrap:balance;border:0}#gbtn #goff{background:#ff7a86;color:#0f1520}#gbtn .btn:disabled{opacity:1;background:#33415c;color:#a3afc2}#gpick{gap:6px}#gpick .seg button{line-height:1.15;padding:4px}</style>
 <script>
 /* The game: a crane in a scrapyard whose electromagnet has to be just strong enough. Students work out the current or the turns */
@@ -465,7 +465,7 @@ function ready() { K.st = 'plan'; K.t = 0; lock(); ask(); }
 const typed = () => { const e = $('ty-' + (r.ask === 'I' ? 'gi' : 'gn')); return e; }, value = () => r.ask === 'I' ? +$('gi').value : Math.round(+$('gn').value);
 function go() {
   if (K.st === 'win') { place((K.n + 1) % ROUNDS); return; } if (K.st !== 'plan') return;
-  if (r.n === 3 && A.load < 0) return Game.say('First pick a load', 'miss'); if (r.n === 4 && !A.core) return Game.say('First pick a core for the coil', 'miss'); if (r.n === 2 && !A.dir) return Game.say('First pick which way the current goes', 'miss');
+  if (r.n === 3 && A.load < 0) return Game.no('First pick a load'); if (r.n === 4 && !A.core) return Game.no('First pick a core for the coil'); if (r.n === 2 && !A.dir) return Game.no('First pick which way the current goes');
   J = judge(r, { v: value(), core: A.core, dir: A.dir, load: A.load }); K.st = 'over'; K.t = 0; K.last = null; lock(); Game.say('Lowering the magnet');
 }
 /* the current off: everything lets go */
@@ -619,7 +619,7 @@ place(0);
 if (window.__test) window.GameTest = { K, judge, deal, place, field, get r() { return r; }, get J() { return J; }, get A() { return A; }, get L() { return L; }, get bits() { return bits; }, CORES };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [

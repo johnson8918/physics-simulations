@@ -115,9 +115,9 @@ window.Lab = (() => {
     const val = () => opts ? opts.find(o => o.value === M.v).textContent : `${+M.v}${join(m.unit)}`;
     const open = () => { M.out = true; unhide(); };
     ui.card.querySelector('form').onsubmit = ev => {
-      ev.preventDefault(); const f = ev.target.elements[0].value.trim().replace(',', '.'); if (!f) return;
+      ev.preventDefault(); const f = ev.target.elements[0].value.trim().replace(',', '.'), no = t => { tell(t); if (window.Nope) Nope.no(ev.target.querySelector('button'), '', { mark: ev.target.elements[0] }); }; if (!f) return no('Type your answer first.');
       if (opts) { if (f === M.v) { tell(`<b>Yes.</b> It is ${val()}.`, 'hit'); open(); } else tell('<b>Not that one.</b> Take another reading and try again.', 'miss'); return; }
-      const g = parseFloat(f), tol = real ? 0.1 : m.tol || 0.05; if (!isFinite(g)) { tell('Type a number.'); return; }
+      const g = parseFloat(f), tol = real ? 0.1 : m.tol || 0.05; if (!isFinite(g)) return no('Type a number.');
       const off = Math.abs(g - M.v) / Math.abs(M.v);
       if (off <= tol) { tell(`<b>Yes.</b> The hidden value is ${val()}. Your answer is within ${Math.max(1, Math.ceil(off * 100))}%.`, 'hit'); open(); } else tell(`<b>Not within ${tol * 100}% yet.</b> Take another reading and try again.`, 'miss');
     };

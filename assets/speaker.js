@@ -396,7 +396,7 @@ function lock(v) { for (const e of [$('gi'), $('gn'), ...$('gway').querySelector
 function aim() { J.st = 'aim'; J.t = 0; J.r = null; J.fall = null; J.smoke = 0; past.clear(); lock(false); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Play it'; Game.say(ASK[J.m.k](J.m)); if (SAFE) Sfx.cut(); }
 function go() {
   if (J.st === 'run') return; if (J.st === 'won' || J.st === 'out') return fresh(J.st === 'won'); if (J.st === 'lost') return aim();
-  if (!J.way) return Game.say('First choose which way the current goes', 'miss');
+  if (!J.way) return Game.no('First choose which way the current goes');
   const m = J.m, r = J.r = R.judge(m, ans()), w = r.what; J.ans = ans(); J.st = 'run'; J.t = 0; past.clear(); J.stop = w === 'way' || w === 'jam'; J.long = J.stop ? 2.7 : T2 + LONG + 0.15; lock(true); $('ggo').disabled = $('gnew').disabled = true; Game.say('Here comes the first push...'); if (SAFE) Sfx.ready(T1);
 }
 const WHY = {

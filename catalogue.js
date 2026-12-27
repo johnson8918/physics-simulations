@@ -271,7 +271,7 @@ const SIMULATIONS = [
     page: 'sph4u/airbag-crash.html',
     about: "Run the same crash twice and compare the force on the dummy as time passes.",
     game: "Set an airbag that stops Mr. Li safely, not too stiff and not too soft." },
-  { course: 'SPH4U', chapters: [5], sections: ['5.3', '5.5'], title: "2D collisions", play: "Pool Shark",
+  { course: 'SPH4U', chapters: [5], sections: ['5.3', '5.5'], title: "Collisions", play: "Pool Shark",
     page: 'sph4u/collisions-2d.html',
     about: "Collide two air hockey pucks, and add up the momentum arrows before and after.",
     game: "Aim a pool shot so that the ball stops right at the pocket." },

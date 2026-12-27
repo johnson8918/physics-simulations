@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A reactor core with uranium nuclei, moving neutrons and four control rods above a graph of the number of neutrons."></canvas></div>
@@ -58,7 +58,7 @@
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, line, disc, nice, axes, tiles, unit, loop , LS, LR, LP } = Kit;
@@ -359,7 +359,7 @@ ready(true);
 Game.setup({ canvas: 'view', aria: 'A reactor cut open beside a city at night. Neutrons split uranium nuclei between four control rods, and a graph shows the reactor’s power against the power that the city needs.', draw: play, leave() { if (A.st === 'run') ready(false); } });
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   table: { read: ['Neutrons now', 'Fissions per', 'Multiplication'], names: { rd: 'Rods lowered' }, skip: ['gr'] },

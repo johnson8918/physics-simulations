@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-pulses">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -99,7 +99,7 @@ const g0=9.81;
 const PZ={mode:'two',P:[],paused:false,gap:1,next:0};
 const clearP=()=>{Sfx.cut();PZ.P=[];PZ.paused=false;$('uPause').textContent='Pause';};
 seg(['mTwo','mFix','mFree'],id=>{PZ.mode={mTwo:'two',mFix:'fix',mFree:'free'}[id];clearP();const two=PZ.mode==='two';$('aB').disabled=!two;$('uGo').textContent=two?'Send pulses':'Send pulse';});
-$('uGo').onclick=()=>{const A=+$('aA').value,B=PZ.mode==='two'?+$('aB').value:0,q=PZ.P[PZ.P.length-1];PZ.paused=false;PZ.next=0;$('uPause').textContent='Pause';
+$('uGo').onclick=()=>{const A=+$('aA').value,B=PZ.mode==='two'?+$('aB').value:0,q=PZ.P[PZ.P.length-1];if(window.Nope){if(!A&&!B)Nope.no('uGo','With a height of 0 there is no pulse. Raise it first.',{mark:B||PZ.mode!=='two'?'#aA':'#aA,#aB'});else if(PZ.P.filter(p=>p.t<0).length>1)Nope.no('uGo','Two more are already on the way. Wait for those first.');}PZ.paused=false;PZ.next=0;$('uPause').textContent='Pause';
   if((A||B)&&PZ.P.filter(p=>p.t<0).length<2){const t=q?Math.min(0,q.t-PZ.gap):0;PZ.P.push({A,B,t});Sfx.play('swing',{k:Math.max(Math.abs(A),Math.abs(B)),rate:.8,after:.45-t});}/* a flick of the rope, heard as the pulse comes into the picture */};
 $('uPause').onclick=()=>{PZ.paused=!PZ.paused;if(PZ.paused)Sfx.cut();$('uPause').textContent=PZ.paused?'Resume':'Pause';};
 $('uRe').onclick=clearP;

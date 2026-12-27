@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../catalogue.js?v=78"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-two-source">
   <div class="left">
     <div class="stage"><canvas id="c3"></canvas></div>
@@ -169,7 +169,7 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawTwo(t);}catch(e){con
 </script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 /* Duck crossing: a duck rides a nodal line between the waves of two frogs, out to a dock at P */
 {
@@ -197,7 +197,7 @@ function fresh() {
 function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; K.won = false; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Paddle'; Game.say('Lead a calm line to the dock'); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
-  K.lam = +$('gl').value; const c = closest(R, K.n, K.lam); if (!c) { Game.say(`There is no line n = ${K.n} at this wavelength`, 'miss'); return; }
+  K.lam = +$('gl').value; const c = closest(R, K.n, K.lam); if (!c) { Game.no(`There is no line n = ${K.n} at this wavelength`, `n = ${K.n}`); return; }
   K.c = c; K.won = c.gap <= NEAR; const y1 = Math.min(OUT, c.y * 0.5); K.path = [[onLine(K.n, K.lam, R.d, R.side, y1), y1]]; for (let y = y1 + 0.1; y < c.y; y += 0.1) K.path.push([onLine(K.n, K.lam, R.d, R.side, y), y]); const e = [onLine(K.n, K.lam, R.d, R.side, c.y), c.y]; K.path.push(e);
   /* a duck that doesn't get to the dock on calm water turns toward it, and the waves tip it over */
   const g = c.gap, u = K.won ? 1 : Math.min(1, 1.6 / g) * 0.8; K.path.push([mix(e[0], R.x, u), mix(e[1], R.y - 0.25, u)]); K.len = [0]; for (let i = 1; i < K.path.length; i++) K.len.push(K.len[i - 1] + Math.hypot(K.path[i][0] - K.path[i - 1][0], K.path[i][1] - K.path[i - 1][1])); K.calm = K.len[K.len.length - 2]; K.all = K.len[K.len.length - 1];
@@ -338,7 +338,7 @@ fresh(); Game.setup({ canvas: 'c3', aria: 'A pond with two frogs that bounce on 
 window.GameTest = { K, get R() { return R; }, onLine, closest, fresh, go, set: r => { R = r; aim(); } };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [

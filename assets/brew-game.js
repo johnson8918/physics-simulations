@@ -241,8 +241,8 @@ function goal() { const D = J.D; return D.kind === 'current' ? `Give the coffee 
 function ready() { J.st = 'aim'; J.t = J.after = 0; J.j = null; $('ggo').textContent = 'Switch on'; $('gnew').hidden = false; $('ggo').disabled = $('gnew').disabled = false; Game.say(goal()); }
 function go() {
   if (J.st === 'run') return; if (J.st === 'won') return fresh(); if (J.st === 'lost') { ready(); $('gout').innerHTML = ''; const b = box(); if (b && !matchMedia('(pointer:coarse)').matches) b.focus({ preventScroll: true }); return; }
-  if (!J.set) { Game.say('Choose the turns first', 'miss'); return; }
-  const n = val(); if (Math.abs(n - Math.round(n)) > 1e-9) { Game.say('A coil needs a whole number of turns', 'miss'); return; }
+  if (!J.set) { Game.no('Choose the turns first'); return; }
+  const n = val(); if (Math.abs(n - Math.round(n)) > 1e-9) { Game.no('A coil needs a whole number of turns'); return; }
   J.v = n; J.j = B.judge(J.D, n, J.src); J.st = 'run'; J.t = reduce ? LAST[J.j.how] : 1e-3; J.after = 0; J.quip = QUIP[J.j.how][(J.n + J.bad) % QUIP[J.j.how].length]; E.t0 = E.clock; E.hist = []; $('ggo').disabled = $('gnew').disabled = true; $('gout').innerHTML = ''; Game.say('Brewing...'); Sfx.play('toggle');
 }
 function verdict() {
