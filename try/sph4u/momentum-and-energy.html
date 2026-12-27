@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=88"></script>
 <section class="sim" id="p-energy">
   <div class="left">
     <div class="stage"><canvas id="c5"></canvas></div>
@@ -131,7 +131,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   table: { read: ['Work done', 'γ', 'Real speed', 'Newton predicts', 'p =', 'Etotal'] },

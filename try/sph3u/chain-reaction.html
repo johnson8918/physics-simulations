@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=88"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A reactor core with uranium nuclei, moving neutrons and four control rods above a graph of the number of neutrons."></canvas></div>
@@ -55,7 +55,7 @@
 </section>
 <footer><div class="forG" hidden><p>Simplified: each white dot stands for a huge number of neutrons, so chance evens out and the power changes smoothly. A real reactor changes its power over minutes or hours, with k much closer to 1, and other power stations help to follow the city’s needs. A reactor that gets too hot can be badly damaged, but it can’t explode like a nuclear bomb: far too little of its uranium is U-235.</p></div><p class="forS">Simplified: a real core is far larger, changes k by tiny amounts, and holds far more U-238 than U-235. Used nuclei are replaced here so that the fuel doesn’t run out.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
@@ -99,7 +99,7 @@ loop((dt, now) => {
   const u = Math.min((W - (nar ? 24 : 60)) / CW, (H - (nar ? 178 : 196)) / (CH + 1.2)), X = (W - u * CW) / 2, Y = (nar ? 40 : 44) + u * 0.6, px = v => X + v * u, py = v => Y + v * u;
   x.fillStyle = '#0c2233'; rr(x, X - 6, Y - 6, u * CW + 12, u * CH + 12, 10); x.fill(); x.strokeStyle = '#7f8fab'; x.lineWidth = 3; x.stroke();
   U.forEach(q => { x.globalAlpha = q.w > 0 ? 0.3 : 1; disc(x, px(q.x), py(q.y), u * 0.23, q.k === 235 ? '#3ddc84' : '#56657f', q.k === 235 ? '#fff' : '#8a9ab5', 1.3); x.globalAlpha = 1; });
-  const dep = rod / 100 * CH * u; RODS.forEach(r => { const y0 = Y - 6 - (nar ? 12 : 16), h = dep + 6 + (nar ? 12 : 16); x.fillStyle = '#aab6c9'; rr(x, px(r) - u * 0.14, y0, u * 0.28, h, 3); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); });
+  const dep = rod / 100 * CH * u; Drag.lit(x, 'rd', x => RODS.forEach(r => { const y0 = Y - 6 - (nar ? 12 : 16), h = dep + 6 + (nar ? 12 : 16); x.fillStyle = '#aab6c9'; rr(x, px(r) - u * 0.14, y0, u * 0.28, h, 3); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1; x.stroke(); }));
   fl = fl.filter(p => (p.s += dt * (p.k ? 1.7 : 3)) < 1);
   fl.forEach(p => { const a = px(p.x), b = py(p.y); x.globalAlpha = 1 - p.s; if (p.k) { disc(x, a, b, u * (0.2 + p.s * 0.55), 'rgba(255,214,10,.55)', null); for (const s of [1, -1]) disc(x, a + s * Math.cos(p.b) * u * p.s * 0.7, b + s * Math.sin(p.b) * u * p.s * 0.7, u * 0.14, '#ff9f43', '#fff', 1); } else disc(x, a, b, u * 0.1 * (1 + p.s), '#7f8fab', null); x.globalAlpha = 1; });
   N.forEach(p => { const a = px(p.x), b = py(p.y); line(x, [[a - p.vx * u * 0.07, b - p.vy * u * 0.07], [a, b]], 'rgba(255,255,255,.45)', 1.5); disc(x, a, b, nar ? 2.4 : 3.2, '#fff', null); });
@@ -112,7 +112,7 @@ loop((dt, now) => {
   const gy = ky + (nar ? 42 : 44), G = { x: nar ? 42 : 60, y: gy, w: W - (nar ? 58 : 88), h: H - gy - 16 }, g = axes(x, { ...G, x0: -20, x1: 0, y0: 0, y1: 320, yt: 100, s: nar ? 11 : 12 });
   txt(x, 'Free neutrons, last 20 s', G.x, gy - 14, { s: 13, w: 700, c: C.YE });
   if (hist.length > 1) { x.save(); x.beginPath(); x.rect(G.x, G.y - 4, G.w + 4, G.h + 6); x.clip(); line(x, hist.map(p => [g.px(p[0] - t), g.py(p[1])]), C.YE, 2.5); x.restore(); const l = hist[hist.length - 1]; disc(x, g.px(0), g.py(Math.min(l[1], 320)), 4, C.YE, '#fff', 1.5); }
-  { const h = Y + $('rd').value / 100 * CH * u; Drag.show(x, RODS.map((r, i) => ({ key: 'rod' + i, x: px(r), y: h, look: i === 2 ? 'dot' : 'none', dir: 'ns', set: { rd: (a, b) => (b - Y) / (CH * u) * 100 } }))); } /* any rod works; one shows the knob */
+  { const h = Y + $('rd').value / 100 * CH * u, y0 = Math.max(Y - 6 - (nar ? 12 : 16), nar ? h - 64 : 0); Drag.show(x, RODS.map(r => ({ own: true, key: 'rd', x: px(r), y: h, box: [px(r) - u * 0.14, y0, u * 0.28, h - y0], at: [px(r), h - 7], how: 'ns', gap: 14, set: { rd: (a, b) => (b - Y) / (CH * u) * 100 } }))); } /* any of the rods: they move together. On a phone only the lower end, so that a swipe between them scrolls */
   if (k) avg = avg ? avg + (k - avg) * Math.min(1, dt * 2) : k;
   if (!loop.c || t - loop.c > 0.25 || t < loop.c) { loop.c = t; tiles($('out'), [['Neutrons now', N.length], ['Fissions per second', f(fis / 2.2, 0)], ['Multiplication factor k', !N.length ? 'none' : avg ? f(avg, 2) : 'measuring', 1]], 'k = fissions in the next generation ÷ fissions in this generation'); }
 });
@@ -342,12 +342,13 @@ function play(dt, t) {
   /* the core: the water glows a stronger blue as the power rises, as it does around real fuel */
   const { X, Y, u } = g, glow = clamp(A.P / 950, 0, 1); rr(x, X, Y, u * CW, u * CH, nar ? 4 : 8); x.save(); x.clip(); x.fillStyle = mix3('#0b2742', '#1b6fb0', glow); x.fillRect(X, Y, u * CW, u * CH); x.fillStyle = mix3('#0e3355', '#2a86c9', glow); for (let j = 1; j < 8; j++) { rr(x, X + u * 0.3, Y + (j - 0.33) * u, u * (CW - 0.6), u * 0.66, u * 0.33); x.fill(); } x.restore();
   Q.U.forEach(q => { nucleus(x, X + q.x * u, Y + q.y * u, u * 0.235, q.k); });
-  rods(x, g); Q.fl = Q.fl.filter(p => (p.s += dt * (p.k ? 1.9 : 3)) < 1);
+  Drag.lit(x, 'gr', x => rods(x, g)); Q.fl = Q.fl.filter(p => (p.s += dt * (p.k ? 1.9 : 3)) < 1);
   Q.fl.forEach(p => { const a = X + p.x * u, b = Y + p.y * u; x.globalAlpha = 1 - p.s; if (p.k) { burst(x, a, b, u * (0.3 + p.s * 0.34), p.b); for (const s of [1, -1]) disc(x, a + s * Math.cos(p.b) * u * p.s * 0.6, b + s * Math.sin(p.b) * u * p.s * 0.6, u * 0.13, '#ff9f43', INK, 1); } else disc(x, a, b, u * 0.1 * (1 + p.s), '#c9d2e0', null); x.globalAlpha = 1; });
   const pr = nar ? 1.9 : 2.8; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.4)'; x.lineWidth = nar ? 1 : 1.4; x.beginPath(); Q.N.forEach(p => { const a = X + p.x * u, b = Y + p.y * u; x.moveTo(a - p.vx * u * 0.06, b - p.vy * u * 0.06); x.lineTo(a, b); }); x.stroke(); x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = nar ? 0.6 : 0.9; Q.N.forEach(p => { x.beginPath(); x.arc(X + p.x * u, Y + p.y * u, pr, 0, TAU); x.fill(); x.stroke(); });
   steam(x, g, dt); turbine(x, g); { const a = g.hall + g.hw - (nar ? 7 : 14), b = g.gy - g.hh - (nar ? 6 : 10); slab(x, a - (nar ? 3 : 5), b - (nar ? 4 : 7), nar ? 6 : 10, nar ? 6 : 10, nar ? 3 : 5, A.trip ? '#ff3b4a' : '#5a2430', 1.3); }
   const bad = run && (off > 1 + A.b || off < 1 - A.b); operator(x, g, A.st === 'end' ? A.won ? 'cheer' : 'oops' : bad ? 'worry' : 'work', A.rod / 100, Kit.reduce ? 0 : t);
   desk(x, g); Game.banner(x, W, nar, g.top);
+  { const h = Y + $('gr').value / 100 * CH * u, y0 = Math.max(Y - (nar ? 4 : 12), nar ? h - 64 : 0); Drag.show(x, RODS.map(q => ({ own: true, key: 'gr', x: X + q * u, y: h, box: [X + (q - 0.15) * u, y0, 0.3 * u, Math.max(4, h - y0)], at: [X + q * u, h - 4], how: 'ns', gap: 14, set: { gr: (a, b) => (b - Y) / (CH * u) * 100 } }))); }
   /* the panel */
   $('gro').textContent = f($('gr').value, 0) + '%'; if ($('gr').disabled !== !run) $('gr').disabled = !run; Kit.set($('ggo'), A.st !== 'end' ? 'Start the shift' : A.won ? 'Next shift' : 'Try again'); if ($('ggo').disabled !== run) $('ggo').disabled = run;
   if (!play.c || t - play.c > 0.2 || !run) { play.c = t; Kit.tiles($('gout'), [['Power now', f(A.P, 0) + ' MW'], ['The city needs', f(n, 0) + ' MW'], ['Multiplication factor k', f(A.k, 2)], ['Time in the lane', A.t && !A.trip ? Math.floor(100 * A.inn / Math.min(A.t, A.T) + 1e-6) + '%' : A.trip ? 'shut down' : 'not started']], 'k = fissions in the next generation ÷ fissions in this generation'); }
@@ -358,7 +359,7 @@ ready(true);
 Game.setup({ canvas: 'view', aria: 'A reactor cut open beside a city at night. Neutrons split uranium nuclei between four control rods, and a graph shows the reactor’s power against the power that the city needs.', draw: play, leave() { if (A.st === 'run') ready(false); } });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   table: { read: ['Neutrons now', 'Fissions per', 'Multiplication'], names: { rd: 'Rods lowered' }, skip: ['gr'] },

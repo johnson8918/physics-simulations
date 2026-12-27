@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=88"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Top view of a boat crossing a river that flows east, with its velocities added tip to tail."></canvas></div>
@@ -57,11 +57,12 @@
     </div>
   </div>
 </section>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/river.js?v=4"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/crossing.js?v=1"></script>
+<script src="../assets/crossing.js?v=2"></script>
 <script>
 {
 Sfx.use('boat', 'wash');
@@ -135,7 +136,7 @@ loop((dt, now) => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   run: 'go',

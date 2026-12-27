@@ -5,11 +5,17 @@ const { C, TAU, clamp, back, txt, rr, line, arrow, disc, sym, mix, width } = Kit
 /* the wave's place in the picture: middle line y0, wavelength lam and amplitude A in drawing units, dir 1 right or −1 left; ph in cycles, x0 where the crest is at ph = 0 */
 const up = (w, X, ph) => Math.cos(TAU * ((X - w.x0) * w.dir / w.lam - ph)), along = (w, X, ph) => -w.dir * Math.sin(TAU * ((X - w.x0) * w.dir / w.lam - ph));
 const at = (w, X, ph, row = 0) => w.long ? [X + w.A * along(w, X, ph), w.y0 + row * (w.gap || 0)] : [X, w.y0 + row * (w.gap || 0) - w.A * up(w, X, ph)];
-/* the medium: a strip of bits, or one rope */
+/* the rest of the medium around the row that the question is about: the page's strip of dots, kept faint so that the row stands out */
+function body(g, w, ph, step) {
+  const { x, W, nar } = g, n = w.band ?? 2, gap = nar ? 14 : 18, row = r => { const p = []; for (let X = -4; X <= W + 4; X += 4) { const q = at(w, X, ph); p.push([q[0], q[1] + r]); } return p; }, e = n * gap + 9, a = row(-e), b = row(e); if (!n) return;
+  x.beginPath(); [...a, ...b.slice().reverse()].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = 'rgba(110,150,225,.13)'; x.fill(); for (const p of [a, b]) line(x, p, 'rgba(127,151,189,.6)', 1.4);
+  x.fillStyle = 'rgba(141,180,230,.36)'; x.beginPath(); const s0 = w.at0 ?? W / 2, m = Math.ceil(W / step); for (let i = -m; i <= m; i++) { const [px, py] = at(w, s0 + i * step, ph); for (let r = -n; r <= n; r++) if (r) { x.moveTo(px + 2.4, py + r * gap); x.arc(px, py + r * gap, nar ? 1.8 : 2.4, 0, TAU); } } x.fill();
+}
+/* the medium: a strip of bits, or one row of it */
 function medium(g, w, ph, skip = []) {
   const { x, W, nar } = g, n = w.rows || 1, step = w.step || (nar ? 13 : 17), h = (n - 1) / 2; x.save(); x.beginPath(); x.rect(0, 0, W, g.H); x.clip();
-  if (!w.long) { const e = r => { const p = []; for (let X = -4; X <= W + 4; X += 3) p.push(at(w, X, ph, r)); return p; }; if (n > 1) { const a = e(-h), b = e(h).reverse(); x.beginPath(); a.forEach((p, i) => i ? x.lineTo(p[0], p[1] - 8) : x.moveTo(p[0], p[1] - 8)); b.forEach(p => x.lineTo(p[0], p[1] + 8)); x.closePath(); x.fillStyle = 'rgba(110,150,225,.13)'; x.fill(); } else line(x, e(0), 'rgba(141,180,230,.55)', nar ? 3 : 3.6); }
-  else { x.fillStyle = 'rgba(110,150,225,.13)'; x.fillRect(0, w.y0 - h * w.gap - 11, W, 2 * h * w.gap + 22); }
+  if (!w.long) { const e = r => { const p = []; for (let X = -4; X <= W + 4; X += 3) p.push(at(w, X, ph, r)); return p; }; if (n > 1) { const a = e(-h), b = e(h).reverse(); x.beginPath(); a.forEach((p, i) => i ? x.lineTo(p[0], p[1] - 8) : x.moveTo(p[0], p[1] - 8)); b.forEach(p => x.lineTo(p[0], p[1] + 8)); x.closePath(); x.fillStyle = 'rgba(110,150,225,.13)'; x.fill(); line(x, a.map(p => [p[0], p[1] - 8]), '#7f97bd', 1.6); line(x, b.map(p => [p[0], p[1] + 8]), '#7f97bd', 1.6); } else { body(g, w, ph, step); line(x, e(0), 'rgba(141,180,230,.55)', nar ? 3 : 3.6); } }
+  else { x.fillStyle = 'rgba(110,150,225,.13)'; x.fillRect(0, w.y0 - h * w.gap - 11, W, 2 * h * w.gap + 22); for (const s of [-1, 1]) line(x, [[0, w.y0 + s * (h * w.gap + 11)], [W, w.y0 + s * (h * w.gap + 11)]], '#7f97bd', 1.6); }
   x.fillStyle = BIT; x.beginPath(); const s0 = w.at0 ?? W / 2; for (let i = -Math.ceil(W / step); i <= Math.ceil(W / step); i++) for (let r = -h; r <= h; r++) { const X = s0 + i * step; if (skip.some(q => Math.abs(q - X) < 0.5) && r === 0) continue; const [a, b] = at(w, X, ph, r); x.moveTo(a + 3, b); x.arc(a, b, nar ? 2.4 : 3, 0, TAU); } x.fill(); x.restore();
 }
 const bead = (x, p, col = YE, k = 9) => disc(x, p[0], p[1], k, col, INK, 2.2);
@@ -71,7 +77,7 @@ Quiz.setup({
       return { ask: 'Which arrow shows one wavelength?', see: long ? 'A strip of dots, bunched together in some places and spread apart in others, with three measuring arrows, A, B and C.' : 'A rope with crests and troughs, and three measuring arrows, A, B and C.', spots: ['Arrow A', 'Arrow B', 'Arrow C'], right, end: 2.8, test: { long, order },
         why: long ? 'One wavelength goes from one compression to the next compression. The wave moves exactly that far in one period.' : 'One wavelength goes from one crest to the next crest. The wave moves exactly that far in one period.',
         draw(g) {
-          const { x, W, H, nar } = g, lam = W * (nar ? 0.4 : 0.36), c0 = W * (nar ? 0.12 : 0.16 + sh), ph = g.done ? Math.min(1, run(g.a, 0.45)) : 0, rows = long ? 5 : 1, w = { y0: H * (long ? 0.3 : 0.31), lam, dir, long, rows, gap: H * 0.055, A: long ? lam * 0.11 : H * 0.13, x0: c0 }; back(x, W, H); goes(g, dir); if (!long) rest(g, w); medium(g, w, ph);
+          const { x, W, H, nar } = g, lam = W * (nar ? 0.4 : 0.36), c0 = W * (nar ? 0.12 : 0.16 + sh), ph = g.done ? Math.min(1, run(g.a, 0.45)) : 0, rows = long ? 5 : 1, w = { y0: H * (long ? 0.3 : 0.31), lam, dir, long, rows, gap: H * 0.055, A: long ? lam * 0.11 : H * 0.13, x0: c0, band: 1 }; back(x, W, H); goes(g, dir); if (!long) rest(g, w); medium(g, w, ph);
           const y1 = H * 0.55, dy = H * (nar ? 0.15 : 0.15), len = [1, 0.5, 1.5], foot = w.y0 + (long ? 2.5 * w.gap + 8 : -w.A);
           order.forEach((k, i) => { const a = c0 + (k === 1 ? lam : 0), b = a + len[k] * lam, y = y1 + i * dy, on = !g.done || i === right || i === g.pick, col = g.done ? i === right ? C.GN : '#ff9aa4' : '#fff'; if (!on) return; for (const q of [a, b]) line(x, [[q, long ? w.y0 + 2 * w.gap + 13 : at(w, q, 0)[1] + 12], [q, y - 9]], g.done ? 'rgba(61,220,132,.4)' : 'rgba(255,255,255,.2)', 1.3, [4, 5]); span(x, a, y, b, y, col, 2.8); tag(x, 'ABC'[i], (a + b) / 2, y, nar ? 11 : 12); g.spot(i, (a + b) / 2, y, b - a + 22, Math.min(dy - 6, 40), { in: 2 }); });
           if (g.done) { /* the crest or compression rides along by one wavelength */ const s = dir > 0 ? c0 : c0 + lam, m = s + dir * lam * ph, y = long ? w.y0 - 2 * w.gap - 24 : w.y0 - w.A - 20; x.fillStyle = WAVE; x.beginPath(); x.moveTo(m - 8, y - 6); x.lineTo(m + 8, y - 6); x.lineTo(m, y + 7); x.closePath(); x.fill(); }
@@ -82,7 +88,7 @@ Quiz.setup({
       return { ask: 'Which arrow shows the amplitude?', see: 'A rope with crests and troughs around a dashed equilibrium line, and three measuring arrows, A, B and C.', spots: ['Arrow A', 'Arrow B', 'Arrow C'], right, end: 1.5, test: { order },
         why: `Amplitude is the maximum displacement from equilibrium. The dot swings that far up and that far down, so crest to trough is twice the amplitude.`,
         draw(g) {
-          const { x, W, H, nar } = g, lam = W * (nar ? 0.5 : 0.44), c0 = W * (0.2 + turn), ph = g.done ? run(g.a, 0.45) : 0, w = { y0: H * 0.5, lam, dir, A: H * 0.23, x0: c0, at0: c0 }, S = down ? 1 : -1; back(x, W, H); goes(g, dir); rest(g, w); txt(x, 'dashed line: equilibrium', W / 2, H - (nar ? 16 : 18), { a: 'center', s: nar ? 13 : 14.5, w: 600, c: C.TM });
+          const { x, W, H, nar } = g, lam = W * (nar ? 0.5 : 0.44), c0 = W * (0.2 + turn), ph = g.done ? run(g.a, 0.45) : 0, w = { y0: H * 0.5, lam, dir, A: H * 0.23, x0: c0, at0: c0, band: 1 }, S = down ? 1 : -1; back(x, W, H); goes(g, dir); rest(g, w); txt(x, 'dashed line: equilibrium', W / 2, H - (nar ? 16 : 18), { a: 'center', s: nar ? 13 : 14.5, w: 600, c: C.TM });
           const cx = down ? c0 + lam / 2 : c0, X = [cx, c0 + lam, down ? c0 + lam * 0.5 : c0]; medium(g, w, ph, g.done ? [cx] : []);
           if (g.done) { for (const s of [-1, 1]) line(x, [[cx - 40, w.y0 + s * w.A], [cx + 40, w.y0 + s * w.A]], 'rgba(61,220,132,.8)', 1.6, [5, 4]); trail(x, w, cx, 0, ph); bead(x, at(w, cx, ph)); }
           order.forEach((k, i) => { if (g.done && i !== right && i !== g.pick) return; const col = g.done ? i === right ? C.GN : '#ff9aa4' : '#fff', o = g.done && k === 0 ? (nar ? 24 : 30) : 0;

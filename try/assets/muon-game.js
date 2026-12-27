@@ -331,7 +331,7 @@ function earthView(G, dt) {
   A.balloon(x, l + (r - l) * 0.27, y0, 0.8 * z, reduce ? 0 : t);
   /* the speed, beside the balloon */
   const v = m.k === 'speed' ? +$('gv').value : m.b, ax = l + (r - l) * 0.27 + 27 * z; arrow(x, ax, y0 - 34 * z, y0 - 34 * z + (nar ? 24 : 30) * clamp(v, 0.5, 1)); lab(x, 'v = ' + cc(v), ax + 11, y0 - 24 * z, { a: 'left', s: nar ? 13 : 15.5, c: '#5ff0a0' });
-  A.lift(x, { l, r, rx, y, h: dh, sq: 1, foot, lit }, z); reading(G, y, st === 'run' ? got / MANY : J.count && J.r ? J.count : 0, st === 'run' ? got ? Math.round(100 * got / MANY) + '%' : '' : J.r && st !== 'aim' ? pct(J.count) : '');
+  Drag.lit(x, 'gd', x => A.lift(x, { l, r, rx, y, h: dh, sq: 1, foot, lit }, z)); Drag.show(x, m.k === 'place' ? [{ own: true, key: 'gd', x: (l + r) / 2, y: Y(want), box: [l, y - (nar ? 12 : 16), r - l, dh + (nar ? 12 : 16)], at: [l + (r - l) * 0.78, y + dh / 2], how: 'ns', gap: 16, off: st !== 'aim' && st !== 'lost', set: { gd: (a, b) => (b - y0) / (Y(1) - Y(0)) } }] : []); reading(G, y, st === 'run' ? got / MANY : J.count && J.r ? J.count : 0, st === 'run' ? got ? Math.round(100 * got / MANY) + '%' : '' : J.r && st !== 'aim' ? pct(J.count) : '');
   const by = Math.min(fl + 9 * z + (nar ? 11 : 14), H - 9), bx = l + (r - l) * 0.42; lab(x, 'd = ' + km(want), bx, by, { s: nar ? 13 : 15.5, c: '#ffe04a' });
   const o = pose(st); if (st === 'aim' && Math.abs(want - J.shown) > 0.03) o.dip = 0.03; if (st === 'won' && !reduce) o.dip = 0.015 + 0.015 * Math.sin(t * 9); A.man(x, man, fl, k, o); if (rows.length) A.bubble(x, rows, bl, bt, man + 0.24 * k, mouth, s, W);
   tag(G, 'Earth’s view'); if (st === 'aim' && by < H - 26) txt(x, `Each dot is ${EACH} muons`, 9, H - (nar ? 9 : 11), { s: nar ? 12 : 13, w: 600, c: '#cfe3d6' });

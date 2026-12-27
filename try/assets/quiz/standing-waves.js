@@ -71,8 +71,8 @@ Quiz.setup({
       return { ask: 'The same string, three ways. Which one plays the highest pitch?', see: 'Three pictures of the same string, each vibrating in a different standing wave pattern.', spots: ['String A', 'String B', 'String C'], right, end: 2, test: { kinds, amp },
         why: 'The wave speed is the same, so the shortest wavelength has the highest frequency. A bigger swing is louder, not higher.',
         draw(g) {
-          const { x, W, H, nar } = g, dy = (H - 16) / 3, a = W * (nar ? 0.2 : 0.22), b = W * (nar ? 0.93 : 0.84), A = Math.min(dy * 0.3, 54); back(x, W, H);
-          kinds.forEach((n, i) => { const y = 8 + dy * (i + 0.5), ok = !g.done || i === right || i === g.pick, sp = g.done && !reduce ? Math.cos(TAU * g.a * 0.55 * n) : 1; x.save(); x.globalAlpha = ok ? 1 : 0.55; tag(x, 'ABC'[i], a - (nar ? 46 : 58), y, nar ? 12 : 13); for (const e of [a, b]) { line(x, [[e, y - A * 0.7], [e, y + A * 0.7]], '#d9b36c', 6); } line(x, [[a, y], [b, y]], 'rgba(255,255,255,.2)', 1.2, [5, 6]); lobes(x, a, b, y, A * amp[n], u => env('S', n, u), 'rgba(34,184,240,.6)', 1.8); curve(x, a, b, y, u => A * amp[n] * env('S', n, u) * sp, '#e9f7ff', 3.4); x.restore(); g.spot(i, (a - (nar ? 64 : 78) + b + 14) / 2, y, b + 14 - a + (nar ? 64 : 78), dy - 8, { in: 6 }); });
+          const { x, W, H, nar } = g, dy = (H - 16) / 3, a = W * (nar ? 0.2 : 0.22), b = W * (nar ? 0.93 : 0.84), A = Math.min(dy * 0.28, 50); back(x, W, H);
+          kinds.forEach((n, i) => { const y = 8 + dy * (i + 0.5) - 9, ok = !g.done || i === right || i === g.pick, sp = g.done && !reduce ? Math.cos(TAU * g.a * 0.55 * n) : 1; x.save(); x.globalAlpha = ok ? 1 : 0.55; tag(x, 'ABC'[i], a - (nar ? 46 : 58), y, nar ? 12 : 13); line(x, [[a, y], [b, y]], 'rgba(255,255,255,.2)', 1.2, [5, 6]); Things.sonometer(x, a, b, y, y + A * 1.12, nar ? 22 : 34); lobes(x, a, b, y, A * amp[n], u => env('S', n, u), 'rgba(34,184,240,.6)', 1.8); curve(x, a, b, y, u => A * amp[n] * env('S', n, u) * sp, '#e9f7ff', 3.4); x.restore(); g.spot(i, (a - (nar ? 64 : 78) + b + (nar ? 24 : 38)) / 2, y + 9, b + (nar ? 24 : 38) - a + (nar ? 64 : 78), dy - 8, { in: 6 }); });
         } }; } },
   ],
 });

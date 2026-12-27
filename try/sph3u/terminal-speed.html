@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=88"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A skydiver jumping from a moving propeller plane, with force arrows for gravity and air resistance, beside graphs of speed and force against time."></canvas></div>
@@ -56,6 +56,7 @@
   </div>
 </section>
 <footer><div class="forG" hidden><p>Uses F<sub>air</sub> = ½ρC<sub>d</sub>Av² with <span class="nb">ρ = 1.2 kg/m³</span>, C<sub>d</sub> = 1.0 for Mr.&nbsp;Li and for the boxes, 1.5 for the parachute, and <span class="nb">g = 9.81 m/s²</span>. Under the open parachute, only the air resistance on the parachute is counted. He moves sideways as fast as the wind. Long stretches play faster than real time. People are drawn larger than the distances around them.</p></div><div class="forS"><p>Uses F<sub>air</sub> = ½ρC<sub>d</sub>Av² with <span class="nb">ρ = 1.2 kg/m³</span>, C<sub>d</sub> = 1.0 for the skydiver and 1.5 for a 30 m² parachute, and <span class="nb">g = 9.81 m/s²</span>. The sideways speed from the plane, which the air soon takes away, is left out of the numbers. The first 3 s run at real speed, then 3 times as fast.</p></div></footer>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/sound.js?v=23"></script>
@@ -175,7 +176,7 @@ loop((dt, T) => {
 <script src="../assets/bungee.js?v=7"></script>
 <style>.panel:not(.gm) .sfx{display:flex}.gask .btn{flex:1 1 92px;padding:0 8px}.gask .btn[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 0 0 0 2px var(--cy)}</style>
 <script src="../assets/pizza-jump.js?v=8"></script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   run: 'rerun',

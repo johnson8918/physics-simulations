@@ -22,7 +22,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=84"></script>
+<script src="../assets/site.js?v=88"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -66,7 +66,7 @@
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
@@ -197,7 +197,7 @@ function drawOrbits(dt,t){
   const {x,W,H}=fit($('c3'),0.7,1.15,640),far0=W<600?[44,64,14]:[72,100,28];space(x,W,H,t,{moon:far0});
   const h=+$('oh').value*1000,r0=RE+h,v0=+$('ov').value*1000,vc=Math.sqrt(GG*ME/r0),ve=Math.sqrt(2*GG*ME/r0);
   $('oho').textContent=(+$('oh').value).toLocaleString()+' km';$('ovo').textContent=f2(v0/1000)+' km/s';
-  const nar=W<600,gw=nar?0:Math.min(200,W*0.26),bb=nar?82:0,cx=(W-gw)/2,cy=(H-bb)/2+(nar?6:0),Vr=Math.max(2.6*RE,1.25*r0),sc=Math.min(cx,cy)*0.92/Vr;
+  const nar=W<600,gw=nar?0:Math.min(200,W*0.26),bb=nar?82:0,cx=(W-gw)/2,cy=(H-bb)/2+(nar?6:0),goal=Math.max(2.6*RE,1.25*r0),Vr=O.Vr=O.status!=='ready'||!O.Vr||reduce&&Drag.hot('oh')!==2?goal:Drag.hot('oh')===2?O.Vr:Math.abs(goal-O.Vr)<.004*goal?goal:O.Vr+(goal-O.Vr)*Math.min(1,dt*9),sc=Math.min(cx,cy)*0.92/Vr;
   const S=p=>({x:cx+p.x*sc,y:cy-p.y*sc});
   if(O.run){const Tc=TAU*r0/vc,simT=dt*Tc/7,n=300,hh=simT/n;
     for(let i=0;i<n;i++){const r=Math.hypot(O.p.x,O.p.y),a=-GG*ME/(r*r*r);O.v.x+=a*O.p.x*hh;O.v.y+=a*O.p.y*hh;O.p.x+=O.v.x*hh;O.p.y+=O.v.y*hh;
@@ -218,7 +218,7 @@ function drawOrbits(dt,t){
   /* Earth, drawn in flat colours */
   Deep.air(x,cx,cy,RE*sc);Scenery.Globe.draw(x,cx,cy,RE*sc);
   x.save();x.beginPath();x.rect(0,0,nar?W:W-gw-14,H);x.clip();x.lineJoin='round';x.beginPath();O.trail.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.strokeStyle='#070b1c';x.lineWidth=nar?5:6.4;x.stroke();x.strokeStyle=YE;x.lineWidth=nar?2.4:3.4;x.stroke();x.restore();
-  const sp=S(O.p);if(O.status==='crashed'){O.hit+=dt;Deep.boom(x,sp.x,sp.y,Math.atan2(sp.y-cy,sp.x-cx),nar?11:16,O.hit);}else if(sp.x>-10&&sp.x<W-gw-(nar?-10:20)&&sp.y>-10&&sp.y<H+10)Deep.satellite(x,sp.x,sp.y,Math.atan2(-O.p.y,-O.p.x)*-1+Math.PI/2,nar?.86:1.2,t/1000);
+  const sp=S(O.p);if(O.status==='crashed'){O.hit+=dt;Deep.boom(x,sp.x,sp.y,Math.atan2(sp.y-cy,sp.x-cx),nar?11:16,O.hit);}else if(sp.x>-10&&sp.x<W-gw-(nar?-10:20)&&sp.y>-10&&sp.y<H+10)Drag.lit(x,'oh',x=>Deep.satellite(x,sp.x,sp.y,Math.atan2(-O.p.y,-O.p.x)*-1+Math.PI/2,nar?.86:1.2,t/1000));
   const r=Math.hypot(O.p.x,O.p.y),vv=Math.hypot(O.v.x,O.v.y),km=q=>Math.max(0,Math.round((q-RE)/1e4)*10)||0,kms=q=>km(q).toLocaleString()+' km';
   /* once the satellite has been to the far side: its heights at the two ends of the orbit */
   if(O.far&&O.status!=='crashed'){const rf=Math.hypot(O.far.x,O.far.y),same=Math.abs(rf-r0)<0.02*r0,A=S(O.far),hi=A.y+44>H-bb-(nar?40:44);
@@ -246,8 +246,8 @@ function drawOrbits(dt,t){
   pill(x,status,12,nar?22:26,{s:nar?14:16,bg:status==='Crashed into Earth'?'#7a2436':'#1c2657'});/* the captions step aside when the path or the satellite runs through them */
   if(!O.trail.some(p=>p.y>H-bb-48&&p.x<250)&&!(sp.x<350&&sp.x>-60&&sp.y>H-bb-130&&sp.y<H+60)){const L=H-bb-(nar?32:42),M=H-bb-(nar?14:18),z=nar?12:14.5;arrow(x,14,L,nar?36:42,L,'#8cc0ff',nar?2:2.6,9);txt(x,nar?'gravitational field':'Earth’s gravitational field',nar?43:51,L,{s:z,w:700,c:'#a9d0ff',h:1});x.save();x.setLineDash([5,5]);x.strokeStyle='#dfe6fb';x.lineWidth=1.8;x.beginPath();x.moveTo(13,M);x.lineTo(nar?36:42,M);x.stroke();x.restore();txt(x,'circle at the launch height',nar?43:51,M,{s:z,w:650,c:'#d5dcf5',h:1});}
   const a=Et<0?-GG*ME*MS/(2*Et):null,Tp=a?TAU*Math.sqrt(a**3/(GG*ME)):null;
-  /* before the launch: the satellite and the end of its velocity arrow */
-  {const q=nar?27:38,k=(nar?44:58)/11.2,on=O.status==='ready';Drag.show(x,on?[{key:'oh',x:sp.x,y:sp.y,look:'body',R:nar?17:22,r:30,dir:'ns',avoid:90,rel:true,set:{oh:(a,b)=>((cy-b)/sc-RE)/1000}},{key:'ov',x:sp.x+q+12+v0/1000*k+16,y:sp.y,look:'ring',R:10,dir:'ew',avoid:180,set:{ov:a=>(a-16-sp.x-q-12)/k}}]:[]);}
+  /* before the launch: the satellite */
+  Drag.show(x,O.status==='ready'?[{own:true,key:'oh',x:sp.x,y:sp.y,R:nar?15:20,how:'ns',up:true,gap:nar?20:26,set:{oh:(a,b)=>((cy-Math.max(b,nar?44:46))/sc-RE)/1000}}]:[]);
   tiles($('r3'),[['Height',kms(r)],['Speed',f2(vv/1000)+' km/s'],['Circular-orbit speed',f2(vc/1000)+' km/s'],['Escape speed',f2(ve/1000)+' km/s'],['E<sub>k</sub>',f2(Ek/1e9)+' GJ'],['E<sub>g</sub>',f2(Eg/1e9)+' GJ'],['ΣE',f2(Et/1e9)+' GJ'],['Orbit period',Tp&&O.status!=='crashed'?f1(Tp/3600)+' h':'—']],
     'E<sub>g</sub> = −GMm / r, v<sub>c</sub> = √(GM / r), v<sub>esc</sub> = √(2GM / r)');
 }
@@ -303,7 +303,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   run: 'oGo',
