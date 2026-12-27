@@ -55,7 +55,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 2
   { course: 'SPH3U', chapters: [2], sections: ['2.2b'], title: "Crossing the river",
     page: 'sph3u/crossing-a-river.html',
-    about: "Aim a boat across a moving river and see how far the current carries it." },
+    about: "Aim a boat across a moving river and see how far the current carries it, then get Mr. Li across for poutine." },
   { course: 'SPH3U', chapters: [2], sections: ['2.3a to 2.3c'], title: "Projectile motion",
     page: 'sph3u/projectile-motion.html',
     about: "Defend a castle with a cannon, or fire from level ground, and watch both velocity components." },
@@ -154,7 +154,7 @@ const SIMULATIONS = [
     about: "Learn to connect an ammeter, a voltmeter and an ohmmeter, and see what the usual mistakes do." },
   { course: 'SPH3U', chapters: [11], sections: ['11.6', '11.7', '11.8', '11.9'], title: "Circuits and brightness",
     page: 'sph3u/circuits.html',
-    about: "Build series and parallel circuits, then watch the charges, the meters and the bulbs." },
+    about: "Build series and parallel circuits, or wire Mr. Li’s house for a party without blowing the fuse." },
 
   // SPH3U, chapter 12
   { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4'], title: "From a wire to an electromagnet",
@@ -196,7 +196,7 @@ const SIMULATIONS = [
     about: "Set the distance, speed, angle and jump until the player sinks a perfect three-pointer." },
   { course: 'SPH4U', chapters: [1], sections: ['1.6'], title: "Crossing the river",
     page: 'sph4u/river-crossing.html',
-    about: "Aim a boat across a moving river and see which way it really goes." },
+    about: "Aim a boat across a moving river and see which way it really goes, then get Mr. Li to the right dock." },
   { course: 'SPH4U', chapters: [1], sections: ['1.6'], title: "Flying in the wind",
     page: 'sph4u/flight-in-wind.html',
     about: "Pick two cities on a world map, check the winds between them, then find the heading that gets the plane there." },

@@ -16,7 +16,11 @@
    Leave out games that are played by feel, by timing or by dragging. */
 (() => {
   const BOOK = {
+    'crossing-a-river': { box: { gx: 'm', gh: '°', gt: 's' } },
+    'river-crossing': { box: { gx: 'm', gh: '°', gt: 's' } },
+    'circuits': { fine: ['gi'], box: { gi: 'A' } },
     'coffee-for-mr-li': { box: { ga: t => /mass/i.test(t) ? 'g' : '°C' } },
+    'doppler-and-mach-cone': { box: { gv: 'km/h', gm: '', gt: 's' } },
     'elevator': { box: { gs: 'N' } },
     'friction-up-close': { fine: ['gv', 'gp', 'gw'], box: { gv: 'm/s', gp: 'N', gw: 'm' } },
     'guitar-strings': { fine: ['gt'], box: { gt: 'N' } },

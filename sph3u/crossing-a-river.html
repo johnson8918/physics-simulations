@@ -13,33 +13,55 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=55"></script>
-<script src="../assets/site.js?v=44"></script>
+<script src="../catalogue.js?v=56"></script>
+<script src="../assets/site.js?v=45"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Top view of a boat crossing a river that flows east, with its velocities added tip to tail."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The current gets faster. Does Mr. Li spend longer on the water?</span></p>
+      <p><b>Try</b> <span>Draw the vectors tip to tail before you set off. Which one points straight across?</span></p>
+      <p><b>Explain</b> <span>Which velocity goes with the width of the river, and which goes with the drift? Why does aiming upstream make the crossing longer?</span></p>
+      </div>
+      <div class="forS">
       <p><b>Predict</b> <span>The current gets faster. Will the boat take longer to cross?</span></p>
       <p><b>Try</b> <span>Point the boat straight across [N] and press Go. Then double the current and go again.</span></p>
       <p><b>Explain</b> <span>Which velocity decides the crossing time, and which decides the drift? Which way must you aim to land straight across from the dock?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Crossing the river</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label for="gx"><span id="gxl">Poutine downstream of the start</span> <output id="gxo"></output></label><input type="range" id="gx" autocomplete="off" min="0" max="150" step="1" value="0" data-unit="m"></div>
+    <div class="ctl" id="gsc" style="gap:6px" hidden><label id="gsl">Turn the boat from [N] toward</label><div class="seg" id="gs" role="group" aria-labelledby="gsl"><button data-v="-1" aria-pressed="false">[W], upstream</button><button data-v="1" aria-pressed="true">[E], downstream</button></div></div>
+    <div class="ctl" hidden><label for="gh"><span>Heading angle from [N]</span> <output id="gho"></output></label><input type="range" id="gh" autocomplete="off" min="0" max="60" step="0.5" value="0" data-unit="°"></div>
+    <div class="ctl" hidden><label for="gt"><span id="gtl">Confetti goes off after</span> <output id="gto"></output></label><input type="range" id="gt" autocomplete="off" min="1" max="99" step="0.5" value="5" data-unit="s"></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    <div id="gbtn" class="forG" hidden><button class="btn acc" id="ggo">Set off</button><button class="btn" id="gnew">New numbers</button></div>
+    </div>
+    <div class="forS">
     <p class="note">The Ottawa River here is 120 m wide and flows east. The current carries the boat along while its motor pushes it across.</p>
     <div class="ctl"><label for="vb"><span>Boat speed v<sub>boat</sub></span> <output id="vbo"></output></label><input type="range" id="vb" min="2" max="6" step="0.5" value="3"></div>
     <div class="ctl"><label for="hd">Heading <output id="hdo"></output></label><input type="range" id="hd" min="-60" max="60" step="1" value="0"></div>
     <div class="ctl"><label for="vw"><span>Current v<sub>current</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="4" step="0.1" value="1.2"></div>
     <div class="row"><button class="btn acc" id="go">Go</button><button class="btn" id="re">Reset</button></div>
     <div class="ctl"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="S" aria-pressed="true">The shore</button><button data-v="W" aria-pressed="false">The water</button></div></div>
-    <label class="sw">Race a boat on still water <input type="checkbox" id="gh"></label>
+    <label class="sw">Race a boat on still water <input type="checkbox" id="still"></label>
     <div id="out"></div>
+    </div>
   </div>
 </section>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/river.js?v=4"></script>
 <script src="../assets/sound.js?v=16"></script>
+<script src="../assets/game.js?v=7"></script>
+<script src="../assets/crossing.js?v=1"></script>
 <script>
 {
 Sfx.use('boat', 'wash');
@@ -55,7 +77,9 @@ const P = () => { const v = +$('vb').value, h = +$('hd').value * D, w = +$('vw')
 const total = () => RW / P().by, done = () => t >= total() - 1e-6;
 const compass = (e, n) => { const a = Math.atan2(Math.abs(e), n) / D; return a < 0.5 ? '[N]' : a > 89.95 ? (e > 0 ? '[E]' : '[W]') : `[N${f(a, 0)}${e > 0 ? 'E' : 'W'}]`; };
 
-loop(dt => {
+Crossing.setup(GRADE);
+loop((dt, now) => {
+  if (Game.on) return Game.draw(now * 1000);
   const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), p = P(), T = total();
   if (on) { t = Math.min(T, t + dt * FAST); if (done()) on = false; } clock += dt;
   if (on) { Sfx.hold('boat', 0.6 + 0.4 * (p.v - 2) / 4, 0.8 + 0.1 * p.v); Sfx.hold('wash', 0.3 + 0.7 * p.v / 6, 0.85 + 0.05 * p.v); } /* the motor runs harder at a higher speed, and stops with the boat */
@@ -88,7 +112,7 @@ loop(dt => {
   /* the log's name waits while the boat or its wake lies across it */
   const wet = () => { for (let n = 0, L = River.reach(p.v) * size, s = p.v * t * k; n <= 12; n++) { const d = L * n / 12; if (d > s + 8) return false; const [u, w] = ago(d / (p.v * k)), m = 9 + 0.42 * d; if (Math.abs(u - Math.sin(p.h) * 18.5 * size - lx + 48) < 40 + m && Math.abs(w + Math.cos(p.h) * 18.5 * size - ly + 17) < 7 + m) return true; } return false; }, near = [-20, -9, 2, 13].some(q => Math.abs(X(bx) - Math.sin(p.h) * q * size - lx + 48) < 40 + 12 * size && Math.abs(hy + Math.cos(p.h) * q * size - ly + 17) < 7 + 12 * size), dry = !near && (foam < 0.05 || !wet());
   if (dry && p.w && lx > 91 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
-  if ($('gh').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
+  if ($('still').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
   const ox = view === 'W' ? wx : 0; line(x, [[X(ox), Y(0)], [X(bx), Y(by) + slip]], view === 'W' ? C.YE : C.GN, 3, [8, 6]); River.boat(x, X(bx), hy, p.h, size);
 
   /* vector triangle, joined tip to tail */

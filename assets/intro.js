@@ -59,7 +59,13 @@
   };
 
   const BOOK = {
+    'crossing-a-river': { t: 'River Crossing', c: '#6fd3ff', e: 'boat', goal: 'Get Mr. Li across the Ottawa River five times. The current has other plans.',
+      steps: ['Read the river’s width, the boat’s speed and the current.', 'Work out what the crossing asks for: where he lands, how long it takes or which way to point the boat.', 'Type it in or use the slider, then press <b>Set off</b>. Landing within 4 m counts, and so does being within 1 s.'] },
+    'river-crossing': { t: 'River Crossing', c: '#6fd3ff', e: 'boat', goal: 'Get Mr. Li across the Ottawa River five times. The current has other plans.',
+      steps: ['Read the river’s width, the boat’s speed in the water and the current.', 'Work out what the crossing asks for: where he lands, which way to point the boat or how long it takes.', 'Type it in or use the slider, then press <b>Set off</b>. Landing within 4 m counts, and so does being within 1 s.'] },
     /* ---- Grade 11 */
+    'circuits': { t: 'Don’t Blow the Fuse', c: '#ffd35c', e: 'note', goal: 'Get Mr. Li’s house ready for the party without blowing the fuse.',
+      steps: ['Read what each device needs and how much current the fuse can take.', 'Choose <b>Series</b> or <b>Parallel</b> for each device.', 'Work out the current through the fuse, then type it in or use the slider.', 'Press <b>Throw the switch</b>, or tap it in the picture. The wiring and your number both have to be right.'] },
     'coffee-for-mr-li': { t: 'Coffee for Mr. Li', c: '#5fd0c0', e: 'mug', goal: 'Mix the coffee to exactly the temperature Mr. Li ordered.',
       steps: ['Read his order on the chalkboard. One number is missing.', 'Work it out, then type it in or use the slider.', 'Press <b>Pour and serve</b> and brace for his review.'] },
     'elevator': { t: 'Guess the Scale', c: '#7cc8ff', e: 'scale', goal: 'Work out what the scale will read before you ride.',

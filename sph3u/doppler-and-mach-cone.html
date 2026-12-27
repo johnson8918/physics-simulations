@@ -13,30 +13,57 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=55"></script>
-<script src="../assets/site.js?v=44"></script>
+<script src="../catalogue.js?v=56"></script>
+<script src="../assets/site.js?v=45"></script>
 <section class="sim" id="p-doppler">
   <div class="left">
     <div class="stage"><canvas id="c6"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>A plane flies toward you at a steady speed. Will you hear a pitch above, below or equal to 440&nbsp;Hz?</span></p>
-      <p><b>Try</b> <span>Raise M slowly from 0 to 1.00, then go past it. Watch the wave fronts ahead of the source.</span></p>
-      <p><b>Explain</b> <span>Why are the wave fronts squeezed together ahead of the source? At a steady speed, does the pitch change as the plane gets closer?</span></p>
+      <div class="forS">
+        <p><b>Predict</b> <span>A plane flies toward you at a steady speed. Will you hear a pitch above, below or equal to 440&nbsp;Hz?</span></p>
+        <p><b>Try</b> <span>Raise M slowly from 0 to 1.00, then go past it. Watch the wave fronts ahead of the source.</span></p>
+        <p><b>Explain</b> <span>Why are the wave fronts squeezed together ahead of the source? At a steady speed, does the pitch change as the plane gets closer?</span></p>
+      </div>
+      <div class="forG" hidden>
+        <p data-g="ticket"><b>Predict</b> <span>He drives toward the officer at a steady speed. Does the pitch climb as he gets closer, or stay the same?</span></p>
+        <p data-g="ticket"><b>Try</b> <span>Watch the meter and the wave fronts before and after he passes the officer.</span></p>
+        <p data-g="ticket"><b>Explain</b> <span>Why does cold air change the reading, even at the same driving speed?</span></p>
+        <p data-g="coffee" hidden><b>Predict</b> <span>A faster jet flies over at the same height. Does its boom reach you sooner or later after it passes?</span></p>
+        <p data-g="coffee" hidden><b>Try</b> <span>Watch the cats jump. Do they all hear the boom at the same moment?</span></p>
+        <p data-g="coffee" hidden><b>Explain</b> <span>Does a jet boom once, when it breaks the sound barrier, or all along its path?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Doppler effect &amp; the Mach cone</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forS">
     <p class="note">A source moves to the right and sends out sound waves at 440&nbsp;Hz. Push it past the speed of sound.</p>
     <div class="ctl"><label for="dm">Mach number M of the source <output id="dmo"></output></label><input type="range" id="dm" min="0" max="2.5" step="0.01" value="0.5"></div>
     <div class="ctl"><label for="dT">Air temperature <output id="dTo"></output></label><input type="range" id="dT" min="-30" max="40" step="1" value="20"></div>
     <div id="r6"></div>
+    </div>
+    <div class="forG" hidden>
+      <div class="seg" id="gpick" role="group" aria-label="Which game"><button data-v="ticket" aria-pressed="true">Speeding ticket</button><button data-v="coffee" aria-pressed="false">Save the coffee</button></div>
+      <p class="note" id="gnote"></p>
+      <div class="ctl" id="gvc"><label for="gv"><span>Mr. Li’s speed v<sub>s</sub></span></label><input type="range" id="gv" min="1" max="250" step="1" value="50"></div>
+      <div class="ctl" id="gmc" hidden><label for="gm"><span>Mach number M</span></label><input type="range" id="gm" min="0.1" max="5" step="0.01" value="1"></div>
+      <div class="ctl" id="gtc" hidden><label for="gt"><span id="gtl">Time after it’s overhead</span></label><input type="range" id="gt" min="0" max="60" step="0.1" value="5"></div>
+      <div class="seg" id="gcall" role="group" aria-label="Your call"><button data-v="yes" aria-pressed="false">Ticket</button><button data-v="no" aria-pressed="false">No ticket</button></div>
+      <div class="row"><button class="btn acc" id="ggo">Make the call</button><button class="btn" id="gre">Watch again</button><button class="btn" id="gnew">New numbers</button></div>
+      <p id="score">Score: 0 of 0</p>
+      <div id="gout" role="status" hidden></div>
+    </div>
   </div>
 </section>
-<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.</p></footer>
+<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.<span class="forG" hidden> <span>In Speeding ticket, the squeeze and spread of the wave fronts are drawn 6 times larger than they really are, so that you can see them. In Save the coffee, people and the jet are larger than life, the flight is sped up, and the air is the same temperature all the way down.</span></span></p></footer>
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/people.js?v=1"></script>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/game.js?v=7"></script>
+<script src="../assets/doppler-games.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -128,7 +155,7 @@ function drawDoppler(dt,t){
 
 /* animation loop */
 let last=performance.now();
-function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawDoppler(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(Game.on)Game.draw(t);else drawDoppler(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
