@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=68"></script>
-<script src="../assets/site.js?v=73"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=74"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A magnet falling through a metal pipe beside one falling through a plastic pipe, with induced currents around the metal pipe, a speed graph and a free-body diagram."></canvas></div>
@@ -113,5 +113,8 @@ Lab.setup({
   table: { first: [{ name: 'Pipe', get: () => Lab.picked('#met button') }, { name: 'Pole first', get: () => Lab.picked('#pole button') }], names: { 'Speed in': 'Speed in the metal pipe' }, read: ['Speed in', 'Magnetic', 'Fall time'] },
 });
 </script>
+<!-- quiz -->
+<script src="../assets/quiz.js?v=1"></script>
+<script src="../assets/quiz/lenzs-law.js?v=1"></script>
 </body>
 </html>

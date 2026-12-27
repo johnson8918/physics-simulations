@@ -54,11 +54,11 @@ window.PREDICT = (() => {
     /* ---- SPH3U */
     'motion-graphs': graphs, 'crossing-a-river': river, 'river-crossing': river, 'golf-on-a-slope': golf, 'three-point-shot': three,
     'projectile-motion': {
-      q: 'One cannonball is fired sideways just as another is dropped. Which lands first?',
+      q: 'One ball is fired sideways just as another is dropped. Which lands first?',
       a: ['The dropped ball', 'The fired ball', '*They land together'],
       set: { ph: 20, pa: 0, pv: 20, pd: true }, run: ['#re', '#go', 'wait Time in the air 0.6'],
       say: 'They land together, {Time in the air} after they start.',
-      r: ['*Gravity acts the same way on both balls', ['A force keeps pushing the fired ball sideways', 'Nothing pushes it once it has left the cannon.'], ['The fired ball falls faster to catch up', 'Both balls fall at the same rate the whole way down.']],
+      r: ['*Gravity acts the same way on both balls', ['A force keeps pushing the fired ball sideways', 'Nothing pushes it once it has left the launcher.'], ['The fired ball falls faster to catch up', 'Both balls fall at the same rate the whole way down.']],
       why: 'Moving sideways doesn’t change the fall. Gravity accelerates both balls downward at the same rate.',
       test: r => close(r('Time in the air'), Math.sqrt(40 / 9.81), 0.006) && r('Time in the air') === r('Dropped ball'),
       same: ['pv Full time'],
@@ -83,13 +83,13 @@ window.PREDICT = (() => {
       same: ['m2 Push on 1'],
     },
     'tug-of-war': {
-      q: 'Your team starts to win. How hard does the rope pull on each team?',
+      q: 'Team A starts to win. How hard does the rope pull on each team?',
       a: ['Harder on the losers', 'Harder on the winners', '*Equally hard on both'],
       tap: ['#s1 [data-v=run]', '#s2 [data-v=dress]'], set: { m1: 180, m2: 220, ft: 400 }, run: ['#re', ['ft', 400, 1150, 2], 'until Speed of everyone > 0.25'],
-      say: 'The rope pulls each team with {Rope on your team}.',
-      r: [['The two teams have the same mass', 'Your team is 180 kg and Mr. Li’s team is 220 kg.'], ['The rope only pulls equally while nobody is moving', 'The teams were already sliding, and the pulls were still equal.'], '*A light rope has the same tension at both ends'],
-      why: 'Friction with the floor decides the winner. Mr. Li’s team runs out of it first and slides.',
-      test: r => r('Rope on your team') === r('Rope on Mr. Li') && r('Speed of everyone') > 0,
+      say: 'The rope pulls each team with {Rope on Team A}.',
+      r: [['The two teams have the same mass', 'Team A is 180 kg and Team B is 220 kg.'], ['The rope only pulls equally while nobody is moving', 'The teams were already sliding, and the pulls were still equal.'], '*A light rope has the same tension at both ends'],
+      why: 'Friction with the floor decides the winner. Team B runs out of it first and slides.',
+      test: r => r('Rope on Team A') === r('Rope on Team B') && r('Speed of everyone') > 0,
     },
     'terminal-speed': {
       q: 'A skydiver falls at a steady speed. Which force on the skydiver is larger?',
@@ -130,13 +130,13 @@ window.PREDICT = (() => {
       test: r => r('Height') < 20 && close(r('Σ'), 108, 0.2),
     },
     'coffee-for-mr-li': {
-      q: 'You pour 100 g of cold milk into 250 g of hot coffee. Which one changes temperature more?',
-      a: ['The coffee', 'Both change by the same amount', '*The milk'],
+      q: 'You pour 100 g of cold salt water into 250 g of hot water. Which one changes temperature more?',
+      a: ['The hot water', 'Both change by the same amount', '*The salt water'],
       set: { mc: 250, tc: 90, mm: 100, tm: 4 }, run: ['#re', '#go', 'wait Final temperature 0.8'],
-      say: 'The milk changes by {ΔT of the milk}, and the coffee by {ΔT of the coffee}.',
-      r: [['The milk absorbs more heat than the coffee releases', 'The two amounts of heat are the same size.'], '*There is less milk than coffee', ['Cold things change temperature more easily', 'With more milk than coffee, the coffee would change more.']],
-      why: 'The heat that leaves the coffee is the heat that enters the milk. There is less milk, so its temperature changes more.',
-      test: r => Math.abs(r('ΔT of the milk')) > Math.abs(r('ΔT of the coffee')),
+      say: 'The salt water changes by {ΔT of the salt water}, and the hot water by {ΔT of the hot water}.',
+      r: [['The salt water absorbs more heat than the hot water releases', 'The two amounts of heat are the same size.'], '*There is less salt water than hot water', ['Cold things change temperature more easily', 'With more salt water than hot water, the hot water would change more.']],
+      why: 'The heat that leaves the hot water is the heat that enters the salt water. There is less salt water, so its temperature changes more.',
+      test: r => Math.abs(r('ΔT of the salt water')) > Math.abs(r('ΔT of the hot water')),
     },
     'heating-curve': {
       q: 'The heater stays on while the ice melts. What happens to the temperature?',
@@ -326,11 +326,11 @@ window.PREDICT = (() => {
 
     /* ---- SPH4U */
     'sph4u/projectile-motion': {
-      q: 'A cannon on level ground fires at 30°, then at 60° with the same speed. Which ball goes farther?',
+      q: 'A launcher on level ground fires at 30°, then at 60° with the same speed. Which ball goes farther?',
       a: ['*They land in the same spot', 'The 30° ball', 'The 60° ball'],
       set: { ph: 0, pv: 20, pa: 30, pd: false }, run: ['#re', '#go', 'wait Range 0.6', 'mark', { pa: 60 }, '#go', 'wait Range 0.6'],
       say: 'Both land {Range} away.',
-      r: [['Both balls are in the air for the same time', 'The 60° ball is up for 3.53 s, the 30° ball for 2.04 s.'], '*More time in the air, but less speed sideways', ['The range only depends on the speed of the launch', 'At 45° this cannon would reach 40.8 m.']],
+      r: [['Both balls are in the air for the same time', 'The 60° ball is up for 3.53 s, the 30° ball for 2.04 s.'], '*More time in the air, but less speed sideways', ['The range only depends on the speed of the launch', 'At 45° this launcher would reach 40.8 m.']],
       why: 'The 60° ball stays up longer, but it moves sideways more slowly. The two effects cancel exactly.',
       test: (r, w) => r('Range') === w('Range') && close(r('Range'), 400 * Math.sin(Math.PI / 3) / 9.81, 0.06),
       same: ['pa Full range'],

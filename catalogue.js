@@ -250,7 +250,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [3], sections: ['3.3'], title: "Banked curves",
     page: 'sph4u/banked-curve.html',
     about: "Drive around a banked curve with no friction, then add friction and downforce.",
-    game: "Plan a speed for each of four banked curves, and deliver a pizza on time." },
+    game: "Drive four banked curves with gas and brake, and deliver a pizza on time." },
   { course: 'SPH4U', chapters: [3, 4], sections: ['3.3', '4.5'], title: "Riding a vertical loop",
     page: 'sph4u/vertical-loop.html',
     about: "Send a cart around a loop and watch the track’s push fade and grow." },

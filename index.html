@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Demos, Simulations and Games</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=68">
+<link rel="preload" as="script" href="catalogue.js?v=69">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -249,6 +249,7 @@ body{display:grid;grid-template-columns:300px minmax(0,1fr)}
 @container tools (max-width:623px){.mode{padding-top:10px}.mode>div{height:54px;border-radius:17px}.mode>div::before,.mode button{border-radius:12px}.mode button{gap:5px;font-size:clamp(12.5px,4.3cqi,16px)}.mode span{font-size:.9em}}
 #list{transition:opacity .4s ease}#list.out{opacity:0;transition-duration:.22s}
 #list.demos .st-c,[data-stars][hidden]{display:none}
+@media(min-width:630px){.wrap[data-stars] .st-tip{left:20px;right:auto}}
 .st-g .st-t{margin:12px 0 0;animation:come .5s}@keyframes come{from{opacity:0}}
 /* a chapter: short ones share a row, and every row is filled. --n cards, --cols to a row, --u the colour of its unit */
 main{min-height:100vh;--cols:1;padding-block:0 56px;display:flex;flex-wrap:wrap;column-gap:20px;align-content:start}
@@ -404,7 +405,7 @@ footer :focus-visible{outline-color:#22b8f0}
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=68"></script>
+<script src="catalogue.js?v=69"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
@@ -442,6 +443,7 @@ function go(c, n) {
 const GAMES = new Set('sph3u/chain-reaction sph3u/circuits sph3u/coffee-for-mr-li sph3u/crossing-a-river sph3u/doppler-and-mach-cone sph3u/faraday-ring sph3u/friction-up-close sph3u/golf-on-a-slope sph3u/guitar-strings sph3u/motion-graphs sph3u/projectile-motion sph3u/resonance sph3u/roller-coaster sph3u/sound-waves sph3u/terminal-speed sph3u/three-point-shot sph3u/tug-of-war sph3u/wire-to-electromagnet sph4u/banked-curve sph4u/bungee-jump sph4u/charges-in-a-magnetic-field sph4u/collisions-2d sph4u/diffraction sph4u/double-slit sph4u/electric-field-lines sph4u/flight-in-wind sph4u/golf-on-a-slope sph4u/helical-motion sph4u/loudspeaker sph4u/motion-graphs sph4u/muon-race sph4u/orbits-and-energy sph4u/photoelectric-effect sph4u/projectile-motion sph4u/ramp-and-friction sph4u/refraction sph4u/river-crossing sph4u/rotating-frames sph4u/three-point-shot sph4u/twin-trip sph4u/two-point-sources sph4u/water-waves'.split(' ')), CHALLENGES = new Set('sph3u/elevator sph3u/right-hand-rules sph4u/right-hand-rules'.split(' ')); /* read from the pages when the site is published */
 function play(s) { const p = s.page.replace('.html', ''); return GAMES.has(p) ? '<span class="tag play">Game available</span>' : CHALLENGES.has(p) ? '<span class="tag play">Challenge available</span>' : ''; }
 const plays = s => play(s) !== '';
+const QUIZZES = new Set('sph3u/alpha-beta-gamma sph3u/connecting-meters sph3u/heating-curve sph3u/lenzs-law sph3u/pulses sph3u/standing-waves sph3u/wave-particles sph4u/ball-on-a-bus sph4u/electromagnetic-waves sph4u/mass-on-a-spring sph4u/slits-and-gratings sph4u/vertical-loop'.split(' ')), quiz = s => QUIZZES.has(s.page.replace('.html','')) ? '<span class="tag play">Quiz available</span>' : '';
 /* how wide card i of n is, in twelfths, with k to a row: the last rows share out so that nothing is left empty */
 function span(i, n, k) {
   const r = n % k;
@@ -453,7 +455,7 @@ function span(i, n, k) {
 function card(s, n, i, of) {
   const pic = s.page.split('/').pop().replace('.html', '.webp'), from = 'assets/previews/' + (only ? 'game/' : ''); /* previews/ has the simulations, previews/game/ the games */
   return `<a class="card" href="${simLink(s, n)}${only ? '#game' : ''}" style="--c2:${span(i, of, 2)};--c3:${span(i, of, 3)};--c4:${span(i, of, 4)}"><div class="in"><div class="pic"><img src="${from}${pic}" srcset="${from}small/${pic} 400w, ${from}${pic} 640w" sizes="auto, (max-width:491px) 40vw, (max-width:589px) 92vw, 320px" alt="" loading="lazy" width="640" height="400"></div>
-    <div class="txt"><span class="tags"><span class="tag">${esc(simTag(s))}</span></span><b>${esc(only ? s.title : s.demo || s.title)}</b><p>${esc(only ? s.game || s.about : s.about)}</p></div></div></a>`;
+    <div class="txt"><span class="tags"><span class="tag">${esc(simTag(s))}</span>${only ? '' : quiz(s)}</span><b>${esc(only ? s.title : s.demo || s.title)}</b><p>${esc(only ? s.game || s.about : s.about)}</p></div></div></a>`;
 }
 function draw() {
   const from = $('chapters').scrollTop;
@@ -565,6 +567,6 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
 }
 </script>
 <script src="assets/report.js?v=1" defer></script>
-<script src="assets/stars.js?v=7&p=2"></script>
+<script src="assets/stars.js?v=8&p=2"></script>
 </body>
 </html>

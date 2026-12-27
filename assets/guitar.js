@@ -165,12 +165,19 @@ const Guitar = (() => {
     if (c.print) { const [a, b] = B(5, -64); art2(x, a, b, k, c.print); }
     /* strap, guitar */
     x.beginPath(); x.moveTo(...B(-13, -51)); x.lineTo(...B(9.4, -75)); ink(x, 3.4 * k + e); x.beginPath(); x.moveTo(...B(-13, -51)); x.lineTo(...B(9.4, -75)); ink(x, 3 * k, c.strap); const S = (c.reach || 38) * k, t = -0.24 + (o.tip || 0), O = B(-12, -50), G = (a, b) => [O[0] + a * S * Math.cos(t) - b * S * Math.sin(t), O[1] + a * S * Math.sin(t) + b * S * Math.cos(t)];
-    /* fretting arm: the elbow hangs by the body and the forearm comes up behind the neck */
-    const fu = mix(0.62, 0.9, o.fret ?? 0.6), fh = G(fu, 0.05), el = joint(sr, fh, 17.5 * k, 11.5 * k, 1); limb(x, [sr, el, fh], [8.4 * k, 7.4 * k, 5.8 * k], c.top, e); if (c.bare) limb(x, [[mix(sr[0], el[0], 0.8), mix(sr[1], el[1], 0.8)], el, fh], [6.4 * k, 6 * k, 4.8 * k], c.skin, e); hand(x, ...G(fu, 0.035), 3.9 * k, c.skin, e);
+    /* an arm in one outline: shoulder S, elbow E, wrist W. The forearm comes toward us, so a crease runs into the bend where it lies over the upper arm */
+    const arm = (S, E, W, w) => {
+      const n = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, u = n(S, E), v = n(E, W), M = [mix(E[0], W[0], 0.35), mix(E[1], W[1], 0.35)], cut = [mix(S[0], E[0], 0.62), mix(S[1], E[1], 0.62)], q = c.bare ? 0.84 : 1;
+      if (c.bare) { limb(x, [cut, E, M, W], [w[1] * q, w[1] * q, w[2] * q, w[3] * q].map(z => z * k), c.skin, e); limb(x, [S, cut], [w[0] * k, w[0] * 0.98 * k], c.top, e); } else limb(x, [S, E, M, W], w.map(z => z * k), c.top, e);
+      if (c.bare || Math.hypot(W[0] - E[0], W[1] - E[1]) < 11 * k) return; /* the bend is hidden, or a sleeve ends there */
+      const g = n([0, 0], [v[0] - u[0], v[1] - u[1]]), r = w[2] * q * k / 2, h = Math.max(0.42, Math.abs(g[0] * v[1] - g[1] * v[0])), C = [E[0] + g[0] * r / h, E[1] + g[1] * r / h], J = t => [C[0] - v[0] * r * t - g[0] * r * t * t * 0.16, C[1] - v[1] * r * t - g[1] * r * t * t * 0.16]; x.lineCap = 'round'; x.beginPath(); x.moveTo(...C); x.quadraticCurveTo(...J(0.7), ...J(1.35)); ink(x, e);
+    };
+    /* fretting arm: the elbow hangs a little out from the side, below the neck, and the forearm comes up behind the neck to the hand */
+    const fu = mix(0.62, 0.9, o.fret ?? 0.6), fh = G(fu, 0.05), FE = B(15, -52); arm(sr, FE, fh, [8.4, 7.4, 7, 5.6]); hand(x, ...G(fu, 0.035), 3.9 * k, c.skin, e);
     x.save(); x.translate(...O); x.rotate(t); o.tool(x, S, e); x.restore();
     for (let i = 0; i < 4; i++) { const a = G(fu - 0.055 + 0.036 * i, 0.045), b = G(fu - 0.05 + 0.034 * i, -0.012); x.lineCap = 'round'; x.beginPath(); x.moveTo(...a); x.lineTo(...b); ink(x, 2.1 * k + e * 0.8); x.beginPath(); x.moveTo(...a); x.lineTo(...b); ink(x, 2.1 * k, c.skin); }
     /* strumming hand */
-    const sh = G(0.17, (o.strum || 0) * 0.11), e2 = joint(sl, sh, 16.5 * k, 16.5 * k, 1); limb(x, [sl, e2, sh], [8.4 * k, 7.2 * k, 5.6 * k], c.top, e); if (c.bare) limb(x, [[mix(e2[0], sh[0], 0.12), mix(e2[1], sh[1], 0.12)], sh], [6 * k, 4.8 * k], c.skin, e); hand(x, ...sh, 4.1 * k, c.skin, e); { const [a, b] = G(0.2, (o.strum || 0) * 0.11 + 0.03); poly(x, [[a, b - 1.6 * k], [a + 3.4 * k, b], [a, b + 1.8 * k]]); x.closePath(); x.fillStyle = '#ff6b57'; x.fill(); ink(x, e * 0.6); }
+    const sh = G(0.17, (o.strum || 0) * 0.11), sw = (122 - 5 * (o.strum || 0)) * Math.PI / 180, e2 = [sl[0] + 17.6 * k * Math.cos(sw), sl[1] + 17.6 * k * Math.sin(sw)]; /* the elbow rests at the edge of the guitar and hardly moves; the forearm swings from it over the top edge */ arm(sl, e2, sh, [8.4, 7.4, 7.2, 5.4]); hand(x, ...sh, 4.1 * k, c.skin, e); { const [a, b] = G(0.2, (o.strum || 0) * 0.11 + 0.03); poly(x, [[a, b - 1.6 * k], [a + 3.4 * k, b], [a, b + 1.8 * k]]); x.closePath(); x.fillStyle = '#ff6b57'; x.fill(); ink(x, e * 0.6); }
     head(x, ...B(0, -87.4), 9.6 * k, c, o.mood, (o.nod || 0) + (sour ? -0.07 : 0));
   }
   const art2 = (x, a, b, k, c) => { x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(a + (i / 20 - 0.5) * 8 * k, b - Math.sin(i / 20 * TAU) * 2 * k); ink(x, 1.3 * k, c); };

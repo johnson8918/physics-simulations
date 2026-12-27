@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=68"></script>
-<script src="../assets/site.js?v=73"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=74"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A radioactive source firing particles at a shield in front of a detector, above a nucleus that decays, with its nuclear equation."></canvas></div>
@@ -140,5 +140,8 @@ Lab.setup({
   table: { skip: ['th'], first: [{ name: 'Radiation', get: () => Lab.picked('#ty button') }, { name: 'Shield', get: () => Lab.show('th') ? document.getElementById('tho').textContent || 'none' : 'lead, ? plates' }], read: ['Got through', 'Particles so far'] },
 });
 </script>
+<!-- quiz -->
+<script src="../assets/quiz.js?v=1"></script>
+<script src="../assets/quiz/alpha-beta-gamma.js?v=1"></script>
 </body>
 </html>

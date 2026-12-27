@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=68"></script>
-<script src="../assets/site.js?v=73"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=74"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -270,6 +270,35 @@ function spear(x, px, py, q, L) {
   const u = Math.sin(q), v = Math.cos(q), P = (a, b) => [px - a * u + b * v, py - a * v - b * u]; line(x, [P(L * 0.12, 0), P(L, 0)], '#1c130c', 6); line(x, [P(L * 0.12, 0), P(L, 0)], '#d9a562', 3.4); line(x, [P(L * 0.42, 0), P(L * 0.55, 0)], '#c4384a', 4.4, []);
   x.beginPath(); [[0, 0], [L * 0.11, L * 0.026], [L * 0.09, 0.012 * L], [L * 0.16, 0.012 * L], [L * 0.16, -0.012 * L], [L * 0.09, -0.012 * L], [L * 0.11, -L * 0.026]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...P(...p))); x.closePath(); x.fillStyle = '#e6edf5'; x.fill(); x.strokeStyle = '#1c2430'; x.lineWidth = 1.2; x.stroke();
 }
+/* Mr. Li with the spear, side on. Points are parts of his height mh, (0, 0) under his feet, and his eye stays at E in every pose, because the light and the aim are measured there.
+   q: the angle of the aim. o: spear (or laser pointer), thrown, t: seconds since the throw, over: seconds since it ended (or -1), hit. rod(): draws what the far hand holds. The bones keep their length */
+const SPEARTAIL = 0.5, gripAt = q => 0.15 + 0.055 * Math.sin(q);
+function lee(x, E, deck, mh, q, o, rod) {
+  const { EDGE, SKIN, LI, limb, head, hand } = People, e = Math.min(1.8, Math.max(1.1, mh * 0.014)), r = 0.086 * mh, su = Math.sin(q), cu = Math.cos(q), EY = 0.873, P = ([a, b]) => [E[0] + (a - 0.0696) * mh, E[1] + (EY - b) * mh], line0 = m => [0.0696 + m * su, EY - m * cu], ez = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, mp = (a, b, u) => a.map((v, i) => mix(v, b[i], u)), dark = (c, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  const TOP = '#dfaa35', FAR = dark(TOP, 0.72), HEM = dark(TOP, 0.62), floor = EY - (deck - E[1]) / mh, joint = (a, b, l1, l2, w) => { const dx = b[0] - a[0], dy = b[1] - a[1], d0 = Math.hypot(dx, dy) || 1e-6, d = clamp(d0, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3), m = (d * d + l1 * l1 - l2 * l2) / (2 * d), z = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = dx / d0, v = dy / d0; return [[a[0] + u * m - w * v * z, a[1] + v * m + w * u * z], [a[0] + u * d, a[1] + v * d]]; };
+  /* the poses: hip, shoulder, far and near hand (where each closes), far and near foot */
+  const AIM = { hip: [-0.022, 0.452], sh: [-0.02, 0.722], far: line0(-gripAt(q)), near: line0(0.215), ff: -0.135, nf: 0.085, fb: 1, nb: -1 }, POINT = { ...AIM, hip: [-0.012, 0.458], sh: [-0.004, 0.722], far: [-0.035, 0.44], near: line0(0.165), ff: -0.075, nf: 0.055, fb: -1 },
+    THROW = { hip: [-0.05, 0.445], sh: [0.014, 0.718], far: [0.014 + 0.315 * Math.sin(Math.max(q, 0.75)), 0.718 - 0.315 * Math.cos(Math.max(q, 0.75))], near: [-0.15, 0.5], ff: -0.16, nf: 0.1, fb: -1, nb: -1 },
+    WON = { hip: [-0.016, 0.458], sh: [-0.004, 0.722], far: [-0.06, 1.02], near: [0.115, 0.625], ff: -0.09, nf: 0.07, fb: 1, nb: -1 }, LOST = { hip: [-0.024, 0.455], sh: [0.0, 0.714], far: [-0.092, 0.93], near: [0.012, 0.43], ff: -0.09, nf: 0.06, fb: 1, nb: -1 };
+  const to = (a, b, u) => ({ hip: mp(a.hip, b.hip, u), sh: mp(a.sh, b.sh, u), far: mp(a.far, b.far, u), near: mp(a.near, b.near, u), ff: mix(a.ff, b.ff, u), nf: mix(a.nf, b.nf, u), fb: mix(a.fb, b.fb, u), nb: mix(a.nb, b.nb, u) });
+  let p = o.spear ? AIM : POINT; if (o.spear && o.thrown) p = to(AIM, THROW, ez(o.t / 0.16)); if (o.over >= 0) p = to(o.spear ? THROW : POINT, o.hit ? WON : o.spear ? LOST : POINT, ez((o.over - 0.15) / 0.35));
+  const shape = (pts, c) => { x.beginPath(); pts.forEach((z, i) => z.length === 4 ? x.quadraticCurveTo(...P([z[0], z[1]]), ...P([z[2], z[3]])) : x[i ? 'lineTo' : 'moveTo'](...P(z))); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = EDGE; x.lineWidth = e * 2; x.stroke(); x.fillStyle = c; x.fill(); }, seam = (pts, c, w = 0.011) => { x.beginPath(); pts.forEach((z, i) => z.length === 4 ? x.quadraticCurveTo(...P([z[0], z[1]]), ...P([z[2], z[3]])) : x[i ? 'lineTo' : 'moveTo'](...P(z))); x.strokeStyle = c; x.lineWidth = Math.max(1, w * mh); x.lineCap = x.lineJoin = 'round'; x.stroke(); };
+  /* the arm: the forearm and the hand stay in line, and the hand closes on g */
+  const arm = (g, w, far, hold) => { const S = [p.sh[0] + (far ? 0.012 : -0.004), p.sh[1]], [el, en] = joint(S, g, 0.158, 0.172, w), d = [(en[0] - el[0]) / 0.172, (en[1] - el[1]) / 0.172], wr = [en[0] - d[0] * 0.042, en[1] - d[1] * 0.042], cf = [en[0] - d[0] * 0.052, en[1] - d[1] * 0.052], T = far ? 1 : -1, c = far ? FAR : TOP;
+    if (hold) hold(); hand(x, P(wr), Math.atan2(-d[1], d[0]), r * 0.94, hold ? (cu * d[0] + su * d[1] > 0 ? -1 : 1) * T * (far ? -1 : -1) : T, far ? dark('#e8b98f', 0.92) : SKIN, EDGE, e);
+    limb(x, [P(S), P(el), P(cf)], 0.074 * mh, 0.054 * mh, c, EDGE, e); const k = 0.027; seam([[cf[0] - d[0] * 0.012 - d[1] * k * 0.8, cf[1] - d[1] * 0.012 + d[0] * k * 0.8], [cf[0] - d[0] * 0.012 + d[1] * k * 0.8, cf[1] - d[1] * 0.012 - d[0] * k * 0.8]], far ? dark(FAR, 0.75) : HEM, 0.012); return S; };
+  const leg = (f, far) => { const an = [f, floor + 0.054], [kn] = joint([p.hip[0] + (far ? -0.008 : 0.008), p.hip[1]], an, 0.208, 0.208, 1), A = P(an), K = P(kn), l = Math.hypot(A[0] - K[0], A[1] - K[1]) || 1, u = (A[0] - K[0]) / l, v = (A[1] - K[1]) / l, h = 0.046 * mh, w = 0.064 * mh, Q = (s, t) => [A[0] - u * s - v * t, A[1] - v * s + u * t], F = ([a, b]) => [f + a, floor + b], c = far ? LI.farPants : LI.pants;
+    limb(x, [Q(0.08 * mh, 0), A], 0.05 * mh, 0.05 * mh, far ? '#d5dce6' : '#fbfcfe', EDGE, e); shape([F([-0.038, 0.002]), F([-0.046, 0.05]), F([0.03, 0.058]), [...F([0.1, 0.046]), ...F([0.098, 0.002])]], far ? dark(LI.shoe, 0.8) : LI.shoe); seam([F([-0.034, 0.009]), F([0.09, 0.009])], '#141b29');
+    /* the trouser leg ends in a straight hem above a white sock */
+    x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [Q(h, -w), Q(h, w), Q(-3 * w, w), Q(-3 * w, -w)].forEach((z, i) => x[i ? 'lineTo' : 'moveTo'](...z)); x.closePath(); x.clip('evenodd'); limb(x, [P(p.hip), K, A], 0.096 * mh, 0.062 * mh, c, EDGE, e); x.restore(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...Q(h - e / 2, -w * 0.53)); x.lineTo(...Q(h - e / 2, w * 0.53)); x.stroke(); };
+  arm(p.far, p.fb, true, o.spear && !o.thrown ? rod : null); leg(p.ff, true); leg(p.nf, false);
+  /* neck, jacket, head */
+  const N = [p.sh[0] + 0.012, 0.75], HD = [0.012, 0.878]; limb(x, [P(N), P([mix(N[0], HD[0], 0.6), 0.81])], 0.07 * mh, 0.066 * mh, dark('#e8b98f', 0.9), EDGE, e);
+  const B = q0 => q0.map(z => { const t = i => p.hip[0] + (p.sh[0] - p.hip[0]) * (z[i] - 0.45) / 0.272 + z[i - 1], y = i => z[i] + (p.sh[1] - 0.722) * (z[i] - 0.45) / 0.272; return z.length === 4 ? [t(1), y(1), t(3), y(3)] : [t(1), y(1)]; });
+  shape(B([[-0.044, 0.776], [-0.094, 0.752, -0.09, 0.67], [-0.084, 0.58, -0.076, 0.52], [-0.08, 0.436], [0.072, 0.436], [0.07, 0.54], [0.088, 0.62, 0.082, 0.69], [0.072, 0.76, 0.048, 0.776]]), TOP); seam(B([[-0.072, 0.462], [0.064, 0.462]]), HEM); seam(B([[-0.046, 0.77], [0.004, 0.748, 0.046, 0.77]]), HEM, 0.02);
+  head(x, ...P(HD), r, 1, { li: true, mood: o.over >= 0 && o.hit ? 'smile' : o.thrown && !(o.over >= 0) ? 'wow' : 'flat' });
+  arm(p.near, p.nb, false, !o.spear ? rod : null);
+}
 function draw(dt, now) {
   const { x, W, H } = simFit($('c1'), 0.7, 1.05, 640), nar = W < 600, s = Math.min(W / 7.45, H / 5.9), x0 = 1.75 * s, yw = H - (BED + 0.28) * s, X = m => x0 + m * s, Y = m => yw - m * s, V = { X, Y, s, x0, yw }, r = R, a0 = +$('ga').value;
   $('gao').textContent = f(a0, 1) + '°'; if (K.st === 'fly') K.t += dt; else if (K.st === 'done') K.t += dt;
@@ -292,19 +321,18 @@ function draw(dt, now) {
     drawFish(x, ...see, FL, c, 0, { ghost: 1, a: 0.85 * show });
     /* the real way the light came: from the fish, bending at the surface, to the eye */
     x.save(); x.globalAlpha = show; const go = (p, z) => { line(x, [p, z], '#ffd23f', 3); const m = [mix(p[0], z[0], 0.55), mix(p[1], z[1], 0.55)]; arrow(x, p[0], p[1], m[0], m[1], '#ffd23f', 3); }; go(real, sp); go(sp, E); x.restore();
-    if (spears && K.hit) spear(x, ...at(tip), q, LEN * s); drawFish(x, ...real, FL, c, K.hit ? 0 : wig * 1.6, { wow: 1, a: show }); if (spears && K.hit) { /* the point comes out on the near side */ x.save(); x.beginPath(); x.rect(real[0] - 2, real[1], W, H); x.clip(); spear(x, ...at(tip), q, LEN * s); x.restore(); }
+    if (spears && K.hit) spear(x, ...at(tip), q, (tip0 + SPEARTAIL) * s); drawFish(x, ...real, FL, c, K.hit ? 0 : wig * 1.6, { wow: 1, a: show }); if (spears && K.hit) { /* the point comes out on the near side */ x.save(); x.beginPath(); x.rect(real[0] - 2, real[1], W, H); x.clip(); spear(x, ...at(tip), q, (tip0 + SPEARTAIL) * s); x.restore(); }
   }
   /* aiming, the flight and the beam */
   if (st === 'aim') { const e = at(r.h / cu); line(x, [at(spears ? tip : 0.35), e], '#ffffff', 2, [2, 6]); disc(x, ...e, 3.5, '#fff', null); }
-  if (spears && !(done && K.hit)) spear(x, ...at(tip), q, LEN * s);
+  const rod = tip0 + SPEARTAIL; if (spears && st !== 'aim' && !(done && K.hit)) spear(x, ...at(tip), q, rod * s);
   if (!spears && beamS) { const e = [X(r.h * Math.tan(q)), Y(0)], b = Math.asin(su / N), len = Math.min((BED + 0.02) / Math.cos(b), K.hit ? Math.hypot(r.x - r.h * Math.tan(q), r.d) - 0.04 : 9), L1 = r.h / cu, tot = L1 + len, now1 = beamS * tot, p1 = at(Math.min(now1, L1)); line(x, [at(0.35), p1], 'rgba(90,255,150,.28)', 8); line(x, [at(0.35), p1], '#6dffa0', 3); if (now1 > L1) { const z = now1 - L1, p2 = [e[0] + z * s * Math.sin(b), e[1] + z * s * Math.cos(b)]; line(x, [e, p2], 'rgba(90,255,150,.28)', 8); line(x, [e, p2], '#6dffa0', 3); } if (done && K.hit) disc(x, ...real, 6 + 2 * Math.sin(now * 8), '#b6ffd0', '#fff', 1.5); }
   /* the surface */
   x.beginPath(); for (let m = 0; m <= W + 6; m += 6) x[m ? 'lineTo' : 'moveTo'](m, yw + (Kit.reduce ? 0 : wave(m))); x.strokeStyle = '#a8dbe2'; x.lineWidth = 2.4; x.stroke();
   if (st !== 'aim' && spears && K.wet) { const e = at(K.air); bubbles(x, m => at(K.air + m), Math.max(0, K.end - K.air), s, yw, K.wet); splash(x, e[0], yw, 0.85 * s, Kit.reduce ? 0.3 + K.wet * 0.5 : K.wet); }
-  /* the thrower: the far hand holds the spear behind the head, so that the spear lies along the line of sight */
-  const mh = MAN * s, feet = [E[0] - 0.062 * mh, Y(r.deck)], hold = HOLD / MAN, hx = 0.062 - hold * su, hy = 0.875 + hold * cu, thrown = st !== 'aim' && spears, far = thrown ? [[0.12, 0.7], [0.22, 0.6]] : spears ? [[hx * 0.5 - 0.085, (0.722 + hy) / 2 - 0.02], [hx, hy]] : [[0.1, 0.7], [0.062 + 0.17 * su, 0.86 - 0.17 * cu]];
-  People.stand(x, ...feet, mh, 1, { top: '#d8a531', pants: '#35606b', shoe: '#20343d', hair: '#3a2a20', toque: '#b8404c', mood: done && K.hit ? 'smile' : 'flat', far, near: [[0.03, 0.6], [0.09, 0.5]] });
-  if (!spears) { const g = at(0.17 * MAN + 0.03), k = at(0.36); line(x, [g, k], '#0e1622', 8, []); line(x, [g, k], '#8fa0b8', 5, []); }
+  /* the thrower holds the spear beside his head, so that it lies along his line of sight. The near hand steadies it */
+  const mh = MAN * s, feet = [E[0] - 0.062 * mh, Y(r.deck)], thrown = st !== 'aim' && spears;
+  lee(x, E, feet[1], mh, q, { spear: spears, thrown, t: st === 'fly' ? K.t : 1, over: done ? K.t : -1, hit: K.hit }, () => { if (spears) spear(x, ...at(tip), q, rod * s); else { const g = at(0.2), k = at(0.47); line(x, [g, k], '#0e1622', 8, []); line(x, [g, k], '#8fa0b8', 5, []); } });
   /* what is known: the height of the eye and the depth of the fish */
   const dx = X(-0.62), dim = (y1, y2, t, right) => { arrow(x, dx, (y1 + y2) / 2, dx, y1, '#fff', 2); arrow(x, dx, (y1 + y2) / 2, dx, y2, '#fff', 2); line(x, [[dx - 6, y1], [dx + 6, y1]], '#fff', 1.5); line(x, [[dx - 6, y2], [dx + 6, y2]], '#fff', 1.5); txt(x, t, dx + (right ? 9 : -9), (y1 + y2) / 2, { a: right ? 'left' : 'right', s: nar ? 14 : 15.5, w: 700 }); };
   line(x, [[dx + 6, E[1]], [feet[0] - 0.1 * mh, E[1]]], 'rgba(255,255,255,.45)', 1.3, [4, 4]); dim(E[1], Y(0), f(r.h, 2) + ' m', false); dim(Y(0), Y(-r.d), f(r.d, 2) + ' m', false);

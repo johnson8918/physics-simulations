@@ -33,7 +33,7 @@ window.StarGoals = (() => {
       ['Give one skater twice the acceleration of the other', s => { const a = Math.abs(s.r('Pushed 1')) || Math.abs(s.r('Acceleration of 1')), b = Math.abs(s.r('Pushed 2')) || Math.abs(s.r('Acceleration of 2')); return s.did.go && s.on('#to [data-v=s]') && a > 0 && b > 0 && Math.max(a / b, b / a) >= 1.99; }],
       ['Push on the wall and see who moves', s => s.did.go && s.on('#to [data-v=w]') && Math.abs(s.r('Speed of 1')) > 0], 'mystery'],
     'tug-of-war': [
-      ['Beat Mr. Li’s team with a lighter team', s => s.v('m1') < s.v('m2') && s.v('ft') > s.r('Mr. Li’s Fs,max') && s.v('ft') <= s.r('Your Fs,max')],
+      ['Make Team A win while it is the lighter team', s => s.v('m1') < s.v('m2') && s.v('ft') > s.r('Mr. Li’s Fs,max') && s.v('ft') <= s.r('Your Fs,max')],
       ['Get the tension above 1000 N with nobody sliding', s => s.r('Rope on your team') > 1000 && s.r('Acceleration') === 0], 'mystery'],
     'terminal-speed': [
       ['Reach terminal speed before the parachute opens', s => s.r('Speed') > 15 && near(s.r('Acceleration'), 0, 0.049) && !s.v('na') && !s.did.ch && s.r('Height') > 0],
@@ -49,8 +49,8 @@ window.StarGoals = (() => {
       ['Add friction, then find where all the missing energy went', s => s.did.cGo && s.v('cf') > 0 && s.r('Wf') > 5],
       ['Build a track of your own and ride it', s => s.on('#tB') && s.did.cGo]],
     'coffee-for-mr-li': [
-      ['Make a cup between 60 °C and 65 °C', s => s.r('Final temperature') >= 60 && s.r('Final temperature') <= 65],
-      ['Pour so that the milk changes temperature more than the coffee', s => Math.abs(s.r('ΔT of the milk')) > Math.abs(s.r('ΔT of the coffee'))], 'mystery'],
+      ['Make a mixture between 60 °C and 65 °C', s => s.r('Final temperature') >= 60 && s.r('Final temperature') <= 65],
+      ['Pour so that the salt water changes temperature more than the hot water', s => Math.abs(s.r('ΔT of the milk')) > Math.abs(s.r('ΔT of the coffee'))], 'mystery'],
     'heating-curve': [
       ['Melt all of the ice within 45 s of heating', s => s.r('Temperature') > 0 && s.r('Temperature') < 100 && s.r('Heater time') <= 45],
       ['Turn some of the steam back into water', (s, m) => { const T = s.r('Temperature'), L = s.r('Liquid'); if (T < 99.5) { m.lo = null; return false; } if (!s.on('#mode [data-v="-1"]')) { if (L < 95) m.lo = L; return false; } return m.lo != null && L >= m.lo + 5; }], 'mystery'],
