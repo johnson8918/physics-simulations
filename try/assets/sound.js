@@ -230,6 +230,10 @@ const Sfx = (() => {
     rocket: { s: 3.2, top: 0.24, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'rocket'); } },
     /* a recording: steam let out of a valve */
     steam: { s: 0.85, top: 0.1, file: 1, loop: 1, make(o, R, k) { take(o, 'steam'); } },
+    /* one squeeze of an oil sprayer: a quarter of a second of that recording */
+    spray: { s: 0.4, top: 0.13, soft: 0.6, file: 1, of: 'steam', make(o, R, k) { take(o, 'steam'); for (let i = 0; i < o.length; i++) { const t = i / R; o[i] *= Math.min(1, t / 0.02) * (t < 0.14 ? 1 : Math.exp(-(t - 0.14) / 0.05)); } } },
+    /* a recording: one push of a skate on ice */
+    skate: { s: 1.2, top: 0.26, soft: 0.5, file: 1, one: 1, make(o, R, k) { take(o, 'skate'); } },
     /* recordings: two cracks of lightning close by, each with its own short thunder */
     bolt1: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt1'); } },
     bolt2: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt2'); } },
@@ -361,7 +365,7 @@ const Sfx = (() => {
   function turn(v) { on = S.on = v; try { localStorage.setItem(KEY, v ? 'on' : 'off'); } catch (e) {} if (!v) { cut(0.006); if (ctx && ctx.state === 'running') setTimeout(() => !on && ctx.suspend(), 250); } show(); }
   function place() {
     const h = document.querySelector('.panel h1'), tabs = h ? null : document.querySelector('.panel .gt'); if (!h && !tabs || button || !AC) return;
-    const css = document.createElement('style'); css.textContent = '.sfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.sfx{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mute);cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}.sfx.on{background:var(--cy);border-color:var(--cy);color:#06121c}.sfx:hover{filter:brightness(.97)}.sfx:focus-visible{outline:3px solid var(--cy);outline-offset:2px}@media(pointer:coarse){.sfx{min-height:44px}}'; document.head.append(css);
+    const css = document.createElement('style'); css.textContent = '.sfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.sfx{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 10px;border:2px solid var(--cy);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}.sfx.on{background:var(--cy);border-color:var(--cy);color:#06121c}.sfx:hover{filter:brightness(.97)}.sfx:focus-visible{outline:3px solid var(--cy);outline-offset:2px}@media(pointer:coarse){.sfx{min-height:44px}}'; document.head.append(css);
     const box = document.createElement('div'); box.className = 'sfx-top'; if (h) h.before(box); else { box.style.cssText = 'justify-content:flex-end;margin:8px 0'; tabs.after(box); } button = document.createElement('button'); button.type = 'button'; button.className = 'sfx'; button.title = 'Turn the sound effects on or off'; box.append(...(h ? [h] : []), button); show();
     button.addEventListener('click', () => { turn(!on); if (on) { pressed = true; asked = -1e9; wake(); /* only the page's own sounds: a ball used to bounce here on every page */ } });
     /* a Lab prediction locks the controls while it runs, but the sound can always be turned off */

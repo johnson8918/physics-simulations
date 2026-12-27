@@ -41,8 +41,10 @@
 </section>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/coil.js?v=2"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
+Sfx.use('tick');
 const { $, C, D, TAU, f, clamp, mix, fit, back, width, txt, line, FLOW, set, seg, loop, reduce } = Kit, { draw, turn, onGap, side, wrap } = Coil;
 /* the turning effect of the two forces, less a drag that grows with speed */
 const K = 2.5, DRAG = 0.1, M = [{ rings: 'split', name: 'Split ring' }, { rings: 'plain', name: 'Two plain rings' }];
@@ -84,7 +86,7 @@ loop(dt => {
     m.r.c -= I * F.dir * dt * flowRate; m.r.w += (I ? 1 : 0) * F.dir * dt * flowRate; if (I) m.last = I;
     geo.push(draw(x, { cx: ox, cy: y0 + a * up, a, nar, top: nar ? 40 : mid ? 52 : 32, still: at !== null && !go, phi: m.phi, rings: m.rings, I, J: I ? 1 : 0, last: m.last, lastJ: 1, flow, run: m.r, forces: true, source: 'battery' }));
     /* how often the current in the coil has reversed since the start */
-    const gap = m.rings === 'split' && onGap(m.phi), n = m.rings === 'split' ? Math.abs(Math.round(m.phi / Math.PI)) : 0; if (n !== m.n) { if (n > m.n) m.flash = 0.8; m.n = n; } m.flash = Math.max(0, (m.flash || 0) - dt);
+    const gap = m.rings === 'split' && onGap(m.phi), n = m.rings === 'split' ? Math.abs(Math.round(m.phi / Math.PI)) : 0; if (n !== m.n) { if (n > m.n) m.flash = 0.8; m.n = n; if (m.rings === 'split' && dt) Sfx.play('tick', { k: 0.6 }); /* the brushes click over the gap each time the current reverses */ } m.flash = Math.max(0, (m.flash || 0) - dt);
     txt(x, m.name, left, ty, { s: nar ? 15 : 19, w: 800 });
     const word = gap && !run ? mid ? 'Brushes on the gaps' : 'Brushes on the gaps: no current' : (mid ? 'Current reversed: ' : 'Coil current reversed: ') + n + (n === 1 ? ' time' : ' times');
     txt(x, word, mid ? left : right, nar ? 35 : mid ? 45 : ty, { a: mid ? 'left' : 'right', s: nar ? 12.5 : 14.5, w: 700, c: m.flash || gap ? C.YE : C.TM });

@@ -40,13 +40,15 @@
 <footer><p>Shown at half speed. The push lasts until the arms are straight, 0.45 m, and is drawn as a steady force.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
+Sfx.use('skate');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, line, arrow, sym, disc, step, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
-let to = 's', who = '1', t = 0, on = false; const reset = () => { t = 0; on = false; }, GAP = 0.45, R0 = 0.3;
+let to = 's', who = '1', t = 0, on = false; const reset = () => { t = 0; on = false; Sfx.cut(); }, GAP = 0.45, R0 = 0.3;
 const pick = seg($('who'), v => { who = v; reset(); }); seg($('to'), v => { to = v; if (v === 'w') pick('1'); reset(); });
 ['m1', 'm2', 'ff'].forEach(i => $(i).oninput = reset); $('re').onclick = reset;
-$('go').onclick = () => { if (t >= end) t = 0; on = !on; }; let end = 9;
+$('go').onclick = () => { if (t >= end) t = 0; on = !on; if (!on) Sfx.cut(); else if (!t) Sfx.play('skate', { k: +$('ff').value / +$('ff').max }); /* the blades push off as the two part */ }; let end = 9;
 /* side view, facing d (1 right, -1 left), k pixels per metre. Body lengths are fractions of a 1.70 m height (Drillis and Contini): they never stretch, the elbows and knees bend. */
 /* P: reach of the palms from the body's centre in metres, lean of the trunk in degrees, g 0 to 1 as the arms ease down. Each block on the back is 10 kg, a 5 kg one is half as thick; the skater alone is 30 kg */
 const UP = 0.316, FORE = 0.255, PALM = 0.048, THIGH = 0.416, SHIN = 0.418, TRUNK = 0.49, RAD = Math.PI / 180;

@@ -41,8 +41,10 @@
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/drag.js?v=5"></script>
+<script src="../assets/sound.js?v=21"></script>
 <script>
 {
+Sfx.use('swing');
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,D=Math.PI/180;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,11 +97,11 @@ const g0=9.81;
    A press adds one. If it comes too soon after the last one, t starts below 0: the pulse waits past the edge until there is room,
    so that quick presses still make separate pulses. With a wall, B is not used: the reflection is worked out from A. */
 const PZ={mode:'two',P:[],paused:false,gap:1,next:0};
-const clearP=()=>{PZ.P=[];PZ.paused=false;$('uPause').textContent='Pause';};
+const clearP=()=>{Sfx.cut();PZ.P=[];PZ.paused=false;$('uPause').textContent='Pause';};
 seg(['mTwo','mFix','mFree'],id=>{PZ.mode={mTwo:'two',mFix:'fix',mFree:'free'}[id];clearP();const two=PZ.mode==='two';$('aB').disabled=!two;$('uGo').textContent=two?'Send pulses':'Send pulse';});
 $('uGo').onclick=()=>{const A=+$('aA').value,B=PZ.mode==='two'?+$('aB').value:0,q=PZ.P[PZ.P.length-1];PZ.paused=false;PZ.next=0;$('uPause').textContent='Pause';
-  if((A||B)&&PZ.P.filter(p=>p.t<0).length<2)PZ.P.push({A,B,t:q?Math.min(0,q.t-PZ.gap):0});};
-$('uPause').onclick=()=>{PZ.paused=!PZ.paused;$('uPause').textContent=PZ.paused?'Resume':'Pause';};
+  if((A||B)&&PZ.P.filter(p=>p.t<0).length<2){const t=q?Math.min(0,q.t-PZ.gap):0;PZ.P.push({A,B,t});Sfx.play('swing',{k:Math.max(Math.abs(A),Math.abs(B)),rate:.8,after:.45-t});}/* a flick of the rope, heard as the pulse comes into the picture */};
+$('uPause').onclick=()=>{PZ.paused=!PZ.paused;if(PZ.paused)Sfx.cut();$('uPause').textContent=PZ.paused?'Resume':'Pause';};
 $('uRe').onclick=clearP;
 ['aA','aB'].forEach(i=>$(i).addEventListener('input',()=>{PZ.next=2.5;}));
 function drawPulses(dt){
