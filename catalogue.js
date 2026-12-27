@@ -217,7 +217,7 @@ const SIMULATIONS = [
     about: "Pull a block back, let go, and follow its force, velocity and energy." },
 
   // SPH4U, chapter 5
-  { course: 'SPH4U', chapters: [5], sections: ['5.1'], title: "One crash, with and without an airbag",
+  { course: 'SPH4U', chapters: [5], sections: ['5.1'], title: "Impulse and airbags",
     page: 'sph4u/airbag-crash.html',
     about: "Run the same crash twice and compare the force on the dummy as time passes." },
   { course: 'SPH4U', chapters: [5], sections: ['5.3', '5.5'], title: "2D collisions",

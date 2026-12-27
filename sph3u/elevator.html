@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=14"></script>
+<script src="../catalogue.js?v=15"></script>
 <script src="../assets/site.js?v=17"></script>
 <section class="sim">
   <div class="left">
@@ -30,14 +30,14 @@
     <p class="note">The person (50 kg) stands on a scale with a spring that you can see. Each sandbag adds 5 kg. The dashed line marks where the platform sits at rest. Up is positive.</p>
     <style>.stage canvas{touch-action:manipulation}[hidden]{display:none!important}</style>
     <div class="row"><button class="btn acc" id="up" style="flex:1">Go up</button><button class="btn acc" id="dn" style="flex:1">Go down</button></div>
-    <div class="row"><button class="btn" id="cut" style="flex:1">Cut the cable</button><button class="btn" id="pz">Pause</button></div><button id="lift" hidden></button>
+    <div class="row"><button class="btn" id="cut" style="flex:1">Cut the cable</button><button class="btn" id="pz">Pause</button><button class="btn" id="re">Reset</button></div><button id="lift" hidden></button>
     <div class="ctl"><label for="ms">Person and sandbags <output id="mso"></output></label><input type="range" id="ms" min="50" max="80" step="5" value="60"></div>
     <div class="ctl"><label for="ac">Speeds up and slows down at <output id="aco"></output></label><input type="range" id="ac" min="0.6" max="4" step="0.1" value="2.6"></div>
     <label class="sw">Show the readings <input type="checkbox" id="rdg" checked></label>
     <div id="out"></div>
   </div>
 </section>
-<footer><p>Slowed to a bit over half speed. The spring is much softer than a real bathroom scale’s, so that you can see it move. The free-body diagram treats the person and the sandbags as one object. Uses <span class="nb">g = 9.81 m/s²</span>. For the cable cut, the car starts at rest at floor 29 of a taller building. It falls freely for 2.5 s (30 m), then the emergency brakes take 68 m to stop it at floor 1. The arrow for v is drawn to a smaller scale during that drop.</p></footer>
+<footer><p>Slowed to a bit over half speed. This elevator is fast, like one in a very tall tower: it speeds up for 3.6 s and slows down for 3.6 s, so a larger acceleration takes it to a higher floor. The spring is much softer than a real bathroom scale’s, so that you can see it move. The free-body diagram treats the person and the sandbags as one object. Uses <span class="nb">g = 9.81 m/s²</span>. For the cable cut, the car starts at rest at floor 29 of a taller building. It falls freely for 2.5 s (30 m), then the emergency brakes take 68 m to stop it at floor 1. The arrow for v is drawn to a smaller scale during that drop.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=8"></script>
@@ -45,17 +45,22 @@
 {
 Sfx.use('motor', 'ding', 'snap', 'wind', 'brakes', 'clunk');
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, panel, arrow, sym, tiles, unit, set, loop, LS, LR, LP } = Kit;
-const g = 9.81, FLOOR = 3.5, N = 6, TOP = FLOOR * (N - 1), RATE = 0.6;
+const g = 9.81, FLOOR = 3.5, RATE = 0.6;
+/* a trip speeds up for LONG seconds, holds its velocity for about HOLD, then slows down for LONG. The top floor is the one that fits
+   those times at the chosen acceleration, so every stage lasts long enough to watch */
+const LONG = 3.6, HOLD = 2.4, floors = () => { const A = +$('ac').value; return 1 + Math.round(A * LONG * (LONG + HOLD) / FLOOR); }, top = () => FLOOR * (floors() - 1);
 /* the cable cut: at rest at floor 29 for a moment, free fall for TF seconds, then a steady braking force down to floor 1 */
 const HIGH = 29, DROP = FLOOR * (HIGH - 1), TF = 2.48, VF = g * TF, YB = DROP - VF * TF / 2, AB = VF * VF / (2 * YB), WAIT = 0.7, VTOP = 26;
 let y = 0, v = 0, a = 0, plan = [], hold = 0, cut = false, falling = false, paused = false, clock = 0, hist = [], sq = null, seen = 0;
 /* a trip is a list of stages with constant acceleration: [acceleration, seconds, what the car is doing] */
-function trip(to) { if (plan.length || Math.abs(to - y) < 0.01) return; const D = Math.abs(to - y), s = Math.sign(to - y), A = +$('ac').value, vm = Math.min(4, Math.sqrt(0.6 * A * D)), t = vm / A, way = s > 0 ? 'Moving up, ' : 'Moving down, '; plan = [[s * A, t, way + 'speeding up'], [0, (D - vm * t) / vm, way + 'constant velocity'], [-s * A, t, way + 'slowing down']]; hold = to; cut = paused = false; }
-$('up').onclick = () => trip(TOP); $('dn').onclick = () => trip(0); $('pz').onclick = () => { if (plan.length) { paused = !paused; if (paused) Sfx.cut(); } };
-$('lift').onclick = () => { plan = []; cur = null; y = v = a = 0; trip(TOP); };
-/* a new setting during a trip, from the Lab tools, starts over at the bottom */
-$('ac').addEventListener('input', () => { if (plan.length) { plan = []; cur = null; y = v = a = 0; cut = falling = paused = false; } });
-const span = () => cut ? 11 : 9;
+function trip(to) { if (plan.length || Math.abs(to - y) < 0.01) return; const D = Math.abs(to - y), s = Math.sign(to - y), A = +$('ac').value, vm = A * LONG, t = LONG, still = (D - vm * t) / vm, way = s > 0 ? 'Moving up, ' : 'Moving down, '; plan = [[s * A, t, way + 'speeding up'], [0, still, way + 'constant velocity'], [-s * A, t, way + 'slowing down']]; hold = to; cut = paused = false; marks = [clock, clock + t, clock + t + still, clock + 2 * t + still]; }
+$('up').onclick = () => trip(top()); $('dn').onclick = () => trip(0); $('pz').onclick = () => { if (plan.length) { paused = !paused; if (paused) Sfx.cut(); } };
+/* back to the ground floor, at any moment */
+const reset = () => { plan = []; cur = null; y = v = a = 0; cut = falling = paused = false; hist = []; marks = []; sq = null; stage = 'At rest'; seen = clock - 99; Sfx.cut(); };
+$('re').onclick = reset; $('lift').onclick = () => { reset(); trip(top()); };
+/* a new acceleration while parked at the top moves the top floor. During a trip, from the Lab tools, it starts over at the bottom */
+$('ac').addEventListener('input', () => { if (plan.length) reset(); else if (y > 0.01) { y = top(); marks = []; hist = []; } });
+const span = () => cut ? 11 : 10.6;
 $('cut').onclick = () => { if (plan.length) return; y = DROP; v = 0; hist = []; marks = [clock + WAIT, clock + WAIT + TF, clock + WAIT + TF + VF / AB]; plan = [[0, WAIT, 'At rest, floor ' + HIGH], [-g, TF, 'Free fall'], [AB, VF / AB, 'Emergency brakes, slowing down']]; hold = 0; cut = true; paused = false; };
 { let was = +$('ms').value; $('ms').addEventListener('input', () => { const m = +$('ms').value; hist.forEach(q => q[2] *= m / was); was = m; }); }
 let marks = [], stage = 'At rest', left = 0, cur = null;
@@ -70,42 +75,73 @@ function person(x, cx, fy, h, load, air) {
   x.beginPath(); x.rect(cx - 4.4 * u, neck - 4 * u, 8.8 * u, 5.6 * u); out(LI.far);
   head(x, cx, hy, 10.6 * u, 0, { li: true, air, mood: air ? 'wow' : load > 1.02 ? 'flat' : 'smile' });
 }
-function spring(x, cx, y0, y1, w, n) { const p = [[cx, y0]]; for (let i = 0; i <= n * 2; i++) p.push([cx + (i % 2 ? 1 : -1) * w * (i === 0 || i === n * 2 ? 0.5 : 1), mix(y0 + 3, y1 - 3, i / (n * 2))]); p.push([cx, y1]); line(x, p, '#0a101d', w < 16 ? 4.6 : 6.5); line(x, p, '#ffd60a', w < 16 ? 2.4 : 3.2); }
+function spring(x, cx, y0, y1, w, n) { const lw = Math.min(w < 16 ? 1.9 : 3.2, Math.max(1, (y1 - y0) / n / 4)); const p = [[cx, y0]]; for (let i = 0; i <= n * 2; i++) p.push([cx + (i % 2 ? 1 : -1) * w * (i === 0 || i === n * 2 ? 0.5 : 1), mix(y0 + 3, y1 - 3, i / (n * 2))]); p.push([cx, y1]); line(x, p, '#0a101d', lw + (w < 16 ? 1.7 : 3.3)); line(x, p, '#ffd60a', lw); }
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), Math.max(0.68, 450 / ($('view').parentElement.clientWidth || 800)), 1.52, 545), m = +$('ms').value, show = $('rdg').checked, run = plan.length > 0;
-  $('mso').textContent = m + ' kg'; $('aco').textContent = f($('ac').value) + ' m/s²'; $('ac').disabled = run; $('up').disabled = run || y > TOP - 0.01; $('dn').disabled = run || y < 0.01; $('cut').disabled = run; $('pz').disabled = !run; set($('pz'), paused && run ? 'Resume' : 'Pause');
+  $('mso').textContent = m + ' kg'; $('aco').textContent = f($('ac').value) + ' m/s²'; $('ac').disabled = run; $('up').disabled = run || y > top() - 0.01; $('dn').disabled = run || y < 0.01; $('cut').disabled = run; $('pz').disabled = !run; set($('pz'), paused && run ? 'Resume' : 'Pause');
   const d = paused || !run && clock - seen > (cut ? 2.2 : 3.15) ? 0 : dt * RATE; if (run) seen = clock; step(d);
-  if (d && run) { const u = Math.abs(v), left1 = (cur ? left : plan.length ? plan[0][1] : 0) / RATE; if (falling) Sfx.hold('wind', u / VF, 0.55 + u / 40); else if (cut && a > 0) Sfx.hold('brakes', 0.3 + 0.7 * u / VF, 0.7 + 0.4 * u / VF); else if (u > 0.02) Sfx.hold('motor', 0.35 + u / 8, 0.75 + u / 12);
+  if (d && run) { const u = Math.abs(v), left1 = (cur ? left : plan.length ? plan[0][1] : 0) / RATE; if (falling) Sfx.hold('wind', u / VF, 0.55 + u / 40); else if (cut && a > 0) Sfx.hold('brakes', 0.3 + 0.7 * u / VF, 0.7 + 0.4 * u / VF); else if (u > 0.02) Sfx.hold('motor', Math.min(1, 0.4 + u / 16), 0.7 + u / 16);
     /* the end of a stage is known ahead: the cable parts, the car stops, or it arrives */
-    if (cut) { Sfx.soon('snap', 'snap', plan.length === 3 ? left1 : 0, { k: 0.9 }); Sfx.soon('stop', 'clunk', plan.length === 1 ? left1 : plan.length ? 9 : 0, { k: 0.7 }); } else Sfx.soon('ding', 'ding', plan.length === 1 ? left1 : plan.length ? 9 : 0); }
+    if (cut) { Sfx.soon('bite', 'clunk', plan.length === 2 ? left1 : plan.length === 3 ? 9 : 0, { k: 1 }); Sfx.soon('snap', 'snap', plan.length === 3 ? left1 : 0, { k: 0.9 }); Sfx.soon('stop', 'clunk', plan.length === 1 ? left1 : plan.length ? 9 : 0, { k: 0.7 }); } else Sfx.soon('ding', 'ding', plan.length === 1 ? left1 : plan.length ? 9 : 0); }
   const Fg = m * g, FN = Math.max(0, m * (g + a)), load = FN / Fg; if (d || !hist.length) hist.push([clock, v, FN]); while (hist[0][0] < clock - span() - 0.1) hist.shift();
   sq = sq === null ? FN : sq + (FN - sq) * (1 - Math.exp(-Math.min(0.05, dt) * 16));
   back(x, W, H, false);
 
   /* building and shaft; the picture moves with the car */
-  const gh = nar ? 186 : 0, S = nar ? { x: 0, w: W * 0.56, h: H - gh } : { x: 0, w: W * 0.52, h: H }, mm = nar ? 24 : 40, tight = !nar && W < 760, sx = mm + (nar ? 14 : tight ? 20 : 26), sw = nar ? 116 : tight ? 186 : 232, ax = sx + sw, ch = nar ? 246 : 400, cw = nar ? 96 : tight ? 150 : 188, cx = sx + sw / 2, c0 = (S.h - ch) / 2 + (nar ? 12 : 14), c1 = c0 + ch, ppm = ch / 3.1;
+  const gh = nar ? 186 : 0, S = nar ? { x: 0, w: W * 0.56, h: H - gh } : { x: 0, w: W * 0.52, h: H }, mm = nar ? 24 : 40, tiny = W < 345, tight = !nar && W < 760, sx = mm + (tiny ? 10 : nar ? 14 : tight ? 20 : 26), sw = tiny ? 104 : nar ? 116 : tight ? 186 : 232, ax = sx + sw, ch = nar ? 246 : 400, cw = tiny ? 78 : nar ? 84 : tight ? 130 : 164, cx = sx + sw / 2, ppm = ch / 3.1, rest0 = (S.h - ch) / 2 + (nar ? 12 : 14), gap = (sw - cw) / 2;
+  /* in the drop the car slides down the picture, as if the camera were left behind, and comes back while the brakes hold it */
+  const since = cut && marks.length ? clock - marks[0] : -1, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, slip = (S.h - rest0 - ch - (nar ? 10 : 12)) * (since <= 0 ? 0 : since < TF ? Math.pow(since / TF, 1.6) : 1 - ease((clock - marks[1]) / (marks[2] - marks[1]))), c0 = rest0 + slip, c1 = c0 + ch;
   x.fillStyle = '#141c2c'; x.fillRect(sx, 0, sw, S.h); x.save(); x.beginPath(); x.rect(sx, 0, sw, S.h); x.clip(); const base = c1 + y * ppm; const fast = clamp((Math.abs(v) - 4.2) / 6, 0, 1); x.save(); x.globalAlpha = 1 - fast; const br = ppm * 0.25; if (fast < 1) for (let i = Math.floor((base - S.h) / br); i <= base / br; i++) { const q = base - i * br; line(x, [[sx, q], [sx + sw, q]], 'rgba(150,175,220,.15)', 1); for (let j = (i & 1) * 9; j < sw; j += 18) line(x, [[sx + j, q], [sx + j, q - br]], 'rgba(150,175,220,.12)', 1); } x.restore();
-  /* at high speed the bricks blur into streaks, which are longer the faster the car moves */
-  if (fast > 0) for (let i = Math.floor((base - S.h) / ppm) - 3; i <= base / ppm + 3; i++) { const q = base - i * ppm, u = ((i * 0.618) % 1 + 1) % 1, px = sx + sw * (u < 0.5 ? 0.02 + u * 0.14 : 0.91 + (u - 0.5) * 0.14); line(x, [[px, q], [px, q - Math.abs(v) * ppm * 0.05]], 'rgba(190,210,245,' + 0.5 * fast + ')', nar ? 1.2 : 1.8); }
-  for (let i = 0, n = cut ? HIGH : N; i < n; i++) { const q = base - i * FLOOR * ppm; if (q < -20 || q > S.h + 20) continue; x.fillStyle = '#5b6b86'; x.fillRect(sx, q, sw, nar ? 7 : 11); x.strokeStyle = '#0a101d'; x.lineWidth = 1.5; x.strokeRect(sx - 2, q, sw + 4, nar ? 7 : 11); } x.restore();
+  /* at high speed the bricks blur into streaks and the floors smear, more so the faster the car moves */
+  const wild = cut ? clamp((Math.abs(v) - 5) / 13, 0, 1) : 0;
+  if (fast > 0) for (let i = Math.floor((base - S.h) / ppm) - 3; i <= base / ppm + 3; i++) for (let n = 0; n < (wild ? 3 : 1); n++) { const u = ((i * 0.618 + n * 0.377) % 1 + 1) % 1, q = base - (i + n / 3) * ppm, px = sx + sw * (u < 0.5 ? 0.02 + u * 0.16 : 0.9 + (u - 0.5) * 0.16); line(x, [[px, q], [px, q - Math.abs(v) * ppm * (0.05 + 0.025 * wild)]], `rgba(${wild ? '215,230,255' : '190,210,245'},${(0.5 + 0.35 * wild) * fast})`, (nar ? 1.2 : 1.8) + wild * u); }
+  for (let i = 0, n = cut ? HIGH : floors(); i < n; i++) { const q = base - i * FLOOR * ppm, sm = wild * Math.abs(v) * ppm * 0.022, th = nar ? 7 : 11; if (q + th + sm < -20 || q - sm > S.h + 20) continue; x.globalAlpha = 1 - 0.45 * wild; x.fillStyle = '#5b6b86'; x.fillRect(sx, q - sm, sw, th + 2 * sm); if (wild < 0.3) { x.strokeStyle = '#0a101d'; x.lineWidth = 1.5; x.strokeRect(sx - 2, q, sw + 4, th); } x.globalAlpha = 1; }
+  if (falling) { x.fillStyle = `rgba(255,70,90,${(0.05 + 0.1 * wild).toFixed(3)})`; x.fillRect(sx, 0, sw, S.h); }
+  /* a steel guide rail on each side of the car, bolted to the shaft every half floor */
+  const rw = nar ? 3 : 6, rail = q => cx + q * (cw / 2 + gap * 0.5); for (const q of [-1, 1]) { const px = rail(q); if (wild < 0.6) for (let i = Math.floor((base - S.h) / (FLOOR * ppm / 2)); i <= base / (FLOOR * ppm / 2); i++) { const b = base - (i + 0.3) * FLOOR * ppm / 2; x.globalAlpha = 1 - wild / 0.6; x.fillStyle = '#55637d'; x.fillRect(Math.min(px, cx + q * sw / 2), b, Math.abs(cx + q * sw / 2 - px), nar ? 4 : 7); x.globalAlpha = 1; } x.fillStyle = '#b9c4d6'; x.fillRect(px - rw / 2, 0, rw, S.h); line(x, [[px - rw / 2, 0], [px - rw / 2, S.h]], '#0a101d', 1); line(x, [[px + rw / 2, 0], [px + rw / 2, S.h]], '#0a101d', 1); if (!nar) line(x, [[px, 0], [px, S.h]], '#8d9bb3', 1.2); }
+  x.restore();
   line(x, [[sx, 0], [sx, S.h]], '#8a9ab5', 2); line(x, [[ax, 0], [ax, S.h]], '#8a9ab5', 2);
-  if (!cut || a === 0 && run && plan.length === 3) for (const q of [-4, 4]) { line(x, [[cx + q, 0], [cx + q, c0]], '#0a101d', 5); line(x, [[cx + q, 0], [cx + q, c0]], '#cfd8e6', 2.4); } else { line(x, [[cx - 4, c0], [cx - 6, c0 - 9], [cx - 11, c0 - 14]], '#cfd8e6', 2.4); line(x, [[cx + 4, c0], [cx + 5, c0 - 11], [cx + 10, c0 - 17]], '#cfd8e6', 2.4); }
+  const rope = (p, w) => { line(x, p, '#0a101d', w + 2.6); line(x, p, '#cfd8e6', w); }, cw2 = nar ? 1.9 : 2.4;
+  if (!cut || a === 0 && run && plan.length === 3) for (const q of [-4, 4]) rope([[cx + q, 0], [cx + q, c0]], cw2);
+  else {
+    /* the cut ends: the top one stays where it was in the shaft, so it is left behind; the one on the car whips about in the rush of air */
+    const wag = falling ? 5 * Math.sin(clock * 34) : 0, up = falling ? clamp(since * 26, 0, 16) : 4, k0 = nar ? 0.75 : 1, e0 = rest0 - (nar ? 22 : 30) - (DROP - y) * ppm + slip; x.save(); x.beginPath(); x.rect(sx, 0, sw, S.h); x.clip();
+    rope([[cx - 4, c0], [cx - 5, c0 - (7 + up * 0.5) * k0], [cx - 9 + wag, c0 - (12 + up) * k0]], cw2); rope([[cx + 4, c0], [cx + 5, c0 - (8 + up * 0.5) * k0], [cx + 9 + wag * 0.7, c0 - (14 + up * 1.1) * k0]], cw2);
+    if (e0 > -20) { rope([[cx - 4, 0], [cx - 4, e0 - 6], [cx - 8, e0]], cw2); rope([[cx + 4, 0], [cx + 4, e0 - 8], [cx + 9, e0 - 1]], cw2); }
+    /* a burst where it parts */
+    if (since >= 0 && since < 0.34) { const u = since / 0.34, yb = rest0 - (nar ? 14 : 20) - 6 * u; for (let i = 0; i < 9; i++) { const r = i / 9 * TAU + 0.3, a1 = (5 + 20 * u) * k0, b1 = a1 + 9 * (1 - u) * k0; line(x, [[cx + a1 * Math.cos(r), yb + a1 * Math.sin(r) * 0.8], [cx + b1 * Math.cos(r), yb + b1 * Math.sin(r) * 0.8]], i % 2 ? '#ffd60a' : '#fff', 2.2); } }
+    /* air rushing up past the car */
+    if (wild > 0) for (let i = 0; i < 6; i++) { const u = (clock * (2.3 + 0.35 * (i % 3)) + i * 0.37) % 1, s0 = i % 2 ? 1 : -1, px = cx + s0 * (cw * (0.16 + 0.15 * (i >> 1))), b = c0 - 4 - u * (nar ? 26 : 44), L = (nar ? 16 : 30) * wild; line(x, [[px, b], [px + s0 * 2, b - L]], `rgba(223,235,255,${(0.75 * wild * (1 - u)).toFixed(3)})`, nar ? 1.5 : 2.2); }
+    x.restore();
+  }
   /* small building at the side shows which floor the car is on */
-  const b0 = nar ? 40 : 54, b1 = S.h - (nar ? 18 : 26), bh = (b1 - b0) / N, bx = nar ? 8 : 16; if (!cut) { for (let i = 0; i < N; i++) { const q = b1 - (i + 1) * bh; x.strokeStyle = '#4a5a78'; x.lineWidth = 1.4; x.strokeRect(bx, q, mm - (nar ? 4 : 6), bh); txt(x, i + 1, bx + (nar ? 6 : 10), q + bh / 2, { a: 'center', s: nar ? 11 : 13, c: C.TM }); } const by = b1 - (y / FLOOR + 1) * bh; x.fillStyle = C.CY; rr(x, bx + (nar ? 12 : 19), by + 4, nar ? 6 : 12, bh - 8, 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
+  const b0 = nar ? 40 : 54, b1 = S.h - (nar ? 18 : 26), bx = nar ? 8 : 16; if (!cut) { const n = floors(), w0 = mm - (nar ? 4 : 6), hh = b1 - b0, fh = hh / n, big = nar ? 11 : 13; x.strokeStyle = '#4a5a78'; x.lineWidth = 1.4; x.strokeRect(bx, b0, w0, hh); for (let i = 1; i < n; i++) line(x, [[bx, b1 - i * fh], [bx + w0 * (n > 12 && i % 5 ? 0.3 : 1), b1 - i * fh]], '#4a5a78', 1.1); txt(x, n, bx + w0 / 2, b0 - (nar ? 9 : 11), { a: 'center', s: big, c: C.TM }); txt(x, 1, bx + w0 / 2, b1 + (nar ? 9 : 12), { a: 'center', s: big, c: C.TM }); const mh = clamp(fh - 4, 11, 24), by = b1 - (y / FLOOR + 0.5) * fh - mh / 2; x.fillStyle = C.CY; rr(x, bx + w0 / 2 - (nar ? 3 : 6) + (nar ? 2 : 4), clamp(by, b0 + 1, b1 - mh - 1), nar ? 6 : 12, mh, 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
   else { const hh = b1 - b0, w0 = mm - (nar ? 4 : 6), qb = b1 - YB / DROP * hh, qy = b1 - y / DROP * hh, zone = (q0, q1, c, name, tc) => { x.fillStyle = c; x.fillRect(bx, q0, w0, q1 - q0); x.save(); x.translate(bx + (nar ? 6.5 : 11), (q0 + q1) / 2); x.rotate(-Math.PI / 2); txt(x, name, 0, 0.5, { a: 'center', s: nar ? 11 : 13, w: 700, c: tc }); x.restore(); }; zone(b0, qb, 'rgba(255,90,106,.2)', 'free fall', '#ff9aa4'); zone(qb, b1, 'rgba(255,214,10,.12)', 'brakes', '#ffe27a'); x.strokeStyle = '#4a5a78'; x.lineWidth = 1.4; x.strokeRect(bx, b0, w0, hh); line(x, [[bx, qb], [bx + w0, qb]], '#8a9ab5', 1.4); txt(x, HIGH, bx + w0 / 2, b0 - (nar ? 9 : 11), { a: 'center', s: nar ? 11 : 13, c: C.TM }); txt(x, 1, bx + w0 / 2, b1 + (nar ? 9 : 12), { a: 'center', s: nar ? 11 : 13, c: C.TM }); x.fillStyle = C.CY; rr(x, bx + (nar ? 13 : 20), clamp(qy - 7, b0 + 1, b1 - 15), nar ? 6 : 11, 14, 2); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.stroke(); }
   /* the car */
-  x.fillStyle = '#26334d'; rr(x, cx - cw / 2, c0, cw, ch, 8); x.fill(); for (const q of [-0.25, 0, 0.25]) line(x, [[cx + q * cw, c0 + 12], [cx + q * cw, c1 - 10]], 'rgba(150,175,220,.16)', 1.5); x.strokeStyle = '#dfe7f3'; x.lineWidth = nar ? 3 : 4.5; rr(x, cx - cw / 2, c0, cw, ch, 8); x.stroke(); x.fillStyle = '#ffe9a8'; rr(x, cx - cw * 0.2, c0 + (nar ? 4 : 6), cw * 0.4, nar ? 4 : 6, 2); x.fill();
+  x.fillStyle = '#26334d'; rr(x, cx - cw / 2, c0, cw, ch, 8); x.fill(); for (const q of [-0.25, 0, 0.25]) line(x, [[cx + q * cw, c0 + 12], [cx + q * cw, c1 - 10]], 'rgba(150,175,220,.16)', 1.5); x.strokeStyle = '#dfe7f3'; x.lineWidth = nar ? 3 : 4.5; rr(x, cx - cw / 2, c0, cw, ch, 8); x.stroke(); /* the floor display over the door */
+  { const h0 = nar ? 14 : 21, w0 = nar ? 30 : 46, q0 = c0 + (nar ? 5 : 8), xd = cx - cw / 2 + w0 / 2 + (nar ? 5 : 8), col = falling ? '#ff6b7a' : '#ffb43d', dir = Math.abs(v) < 0.01 ? 0 : Math.sign(v), fl = Math.round(y / FLOOR) + 1; x.fillStyle = '#0a0f1a'; rr(x, xd - w0 / 2, q0, w0, h0, 3); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 1.4; x.stroke(); txt(x, fl, xd + (dir ? w0 * 0.17 : 0), q0 + h0 / 2 + 0.5, { a: 'center', s: nar ? 12 : 16, w: 800, c: col }); if (dir) { const ax0 = xd - w0 * 0.24, ay = q0 + h0 / 2, r0 = nar ? 3.4 : 5; x.fillStyle = col; x.beginPath(); x.moveTo(ax0, ay - dir * r0); x.lineTo(ax0 - r0, ay + dir * r0 * 0.75); x.lineTo(ax0 + r0, ay + dir * r0 * 0.75); x.closePath(); x.fill(); } }
+  /* emergency brakes: a caliper at the top and the bottom of each side. They close on the rails, glow and throw sparks */
+  { const bite = cut && marks.length && clock >= marks[1], ago = bite ? clock - marks[1] : 0, on = bite && run, u = clamp(Math.abs(v) / VF, 0, 1), heat = !bite ? 0 : on ? Math.min(1, ago * 4) * (0.35 + 0.65 * u) : 0.35 * Math.exp(-1.1 * Math.max(0, clock - marks[2])), z = gap / 30, open = (bite ? 1 - Math.min(1, ago * 9) : 1) * 3.2 * z, bh3 = 60 * z, hsh = n => { const q = Math.sin(n * 91.7 + 4.1) * 43758.5453; return q - Math.floor(q); };
+    x.save(); x.beginPath(); x.rect(sx, 0, sw, S.h); x.rect(cx - cw / 2, c0, cw, ch); x.clip('evenodd');
+    for (const q of [-1, 1]) for (const e of [0.17, 0.83]) { const px = rail(q), qy = c0 + ch * e, in0 = cx + q * cw / 2, pt = 3.6 * z, far = px + q * (rw / 2 + open + pt + 2.6 * z), X0 = Math.min(in0, far), box = (a0, b, c, d, fill, lw) => { x.fillStyle = fill; rr(x, a0, b, c, d, 2 * z); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = lw; x.stroke(); };
+      if (heat > 0.02) { x.fillStyle = `rgba(255,120,30,${(0.4 * heat).toFixed(3)})`; x.beginPath(); x.arc(px, qy, (24 + 14 * heat) * z, 0, TAU); x.fill(); x.fillStyle = `rgba(255,200,70,${(0.5 * heat).toFixed(3)})`; x.beginPath(); x.arc(px, qy, (14 + 10 * heat) * z, 0, TAU); x.fill(); }
+      /* the caliper reaches over the rail from the car; the pads sit on either side of the rail */
+      box(X0, qy - bh3 / 2, Math.abs(far - in0), bh3 * 0.24, bite ? '#d8413c' : '#6c7b96', 1.3 * Math.sqrt(z)); box(X0, qy + bh3 * 0.26, Math.abs(far - in0), bh3 * 0.24, bite ? '#d8413c' : '#6c7b96', 1.3 * Math.sqrt(z));
+      const hot = heat > 0.02 ? `rgb(${Math.round(mix(201, 255, heat))},${Math.round(mix(209, 128, heat))},${Math.round(mix(216, 36, heat))})` : '#c9d1d8'; for (const o of [-1, 1]) box(o < 0 ? px - rw / 2 - open - pt : px + rw / 2 + open, qy - bh3 / 2 + 2 * z, pt, bh3 - 4 * z, hot, 1.1 * Math.sqrt(z));
+      /* sparks fly up, because the car is moving down past the rail */
+      if (on && u > 0.04) for (let i = 0; i < (nar ? 14 : 26); i++) { const id = i + 40 * e + (q > 0 ? 100 : 0), p = clock * (1.7 + hsh(id)) + hsh(id + 0.5), w = p - Math.floor(p), n = Math.floor(p), sd = hsh(id + n * 1.7) * 2 - 1, up = w * (40 + 190 * u) * z, x1 = px + sd * (7 + 16 * w) * z, y1 = qy - bh3 / 2 - up + 14 * z * w * w, L = (8 + 20 * u) * z * (1 - w * 0.6); line(x, [[x1, y1], [x1 - sd * 2.5 * z, y1 + L]], `rgba(${w < 0.35 ? '255,246,200' : w < 0.7 ? '255,206,70' : '255,138,40'},${((1 - w) * Math.min(1, 0.6 + u)).toFixed(3)})`, (2.8 - 1.4 * w) * Math.sqrt(z)); }
+    } x.restore(); }
   /* scale: a box with a display, a spring and a platform */
-  const pw = nar ? 66 : 124, bxh = nar ? 21 : 30, y0 = c1 - (nar ? 3 : 5), L0 = nar ? 76 : 140, k = L0 * 0.93 / (80 * 14.4), py = y0 - bxh - L0 + sq * k, rest = y0 - bxh - L0 + Fg * k;
+  const pw = nar ? 66 : 124, bxh = nar ? 21 : 30, y0 = c1 - (nar ? 3 : 5), L0 = nar ? 76 : 140, k = L0 * 0.82 / (80 * 14.4), py = y0 - bxh - L0 + sq * k, rest = y0 - bxh - L0 + Fg * k;
   line(x, [[cx - cw / 2 + 5, rest + 3], [cx + cw / 2 - 5, rest + 3]], '#ffffff', 1.6, [5, 4]);
-  spring(x, cx, py + 5, y0 - bxh, nar ? 13 : 21, nar ? 5 : 6); x.fillStyle = '#d5dceb'; rr(x, cx - pw / 2, py, pw, nar ? 6 : 8, 3); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 1.6; x.stroke(); x.fillStyle = '#d5dceb'; rr(x, cx - pw / 2, y0 - bxh, pw, bxh, 5); x.fill(); x.stroke(); x.fillStyle = '#0c1526'; rr(x, cx - pw * 0.41, y0 - bxh + 3.5, pw * 0.82, bxh - 7, 3); x.fill(); txt(x, show ? f(LR('Scale reading', FN, 1), 0) + ' N' : '?', cx, y0 - bxh / 2 + 0.5, { a: 'center', s: nar ? 12.5 : 17, w: 800, c: C.CY });
+  spring(x, cx, py + 5, y0 - bxh, nar ? 13 : 21, nar ? 4 : 6); x.fillStyle = '#d5dceb'; rr(x, cx - pw / 2, py, pw, nar ? 6 : 8, 3); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 1.6; x.stroke(); x.fillStyle = '#d5dceb'; rr(x, cx - pw / 2, y0 - bxh, pw, bxh, 5); x.fill(); x.stroke(); x.fillStyle = '#0c1526'; rr(x, cx - pw * 0.41, y0 - bxh + 3.5, pw * 0.82, bxh - 7, 3); x.fill(); txt(x, show ? f(LR('Scale reading', FN, 1), 0) + ' N' : '?', cx, y0 - bxh / 2 + 0.5, { a: 'center', s: nar ? 12.5 : 17, w: 800, c: C.CY });
   { const bw = nar ? 13.5 : 25, bh2 = nar ? 9 : 16, up = falling ? 3 : 0; for (let i = 0; i < Math.round((m - 50) / 5); i++) { const s = i % 2 ? -1 : 1, bx2 = cx + s * (pw / 2 - bw / 2), by2 = py - up * (1 + (i >> 1)) - (i >> 1) * bh2 - bh2; x.fillStyle = '#c9a26b'; rr(x, bx2 - bw / 2, by2, bw, bh2 - 0.6, bh2 * 0.42); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = nar ? 1.2 : 1.8; x.stroke(); if (!nar) line(x, [[bx2 + s * bw * 0.27, by2 + 4], [bx2 + s * bw * 0.27, by2 + bh2 - 5]], '#7d5f34', 1.6); } }
   person(x, cx, py - (falling ? 3 : 0), nar ? 112 : 182, sq / Fg, falling);
   /* the right-hand column starts clear of the two arrows, however narrow the window is */
   const RX = Math.max(W * 0.54, ax + (tight ? 84 : 108));
   /* velocity and acceleration of the car */
-  const vx = ax + (nar ? 14 : tight ? 26 : 38), ax2 = ax + (nar ? 41 : tight ? 62 : 86), my = (c0 + c1) / 2, ks = nar ? 7.6 : 12.5, lim = nar ? 80 : 130, near = cut || y < TOP / 2 ? 1 : -1, vec = (px, q, per, col, t) => { const L = clamp(q * per, -lim, lim); const min = cut && t === 'v' ? 9 : 3; if (Math.abs(L) > min) arrow(x, px, my + L / 2, px, my - L / 2, col, nar ? 4 : 5); else disc(x, px, my, nar ? 4 : 5, col, null); sym(x, t, '', px, my + lim / 2 + (nar ? 20 : 26), { a: 'center', c: col, s: nar ? 15 : 18 }); if (Math.abs(q) < 0.02) txt(x, '0', px, my + 17 * (t === 'a' ? near : 1), { a: 'center', s: nar ? 13 : 15, w: 700, c: col }); }; vec(vx, v, cut ? lim / VTOP : ks, C.GN, 'v'); vec(ax2, a, ks, C.YE, 'a');
+  const vx = ax + (tiny ? 12 : nar ? 14 : tight ? 26 : 38), ax2 = ax + (tiny ? 35 : nar ? 41 : tight ? 62 : 86), my = rest0 + ch / 2, ks = nar ? 7.6 : 12.5, lim = nar ? 80 : 130, near = cut || y < top() / 2 ? 1 : -1, vec = (px, q, per, col, t) => { const L = clamp(q * per, -lim, lim); const min = cut && t === 'v' ? 9 : 3; if (Math.abs(L) > min) arrow(x, px, my + L / 2, px, my - L / 2, col, nar ? 4 : 5); else disc(x, px, my, nar ? 4 : 5, col, null); sym(x, t, '', px, my + lim / 2 + (nar ? 34 : 35), { a: 'center', c: col, s: nar ? 15 : 18 }); if (Math.abs(q) < 0.02) txt(x, '0', px, my + 17 * (t === 'a' ? near : 1), { a: 'center', s: nar ? 13 : 15, w: 700, c: col }); }; vec(vx, v, cut ? lim / VTOP : lim / 15, C.GN, 'v'); vec(ax2, a, ks, C.YE, 'a');
   /* parked: a dashed arrow shows the acceleration set for the next trip */
   if (!run) { const Ln = +$('ac').value * ks * near, e = my - Ln - near * 9; x.save(); x.globalAlpha = 0.75; line(x, [[ax2, my - near * 7], [ax2, e + near * 6]], C.YE, 2.2, [4, 3]); x.fillStyle = C.YE; x.beginPath(); x.moveTo(ax2, e - near * 3); x.lineTo(ax2 - 5.5, e + near * 7); x.lineTo(ax2 + 5.5, e + near * 7); x.fill(); x.restore(); txt(x, 'next', ax2, e - near * 15, { a: 'center', s: 12.5, w: 700, c: C.YE }); }
   { const t = stage.split(', '), o = { s: nar ? 13 : 16, w: 700, a: 'left', c: falling ? C.RD : C.TX }; const tx = nar ? W * 0.6 : RX + W * 0.01; txt(x, t[0] + (t[1] && !nar ? ', ' + t[1] : ''), tx, nar ? 17 : 24, o); if (nar && t[1]) txt(x, t[1], tx, 34, o); }
@@ -121,8 +157,8 @@ loop(dt => {
   /* graphs with one time axis */
   const P = nar ? { x: 34, w: W - 34 - 20, y: S.h + 24, h: 58 } : { x: RX + 34, w: W - RX - 34 - 26, y: H * 0.55 + 42, h: (H * 0.45 - 42 - 22 - 34) / 2 }, now = P.x + P.w, tx = t => now - (clock - t) / span() * P.w, y2 = P.y + P.h + (nar ? 25 : 34);
   const area = (q0, zero, Y, i, col, name, extra) => { x.fillStyle = 'rgba(140,165,210,.08)'; x.fillRect(P.x, q0, P.w, P.h); line(x, [[P.x, Y(zero)], [now, Y(zero)]], '#8a9ab5', 1.4); if (extra) extra(); x.save(); x.beginPath(); x.rect(P.x, q0 - 3, P.w + 6, P.h + 6); x.clip(); line(x, hist.map(q => [tx(q[0]), Y(q[i])]), col, 2.6); x.restore(); const l = hist[hist.length - 1]; disc(x, now, Y(l[i]), 4.5, col, '#fff', 1.6); txt(x, name, P.x, q0 - 12, { s: nar ? 13 : 14.5, w: 700, c: col }); txt(x, '0', P.x - 9, Y(zero), { a: 'right', s: 12.5, c: C.TM }); };
-  /* the stages of the cable cut, marked on both graphs and named on the lower one */
-  const stages = (q0, names) => { if (!cut) return; const e = [...marks, Infinity]; ['free fall', 'brakes', 'stopped'].forEach((n, i) => { if (clock <= e[i]) return; const a0 = Math.max(P.x, tx(e[i])), a1 = Math.min(now, tx(e[i + 1])); if (tx(e[i]) > P.x) line(x, [[a0, q0], [a0, q0 + P.h]], 'rgba(223,231,243,.55)', 1.3, [3, 3]); if (names && a1 - a0 > (nar ? 50 : 54)) txt(x, n, (a0 + a1) / 2, q0 + P.h - (nar ? 10 : 12), { a: 'center', s: nar ? 12 : 13, w: 700, c: ['#ff9aa4', '#ffe27a', '#fff'][i] }); }); };
+  /* the stages, marked on both graphs and named on the lower one */
+  const stages = (q0, names) => { if (!marks.length) return; const e = [...marks, Infinity], word = cut ? ['free fall', 'brakes', 'stopped'] : ['speeding up', 'constant v', 'slowing down', 'stopped'], tint = cut ? ['#ff9aa4', '#ffe27a', '#fff'] : ['#dfe7f3', '#dfe7f3', '#dfe7f3', '#dfe7f3'], fs = nar ? 12 : 13; word.forEach((n, i) => { if (clock <= e[i]) return; const a0 = Math.max(P.x, tx(e[i])), a1 = Math.min(now, tx(e[i + 1])); if (tx(e[i]) > P.x) line(x, [[a0, q0], [a0, q0 + P.h]], 'rgba(223,231,243,.55)', 1.3, [3, 3]); if (names && a1 - a0 > Kit.width(x, n, fs, 700) + 7) txt(x, n, (a0 + a1) / 2, q0 + P.h - (cut ? nar ? 10 : 12 : 8), { a: 'center', s: fs, w: 700, c: tint[i] }); }); };
   const bigV = cut ? VTOP : Math.max(4.6, ...hist.map(q => Math.abs(q[1]) * 1.08)); area(P.y, 0, q => P.y + P.h / 2 - q / bigV * P.h / 2, 1, C.GN, nar ? 'Velocity (up is +)' : 'Velocity (up is positive)', () => stages(P.y));
   const YN = q => y2 + P.h - 2 - q / (80 * 14.3) * (P.h - 6); area(y2, 0, YN, 2, C.CY, 'Scale reading', () => { stages(y2, true); line(x, [[P.x, YN(Fg)], [now, YN(Fg)]], C.OR, 1.8, [6, 4]); sym(x, 'F', 'g', P.x - 7, YN(Fg), { a: 'right', s: 13.5, c: C.OR, vec: false }); }); txt(x, 'time →', now, y2 + P.h + 11, { a: 'right', s: 12.5, c: C.TM });
 
