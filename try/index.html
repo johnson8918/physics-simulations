@@ -44,7 +44,7 @@ const LOOK = (() => {
   return lookOn(today);
 })();
 /* drawn so far; add a name here when its file is up. Any other day looks like winter */
-const READY = ['winter', 'new-year'];
+const READY = ['winter', 'spring', 'summer', 'fall', 'new-year'];
 if (!READY.includes(LOOK.season)) { LOOK.season = 'winter'; LOOK.day = ''; }
 if (!READY.includes(LOOK.day)) LOOK.day = '';
 document.documentElement.dataset.season = LOOK.season;
@@ -69,7 +69,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wrap{max-width:1280px;margin:0 auto;padding-inline:20px}
 /* the top picture: a snowy evening made of his games. Its drawing is anchored at the right and carries on past the left edge */
 .hero{position:relative;overflow:hidden;color:var(--t1);background:linear-gradient(#0b1020 0 24%,#0f1830 0 44%,#132243 0 62%,#182d56 0);container:hero/inline-size;--t1:#fff;--t2:#dbe6f6;--t3:#ffd60a;--t4:#22b8f0;--h0:#1d4270;--h1:#9dbbd9;--h2:#c4d7ea;--h3:#86a7cb;--g0:light-dark(#f3f5f8,#dde7f2);--g1:#fff;--g3:#c3d3e5;--sn:#f4fafd;--sm:#b9d3e4;--r0:#a5dcf2;--r1:#f6fafd;--r2:#ffcf3a;--pa:#cbb58f;--cq:#6f9dbd;--cs:#f7fbfe;--hq:#7f9fc4;--k2:#f7fbfe;--k3:#e6eff8;--k4:#b9cde2;--k5:#c3d6e8;--k6:#dff1fb;--st:#fff;--mo:#8fb4e6;--m1:#dfe5ef;--m2:#c3ccdb;--m3:#b3bdcf;--c0:#294a78;--c1:#3a6694;--cw:#f3d08a;--yd:#aec8e2;--p2:#a8926a;--d1:#f7fbfe;--d2:#d3e1ef}
-
+[data-season=spring] .hero{background:linear-gradient(#a8d8f3 0 30%,#bfe3f5 0 52%,#d8eef6 0 72%,#fbe6d6 0);--t1:#101b2e;--t2:#1f2f47;--mo:#4d86bd;--m1:#fbfdff;--m2:#e3edf6;--m3:#d0dfec;--c0:#8db3cf;--c1:#6f9abc;--cw:#d9ecf7;--st:#fff;--r0:#8f99a8;--r1:#d8c9a0;--r2:#ffe07a;--pa:#e0cc9a;--cq:#6d7787;--cs:#ea6a78;--k2:#8296b3;--k3:#6c82a1;--k4:#4d6080;--k5:#5a6f8e;--k6:none;--p2:#b89f6c;--d1:#4f9a4a;--d2:#3f8440;--t3:#0b4f86;--t4:#e0563f;--h0:#6fb29a;--h1:#9bd183;--h2:#c1e6a2;--h3:#7cc26d;--g0:#86cc70;--g1:#b2e491;--g3:#5fa758;--sn:#4fae78;--sm:#3a9666;--hq:#6bad62;--yd:#a6db8c}
+[data-season=summer] .hero{background:linear-gradient(#5fbdf0 0 30%,#7ccbf4 0 52%,#9bd9f7 0 72%,#c4eafa 0);--t1:#101b2e;--t2:#1f2f47;--mo:#4d86bd;--m1:#fbfdff;--m2:#e3edf6;--m3:#d0dfec;--c0:#74a9cc;--c1:#5890b8;--cw:#d9ecf7;--st:#fff;--r0:#8f99a8;--r1:#d8c9a0;--r2:#ffe07a;--pa:#e0cc9a;--cq:#6d7787;--cs:#ea6a78;--k2:#8296b3;--k3:#6c82a1;--k4:#4d6080;--k5:#5a6f8e;--k6:none;--p2:#b89f6c;--d1:#4f9a4a;--d2:#3f8440;--t3:#0a3f74;--t4:#c93c28;--h0:#3f9c72;--h1:#7fc75f;--h2:#aadd7c;--h3:#5fb350;--g0:#6cc24f;--g1:#9bdc70;--g3:#4b9c3f;--sn:#3f9f63;--sm:#2f8854;--hq:#4f9c46;--yd:#8bd069}
+[data-season=fall] .hero{background:linear-gradient(#2c1b45 0 24%,#472655 0 44%,#6e335c 0 62%,#a14a55 0);--t1:#fff;--t2:#f6e4e6;--mo:#ffc98f;--m1:#ffdf9e;--m2:#f5c275;--m3:#e6ae60;--c0:#6d3f68;--c1:#8a4f70;--cw:#ffd98a;--st:#fff;--r0:#7d6f83;--r1:#e8b978;--r2:#ffd24a;--pa:#eccb8e;--cq:#5d5064;--cs:#ea6a78;--k2:#7d6e93;--k3:#695b80;--k4:#4a3f61;--k5:#57496e;--k6:none;--p2:#c49a5c;--d1:#a8542c;--d2:#8a4324;--t3:#ffd60a;--t4:#ff9d4d;--h0:#5e3a5c;--h1:#d58a3f;--h2:#eeb05c;--h3:#b96f35;--g0:#d9943f;--g1:#f3bb63;--g3:#a86a2c;--sn:#3f8a62;--sm:#2f7552;--hq:#94562c;--yd:#dd9a4c}
 .hero .wrap{position:relative;z-index:1;pointer-events:none}
 .hero a{pointer-events:auto}
 .words{padding-block:20px 0}
@@ -79,7 +81,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero p a{color:var(--t1);text-decoration:underline;text-decoration-color:var(--t4);text-decoration-thickness:2px;text-underline-offset:4px}
 .hero p a:hover{color:var(--t3);text-decoration-color:currentColor}
 .hero :focus-visible{outline-color:var(--t3);border-radius:4px}
-@container hero (max-width:959px){.wide{display:none}}
+@container hero (max-width:959px){.wide{display:none}.sun{transform:translate(212px,132px) scale(.45)}.dive{transform:translate(198px,123px) scale(.42)}}
 .land{height:min(77cqi,360px);margin-top:min(-19cqi,-62px)}
 .scene{position:absolute;right:0;bottom:0;height:min(77cqi,360px);aspect-ratio:640/420;overflow:visible;pointer-events:none;font-family:var(--f)}
 .scene a{pointer-events:auto;cursor:pointer}
@@ -96,7 +98,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .steam path+path{animation-delay:-2.2s}
 @keyframes steam{0%{opacity:0;transform:translate(1px,8px)}30%{opacity:.95;transform:translate(-1.5px,2px)}65%{opacity:.6;transform:translate(2px,-6px)}100%{opacity:0;transform:translate(-1px,-15px)}}
 .flag{display:none}
-@container hero (min-width:560px){.hero h1{font-size:36px}.hero p{max-width:22em}.hero .for{max-width:none}.flag{display:inline}.moon{transform:translate(269px,40px) scale(.75)}}
+@container hero (min-width:560px){.hero h1{font-size:36px}.hero p{max-width:22em}.hero .for{max-width:none}.flag{display:inline}.moon{transform:translate(269px,40px) scale(.75)}.sun{transform:translate(309px,68px) scale(.6)}.dive{transform:translate(290px,75px) scale(.6)}}
 @container hero (min-width:960px){
 .words{padding-block:28px 0;min-height:400px}
 .hero h1{font-size:46px;max-width:9em}
@@ -261,7 +263,10 @@ footer :focus-visible{outline-color:#22b8f0}
     <p id="line"><a href="sph4u/banked-curve.html">Deliver pizza on icy curves</a>, <a href="sph4u/orbits-and-energy.html">put a satellite in orbit</a>, and <a href="sph4u/ramp-and-friction.html">ski to a stop right at the coffee</a>.</p>
     <script>
     /* the line of the season or the holiday: [words] are links to the season's three pages */
-    { const TO = {}, SAY = {
+    { const TO = {'spring':['sph3u/crossing-a-river','sph4u/two-point-sources','sph4u/orbits-and-energy'],'summer':['sph4u/golf-on-a-slope','sph3u/terminal-speed','sph4u/banked-curve'],'fall':['sph3u/resonance','sph3u/sound-waves','sph4u/orbits-and-energy']}, SAY = {
+      'spring': '[Cross the river for poutine], [lead a duck home on calm water], and [put a satellite in orbit].',
+      'summer': '[Sink a golf shot from a hillside], [skydive after a falling pizza], and [drive the next one over].',
+      'fall': '[Push Mr. Li’s swing right on time], [clap to find a hidden goose], and [put a satellite in orbit].',
       'new-year': '[Deliver pizza on icy curves], [send YEAR into orbit], and [ski to the first coffee of the year].',
     }, say = SAY[LOOK.day] || SAY[LOOK.season], to = (TO[LOOK.season] || ['sph4u/banked-curve','sph4u/orbits-and-energy','sph4u/ramp-and-friction']).slice();
     if (say) document.getElementById('line').innerHTML = say.replace('YEAR', LOOK.year).replace(/\[(.*?)\]/g, (m, t) => '<a href="' + to.shift() + '.html">' + t + '</a>'); }
