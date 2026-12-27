@@ -34,7 +34,7 @@ window.StarGoals = (() => {
       ['Push on the wall and see who moves', s => s.did.go && s.on('#to [data-v=w]') && Math.abs(s.r('Speed of 1')) > 0], 'mystery'],
     'tug-of-war': [
       ['Beat Mr. Li’s team with a lighter team', s => s.v('m1') < s.v('m2') && s.v('ft') > s.r('Mr. Li’s Fs,max') && s.v('ft') <= s.r('Your Fs,max')],
-      ['Get the rope above 1000 N with nobody sliding', s => s.r('Rope on your team') > 1000 && s.r('Acceleration') === 0], 'mystery'],
+      ['Get the tension above 1000 N with nobody sliding', s => s.r('Rope on your team') > 1000 && s.r('Acceleration') === 0], 'mystery'],
     'terminal-speed': [
       ['Reach terminal speed before the parachute opens', s => s.r('Speed') > 15 && near(s.r('Acceleration'), 0, 0.049) && !s.v('na') && !s.did.ch && s.r('Height') > 0],
       ['Reach the ground slower than 8 m/s', s => s.did.ch && s.r('Height') < 60 && s.r('Speed') < 8], 'mystery'],
@@ -107,7 +107,7 @@ window.StarGoals = (() => {
       /* the board opens with an ammeter on it, so the first reading doesn't count by itself */
       ['Read a current with an ammeter', (s, m) => { const v = s.t('Ammeter 1'); if (v && m.was === undefined) m.was = v; return Math.abs(s.r('Ammeter 1')) > 0 && (v !== m.was || Object.keys(s.did).some(k => k === 'cl' || k.startsWith('start>'))); }],
       ['Read the voltage across a part with a voltmeter', s => Math.abs(s.r('Voltmeter 1')) > 0]],
-    'connecting-meters': ['A', 'V', 'O'].map((k, i) => ['Connect the ' + ['ammeter', 'voltmeter', 'ohmmeter'][i] + ' yourself, all three steps', (s, m) => { const li = [...s.box().querySelectorAll('#steps li')]; m.w = s.did.show || 0; return s.on(`#meter [data-v=${k}]`) && li.length === 3 && li.every(e => e.classList.contains('ok')); }]),
+    'connecting-meters': ['A', 'V', 'O'].map((k, i) => ['Do all three steps to connect the ' + ['ammeter', 'voltmeter', 'ohmmeter'][i], (s, m) => { const li = [...s.box().querySelectorAll('#steps li')]; m.w = s.did.show || 0; return s.on(`#meter [data-v=${k}]`) && li.length === 3 && li.every(e => e.classList.contains('ok')); }]),
     'wire-to-electromagnet': [
       ['Make the wire’s field at the yellow compass stronger than Earth’s', s => s.on('#mode [data-v=wire]') && +(/([\d.]+) × Earth/.exec(s.t('Field at the yellow').replace(/,/g, '')) || [0, 0])[1] > 1],
       ['Make the coil’s field over 10 times stronger with one change', (s, m) => { if (!s.on('#mode [data-v=coil]') || !s.on('#on') && !/off/i.test((document.getElementById('on') || {}).textContent || '')) return false; const k = s.v('ci') + ',' + s.v('nl'), q = m[k] = m[k] || {}; q[s.v('fe')] = 1; return !!q[true] && !!q[false]; }], 'mystery'],
@@ -156,7 +156,7 @@ window.StarGoals = (() => {
       ['Make the period 1.00 s, within 0.01 s', s => near(s.r('Period'), 1, 0.0101) && s.v('kk') !== 60],
       ['Double the period without changing the spring', (s, m) => { const T = s.r('Period'), q = m[s.v('kk')] = m[s.v('kk')] || { lo: T, hi: T }; q.lo = Math.min(q.lo, T); q.hi = Math.max(q.hi, T); return q.hi / q.lo >= 1.98; }], 'mystery'],
     'bungee-jump': [
-      ['Turn him around within 3 m of the water, still dry', s => { const d = s.r('Lowest point'); return d > 0 && d < s.v('hh') && s.v('hh') - d <= 3; }],
+      ['Let the jumper get within 3 m of the water and stay dry', s => { const d = s.r('Lowest point'); return d > 0 && d < s.v('hh') && s.v('hh') - d <= 3; }],
       ['Reach 18 m/s without a splash', s => s.r('Fastest speed') >= 18 && s.r('Lowest point') < s.v('hh') - 1], 'mystery'],
     'airbag-crash': [
       ['Cut the average force to a quarter with the airbag', s => s.r('Average force, airbag') > 0 && s.r('Average force, airbag') <= 0.2505 * s.r('Average force, no airbag')],
@@ -213,7 +213,7 @@ window.StarGoals = (() => {
       ['With one slit, make the central band 20 cm wide or more', s => s.v('ns') === 1 && +(/([\d.]+) cm/.exec(s.t('Central max')) || [0, 0])[1] >= 20], 'mystery'],
     'two-headlights': [
       ['Blur the two headlights into one', s => s.r('Angle between') < s.r('Angle from')],
-      ['Bring them back without moving the car', (s, m) => { const one = s.r('Angle between') < s.r('Angle from'); if (one) { m.d = s.v('di'); return false; } return m.d === s.v('di'); }], 'predict'],
+      ['Turn them back into two without moving the car', (s, m) => { const one = s.r('Angle between') < s.r('Angle from'); if (one) { m.d = s.v('di'); return false; } return m.d === s.v('di'); }], 'predict'],
     'electromagnetic-waves': [
       ['Block all of the light with two filters', s => s.on('#nf [data-v="2"]') && s.r('Reaches') <= 0.5],
       ['Make the frequency 6.0 × 10¹⁴ Hz', s => near(s.r('Frequency') / 1e14, 6, 0.05)], 'mystery'],
@@ -238,7 +238,7 @@ window.StarGoals = (() => {
     'momentum-and-energy': [
       ['Push the electron past 0.99c', s => s.r('Real speed') >= 0.99],
       ['Make Newton’s prediction faster than light', s => s.r('Newton predicts') > 1],
-      ['Give it 10 times its rest energy in all', s => s.r('Etotal') >= 5.1]],
+      ['Give it a total energy of 10 times its rest energy', s => s.r('Etotal') >= 5.1]],
     'electrons-one-at-a-time': [
       ['Fire enough electrons to see the pattern', s => s.on('#kind [data-v=e]') && s.did.f3],
       ['Fire paintballs and compare', s => s.on('#kind [data-v=b]') && (s.did.f2 || s.did.f3)], 'mystery'],
