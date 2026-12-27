@@ -4,8 +4,8 @@
    GOALS for the simulations are in stars-goals.js. The rules for the games are in RULES, below. README.md in stars-and-codes explains both. */
 window.Stars = (() => {
   /* filled in by apply.py from the pages themselves: which pages have a game, which have goals for the simulation, which have a worksheet */
-  const HAS = /*HAS*/{"game":["airbag-crash","banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"],"quiz":["elevator","right-hand-rules"],"demo":["ac-generator-and-motor","airbag-crash","alpha-beta-gamma","ball-on-a-bus","banked-curve","beats","bungee-jump","cart-and-hanging-mass","cart-on-a-table","chain-reaction","charges-in-a-magnetic-field","circuit-builder","circuits","coffee-for-mr-li","collisions-2d","connecting-meters","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","electric-potential","electromagnetic-waves","electrons-one-at-a-time","elevator","faraday-ring","flight-in-wind","frames-of-reference","friction-up-close","golf-on-a-slope","guitar-strings","half-life","hearing-range","heating-curve","helical-motion","hot-objects","length-contraction","lenzs-law","light-clock","loudspeaker","mass-on-a-spring","millikan-oil-drop","momentum-and-energy","motion-graphs","motor-and-generator","muon-race","orbits-and-energy","particle-or-wave","photoelectric-effect","projectile-motion","pulses","quark-builder","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","simultaneity","slits-and-gratings","sound-waves","split-ring","standing-waves","terminal-speed","thin-films","third-law","three-point-shot","tug-of-war","twin-trip","two-headlights","two-point-sources","vertical-loop","water-waves","wave-particles","wire-to-electromagnet"],"sheet":["banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","elevator","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"]}/*END*/;
-  const V = 5, KEY = 'stars', NAME = 'Achievement stars'; /* the name students see. KEY is where the stars are saved and must stay as it is */
+  const HAS = /*HAS*/{"game":["half-life","airbag-crash","banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"],"quiz":["elevator","right-hand-rules"],"demo":["ac-generator-and-motor","airbag-crash","alpha-beta-gamma","ball-on-a-bus","banked-curve","beats","bungee-jump","cart-and-hanging-mass","cart-on-a-table","chain-reaction","charges-in-a-magnetic-field","circuit-builder","circuits","coffee-for-mr-li","collisions-2d","connecting-meters","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","electric-potential","electromagnetic-waves","electrons-one-at-a-time","elevator","faraday-ring","flight-in-wind","frames-of-reference","friction-up-close","golf-on-a-slope","guitar-strings","half-life","hearing-range","heating-curve","helical-motion","hot-objects","length-contraction","lenzs-law","light-clock","loudspeaker","mass-on-a-spring","millikan-oil-drop","momentum-and-energy","motion-graphs","motor-and-generator","muon-race","orbits-and-energy","particle-or-wave","photoelectric-effect","projectile-motion","pulses","quark-builder","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","simultaneity","slits-and-gratings","sound-waves","split-ring","standing-waves","terminal-speed","thin-films","third-law","three-point-shot","tug-of-war","twin-trip","two-headlights","two-point-sources","vertical-loop","water-waves","wave-particles","wire-to-electromagnet"],"sheet":["banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","elevator","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"]}/*END*/;
+  const V = 7, KEY = 'stars', NAME = 'Achievement stars'; /* the name students see. KEY is where the stars are saved and must stay as it is */
   const root = new URL('..', document.currentScript.src).href;
   const nameOf = page => page.split('/').pop().replace(/\.html$/, '');
 
@@ -37,6 +37,7 @@ window.Stars = (() => {
     'sound-waves': { n: 5, noun: 'goose', many: 'geese', word: 'Find', tries: 2, at: said(/Place (\d)/) },
     'terminal-speed': { n: 3, noun: 'jump', win: /Soft landing|Right on the X/ },
     'airbag-crash': { n: 4, noun: 'round' },
+    'half-life': { n: 4, noun: 'round' },
     'bungee-jump': { n: 5, noun: 'jump' }, 'photoelectric-effect': { n: 4, noun: 'door', word: 'Open' }, 'ramp-and-friction': { n: 4, noun: 'run' },
     'roller-coaster': { n: 5, noun: 'ride', word: 'Open', at: said(/Ride (\d)/, () => text($('gname'))) },
     'chain-reaction': { n: 3, noun: 'shift' },
@@ -48,11 +49,55 @@ window.Stars = (() => {
     'loudspeaker': { lives: 3, act: 'Get a song right', ball: 'try', balls: 'tries', once: /The cone pushes out/ }, 'muon-race': { lives: 3, act: 'Win a round', ball: 'try', balls: 'tries' },
     'right-hand-rules': { quiz: [5, 7, 9] },
   };
+  /* ---------- the three goals of each game, in its own words. The numbers must match RULES. A game that isn't here gets the general words in goalsOf */
+  const SAY = {
+    'circuits': ['Win one round', 'Win all 5 rounds', 'Win all 5 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'wire-to-electromagnet': ['Lift one load', 'Lift all 5 loads', 'Lift all 5 loads, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'tug-of-war': ['Win one round', 'Win all 4 rounds', 'Win all 4 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'crossing-a-river': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'river-crossing': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'doppler-and-mach-cone': ['Win one round', 'Win all 10 rounds, cars and jets', 'Win all 10 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'resonance': ['Ring one bell', 'Ring all 4 bells', 'Ring all 4 bells, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'rotating-frames': ['Get one throw caught', 'Get all 6 throws caught', 'Get all 6 caught, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'sound-waves': ['Find the goose once', 'Find it in all 5 places', 'Find it in all 5 places, with 2\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'terminal-speed': ['Land one jump safely', 'Land all 3 jumps safely', 'Land all 3 safely, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'bungee-jump': ['Get one jump right', 'Get all 5 jumps right', 'Get all 5 right, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'photoelectric-effect': ['Open one door', 'Open all 4 doors', 'Open all 4 doors, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'ramp-and-friction': ['Stop at the coffee stand on one run', 'Stop there on all 4 runs', 'Stop there on all 4 runs, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'roller-coaster': ['Open one ride', 'Open all 5 rides', 'Open all 5 rides, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'chain-reaction': ['Get through one shift', 'Get through all 3 shifts', 'Get through all 3 shifts, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'electric-field-lines': ['Score on one rink', 'Score on all 8 rinks', 'Score on all 8 rinks, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'guitar-strings': ['Tune one string', 'Tune all 6 strings', 'Tune all 6 strings, with 2\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'motion-graphs': ['Match one graph', 'Match all 3 kinds of graph', 'Match all 3 kinds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'banked-curve': ['Deliver a pizza on one road', 'Deliver on all 3 roads', 'Deliver on all 3 roads, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'projectile-motion': ['Hit a target', 'Hit a target with 2\u00a0cannonballs\u00a0or\u00a0fewer', 'Hit a target with your first\u00a0cannonball'],
+    'golf-on-a-slope': ['Get the ball in the hole', 'Get it in with 2\u00a0swings\u00a0or\u00a0fewer', 'Get a hole in one'],
+    'three-point-shot': ['Make a basket', 'Make a basket with 2\u00a0balls\u00a0or\u00a0fewer', 'Make a basket with your first ball'],
+    'loudspeaker': ['Get any song right', 'After song 1, get one right in 2\u00a0tries\u00a0or\u00a0fewer', 'After song 1, get one right on the first try'],
+    'muon-race': ['Win a round', 'Win a round in 2\u00a0tries\u00a0or\u00a0fewer', 'Win a round on the first try'],
+    'right-hand-rules': ['Get 5 out of 10 right', 'Get 7 out of 10 right', 'Get 9 out of 10 right'],
+    'charges-in-a-magnetic-field': ['Catch one ion', 'Catch 3 ions', 'Catch 5 ions'],
+    'coffee-for-mr-li': ['Get one coffee right', 'Get 3 coffees right', 'Get 5 coffees right'],
+    'collisions-2d': ['Stop B at the pocket once', 'Stop B at the pocket 3 times', 'Stop B at the pocket 5 times'],
+    'diffraction': ['Calm one harbour', 'Calm 3 harbours', 'Calm 5 harbours'],
+    'double-slit': ['Solve one case', 'Solve 3 cases', 'Solve 5 cases'],
+    'elevator': ['Predict one scale reading', 'Predict 3 scale readings', 'Predict 5 scale readings'],
+    'faraday-ring': ['Win one round', 'Win 3 rounds', 'Win 5 rounds'],
+    'flight-in-wind': ['Land in the right city once', 'Land in the right city 3 times', 'Land in the right city 5 times'],
+    'friction-up-close': ['Stop one stone on the button', 'Stop 3 stones on the button', 'Stop 5 stones on the button'],
+    'helical-motion': ['Light the aurora once', 'Light the aurora 3 times', 'Light the aurora 5 times'],
+    'orbits-and-energy': ['Fly one full lap in the lane', 'Fly 3 full laps in the lane', 'Fly 5 full laps in the lane'],
+    'refraction': ['Hit one fish', 'Hit 3 fish', 'Hit 5 fish'],
+    'twin-trip': ['Get one trip right', 'Get 3 trips right', 'Get 5 trips right'],
+    'two-point-sources': ['Get one duck home', 'Get 3 ducks home', 'Get 5 ducks home'],
+    'water-waves': ['Send one perfect wave', 'Send 3 perfect waves', 'Send 5 perfect waves'],
+  };
+  for (const k in SAY) (RULES[k] = RULES[k] || {}).say = SAY[k];
   const many = r => r.many || r.noun + 's';
   const tries = r => r.tries || 3;
-  const goalsOf = r => r.quiz ? r.quiz.map(q => `Get ${q} out of 10 right`)
-    : r.lives ? [r.act, `${r.act} with 1 ${r.ball} left`, `${r.act} with 2 ${r.balls || r.ball + 's'} left`]
-    : r.n ? [`${r.word || 'Beat'} one ${r.noun}`, `${r.word || 'Beat'} all ${r.n} ${many(r)}`, `${r.word || 'Beat'} all ${r.n}, each ${r.tries ? 'with a try to spare' : 'within 3\u00a0tries'}`] : ['Win once', 'Win 3 times', 'Win 5 times'];
+  const goalsOf = r => r.say ? r.say : r.quiz ? r.quiz.map(q => `Get ${q} out of 10 right`)
+    : r.lives ? [r.act, `${r.act} with 2 ${r.balls || r.ball + 's'} or fewer`, `${r.act} with your first ${r.ball}`]
+    : r.n ? [`${r.word || 'Win'} one ${r.noun}`, `${r.word || 'Win'} all ${r.n} ${many(r)}`, `${r.word || 'Win'} all ${r.n} ${many(r)}, with ${tries(r)}\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each`] : ['Win once', 'Win 3 times', 'Win 5 times'];
   /* stars of a game from what is saved. Stars that were earned are never taken away, also when a rule here changes */
   const stars = n => {
     const q = get(n), r = RULES[n] || {}; let g = 0;
@@ -68,7 +113,7 @@ window.Stars = (() => {
     if (r.best && q.b) return r.best[1] + q.b + r.best[2];
     return r.n ? won ? `${won} of ${r.n} ${many(r)}` : '' : q.w ? q.w === 1 ? '1 win' : q.w + ' wins' : '';
   };
-  const kept = () => saves ? 'Saved in this browser on this device only. No name, and nothing is sent. Clearing the browser’s data removes them.' : 'This browser isn’t saving, so stars last until you close the page.';
+  const kept = () => saves ? 'Your stars are saved on this device.' : 'This browser can’t save your stars. They last until you close the page.';
 
   /* ---------- how it looks */
   const STAR = 'M10 1.8l2.5 5.3 5.8.8-4.2 4 1 5.800L10 14.900l-5.100 2.800 1-5.800-4.200-4 5.800-.8z';
@@ -90,7 +135,7 @@ window.Stars = (() => {
     const open = () => { clearTimeout(wait); fill(box); box.hidden = false; btn.setAttribute('aria-expanded', 'true'); if (place) place(box); };
     const close = () => { clearTimeout(wait); pin = false; box.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
     const soon = (f, ms) => { clearTimeout(wait); wait = setTimeout(f, ms); };
-    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); box.className = 'st-tip'; box.id = 'st-tip'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'How achievement stars are counted'); btn.setAttribute('aria-controls', box.id); box.hidden = true;
+    btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); box.className = 'st-tip'; box.id = 'st-tip'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'About achievement stars'); btn.setAttribute('aria-controls', box.id); box.hidden = true;
     for (const e of [btn, box]) { e.addEventListener('pointerenter', v => { if (v.pointerType === 'mouse') { if (box.hidden) soon(open, 150); else clearTimeout(wait); } }); e.addEventListener('pointerleave', v => { if (v.pointerType === 'mouse' && !pin) soon(close, 250); }); }
     btn.addEventListener('click', () => { if (pin && !box.hidden) return close(); open(); pin = true; });
     btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) open(); });
@@ -113,7 +158,7 @@ window.Stars = (() => {
 .st-t{margin-left:auto}.st-t:hover{border-color:var(--ink)}.st-t>svg{flex:none;width:21px;height:21px}.st-t em{font-style:normal}.st-t b{font-weight:800;font-variant-numeric:tabular-nums}
 .st-g :focus-visible{outline:3px solid var(--ring,#22b8f0);outline-offset:1px}
 .st-g .st-tip{position:absolute;top:calc(100% + 8px);right:20px}.st-g .st-tip .st-r{flex:none;width:58px;margin-top:2px}.st-g .st-tip .st-r svg{width:18px;height:18px}.st-tip.at{position:fixed;z-index:9;pointer-events:none}
-.st-tip .st-x{margin:10px 0 0 -6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:650 15px/1.2 "Hanken Grotesk",system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.st-tip .st-z{margin:0;font-size:13px}.st-tip .st-x{display:block;margin:-2px 0 -4px -6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:650 15px/44px "Hanken Grotesk",system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @media(max-width:629px){.st-g,.st-g>.pick{gap:6px}.pick button{padding:0 13px}.pick svg,.pick button>span{display:none}.st-t{padding:0 12px}.st-g .st-tip{left:16px;right:16px;width:auto}}
 @media(max-width:529px){.st-g,.st-g>.pick{gap:5px}.pick button{padding:0 10px}.st-t{padding:0 8px;gap:4px}.st-t>svg{width:19px;height:19px}.st-t .st-q{width:16px;height:16px}}
 @media(max-width:489px){.has .pick .st-0{display:none}.has .pick .st-1{display:inline}}
@@ -129,15 +174,16 @@ window.Stars = (() => {
     box.insertAdjacentHTML('beforeend', `<button class="st-t" hidden>${star(1)}<span><em>${NAME}: </em><b></b></span><i class="st-q" style="font-style:normal" aria-hidden="true">?</i></button><div></div>`);
     const sum = box.querySelector('.st-t'), total = sum.querySelector('b'), ex = box.querySelector('.st-t+div');
     const pages = [...new Set(SIMULATIONS.filter(s => !s.draft).map(s => nameOf(s.page)))];
-    let sure = 0, words = '';
-    const RULE = ['Beat one round', 'Beat every round', 'Beat every round, each within 3\u00a0tries'];
+    let sure = 0, words = '', all = 0;
+    const RULE = ['You got it', 'You’re getting good', 'You’ve mastered it'];
     const about = tip(sum, ex, e => {
-      e.innerHTML = `<b>${words}</b>` + '<ul>' + RULE.map((t, i) => `<li><span class="st-r">${star(1).repeat(i + 1)}</span><span>${t}</span></li>`).join('') + `</ul><p>With 3 balls or tries: 3 stars if the first one works, 2 for the second, 1 for the third.<br>Other games: 1, 3 and 5 wins.<br>Simulations: a star for each thing to try.</p><p>${kept()}</p>` + (Object.keys(data).length ? `<button type="button" class="st-x">${sure ? 'Press again to clear every star' : 'Start over'}</button>` : '');
+      e.innerHTML = `<b>${words}</b>` + '<ul>' + RULE.map((t, i) => `<li><span class="st-r">${star(1).repeat(i + 1)}</span><span>${t}</span></li>`).join('') + `</ul><p>Tap the stars in a game to see its goals.</p><p>${kept()}</p>` + (Object.keys(data).length ? `<button type="button" class="st-x">${sure ? 'Press again to clear every star' : 'Start over'}</button>` : '') + `<p class="st-z">${words.split(' ').pop()} of ${all} stars in all</p>`;
       const x = e.querySelector('.st-x'); if (x) x.onclick = () => { if (Date.now() - sure < 6000) { sure = 0; data = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); about.close(); const f = document.querySelector('.course button,.pick button'); if (f) f.focus({ preventScroll: true }); return; } sure = Date.now(); x.textContent = 'Press again to clear every star'; setTimeout(() => { sure = 0; if (x.isConnected) x.textContent = 'Start over'; }, 6000); };
     });
     function paint() {
-      const t = pages.reduce((a, k) => a + got(k), 0); /* what has been earned, in both courses. How many there are is never shown: it looks like too much */
-      total.textContent = t; words = `${NAME}: ${t}`; sum.setAttribute('aria-label', words + '. How they are counted'); sum.hidden = !t; box.classList.toggle('has', !!t);
+      const t = pages.reduce((a, k) => a + got(k), 0); /* what has been earned, in both courses. How many there are stands only in the small last line of the box: up front it looks like too much */
+      all = Math.max(t, pages.reduce((a, k) => a + most(k), 0));
+      total.textContent = t; words = `${NAME}: ${t}`; sum.setAttribute('aria-label', words + '. What the stars mean'); sum.hidden = !t; box.classList.toggle('has', !!t);
       for (const card of list.querySelectorAll('a.card')) {
         const k = nameOf(card.getAttribute('href').split(/[?#]/)[0]), into = card.querySelector('.txt'); if (!into || !most(k)) continue;
         const b = game(k) ? bestOf(k, RULES[k] || {}) : '', h = (HAS.demo.includes(k) ? `<span><span>Simulation ${row(bits(get(k).d), 'Simulation')}</span></span>` : '') + (game(k) ? `<span><span>${HAS.quiz.includes(k) ? 'Challenge' : 'Game'} ${row(stars(k), 'Game')}</span>${b ? ' <small>' + b + '</small>' : ''}</span>` : '');
@@ -149,7 +195,7 @@ window.Stars = (() => {
     list.addEventListener('pointerover', e => {
       const z = e.pointerType === 'mouse' && e.target.closest && e.target.closest('.st-r'); if (z === at) return; at = z; by.hidden = true; if (!z) return;
       const k = nameOf(z.closest('a.card').getAttribute('href').split(/[?#]/)[0]), g = /^Game/.test(z.getAttribute('aria-label')), s = stars(k);
-      setTimeout(() => { if (at !== z) return; by.innerHTML = g ? `<b>${NAME}</b>` + list3(goalsOf(RULES[k] || {}), [0, 1, 2].map(i => i < s)) : `<b>${NAME}</b>A star for each of three things to try. They are listed on the page.`; by.hidden = false;
+      setTimeout(() => { if (at !== z) return; by.innerHTML = g ? `<b>${NAME}</b>` + list3(goalsOf(RULES[k] || {}), [0, 1, 2].map(i => i < s)) : `<b>${NAME}</b>Try three things on the page. Each one earns a star.`; by.hidden = false;
         const q = z.getBoundingClientRect(), w = by.offsetWidth, h = by.offsetHeight; by.style.left = Math.max(8, Math.min(q.left, innerWidth - w - 8)) + 'px'; by.style.top = (q.bottom + 8 + h > innerHeight ? q.top - h - 8 : q.bottom + 8) + 'px'; }, 200);
     });
     list.addEventListener('pointerleave', () => { at = null; by.hidden = true; }); addEventListener('scroll', () => { at = null; by.hidden = true; }, { passive: true });
@@ -199,7 +245,7 @@ window.Stars = (() => {
     const now3 = () => { const g = inGame(), s = get(name), on = g ? [0, 1, 2].map(i => i < stars(name)) : [1, 2, 4].map(k => !!((s.d | 0) & k)); return { g, s, on, n: on.filter(Boolean).length, texts: g ? goalsOf(rule) : goals ? goals.map(z => z[0]) : [] }; };
     /* beside the picture's bar with a mouse. On a phone it lies over the controls, so that it never covers the picture */
     const small = () => matchMedia('(max-width:880px),(max-width:960px) and (max-height:500px) and (orientation:landscape)').matches;
-    const about = tip(b, ex, e => { const z = now3(); e.innerHTML = `<b>${NAME}: ${z.n} of 3</b>` + list3(z.texts, z.on) + (z.g && rule.n ? '<p>New numbers start your tries again.</p>' : '') + `<p>${kept()}</p>`; }, e => {
+    const about = tip(b, ex, e => { const z = now3(); e.innerHTML = `<b>${NAME}: ${z.n} of 3</b>` + list3(z.texts, z.on) + (z.g && rule.n ? '<p>New numbers give you new tries.</p>' : '') + `<p>${kept()}</p>`; }, e => {
       Object.assign(e.style, { left: '', top: '', width: '', maxHeight: '' }); let r = b.getBoundingClientRect(), x = r.left, y = r.bottom + 8, w = 0;
       if (small()) { let s = stage.getBoundingClientRect(), p = panel.getBoundingClientRect(); const side = p.left >= s.right - 4;
         if (!side && innerHeight - s.bottom < 250 && !document.documentElement.classList.contains('full')) { scrollBy({ top: Math.max(0, Math.min((bar || stage).getBoundingClientRect().top, 250 - (innerHeight - s.bottom))), behavior: 'instant' }); s = stage.getBoundingClientRect(); }
@@ -217,9 +263,9 @@ window.Stars = (() => {
       const set = (e, h) => { if (e._h !== h) e.innerHTML = e._h = h; };
       set(q('summary span'), row(n)); b.classList.toggle('won', won !== null); set(b, row(n, NAME, 1, won ?? 3) + (won !== null ? `<span class="st-w">${n} of 3 stars</span>` : '<span class="st-q" aria-hidden="true">?</span>')); fit(); set(q('ul'), texts.map((t, i) => `<li>${star(on[i])}<span>${t}<span hidden>${on[i] ? ', done' : ''}</span></span></li>`).join(''));
       const lv = q('.st-l'); lv.hidden = !(g && rule.n);
-      if (g && rule.n) { const chip = i => { const v = (s.l || {})[i], t = rule.names ? rule.names[i - 1] : i; return `<i class="${v ? 'w' : ''}" role="img" aria-label="${rule.noun} ${t}: ${v === 2 ? rule.tries ? 'beaten with a try to spare' : 'beaten within 3 tries' : v ? 'beaten' : 'not yet'}">${v === 2 ? star(1) : v ? TICK : ''}${t}</i>`; }, up = t => t && t[0].toUpperCase() + t.slice(1);
+      if (g && rule.n) { const chip = i => { const v = (s.l || {})[i], t = rule.names ? rule.names[i - 1] : i; return `<i class="${v ? 'w' : ''}" role="img" aria-label="${rule.noun} ${t}: ${v === 2 ? `won in ${tries(rule)} tries or fewer` : v ? 'won' : 'not yet'}">${v === 2 ? star(1) : v ? TICK : ''}${t}</i>`; }, up = t => t && t[0].toUpperCase() + t.slice(1);
         const k = rule.groups ? rule.n / rule.groups.length : rule.n; set(lv, (rule.groups || [up(rule.names && !/^\d/.test(rule.names[0]) ? '' : many(rule)) || '']).map((t, j) => (j ? '<u></u>' : '') + (t ? `<b>${t}</b>` : '') + Array.from({ length: k }, (z, i) => chip(j * k + i + 1)).join('')).join('')); }
-      set(q('.st-s'), g ? rule.n && !rule.best ? n === 2 ? 'Play any of them again: new numbers start your tries again.' : '' : (z => z ? z[0].toUpperCase() + z.slice(1) + '.' : '')(bestOf(name, rule)) : '');
+      set(q('.st-s'), g ? rule.n && !rule.best ? n === 2 ? 'Play any of them again and win it in fewer tries.' : '' : (z => z ? z[0].toUpperCase() + z.slice(1) + '.' : '')(bestOf(name, rule)) : '');
       set(q('.st-n'), kept()); q('.st-a').hidden = !sheet || !g;
     }
     let quiet = 0;

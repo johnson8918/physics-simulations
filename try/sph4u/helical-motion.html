@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=68"></script>
-<script src="../assets/site.js?v=72"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=73"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
@@ -186,7 +186,7 @@ window.__helix = { get plan() { return P; }, S, view, vsym }; /* for the checks 
 {
 const { $, C, D, TAU, f, clamp, mix, txt, width, line, arrow, sym, disc, tiles, unit, reduce } = Kit, vsym = window.__helix.vsym, INK = '#14213a';
 const ION = [{ name: 'Proton', m: 1.67e-27, q: 1.6e-19, sg: '+', ms: '1.67 × 10⁻²⁷', qs: '1.60 × 10⁻¹⁹' }, { name: 'Alpha particle', m: 6.64e-27, q: 3.2e-19, sg: '2+', ms: '6.64 × 10⁻²⁷', qs: '3.20 × 10⁻¹⁹' }];
-const K = { st: 'aim', t: 0, lit: [0, 0, 0], glow: 0 }, WIDE = 0.1, TALL = 0.13, TURN = 1.15; let R = null;
+const K = { st: 'aim', t: 0, lit: [0, 0, 0], glow: 0, mood: { joy: 0, sad: 0, look0: 0.4, look1: 0.4 } }, WIDE = 0.1, TALL = 0.13, TURN = 1.15; let R = null;
 const speeds = () => [+$('gvp').value * 1e6, +$('gvl').value * 1e6];
 /* the flight. Metres and seconds. x: across from the start toward the patches, z: [out], d: [down]. The field points [down] and the charge starts out moving [out], so the force starts toward the patches */
 function flight(R, vp, vl) { const w = R.ion.q * R.B / R.ion.m, r = vp / w, T = TAU / w; return { r, T, w, pitch: vl * T, vp, vl, at: t => [r * (1 - Math.cos(w * t)), r * Math.sin(w * t), vl * t] }; }
@@ -257,18 +257,55 @@ function cabin(g, a, b, w) {
   for (const u of [-0.28, 0.14]) { g.fillStyle = '#ffd66b'; g.beginPath(); g.rect(a + u * w, b - h * 0.64, w * 0.16, h * 0.34); g.fill(); o('#241722'); g.beginPath(); g.moveTo(a + (u + 0.08) * w, b - h * 0.64); g.lineTo(a + (u + 0.08) * w, b - h * 0.3); g.moveTo(a + u * w, b - h * 0.47); g.lineTo(a + (u + 0.16) * w, b - h * 0.47); o('#7a4a2a', 1.3); }
   g.fillStyle = '#5b2f2f'; g.beginPath(); g.rect(a - w * 0.07, b - h * 0.62, w * 0.14, h * 0.62); g.fill(); o('#241722'); disc(g, a + w * 0.04, b - h * 0.3, 1.5, '#ffd66b', null); g.fillStyle = '#eaf2fa'; g.beginPath(); g.moveTo(a - w * 0.5, b + 4); g.quadraticCurveTo(a - w * 0.3, b - h * 0.16, a - w * 0.09, b + 1); g.lineTo(a + w * 0.09, b + 1); g.quadraticCurveTo(a + w * 0.3, b - h * 0.18, a + w * 0.52, b + 4); g.closePath(); g.fill();
 }
-/* a polar bear sitting in the snow, looking up to the right, 100 high with its seat at (0, 0). joy: 0 calm, 1 happy */
-function bear(x, a, b, h, joy, wag, flip) {
-  const F = '#f4f8fb', S = '#c9d9e8', E = INK, w = clamp(h * 0.024, 1.3, 2.2), P = q => Game.art(x, a, b, h / 100, q, { flip });
-  P([['M-31-9C-37-12-40-7-36-3C-33 0-28-2-27-6Z', F, E, w], ['M-29 1C-39-18-34-44-19-57C-10-65 7-66 14-56C23-42 25-20 23 1Z', F, E, w], ['M-27-3C-34-19-30-40-20-51C-24-32-22-14-13-2Z', S, null]]);
-  /* back leg and foot, then the front leg */
-  P([['M-14 1C-22-9-17-26-3-26C8-26 13-15 10-5L24-6C31-7 33 1 27 2L-8 2Z', F, E, w], ['M22-4L23 0M26-4.6L27-0.6', null, E, w * 0.8]]);
-  const up = joy * (10 + 3 * wag); P([[`M8-49C15-47 21-38 ${23 + up * 0.7}-${27 + up * 1.4}C${25 + up} -${22 + up * 1.5} ${19 + up} -${17 + up * 1.5} ${14 + up * 0.8}-${21 + up * 1.3}C9-29 4-37 3-44Z`, F, E, w]]);
-  P([['M10-50L15-33L23-37L17-53Z', '#d8434f', E, w * 0.8], ['M-22-62C-10-52 8-50 20-58L19-49C7-41-12-42-24-52Z', '#d8434f', E, w * 0.9]]);
-  x.save(); x.translate(a, b); x.scale(h / 100 * (flip ? -1 : 1), h / 100); x.translate(3, -62); x.rotate(-0.42 - 0.06 * joy); x.translate(-3, 62); const u = w / (h / 100), z = (d, fl, st = E, l = u) => { const p = Game.path(d); if (fl) { x.fillStyle = fl; x.fill(p); } if (st) { x.strokeStyle = st; x.lineWidth = l; x.stroke(p); } }; x.lineJoin = x.lineCap = 'round';
-  z('M-15-83C-21-91-12-97-7-90Z', F); z('M-17-62C-21-78-10-91 5-91C15-91 21-86 25-81C33-80 41-77 42-72C42-66 34-63 26-63C20-57 12-53 2-53C-8-53-15-56-17-62Z', F); z('M-14-62C-16-72-12-80-6-85C-9-74-6-64 4-57C-4-55-11-57-14-62Z', S, null);
-  z('M3-91C1-100 13-101 14-92Z', F); z('M6-92C6-96 10-96.500 11-92.500Z', S, null); z('M37-78C41-78 43.500-74.500 41.500-72C39-70 35.500-72 35.500-75Z', E, null);
-  if (joy > 0.5) { z('M14-79C16-82.500 20-82 21-78.500', null, E, u * 1.1); z('M39-70C36-64 29-64 25-67C28-60 36-59 39-66Z', '#7c2f42'); } else { x.fillStyle = E; x.beginPath(); x.arc(17.5, -79, 2.3, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(18.3, -80, 0.8, 0, TAU); x.fill(); z('M39-70C37-66 32-65 28-67', null, E, u * 0.9); }
+/* one bear's arm: from the shoulder s, bending at the elbow e, to the paw p. o.open: the near arm has no line at the shoulder, so it grows out of the body. o.pads: show the paw's pads */
+function arm(x, s, e, p, fill, edge, lw, o) {
+  const at = t => [0, 1].map(i => (1 - t) ** 2 * s[i] + 2 * t * (1 - t) * (2 * e[i] - (s[i] + p[i]) / 2) + t * t * p[i]), L = [], Q = [], N = 24, R = 7.2;
+  for (let i = 0; i <= N; i++) { const t = i / N, [a, b] = at(t), [c, d] = at(t + 0.01), n = Math.hypot(c - a, d - b) || 1, w = 8.6 - 2.8 * ease(t * 1.15), u = (d - b) / n * w, v = -(c - a) / n * w; L.push([a + u, b + v]); Q.push([a - u, b - v]); }
+  const pts = g => g.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)), paw = () => { x.beginPath(); x.arc(p[0], p[1], R, 0, TAU); };
+  /* the outline first, twice as wide, then the fill over its inner half, so the paw joins the wrist with no line between them */
+  x.strokeStyle = edge; x.lineWidth = lw * 2; paw(); x.stroke(); x.lineCap = 'butt'; for (const [g, c] of [[L, o.open ? o.open[0] : 0], [Q, o.open ? o.open[1] : 0]]) { x.beginPath(); pts(g.slice(c)); x.stroke(); } x.lineCap = 'round';
+  x.fillStyle = fill; x.beginPath(); pts([...L, ...Q.slice().reverse()]); x.closePath(); x.fill(); paw(); x.fill();
+  const [a, b] = at(0.86); x.save(); x.translate(...p); x.rotate(Math.atan2(p[1] - b, p[0] - a));
+  if (o.pads) { x.fillStyle = '#5b6b80'; x.beginPath(); x.ellipse(-0.8, 0, 2.5, 3.2, 0, 0, TAU); x.fill(); for (const k of [-0.95, -0.32, 0.32, 0.95]) { x.beginPath(); x.arc(4.4 * Math.cos(k), 4.6 * Math.sin(k), 1.1, 0, TAU); x.fill(); } }
+  else if (!o.tiny) { x.strokeStyle = edge; x.lineWidth = lw * 0.8; for (const k of [-0.38, 0.38]) { x.beginPath(); x.moveTo(R * 0.98 * Math.cos(k), R * 0.98 * Math.sin(k)); x.lineTo(R * 0.55 * Math.cos(k), R * 0.55 * Math.sin(k)); x.stroke(); } }
+  x.restore();
+}
+/* a polar bear sitting in the snow, facing right, 100 high with its seat at (a, b). m.joy: 0 calm to 1 cheering, m.sad: 0 to 1 let down, m.look: how far its head tips up, in radians, m.wave: -1 to 1, m.blink, m.head: size of the head */
+function bear(x, a, b, h, m) {
+  const F = '#f4f8fb', S = '#cfdeeb', E = INK, RD = '#d8434f', DR = '#a92c3b', k = h / 100, w = clamp(h * 0.024, 1, 2) / k, { joy, sad, wave } = m, z = (d, fl, st = E, l = w) => { const p = Game.path(d); if (fl) { x.fillStyle = fl; x.fill(p); } if (st) { x.strokeStyle = st; x.lineWidth = l; x.stroke(p); } }, go = (p, q, u) => [mix(p[0], q[0], u), mix(p[1], q[1], u)], up = wave * 2.6 * joy;
+  x.save(); x.translate(a, b); x.scale(k, k); x.lineJoin = x.lineCap = 'round';
+  /* the tail, then the far arm, behind the body */
+  z('M-29-10C-36-15-41-9-37-4C-34 0-28-1-26-6Z', F);
+  arm(x, [13, -40], go([12, -30], [36, -40 - up * 0.4], joy), go([10, -18], [52, -61 - up], joy), S, E, w, { pads: joy > 0.6, tiny: h < 40 });
+  z('M-28 2C-38-17-34-43-20-56C-11-64 9-65 16-55C25-42 27-20 24 2Z', F);
+  z('M-26.800 0.900C-35.500-18-32-41-20-53C-25-34-24-15-16 0.900Z', S, null);
+  /* the near leg and its foot */
+  z('M-15 2C-23-8-18-25-4-25.500C8-26 14-16 11-6L23-7.500C31-8.500 34 1 27.500 2Z', F); z('M22.500-3.500L24 0M26.500-4L28-0.500', null, E, w * 0.8);
+  /* the head turns on the neck, which goes down into the scarf */
+  x.save(); x.translate(1, -58); x.rotate(-m.look); x.scale(m.head, m.head); x.translate(-1, 58);
+  z('M3-86C0-99 14-102 15-91L13-84Z', S);
+  /* where the neck goes into the scarf, which stays put while the head turns */
+  const N = (p, q) => { const c = Math.cos(m.look), s = Math.sin(m.look), u = (p - 1) / m.head, v = (q + 58) / m.head; return [1 + u * c - v * s, -58 + u * s + v * c]; }, T = N(16, -52), K1 = N(-21, -51), K2 = N(4, -48), n1 = K1.map(v => v.toFixed(2)).join(' ');
+  const open = 0.5 * joy, C0 = [23, -67], r = (p, q) => { const c = Math.cos(open), s = Math.sin(open); return [C0[0] + (p - 23) * c - (q + 67) * s, C0[1] + (p - 23) * s + (q + 67) * c]; }, B = (...q) => x.bezierCurveTo(...r(q[0], q[1]), ...r(q[2], q[3]), ...r(q[4], q[5]));
+  /* inside the mouth, then the tongue */
+  if (open > 0.02) { x.beginPath(); x.moveTo(...C0); x.lineTo(40, -67); const q = r(38, -65.5), n = go([40, -67], q, 0.5); x.quadraticCurveTo(n[0] - 1.5, n[1], ...q); x.closePath(); x.fillStyle = '#7c2436'; x.fill(); x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.save(); x.beginPath(); x.moveTo(...C0); x.lineTo(39, -67); x.lineTo(...r(38, -64)); x.closePath(); x.clip(); x.translate(...C0); x.rotate(open); x.fillStyle = '#ef8d95'; x.beginPath(); x.ellipse(8.4, 0.9, 5, 2.4 * joy, 0, 0, TAU); x.fill(); x.restore(); }
+  /* the lower jaw swings from the corner of the mouth, and the throat follows it */
+  x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); { const p = r(27, -57.4), q = T; x.quadraticCurveTo(...p, ...q); } x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.lineTo(...K2); x.lineTo(12, -70); x.closePath(); x.fillStyle = F; x.fill(); x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); x.quadraticCurveTo(...r(27, -57.4), ...T); x.stroke();
+  { const d = `M${n1}C-24-72-14-92 5-92C14-92 20-87.500 24-82C32-82 40-80.500 43.500-77C47-73 45-67.500 40-66.500C35-65.500 28-65 23-67`; z(d + `C19-64 16-60 ${K2.map(v => v.toFixed(2)).join(' ')}Z`, F, null); z(d, null); }
+  { const e = N(-9, -49), g = N(-19.5, -51); z(`M${g[0].toFixed(2)} ${g[1].toFixed(2)}C-22-71-16-85-6-89.500C-13-77-12-64 ${e[0].toFixed(2)} ${e[1].toFixed(2)}Z`, S, null); }
+  z('M-13-81C-21-91-10-100-2.500-89C-5-85-9-82-13-81Z', F, null); z('M-13-81C-21-91-10-100-2.500-89', null); z('M-12-84C-15-90-9-93.500-5.500-88.500C-7.500-86-9.500-84.500-12-84Z', '#e3a9ae', null);
+  z('M39.500-79.500C43-81 47.500-78 46-74.500C44-71.500 39.500-73 39-76Z', E, null); if (h > 60) z('M41-77.800C42-78.600 43.200-78.300 43.800-77.600', null, '#8fa3bd', w * 0.6);
+  /* the corner of the mouth, then the eye and brow */
+  if (sad > 0.5) z('M27-66.300C24-66.800 21-65 19.500-62', null, E, w); else z('M23.500-67C21.500-67.500 20.300-69 20-71', null, E, w * 0.9);
+  if (joy > 0.5) { x.fillStyle = 'rgba(240,130,140,.45)'; x.beginPath(); x.ellipse(13.5, -70.5, 4, 2.6, 0, 0, TAU); x.fill(); z('M12.500-77.500C14-82 19-82 20.500-77.500', null, E, w * 1.15); }
+  else if (m.blink) z('M13.500-78C15.500-76.500 18-76.500 20-78', null, E, w * 1.1); else { disc(x, 16.5, -78, 2.7, E, null); disc(x, 17.4, -79, 0.95, '#fff', null); }
+  if (sad > 0.5) z('M11.500-83C14-85.500 16.500-86.500 19.500-86', null, E, w * 0.9);
+  x.restore();
+  /* the scarf: one end hangs down the chest, the rest goes round the neck */
+  z('M11-49C14-44 17-39 18-31.500L9.500-29.500C9-36 6-42 3-47Z', RD); z('M17.300-35L9.300-32.800', null, '#f4f8fb', 2);
+  z('M-24.500-58C-12-48 8-47 20-56C22.500-54 22.500-49.500 20.500-47C8-38.500-14-39.500-26.500-50C-28-53-27-56.500-24.500-58Z', RD); z('M-20-51C-8-43.500 7-43 17-49', null, DR, w * 0.9);
+  /* the near arm, from the shoulder, in front of the scarf */
+  arm(x, [-6, -35.5 + 3 * joy], go([1 - 2 * sad, -23], [15, -31 + up * 0.4], joy), go([14 - 2 * sad, -17 + 2 * sad], [35, -51 + up], joy), F, E, w, { open: joy > 0.4 ? [7, 2] : [9, 6], pads: joy > 0.6, tiny: h < 40 });
   x.restore();
 }
 /* one curtain of the aurora: pointed rays along a wavy lower edge, in flat steps of colour. up: how far it has spread, 0 to 1 */
@@ -299,7 +336,12 @@ function draw(dt, now) {
   Game.put(x, paint, 0, 0); { const a = 0.08 * n[0] + 0.05 * n[1] + 0.07 * K.glow; if (a > 0.002) { x.save(); x.globalAlpha = a; x.fillStyle = '#4dff98'; x.fillRect(0, G0 + 5, W, H); x.restore(); } }
   /* smoke from the cabin */
   { const a = W * (nar ? 0.8 : 0.79) + (nar ? 56 : 88) * 0.26, b = snow(W * (nar ? 0.8 : 0.79)) + (nar ? 9 : 14) - (nar ? 56 : 88) * 0.9, k = nar ? 0.65 : 1; for (let i = 0; i < 4; i++) { const u = ((reduce ? 0.3 : now * 0.16) + i / 4) % 1; x.globalAlpha = 0.5 * Math.sin(u * Math.PI); disc(x, a + (10 * u + 5 * Math.sin(u * 5 + i)) * k, b - 34 * u * k, (3 + 6 * u) * k, '#c7d6e6', null); } x.globalAlpha = 1; }
-  { const j = K.glow > 0.4 ? 1 : 0, w = Math.sin(now * 7), a = W * (nar ? 0.2 : 0.2), h = nar ? 50 : 78, y = snow(a) + (nar ? 20 : 34); for (const [u, r] of [[0, h * 0.42], [h * 0.78, h * 0.26]]) { x.fillStyle = 'rgba(90,120,160,.35)'; x.beginPath(); x.ellipse(a + u, y + 2 + (u ? 4 : 0), r, r * 0.17, 0, 0, TAU); x.fill(); } bear(x, a, y, h, j, w, false); bear(x, a + h * 0.78, y + 4, h * 0.56, j, -w, false); }
+  { /* the bears watch the charge, cheer for a win and droop after a miss */
+    const M = K.mood, go = (n, v, q) => { M[n] = dt ? mix(M[n], v, 1 - Math.exp(-dt * q)) : M[n]; }, done = st === 'done', q = K.eye || [W * 0.3, 90], h = nar ? 50 : 78, a = W * 0.2, y = snow(a) + (nar ? 20 : 34), t = reduce ? 0 : now;
+    go('joy', done && K.win ? 1 : 0, 7); go('sad', done && !K.win ? 1 : 0, 5);
+    for (const [u, r] of [[0, h * 0.42], [h * 0.92, h * 0.26]]) { x.fillStyle = 'rgba(90,120,160,.35)'; x.beginPath(); x.ellipse(a + u, y + 2 + (u ? 4 : 0), r, r * 0.17, 0, 0, TAU); x.fill(); }
+    [[0, 0, h, 1, 0], [h * 0.92, 4, h * 0.56, 1.14, 1]].forEach(([u, v, k, head, i]) => { const tip = clamp(Math.atan2(y - k * 0.75 - q[1], Math.max(20, q[0] - a - u)), 0.12, 0.5), n = 'look' + i; go(n, M.sad > 0.3 && done ? -0.25 : done && K.win ? 0.3 : tip, 6); bear(x, a + u, y + v - (reduce ? 0 : 2.2 * M.joy * Math.abs(Math.sin(t * 5 + i))) * k / 78, k, { joy: M.joy, sad: M.sad, look: M[n], wave: Math.sin(t * 9 + i * 1.3), blink: !reduce && (t + i * 1.7) % 4.3 < 0.13, head }); });
+  }
 
   /* ---------- the flight, drawn to one scale. A little to the left and down is [out] */
   const top = nar ? 94 : 96, s = (G0 - (nar ? 26 : 40) - top) / (2.5 * R.p + TALL * R.p * 1.3), Ap = R.A * s, infoW = nar ? 134 : 210, free = W - infoW - (nar ? 10 : 24), block = Ap + (nar ? 74 : 104), Sx = Math.max(nar ? 60 : 100, (free - block) / 2 + (nar ? 24 : 40)), Z = [-0.32, 0.24], at = ([a, z, d]) => [Sx + (a + Z[0] * z) * s, top + (d + Z[1] * z) * s], cx = Sx + Ap / 2, big = nar ? 13 : 15.5, F = K.F;
@@ -314,7 +356,7 @@ function draw(dt, now) {
   if (st === 'aim') { /* its two velocities, each to the same scale */
     const kv = nar ? 12 : 22, v1 = vp / 1e6 * kv, v2 = vl / 1e6 * kv, u = Math.hypot(...Z), dx = Z[0] / u, dy = Z[1] / u, e1 = [p0[0] + dx * (rb + v1), p0[1] + dy * (rb + v1)], e2 = [p0[0], p0[1] + rb + v2];
     arrow(x, p0[0] + dx * rb, p0[1] + dy * rb, ...e1, C.GN, nar ? 2.6 : 3.4); arrow(x, p0[0], p0[1] + rb, ...e2, C.GN, nar ? 2.6 : 3.4); vsym(x, 'per', e1[0] - (nar ? 2 : 4), e1[1] + (nar ? 14 : 17), big, C.GN); vsym(x, 'par', e2[0] + (nar ? 5 : 7), e2[1] - 2, big, C.GN); }
-  ball(x, ...p0, rb, R.ion);
+  ball(x, ...p0, rb, R.ion); K.eye = p0;
   /* what is given */
   if (st === 'aim') {
     const yA = top - (nar ? 24 : 30), dim = (a, b, c, d) => { arrow(x, (a + c) / 2, (b + d) / 2, a, b, '#fff', 2); arrow(x, (a + c) / 2, (b + d) / 2, c, d, '#fff', 2); }; dim(Sx, yA, Sx + Ap, yA); line(x, [[Sx, yA - 5], [Sx, top - rb - 4]], 'rgba(255,255,255,.55)', 1.3, [4, 4]); line(x, [[Sx + Ap, yA - 5], [Sx + Ap, top + (0.5 - TALL * 1.4) * R.p * s]], 'rgba(255,255,255,.55)', 1.3, [4, 4]); Game.label(x, R.A.toLocaleString('en-CA') + ' m', cx, yA - 11, { s: big });
@@ -327,7 +369,7 @@ function draw(dt, now) {
 }
 fresh(); let kept = null;
 Game.setup({ canvas: 'view', aria: 'A snowy night with two polar bears and a cabin. High above, a charge circles down along Earth’s magnetic field toward three patches of oxygen. The distance across and the distance between the patches are marked.', draw(dt, t) { const v = window.__helix.view; if (!kept) kept = { yaw: v.yaw, pitch: v.pitch }; draw(dt, t); }, leave() { if (kept) Object.assign(window.__helix.view, kept); kept = null; } });
-window.GameTest = { K, get R() { return R; }, set R(v) { R = v; aim(); }, flight, judge, best, why, fresh, go, aim };
+window.GameTest = { K, bear, get R() { return R; }, set R(v) { R = v; aim(); }, flight, judge, best, why, fresh, go, aim };
 }
 </script>
 <script src="../assets/lab.js?v=2"></script>
