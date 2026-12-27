@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}.nudge{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.nudge .btn{min-height:40px;padding:0;font-size:20px;line-height:1}html.full.bare .panel>.forG>.ctl{min-width:250px}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=86"></script>
+<script src="../catalogue.js?v=76"></script>
+<script src="../assets/site.js?v=84"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform high above the water, with a close-up of him and bars for each kind of energy."></canvas></div>
@@ -61,7 +61,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/bungee.js?v=6"></script>
+<script src="../assets/bungee.js?v=7"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, txt, rr, panel, tiles, unit, set, loop, LS, LR, LP, reduce } = Kit, B = Bungee, G = 9.81, { rnd } = Game;
@@ -209,10 +209,17 @@ const Calm = (() => {
     const go = how === 'soak' ? 1 : sm(clamp(t / 0.36, 0, 1)), sway = reduce ? 0 : 3 * Math.sin(clock * 4.2) * clamp(Math.abs(v) / 8, 0, 1), grip = (p, s, e) => umb ? { ...p, sR: s, eR: e } : p; let p = grip(STAND, 34, 112);
     if (how !== 'up') { const f = { ...FALL, sL: FALL.sL + sway, sR: FALL.sR - sway }; p = B.blend(p, B.blend(grip(f, 56, 98), grip(LONG, 56, 96), sm(clamp(x / 3, 0, 1))), go); if (how === 'soak') p = B.blend(p, grip(FLOAT, 48, 102), sm(clamp(t / 0.55, 0, 1))); } p.toe = p.toe > 0.4 ? 1 : 0; return p;
   }
+  /* his face, one of the game's: nervous while he waits, a shout as he falls, gritted teeth while the cord stops him, a grin on the way up. Near the top and the bottom of a bounce he keeps the last one, so it never flickers. t: seconds in this state, x: the stretch of the cord */
+  let feel = 'scared', still = -1;
+  function face(how, t, x, v) {
+    if (how === 'up') { still = -1; return feel = 'scared'; } if (how === 'soak') return feel = t < 0.5 ? 'wow' : 'sad';
+    if (Math.abs(v) > 1.5) { still = -1; return feel = v < 0 ? 'glee' : x > 1.3 ? 'squeeze' : 'wow'; }
+    if (still < 0 || t < still) still = t; else if (t - still > 1.2) feel = 'glee'; /* he only hangs there now */ return feel;
+  }
   /* him: painted on his own small sheet, then a pale edge all round, then himself */
   function jumper(x, px, py, k, st) {
     const z = x.getTransform().a || 1, w = 2.6 * k, up = 2.75 * k, dn = 0.3 * k, e = clamp(k * 0.008, 0.75, 1.2); pad = pad || [0, 1].map(() => document.createElement('canvas')); const G = pad.map(c => { const W = Math.ceil(w * z), H = Math.ceil((up + dn) * z); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); return g; });
-    G[0].setTransform(z, 0, 0, z, 0, 0); B.man(G[0], w / 2, up, k, st.pose, { mood: 'calm', small: 0.93, hair: st.wet ? 'wet' : 'dry', wet: st.wet, load: st.load, umb: st.umb });
+    G[0].setTransform(z, 0, 0, z, 0, 0); B.man(G[0], w / 2, up, k, st.pose, { mood: st.mood, small: 0.93, hair: st.wet ? 'wet' : 'dry', wet: st.wet, load: st.load, umb: st.umb });
     /* quieter colours: a little of the night over all of him */
     G[0].setTransform(1, 0, 0, 1, 0, 0); G[0].globalCompositeOperation = 'source-atop'; G[0].fillStyle = 'rgba(52,74,112,.17)'; G[0].fillRect(0, 0, pad[0].width, pad[0].height); G[0].globalCompositeOperation = 'source-over'; G[1].drawImage(pad[0], 0, 0); G[1].globalCompositeOperation = 'source-in'; G[1].fillStyle = '#dfe8f5'; G[1].fillRect(0, 0, pad[1].width, pad[1].height);
     const a = px - w / 2, b = py - up, W = pad[0].width / z, H = pad[0].height / z; for (let i = 0; i < 12; i++) x.drawImage(pad[1], a + e * Math.cos(i * TAU / 12), b + e * Math.sin(i * TAU / 12), W, H); x.drawImage(pad[0], a, b, W, H);
@@ -248,7 +255,7 @@ const Calm = (() => {
   const panel = (x, a, b, w, h, nar) => { rr(x, a, b, w, h, nar ? 10 : 14); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke(); };
   /* the two forces on him, to one scale */
   function forces(x, q, cx, py, k, w, y1, vh, nar) { const sc = vh * 0.24 / (q.m * G * 2.2), Fx = pull(q), Fg = q.m * G, z = nar ? 14 : 18, lw = nar ? 4.5 : 6, yh = py - 0.98 * k, o = Math.min(0.92 * k, w / 2 - (nar ? 13 : 20)), y2 = Math.min(yh + Fg * sc, y1 + vh - 5); B.arrow(x, cx - o, yh, y2, B.FG, lw); B.vec(x, 'F', 'g', cx - o, yh - (nar ? 11 : 15), B.FG, z); if (Fx > 1) { const y3 = Math.max(y1 + (nar ? 4 : 6), yh - Fx * sc); B.arrow(x, cx + o, yh, y3, B.FX, lw); B.vec(x, 'F', 'x', cx + o, yh + (nar ? 15 : 20), B.FX, z); } }
-  return { whole, near, panel, pose };
+  return { whole, near, panel, pose, face };
 })();
 
 /* ---- the simulation ---- */
@@ -268,7 +275,7 @@ function drawSim(dt) {
   const fz = q.hit ? S.frozen : q, E = energy(fz), all = E.g + E.k + E.e + E.w, all0 = fz.m * G * fz.h;
   const soak = S.st === 'soak', st = looks({ q, load: LS('mm') ? (q.m - M0) / 40 : 0.5, umb: q.F ? 0.3 + q.F / 200 * 0.9 : 0, broken: soak, wet: S.wet, since: S.since, z: S.z, spit: -1, forces: !soak }, S.st === 'up' ? 'up' : soak ? 'soak' : 'fly', S.t, E.x);
   if (S.st === 'fly' && q.v < -1) st.hair = 'dry';
-  st.pose = Calm.pose(S.st, S.t, E.x, q.v, st.umb); Calm.whole(x, L, st);
+  st.pose = Calm.pose(S.st, S.t, E.x, q.v, st.umb); st.mood = Calm.face(S.st, S.t, E.x, q.v); Calm.whole(x, L, st);
   /* how long the cord is, and how far it is stretched */
   const { x0, yd, yw, s, km, right, strip, pw, m } = L, z = nar ? 14 : 17, bx = x0 + (nar ? 34 : 62), lx = L.pier + (nar ? 26 : 38); B.span(x, lx, yd, yw, nar ? f(q.h, 0) + ' m' : 'h = ' + f(q.h, 0) + ' m', z, '#fff', 6, 0.27);
   { const yl = yd + Math.min(q.L, q.h) * s; B.span(x, bx, yd, yl, 'L', z, '#ffb7a6', 5, 0.7); const d = Math.min(q.d, q.h); if (d > q.L) { const y2 = yd + d * s; if (y2 - yl > 4) B.span(x, bx, yl, y2, y2 - yl > 34 ? 'x' : '', z, B.FX, 5); } }
@@ -351,7 +358,7 @@ loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt); });
 window.BJ = { S, J, lowest, body, move, energy, deal, judge, chosen }; /* for the tests */
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   run: 'rerun',

@@ -53,8 +53,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=86"></script>
+<script src="../catalogue.js?v=76"></script>
+<script src="../assets/site.js?v=84"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
@@ -71,7 +71,7 @@
   <div class="panel" data-pic="no">
     <div class="gt" id="playSeg" role="group" aria-label="Simulation or game"><button id="goExplore" aria-pressed="true">Simulation</button><button id="goGame" aria-pressed="false">Physics game</button></div>
     <div id="ringBox" hidden>
-      <h2>Steer by Hand</h2>
+      <h2>Steer by Hand Rules</h2>
       <div class="seg" id="gseg" role="group" aria-label="Round"><button data-r="0" aria-pressed="true" aria-label="Round 1">1</button><button data-r="1" aria-pressed="false" aria-label="Round 2">2</button><button data-r="2" aria-pressed="false" aria-label="Round 3">3</button><button data-r="3" aria-pressed="false" aria-label="Round 4">4</button><button data-r="4" aria-pressed="false" aria-label="Round 5">5</button></div>
       <p id="gnote"></p>
       <div class="row"><button class="btn" id="ghand" data-side="left" aria-pressed="false">Show a hand</button><button class="btn acc" id="ggo" disabled>Go</button></div>
@@ -118,7 +118,7 @@
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/hands.js?v=3"></script>
 <script src="../assets/people.js?v=2"></script>
-<script src="../assets/ring-game.js?v=1"></script>
+<script src="../assets/ring-game.js?v=2"></script>
 <script src="../assets/quiz-button.js?v=2"></script>
 <script>
 {
@@ -876,7 +876,7 @@ $('goExplore').onclick=()=>setGame(false);$('goGame').onclick=()=>setGame(true);
 
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=renderer.domElement.clientHeight||stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();RingGame.size(w,h);}
-window.DRAGS=()=>Qz.on?[]:[{id:'view',c:stage,W:1,x:0.14,y:0.85*stage.clientHeight/stage.clientWidth,how:'view',all:true}]; /* what can be dragged, for the hand in pointer.js */
+window.DRAGS=()=>Qz.on||RingGame.on?[]:[{id:'view',c:stage,W:1,x:0.14,y:0.85*stage.clientHeight/stage.clientWidth,how:'view',all:true}]; /* what can be dragged, for the hand in pointer.js */
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const at=new THREE.Vector3(),way=new THREE.Vector3();

@@ -11,16 +11,6 @@
         dim:  true to draw it faintly; avoid: an angle where no arrowhead is drawn
         rel:  true where the drawing refits itself while the value changes: the value then follows how far the pointer moves, not where it is
         off:  true while it can't be dragged. A handle is also off while the Lab tools hide or lock one of its controls.
-   THE THING ITSELF (Johnson, Dec 27: grab the laser, the spear). A handle with own: true draws nothing. It is the object that the page draws, and the slider stays where it is:
-      { own: true, id: 'th1', x, y, R }            a round thing, R its radius. For a long one seg: [[x, y], [x, y], ...] with R half its width, for a wide one box: [x, y, w, h]
-        turn: [x, y, k]                            it turns round that point: the value goes up by k for each degree clockwise on the screen (k below 0: the other way)
-                                                   put: v => ... with from: v0 takes the value itself, where one slider isn't enough (a heading to the left or the right)
-        set: { th1: (px, py) => value }            or it is moved: the value for the place (px, py) of the handle, as above. rel, off, grab, drop as above
-        how: 'ew', 'ns', 'all' or 'rim'            which way it goes, for the hand with arrows (Drag.things)
-      The mouse takes it within 5 px of its edge and a finger within a band of at least 52 px, and a swipe anywhere else goes on scrolling the page.
-      Drag.lit(x, id, g => ...) draws the object, with a bright edge round it while the mouse is on it or it is held. Drag.hot(id) says which: 1, 2, or 0 for neither.
-        at: [x, y]                                 where the hand with arrows takes it (the middle if left out). gap: from there to where its arrows start. only: -1: in a game, an arrow up or to the left alone, where words stand below. Drag.grabbed is the thing in hand. hint: false: no hand for this one
-      Two parts of one thing (four rods, two sources) are two handles, with their own key where their rules differ. lit and hot take a list of keys too
    Drag.set(id, value) sets a control the same way. Drag.held is the handle in hand, or null. */
 window.Drag = (() => {
   const $ = id => document.getElementById(id), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -92,17 +82,9 @@ window.Drag = (() => {
   const at = (c, e) => { const [b, k] = scale(c); return [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; };
   const pics = new Map(); let hold = null, used = false;
   const can = h => !h.off && Object.keys(h.set || {}).concat(h.ids || []).every(free);
-  /* how far a point is from the edge of a thing: 0 or less inside it */
-  const away = (h, px, py) => {
-    if (h.box) { const [a, b, w, q] = h.box, u = Math.max(a - px, px - a - w), v = Math.max(b - py, py - b - q); return u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v); }
-    if (!h.seg) return Math.hypot(px - h.x, py - h.y) - (h.R || 0); let d = 1e9;
-    h.seg.forEach(([a, b], i) => { const [c, e] = h.seg[i + 1] || [a, b], l = (c - a) ** 2 + (e - b) ** 2, t = l ? clamp(((px - a) * (c - a) + (py - b) * (e - b)) / l, 0, 1) : 0; d = Math.min(d, Math.hypot(px - a - t * (c - a), py - b - t * (e - b))); }); return d - (h.R || 0);
-  };
-  /* turning: the angle from the point it turns round. Taken close to that point, it goes as if taken 30 px away, so that it doesn't jump */
-  const lever = (h, px, py) => { const u = px - h.turn[0], v = py - h.turn[1], l = Math.hypot(u, v), m = Math.max(l, 30); return l < 1 ? [30, 0] : [u / l * m, v / l * m]; };
   function find(c, e, touch) {
     const P = pics.get(c); if (!P) return null; const [px, py] = at(c, e), k = scale(c)[1]; let best = null, q = 1;
-    for (const h of P.list) { if (!can(h)) continue; if (h.own) { const d = away(h, px, py), w = h.box ? Math.min(h.box[2], h.box[3]) / 2 : h.R || 0, m = (touch ? Math.max(26 - w / k, 8) : 5) * k, s = d <= 0 ? 0.3 : 0.3 + 0.7 * d / m; if (s <= q) { q = s; best = h; } continue; } const r = h.look === 'body' ? Math.max(h.r || h.R, touch ? 26 * k : 0) : Math.max(h.r || 0, (touch ? 30 : 20) * k), d = Math.hypot(px - h.x, py - h.y) / r, s = h.look === 'body' ? 0.35 + d * 0.65 : d; if (d <= 1 && s <= q) { q = s; best = h; } }
+    for (const h of P.list) { const r = h.look === 'body' ? Math.max(h.r || h.R, touch ? 26 * k : 0) : Math.max(h.r || 0, (touch ? 30 : 20) * k), d = Math.hypot(px - h.x, py - h.y) / r, s = h.look === 'body' ? 0.35 + d * 0.65 : d; if (d <= 1 && s <= q) { q = s; best = h; } }
     return best && [best, px, py];
   }
   function watch(c) {
@@ -111,11 +93,11 @@ window.Drag = (() => {
     box.addEventListener('pointerdown', e => {
       moved = false; if (e.target !== c || hold || e.button > 0) return; const f = find(c, e, e.pointerType === 'touch'); if (!f) return; e.stopPropagation(); if (e.cancelable) e.preventDefault();
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      const [h, px, py] = f; moved = true; hold = { c, h, key: h.key, id: e.pointerId, ox: px - h.x, oy: py - h.y, sx: px, sy: py }; if (h.turn) { hold.arm = lever(h, px, py); hold.sum = h.from ?? +$(h.id).value; hold.was = Math.atan2(hold.arm[1], hold.arm[0]); } if (!h.own) api.held = h.key; used = true; try { c.setPointerCapture(e.pointerId); } catch (z) { /* the pointer is gone already */ }
+      const [h, px, py] = f; moved = true; hold = { c, h, key: h.key, id: e.pointerId, ox: px - h.x, oy: py - h.y }; api.held = h.key; used = true; try { c.setPointerCapture(e.pointerId); } catch (z) { /* the pointer is gone already */ }
       if (h.grab) h.grab(); c.style.cursor = 'grabbing'; boxes.forEach(b => b.i.classList.toggle('on', b.e.id in (h.set || {}) || (h.ids || []).includes(b.e.id)));
     }, true);
     box.addEventListener('pointermove', e => {
-      if (hold && hold.id === e.pointerId) { e.stopPropagation(); const [px, py] = at(c, e), h = P.list.find(q => q.key === hold.key) || hold.h, a = px - hold.ox, b = py - hold.oy; if (!can(h)) return; if (h.turn) { const g = Math.atan2(hold.arm[1] + py - hold.sy, hold.arm[0] + px - hold.sx), d = Math.atan2(Math.sin(g - hold.was), Math.cos(g - hold.was)); hold.was = g; hold.sum += d * 180 / Math.PI * h.turn[2]; h.put ? h.put(hold.sum) : set(h.id, hold.sum); return; } if (h.to) h.to(a, b, e); else for (const id in h.set) { if (!h.rel) { set(id, h.set[id](a, b)); continue; }
+      if (hold && hold.id === e.pointerId) { e.stopPropagation(); const [px, py] = at(c, e), h = P.list.find(q => q.key === hold.key) || hold.h, a = px - hold.ox, b = py - hold.oy; if (!can(h)) return; if (h.to) h.to(a, b, e); else for (const id in h.set) { if (!h.rel) { set(id, h.set[id](a, b)); continue; }
           const el = $(id), was = hold.last || [hold.h.x, hold.h.y]; hold.acc = hold.acc || {}; hold.acc[id] = clamp((hold.acc[id] ?? +el.value) + h.set[id](a, b) - h.set[id](...was), +el.min, +el.max); set(id, hold.acc[id]); }
         hold.last = [a, b]; return; }
       if (e.target === c && e.pointerType !== 'touch' && !e.buttons) { const f = find(c, e); P.over = f ? f[0].key : null; const want = f ? 'grab' : ''; if (c._cur !== want) { c._cur = want; c.style.cursor = want; } }
@@ -139,21 +121,10 @@ window.Drag = (() => {
     x.restore();
   }
   function show(x, list) {
-    const c = x.canvas; c._dw = c.width / x.getTransform().a; const own = list.filter(h => h.own).map(h => { h.look = 'none'; h.key = h.key || h.id; h.set = h.set || {}; if (h.id && !(h.id in h.set)) h.ids = [h.id].concat(h.ids || []); if (h.seg) { h.x = h.x ?? h.seg[0][0]; h.y = h.y ?? h.seg[0][1]; } if (h.box) { h.x = h.x ?? h.box[0] + h.box[2] / 2; h.y = h.y ?? h.box[1] + h.box[3] / 2; } return h; }); list = list.filter(h => !h.own);
-    list = only ? list.filter(h => !Object.keys(h.set || {}).concat(h.ids || []).some(id => !dots.test(id) && $(id) && $(id).closest('.ctl.dr'))).map(h => ({ ...h, look: 'none' })) : [];
-    document.documentElement.classList.toggle('dr-none', !list.length); list = list.concat(own); if (!list.length && !pics.has(c)) return; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
+    const c = x.canvas; c._dw = c.width / x.getTransform().a; list = only ? list.filter(h => !Object.keys(h.set || {}).concat(h.ids || []).some(id => !dots.test(id) && $(id) && $(id).closest('.ctl.dr'))).map(h => ({ ...h, look: 'none' })) : [];
+    document.documentElement.classList.toggle('dr-none', !list.length); if (!list.length && !pics.has(c)) return; if (!pics.has(c)) watch(c); const P = pics.get(c); list.forEach((h, i) => { h.key = h.key || Object.keys(h.set || {}).join() || 'h' + i; });
     P.list = list.filter(h => can(h) || (hold && hold.key === h.key)); const t = performance.now() / 1000; for (const h of P.list) knob(x, h, hold && hold.c === c && hold.key === h.key, P.over === h.key, t);
   }
-  const kept = c => (pics.get(c) || { list: [] }).list;
-  const hot = key => { if (Array.isArray(key)) return Math.max(...key.map(hot)); if (hold) return hold.key === key ? 2 : 0; for (const P of pics.values()) if (P.over === key && P.list.some(h => h.key === key && can(h))) return 1; return 0; };
-  /* the bright edge: the shape of what is drawn, in one light colour, set a little way out all round behind it */
-  let glow = null; const lit = (x, key, draw, w = 2.2) => {
-    if (hot(key)) { const c = x.canvas, m = x.getTransform(), g = (glow = glow || document.createElement('canvas')).getContext('2d'), d = w * (c.width / c.getBoundingClientRect().width || Math.hypot(m.a, m.b));
-      if (glow.width !== c.width || glow.height !== c.height) { glow.width = c.width; glow.height = c.height; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, c.width, c.height); g.setTransform(m); g.save(); draw(g); g.restore();
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff6d8'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over';
-      x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.shadowBlur = 0; x.globalAlpha = 1; for (let i = 0; i < 16; i++) x.drawImage(glow, d * Math.cos(i * TAU / 16), d * Math.sin(i * TAU / 16)); x.restore(); }
-    draw(x);
-  };
-  const api = { _list: c => kept(c).filter(h => !h.own), things: c => kept(c).filter(h => h.own && can(h)), hot, lit, get grabbed() { return hold && hold.h.own ? hold.key : null; }, show, set, held: null, toDir, fromDir, get used() { return used; } };
+  const api = { _list: c => (pics.get(c) || { list: [] }).list, show, set, held: null, toDir, fromDir, get used() { return used; } };
   return api;
 })();

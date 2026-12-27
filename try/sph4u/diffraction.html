@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=86"></script>
+<script src="../catalogue.js?v=76"></script>
+<script src="../assets/site.js?v=84"></script>
 <section class="sim" id="p-diffraction">
   <div class="left">
     <div class="stage"><canvas id="c2"></canvas></div>
@@ -53,7 +53,7 @@
 </section>
 <footer><div class="forG" hidden><p>Calm means under 10&nbsp;cm from trough to crest at the boat, one tenth of the height outside. The waves behind the gap are added up from many small sources across it (Huygens). All the waves have one wavelength here, but real seas mix many, so real harbours are never this calm. Waves reflected by the breakwater and the shore are left out. The boats are drawn larger than life, and the waves move about four times as fast as real ones.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
-<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -129,9 +129,9 @@ function drawDiffraction(t){
     let s=0;for(const sy of src){const r=Math.hypot(px-xb-0.35,py-sy);s+=Math.cos(k*(xb+0.35+r)-om*tt)/Math.sqrt(r+0.5);}return s/norm;
   });
   const sc=W/WW,bx=xb*sc,bw=0.7*sc,g=x.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#8a93a6');g.addColorStop(0.5,'#4a5263');g.addColorStop(1,'#2a303c');
-  Drag.lit(x,['gw1','gw2'],x=>{x.fillStyle=g;x.fillRect(bx,0,bw,(yc-w/2)*sc);x.fillRect(bx,(yc+w/2)*sc,bw,H-(yc+w/2)*sc);});
+  x.fillStyle=g;x.fillRect(bx,0,bw,(yc-w/2)*sc);x.fillRect(bx,(yc+w/2)*sc,bw,H-(yc+w/2)*sc);
   pill(x,'Barrier',bx+bw+10,22);pill(x,'Waves in',14,22);
-  Drag.show(x,[1,-1].map(s=>{const e=(yc+s*w/2)*sc,l=W<600?44:90;return {own:true,key:s>0?'gw1':'gw2',hint:s>0,x:bx+bw/2,y:e,box:[bx,s>0?e:e-l,bw,l],at:[bx+bw/2,e+s*14],how:'ns',gap:12,set:{gw:(a,b)=>2*s*(b/sc-yc)}};}));
+  Drag.show(x,[-1,1].map(s=>({key:'gap'+s,x:bx+bw/2,y:(yc+s*w/2)*sc+s*16,dir:'ns',set:{gw:(a,b)=>2*s*((b-s*16)/sc-yc)}})));
   const q=w/lam;
   tiles($('r2'),[['w / λ',f2(q)],['Spreading',q<=1?'Very strong':q<3?'Strong':'Small'],
     ['What you see',q<=1?'The waves spread out almost in a half circle.':q<3?'The waves spread out strongly behind the gap.':'Mostly a straight beam with little spreading.',1]]);
@@ -245,9 +245,7 @@ function draw(dt, now) {
   /* the breakwater, its lights and the gate */
   const TH = 9 * s, arm = Game.sheet(x, 'rocks', 'r', W * 0.5, TH, g => rocks(g, W * 0.5, TH)), top = Y(0) - TH / 2, gap = w * s / 2; x.save(); Game.put(x, arm, W / 2 + gap, top); x.translate(W / 2 - gap, top); x.scale(-1, 1); x.drawImage(arm, 0, 0, W * 0.5, TH); x.restore();
   if (K.st === 'aim' || K.t < 0.35) { const u = K.st === 'aim' ? 0 : clamp(K.t / 0.35, 0, 1), half = gap * (1 - u); for (const k of [-1, 1]) { const a = X(0) + k * gap, b = X(0) + k * (gap - half); line(x, [[a, Y(0)], [b, Y(0)]], INK, 8, []); line(x, [[a, Y(0)], [b, Y(0)]], '#f4f7fb', 5.4, []); line(x, [[a, Y(0)], [b, Y(0)]], '#e23d4d', 5.4, [7, 7]); } }
-  const TR = Math.max(5 * s, 10); Drag.lit(x, ['gg1', 'gg2'], x => { const calm = Drag.hot(['gg1', 'gg2']); tower(x, X(0) - gap - TR * 0.8, Y(0), TR, '#1fae68', calm ? 0 : 0.5 + 0.5 * Math.sin(now * 2.4)); tower(x, X(0) + gap + TR * 0.8, Y(0), TR, '#e8414f', calm ? 0 : 0.5 - 0.5 * Math.sin(now * 2.4)); });
-  /* either light opens and closes the gap, except while the waves run in */
-  Drag.show(x, [1, -1].map(k => ({ own: true, key: k > 0 ? 'gg1' : 'gg2', hint: k > 0, x: X(0) + k * (gap + TR * 0.8), y: Y(0), R: TR * 1.15, how: 'ew', off: K.st === 'run' || K.st === 'done' && K.won, set: { gg: p => 2 * (k * (p - X(0)) - TR * 0.8) / s } })));
+  const TR = Math.max(5 * s, 10); tower(x, X(0) - gap - TR * 0.8, Y(0), TR, '#1fae68', 0.5 + 0.5 * Math.sin(now * 2.4)); tower(x, X(0) + gap + TR * 0.8, Y(0), TR, '#e8414f', 0.5 - 0.5 * Math.sin(now * 2.4));
   /* once it is calm, the ferry comes in */
   if (K.st === 'done' && K.won) { const u = clamp((K.t - K.end) / 5, 0, 1), e = 1 - (1 - u) ** 1.7; ferry(x, X(0), mix(strip - 20 * s, Y((H - Y(0)) / s - 7 - 17 - 5), e), 10 * s, (1 - u) ** 0.7); }
   /* what is known: wavelength, gap and where the boats lie */

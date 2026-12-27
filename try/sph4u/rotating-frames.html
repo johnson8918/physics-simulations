@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=86"></script>
+<script src="../catalogue.js?v=76"></script>
+<script src="../assets/site.js?v=84"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A turntable from above, with a rider holding a rope tied to the centre pole. Round it are a mat with a padded wall and a grid of 1 metre squares"></canvas></div>
@@ -57,7 +57,7 @@
 </section>
 <footer><div class="forG" hidden><p>The picture is from above, so the ball’s height isn’t shown, and air resistance is left out. A teacher catches a ball that passes within 25&nbsp;cm. The throw speed is the speed the thrower gives the ball, measured on the platform.</p></div><p class="forS">The deck is smooth, so there is no friction on it, and only the rope pulls the rider in. Past the edge, a mat slows the rider down (μ<sub>k</sub> = 0.20) until they stop or reach the padded wall. The squares on the ground are 1&nbsp;m wide.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
@@ -424,7 +424,7 @@ function play(dt) {
   /* names: outward of the two at the edge. The middle one's stays clear of the ball's way in */
   const nameAt = m => { if (m) { const q = ang + (m > 1 ? Math.PI : 0), w = Kit.width(x, WHO[m].name, 14, 800) / 2, c = Math.cos(q), s = Math.sin(q), d = RD * sc + 9 + 8 * Math.abs(s) + w * Math.abs(c); return [clamp(O[0] + d * c, w + 6, W - w - 6), clamp(O[1] - d * s, top + 10, H - low - 10)]; } const g = i ? to : to + Math.PI; return [O[0] + 0.42 * sc * Math.cos(g + ang), O[1] - 0.42 * sc * Math.sin(g + ang)]; };
   const named = m => !(gnd && over) || m === i || m === j;
-  if (!(gnd && over) && !fly) { const l = 0.95, p0 = 0.44, dir = q => [A[0] + q * Math.cos(to + a), A[1] + q * Math.sin(to + a)], s0 = S(dir(p0)), s1 = S(dir(l)); Drag.lit(x, 'ga', x => dart(x, s0, s1, 5, C.YE));
+  if (!(gnd && over) && !fly) { const l = 0.95, p0 = 0.44, dir = q => [A[0] + q * Math.cos(to + a), A[1] + q * Math.sin(to + a)], s0 = S(dir(p0)), s1 = S(dir(l)); dart(x, s0, s1, 5, C.YE);
     if (!over && Math.abs(a) > 0.1) { x.strokeStyle = C.YE; x.lineWidth = 2; x.beginPath(); x.arc(...P, 0.6 * sc, -mid, -(mid + a), a > 0); x.stroke(); const b = mid + (Math.abs(a) > 0.5 ? a / 2 : a + Math.sign(a) * 0.3), r = Math.abs(a) > 0.5 ? 0.79 : 0.8; say(Math.round(Math.abs(a) / D) + '°', [P[0] + r * sc * Math.cos(b), P[1] - r * sc * Math.sin(b)], C.YE); } }
   if (gnd && over && i) { /* over the ground, the throw and the thrower's own velocity add up */
     const k = 0.17, r = K.r, p0 = A, p1 = [p0[0] + k * r.U[0], p0[1] + k * r.U[1]], p2 = [p1[0] + k * r.v[0], p1[1] + k * r.v[1]], [s0, s1, s2] = [p0, p1, p2].map(p => S(p, K.phi0));
@@ -438,8 +438,6 @@ function play(dt) {
   x.fillStyle = '#0b1322'; x.fillRect(0, H - low, W, low); { const g = `T = ${K.T.toFixed(1)} s, throw ${K.u.toFixed(1)} m/s`, big = document.documentElement.matches('.full'); /* full screen hides the readings, so the picture gives them */ txt(x, big && nar ? g : (gnd ? 'Ground view' : 'Platform view') + (W < 385 ? '' : ', slow motion'), 14, H - 13, { s: 13, w: 700 }); if (big && !nar) txt(x, g, W / 2, H - 13, { a: 'center', s: 13, w: 700 }); }
   { const t = (nar ? '' : 'platform ') + (K.sign > 0 ? 'turns counterclockwise' : 'turns clockwise'), c = [W - 24, H - 14], g = K.sign; txt(x, t, W - 40, H - 13, { a: 'right', s: 13, w: 700, c: C.CY }); x.save(); x.translate(...c); x.scale(g, 1); x.strokeStyle = x.fillStyle = C.CY; x.lineWidth = 2.4; x.beginPath(); x.arc(0, 0, 6.5, -1, -5, true); x.stroke(); const e = -5; x.translate(6.5 * Math.cos(e), 6.5 * Math.sin(e)); x.rotate(e - Math.PI / 2); x.beginPath(); x.moveTo(8, 0); x.lineTo(-1, -4.4); x.lineTo(-1, 4.4); x.fill(); x.restore(); }
   Game.banner(x, W, nar, top);
-  /* the arrow turns round the thrower, seen from the platform. Over the ground the platform would carry it away from the finger */
-  { const q = z => S([A[0] + z * Math.cos(to + a), A[1] + z * Math.sin(to + a)]); Drag.show(x, [{ own: true, id: 'ga', how: 'rim', off: K.st !== 'aim' || gnd, seg: [q(0.95), q(0.4)], at: q(0.82), R: 6, turn: [...P, 1] }]); }
   /* the panel */
   const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;
   Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'New round' : 'Next throw'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
@@ -449,7 +447,7 @@ function play(dt) {
 fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the centre and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [
