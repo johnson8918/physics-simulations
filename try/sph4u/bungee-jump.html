@@ -18,7 +18,7 @@
 <script src="../assets/site.js?v=80"></script>
 <section class="sim">
   <div class="left">
-    <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform on a bridge over the Rideau River, with a close-up of him and bars for each kind of energy."></canvas></div>
+    <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform high above the water, with a close-up of him and bars for each kind of energy."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
@@ -57,11 +57,11 @@
     </div>
   </div>
 </section>
-<footer><p>Uses g = 9.81 m/s². The cord has no mass and obeys Hooke’s law. In the picture of the bridge, Mr. Li is drawn larger than the heights around him.</p></footer>
+<footer><p>Uses g = 9.81 m/s². The cord has no mass and obeys Hooke’s law. In the picture of the whole jump, Mr. Li is drawn larger than the heights around him.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/bungee.js?v=5"></script>
+<script src="../assets/bungee.js?v=6"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, txt, rr, panel, tiles, unit, set, loop, LS, LR, LP, reduce } = Kit, B = Bungee, G = 9.81, { rnd } = Game;
@@ -179,6 +179,78 @@ function looks(st, how, t, x) {
   if (how === 'soak' && st.log) p = mouthful(st, p), mood = st.mood; st.pose = p; st.mood = mood; st.hair = hair; return st;
 }
 
+/* ---- the calm pictures of the simulation: a dark sky, a plain deck on two piers and dark water. He is the same man as in the game on a calm day, in quieter colours, with a hairline of light round him so that his dark outline shows ---- */
+const Calm = (() => {
+  const LINE = '#dfe8f5', TAU = Math.PI * 2, STEEL = '#33476a', DECK = '#5d7396', DEEP = '#0d2238'; let pad = null;
+  const night = (g, W, H, low) => { const s = g.createLinearGradient(0, 0, 0, low); s.addColorStop(0, '#0f192c'); s.addColorStop(1, '#1f3a60'); g.fillStyle = s; g.fillRect(0, 0, W, H); };
+  /* two low ridges with a line of far trees */
+  const ridge = (a, u, k) => 0.55 + 0.3 * Math.sin(a / u / 2.4 + k) + 0.15 * Math.sin(a / u + 2 * k), sd = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+  const far = (g, W, y, u) => { for (const [amp, col, k, z] of [[2.5, '#22395c', 0.4, 0.34], [1.35, '#182b45', 5.1, 0.38]]) { const top = a => y - amp * u * ridge(a, u, k); g.fillStyle = col; g.beginPath(); g.moveTo(-4, y); for (let a = -4; a < W + 8; a += 6) g.lineTo(a, top(a)); g.lineTo(W + 8, y); g.closePath(); g.fill(); for (let a = 0, i = 0; a < W + 6; i++) { const h = z * u * (0.6 + 0.8 * sd(i + 60 * k)); g.beginPath(); g.moveTo(a, top(a) - h); g.lineTo(a + h * 0.3, top(a) + 3); g.lineTo(a - h * 0.3, top(a) + 3); g.closePath(); g.fill(); a += h * (0.36 + 0.24 * sd(i + 31)); } } };
+  function water(x, a, b, yw, bot, k, top, part) {
+    const line = () => { for (let q = a; q < b + 6; q += 5) x[q === a ? 'moveTo' : 'lineTo'](Math.min(q, b), yw + top(Math.min(q, b))); };
+    x.beginPath(); line(); if (part) { x.strokeStyle = '#7fc4e6'; x.lineWidth = clamp(k * 0.035, 1.8, 3.2); x.lineJoin = 'round'; x.stroke(); } x.lineTo(b, bot); x.lineTo(a, bot); x.closePath();
+    if (part) x.fillStyle = 'rgba(24,78,118,.42)'; else { const s = x.createLinearGradient(0, yw, 0, Math.max(bot, yw + 40)); s.addColorStop(0, '#1b567f'); s.addColorStop(1, DEEP); x.fillStyle = s; } x.fill();
+  }
+  /* the slab with its railing, open for room metres on each side of the platform */
+  function deck(x, px, y, k, a, b, room = 1.15) {
+    const w = clamp(k * 0.02, 1.2, 2.6); x.fillStyle = DECK; x.fillRect(a, y, b - a, 0.2 * k); x.fillStyle = STEEL; x.fillRect(a, y + 0.2 * k, b - a, 0.42 * k); x.fillStyle = LINE; x.fillRect(a, y - w / 2, b - a, w);
+    x.strokeStyle = '#8fa5c6'; x.lineCap = 'butt'; for (const s of [-1, 1]) { const o = px + s * room * k, e = s < 0 ? a : b; if (s * (e - o) <= 0) continue; x.beginPath(); for (let q = o; s * (e - q) > 0; q += s * 0.9 * k) { x.moveTo(q, y); x.lineTo(q, y - k); } x.lineWidth = Math.max(1.2, 0.035 * k); x.stroke(); x.beginPath(); for (const u of [1, 0.55]) { x.moveTo(o - s * 0.017 * k, y - u * k); x.lineTo(e, y - u * k); } x.lineWidth = Math.max(1.6, 0.05 * k); x.stroke(); }
+  }
+  /* the frame behind him, with the ring that the cord is tied to, level with his harness, and the board he stands on */
+  function stand(x, px, y, k) {
+    const e = clamp(k * 0.018, 1, 2.4), t = -(B.HARN + 0.045); x.save(); x.translate(px, y); x.lineJoin = x.lineCap = 'round'; const L = (p, c, w) => { x.beginPath(); p.forEach(([a, b], i) => x[i % 2 ? 'lineTo' : 'moveTo'](a * k, b * k)); x.strokeStyle = c; x.lineWidth = w; x.stroke(); };
+    for (const [p, w] of [[[[-0.46, 0], [-0.42, t], [0.46, 0], [0.42, t]], 0.06], [[[-0.47, t], [0.47, t]], 0.09]]) { L(p, LINE, w * k + 2 * e); L(p, STEEL, w * k); }
+    x.beginPath(); x.arc(0, -(B.HARN - 0.02) * k, 0.06 * k, 0, TAU); x.strokeStyle = LINE; x.lineWidth = Math.max(1.6, 0.035 * k); x.stroke();
+    x.beginPath(); x.rect(-0.86 * k, 0, 1.72 * k, 0.16 * k); x.fillStyle = '#c98d4c'; x.fill(); x.strokeStyle = LINE; x.lineWidth = e; x.stroke(); x.restore();
+  }
+  /* how he stands, falls, hangs from the tight cord and floats. The arms and legs only turn, so they never change length */
+  const stance = (up, aLx, aLy, aRx, aRy, sL, eL, sR, eR, toe) => ({ lean: 0, up, aLx, aLy, aRx, aRy, sL, eL, sR, eR, kn: 1, toe, nod: 0 }), STAND = stance(0.018, -0.115, 0.09, 0.115, 0.09, 17, -9, 17, -9, 0), FALL = stance(0.03, -0.2, 0.235, 0.16, 0.18, 52, 50, 47, 54, 1), LONG = stance(0.085, -0.085, 0.165, 0.085, 0.165, 40, -12, 40, -12, 1), FLOAT = stance(0.085, -0.1, 0.165, 0.1, 0.175, 28, -12, 28, -12, 1);
+  function pose(how, t, x, v, umb) {
+    const go = how === 'soak' ? 1 : sm(clamp(t / 0.36, 0, 1)), sway = reduce ? 0 : 3 * Math.sin(clock * 4.2) * clamp(Math.abs(v) / 8, 0, 1), grip = (p, s, e) => umb ? { ...p, sR: s, eR: e } : p; let p = grip(STAND, 34, 112);
+    if (how !== 'up') { const f = { ...FALL, sL: FALL.sL + sway, sR: FALL.sR - sway }; p = B.blend(p, B.blend(grip(f, 56, 98), grip(LONG, 56, 96), sm(clamp(x / 3, 0, 1))), go); if (how === 'soak') p = B.blend(p, grip(FLOAT, 48, 102), sm(clamp(t / 0.55, 0, 1))); } p.toe = p.toe > 0.4 ? 1 : 0; return p;
+  }
+  /* him: painted on his own small sheet, then a pale edge all round, then himself */
+  function jumper(x, px, py, k, st) {
+    const z = x.getTransform().a || 1, w = 2.6 * k, up = 2.75 * k, dn = 0.3 * k, e = clamp(k * 0.008, 0.75, 1.2); pad = pad || [0, 1].map(() => document.createElement('canvas')); const G = pad.map(c => { const W = Math.ceil(w * z), H = Math.ceil((up + dn) * z); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); return g; });
+    G[0].setTransform(z, 0, 0, z, 0, 0); B.man(G[0], w / 2, up, k, st.pose, { mood: 'calm', small: 0.93, hair: st.wet ? 'wet' : 'dry', wet: st.wet, load: st.load, umb: st.umb });
+    /* quieter colours: a little of the night over all of him */
+    G[0].setTransform(1, 0, 0, 1, 0, 0); G[0].globalCompositeOperation = 'source-atop'; G[0].fillStyle = 'rgba(52,74,112,.17)'; G[0].fillRect(0, 0, pad[0].width, pad[0].height); G[0].globalCompositeOperation = 'source-over'; G[1].drawImage(pad[0], 0, 0); G[1].globalCompositeOperation = 'source-in'; G[1].fillStyle = '#dfe8f5'; G[1].fillRect(0, 0, pad[1].width, pad[1].height);
+    const a = px - w / 2, b = py - up, W = pad[0].width / z, H = pad[0].height / z; for (let i = 0; i < 12; i++) x.drawImage(pad[1], a + e * Math.cos(i * TAU / 12), b + e * Math.sin(i * TAU / 12), W, H); x.drawImage(pad[0], a, b, W, H);
+  }
+  /* a splash: drops that are thrown up and fall back. t: seconds since he hit the water, z: its size */
+  function splash(x, px, yw, k, t, z) {
+    if (t < 0 || t > 1.6) return; x.save();
+    x.globalAlpha = 0.9; x.fillStyle = '#bfe2f4'; const n = Math.round(14 + 34 * z), v = 1.6 + 2.9 * z; for (let i = 0; i < n; i++) { const a = sd(i) * 2 - 1, q = 0.5 + 0.5 * sd(i + 40), h = v * q * t - 4.905 * t * t, r = (0.012 + 0.016 * sd(i + 80)) * k; if (h < 0) continue; x.beginPath(); x.arc(px + a * (0.2 + (0.5 + 0.7 * z) * t) * k, yw - h * k, Math.max(0.9, r), 0, TAU); x.fill(); } x.restore();
+  }
+  /* the whole jump. Depths are marked down the left pier */
+  function whole(x, L, st) {
+    const { W, H, nar, x0, yd, yw, km, s, right, strip, pier } = L, q = st.q, e = q.d, deep = Math.max(0, e - q.h), y = yd + Math.min(e, q.h) * s + deep * km, xr = 2 * x0 - pier;
+    x.drawImage(Game.sheet(x, 'calm', [yd.toFixed(1), yw.toFixed(1)].join(), W, H, g => { night(g, W, H, yw); g.strokeStyle = 'rgba(140,170,220,.06)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, yw); } for (let j = strip + 32.5; j < yw; j += 32) { g.moveTo(0, j); g.lineTo(W, j); } g.stroke(); far(g, W, yw + 1, clamp((yw - yd) * 0.09, 15, 32)); }), 0, 0, W, H);
+    const top = surface(x0, km, st); water(x, 0, W, yw, H, km, top, 0);
+    for (const [a, b] of [[0, pier], [xr, xr + pier]]) { if (a >= W) continue; x.fillStyle = '#263957'; x.fillRect(a, yd + 0.5 * km, b - a, H); x.fillStyle = '#4a608a'; x.fillRect(a ? a : b - 1.5, yd + 0.5 * km, 1.5, H); }
+    deck(x, x0, yd, km, 0, W); { const z = nar ? 11 : 13; x.fillStyle = '#b9c7dd'; for (let m = 5; m < q.h - 0.01; m += 5) { const n = m % 10 ? 5 : 9; if (yd + m * s > yd + 0.62 * km + 4) x.fillRect(pier - n - 1, yd + m * s - 0.75, n, 1.5); if (!(m % 10) && m < q.h - 1.5) txt(x, String(m), pier - 13, yd + m * s + 1, { a: 'right', s: z, w: 700, c: '#cfdaeb' }); } }
+    stand(x, x0, yd, km); B.cord(x, x0, yd - B.HARN * km, y - (B.HARN + (st.pose.up || 0)) * km, q.L * s, q.L, B.thick(q.k) * (nar ? 0.72 : 0.85), 0.3 * km); jumper(x, x0, y, km, st);
+    if (deep > 0.3) B.bubbles(x, x0, y - 0.6 * km, km, clock, yw); if (st.since >= 0) B.above(x, 0, W, 0, yw, top, () => splash(x, x0, yw, km, st.since, st.z)); water(x, pier, W, yw, H, km, top, 1);
+  }
+  /* beside him, one scale for everything. The faint lines are one metre apart and stay where they are while he falls past them */
+  function near(x, a, b, w, h, st, nar, title) {
+    const q = st.q, hd = nar ? 22 : 30, y1 = b + hd, vh = h - hd, k = Math.min(vh / (st.umb ? 3 : 2.62), w / 1.75), cx = a + w * 0.5, base = y1 + vh * (st.umb ? 0.88 : 0.8), dc = Math.min(q.d, q.h + 0.35), Y = d => base + (d - dc) * k, py = Y(q.d), yw = Y(q.h), yd = Y(0), r = nar ? 10 : 14, top = surface(cx, k, st), seen = yw < y1 + vh + 0.4 * k;
+    x.save(); rr(x, a, b, w, h, r); x.fillStyle = '#0f192c'; x.fill(); x.clip(); x.beginPath(); x.rect(a, y1, w, vh); x.clip(); x.save(); x.translate(a, y1); night(x, w, vh, vh); x.restore();
+    { const u = k * 0.3, by = Math.min(yw, base + vh * 0.16 + (q.h - q.d) * k * 0.07), sh = u * 3.4; if (by - sh < y1 + vh) x.drawImage(Game.sheet(x, 'calmfar', 'a', w, sh, g => far(g, w, sh, u)), a, by - sh, w, sh); if (by < y1 + vh) { x.fillStyle = '#17324e'; x.fillRect(a, by - 1, w, y1 + vh - by + 1); } }
+    x.fillStyle = 'rgba(150,180,228,.17)'; for (let m = Math.max(1, Math.floor(dc - vh / k)); m < q.h && Y(m) < y1 + vh; m++) if (Y(m) > y1) x.fillRect(a, Y(m) - 0.6, w, 1.2);
+    const v = Math.abs(q.v); if (v > 3 && !reduce) { x.lineCap = 'round'; x.strokeStyle = 'rgba(190,214,245,.4)'; x.lineWidth = 1.6; x.beginPath(); for (let i = 0; i < 9; i++) { const px = a + w * (((i * 61) % 97) / 97), l = v * 0.045 * k * (0.6 + ((i * 29) % 10) / 14), z = vh + l * 2, yy = y1 + ((((i * 0.37 * z - q.d * k) % z) + z) % z) - l; if (Math.abs(px - cx) < 0.36 * k) continue; x.moveTo(px, yy); x.lineTo(px, yy + l); } x.stroke(); }
+    if (yd > y1 - 0.7 * k) { deck(x, cx, yd, k, a, a + w); stand(x, cx, yd, k); } if (seen) water(x, a, a + w, yw, y1 + vh + 2, k, top, 0);
+    B.cord(x, cx, yd - B.HARN * k, py - (B.HARN + (st.pose.up || 0)) * k, q.L * k, q.L, B.thick(q.k) * (nar ? 1.05 : 1.5), 0.15 * k); jumper(x, cx, py, k, st);
+    if (seen) { if (q.d > q.h + 0.5) B.bubbles(x, cx, py - 0.5 * k, k, clock, yw); if (st.since >= 0) B.above(x, a, a + w, y1, yw, top, () => splash(x, cx, yw, k, st.since, st.z)); water(x, a, a + w, yw, y1 + vh + 2, k, top, 1); }
+    if (st.forces) forces(x, q, cx, py, k, w, y1, vh, nar);
+    x.restore(); txt(x, title, a + (nar ? 10 : 14), b + hd / 2 + 1, { s: nar ? 13 : 15, w: 800 }); txt(x, st.right, a + w - (nar ? 9 : 14), b + hd / 2 + 1, { a: 'right', s: nar ? 13 : 15, w: 800, c: C.CY }); rr(x, a, b, w, h, r); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke();
+  }
+  const panel = (x, a, b, w, h, nar) => { rr(x, a, b, w, h, nar ? 10 : 14); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke(); };
+  /* the two forces on him, to one scale */
+  function forces(x, q, cx, py, k, w, y1, vh, nar) { const sc = vh * 0.24 / (q.m * G * 2.2), Fx = pull(q), Fg = q.m * G, z = nar ? 14 : 18, lw = nar ? 4.5 : 6, yh = py - 0.98 * k, o = Math.min(0.92 * k, w / 2 - (nar ? 13 : 20)), y2 = Math.min(yh + Fg * sc, y1 + vh - 5); B.arrow(x, cx - o, yh, y2, B.FG, lw); B.vec(x, 'F', 'g', cx - o, yh - (nar ? 11 : 15), B.FG, z); if (Fx > 1) { const y3 = Math.max(y1 + (nar ? 4 : 6), yh - Fx * sc); B.arrow(x, cx + o, yh, y3, B.FX, lw); B.vec(x, 'F', 'x', cx + o, yh + (nar ? 15 : 20), B.FX, z); } }
+  return { whole, near, panel, pose };
+})();
+
 /* ---- the simulation ---- */
 const S = { q: null, on: false, st: 'up', t: 0, since: -1, z: 0, low: null, wet: false, shock: 0, vmax: 0 };
 const val = id => +$(id).value, setup = () => ({ m: val('mm'), k: val('kk'), L: val('ll'), h: val('hh'), F: val('ff'), vi: 0 });
@@ -194,16 +266,16 @@ function drawSim(dt) {
     if (!q.hit) { const left = move(q, u, { water: true }); S.vmax = Math.max(S.vmax, q.v); if (q.v < S.vmax - 0.01 && q.d > q.L || q.hit || q.down) S.peak = true; wind(Math.abs(q.v)); if (q.v > 0 && !q.down) Sfx.soon('hit', 'splash', until(q, q.h) / slow, { k: clamp(q.v / 20, 0.4, 1) }); if (q.down && S.low === null) S.low = q.low; if (q.hit) { S.st = 'soak'; S.t = 0; S.since = 0; S.z = clamp(0.3 + q.v / 18, 0.3, 1); S.frozen = { ...q }; if (left > 0) move(q, left, { wet: true, free: true }); if (S.z > 0.8) S.leap = landing(q); } }
     else { move(q, u, { wet: true, free: true, rub: 60 }); S.since += u; S.shock = Math.max(0, 1 - S.since / 1.8); if (S.since > 0.25) S.wet = true; spitting(S, q, u); if (Math.abs(q.v) < 0.002 && S.since > 6) q.v = 0; } }
   const fz = q.hit ? S.frozen : q, E = energy(fz), all = E.g + E.k + E.e + E.w, all0 = fz.m * G * fz.h;
-  const soak = S.st === 'soak', st = looks({ q, load: LS('mm') ? (q.m - M0) / 40 : 0.5, umb: q.F ? 0.3 + q.F / 200 * 0.9 : 0, broken: soak, wet: S.wet, fish: soak && S.leap && S.since >= S.leap.b, leap: S.leap, since: S.since, z: S.z, spit: S.spit, log: S.log, shock: S.shock, forces: !soak, big: 0 }, S.st === 'up' ? 'up' : soak ? 'soak' : 'fly', S.t, E.x);
+  const soak = S.st === 'soak', st = looks({ q, load: LS('mm') ? (q.m - M0) / 40 : 0.5, umb: q.F ? 0.3 + q.F / 200 * 0.9 : 0, broken: soak, wet: S.wet, since: S.since, z: S.z, spit: -1, forces: !soak }, S.st === 'up' ? 'up' : soak ? 'soak' : 'fly', S.t, E.x);
   if (S.st === 'fly' && q.v < -1) st.hair = 'dry';
-  bridge(x, L, st);
+  st.pose = Calm.pose(S.st, S.t, E.x, q.v, st.umb); Calm.whole(x, L, st);
   /* how long the cord is, and how far it is stretched */
   const { x0, yd, yw, s, km, right, strip, pw, m } = L, z = nar ? 14 : 17, bx = x0 + (nar ? 34 : 62), lx = L.pier + (nar ? 26 : 38); B.span(x, lx, yd, yw, nar ? f(q.h, 0) + ' m' : 'h = ' + f(q.h, 0) + ' m', z, '#fff', 6, 0.27);
   { const yl = yd + Math.min(q.L, q.h) * s; B.span(x, bx, yd, yl, 'L', z, '#ffb7a6', 5, 0.7); const d = Math.min(q.d, q.h); if (d > q.L) { const y2 = yd + d * s; if (y2 - yl > 4) B.span(x, bx, yl, y2, y2 - yl > 34 ? 'x' : '', z, B.FX, 5); } }
-  Game.strip(x, W, strip, S.st === 'up' ? 'Mr. Li is ready. Sort of.' : soak ? 'Splash! He hit the water at ' + f(q.hit.v, 1) + ' m/s' : !S.on ? 'Paused' : q.done ? 'Hanging still' : E.x > 0 ? (q.v >= 0 ? 'The cord is stretching' : 'The cord is pulling him up') : q.v < 0 ? 'Going up, with the cord slack' : q.d > 0.01 ? 'Falling, with the cord still slack' : 'Here we go');
-  const px = W - pw - m, py = strip + (nar ? 6 : 12), ch = (H - py - m) * (nar ? 0.56 : 0.58), ey = py + ch + (nar ? 6 : 10), eh = H - ey - m; closeup(x, px, py, pw, ch, { ...st, right: f(Math.abs(fz.v), 1) + ' m/s' }, nar, 'Close-up');
+  Game.strip(x, W, strip, S.st === 'up' ? 'Ready to jump' : soak ? 'He hit the water at ' + f(q.hit.v, 1) + ' m/s' : !S.on ? 'Paused' : q.done ? 'Hanging still' : E.x > 0 ? (q.v >= 0 ? 'The cord is stretching' : 'The cord is pulling him up') : q.v < 0 ? 'Going up, with the cord slack' : q.d > 0.01 ? 'Falling, with the cord still slack' : 'Here we go');
+  const px = W - pw - m, py = strip + (nar ? 6 : 12), ch = (H - py - m) * (nar ? 0.56 : 0.58), ey = py + ch + (nar ? 6 : 10), eh = H - ey - m; Calm.near(x, px, py, pw, ch, { ...st, right: f(Math.abs(fz.v), 1) + ' m/s' }, nar, 'Close-up');
   /* the energies, one bar each, all to the scale of the energy he starts with */
-  card(x, px, ey, pw, eh, nar); { const rows = [['g', E.g, C.CY], ['k', E.k, C.OR], ['e', E.e, C.GN], ...(fz.F ? [['f', E.w, C.PU]] : [])], rh = (eh - (nar ? 10 : 16)) / rows.length, l = px + (nar ? 34 : 48), nw = nar ? 0 : 66, bw = pw - (l - px) - (nar ? 10 : 14) - nw, bh = Math.min(rh * 0.62, nar ? 16 : 24); rows.forEach(([n, v, c], i) => { const y = ey + (nar ? 5 : 8) + rh * (i + 0.5); B.sub(x, n === 'f' ? 'W' : 'E', n, px + (nar ? 9 : 14), y, nar ? 15 : 18, c); rr(x, l, y - bh / 2, bw, bh, 5); x.fillStyle = '#26364f'; x.fill(); const u = clamp(v / all0, 0, 1); if (u > 0.004) { x.save(); x.clip(); x.fillStyle = c; x.fillRect(l, y - bh / 2, bw * u, bh); x.restore(); } if (nw && LS('Total')) txt(x, f(v / 1000, 1) + ' kJ', px + pw - 14, y + 1, { a: 'right', s: 14.5, w: 700 }); }); }
+  Calm.panel(x, px, ey, pw, eh, nar); { const rows = [['g', E.g, C.CY], ['k', E.k, C.OR], ['e', E.e, C.GN], ...(fz.F ? [['f', E.w, C.PU]] : [])], rh = (eh - (nar ? 10 : 16)) / rows.length, l = px + (nar ? 34 : 48), nw = nar ? 0 : 66, bw = pw - (l - px) - (nar ? 10 : 14) - nw, bh = Math.min(rh * 0.62, nar ? 16 : 24); rows.forEach(([n, v, c], i) => { const y = ey + (nar ? 5 : 8) + rh * (i + 0.5); B.sub(x, n === 'f' ? 'W' : 'E', n, px + (nar ? 9 : 14), y, nar ? 15 : 18, c); rr(x, l, y - bh / 2, bw, bh, 5); x.fillStyle = '#26364f'; x.fill(); const u = clamp(v / all0, 0, 1); if (u > 0.004) { x.save(); x.clip(); x.fillStyle = c; x.fillRect(l, y - bh / 2, bw * u, bh); x.restore(); } if (nw && LS('Total')) txt(x, f(v / 1000, 1) + ' kJ', px + pw - 14, y + 1, { a: 'right', s: 14.5, w: 700 }); }); }
   $('llo').textContent = f(q.L) + ' m'; $('kko').textContent = f(q.k, 0) + ' N/m'; $('mmo').textContent = f(q.m, 0) + ' kg'; $('hho').textContent = f(q.h, 0) + ' m'; $('ffo').textContent = f(q.F, 0) + ' N'; set($('go'), S.st === 'up' ? 'Jump!' : S.on ? 'Pause' : 'Play');
   tiles($('out'), [['Speed v', unit(f(Math.abs(fz.v), 1), 'm/s')], ['Fallen so far d', unit(f(fz.d, 1), 'm')], ['Stretch of the cord x', unit(f(E.x, 1), 'm')], ['Pull of the cord F<sub>x</sub>', unit(f(pull(fz), 0), 'N')], ['Fastest speed', S.peak ? unit(f(S.vmax, 1), 'm/s') : 'not there yet'], ['Lowest point d', q.hit ? 'in the river' : S.low === null ? 'not there yet' : unit(f(S.low, 1), 'm')], ['Total energy', unit(f(all / 1000, 2), 'kJ')]], 'E<sub>g</sub> = mgh, E<sub>k</sub> = ½mv², E<sub>e</sub> = ½kx², W<sub>f</sub> = F<sub>air</sub>d');
 }
