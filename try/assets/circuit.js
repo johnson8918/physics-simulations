@@ -177,7 +177,7 @@ const Circuit = (() => {
       if (k === 'A') e = e || w.find(q => Math.abs(S.I[at(q).id]) > TINY) || w[0];
       if (k === 'V' || k === 'O') for (const q of z) for (const d of [1, -1]) if (!e) { const n = leads(k, q, d); if (n.length) { e = q; near = d; } }
       const lone = q => ends(q).every(n => !B.parts.some(p => ends(p.e).some(m => m[0] === n[0] && m[1] === n[1])));
-      e = e || z.find(lone) || z[0] || w[0]; if (e) return B.place(k, e, o, near); note = { t: 0, s: 'The board is full. Remove something first.' };
+      e = e || z.find(lone) || z[0] || w[0]; if (e) return B.place(k, e, o, near); note = { t: 0, s: 'The board is full. Remove something first.' }; if (window.Nope) Nope.no(null, note.s, { words: false });
     };
 
     /* Sizes. The board needs room for a thumb, so on a phone it is taller than the other pictures: phoneFit in site.js would shrink it.

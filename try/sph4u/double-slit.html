@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-double-slit">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -182,7 +182,7 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawYoung(t);}catch(e){c
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 /* Laser detective: a black and white photo of a fringe pattern, and five suspects who each own a laser */
 {
@@ -202,7 +202,7 @@ function fresh() {
 function choose(i) { if (K.st === 'test') return; if (K.st === 'done') { if (K.won) return; K.st = 'look'; $('ggo').textContent = 'Accuse'; Game.say('Whose laser made this pattern?'); } K.pick = i; [...$('gs').children].forEach((b, q) => b.setAttribute('aria-pressed', q === i)); }
 function go() {
   if (K.st === 'test') return; if (K.st === 'done' && K.won) { fresh(); return; } if (K.st === 'done') { choose(-1); return; }
-  if (K.pick < 0) { Game.say('Pick a suspect first', 'miss'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s laser`);
+  if (K.pick < 0) { Game.no('Pick a suspect first'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s laser`);
 }
 function over() {
   const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New case' : 'Try again';
@@ -348,7 +348,7 @@ fresh(); Game.setup({ canvas: 'c4', aria: 'A black and white photo of a row of b
 window.GameTest = { K, get R() { return R; }, gap, fresh, go, choose, LASERS, show() { choose(R.set.indexOf(R.lam)); go(); } };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [

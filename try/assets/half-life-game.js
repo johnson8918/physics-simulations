@@ -287,7 +287,7 @@ function place(i, v) { J.at[i] = v; J.on[i] = true; }
 function go() {
   if (J.st === 'run') return; if (J.st === 'won') { if (J.n === 3) J.tours++; return fresh((J.n + 1) % 4); } if (J.st === 'out') return fresh(J.n); if (J.st === 'lost') { J.li = OPEN[J.n]; $('gout').textContent = ''; J.r = null; return aim(); }
   if (!all()) { place(J.sel, +$('gd').value); play('tick', { k: 0.7 }); const k = [1, 2, 3].map(q => (J.sel + q) % 4).find(q => !J.on[q]); return k === undefined ? buttons() : choose(k); }
-  if (J.stamp < 0) { J.nag = clock; Game.say(`Round ${J.n + 1} of 4: first stamp the find you think is fake`); return; }
+  if (J.stamp < 0) { J.nag = clock; Game.no('First stamp the find you think is fake'); return; }
   J.r = R.judge(J.n, J.set, J.at, J.stamp); J.st = 'run'; J.t = 0; J.seen = -1; J.long = 3; $('gd').disabled = $('ggo').disabled = $('gnew').disabled = $('gst').disabled = true; Game.say('The visitors are coming in...'); if (sfx) sfx.ready(0.1); $('gout').textContent = '';
 }
 function end() {

@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A battery connected to bulbs, with moving charges, ammeters and wires coloured by energy per charge."></canvas></div>
@@ -132,7 +132,7 @@ loop((dt, now) => {
 });
 }
 </script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script src="../assets/fuse-party.js?v=1"></script>
 <script src="../assets/fuse-party-art.js?v=4"></script>
 <script>
@@ -182,7 +182,7 @@ gin.addEventListener('input', () => { K.typed = true; $('gio').textContent = f(g
 /* ---------- the switch, and what comes of it ---------- */
 function go() {
   if (K.st === 'run') return; if (K.st === 'done' && J.won) { fresh(true); return; }
-  if (K.st === 'done') plan(); const no = F.missing(D, at); if (no) { Game.say(no, 'miss'); return; }
+  if (K.st === 'done') plan(); const no = F.missing(D, at); if (no) { Game.no(no); return; }
   J = F.judge(D, at, +gin.value); J.typed = +gin.value; K.st = 'run'; K.t = -Sfx.wait(); K.on = 0; K.popped = false; lock(true); $('ggo').disabled = true; $('gnew').style.display = 'none'; $('gout').textContent = ''; Sfx.play('toggle', { k: 1 }); Game.say('');
 }
 const BAD = { lights: 'so they barely glow', music: 'so they only mumble', kettle: 'so the water stays cold', popcorn: 'so nothing pops', disco: 'so it barely turns', fog: 'for one sad little puff' };
@@ -307,7 +307,7 @@ Game.setup({ canvas: 'view', aria: 'Mr. Li’s house cut open. A supply, a switc
 fresh(true);
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [

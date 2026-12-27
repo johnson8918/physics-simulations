@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
@@ -229,7 +229,7 @@ window.PageState = () => { const a = { ...K.a }, b = { ...K.b }, k = K.keep, v =
 function home() { K.keep = true; put('vb', 0); $('da').value = 0; $('db').value = 0; K.a = { x: 0.36, y: 0 }; K.b = { x: 1.5, y: 0 }; offset(val('bo') / 100); ready(); }
 function fresh() { put('va', 3); $('bo').value = 0; home(); }
 Kit.seg($('type'), v => { K.type = v; ready(); });
-$('go').onclick = () => { if (pool && K.told && K.told.n === 3) { newShot(); straight(); ready(); return; } init(); if (K.plan.still) return; K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
+$('go').onclick = () => { if (pool && K.told && K.told.n === 3) { newShot(); straight(); ready(); return; } init(); if (K.plan.still) { if (window.Nope) Nope.no('go', pool ? 'Give the shot some speed first.' : 'Nothing is moving yet. Pull an arrow or raise a speed first.'); return; } K.st = 'run'; if (pool) { K.t = -SWING * rate(); Sfx.ready(SWING); } }; /* the cue swings first, and touches A at time 0 */
 $('re').onclick = () => { if (K.st === 'ready' && pool) { put('va', 1); straight(); ready(); } else if (K.st === 'ready') fresh(); else ready(); };
 $('home').addEventListener('input', () => { setMode(false); home(); });
 Kit.seg($('mode'), v => setMode(v === 'pool'));
@@ -564,7 +564,7 @@ Kit.loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   run: 'go',

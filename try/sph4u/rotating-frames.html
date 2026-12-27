@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A turntable from above, with a rider holding a rope tied to the centre pole. Round it are a mat with a padded wall and a grid of 1 metre squares"></canvas></div>
@@ -59,7 +59,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 {
 const { $, C, TAU, D, f, clamp, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
@@ -449,7 +449,7 @@ function play(dt) {
 fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the centre and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [

@@ -19,7 +19,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
@@ -209,7 +209,7 @@ $('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').oncl
 window.PageState=()=>{const q=EF.q.map(c=>({...c})),p={...EF.probe},s=EF.q.indexOf(EF.sel),t=['D','L','F'].find(k=>$('e'+k).getAttribute('aria-pressed')==='true');return ()=>{EF.q=q.map(c=>({...c}));EF.probe={...p};pick(EF.q[s]||null);tabs(t);EF.dirty=true;};};
 const gap=(x,y,me)=>EF.q.reduce((m,d)=>d===me?m:Math.min(m,Math.hypot(d.x-x,d.y-y)),9);
 /* a new charge goes to the emptiest of a few spots near the middle */
-const efAdd=s=>{if(EF.q.length>=20)return;const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);tabs();EF.dirty=true;};
+const efAdd=s=>{if(EF.q.length>=20){if (window.Nope) Nope.no(s>0?'eP':'eN','There is only room for 20 charges. Press Clear to start over.');return;}const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);tabs();EF.dirty=true;};
 $('eP').onclick=()=>efAdd(1);$('eN').onclick=()=>efAdd(-1);$('eV').addEventListener('change',()=>{EF.dirty=true;});
 /* the count for each charge, or for each size when there are many */
 function efCount(){const e=EF.F.ends,few=EF.q.length<=4,seen=new Set(),T=[];for(const c of EF.q){if(!few&&seen.has(c.s))continue;seen.add(c.s);T.push(['Lines on '+(few?'the ':'each ')+sgn(c.s)+' µC',e.get(c)]);}
@@ -274,7 +274,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 </script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 /* Electric field hockey: put fixed charges on the ice so that their field steers a charged puck into the net */
 {
@@ -352,7 +352,7 @@ $('gclr').onclick = () => { if (K.st === 'fly') return; if (K.st === 'done' && K
 $('ggo').onclick = () => {
   if (K.st === 'fly') return; if (K.st === 'done' && K.win) { const n = K.won.indexOf(false, K.i), m = n < 0 ? K.won.indexOf(false) : n; rink(m < 0 ? (K.i + 1) % RINKS.length : m); return; }
   const shot = () => {
-  aim(); const Q = onIce().map(c => ({ ...c })); if (rest() && !Q.length) { Game.say('No charges, no push. The puck just sits there', 'miss'); return; }
+  aim(); const Q = onIce().map(c => ({ ...c })); if (rest() && !Q.length) { Game.no('No charges, no push. The puck just sits there'); return; }
   K.S = shoot(L, Q); K.win = K.S.end === 'goal'; K.st = 'fly'; if (!rest()) Sfx.play('clack', { k: 0.6 }); K.t = -Sfx.wait() - (rest() ? 0 : 0.12); K.shots++; $('ggo').disabled = $('gclr').disabled = true; score(); Game.say(title());
   };
   if (rest() && !onIce().length || !window.Countdown || !Countdown.start) shot(); else { HINT.t = -3.6; Countdown.start(shot, K.i); }

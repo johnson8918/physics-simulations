@@ -18,7 +18,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A beaker of hot water and a smaller beaker of cold salt water on a lab bench, each with a thermometer. Beside them, a graph shows both temperatures against time, and two bars show the heat released and absorbed."></canvas></div>
@@ -61,7 +61,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/people.js?v=2"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, txt, rr, line, disc, width, axes, tiles, unit, loop, reduce, LS, LR } = Kit;
@@ -457,7 +457,7 @@ loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt, t); });
 window.GameTest = { turnHead, J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END, SIP, UP, OVER, LIPS, SHAPE, BULB };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   run: 'go',

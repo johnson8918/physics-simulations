@@ -119,7 +119,7 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
       mine = true; free(); proto.set.call(r, v); try { r.dispatchEvent(new Event('input', { bubbles: true })); } finally { mine = false; }
     });
     e.addEventListener('change', () => { if (e.value.trim()) tell(wrong()); });
-    e.addEventListener('keydown', q => { if (q.key === 'Enter' && !q.isComposing) { q.preventDefault(); if (go.disabled) check(); else go.click(); } });
+    e.addEventListener('keydown', q => { if (q.key === 'Enter' && !q.isComposing) { q.preventDefault(); if (!go.disabled) go.click(); else if (!check()) refuse(); else if (!moving && window.Nope) Nope.press(go); } });
     e.addEventListener('focus', () => { const s = document.querySelector('.stage'); if (s && touch()) { ctl.style.scrollMarginTop = e.style.scrollMarginTop = s.offsetHeight + 60 + 'px'; e.style.scrollMarginBottom = '90px'; } setTimeout(() => { if (document.activeElement === e && !e.readOnly) e.select(); });
       /* on a phone the picture stays at the top while the page scrolls: keep the box below it, not behind it */
       setTimeout(() => { const w = document.querySelector('.win') || s; if (!w || document.activeElement !== e || document.documentElement.matches('.full')) return; const a = ctl.getBoundingClientRect(), b = w.getBoundingClientRect(); if (a.left < b.right && a.right > b.left && a.top < b.bottom + 4 && a.bottom > b.top) scrollBy({ top: a.top - b.bottom - 10 }); }, 60); });
@@ -136,10 +136,11 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
   let moving = false;
   const next = () => /^\s*(next|new)\b/i.test(go.textContent), lock = () => all.forEach(b => { const off = b.r.disabled || moving && go.disabled || next(); b.ctl.classList.toggle('ty-off', off && !b.r.disabled); if (b.e.readOnly !== off) { b.e.readOnly = off; if (!off && document.activeElement === b.e) b.e.select(); } });
   /* nothing starts on an empty box or a number out of range */
+  const refuse = () => { if (window.Nope) Nope.no(go, '', { mark: all.filter(b => b.e.hasAttribute('aria-invalid')).map(b => b.ctl) }); }; /* the red flash and the buzz, from blocked.js. The words are the box's own */
   const check = () => { let first = null; for (const b of all) { const t = b.shut() || b.e.readOnly ? '' : b.wrong(); b.tell(t); if (t && !first) first = b; } if (first) first.e.focus(); return !first; };
   addEventListener('click', q => {
     if (!inGame() || !q.target.closest || q.target.closest('button') !== go) return;
-    if (!next() && !check()) { q.preventDefault(); q.stopImmediatePropagation(); return; }
+    if (!next() && !check()) { q.preventDefault(); q.stopImmediatePropagation(); refuse(); return; }
     moving = true; if (touch() && document.activeElement && document.activeElement.closest('.ty')) document.activeElement.blur(); /* puts the keypad away, so that the picture is in view */
   }, true);
   let was = go.disabled;

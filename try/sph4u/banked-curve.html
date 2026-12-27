@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -63,7 +63,7 @@
 <footer><p><span class="forG" hidden>In the game, the straights are dry, and the gas and the brake change the speed without using any of the tires’ grip, even on ice. </span>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, the road bends more than it would to scale, and the laps from above run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. The crash is only for show. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script src="../assets/bank.js?v=11"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script>
@@ -418,7 +418,7 @@ window.INTRO = { t: 'Pizza Delivery', c: '#7fb4ff', e: 'pizza', goal: 'Drive fou
 /* the first-time hand, pointer.js: the Go button, and once the car is about to go, the lever: up and down until it has been moved */
 window.POINT = ['go', () => { const { J, gas } = window.GameTest; if (J.used) return false; if (J.lev && J.st === 'drive') { J.used = 1; return false; } if (gas.hidden) return null; const c = document.getElementById('view'), b = c.getBoundingClientRect(), g = gas.children[1].getBoundingClientRect(), z = b.width / (c.W || b.width); return g.height ? { x: (g.left + g.width / 2 - b.left) / z, y: (g.top + g.height / 2 - b.top) / z, drag: [0, -g.height * 0.36 / z], gap: 20 / z, stay: true } : null; }];
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [

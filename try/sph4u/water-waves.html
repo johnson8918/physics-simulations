@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=77"></script>
-<script src="../assets/site.js?v=96"></script>
+<script src="../assets/site.js?v=97"></script>
 <section class="sim" id="p-water">
   <div class="left">
     <div class="stage"><canvas id="c0"></canvas></div>
@@ -149,7 +149,7 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawWater(t);}catch(e){c
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/game.js?v=7"></script>
+<script src="../assets/game.js?v=8"></script>
 <script>
 /* Surf pool: waves cross from deep into shallow water, bend, and carry a surfer to the beach */
 {
@@ -334,7 +334,7 @@ fresh(); Game.setup({ canvas: 'c0', aria: 'A wave pool seen from above. A wave m
 window.GameTest = { K, get R() { return R; }, sent, fresh, go, show() { Game.set('gq', Math.round(R.q)); Game.set('gf', Math.round(R.f * 20) / 20); go(); }, set: r => { R = r; aim(); } };
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({
   predict: [
