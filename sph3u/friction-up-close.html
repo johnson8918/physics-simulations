@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=69"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of the applied force and friction over time."></canvas></div>
@@ -157,25 +157,23 @@ const bend = (a, b, l1, l2, w) => { const dx = b[0] - a[0], dy = b[1] - a[1], q0
 const shoeAt = [[-0.046, -0.04], [0.098, -0.04], [0.1, -0.022], [0.062, -0.004], [0.03, 0.012], [-0.05, 0.004]];
 /* how high the ankle must be, in h, for a shoe turned by q to rest on the ice */
 const soleUp = q => Math.max(...shoeAt.map(([a, b]) => a * Math.sin(q) - b * Math.cos(q)));
-/* a curling shoe, its ankle at (0, 0): a low laced shoe on a flat sole with no heel. The far foot has the slippery slider under it,
-   the near foot the rubber gripper, with a tread and an edge that comes up round the toe and the heel */
+/* a curling shoe, its ankle at (0, 0): a low laced shoe on a flat sole with no heel, the same pair on every player */
 const UPPER = [[-0.046, -0.03], [-0.054, -0.004], [-0.043, 0.014], [-0.034, 0.02, -0.02, 0.013], [0.006, 0.004, 0.03, 0.015], [0.046, 0.001, 0.07, -0.006], [0.103, -0.012, 0.101, -0.03]];
 function shoe(x, h, at, turn, far, e, o, pen) {
   const P = (u, v) => [u * h, -v * h], C = c => far ? tint(c, 0.86) : c, sole = grow => { rr(x, -0.054 * h - grow, 0.0245 * h - grow, 0.162 * h + 2 * grow, 0.023 * h + 2 * grow, 0.007 * h + grow); }, upper = () => { x.beginPath(); UPPER.forEach((q, i) => { const a = P(q[0], q[1]); if (!i) x.moveTo(...a); else if (q.length > 2) x.quadraticCurveTo(...a, ...P(q[2], q[3])); else x.lineTo(...a); }); x.closePath(); };
   x.save(); x.translate(...at); x.rotate(turn); x.lineJoin = 'round'; x.fillStyle = INK; sole(e); x.fill(); upper(); x.strokeStyle = INK; x.lineWidth = e * 2; x.stroke(); x.fillStyle = C(o.shoe); x.fill();
   x.save(); upper(); x.clip(); pen([P(0.004, -0.034), P(0.018, 0.012)], 0.011, C(o.trim)); pen([P(0.024, -0.034), P(0.038, 0.008)], 0.011, C(o.trim)); x.restore();
   if (h > 85) for (const [u, v] of [[0.045, 0.004], [0.06, -0.001]]) pen([P(u - 0.006, v - 0.009), P(u + 0.004, v + 0.003)], 0.007, C(o.trim));
-  sole(0); x.fillStyle = far ? SLIDER : GRIP; x.fill();
-  if (far) pen([P(-0.046, -0.0295), P(0.1, -0.0295)], 0.006, '#fff6cf');
-  else { x.beginPath(); x.moveTo(...P(0.074, -0.027)); x.quadraticCurveTo(...P(0.1, -0.022), ...P(0.103, -0.012)); x.quadraticCurveTo(...P(0.109, -0.02), ...P(0.108, -0.034)); x.closePath(); x.fill(); for (let u = -0.04; u < 0.1; u += 0.0225) pen([P(u, -0.0385), P(u, -0.0465)], 0.007, '#9aa6b8'); }
-  x.restore();
+  sole(0); x.fillStyle = C(SOLE); x.fill(); x.restore();
 }
-const SLIDER = '#ffc83a', GRIP = '#4b5566';
+const SOLE = '#aeb9c9', SHOE = '#262c38', SOCK = '#f8fbff', HEM = 0.078;
 function curler(x, h, p, o) {
   const e = Math.min(2, Math.max(1.05, h * 0.0105)), tube = (q, w, g, c) => { x.fillStyle = c; x.beginPath(); q.forEach(([a, b], i) => { const r = w[i] * h / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i) { const [m, n] = q[i - 1], s = w[i - 1] * h / 2 + g, l = Math.hypot(a - m, b - n) || 1, u = -(b - n) / l, v = (a - m) / l; x.moveTo(m + u * s, n + v * s); x.lineTo(m - u * s, n - v * s); x.lineTo(a - u * r, b - v * r); x.lineTo(a + u * r, b + v * r); x.closePath(); } }); x.fill('nonzero'); }, both = (q, w, c) => { tube(q, w, e, INK); tube(q, w, 0, c); }, pen = (q, w, c) => { x.strokeStyle = c; x.lineWidth = Math.max(0.8, w * h); x.lineCap = x.lineJoin = 'round'; x.beginPath(); q.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); };
   const S = p.sh, dx = S[0] - p.hip[0], dy = S[1] - p.hip[1], T = Math.hypot(dx, dy) || 1, U = [dx / T, dy / T], N = [-U[1], U[0]], on = (t, s) => [p.hip[0] + U[0] * t * h + N[0] * s * h, p.hip[1] + U[1] * t * h + N[1] * s * h];
-  const leg = (a, turn, w, far) => { const [kn, en] = bend(p.hip, a, BONE.leg * h, BONE.leg * h, 1), c = far ? tint(o.pants, 0.74) : o.pants; shoe(x, h, en, turn, far, e, o, pen);
-    both([p.hip, kn, en], [0.1, 0.076, 0.056], c); const l = (i, j, t, s) => { const m = Math.hypot(j[0] - i[0], j[1] - i[1]) || 1; return [mix(i[0], j[0], t) - (j[1] - i[1]) / m * s * h, mix(i[1], j[1], t) + (j[0] - i[0]) / m * s * h]; }; if (h > 85) { const k = tint(o.pants, far ? 0.58 : 0.74); pen([l(kn, en, 0.88, -0.022), l(kn, en, 0.88, 0.022)], 0.009, k); if (!far) pen([l(p.hip, kn, 0.93, 0.026), l(p.hip, kn, 0.98, 0.004)], 0.009, k); } return [p.hip, kn, en]; };
+  const leg = (a, turn, w, far) => { const [kn, en] = bend(p.hip, a, BONE.leg * h, BONE.leg * h, 1), c = far ? tint(o.pants, 0.74) : o.pants, d = HEM / BONE.leg, hem = [mix(en[0], kn[0], d), mix(en[1], kn[1], d)], way = Math.atan2(en[1] - kn[1], en[0] - kn[0]);
+    /* a white sock, the shoe over it, then the pant leg, cut straight above the sock */
+    both([hem, en], [0.044, 0.042], far ? tint(SOCK, 0.88) : SOCK); shoe(x, h, en, turn, far, e, o, pen);
+    const cut = (g, f) => { x.save(); x.translate(...hem); x.rotate(way); x.beginPath(); x.rect(-h, -h, h + g, 2 * h); x.rotate(-way); x.translate(-hem[0], -hem[1]); x.clip(); f(); x.restore(); }; for (const [g, q] of [[e, INK], [0, c]]) { tube([p.hip, kn], [0.1, 0.076], g, q); cut(g, () => tube([kn, en], [0.076, 0.06], g, q)); } const l = (i, j, t, s) => { const m = Math.hypot(j[0] - i[0], j[1] - i[1]) || 1; return [mix(i[0], j[0], t) - (j[1] - i[1]) / m * s * h, mix(i[1], j[1], t) + (j[0] - i[0]) / m * s * h]; }; if (h > 85) { const k = tint(o.pants, far ? 0.58 : 0.74); if (!far) pen([l(p.hip, kn, 0.93, 0.026), l(p.hip, kn, 0.98, 0.004)], 0.009, k); } return [p.hip, kn, en]; };
   /* sleeve, darker cuff, then the hand: palm, fingers and a thumb in one outline. The forearm and the hand stay in line, so the hand closes on g */
   const arm = (g, far, thumb) => { const [el, en] = bend(S, g, BONE.arm * h, (BONE.fore + BONE.grip) * h, -1), f = BONE.fore / (BONE.fore + BONE.grip), wr = [mix(el[0], en[0], f), mix(el[1], en[1], f)], l = Math.hypot(en[0] - el[0], en[1] - el[1]) || 1, u = [(en[0] - el[0]) / l, (en[1] - el[1]) / l], J = (a, c) => [wr[0] + (u[0] * a - u[1] * c) * h, wr[1] + (u[1] * a + u[0] * c) * h], sk = far ? tint(SKN, 0.88) : SKN, c = far ? tint(o.top, 0.72) : o.top, hand = (G, q) => { tube([J(0.004, 0), J(0.037, 0), J(0.068, 0)], [0.05, 0.068, 0.054], G, q); tube([J(0.012, 0.018 * thumb), J(0.04, 0.043 * thumb)], [0.032, 0.029], G, q); };
     hand(e, INK); hand(0, sk); if (h > 85) { pen([J(0.02, 0.013 * thumb), J(0.038, 0.024 * thumb)], 0.008, '#b97b50'); for (const t of [-0.012, 0.004]) pen([J(0.064, -t * thumb), J(0.083, -t * thumb)], 0.007, '#b97b50'); }
@@ -203,7 +201,7 @@ function face(x, px, py, r, tilt, o) {
 }
 /* the broom: a shaft and a brush head, from its top end to its head */
 const broomAt = (x, h, a, b, col, pad) => { const w = h * 0.02; x.lineCap = 'round'; line(x, [a, b], INK, w + 2.4); line(x, [a, b], col, w); x.lineCap = 'butt'; const s = 0.085 * h; slab(x, b[0] - s, b[1] - 0.012 * h, 2 * s, 0.034 * h, pad, INK, 1.5, 0.01 * h); slab(x, b[0] - s * 0.9, b[1] + 0.02 * h, 1.8 * s, 0.014 * h, '#f3f6fa', INK, 1, 0); };
-const LEAD = { id: 'Mr. Li', top: '#5b6577', pants: '#3f66a8', shoe: '#8a5530', trim: '#f3f6fa', hair: '#1a1e28', shine: '#6f7c93', specs: true };
+const LEAD = { id: 'Mr. Li', top: '#5b6577', pants: '#3f66a8', shoe: SHOE, trim: '#f3f6fa', hair: '#1a1e28', shine: '#6f7c93', specs: true };
 /* the thrower, sx metres after the start: crouched at the hack, pushing off until the leg is straight, then sliding on one foot with the other leg trailing.
    P turns metres into the picture, B does so on the far side. h is the height in the picture, k one metre */
 function thrower(x, sx, P, B, h, k) {
@@ -220,7 +218,7 @@ function sweeper(x, fx, fy, bx, by, h, stride, go, down, look) {
   const q = ((stride % 1) + 1) % 1, on = q < 0.55, push = on ? ease(q / 0.55) : 1 - ease((q - 0.55) / 0.45), lift = on ? 0 : go * Math.sin((q - 0.55) / 0.45 * Math.PI), tall = mix(mix(0.515, 0.462, go), 0.43, down) - 0.008 * go * push, hip = [fx, fy - tall * h], lean = mix(0.09, 0.6, down), sh = [hip[0] + BONE.back * h * Math.sin(lean), hip[1] - BONE.back * h * Math.cos(lean)], top = [fx + mix(0.165, 0.125, down) * h, fy - mix(mix(0.8, 0.755, go), 0.655, down) * h], bar = t => [mix(bx, top[0], t), mix(by - 0.03 * h, top[1], t)], A = (off, up, turn) => [fx + off * h, fy - (soleUp(turn) + up) * h], tn = 0.3 * lift;
   curler(x, h, { hip, sh, bow: 0.012 * down, nod: [mix(0.022, 0.075, down), -mix(0.11, 0.083, down)], tilt: mix(0, 0.12, down), far: A(mix(0.05, 0.09, down) + 0.03 * go * push, 0.007, 0), near: A(mix(-0.05, mix(-0.03, mix(-0.2, -0.235, down), push), go), 0.007 + 0.03 * lift, tn), nearTurn: tn, gFar: bar(mix(0.66, 0.6, down)), gNear: bar(mix(0.86, 0.8, down)), thumbFar: 1, thumbNear: -1, held: () => broomAt(x, h, bar(1.02), [bx, by - 0.03 * h], look.broom, look.pad) }, look);
 }
-const TEAM = [{ id: 'A', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe: '#262c38', trim: '#f3f6fa', hair: '#6b4526', toque: '#c9343c', broom: '#e3b04a', pad: '#2f7fb8' }, { id: 'B', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe: '#262c38', trim: '#f3f6fa', hair: '#c98a3f', shine: '#ecc27e', broom: '#d7dfea', pad: '#d9772f' }];
+const TEAM = [{ id: 'A', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe: SHOE, trim: '#f3f6fa', hair: '#6b4526', toque: '#c9343c', broom: '#e3b04a', pad: '#2f7fb8' }, { id: 'B', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe: SHOE, trim: '#f3f6fa', hair: '#c98a3f', shine: '#ecc27e', broom: '#d7dfea', pad: '#d9772f' }];
 
 play = dt => {
   if (!G.r) deal(); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 54 : 40, { x, W, H: H0, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 620 + bar), H = H0 - bar; Kit.back(x, W, H0, false);
@@ -253,7 +251,7 @@ play = dt => {
   shade(X(G.tx) - 0.75 * k, Y(0.04), 0.62 * k); thrower(x, G.tx, at(0.03), at(-0.45), hp, k);
   shade(X(G.d), Y(0.02), 0.19 * k); stoneSide(x, X(G.d), Y(0.03), RAD * 2 * k, '#c9343c');
   /* the push where it is asked about; otherwise the velocity, green, drawn at the release point until the stone gets there */
-  { const push = r.kind === 1 && !G.gone, V = go ? G.v : speedNow(), L = push ? (nar ? 18 : 26) + (F - 20) / 70 * (nar ? 56 : 104) : V * (nar ? 21 : 40), a = push ? X(G.d) + 0.26 * k : X(G.gone ? G.d : PUSH), b = push ? Y(0.03) - 0.07 * k : Y(0.52); if (L > 14 && G.d < ENDS[1] - 0.5) { line(x, [[a, b], [a + L - 9, b]], INK, nar ? 6.5 : 8); arrow(x, a, b, a + L, b, push ? C.PU : C.GN, nar ? 4 : 5); } }
+  { const push = r.kind === 1 && !G.gone, V = go ? G.v : speedNow(), L = push ? (nar ? 18 : 26) + (F - 20) / 70 * (nar ? 56 : 104) : V * (nar ? 21 : 40), a = X(push || G.gone ? G.d : PUSH), b = Y(0.56), w = nar ? 2.2 : 2.8, t = Math.min(nar ? 11 : 14, L * 0.6); if (L > 14 && G.d < ENDS[1] - 0.5) { x.beginPath(); [[0, -w], [L - t, -w], [L - t, -w * 2.4], [L, 0], [L - t, w * 2.4], [L - t, w], [0, w]].forEach(([u, v], i) => x[i ? 'lineTo' : 'moveTo'](a + u, b + v)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = push ? '#a855f7' : '#22c55e'; x.fill(); } }
   x.restore();
 
   /* what is happening, and how fast */
@@ -262,7 +260,7 @@ play = dt => {
   /* free-body diagram. The forces along the ice are small, so they are drawn on a longer scale, as the panel says */
   { const P = nar ? { x: 8, y: 6, w: W * 0.41, h: Math.min(118, Y(0.03) - 1.13 * k - 8) } : { x: 14, y: 12, w: Math.min(W * 0.28, 320), h: Math.min(212, Y(0.03) - 1.0 * k - 18) }, tight = nar || P.h < 165, bb = nar ? 28 : tight ? 36 : 46, fx = P.x + P.w / 2, note = 5, y0 = P.y + (tight ? 4 : 20), fy = (y0 + P.y + P.h - note) / 2, W0 = r.m * g, up = Math.min((P.h - note - (tight ? 4 : 20)) / 2 - bb * 0.62 - 3, 64), mu = moving && onSwept ? r.ms : r.mu, Ff = moving ? mu * W0 : 0, Fa = go && !G.gone ? F : 0, sc = (P.w / 2 - bb * 0.62 - (nar ? 33 : 46)) / 90, fs = nar ? 12 : 14.5; Kit.panel(x, P.x, P.y, P.w, P.h, tight ? '' : 'Free-body diagram');
     arrow(x, fx, fy - bb * 0.62, fx, fy - bb * 0.62 - up, C.CY, nar ? 2.5 : 3); arrow(x, fx, fy + bb * 0.62, fx, fy + bb * 0.62 + up, C.OR, nar ? 2.5 : 3); sym(x, 'F', 'N', fx + 7, fy - bb * 0.62 - up * 0.62, { c: C.CY, s: fs }); sym(x, 'F', 'g', fx + 7, fy + bb * 0.62 + up * (tight ? 0.45 : 0.62), { c: C.OR, s: fs });
-    if (Ff) { const L = (nar ? 9 : 12) + Ff * sc * 9; arrow(x, fx - bb * 0.62, fy, fx - bb * 0.62 - L, fy, C.RD, nar ? 2.5 : 3); sym(x, 'F', 'k', fx - bb * 0.62 - L - 5, fy, { c: C.RD, s: fs, a: 'right' }); } if (Fa) { const L = (nar ? 9 : 12) + Fa * sc; arrow(x, fx + bb * 0.62, fy, fx + bb * 0.62 + L, fy, C.PU, nar ? 2.5 : 3); sym(x, 'F', 'a', fx + bb * 0.62 + L + 5, fy, { c: C.PU, s: fs }); }
+    if (Ff) { const L = (nar ? 9 : 12) + Ff * sc * 9; arrow(x, fx - bb * 0.62, fy, fx - bb * 0.62 - L, fy, C.RD, nar ? 2.5 : 3); sym(x, 'F', 'k', fx - bb * 0.62 - L - 8, fy, { c: C.RD, s: fs, a: 'right' }); } if (Fa) { const L = (nar ? 9 : 12) + Fa * sc; arrow(x, fx + bb * 0.62, fy, fx + bb * 0.62 + L, fy, C.PU, nar ? 2.5 : 3); sym(x, 'F', 'a', fx + bb * 0.62 + L + 8, fy, { c: C.PU, s: fs }); }
     x.fillStyle = '#1b2333'; x.strokeStyle = C.TX; x.lineWidth = 2; x.fillRect(fx - bb / 2, fy - bb / 2, bb, bb); x.strokeRect(fx - bb / 2, fy - bb / 2, bb, bb); txt(x, f(r.m), fx, fy - (tight ? 5 : 7), { a: 'center', w: 800, s: nar ? 11 : tight ? 12.5 : 14 }); txt(x, 'kg', fx, fy + (tight ? 7 : 9), { a: 'center', w: 700, s: nar ? 10 : 11.5 }); txt(x, 'not to scale', P.x + (nar ? 8 : 14), P.y + P.h - (nar ? 9 : 13), { s: nar ? 10 : 12, w: 600, c: C.TM }); }
 
   /* the whole sheet from above */

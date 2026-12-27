@@ -48,12 +48,14 @@ function head(x, cx, cy, r, o) {
 const UP = 0.27, FORE = 0.235;
 const reach = (arms, s) => { const a = arms[s < 0 ? 0 : 2] * D, b = a + arms[s < 0 ? 1 : 3] * D, p = [s * 0.194, -1.204], e = [p[0] + s * UP * Math.sin(a), p[1] + UP * Math.cos(a)], w = [e[0] + s * FORE * Math.sin(b), e[1] + FORE * Math.cos(b)]; return { p, e, w, b, h: [w[0] + s * 0.055 * Math.sin(b), w[1] + 0.055 * Math.cos(b)] }; };
 const limb = (x, p, w, col, e) => { for (const [g, c] of [[e, INK], [0, col]]) { x.fillStyle = c; x.beginPath(); p.forEach(([a, b], i) => { const r = w[i] / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i < p.length - 1) { const [m, n] = p[i + 1], l = Math.hypot(m - a, n - b) || 1, u = -(n - b) / l, v = (m - a) / l, s = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(m - u * s, n - v * s); x.lineTo(m + u * s, n + v * s); x.closePath(); } }); x.fill('nonzero'); } };
+/* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
 function person(x, px, py, k, o) {
   const e = edge(k) / k, cop = o.cop, top = cop ? '#3d5a8c' : '#ffc93c', legs = cop ? '#26375c' : '#3f62a0', shoe = cop ? '#20283a' : '#8a4f28', skin = cop ? '#a96f46' : SKIN;
   x.save(); x.translate(px, py); x.scale(k, k); x.lineJoin = x.lineCap = 'round';
   if (!o.bust) for (const s of [-1, 1]) {
-    x.save(); x.translate(s * 0.13, -0.09); x.rotate(-s * 0.16); art(x, [['M-.062 -.05Q-.09 .02 -.088 .06L.088 .06Q.09 .02 .062 -.05Z', shoe, INK], ['M-.092 .058L.092 .058L.09 .088L-.09 .088Z', '#1a1512', INK]], k); x.restore();
-    limb(x, [[s * 0.082, -0.79], [s * 0.112, -0.44], [s * 0.128, -0.13]], [0.17, 0.142, 0.12], legs, e); if (cop) art(x, [[`M${s * 0.158} -.76L${s * 0.178} -.44L${s * 0.186} -.13`, 0, '#c8434a', 0.02]], k);
+    const K = [s * 0.112, -0.44], A = [s * 0.128, -0.13]; limb(x, [[s * 0.123, -0.24], A], [0.09, 0.09], '#fbfcfe', e); x.save(); x.translate(s * 0.13, -0.09); x.rotate(-s * 0.16); art(x, [['M-.062 -.05Q-.09 .02 -.088 .06L.088 .06Q.09 .02 .062 -.05Z', shoe, INK], ['M-.092 .058L.092 .058L.09 .088L-.09 .088Z', '#1a1512', INK]], k); x.restore();
+    cuffed(x, K, A, 0.075, 0.126, INK, e, () => limb(x, [[s * 0.082, -0.79], K, A], [0.17, 0.142, 0.12], legs, e)); if (cop) art(x, [[`M${s * 0.158} -.76L${s * 0.178} -.44L${s * 0.183} -.215`, 0, '#c8434a', 0.02]], k);
   }
   art(x, [['M-.168 -.86L-.17 -.76Q-.1 -.69 0 -.69Q.1 -.69 .17 -.76L.168 -.86Z', legs], ['M-.066 -1.27L-.062 -1.36L.062 -1.36L.066 -1.27Z', dark(skin, 0.88), INK], [BODY, top, INK]], k);
   x.save(); x.clip(Game.path(BODY));

@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=69"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A ball on a moving bus, as seen by an observer on the platform and an observer on the bus, with a free-body diagram of the ball for each observer"></canvas></div>
@@ -42,7 +42,7 @@
 </section>
 <footer><p>The rolling ball is taken as frictionless, so the floor only holds it up. A real one would pick up a little of the bus’s acceleration. The padded walls stop it without a bounce, and the pendulum soon stops swinging. ΣF and a in each diagram are for the ball, as that observer measures them. g = 9.81 m/s².</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/people.js?v=1"></script>
+<script src="../assets/people.js?v=2"></script>
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
@@ -125,11 +125,14 @@ function room(c, k, full) {
 }
 /* where an observer looks: a faint dashed line from the eyes to the ball */
 const gaze = (x, a, b, stop) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d > stop + 8) line(x, [a, [b[0] - u[0] * stop, b[1] - u[1] * stop]], 'rgba(255,255,255,.7)', 1.6, [2, 5]); };
+/* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
 function rider(x, o, k, ball, look) {
   const P = (a, b) => [o[0] + a * k, o[1] - b * k], A = -1.12, Q = People.LI, e = Math.max(1, k * 0.018), limb = (p, w0, w1, c) => People.limb(x, p, w0 * k, w1 * k, c, People.EDGE, e), hand = p => disc(x, ...p, 0.06 * k + e / 2, People.SKIN, People.EDGE, e);
   const shoe = (a, c) => { path(x, [P(a - 0.07, 0.02), P(a - 0.08, 0.12), P(a + 0.05, 0.13), [...P(a + 0.19, 0.11), ...P(a + 0.18, 0.02)]], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, c); };
-  shoe(A + 0.55, '#6d432a'); limb([P(A + 0.05, 0.64), P(A + 0.48, 0.66), P(A + 0.56, 0.16)], 0.17, 0.11, Q.farPants);
-  shoe(A + 0.44, Q.shoe); limb([P(A + 0.02, 0.62), P(A + 0.42, 0.63), P(A + 0.45, 0.16)], 0.18, 0.12, Q.pants);
+  const leg = (hip, kn, an, w0, w1, col, sock, a, c) => { limb([P(Kit.mix(an[0], kn[0], 0.4), Kit.mix(an[1], kn[1], 0.4)), P(...an)], 0.085, 0.085, sock); shoe(a, c); cuffed(x, P(...kn), P(...an), 0.075 * k, w1 * k * 1.06, People.EDGE, e, () => limb([P(...hip), P(...kn), P(...an)], w0, w1, col)); };
+  leg([A + 0.05, 0.64], [A + 0.48, 0.66], [A + 0.56, 0.14], 0.17, 0.11, Q.farPants, '#d5dce6', A + 0.55, '#6d432a');
+  leg([A + 0.02, 0.62], [A + 0.42, 0.63], [A + 0.45, 0.14], 0.18, 0.12, Q.pants, '#fbfcfe', A + 0.44, Q.shoe);
   limb([P(A - 0.06, 1.12), P(A - 0.05, 1.24)], 0.13, 0.12, People.SKIN);
   path(x, [P(A - 0.1, 0.56), [...P(A - 0.24, 0.8), ...P(A - 0.2, 1.08)], [...P(A - 0.16, 1.17), ...P(A - 0.03, 1.17)], [...P(A + 0.08, 1.12), ...P(A + 0.1, 0.95)], P(A + 0.12, 0.56)], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, Q.top);
   { const c = P(A - 0.01, 1.36), d = ball[0] < c[0] ? -1 : 1, t = clamp(Math.atan2(ball[1] - c[1], Math.abs(ball[0] - c[0])), -0.3, 0.55); x.save(); x.translate(...c); x.rotate(d * t); People.head(x, 0, 0, 0.155 * k, d, { li: true, mood: Math.abs(S.a) > 2.5 ? 'flat' : 'smile' }); x.restore();

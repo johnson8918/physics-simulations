@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=69"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
@@ -165,6 +165,8 @@ function head(x, a, b, r, turn, mood, snow) {
 }
 /* a brown shoe: the sole at y = 0, the ankle above x = 0, toes to the right, in metres */
 const SHOE = [['M-.088 -.03L-.088 -.002L-.024 -.002L-.02 -.02L.19 -.014L.19 -.03Z', '#2a2230', 1], ['M-.07 -.13Q-.1 -.07 -.088 -.028L.186 -.026Q.2 -.062 .14 -.074Q.07 -.084 .054 -.134Z', '#8a4f28', 1], ['M.05 -.11L.082 -.092M.066 -.092L.1 -.076', 0, 0, '#f2dcc0', 0.009], ['M.13 -.062Q.156 -.06 .17 -.048', 0, 0, '#c07c48', 0.009]];
+/* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
 function foot(x, e, shade) { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, col, w] of SHOE) { const p = Game.path(d); if (fill) { x.fillStyle = shade ? dark(fill, 0.8) : fill; x.fill(p); } if (edge || col) { x.strokeStyle = col || INK; x.lineWidth = w || e; x.stroke(p); } } }
 const HANDS = 0.2, ARM = [0.27, 0.245], LEG = [0.42, 0.41], HIP = 0.875, STEP = 0.62; /* STEP: how far he gets with one step */
 /* q: { walk: metres walked (in his own size) or null, clap: 0 apart to 1 together or null, hold: { g: where his far hand is on the pole, a: which way the pole points } or null, hand: where the near hand is when it holds something else, mood, lean, snow }
@@ -174,7 +176,7 @@ function man(x, px, py, k, q) {
   const P = p => [px + p[0] * k, py - p[1] * k], in2 = (a, b) => [hip[0] + up[0] * a + fw[0] * b, hip[1] + up[1] * a + fw[1] * b], at = (a, b) => P(in2(a, b)), T = 0.5, sh = in2(T - 0.03, 0.005);
   /* a foot stays put on the ground for half of each cycle, and swings forward for the other half */
   const step = a => { a -= Math.floor(a); if (a < 0.5) return [STEP * (0.5 - 2 * a), 0, 0]; const u = (a - 0.5) * 2; return [STEP * (-0.5 + soft(u)), 0.1 * Math.sin(Math.PI * u), 0.42 * Math.sin(Math.PI * u) * (1 - u) * 2 - 0.18 * u * (1 - u) * 4 * u]; };
-  const leg = f => { const s = go ? step(ph + (f ? 0.5 : 0)) : [f ? 0.09 : -0.09, 0, 0], c = f ? dark(JEANS, 0.74) : JEANS, an = [s[0], s[1] + 0.09], kn = joint(hip, an, ...LEG, 1), [a, b] = P([s[0], s[1]]); x.save(); x.translate(a, b); x.scale(k, k); x.rotate(s[2]); foot(x, e / k, f); x.restore(); const cu = [mix(an[0], kn[0], 0.1), mix(an[1], kn[1], 0.1)]; limb(x, [hip, kn, cu].map(P), [0.175 * k, 0.138 * k, 0.108 * k], c, e); if (k > 45) { const K = P(kn); pen(x, [[K[0] - 0.05 * k, K[1] + 0.012 * k], [K[0] - 0.01 * k, K[1] + 0.03 * k, K[0] + 0.03 * k, K[1] + 0.014 * k]], dark(c, 0.74), e * 0.7); } };
+  const leg = f => { const s = go ? step(ph + (f ? 0.5 : 0)) : [f ? 0.09 : -0.09, 0, 0], c = f ? dark(JEANS, 0.74) : JEANS, an = [s[0], s[1] + 0.09], kn = joint(hip, an, ...LEG, 1), [a, b] = P([s[0], s[1]]); limb(x, [P([mix(an[0], kn[0], 0.4), mix(an[1], kn[1], 0.4)]), P(an)], [0.084 * k, 0.084 * k], f ? '#d5dce6' : '#fbfcfe', e); x.save(); x.translate(a, b); x.scale(k, k); x.rotate(s[2]); foot(x, e / k, f); x.restore(); const cu = [mix(an[0], kn[0], 0.1), mix(an[1], kn[1], 0.1)]; cuffed(x, P(kn), P(an), 0.115 * k, 0.114 * k, INK, e, () => limb(x, [hip, kn, cu].map(P), [0.175 * k, 0.138 * k, 0.108 * k], c, e)); if (k > 45) { const K = P(kn); pen(x, [[K[0] - 0.05 * k, K[1] + 0.012 * k], [K[0] - 0.01 * k, K[1] + 0.03 * k, K[0] + 0.03 * k, K[1] + 0.014 * k]], dark(c, 0.74), e * 0.7); } };
   /* a sleeve to the wrist and a rounded hand with a thumb. aim: which way the fingers point; side: the side the thumb is on */
   const arm = (w, f, bend, aim, side, fist) => {
     const s = [sh[0] + (f ? 0.03 : 0), sh[1]], el = joint(s, w, ...ARM, bend), r = Math.hypot(w[0] - s[0], w[1] - s[1]), m = ARM[0] + ARM[1] - 1e-3; if (r > m) w = [s[0] + (w[0] - s[0]) * m / r, s[1] + (w[1] - s[1]) * m / r];

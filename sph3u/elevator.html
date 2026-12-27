@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=69"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A person on a spring scale in a moving elevator, with a free-body diagram and graphs of velocity and scale reading."></canvas></div>
@@ -56,7 +56,7 @@
 </section>
 <footer><p>Slowed to a bit over half speed. This elevator is fast, like one in a very tall tower: it speeds up for 3.6 s and slows down for 3.6 s, so a larger acceleration takes it to a higher floor. The spring is much softer than a real bathroom scale’s, so that you can see it move. The free-body diagram treats the person and the sandbags as one object. Uses <span class="nb">g = 9.81 m/s²</span>. For the cable cut, the car starts at rest at floor 29 of a taller building. It falls freely for 2.5 s (30 m), then the emergency brakes take 68 m to stop it at floor 1. The arrow for v is drawn to a smaller scale during that drop.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/people.js?v=1"></script>
+<script src="../assets/people.js?v=3"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
@@ -129,11 +129,13 @@ function cabin(x, W, H, k, alarm) {
   { const w = 15 * k, a = W - w - 5 * k, b = H * 0.29, h = 62 * k; rr(x, a, b, w, h, 3 * k); x.fillStyle = '#b9c4d6'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); for (let i = 0; i < 10; i++) disc(x, a + w * (i % 2 ? 0.7 : 0.3), b + (8 + 9 * (i >> 1)) * k, 2.2 * k, i === 3 ? '#ffc24a' : '#46546f', null); disc(x, a + w / 2, b + 54 * k, 3 * k, '#e0484f', INK, 1); }
 }
 
+/* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
 /* front view of Mr. Li; the hip drops as the legs bend under a larger force, arms and hair lift when nothing pushes on them */
 function person(x, cx, fy, h, load, air) {
-  const { EDGE, SKIN, LI, limb, head } = People, u = h / 100, e = clamp(u * 1.1, 1.1, 2), bend = clamp((load - 1) * 16, 0, 10) * u, hip = fy - 45 * u + bend, neck = hip - 32 * u, hy = neck - 11.5 * u, kn = bend * 0.75, out = c => { x.fillStyle = c; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineJoin = 'round'; x.stroke(); };
-  for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx + s * 3.2 * u, fy - 0.8 * u); x.lineTo(cx + s * 3.6 * u, fy - 7 * u); x.lineTo(cx + s * 12 * u, fy - 7 * u); x.quadraticCurveTo(cx + s * 16.5 * u, fy - 5 * u, cx + s * 16 * u, fy - 0.8 * u); x.closePath(); out(LI.shoe); limb(x, [[cx + s * 5 * u, hip - 1 * u], [cx + s * (7 * u + kn), (hip + fy) / 2], [cx + s * 8 * u, fy - 9 * u]], 10.5 * u, 7.6 * u, LI.pants, EDGE, e); }
-  for (const s of [-1, 1]) { const sh = [cx + s * 10.5 * u, neck + 5.5 * u], el = air ? [cx + s * 22 * u, neck + 1 * u] : [cx + s * (14.5 + (load > 1.02 ? 1.5 : 0)) * u, neck + 19 * u], ha = air ? [cx + s * 28 * u, neck - 13 * u] : [cx + s * 15 * u, neck + 31 * u + (load > 1.02 ? 2 * u : 0)]; limb(x, [sh, el, ha], 7.4 * u, 5.4 * u, LI.top, EDGE, e); disc(x, ha[0], ha[1], 3.9 * u, SKIN, EDGE, e); }
+  const { EDGE, SKIN, LI, limb, head, hand } = People, u = h / 100, big = h >= 110, e = clamp(u * 1.1, 1.1, 2), bend = clamp((load - 1) * 16, 0, 10) * u, hip = fy - 45 * u + bend, neck = hip - 32 * u, hy = neck - 11.5 * u, kn = bend * 0.75, out = c => { x.fillStyle = c; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineJoin = 'round'; x.stroke(); };
+  for (const s of [-1, 1]) { const K = [cx + s * (7 * u + kn), (hip + fy) / 2], A = [cx + s * 8 * u, fy - 7 * u]; limb(x, [[mix(A[0], K[0], 0.45), mix(A[1], K[1], 0.45)], A], 6 * u, 6 * u, '#fbfcfe', EDGE, e); x.beginPath(); x.moveTo(cx + s * 3.2 * u, fy - 0.8 * u); x.lineTo(cx + s * 3.6 * u, fy - 7 * u); x.lineTo(cx + s * 12 * u, fy - 7 * u); x.quadraticCurveTo(cx + s * 16.5 * u, fy - 5 * u, cx + s * 16 * u, fy - 0.8 * u); x.closePath(); out(LI.shoe); cuffed(x, K, A, 5 * u, 8 * u, EDGE, e, () => limb(x, [[cx + s * 5 * u, hip - 1 * u], K, A], 10.5 * u, 7.6 * u, LI.pants, EDGE, e)); }
+  for (const s of [-1, 1]) { const sh = [cx + s * 10.5 * u, neck + 5.5 * u], el = air ? [cx + s * 22 * u, neck + 1 * u] : [cx + s * (14.5 + (load > 1.02 ? 1.5 : 0)) * u, neck + 19 * u], ha = air ? [cx + s * 28 * u, neck - 13 * u] : [cx + s * 15 * u, neck + 31 * u + (load > 1.02 ? 2 * u : 0)]; const l = Math.hypot(ha[0] - el[0], ha[1] - el[1]), q = big ? 1 - 1.5 * u / l : 1, wr = [mix(el[0], ha[0], q), mix(el[1], ha[1], q)]; if (big) hand(x, [ha[0], ha[1]], Math.atan2(ha[1] - el[1], ha[0] - el[0]), 10.6 * u, air ? -s : s, SKIN, EDGE, e); limb(x, [sh, el, wr], 7.4 * u, 5.4 * u, LI.top, EDGE, e); if (!big) disc(x, ha[0], ha[1], 3.9 * u, SKIN, EDGE, e); }
   x.beginPath(); x.moveTo(cx - 4 * u, neck - 1.5 * u); x.quadraticCurveTo(cx - 12.5 * u, neck, cx - 12.6 * u, neck + 6 * u); x.lineTo(cx - 9.6 * u, hip + 2 * u); x.lineTo(cx + 9.6 * u, hip + 2 * u); x.lineTo(cx + 12.6 * u, neck + 6 * u); x.quadraticCurveTo(cx + 12.5 * u, neck, cx + 4 * u, neck - 1.5 * u); x.closePath(); out(LI.top);
   x.beginPath(); x.rect(cx - 4.4 * u, neck - 4 * u, 8.8 * u, 5.6 * u); out(LI.far);
   head(x, cx, hy, 10.6 * u, 0, { li: true, air, mood: air ? 'wow' : load > 1.02 ? 'flat' : 'smile' });

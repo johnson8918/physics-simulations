@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=69"></script>
 <section class="sim" id="p-twins">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Earth, a star and a ship, with the ages of the twin on Earth and the twin in the ship."></canvas></div>
@@ -56,7 +56,7 @@
 </section>
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.<span class="forG" hidden> In the game, the ship keeps the same speed both ways and turns around at the star without stopping. The age gap counts when it is within half a year.</span></p></footer>
 
-<script src="../assets/people.js?v=1"></script>
+<script src="../assets/people.js?v=2"></script>
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script src="../assets/scenery.js?v=5"></script>
@@ -253,8 +253,8 @@ function twin(x,px,py,h,age,suit,mood){const u=h/200*(1-0.05*Math.min(1,Math.max
       go(18+w,INK);go(18-w,A);const e=d[2];x.strokeStyle=INK;x.lineWidth=5+w*1.6;x.lineCap='butt';x.beginPath();x.moveTo(e[0]*s-9.4,e[1]+(q?2:-2));x.lineTo(e[0]*s+9.4,e[1]+(q?2:-2));x.stroke();x.strokeStyle=suit?B:AD;x.lineWidth=5-w*0.2;x.beginPath();x.moveTo(e[0]*s-9.4+w,e[1]+(q?2:-2));x.lineTo(e[0]*s+9.4-w,e[1]+(q?2:-2));x.stroke();x.lineCap='round';};
     arm(-1,up);if(old){ink(x,'M43 0V-88C43-97 33-98 32-91',5+w*1.7);ink(x,'M43 0V-88C43-97 33-98 32-91',5-w*0.3,'#9a6233');arm(1,false);}else arm(1,up);
     /* legs and shoes */
-    for(const s of [-1,1])at(x,0,0,1,()=>{shape(x,'M4-13C3-4 3 0 4 1L30 1C32-8 25-14 18-16Z',suit?'#53617a':'#ffffff',w);fill(x,'M4-3H30.500L30 1H4Z',suit?'#2c3852':'#d8463f');ink(x,'M4-13C3-4 3 0 4 1L30 1C32-8 25-14 18-16Z',w);if(!suit)ink(x,'M13-12L18-9M17-14L22-11',w*0.8,'#8fa1ba');},s<0);
-    const LEG='M-24-94L-25-13L-4-13L0-66L4-13L25-13L24-94Z';fill(x,LEG,L);ink(x,LEG,w);if(!suit)ink(x,'M-24-19H-5M5-19H24',w*0.8,'#8ba5d3');else ink(x,'M-22-46H-6M22-46H6',w*0.9,B);
+    for(const s of [-1,1])at(x,0,0,1,()=>{if(!suit)shape(x,'M8-26H21V-9H8Z','#fbfcfe',w);shape(x,'M4-13C3-4 3 0 4 1L30 1C32-8 25-14 18-16Z',suit?'#53617a':'#ffffff',w);fill(x,'M4-3H30.500L30 1H4Z',suit?'#2c3852':'#d8463f');ink(x,'M4-13C3-4 3 0 4 1L30 1C32-8 25-14 18-16Z',w);if(!suit)ink(x,'M13-12L18-9M17-14L22-11',w*0.8,'#8fa1ba');},s<0);
+    const LEG=suit?'M-24-94L-25-13L-4-13L0-66L4-13L25-13L24-94Z':'M-24-94L-25-22L-4-22L0-66L4-22L25-22L24-94Z';fill(x,LEG,L);ink(x,LEG,w);if(!suit)ink(x,'M-24-28H-4M4-28H24',w*0.8,'#8ba5d3');else ink(x,'M-22-46H-6M22-46H6',w*0.9,B);
     /* hood or collar, then the body */
     if(!suit)shape(x,'M-23-143C-25-158-14-163 0-163C14-163 25-158 23-143C12-136-12-136-23-143Z',AD,w);shape(x,'M-8-156H8V-140H-8Z',SD,w);
     const BODY='M-13-148C-25-147-33-142-34-133L-27-86C-10-81 10-81 27-86L34-133C33-142 25-147 13-148C8-140-8-140-13-148Z';fill(x,BODY,A);

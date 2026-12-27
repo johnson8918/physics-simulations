@@ -142,7 +142,9 @@ const Scooter = (() => {
     const hip = P(...G.hip), tilt = (9 + 9 * L) * RAD, tor = 0.5, nx = Math.sin(tilt), ny = Math.cos(tilt), at = (h, f) => [hip[0] + (nx * h + ny * f) * u, hip[1] - (ny * h - nx * f) * u];
     const sh = at(tor - 0.045, 0), sf = at(tor - 0.045, 0.035);
     const arm = (from, to, col, w) => { const q = joint(from, to, 0.3 * u, 0.3 * u, 1); limb(x, [from, q], [0.115 * u * w, 0.098 * u * w], col, e); limb(x, [q, to], [0.094 * u * w, 0.075 * u * w], col, e); dot(x, ...to, 0.056 * u, SKIN, INK, e); };
-    const leg = (k, to, p, col, sole) => { limb(x, [hip, P(...k), P(...to)], [0.17 * u, 0.13 * u, 0.098 * u], col, e); shoe(x, ...P(...to), p, u, sole); };
+    /* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+    const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
+    const leg = (k, to, p, col, sole) => { const K = P(...k), A = P(...to); limb(x, [[A[0] + (K[0] - A[0]) * 0.45, A[1] + (K[1] - A[1]) * 0.45], A], [0.076 * u, 0.076 * u], col === LEGS ? '#fbfcfe' : '#d5dce6', e); cuffed(x, K, A, 0.1 * u, 0.106 * u, INK, e, () => limb(x, [hip, K, A], [0.17 * u, 0.13 * u, 0.098 * u], col, e)); shoe(x, ...P(...to), p, u, sole); };
     /* far side: arm to the bar, then the leg in front */
     arm(sf, [grip[0] + 0.035 * u, grip[1] - 0.012 * u], dark(TOP, 0.84), 0.94);
     leg(G.knees[1], G.far, 0, dark(LEGS, 0.84), dark(SHOE, 0.88));

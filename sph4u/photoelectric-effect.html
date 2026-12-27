@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=65"></script>
+<script src="../assets/site.js?v=69"></script>
 <section class="sim" id="p-photo">
   <div class="left">
     <div class="stage"><canvas id="c7" role="img" aria-label="A lamp shining on a metal plate in a vacuum tube, and a graph of maximum kinetic energy against frequency."></canvas></div>
@@ -167,7 +167,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 }
 </script>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/people.js?v=1"></script>
+<script src="../assets/people.js?v=3"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
@@ -378,11 +378,11 @@ function door(x, V, now) {
 }
 function waiter(x, V, now) {
   const [a, b, h] = V.li, won = K.st === 'done' && K.won && K.open > 0.35, D = DOORS[R.k]; oval(x, a, b - 1, h * 0.17, h * 0.022, '#8f7f62', null);
-  const o = { li: true, mood: won ? D.mood : K.st === 'done' ? 'flat' : 'smile' };
+  const o = { li: true, palms: true, mood: won ? D.mood : K.st === 'done' ? 'flat' : 'smile' };
   /* the arms: waiting with a coffee mug, cheering, stepping back, or head in hands */
   if (won && R.k === 0) { o.near = [[0.13, 0.72], [0.15, 0.86]]; o.far = [[0.16, 0.7], [0.21, 0.83]]; } else if (won && R.k === 3) { o.near = [[0.13, 0.75], [0.075, 0.87]]; o.far = [[0.16, 0.78], [0.1, 0.9]]; } else if (won) { o.near = [[0.12, 0.66], [0.21, 0.74]]; o.far = [[0.14, 0.69], [0.24, 0.79]]; } else o.near = [[0.02, 0.59], [0.13, 0.62]];
   People.stand(x, a, b, h, -1, o);
-  if (!won) { const u = h * 0.034, mx = a - h * 0.165, my = b - h * 0.645; line(x, [[mx - u * 0.9, my - u * 0.3], [mx - u * 1.9, my - u * 0.2], [mx - u * 1.8, my + u * 1.1], [mx - u * 0.9, my + u * 0.9]], INK, 2.6); box(x, mx - u, my - u * 1.2, u * 2.1, u * 2.7, u * 0.4, '#ffe04a', INK, 1.5); if (!reduce) for (const k of [-0.4, 0.5]) { x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= 8; i++) x.lineTo(mx + k * u + Math.sin(i * 0.9 + now * 3) * u * 0.28, my - u * 1.6 - i * u * 0.26); x.stroke(); } }
+  if (!won) { const big = h >= 150, u = h * (big ? 0.044 : 0.034), mx = a - h * (big ? 0.178 : 0.165), my = b - h * (big ? 0.63 : 0.645); line(x, [[mx - u * 0.9, my - u * 0.3], [mx - u * 1.9, my - u * 0.2], [mx - u * 1.8, my + u * 1.1], [mx - u * 0.9, my + u * 0.9]], INK, 2.6); box(x, mx - u, my - u * 1.2, u * 2.1, u * 2.7, u * 0.4, '#ffe04a', INK, 1.5); if (!reduce) for (const k of [-0.4, 0.5]) { x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= 8; i++) x.lineTo(mx + k * u + Math.sin(i * 0.9 + now * 3) * u * 0.28, my - u * 1.6 - i * u * 0.26); x.stroke(); } /* his fingers close round the mug */ if (big) People.hand(x, [a - 0.108 * h, b - 0.612 * h], Math.atan2(-0.02, -0.11), h * 0.078, 1); }
 }
 function draw(dt, now) {
   const { x, W, H } = simFit($('c7'), 0.75, 1.08, 680), nar = W < 600, V = plan(W, H, nar), lam = K.st === 'look' ? +$('gl').value : K.lam, bright = +$('gb').value / 100, on = K.st !== 'look' && K.t > 0; if (window.Drag) Drag.show(x, []);

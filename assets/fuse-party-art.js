@@ -187,9 +187,11 @@ const FuseArt = (() => {
   function man(x, px, py, k, o = {}) {
     const e = clamp(k * 0.02, 1.2, 2.4), d = o.dip || 0, lean = (o.lean || 0) * RAD, S = q => [q[0] * k, -q[1] * k], turn = ([a, b]) => { const h = 0.86 - d; return [a * Math.cos(lean) + (b - h) * Math.sin(lean), h + (b - h) * Math.cos(lean) - a * Math.sin(lean)]; };
     x.save(); x.translate(px, py - (o.up || 0) * k); x.lineJoin = x.lineCap = 'round';
+    /* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+    const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
     /* heels towards us: the back of each shoe, its tab and the sole */
     for (const s of [-1, 1]) {
-      const f = [s * (0.1 + 0.075 * (o.wide || 0)), 0.09], hip = [s * 0.082, 0.79 - d], kn = joint(hip, f, 0.344, 0.338, s); limb(x, [hip, kn, [f[0], f[1] + 0.035]].map(S), [0.17 * k, 0.142 * k, 0.12 * k], JEANS, e);
+      const f = [s * (0.1 + 0.075 * (o.wide || 0)), 0.09], hip = [s * 0.082, 0.79 - d], kn = joint(hip, f, 0.344, 0.338, s); const an = [f[0], f[1] + 0.035]; limb(x, [[f[0], f[1] + 0.14], an].map(S), [0.09 * k, 0.09 * k], '#fbfcfe', e); cuffed(x, S(kn), S(an), 0.1 * k, 0.126 * k, INK, e, () => limb(x, [hip, kn, an].map(S), [0.17 * k, 0.142 * k, 0.12 * k], JEANS, e));
       x.save(); x.translate(...S(f)); x.scale(k, k); art(x, [['M-.054 -.045Q-.07 .02 -.066 .062L.066 .062Q.07 .02 .054 -.045Q0 -.062 -.054 -.045Z', SHOE, INK], ['M-.016 -.046L-.014 .058M.016 -.046L.014 .058', 0, '#5f3418', 0.011], ['M-.07 .056L.07 .056L.068 .088L-.068 .088Z', '#2a1a12', INK]], e / k); x.restore();
     }
     x.save(); x.translate(0, -(0.86 - d) * k); x.rotate(lean); x.translate(0, 0.86 * k); const M = q => { x.save(); x.scale(k, k); art(x, q, e / k); x.restore(); };
