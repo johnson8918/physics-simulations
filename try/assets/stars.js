@@ -48,7 +48,7 @@ window.Stars = (() => {
     'banked-curve': { n: 3, noun: 'road', word: 'Deliver on', names: ['Wet road', 'Snow', 'Black ice'], at: () => pressed(['Wet road', 'Snow', 'Black ice']), best: [/with (\d+) s to spare/, 'best time left ', ' s'] },
     'projectile-motion': { lives: 3, act: 'Hit a target', ball: 'cannonball' }, 'golf-on-a-slope': { lives: 3, act: 'Make a hole', ball: 'ball' }, 'three-point-shot': { lives: 3, act: 'Make a shot', ball: 'ball' },
     'loudspeaker': { lives: 3, act: 'Get a song right', ball: 'try', balls: 'tries', once: /The cone pushes out/ }, 'muon-race': { lives: 3, act: 'Win a round', ball: 'try', balls: 'tries' },
-    'right-hand-rules': { quiz: [5, 7, 9] },
+    'right-hand-rules': { n: 5, noun: 'round', tries: 2 },
   };
   /* ---------- the three goals of each game, in its own words. The numbers must match RULES. A game that isn't here gets the general words in goalsOf */
   const SAY = {
@@ -76,7 +76,7 @@ window.Stars = (() => {
     'three-point-shot': ['Make a basket', 'Make a basket with 2\u00a0balls\u00a0or\u00a0fewer', 'Make a basket with your first ball'],
     'loudspeaker': ['Get any song right', 'After song 1, get one right in 2\u00a0tries\u00a0or\u00a0fewer', 'After song 1, get one right on the first try'],
     'muon-race': ['Win a round', 'Win a round in 2\u00a0tries\u00a0or\u00a0fewer', 'Win a round on the first try'],
-    'right-hand-rules': ['Get 5 out of 10 right', 'Get 7 out of 10 right', 'Get 9 out of 10 right'],
+    'right-hand-rules': ['Finish one round', 'Finish all 5 rounds', 'Finish all 5 rounds, losing one\u00a0shield\u00a0or\u00a0none\u00a0in\u00a0each'],
     'charges-in-a-magnetic-field': ['Catch one ion', 'Catch 3 ions', 'Catch 5 ions'],
     'coffee-for-mr-li': ['Get one coffee right', 'Get 3 coffees right', 'Get 5 coffees right'],
     'collisions-2d': ['Stop B at the pocket once', 'Stop B at the pocket 3 times', 'Stop B at the pocket 5 times'],
