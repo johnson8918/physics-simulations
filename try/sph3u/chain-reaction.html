@@ -56,10 +56,14 @@
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=20"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, line, disc, nice, axes, tiles, unit, loop , LS, LR, LP } = Kit;
+Sfx.use('tick', 'steam', 'toggle', 'clunk', 'claps');
+/* splitting nuclei are heard as a Geiger counter hears them: soft clicks at random, more of them the more nuclei split */
+let pops = 0, dice = 1; const crackle = dt => { const n = pops; pops = 0; dice = dice * 16807 % 2147483647; if (n && dt && dice / 2147483647 < Math.min(dt * 13, n * 0.16)) Sfx.play('tick', { k: 0.3, gain: 0.45 }); };
 const CW = 13, CH = 8, V = 3.4, R = 0.24, RODS = [2.5, 5.17, 7.83, 10.5], MAX = 300;
 let U, N, fl, made = 0, lost = 0, fis = 0, t = 0, hist, sAcc = 0, tripped = 0, rod = 45, avg = 0;
 function reset() { U = []; N = []; fl = []; hist = []; made = lost = fis = t = sAcc = tripped = avg = 0; let c = 0; for (let j = 0; j < 7; j++) for (let i = 0; i < 12; i++) U.push({ x: 1 + i * 1 + (j % 2 ? 0.12 : -0.12), y: 1 + j, k: (c++ * 7 + j * 3) % 10 < 5 ? 238 : 235, w: 0 }); U.forEach(u => { for (const r of RODS) if (Math.abs(u.x - r) < 0.42) u.x = r + (u.x < r ? -0.42 : 0.42); }); }
@@ -78,7 +82,7 @@ function step(h) {
     if (p.y < depth && RODS.some(r => Math.abs(p.x - r) < 0.14)) { p.dead = 1; lost++; fl.push({ x: p.x, y: p.y, s: 0, k: 0 }); continue; }
     for (const u of U) { const dx = u.x - p.x, dy = u.y - p.y; if (dx * dx + dy * dy < R * R) { if (u === p.s) break;
       if (u.k === 238) { if (Math.random() < 0.55) { p.dead = 1; lost++; fl.push({ x: p.x, y: p.y, s: 0, k: 0 }); } else p.s = u; break; }
-      p.dead = 1; lost++; fis++; u.w = 0.35; const n = Math.random() < 0.55 ? 2 : 3, b = Math.random() * TAU; made += n; fl.push({ x: u.x, y: u.y, s: 0, k: 1, b: Math.random() * TAU }); for (let i = 0; i < n; i++) { const a = b + i * TAU / n + Math.random() * 0.8; born.push({ x: u.x, y: u.y, vx: V * Math.cos(a), vy: V * Math.sin(a), s: u }); } break; } }
+      p.dead = 1; lost++; fis++; pops++; u.w = 0.35; const n = Math.random() < 0.55 ? 2 : 3, b = Math.random() * TAU; made += n; fl.push({ x: u.x, y: u.y, s: 0, k: 1, b: Math.random() * TAU }); for (let i = 0; i < n; i++) { const a = b + i * TAU / n + Math.random() * 0.8; born.push({ x: u.x, y: u.y, vx: V * Math.cos(a), vy: V * Math.sin(a), s: u }); } break; } }
   }
   N = N.filter(p => !p.dead).concat(born); U.forEach(u => u.w = Math.max(0, u.w - h));
 }
@@ -87,7 +91,7 @@ loop((dt, now) => {
   const { x, W, H, nar } = fit($('view'), 0.8, 1, 600), want = tripped ? 100 : +$('rd').value; rod += clamp(want - rod, -dt * (tripped ? 160 : 90), dt * (tripped ? 160 : 90));
   if (tripped && +$('rd').value !== 100) { $('rd').value = 100; Kit.refill(); }
   $('rdo').textContent = f($('rd').value, 0) + '%';
-  if (dt) { const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) step(dt / n); t += dt; const e = Math.exp(-dt / 2.2); made *= e; lost *= e; fis *= e; sAcc += dt; if (sAcc > 0.1) { sAcc = 0; hist.push([t, N.length]); while (hist.length && hist[0][0] < t - 20) hist.shift(); } if (N.length > MAX) { if ($('sd').checked) tripped = 1; N.length = Math.min(N.length, 360); } }
+  if (dt) { const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) step(dt / n); crackle(dt); t += dt; const e = Math.exp(-dt / 2.2); made *= e; lost *= e; fis *= e; sAcc += dt; if (sAcc > 0.1) { sAcc = 0; hist.push([t, N.length]); while (hist.length && hist[0][0] < t - 20) hist.shift(); } if (N.length > MAX) { if ($('sd').checked) tripped = 1; N.length = Math.min(N.length, 360); } }
   const k = lost > 6 ? made / lost : 0; back(x, W, H);
 
   /* core */
@@ -143,7 +147,7 @@ function ready(fresh) {
   Game.say(A.lvl === 0 ? 'Shift 1: keep the white line in the green lane' : A.lvl === 1 ? 'Shift 2: fresher fuel, with more U-235' : `Shift ${A.lvl + 1}: a busy night ahead`);
 }
 function finish() {
-  const pc = Math.floor(100 * A.inn / A.T + 1e-6), won = !A.trip && pc >= NEED * 100; A.st = 'end'; A.won = won; Game.done(won);
+  const pc = Math.floor(100 * A.inn / A.T + 1e-6), won = !A.trip && pc >= NEED * 100; A.st = 'end'; A.won = won; Game.done(won); if (won) Sfx.play('claps', { gain: 0.7 }); if (A.trip) Sfx.play('clunk', { k: 0.8, after: Math.max(0, (100 - A.rod) / 160) });
   if (A.trip) return Game.say('Too hot! The shutoff rods dropped in. Why was the power still growing?', 'miss');
   if (won) return Game.say(`In the lane ${pc}% of the night. ` + Game.pick(['Not too hot, not too cold: just right!', 'Nobody noticed a thing. Perfect!', 'The kettles thank you.']), 'win');
   const top = Object.entries(A.why).sort((a, b) => b[1] - a[1])[0][0], why = { up: 'The power went on growing after the lane went level.', down: 'The power went on falling after the lane went level.', stuck: 'The power was held steady outside the lane.', late: 'The power changed too late.', early: 'The power changed too early.' };
@@ -159,7 +163,7 @@ function move(h) {
   for (const p of Q.N) {
     p.x += p.vx * h; p.y += p.vy * h; if (p.x < 0 || p.y < 0 || p.x > CW || p.y > CH) { p.dead = 1; continue; }
     if (p.y < deep && RODS.some(r => Math.abs(p.x - r) < 0.14)) { grey(p); continue; }
-    for (const u of Q.U) { const dx = u.x - p.x, dy = u.y - p.y; if (dx * dx + dy * dy < R * R) { if (u === p.s) break; if (u.k === 238) { if (Math.random() < 0.55) grey(p); else p.s = u; break; } p.dead = 1; more.push(...born(u, Math.random() < 0.55 ? 2 : 3)); break; } }
+    for (const u of Q.U) { const dx = u.x - p.x, dy = u.y - p.y; if (dx * dx + dy * dy < R * R) { if (u === p.s) break; if (u.k === 238) { if (Math.random() < 0.55) grey(p); else p.s = u; break; } p.dead = 1; pops++; more.push(...born(u, Math.random() < 0.55 ? 2 : 3)); break; } }
   }
   Q.N = Q.N.filter(p => !p.dead).concat(more); Q.U.forEach(u => { u.w = Math.max(0, u.w - h); });
 }
@@ -181,7 +185,7 @@ function tick(dt) {
     if (window.TimeBar) TimeBar(A.T - A.t, A.T, { end: true });
     if (A.P >= LIMIT) { A.trip = 1; finish(); } else if (A.t >= A.T) finish();
   } else if (A.trip) { A.k = kOf(A.fuel, A.rod); A.P = Math.max(4, A.P * Math.exp(-1.7 * dt)); A.t += dt; A.hist.push([A.t, A.P]); }
-  const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) move(dt / n); fill(Math.min(1, dt * 7));
+  const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) move(dt / n); if (A.st === 'run') crackle(dt); else pops = 0; fill(Math.min(1, dt * 7));
 }
 
 /* ---- drawings: flat colours with a dark outline, like the wave games. Whatever stands still is painted once */
@@ -329,7 +333,7 @@ function desk(x, g) {
 }
 function play(dt, t) {
   const { x, W, H, nar } = fit($('view'), 0.8, 1, 600), g = plan(W, H, nar); tick(dt); A.show = A.show === undefined ? A.k : A.show + (A.k - A.show) * Math.min(1, dt * 14);
-  const n = need(A.t), off = A.P / n, run = A.st === 'run', share = A.trip ? 0 : clamp(off / (1 - A.b), 0, 1); A.vent = run && off > 1 + A.b || A.trip && A.P > 500; if (!A.trip) A.spin = (A.spin + dt * 0.55) % 1; else A.spin = (A.spin + dt * 0.55 * clamp(A.P / 600, 0, 1)) % 1;
+  const n = need(A.t), off = A.P / n, run = A.st === 'run', share = A.trip ? 0 : clamp(off / (1 - A.b), 0, 1); A.vent = run && off > 1 + A.b || A.trip && A.P > 500; if (A.vent) Sfx.hold('steam', 0.9); if (!A.trip) A.spin = (A.spin + dt * 0.55) % 1; else A.spin = (A.spin + dt * 0.55 * clamp(A.P / 600, 0, 1)) % 1;
   x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, H); const dawn = A.st === 'end' && !A.trip, pic = Game.sheet(x, dawn ? 'dawn' : 'night', nar, W, H, z => scenery(z, plan(W, H, nar), dawn)); Game.put(x, pic, 0, 0);
   /* more stars when the city is dark */
   const seen = dawn ? 0 : 14 + Math.round(56 * (1 - share)); x.fillStyle = '#eef3ff'; stars.slice(0, seen).forEach(([p, q, r]) => { const a = p * W, b = g.top + 4 + q * (g.shore - g.top) * 0.55; if (a > g.X - g.wall - 3 && a < g.wr + 3 && b > g.Y - g.deck - g.dome - 6) return; if (Math.hypot(a - g.c0 - g.cw * 0.43, b - g.top - (nar ? 22 : 36)) < (nar ? 14 : 23)) return; if (a > g.c0 - 4 && b > g.shore - 0.45 * g.ch) return; if (CITY.some(c => { const z = block(g, c); return a > z.x - 3 && a < z.x + z.w + 3 && b > z.y - 30; }) || BACK.some(([c, w, h]) => a > g.c0 + c * g.cw - 1 && a < g.c0 + (c + w) * g.cw + 1 && b > g.shore - h * g.ch)) return; if (a > g.hall - 4 && a < g.hall + g.hw + 4 && b > g.gy - g.hh - (nar ? 74 : 122)) return; x.beginPath(); x.arc(a, b, r * (nar ? 0.8 : 1), 0, TAU); x.fill(); });
@@ -347,7 +351,7 @@ function play(dt, t) {
   $('gro').textContent = f($('gr').value, 0) + '%'; if ($('gr').disabled !== !run) $('gr').disabled = !run; Kit.set($('ggo'), A.st !== 'end' ? 'Start the shift' : A.won ? 'Next shift' : 'Try again'); if ($('ggo').disabled !== run) $('ggo').disabled = run;
   if (!play.c || t - play.c > 0.2 || !run) { play.c = t; Kit.tiles($('gout'), [['Power now', f(A.P, 0) + ' MW'], ['The city needs', f(n, 0) + ' MW'], ['Multiplication factor k', f(A.k, 2)], ['Time in the lane', A.t && !A.trip ? Math.floor(100 * A.inn / Math.min(A.t, A.T) + 1e-6) + '%' : A.trip ? 'shut down' : 'not started']], 'k = fissions in the next generation ÷ fissions in this generation'); }
 }
-$('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl++; ready(A.won); } else if (A.st === 'ready') { const count = window.Countdown && Countdown.start || (go => go()); count(() => { A.st = 'run'; $('gr').disabled = false; $('gr').focus({ preventScroll: true }); }); } };
+$('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl++; ready(A.won); } else if (A.st === 'ready') { const count = window.Countdown && Countdown.start || (go => go()); count(() => { A.st = 'run'; Sfx.play('toggle'); $('gr').disabled = false; $('gr').focus({ preventScroll: true }); }); } };
 $('gnew').onclick = () => ready(true);
 ready(true);
 Game.setup({ canvas: 'view', aria: 'A reactor cut open beside a city at night. Neutrons split uranium nuclei between four control rods, and a graph shows the reactor’s power against the power that the city needs.', draw: play, leave() { if (A.st === 'run') ready(false); } });

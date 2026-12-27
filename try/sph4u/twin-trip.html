@@ -60,6 +60,7 @@
 <script src="../assets/drag.js?v=5"></script>
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=20"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 {
@@ -96,8 +97,9 @@ function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div cl
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
 
 /* ---------- 11.2 twins ---------- */
+Sfx.use('rocket','ding','claps');
 let trip=null;
-$('go4').onclick=()=>{trip={p:0};};['d4','b4'].forEach(i=>$(i).addEventListener('input',()=>{trip=null;}));
+$('go4').onclick=()=>{trip={p:0};Sfx.play('rocket',{k:0.7});};['d4','b4'].forEach(i=>$(i).addEventListener('input',()=>{trip=null;}));
 function drawTwins(dt,t){
   const {x,W,H}=fit($('c4'),0.62,1.15,560),d=+$('d4').value,b=+$('b4').value,g=G(b);
   $('d4o').textContent=f1(d)+' ly';$('b4o').textContent=f2(b)+'c';
@@ -153,9 +155,9 @@ function gFresh(next){if(next)J.n++;const k=['d','v','both'][J.n%3];J.m=J.m?miss
   $('gd').max=J.m.far;$('gd').closest('.ctl').hidden=k==='v';$('gv').closest('.ctl').hidden=k==='d';Game.set('gd',START.d);Game.set('gv',START.v);
   $('gnote').textContent='You and your twin are both 16, and you fly the ship. '+(k==='d'?'Its speed is set, so choose how far away the star is.':k==='v'?'The star is set, so choose your speed.':'Choose the star’s distance and your speed.');gReady();}
 function gReady(){J.st='aim';J.p=J.home=0;for(const i of ['gd','gv'])$(i).disabled=false;$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent='Launch';Game.say(task(J.m));}
-function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh(true);if(J.st==='lost')return gReady();J.st='fly';J.p=J.home=0;for(const i of ['gd','gv'])$(i).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
+function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh(true);if(J.st==='lost')return gReady();J.st='fly';J.p=J.home=0;Sfx.play('rocket',{k:0.7});for(const i of ['gd','gv'])$(i).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
 const gd=()=>J.m.kind==='v'?J.m.d:+$('gd').value,gv=()=>J.m.kind==='d'?J.m.v:+$('gv').value;
-function gEnd(){const m=J.m,q=trips(gd(),gv()),won=hits(m,gd(),gv()),g=y1(q.gap),own=y1(q.Ts);J.st=won?'won':'lost';Game.done(won);
+function gEnd(){const m=J.m,q=trips(gd(),gv()),won=hits(m,gd(),gv()),g=y1(q.gap),own=y1(q.Ts);J.st=won?'won':'lost';Game.done(won);if(won)Sfx.play('claps',{gain:0.7});
   Game.say(won?(m.own?'You aged '+own+' years and came home '+g+' years younger. Mission complete!':'Home '+g+' years younger. Mission complete!')
     :m.own?(near(q.gap,m.gap)?'You came home '+g+' years younger, but you aged '+own+' years, not '+m.own:near(q.Ts,m.own)?'You aged '+own+' years, but came home '+g+' years younger, not '+m.gap:'You aged '+own+' years and came home '+g+' years younger')
     :q.gap<m.gap?'Only '+g+' years younger. You needed '+m.gap:g+' years younger is too much. You needed '+m.gap,won?'win':'miss');
@@ -278,7 +280,7 @@ function drawGame(dt,t){
   const mg=nar?8:14,gap=nar?8:12,hd=nar?27:34,ph=Math.round(H*(nar?0.5:0.55)),pt=H-mg-ph,top=nar?42:40,er=nar?22:33,ly=top+(pt-top)*(nar?0.47:0.46);
   /* ---- the trip ---- */
   const ex=er*1.3+(nar?20:40),far=W-(nar?56:88)-ex,fmin=nar?0.58:0.42,sx=ex+far*(fmin+(1-fmin)*(d-2)/28),sr=er*0.76,hl=nar?29:50,a=ex+er+hl+(nar?6:9),z=sx-sr*1.72-hl-5;
-  if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}}
+  if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){if(!J.home&&dt)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}}
   const p=J.p,f=p<0.5?p*2:2-p*2,shx=a+f*(z-a),dir=p<0.5?1:-1,home=J.home>0,lab={a:'center',w:700,s:nar?13.5:15.5,h:1};
   x.setLineDash([3,8]);x.strokeStyle='rgba(214,228,255,.55)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(ex+er+9,ly);x.lineTo(sx-sr*1.72-8,ly);x.stroke();x.setLineDash([]);
   Scenery.Globe.draw(x,ex,ly,er);const ty=ly+sr*1.72+(nar?11:14);txt(x,'Earth',ex,ty,lab);sun(x,sx,ly,sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t);txt(x,m.sun?m.sun[0]:'Star',sx,ty,lab);

@@ -179,6 +179,7 @@ loop((dt, now) => {
 window.__helix = { get plan() { return P; }, S, view, vsym }; /* for the checks */
 }
 </script>
+<script src="../assets/sound.js?v=20"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 /* Light the aurora: a charge spirals down Earth's field and has to pass through three patches of oxygen */
@@ -206,6 +207,7 @@ function fresh() {
   }
   K.lit = [0, 0, 0]; aim(); $('gnew').hidden = false;
 }
+Sfx.use('ding', 'claps');
 function aim() { K.st = 'aim'; K.t = 0; K.lit = [0, 0, 0]; $('ggo').textContent = 'Launch'; Game.say(`Send the ${R.ion.name.toLowerCase()} through all 3 patches of oxygen`); }
 function go() {
   if (K.st === 'fly') return; if (K.st === 'done' && K.win) { fresh(); return; }
@@ -217,7 +219,7 @@ function why(R, F) {
   const dx = 2 * F.r - R.A, dp = F.pitch - R.p, m = v => Math.max(10, Math.round(Math.abs(v) / 10) * 10).toLocaleString('en-CA') + ' m', w = Math.abs(dx) > 0.075 * R.A, c = Math.abs(dp) > 0.045 * R.p, one = !w && !c ? Math.abs(dx / R.A) / 0.1 > Math.abs(dp / R.p) / 0.052 : 0;
   const s1 = `${m(dx)} too ${dx > 0 ? 'wide' : 'narrow'}`, s2 = `coils ${m(dp)} too ${dp > 0 ? 'far apart' : 'close together'}`; return w && c ? `Missed: circles ${s1}, ${s2}` : w || one ? `Missed: circles ${s1}` : `Missed: ${s2}`;
 }
-function over() { K.st = 'done'; K.t = 0; Game.done(K.win); Game.say(K.win ? 'You lit the aurora!' : why(R, K.F), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? 'Next charge' : 'Launch again'; $('gnew').hidden = K.win; }
+function over() { K.st = 'done'; K.t = 0; Game.done(K.win); if (K.win) Sfx.play('claps', { gain: 0.7 }); Game.say(K.win ? 'You lit the aurora!' : why(R, K.F), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? 'Next charge' : 'Launch again'; $('gnew').hidden = K.win; }
 $('ggo').onclick = go; $('gnew').onclick = fresh; for (const i of ['gvp', 'gvl']) $(i).addEventListener('input', () => { if (K.st === 'fly' || (K.st === 'done' && !K.win)) aim(); else if (K.st === 'done') fresh(); });
 
 /* ---------- the drawings ---------- */
@@ -290,7 +292,7 @@ function draw(dt, now) {
   $('gvpo').textContent = f(vp / 1e6, 2) + ' × 10⁶ m/s'; $('gvlo').textContent = f(vl / 1e6, 3) + ' × 10⁶ m/s';
   let snow = null; Game.put(x, Game.sheet(x, 'sky', nar, W, H, g => sky(g, W, H, G0, nar)), 0, 0); const paint = Game.sheet(x, 'land', nar, W, H, g => { land.y = land(g, W, H, G0, nar); const a = W * (nar ? 0.8 : 0.79); spruce(g, a - (nar ? 58 : 92), land.y(a - 70) + 8, nar ? 48 : 78); spruce(g, a + (nar ? 40 : 74), land.y(a + 60) + 4, nar ? 42 : 66); cabin(g, a, land.y(a) + (nar ? 9 : 14), nar ? 56 : 88); spruce(g, W * 0.035, land.y(W * 0.035) + 8, nar ? 46 : 74); spruce(g, W * (nar ? 0.5 : 0.47), land.y(W * 0.47) + 5, nar ? 34 : 54); }); snow = land.y;
   /* time */
-  if (st === 'fly') K.t += dt / TURN * K.F.T; else K.t += dt; const fly = st === 'fly' ? K.t : st === 'done' ? K.end : 0; if (st !== 'aim') K.hits.forEach((h, k) => { if (h !== null && fly >= h) K.lit[k] += dt; });
+  if (st === 'fly') K.t += dt / TURN * K.F.T; else K.t += dt; const fly = st === 'fly' ? K.t : st === 'done' ? K.end : 0; if (st !== 'aim') K.hits.forEach((h, k) => { if (h !== null && fly >= h) { if (!K.lit[k] && dt) Sfx.play('ding', { rate: [1, 1.122, 1.26][k] }); /* each patch rings softly as it lights, one step higher */ K.lit[k] += dt; } });
   /* the aurora goes behind the hills: one curtain for each patch that glows */
   const n = K.lit.map(v => ease(v / 1.6)), all = st === 'done' && K.win ? 1 : 0; K.glow = mix(K.glow, all, 1 - Math.exp(-dt * 1.6));
   if (n.some(v => v > 0)) { curtain(x, W, G0 * 0.6, G0 * 0.44, 0.4, now, n[0], 0); curtain(x, W, G0 * 0.76, G0 * 0.5, 2.1, now, n[1], 0); curtain(x, W, G0 * 0.9, G0 * (0.56 + 0.08 * K.glow), 4, now, n[2], 1); }

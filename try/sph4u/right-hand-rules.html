@@ -103,10 +103,12 @@
 <footer><p><span id="footDrag">Drag to rotate, and pinch or scroll to zoom.</span> <span id="foot">Blue lines and arrows show <span class="nb"><span class="v">B</span>.</span> With no current, the compasses point to Earth’s north (into the screen).</span></p></footer>
 <script src="../assets/vendor/three.min.js"></script>
 <script src="../assets/vendor/OrbitControls.js"></script>
+<script src="../assets/sound.js?v=20"></script>
 <script src="../assets/hands.js?v=3"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+Sfx.use('ding','stick','claps');
 /* th, side, field and what are for RHR #3: the arrow (current, electron flow or velocity) is at the angle th to B,
    turned to the side of the viewer when side is 1; field is 1 when B points right */
 const st={mode:'wire',flow:'I',s:1,on:true,lines:true,comp:true,hide:false,hand:{wire:true,sol:true,force:true},what:'wire',q:1,th:90,side:1,field:1};
@@ -834,12 +836,12 @@ function quizPanel(){
 /* on a phone the picture stays at the top of the screen, so what comes next is scrolled into the space under it */
 function bring(el,end){if(!matchMedia('(max-width:880px)').matches)return;const top=stage.getBoundingClientRect(),under=top.width>innerWidth*0.8?top.bottom+10:10,b=el.getBoundingClientRect(),by=end?Math.max(0,b.bottom+14-innerHeight):Math.min(0,b.top-under);if(by)scrollBy({top:by,behavior:reduce?'auto':'smooth'});}
 function answer(k){
-  if(Qz.done)return;const q=Qz.q,ok=k===q.ans,last=Qz.i===Qz.list.length-1;Qz.done=true;Qz.right.push(ok);quizState();apply();
+  if(Qz.done)return;const q=Qz.q,ok=k===q.ans,last=Qz.i===Qz.list.length-1;Qz.done=true;Qz.right.push(ok);if(ok)Sfx.play('ding');else Sfx.play('stick',{k:0.3,gain:0.5});quizState();apply();
   $('quiz').querySelector('.qtop b').textContent='Score '+Qz.right.filter(x=>x).length;$('quiz').querySelectorAll('.qdots i')[Qz.i].className=ok?'ok':'no';
   $('quiz').querySelectorAll('.ans button').forEach(b=>{b.disabled=true;b.className=b.dataset.a===q.ans?'ok':b.dataset.a===k?'no':'';});
   const w=whyText(q),name=said(q,q.ans);
   $('quiz').querySelector('.fb').innerHTML='<p class="'+(ok?'yes':'not')+'">'+(ok?'Correct!':'Not this time. It’s <span class="nb">'+name+'</span>.')+'</p><p><b>'+w[0]+'</b> '+w[1]+'</p><button class="btn acc" id="qNext">'+(last?'See your score':'Next question')+'</button>';
-  $('qNext').onclick=()=>{if(last){Qz.over=true;quizPanel();}else ask(Qz.i+1);bring($('quiz'));};bring($('qNext'),true);
+  $('qNext').onclick=()=>{if(last){Qz.over=true;if(Qz.right.filter(x=>x).length>=0.8*Qz.list.length)Sfx.play('claps',{gain:0.7});quizPanel();}else ask(Qz.i+1);bring($('quiz'));};bring($('qNext'),true);
 }
 function ask(i){Qz.i=i;Qz.q=Qz.list[i];Qz.done=Qz.over=false;quizState();quizNew();apply();quizView(0);quizPanel();}
 function startRound(){Qz.list=newRound();Qz.right=[];ask(0);}

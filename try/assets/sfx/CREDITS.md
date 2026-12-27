@@ -29,6 +29,8 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | sip.mp3 | cut from a coffee slurp, freesound 568043, and gulping, freesound 841516 | benkenart, aobowser | CC0 |
 | bolt1.mp3 | thunderstorm-raw-data.flac, freesound 24524 | Erdie | CC BY 3.0 |
 | bolt2.mp3 | Thunder.wav, freesound 156993 | chrscrwfrd18 | CC0 |
+| rocket.mp3 | Rocket launch, freesound | Sanderboah | CC0 |
+| steam.mp3 | Steam/hiss, freesound 234782 | wubitog | CC0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 
