@@ -402,6 +402,10 @@ window.GameTest = { J, at, lane, tick, fresh, ideal, coming, route, level, start
 window.INTRO = { t: 'Pizza Delivery', c: '#7fb4ff', e: 'pizza', goal: 'Drive four banked curves in one go and deliver the pizza before it goes cold.',
   steps: ['Work out a speed for each curve. Type it in or use the slider, then press <b>Set curve</b>. There’s no rush yet.', 'Press <b>Go</b>. After the countdown, the clock runs and the car doesn’t stop.', 'Push the lever up for <b>Gas</b>, down for <b>Brake</b>, or use the arrow keys. In the middle, the car keeps its speed.', 'Reach the yellow mark on the speedometer before each curve. Slide off the road twice and the pizza is ruined.'] };
 </script>
+<script>
+/* the first-time hand, pointer.js: plan a speed, set it, and once the car is about to go, the lever: up and down until it has been moved */
+window.POINT = ['answer', 'go', () => { if (J.used) return false; if (J.lev && J.st === 'drive') { J.used = 1; return false; } if (gas.hidden) return null; const c = $('view'), b = c.getBoundingClientRect(), g = gas.children[1].getBoundingClientRect(), z = b.width / (c.W || b.width); return g.height ? { x: (g.left + g.width / 2 - b.left) / z, y: (g.top + g.height / 2 - b.top) / z, drag: [0, -g.height * 0.36 / z], gap: 20 / z, stay: true } : null; }];
+</script>
 <script src="../assets/lab.js?v=1"></script>
 <script>
 Lab.setup({
