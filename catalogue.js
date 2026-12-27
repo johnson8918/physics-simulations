@@ -201,7 +201,7 @@ const SIMULATIONS = [
   // SPH4U, chapter 2
   { course: 'SPH4U', chapters: [2], sections: ['2.3', '2.4'], title: "Ramp and friction",
     page: 'sph4u/ramp-and-friction.html',
-    about: "Tilt a crate on ice, wood or rubber until it slips, or push it so that it stops at a flag." },
+    about: "Tilt a crate on ice, wood or rubber until it slips, or wax Mr. Li’s skis so that he stops at the coffee stand." },
   { course: 'SPH4U', chapters: [2], sections: ['2.4'], title: "Cart and hanging mass",
     page: 'sph4u/cart-and-hanging-mass.html',
     about: "Let go of a cart tied to a hanging mass and watch the tension in the string change." },

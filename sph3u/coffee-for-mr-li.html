@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=29"></script>
+<script src="../catalogue.js?v=30"></script>
 <script src="../assets/site.js?v=29"></script>
 <section class="sim">
   <div class="left">
@@ -76,78 +76,111 @@ const final = (a, b) => (a[0] * a[1] * a[2] + b[0] * b[1] * b[2]) / (a[0] * a[1]
 const between = (a, b, far) => { const T = final(a, b); return [T + (a[2] - T) * far, T + (b[2] - T) * far]; };
 const STIR = 4.3, TAUS = 1.05, far = u => u >= STIR ? 0 : u <= 0 ? 1 : (Math.exp(-u / TAUS) - Math.exp(-STIR / TAUS)) / (1 - Math.exp(-STIR / TAUS));
 
-/* ---- glassware. Shapes are inside walls in units of the width, open at the top, from the top left round to the spout. fill: how high the full amount stands */
-const bend = (p, n = 6) => { const o = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], c = p[i + 1], s = i > 1 ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a, e = i < p.length - 2 ? [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2] : c; for (let k = 1; k <= n; k++) { const u = k / n; o.push([(1 - u) ** 2 * s[0] + 2 * u * (1 - u) * b[0] + u * u * e[0], (1 - u) ** 2 * s[1] + 2 * u * (1 - u) * b[1] + u * u * e[1]]); } } return o; };
+/* ---- glassware. Everything is round and seen from a little above, so each level circle (rim, surface, foot) is a whole ellipse of the same shape: FLAT times as tall as wide.
+   p: the inside radius at each height, in units of the vessel's width, from the floor up. out, lift: the pouring lip. fill: how high the full amount cap (grams) stands */
+const FLAT = 0.17, bend = (p, n = 5) => { const o = [p[0]]; for (let i = 1; i < p.length - 1; i++) { const a = p[i - 1], b = p[i], c = p[i + 1], s = i > 1 ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a, e = i < p.length - 2 ? [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2] : c; for (let k = 1; k <= n; k++) { const u = k / n; o.push([(1 - u) ** 2 * s[0] + 2 * u * (1 - u) * b[0] + u * u * e[0], (1 - u) ** 2 * s[1] + 2 * u * (1 - u) * b[1] + u * u * e[1]]); } } return o; };
 const SHAPE = {
-  mug: { in: [[-0.46, -1.1], [-0.44, -0.1], [-0.41, -0.03], [-0.34, 0], [0.34, 0], [0.41, -0.03], [0.44, -0.1], [0.46, -1.1]], fill: 0.98, cap: 500, top: 1.1 },
-  jug: { in: [[-0.45, -1.12], [-0.41, -0.1], [-0.38, -0.03], [-0.31, 0], [0.31, 0], [0.38, -0.03], [0.41, -0.1], [0.44, -0.9], [0.49, -1.02], [0.62, -1.12]], fill: 0.95, cap: 260, top: 1.12 },
-  pot: { in: bend([[-0.33, -1.14], [-0.3, -0.98], [-0.33, -0.84], [-0.62, -0.52], [-0.56, 0], [-0.3, 0], [0.3, 0], [0.56, 0], [0.62, -0.52], [0.33, -0.84], [0.3, -0.98], [0.46, -1.16]]), fill: 0.86, cap: 420, top: 1.14 },
+  mug: { p: bend([[0.2, 0], [0.34, 0.01], [0.4, 0.2], [0.43, 0.55], [0.44, 1.02]]), out: 0, lift: 0, fill: 0.95, cap: 500, foot: 0.27 },
+  jug: { p: bend([[0.12, 0], [0.19, 0.015], [0.3, 0.19], [0.345, 0.55], [0.385, 0.8], [0.42, 1.02]]), out: 0.15, lift: 0.045, fill: 0.92, cap: 250, foot: 0.2 },
+  pot: { p: bend([[0.13, 0], [0.21, 0.0], [0.5, 0.2], [0.55, 0.42], [0.44, 0.63], [0.3, 0.74], [0.3, 0.9], [0.35, 1.02]]), out: 0.12, lift: 0.04, fill: 0.72, cap: 400, foot: 0.24 },
 };
+const WALL = 0.038, ring = (r, y, a, b, s = null, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const g = a + (b - a) * i / n, k = s ? Math.exp(-((Math.atan2(Math.sin(g), Math.cos(g)) / 0.4) ** 2)) : 0; return [r * Math.cos(g) + (s ? s.out * k : 0), y + r * FLAT * Math.sin(g) - (s ? s.lift * k : 0)]; });
 const below = (P, y) => { let s = 0, q = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ia = a[1] >= y, ib = b[1] >= y; if (ia) q.push(a); if (ia !== ib) { const u = (y - a[1]) / (b[1] - a[1]); q.push([a[0] + (b[0] - a[0]) * u, y]); } } for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; };
-for (const k in SHAPE) { const s = SHAPE[k]; s.full = below(s.in, -s.fill); }
+for (const k in SHAPE) {
+  const s = SHAPE[k], H = s.H = s.p[s.p.length - 1][1], flare = (r, h) => { const u = clamp((h / H - 0.8) / 0.2, 0, 1); return [r + s.out * u * u, -h - s.lift * u * u]; };
+  s.R = s.p[s.p.length - 1][0]; /* the inside, from the top left down, along the floor's near edge, and up to the lip */
+  s.in = [...s.p.map(([r, h]) => [-r, -h]).reverse(), ...ring(s.p[0][0], 0, Math.PI, 0, null, 10), ...s.p.map(([r, h]) => flare(r, h))];
+  const q = s.p.filter(e => e[1] > 0.03).map(([r, h]) => [r + WALL, h]); s.outer = [...q.map(([r, h]) => [-r, -h]).reverse(), ...ring(s.foot, 0.055, Math.PI, 0, null, 14), ...q.map(([r, h]) => flare(r, h))];
+  s.full = below(s.in, -s.fill);
+}
 const spin = (P, g) => { const c = Math.cos(g), s = Math.sin(g); return P.map(([a, b]) => [a * c - b * s, a * s + b * c]); };
-/* the height of the liquid's flat top in a turned vessel, and the tilt at which it just reaches the spout */
+/* the height of the liquid's flat top in a turned vessel, and the tilt at which it just reaches the lip */
 const level = (P, area) => { let lo = Math.min(...P.map(p => p[1])), hi = Math.max(...P.map(p => p[1])); for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (below(P, m) > area) lo = m; else hi = m; } return hi; };
 const tilt = (s, area) => { let lo = 0, hi = 1.95; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2, P = spin(s.in, m); if (level(P, area) > P[P.length - 1][1]) lo = m; else hi = m; } return hi; };
-const pen = (x, P) => { x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); };
+const pen = (x, P, shut) => { x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if (shut) x.closePath(); };
+/* handles: a small ear on the side k (1 right, -1 left). [distance from the middle, height] */
+const EAR = { mug: [[0.455, 0.8], [0.66, 0.84], [0.68, 0.56], [0.62, 0.32], [0.435, 0.34]], jug: [[0.4, 0.82], [0.58, 0.86], [0.6, 0.58], [0.55, 0.34], [0.375, 0.36]], pot: [[0.33, 0.86], [0.62, 0.95], [0.72, 0.7], [0.7, 0.47], [0.56, 0.4]] };
+const GRIP = [0.605, 0.57]; /* the middle of the mug's handle, where a hand holds it */
+const FOOT = 0.07, BULB = 0.046, TUBE = 0.034;
 
-/* one vessel. v: { kind, x, y (middle of the bottom), w, m (grams), col, turn, T (°C, or null for no thermometer), swirl: [colour, strength], spoon, mark, show, drops } */
+/* one vessel, drawn from back to front, so that whatever stands in it really is inside.
+   v: { kind, x, y (middle of the foot), w, m (grams), col, turn, side (of the handle), swirl: [colour, strength], spoon, drops, air (off the counter),
+        th: { T, at, ok, up, a } a thermometer, flow: [x of the lip, y of the lip, x where it lands, front, tail, colour] something poured in } */
 function vessel(x, v, t) {
-  const s = SHAPE[v.kind], w = v.w, g = v.turn || 0, E = Math.max(2.4, w * 0.045), wall = Math.max(3, w * 0.05), P = spin(s.in, g), area = v.m / s.cap * s.full, ry = 0.075 * Math.max(0, Math.cos(g));
-  if (!v.air) { x.fillStyle = 'rgba(70,34,12,.38)'; x.beginPath(); x.ellipse(v.x + w * 0.07, v.y - 1, w * 0.62, w * 0.075, 0, 0, TAU); x.fill(); }
-  x.save(); x.translate(v.x, v.y - wall * 0.75); x.scale(w, w); x.lineJoin = x.lineCap = 'round';
-  const px = 1 / w, W0 = s.in[0], W1 = s.in[s.in.length - 1], turned = fn => { x.save(); x.rotate(g); fn(); x.restore(); };
-  /* handle and the far side of the rim */
+  const s = SHAPE[v.kind], w = v.w, g = v.turn || 0, px = 1 / w, E = Math.max(1.7, w * 0.021) * px, P = spin(s.in, g), area = v.m / s.cap * s.full, black = v.kind === 'pot', GL = '#d9edf2', turned = fn => { x.save(); x.rotate(g); fn(); x.restore(); }, stroke = (c, lw) => { x.strokeStyle = c; x.lineWidth = lw; x.stroke(); };
+  if (!v.air) { x.fillStyle = 'rgba(70,34,12,.36)'; x.beginPath(); x.ellipse(v.x + w * 0.09, v.y + w * 0.012, w * (s.foot + 0.16), w * 0.06, 0, 0, TAU); x.fill(); }
+  x.save(); x.translate(v.x, v.y - FOOT * w); x.scale(w, w); x.lineJoin = x.lineCap = 'round';
+  const rim = (a, b) => { const o = ring(s.R + WALL, -s.H, a, b, s), i = ring(s.R, -s.H, a, b, s); pen(x, [...o, ...i.slice().reverse()], true); x.fillStyle = GL; x.fill(); pen(x, o); stroke(INK, E); pen(x, i); stroke(INK, E * 0.7); };
   turned(() => {
-    const hue = v.kind === 'pot' ? '#2a3246' : v.kind === 'jug' ? '#d8ebef' : '#d8ebef', q = v.kind === 'mug' ? [[0.49, -0.88], [0.86, -0.92, 0.84, -0.54], [0.82, -0.2, 0.47, -0.24]] : v.kind === 'jug' ? [[-0.475, -0.96], [-0.86, -1.02, -0.82, -0.56], [-0.78, -0.24, -0.445, -0.28]] : [[-0.34, -0.98], [-0.8, -1.08, -0.84, -0.7], [-0.86, -0.4, -0.66, -0.34]];
-    const go = () => { x.beginPath(); q.forEach((p, i) => i ? x.quadraticCurveTo(...p) : x.moveTo(...p)); x.stroke(); }; x.save(); x.lineCap = 'butt'; if (v.flip) x.scale(-1, 1);
-    x.strokeStyle = INK; x.lineWidth = 0.13 + 2 * E * 0.75 * px; go(); x.strokeStyle = hue; x.lineWidth = 0.13; go(); if (v.kind !== 'pot') { x.strokeStyle = '#fff'; x.lineWidth = 0.035; go(); } x.restore();
-    pen(x, s.in); x.closePath(); x.fillStyle = 'rgba(216,240,246,.2)'; x.fill();
-    const cx = (W0[0] + W1[0]) / 2, rx = (W1[0] - W0[0]) / 2; x.beginPath(); x.ellipse(cx, (W0[1] + W1[1]) / 2, rx, 0.075, Math.atan2(W1[1] - W0[1], W1[0] - W0[0]), Math.PI, TAU); x.strokeStyle = 'rgba(235,248,252,.75)'; x.lineWidth = wall * 0.5 * px; x.stroke();
+    /* the handle goes into the wall */
+    const k = v.side || -1, e = bend(EAR[v.kind].map(([r, h]) => [k * r, -h]), 7), lw = black ? 0.085 : 0.066; x.lineCap = 'butt'; pen(x, e); stroke(INK, lw + 2 * E); pen(x, e); stroke(black ? '#2b3448' : GL, lw); pen(x, e.map(([a, b]) => [a - k * 0.008, b - 0.006])); stroke(black ? '#56637f' : '#fff', lw * 0.24); x.lineCap = 'round';
+    pen(x, [...s.outer, ...ring(s.R + WALL, -s.H, 0, -Math.PI, s)], true); x.fillStyle = 'rgba(214,238,245,.2)'; x.fill(); rim(Math.PI, TAU);
   });
-  if (area > 1e-4) {
-    x.save(); pen(x, P); x.closePath(); x.clip(); const y = level(P, area), q = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[1] >= y) !== (b[1] >= y)) q.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])); }
-    const l = Math.min(...q), r = Math.max(...q), cx = (l + r) / 2, rx = (r - l) / 2, e = Math.min(ry, area * 1.2);
-    const body = () => { x.beginPath(); x.moveTo(-3, 3); x.lineTo(-3, y); x.lineTo(l, y); x.ellipse(cx, y, rx, e, 0, Math.PI, 0, true); x.lineTo(3, y); x.lineTo(3, 3); x.closePath(); };
-    body(); x.fillStyle = rgb(v.col); x.fill(); x.save(); body(); x.clip();
-    /* the darker side, and ribbons of what was just poured in */
-    if (v.swirl && v.swirl[1] > 0.01) { x.globalAlpha = Math.min(1, v.swirl[1]); x.strokeStyle = rgb(v.swirl[0]); for (let k = 0; k < 5; k++) { const h = -y, y0 = y + h * (0.12 + 0.19 * k); x.lineWidth = 0.05 + 0.035 * Math.sin(t * 2.1 + k * 2); x.beginPath(); for (let i = 0; i <= 14; i++) { const a = -0.42 + 0.84 * i / 14; x.lineTo(a, y0 + h * 0.07 * Math.sin(a * (7 + k) + t * (4 + k * 0.6) + k * 1.7)); } x.stroke(); } x.globalAlpha = 1; }
-    turned(() => { x.fillStyle = 'rgba(16,14,30,.16)'; x.fillRect(0.24, -1.4, 0.6, 2); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(-0.34, -1.4, 0.09, 2); }); x.restore();
-    x.beginPath(); x.ellipse(cx, y, rx, e, 0, 0, TAU); x.fillStyle = rgb(blend(v.col, [255, 236, 205], 0.22)); x.fill(); x.strokeStyle = rgb(v.col, 0.72); x.lineWidth = 1.4 * px; x.stroke();
-    x.restore(); v.surface = v.y - wall * 0.75 + y * w;
-  } else v.surface = v.y - wall * 0.75;
-  if (v.spoon) { const a = 0.17 * Math.sin(t * 7), b = 0.05 * Math.cos(t * 7); x.lineCap = 'round'; const go = () => { x.beginPath(); x.moveTo(a - 0.08, -0.22 + b); x.lineTo(a * 0.6 - 0.3, -1.52); x.stroke(); }; x.save(); x.globalAlpha = Math.min(1, v.spoon); x.strokeStyle = INK; x.lineWidth = 0.05 + 2 * E * 0.55 * px; go(); x.strokeStyle = '#d3dae6'; x.lineWidth = 0.05; go(); x.restore(); }
-  /* the walls, with a thick ink edge on both sides, then the shine and the marks */
+  const y = area > 1e-5 ? level(P, area) : null, q = []; if (y !== null) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[1] >= y) !== (b[1] >= y)) q.push(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])); }
+  const l = Math.min(...q), r = Math.max(...q), cx = (l + r) / 2, rx = (r - l) / 2, ry = FLAT * Math.min(rx, s.R), wet = y !== null && q.length > 1; v.surface = v.y - FOOT * w + (wet ? y : 0) * w; v.depth = wet ? -y : 0;
+  if (wet) {
+    x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.fillStyle = rgb(v.col); x.fill();
+    if (v.swirl && v.swirl[1] > 0.01) { x.save(); x.beginPath(); x.rect(-3, y + ry * 0.7, 6, 3); x.clip(); x.globalAlpha = Math.min(1, v.swirl[1]); x.strokeStyle = rgb(v.swirl[0]); for (let k = 0; k < 5; k++) { const h = -y, y0 = y + h * (0.16 + 0.18 * k); x.lineWidth = 0.04 + 0.03 * Math.sin(t * 2.1 + k * 2); x.beginPath(); for (let i = 0; i <= 14; i++) { const a = -0.42 + 0.84 * i / 14; x.lineTo(a, y0 + h * 0.07 * Math.sin(a * (7 + k) + t * (4 + k * 0.6) + k * 1.7)); } x.stroke(); } x.restore(); }
+    x.save(); x.beginPath(); x.rect(-3, y, 6, 3); x.clip(); turned(() => { x.fillStyle = 'rgba(16,14,30,.15)'; pen(x, [...s.p.map(([r, h]) => [r + 0.3, -h]), ...s.p.map(([r, h]) => [r * 0.62, -h]).reverse()], true); x.fill(); }); x.restore();
+    /* the top of the liquid: a whole ellipse, with a paler edge where it meets the glass */
+    x.beginPath(); x.ellipse(cx, y, rx, ry, 0, 0, TAU); x.fillStyle = rgb(blend(v.col, [255, 236, 205], 0.24)); x.fill(); stroke(rgb(v.col, 0.66), E * 0.8); if (rx > 0.12) { x.beginPath(); x.ellipse(cx, y, rx * 0.86, ry * 0.8, 0, 0, TAU); stroke(rgb(blend(v.col, [255, 236, 205], 0.42)), E * 0.6); } x.restore();
+  }
+  /* things standing in the liquid: seen dimly below its surface, clearly above it */
+  const dip = (draw, veil) => { draw(); if (!wet) return; x.save(); pen(x, P, true); x.clip(); x.beginPath(); x.rect(-3, y, 6, 3); x.clip(); x.globalAlpha *= 0.42; x.strokeStyle = x.fillStyle = rgb(v.col); veil(); x.restore(); };
+  if (v.spoon) { const a = 0.13 * Math.sin(t * 7), b = 0.02 * Math.cos(t * 7), h0 = -0.13 + b; x.save(); x.globalAlpha = Math.min(1, v.spoon); const top = [a * 0.5 - 0.34, -1.42]; dip(() => { pen(x, [[a - 0.05, h0], top]); stroke(INK, 0.034 + 2 * E); x.beginPath(); x.ellipse(a - 0.04, h0, 0.055, 0.085, -0.2, 0, TAU); stroke(INK, 2 * E); pen(x, [[a - 0.05, h0], top]); stroke('#d3dae6', 0.034); x.beginPath(); x.ellipse(a - 0.04, h0, 0.055, 0.085, -0.2, 0, TAU); x.fillStyle = '#d3dae6'; x.fill(); }, () => { x.beginPath(); x.moveTo(a - 0.05, h0); x.lineTo(...top); x.lineWidth = 0.034 + 2 * E; x.lineCap = 'butt'; x.stroke(); x.beginPath(); x.ellipse(a - 0.04, h0, 0.055 + E, 0.085 + E, -0.2, 0, TAU); x.fill(); }); x.restore(); }
+  if (v.th) { x.save(); x.globalAlpha = v.th.a ?? 1; dip(() => therm(x, v.th, E), () => { const z = -(v.th.up || 0); x.beginPath(); x.rect(v.th.at - TUBE - E, -TOP + z, 2 * (TUBE + E), TOP - 2 * BULB); x.arc(v.th.at, z - BULB - 0.012, BULB + E, 0, TAU); x.fill(); }); x.restore(); if (wet && !(v.th.up > 0.05)) { x.beginPath(); x.ellipse(v.th.at, y, TUBE * 1.75, TUBE * 0.62, 0, 0, Math.PI); stroke(rgb(blend(v.col, [255, 245, 225], 0.6)), E * 0.9); } }
+  if (v.flow) { const [a, b, to, u0, u1, c] = v.flow, end = wet ? y : -0.02, A = (a - v.x) / w, B = (b - v.y) / w + FOOT, D = (to - a) / w, at = k => [A + D * (1 - (1 - k) ** 2), B + (end - B) * k * (0.35 + 0.65 * k)], Q = Array.from({ length: 15 }, (_, i) => at(mix(u1, u0, i / 14))); pen(x, Q); stroke(INK, 0.07 + 2 * E); pen(x, Q); stroke(rgb(c), 0.07); pen(x, Q); stroke(rgb(blend(c, [255, 255, 255], 0.35)), 0.02); if (u0 >= 1 && wet) for (const k of [1, 1.9]) { x.beginPath(); x.ellipse(A + D, y, 0.075 * k, 0.075 * k * FLAT * 1.3, 0, 0, Math.PI); stroke(rgb(blend(c, [255, 255, 255], 0.3)), E * 0.9); } }
+  /* the near side of the glass */
   turned(() => {
-    if (v.kind === 'jug') { x.lineCap = 'butt'; for (const m of [50, 100, 150, 200, 250]) { const y = level(s.in, m / s.cap * s.full), big = m % 100 === 0; x.strokeStyle = 'rgba(16,25,43,.8)'; x.lineWidth = 2.2 * px; x.beginPath(); x.moveTo(0.4, y); x.lineTo(big ? 0.2 : 0.28, y); x.stroke(); } x.lineCap = 'round'; }
-    pen(x, s.in); x.strokeStyle = INK; x.lineWidth = (wall + E * 1.5) * px; x.stroke(); x.strokeStyle = '#dcedf2'; x.lineWidth = wall * px; x.stroke();
-    if (v.kind === 'pot') { x.beginPath(); x.moveTo(-0.36, -1.0); x.lineTo(0.36, -1.0); x.lineTo(0.34, -0.87); x.lineTo(-0.34, -0.87); x.closePath(); x.strokeStyle = INK; x.lineWidth = E * 1.5 * px; x.stroke(); x.fillStyle = '#9fb0c4'; x.fill(); x.fillStyle = '#d5deea'; x.fillRect(-0.33, -0.985, 0.66, 0.03); }
-    x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 0.045; x.beginPath(); if (v.kind === 'pot') { x.moveTo(-0.44, -0.5); x.quadraticCurveTo(-0.46, -0.32, -0.42, -0.2); } else { x.moveTo(-0.33, -0.86); x.lineTo(-0.315, -0.36); x.moveTo(-0.31, -0.24); x.lineTo(-0.308, -0.2); } x.stroke();
-    /* cold glass collects drops of water */
-    if (v.drops > 0) for (let i = 0; i < 9; i++) { const k = clamp(v.drops * 9 - i, 0, 1); if (!k) continue; const a = [-0.2, 0.05, -0.06, 0.14, -0.27, 0.2, -0.13, 0.02, 0.1][i], b = -[0.7, 0.55, 0.3, 0.2, 0.5, 0.75, 0.12, 0.86, 0.4][i], r = 0.028 * k; x.beginPath(); x.moveTo(a, b - r * 2.2); x.quadraticCurveTo(a + r * 1.4, b, a, b + r); x.quadraticCurveTo(a - r * 1.4, b, a, b - r * 2.2); x.fillStyle = '#a9defa'; x.fill(); x.strokeStyle = '#2c6f96'; x.lineWidth = 1.1 * px; x.stroke(); }
+    if (v.kind === 'jug') { x.lineCap = 'butt'; for (const m of [50, 100, 150, 200, 250]) { const b = level(s.in, m / s.cap * s.full), a = s.p.reduce((o, [r, h]) => h <= -b ? r : o, 0.2), big = m % 100 === 0, n = big ? 0.72 : 0.4; x.beginPath(); for (let i = 0; i <= 6; i++) { const f = 0.12 + n * i / 6; x.lineTo(a * Math.cos(f), b + a * FLAT * Math.sin(f)); } stroke('rgba(16,25,43,.75)', E * 0.8); } x.lineCap = 'round'; }
+    x.beginPath(); for (const Q of [s.outer, s.in]) { Q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); } x.fillStyle = 'rgba(217,237,242,.93)'; x.fill('evenodd'); pen(x, s.in); stroke(INK, E * 0.7); pen(x, s.outer); stroke(INK, E);
+    pen(x, ring(s.foot * 0.86, 0.036, 0.3, Math.PI - 0.3, null, 12)); stroke('rgba(120,164,178,.9)', E * 0.9);
+    if (black) { const a = 0.77, b = 0.88, R = 0.35; pen(x, [...ring(R, -b, Math.PI, 0), ...ring(R, -a, 0, Math.PI)], true); x.fillStyle = '#8fa1b8'; x.fill(); stroke(INK, E); pen(x, ring(R * 0.97, -b + 0.028, Math.PI - 0.12, 0.12)); stroke('#d5deea', 0.022); }
+    /* shine that follows the curve of the glass */
+    const shine = (h0, h1, k, lw) => { const Q = s.p.filter(e => e[1] >= h0 && e[1] <= h1).map(([r, h]) => [-r * k, -h + r * FLAT * 0.6]); if (Q.length > 1) { pen(x, Q); stroke('rgba(255,255,255,.8)', lw); } }; if (black) shine(0.2, 0.56, 0.78, 0.04); else { shine(0.3, 0.86, 0.8, 0.042); shine(0.36, 0.7, 0.62, 0.016); }
+    if (v.drops > 0) for (let i = 0; i < 9; i++) { const k = clamp(v.drops * 9 - i, 0, 1); if (!k) continue; const a = [-0.16, 0.05, -0.06, 0.13, -0.22, 0.19, -0.13, 0.02, 0.1][i], b = -[0.7, 0.55, 0.3, 0.2, 0.5, 0.75, 0.16, 0.84, 0.4][i], r = 0.026 * k; x.beginPath(); x.moveTo(a, b - r * 2.2); x.quadraticCurveTo(a + r * 1.4, b, a, b + r); x.quadraticCurveTo(a - r * 1.4, b, a, b - r * 2.2); x.fillStyle = '#a9defa'; x.fill(); stroke('#2c6f96', 1.1 * px); }
+    rim(0, Math.PI);
   });
   x.restore();
 }
-/* a thermometer from 0 to 100 °C standing in a vessel; ok: [low, high] paints the target green */
-const thermH = w => w * 1.52;
-function therm(x, px, base, w, T, label, o = {}) {
-  const h = thermH(w), r = Math.max(4, w * 0.055), y1 = base - w * 0.13, y0 = base - h, at = v => mix(y1 - r * 2.2, y0 + r * 1.6, clamp(v, 0, 100) / 100);
-  x.save(); if (o.a !== undefined) x.globalAlpha = o.a; rr(x, px - r, y0, 2 * r, y1 - y0, r); x.strokeStyle = INK; x.lineWidth = 5; x.stroke(); x.beginPath(); x.arc(px, y1, r * 1.55, 0, TAU); x.stroke();
-  rr(x, px - r, y0, 2 * r, y1 - y0, r); x.fillStyle = '#fbfdff'; x.fill(); if (o.ok) { x.fillStyle = '#2fd07a'; x.fillRect(px - r, at(o.ok[1]), 2 * r, at(o.ok[0]) - at(o.ok[1])); }
-  x.beginPath(); for (let v = 0; v <= 100; v += 10) { x.moveTo(px + r, at(v)); x.lineTo(px + r * (v % 50 ? 0.4 : -0.1), at(v)); } x.strokeStyle = '#4b5b74'; x.lineWidth = 1.2; x.stroke();
-  x.beginPath(); x.arc(px, y1, r * 1.55, 0, TAU); x.fillStyle = '#e8394c'; x.fill(); if (T !== null) { x.beginPath(); x.moveTo(px, y1); x.lineTo(px, at(T)); x.strokeStyle = '#e8394c'; x.lineWidth = r * 0.85; x.lineCap = 'butt'; x.stroke(); } x.beginPath(); x.arc(px - r * 0.5, y1 - r * 0.4, r * 0.35, 0, TAU); x.fillStyle = '#ffb9c0'; x.fill();
-  if (o.ok) { const y = (at(o.ok[0]) + at(o.ok[1])) / 2, q = r * 1.15; x.beginPath(); x.moveTo(px + r + 3, y); x.lineTo(px + r + 3 + q * 1.4, y - q); x.lineTo(px + r + 3 + q * 1.4, y + q); x.closePath(); x.lineWidth = 4; x.strokeStyle = INK; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#2fd07a'; x.fill(); }
-  if (label) Game.label(x, label, px + (o.dx || 0), y0 - (o.s || 15) * 0.85, { s: o.s || 15 }); x.restore();
+/* a thermometer from 0 to 100 °C, in the vessel's own units: its bulb rests just over the floor. ok: [low, high] paints the target green; up lifts it out */
+const TOP = 1.92, mark = v => mix(-0.17, -TOP + 0.05, clamp(v, 0, 100) / 100);
+function therm(x, o, E) {
+  const at = o.at; x.save(); x.translate(0, -(o.up || 0)); const tube = () => { rr(x, at - TUBE, -TOP, 2 * TUBE, TOP - BULB, TUBE); }, bulb = r => { x.beginPath(); x.arc(at, -BULB - 0.012, r, 0, TAU); };
+  x.strokeStyle = INK; x.lineWidth = 2 * E; tube(); x.stroke(); bulb(BULB); x.stroke(); tube(); x.fillStyle = '#fbfdff'; x.fill(); if (o.ok) { x.fillStyle = '#2fd07a'; x.fillRect(at - TUBE, mark(o.ok[1]), 2 * TUBE, mark(o.ok[0]) - mark(o.ok[1])); }
+  x.beginPath(); for (let v = 0; v <= 100; v += 10) { x.moveTo(at + TUBE, mark(v)); x.lineTo(at + TUBE * (v % 50 ? 0.35 : -0.15), mark(v)); } x.strokeStyle = '#4b5b74'; x.lineWidth = E * 0.5; x.lineCap = 'butt'; x.stroke();
+  bulb(BULB); x.fillStyle = '#e8394c'; x.fill(); if (o.T !== null) { x.beginPath(); x.moveTo(at, -BULB); x.lineTo(at, mark(o.T)); x.strokeStyle = '#e8394c'; x.lineWidth = TUBE * 0.95; x.stroke(); } x.beginPath(); x.arc(at - BULB * 0.35, -BULB * 1.5, BULB * 0.26, 0, TAU); x.fillStyle = '#ffb9c0'; x.fill();
+  if (o.ok) { const y = (mark(o.ok[0]) + mark(o.ok[1])) / 2, q = 0.045; x.beginPath(); x.moveTo(at + TUBE + E * 1.4, y); x.lineTo(at + TUBE + E * 1.4 + q * 1.6, y - q); x.lineTo(at + TUBE + E * 1.4 + q * 1.6, y + q); x.closePath(); x.lineWidth = 2 * E; x.strokeStyle = INK; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#2fd07a'; x.fill(); }
+  x.restore();
 }
+const tag = (x, v, t, s, dx = 0) => Game.label(x, t, v.x + v.th.at * v.w + dx, v.y - (FOOT + TOP) * v.w - s * 0.8, { s });
+/* a thermometer is lifted out in a quarter of a second */
+const outOf = k => ({ up: 0.5 * smooth(k), a: 1 - smooth(k) });
 function steam(x, px, y, w, T, t) {
   const k = clamp((T - 34) / 56, 0, 1); if (k < 0.03) return; x.save(); x.lineCap = 'round';
-  for (let i = -1; i <= 1; i++) { const u = (t * 0.32 + i * 0.37 + 9) % 1, h = w * (0.35 + 0.65 * k), a = 0.62 * k * Math.sin(u * Math.PI); x.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; x.lineWidth = w * 0.055; x.beginPath(); for (let j = 0; j <= 10; j++) { const q = j / 10; x.lineTo(px - w * 0.22 + i * w * 0.17 + w * 0.05 * Math.sin(q * 6 + i * 2 + t * 1.6), y - w * 0.12 - u * h * 0.45 - q * h * 0.5); } x.stroke(); }
+  for (let i = -1; i <= 1; i++) { const u = (t * 0.32 + i * 0.37 + 9) % 1, h = w * (0.35 + 0.65 * k), a = 0.62 * k * Math.sin(u * Math.PI); x.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; x.lineWidth = w * 0.05; x.beginPath(); for (let j = 0; j <= 10; j++) { const q = j / 10; x.lineTo(px - w * 0.27 + i * w * 0.15 + w * 0.05 * Math.sin(q * 6 + i * 2 + t * 1.6), y - w * 0.12 - u * h * 0.45 - q * h * 0.5); } x.stroke(); }
   x.restore();
 }
-/* what falls from the spout */
-function stream(x, a, b, y, col, w, u, v) { /* starts at the spout, ends on the liquid; u and v: how far down its front and its tail are */
-  const at = k => [a[0] + b * (1 - (1 - k) ** 2), a[1] + (y - a[1]) * k * (0.35 + 0.65 * k)], q = []; for (let i = 0; i <= 14; i++) q.push(at(mix(v, u, i / 14))); const go = (c, z) => { x.strokeStyle = c; x.lineWidth = z; x.lineCap = x.lineJoin = 'round'; pen(x, q); x.stroke(); }; go(INK, w + 4); go(rgb(col), w); go(rgb(blend(col, [255, 255, 255], 0.35)), w * 0.28);
+
+/* ---- Mr. Li's hands. Each pose is [back of the hand, four fingers, thumb], every part a line [from, middle, to] and its width, in units of u, with the fingers pointing left */
+const HAND = {
+  rest: [[[[0.75, -0.1], [0.3, -0.05], [-0.1, 0.05]], 1.2], ...[0, 1, 2, 3].map(i => [[[-0.1, -0.38 + 0.25 * i], [-0.85 - 0.07 * [0, 1, 0.8, 0][i], -0.34 + 0.27 * i], [-1.35 - 0.16 * [0, 1, 0.9, -0.4][i], -0.12 + 0.24 * i]], 0.4]), [[[0.55, 0.38], [0.1, 0.72], [-0.42, 0.78]], 0.4]],
+  hold: [[[[0.85, -0.25], [0.6, 0], [0.62, 0.3]], 1.4], ...[0, 1, 2, 3].map(i => [[[0.5, -0.66 + 0.45 * i], [0, -0.7 + 0.46 * i], [-0.5 + [0.04, -0.06, 0, 0.12][i], -0.6 + 0.45 * i]], 0.46]), [[[0.75, -0.8], [0.25, -1.12], [-0.3, -1.1]], 0.44]],
+};
+const DARK = '#b57f55', CUFF = '#363d4b';
+/* k: 0 at rest, 1 holding. The wrist starts at the sleeve's end, from; way2 is the forearm's direction */
+function hand(x, p, u, k, turn, from, way2) {
+  const c = Math.cos(turn), s = Math.sin(turn), at = ([a, b]) => [p[0] + (a * c - b * s) * u, p[1] + (a * s + b * c) * u], part = HAND.rest.map(([q, w], i) => [q.map((e, j) => at([mix(e[0], HAND.hold[i][0][j][0], k), mix(e[1], HAND.hold[i][0][j][1], k)])), mix(w, HAND.hold[i][1], k) * u]), e = Math.max(1.1, u * 0.1);
+  const way = part[0][0][0], wrist = [[from, [mix(from[0], way[0], 0.55) + way2[0] * u * 0.3, mix(from[1], way[1], 0.55) + way2[1] * u * 0.3], way], u * 1.02], line2 = (q, col, w) => { x.beginPath(); x.moveTo(...q[0]); if (q.length > 2) { x.lineTo((q[0][0] + q[1][0]) / 2, (q[0][1] + q[1][1]) / 2); x.quadraticCurveTo(...q[1], (q[1][0] + q[2][0]) / 2, (q[1][1] + q[2][1]) / 2); x.lineTo(...q[2]); } else x.lineTo(...q[1]); x.strokeStyle = col; x.lineWidth = w; x.stroke(); };
+  x.save(); x.lineCap = x.lineJoin = 'round'; for (const [q, w] of [wrist, ...part]) line2(q, People.EDGE, w + 2 * e); line2(wrist[0], People.SKIN, wrist[1]);
+  part.forEach(([q, w], i) => { if (i) line2(q, DARK, w + e * 0.9); line2(q, People.SKIN, w); }); line2([part[0][0][0], part[0][0][1]], People.SKIN, part[0][1] * 0.8);
+  /* knuckles and nails */
+  if (u > 11) { for (let i = 1; i < 5; i++) { const [a, b, d] = part[i][0], n = [mix(b[0], a[0], 0.35), mix(b[1], a[1], 0.35)], z = Math.atan2(d[1] - b[1], d[0] - b[0]); x.beginPath(); x.arc(...n, u * 0.12, z - 1.1, z + 1.1); x.strokeStyle = DARK; x.lineWidth = e * 0.6; x.stroke(); if (k < 0.5) { x.beginPath(); x.ellipse(d[0], d[1], u * 0.13, u * 0.1, z, 0, TAU); x.fillStyle = '#f7dcc4'; x.fill(); } } const [, b, d] = part[5][0], z = Math.atan2(d[1] - b[1], d[0] - b[0]); x.beginPath(); x.ellipse(d[0], d[1], u * 0.14, u * 0.11, z, 0, TAU); x.fillStyle = '#f7dcc4'; x.fill(); }
+  /* the end of the sleeve, over the wrist */
+  const z = Math.atan2(way2[1], way2[0]) + Math.PI / 2, m = u * 0.8, ends = [[from[0] - m * Math.cos(z), from[1] - m * Math.sin(z)], [from[0] + m * Math.cos(z), from[1] + m * Math.sin(z)]]; x.lineCap = 'round'; line2(ends, People.EDGE, u * 0.42 + 2 * e); line2(ends, CUFF, u * 0.42); x.restore();
 }
+/* the elbow of an arm from the shoulder a to the hand b, always bent the same way */
+function elbow(a, b, l1, l2) { const dx = b[0] - a[0], dy = b[1] - a[1], d = clamp(Math.hypot(dx, dy), 0.03, (l1 + l2) * 0.999), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - k * k)), ux = dx / d, uy = dy / d; return [a[0] + ux * k + uy * h, a[1] + uy * k - ux * h]; }
 
 /* ---- the café */
 function wall(g, W, H, cy, o) {
@@ -158,7 +191,7 @@ const box = (g, a, b, w, h, r, fill, lw = 2.4) => { rr(g, a, b, w, h, r); g.fill
 /* a shelf with cups, beans and a plant. k: size; its board is at y */
 function shelf(g, a, y, w, k) {
   box(g, a, y, w, 9 * k, 2, '#b9793f'); g.fillStyle = '#d69a5b'; g.fillRect(a + 3, y + 2, w - 6, 2.2 * k); for (const q of [0.12, 0.88]) { g.beginPath(); g.moveTo(a + w * q - 5 * k, y + 9 * k); g.lineTo(a + w * q + 5 * k, y + 9 * k); g.lineTo(a + w * q, y + 21 * k); g.closePath(); g.fillStyle = '#7c4b27'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); }
-  const cup = (x0, c, c2) => { g.strokeStyle = INK; g.lineWidth = 7 * k; g.beginPath(); g.arc(x0 + 13 * k, y - 11 * k, 6 * k, -1.4, 1.4); g.stroke(); g.strokeStyle = c; g.lineWidth = 3 * k; g.stroke(); rr(g, x0 - 13 * k, y - 23 * k, 26 * k, 23 * k, 5 * k); g.fillStyle = c; g.fill(); g.fillStyle = c2; g.fillRect(x0 - 13 * k, y - 16 * k, 26 * k, 5 * k); rr(g, x0 - 13 * k, y - 23 * k, 26 * k, 23 * k, 5 * k); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke(); };
+  const cup = (x0, c, c2) => { const up = y - 22 * k, dn = y - 2 * k, side = () => { g.beginPath(); g.moveTo(x0 - 12 * k, up); g.quadraticCurveTo(x0 - 11.5 * k, dn - 3 * k, x0 - 8 * k, dn); g.quadraticCurveTo(x0, dn + 3 * k, x0 + 8 * k, dn); g.quadraticCurveTo(x0 + 11.5 * k, dn - 3 * k, x0 + 12 * k, up); g.closePath(); }; g.beginPath(); g.ellipse(x0 + 12 * k, y - 13.5 * k, 4.6 * k, 5.4 * k, 0, -1.5, 1.6); g.strokeStyle = INK; g.lineWidth = 2.6 * k + 3.6; g.stroke(); g.strokeStyle = c; g.lineWidth = 2.6 * k; g.stroke(); side(); g.fillStyle = c; g.fill(); g.save(); side(); g.clip(); g.fillStyle = c2; g.beginPath(); g.ellipse(x0, y - 14 * k, 13 * k, 2.6 * k, 0, 0, Math.PI); g.ellipse(x0, y - 9 * k, 13 * k, 2.6 * k, 0, Math.PI, 0, true); g.fill(); g.restore(); side(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); g.beginPath(); g.ellipse(x0, up, 12 * k, 2.9 * k, 0, 0, TAU); g.fillStyle = '#fff3dd'; g.fill(); g.stroke(); g.beginPath(); g.ellipse(x0, up + 0.5 * k, 9.4 * k, 1.8 * k, 0, 0, TAU); g.fillStyle = '#5b4a3e'; g.fill(); };
   const beans = x0 => { rr(g, x0 - 15 * k, y - 34 * k, 30 * k, 34 * k, 6 * k); g.fillStyle = '#d5e9ee'; g.fill(); g.save(); g.clip(); g.fillStyle = '#4a2a17'; g.fillRect(x0 - 16 * k, y - 25 * k, 32 * k, 30 * k); g.fillStyle = '#7a4a2a'; for (let i = 0; i < 17; i++) { g.beginPath(); g.ellipse(x0 + ((i * 37) % 29 - 14) * k, y - ((i * 23) % 24 + 1) * k, 3.4 * k, 2.3 * k, i, 0, TAU); g.fill(); } g.restore(); rr(g, x0 - 15 * k, y - 34 * k, 30 * k, 34 * k, 6 * k); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke(); box(g, x0 - 13 * k, y - 41 * k, 26 * k, 8 * k, 2, '#c5553d', 2.2); };
   const plant = x0 => { g.lineWidth = 2; for (const [q, l] of [[-1.15, 27], [-0.6, 33], [-0.05, 36], [0.5, 33], [1.1, 27]]) { g.save(); g.translate(x0, y - 17 * k); g.rotate(q); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-9 * k, -l * 0.6 * k, 0, -l * k); g.quadraticCurveTo(9 * k, -l * 0.6 * k, 0, 0); g.fillStyle = '#4fae62'; g.fill(); g.strokeStyle = INK; g.stroke(); g.beginPath(); g.moveTo(0, -3 * k); g.lineTo(0, -l * 0.8 * k); g.strokeStyle = '#2f7d45'; g.stroke(); g.restore(); } g.beginPath(); g.moveTo(x0 - 13 * k, y - 20 * k); g.lineTo(x0 + 13 * k, y - 20 * k); g.lineTo(x0 + 9 * k, y); g.lineTo(x0 - 9 * k, y); g.closePath(); g.fillStyle = '#e5ddc8'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke(); };
   const things = [q => cup(q, '#e9b13f', '#c98a22'), beans, q => cup(q, '#e4684f', '#bb4731'), plant], n = Math.max(1, Math.min(4, Math.floor(w / (46 * k)))), list = n < 4 ? [things[1], things[3], things[0]].slice(0, n) : things; list.forEach((d, i) => d(a + w * (i + 0.5) / list.length));
@@ -181,10 +214,10 @@ function board(g, a, b, w, h) { box(g, a, b, w, h, 7, '#b9793f', 2.6); rr(g, a +
 const MOVE = 0.65, POUR = 1.9, FALL = 0.16, gone = u => 1 - (1 - clamp(u, 0, 1)) ** 1.8; /* the flow dies away as the vessel empties */
 function pour(x, a, b, t, clock, pair) {
   const s = SHAPE[b.kind], full = b.m, rest = [b.x, b.y], go = smooth(t / MOVE), p = gone((t - MOVE) / POUR), home = smooth((t - MOVE - POUR - 0.1) / MOVE), left = full * (1 - p), lift = go * (1 - home), T2 = t - MOVE - POUR;
-  const turn = t <= 0 ? 0 : tilt(s, Math.max(1e-3, left / s.cap * s.full)) * smooth((t - MOVE * 0.35) / (MOVE * 0.65)) * (1 - home), lip = spin([s.in[s.in.length - 1]], turn)[0], top = a.y - SHAPE.mug.top * a.w, spot = [a.x - a.w * 0.2, top - a.w * 0.12];
-  const wb = b.w, w2 = Math.max(3, wb * 0.05) * 0.75, to = [spot[0] - lip[0] * wb, spot[1] - lip[1] * wb + w2]; b.x = mix(rest[0], to[0], lift); b.y = mix(rest[1], to[1], lift) - Math.sin(Math.PI * lift) * a.w * 0.18; b.turn = turn; b.m = left;
+  const turn = t <= 0 ? 0 : tilt(s, Math.max(1e-3, left / s.cap * s.full)) * smooth((t - MOVE * 0.35) / (MOVE * 0.65)) * (1 - home), lip = spin([s.in[s.in.length - 1]], turn)[0], top = a.y - (FOOT + SHAPE.mug.H) * a.w, spot = [a.x - a.w * 0.2, top - a.w * 0.16];
+  const wb = b.w, w2 = FOOT * wb, to = [spot[0] - lip[0] * wb, spot[1] - lip[1] * wb + w2]; b.x = mix(rest[0], to[0], lift); b.y = mix(rest[1], to[1], lift) - Math.sin(Math.PI * lift) * a.w * 0.18; b.turn = turn; b.m = left;
   const inn = full * gone((t - MOVE - FALL) / POUR); a.m += inn; const share = inn / Math.max(1, a.m); a.col = pair(share); const fresh = t > MOVE + FALL ? (T2 < 0 ? 1 : Math.exp(-T2 / 0.6)) : 0; a.swirl = [b.col, 0.85 * fresh]; a.spoon = clamp((T2 - 0.2) / 0.2, 0, 1) * clamp((DONE - t) / 0.2, 0, 1);
-  b.air = lift > 0.01; if (home >= 1 || t <= 0) { b.x = rest[0]; b.y = rest[1]; b.turn = 0; } return { lift, flow: t > MOVE && T2 < FALL ? [clamp((t - MOVE) / FALL, 0, 1), clamp(T2 / FALL, 0, 1)] : null, spot };
+  b.air = lift > 0.01; if (home >= 1 || t <= 0) { b.x = rest[0]; b.y = rest[1]; b.turn = 0; } if (t > MOVE && T2 < FALL) a.flow = [...spot, a.x - a.w * 0.1, clamp((t - MOVE) / FALL, 0, 1), clamp(T2 / FALL, 0, 1), b.col];
 }
 const DONE = MOVE + FALL + STIR + 0.1;
 /* both temperatures v seconds after the first drops land: only what is in the mug by then takes part */
@@ -198,13 +231,13 @@ function drawSim(dt, clock) {
   const { x, W, H, nar } = fit($('view'), 0.65, 0.95, 560); if (S.on && S.t < DONE) S.t = Math.min(DONE, S.t + dt);
   const mc = val('mc'), tc = val('tc'), mm = val('mm'), tm = val('tm'), A = [mc / 1000, CC, tc], B = [mm / 1000, CM, tm], Tf = final(A, B), u = S.t - MOVE - FALL, [T1, T2] = mixing(A, B, u), Q = A[0] * A[1] * (T1 - tc), done = S.t >= DONE;
   $('mco').textContent = mc + ' g'; $('tco').textContent = tc + ' °C'; $('mmo').textContent = mm + ' g'; $('tmo').textContent = tm + ' °C';
-  const sh = nar ? H * 0.56 : H, sw = nar ? W : W * 0.55, cy = nar ? sh - 30 : H * 0.83, w = nar ? sh * 0.345 : Math.min(H * 0.235, sw * 0.29), fs = nar ? 13 : 16;
+  const sh = nar ? H * 0.56 : H, sw = nar ? W : W * 0.55, cy = nar ? sh - 30 : H * 0.83, w = nar ? sh * 0.36 : Math.min(H * 0.25, sw * 0.31), fs = nar ? 13 : 16;
   Game.put(x, Game.sheet(x, 'sw' + nar, '1', W, sh, g => { wall(g, W, sh, cy, { nar }); if (nar) { shelf(g, W - 88, sh * 0.42, 80, 0.8); } else { pane(g, sw * 0.09, H * 0.07, sw * 0.26, H * 0.2); shelf(g, sw * 0.5, H * 0.19, sw * 0.44, Math.min(1.1, W / 780)); } }), 0, 0);
   Game.put(x, Game.sheet(x, 'sc' + nar, '1', W, sh - cy + 2, g => counter(g, W, sh, cy)), 0, cy);
-  const base = cy + (nar ? 6 : 13), a = { kind: 'mug', x: nar ? W * 0.56 : sw * 0.64, y: base, w, m: mc, col: COF }, b = { kind: 'jug', x: nar ? W * 0.2 : sw * 0.24, y: base, w: w * 0.86, m: LS('mm') ? mm : 120, col: MLK, drops: LS('tm') ? clamp((16 - tm) / 15, 0, 1) : 0 };
-  const P = pour(x, a, b, S.t, clock, q => drink(q)), Tshow = T1, tx = a.x + a.w * 0.24;
-  steam(x, a.x, a.y - a.w * 1.1, a.w, Tshow, reduce ? 0.4 : clock); vessel(x, a, clock); therm(x, tx, a.y, a.w, Tshow, done || S.t <= 0 ? done ? deg(Tf) : tc + ' °C' : u <= 0 ? tc + ' °C' : deg(Tshow), { s: fs, dx: nar ? 4 : 0 });
-  vessel(x, b, clock); if (P.flow) stream(x, P.spot, a.w * 0.12, a.surface, b.col, a.w * 0.085, ...P.flow); if (S.t < 0.05) therm(x, b.x, b.y, b.w, LS('tm') ? tm : null, LS('tm') ? tm + ' °C' : '? °C', { s: fs });
+  const base = cy + (nar ? 6 : 13), a = { kind: 'mug', side: 1, x: nar ? W * 0.56 : sw * 0.66, y: base, w, m: mc, col: COF }, b = { kind: 'jug', x: nar ? W * 0.2 : sw * 0.24, y: base, w: w * 0.86, m: LS('mm') ? mm : 120, col: MLK, drops: LS('tm') ? clamp((16 - tm) / 15, 0, 1) : 0 };
+  pour(x, a, b, S.t, clock, q => drink(q)); a.th = { T: T1, at: 0.12 }; const k0 = S.t / 0.25; if (k0 < 1) b.th = { T: LS('tm') ? tm : null, at: 0, ...outOf(k0) };
+  steam(x, a.x, a.y - a.w * 1.09, a.w, T1, reduce ? 0.4 : clock); vessel(x, a, clock); tag(x, a, done || S.t <= 0 ? done ? deg(Tf) : tc + ' °C' : u <= 0 ? tc + ' °C' : deg(T1), fs, nar ? 4 : 0);
+  vessel(x, b, clock); if (S.t <= 0) tag(x, b, LS('tm') ? tm + ' °C' : '? °C', fs);
   const ty = nar ? sh - 11 : cy + (H - cy) * 0.66; if (S.t < MOVE + POUR) { Game.label(x, 'Milk: ' + mm + ' g', nar ? W * 0.2 : sw * 0.24, ty, { s: fs }); Game.label(x, 'Coffee: ' + mc + ' g', a.x, ty, { s: fs }); } else Game.label(x, 'Coffee with milk: ' + (mc + mm) + ' g', nar ? a.x : a.x - 10, ty, { s: fs });
 
   /* the chalkboard: temperature against time, then the heat on one scale with zero in the middle */
@@ -227,10 +260,10 @@ function drawSim(dt, clock) {
 /* ---- the game. An order gives everything but one number. a is in the mug already, b is poured in */
 const OK = 1, J = { st: 'aim', t: 0, q: null, n: 0, bad: 0, quip: '' };
 const KINDS = {
-  milk: { note: 'Straight from the pot, it would melt his whiteboard markers. Set the mass of cold milk to pour in.', label: 'Mass of milk', min: 10, max: 240, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Coffee', Game.rnd(180, 260, 10), CC, Game.rnd(80, 94, 1)], b: ['Milk', 0, CM, Game.rnd(3, 8, 1)] }) },
+  milk: { note: 'Straight from the pot, it would melt his whiteboard markers. Set the mass of cold milk to pour in.', label: 'Mass of milk', min: 20, max: 240, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Coffee', Game.rnd(180, 260, 10), CC, Game.rnd(80, 94, 1)], b: ['Milk', 0, CM, Game.rnd(3, 8, 1)] }) },
   heat: { note: 'The milk is already measured, and he won’t give any back. Set how hot the coffee must be.', label: 'Coffee temperature', min: 60, max: 98, step: 0.5, u: '°C', ask: 'ta', make: () => ({ a: ['Coffee', Game.rnd(200, 250, 10), CC, 0], b: ['Milk', Game.rnd(90, 140, 5), CM, Game.rnd(3, 8, 1)] }) },
-  first: { note: 'Someone poured the milk first. Unforgivable, but fixable. Set the mass of hot coffee to add.', label: 'Mass of coffee', min: 10, max: 400, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Milk', Game.rnd(40, 100, 5), CM, Game.rnd(3, 8, 1)], b: ['Coffee', 0, CC, Game.rnd(82, 94, 1)] }) },
-  old: { note: 'He forgot his coffee while marking your lab reports. Set the mass of fresh coffee to top it up.', label: 'Mass of fresh coffee', min: 10, max: 350, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Old coffee', Game.rnd(90, 150, 10), CC, Game.rnd(26, 42, 1)], b: ['Fresh coffee', 0, CC, Game.rnd(82, 94, 1)] }) },
+  first: { note: 'Someone poured the milk first. Unforgivable, but fixable. Set the mass of hot coffee to add.', label: 'Mass of coffee', min: 40, max: 400, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Milk', Game.rnd(60, 100, 5), CM, Game.rnd(3, 8, 1)], b: ['Coffee', 0, CC, Game.rnd(82, 94, 1)] }) },
+  old: { note: 'He forgot his coffee while marking your lab reports. Set the mass of fresh coffee to top it up.', label: 'Mass of fresh coffee', min: 40, max: 350, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Old coffee', Game.rnd(90, 150, 10), CC, Game.rnd(26, 42, 1)], b: ['Fresh coffee', 0, CC, Game.rnd(82, 94, 1)] }) },
 };
 const START = { milk: 20, heat: 60, first: 40, old: 40 };
 /* the number that lands exactly on the target: the coursebook’s equation, rearranged */
@@ -251,7 +284,7 @@ function work() { /* after a perfect sip: his method with this order’s numbers
   $('gout').innerHTML = `<div class="eq"><span class="nb">${sub('Q', 'released')} + ${sub('Q', 'absorbed')} = 0</span><span><span class="nb">${n1}</span> <span class="nb">+ ${n2} = 0</span></span><b>${kind === 'heat' ? sub('T', A) + ' = ' + deg(v) : sub('m', B) + ' = ' + f(v / 1000, 3) + ' kg = ' + f(v, 0) + ' g'}</b></div>`;
 }
 const QUIP = { win: ['Ahh. Class may now begin.', 'Perfect. No quiz today.', 'Now that is specific heat.'], hot: ['My tongue! Call the fire hall!', 'Is this coffee or lava?', 'I can no longer taste physics.'], cold: ['Did this come from a snowbank?', 'I ordered coffee, not a popsicle.', 'Brrr. Skate on it instead.'], warm: ['Ow. A little too hot.', 'Close, but it still bites.'], cool: ['Hmm. A little too cool.', 'Close, but a bit sad.'] };
-const SIP = DONE + 0.35, UP = SIP + 0.9, OVER = UP + 0.95, END = OVER + 0.45;
+const REACH = 0.45, SIP = DONE + 0.6, UP = SIP + 0.9, OVER = UP + 0.95, END = OVER + 0.85;
 function serve() { if (J.st === 'run') return; if (J.st === 'won') return fresh(); if (J.st === 'lost') { ready(); } J.v = val('ga'); J.T = served(J.v); J.st = 'run'; J.t = reduce ? END : 1e-3; J.after = 0; $('ggo').disabled = $('gnew').disabled = true; Game.say('One coffee, coming up'); }
 function verdict() {
   const T = Math.round(J.T * 10) / 10, d = Math.round((T - J.q.Tf) * 10) / 10, won = Math.abs(d) <= OK, big = Math.abs(d) > 4; J.d = d; J.st = won ? 'won' : 'lost'; J.mood = won ? 'win' : d > 0 ? big ? 'hot' : 'warm' : big ? 'cold' : 'cool'; J.quip = QUIP[J.mood][(J.n + J.bad) % QUIP[J.mood].length];
@@ -264,7 +297,7 @@ $('ggo').onclick = serve; $('gnew').onclick = () => { if (J.st !== 'run') fresh(
 function drawGame(dt, clock) {
   const { x, W, H, nar } = fit($('view'), 0.65, 0.95, 560), q = J.q, K = KINDS[q.kind], v = J.st === 'aim' ? val('ga') : J.v, [a0, b0] = set2(v), strip = nar ? 34 : 38, F = nar ? 1 : H / 530;
   $('gao').textContent = f(val('ga'), K.step < 1 ? 1 : 0) + ' ' + K.u; if (J.st === 'run') { J.t = Math.min(END, J.t + dt); if (J.t >= END) verdict(); } if (J.st === 'won' || J.st === 'lost') J.after += dt; const t = J.t, over = J.st === 'won' || J.st === 'lost';
-  const cy = H * 0.845, base = cy + (nar ? 7 : 13), w = nar ? H * 0.192 : H * 0.225, lx = W * (nar ? 0.835 : 0.84), lh = nar ? H * 0.9 : H * 1.08, ly = cy + lh * 0.45, clk = reduce ? 0.4 : clock;
+  const cy = H * 0.845, base = cy + (nar ? 7 : 13), lx = W * (nar ? 0.835 : 0.84), lh = nar ? H * 0.94 : H * 1.08, w = lh * 0.19, ly = cy + lh * 0.45, clk = reduce ? 0.4 : clock;
   const bd = { x: nar ? 6 : 16, y: strip + 7, w: nar ? W * 0.66 : W * 0.525, h: nar ? 103 : Math.max(128, 148 * F) };
   Game.put(x, Game.sheet(x, 'gw' + nar, '1', W, H, g => { wall(g, W, H, cy, { nar }); shelf(g, nar ? W * 0.7 : W * 0.6, nar ? strip + 48 : strip + 62 * F, nar ? W * 0.28 : W * 0.37, nar ? 0.85 : 1.15 * F); board(g, bd.x, bd.y, bd.w, bd.h); }), 0, 0);
   /* the order on the chalkboard: what is given, and the one thing to work out in yellow */
@@ -275,37 +308,43 @@ function drawGame(dt, clock) {
     txt(x, r[0] + (wide && bd.w * 0.45 > width(x, r[0] + ' ' + where, s, 800) ? ' ' + where : ''), X, y0 + dy, { s, w: 800, c: r[0] === 'Milk' ? '#9fdcff' : '#ffbe7d' }); row(2, 'm', m ? '?' : r[1] + ' g', m); row(3, 'T', T ? '?' : r[3] + ' °C', T); row(4, 'c', NUM(r[2]) + (wide ? ' J/(kg·°C)' : ''), false); });
   if (!wide) txt(x, 'c in J/(kg·°C)', bd.x + bd.w - 14, y0, { s: 11, w: 600, c: '#b9c9bd', a: 'right' });
 
-  /* Mr. Li waits behind the counter, sips, then says what he thinks */
-  const inn = q.a[0] === 'Milk' ? MLK : COF, a = { kind: 'mug', flip: true, x: W * (nar ? 0.53 : 0.605), y: base, w, m: a0[1], col: inn }, b = { kind: q.b[0] === 'Milk' ? 'jug' : 'pot', x: W * (nar ? 0.18 : 0.21), y: base, w: w * (q.b[0] === 'Milk' ? 0.86 : 0.88), m: b0[1], col: q.b[0] === 'Milk' ? MLK : COF, drops: q.b[0] === 'Milk' ? clamp((16 - b0[3]) / 15, 0, 1) : 0 };
-  const milky = q.kind === 'old' ? () => COF : inn === COF ? p => drink(p) : p => p < 0.02 ? MLK : blend(MLK, drink(1 - p), smooth(p * 4)), tb = b.x, P = pour(x, a, b, t, clk, milky), T = mixing(kg(a0), kg(b0), t - MOVE - FALL)[0];
-  const raise = smooth((t - SIP) / (UP - SIP)), drop = smooth((t - OVER) / (END - OVER)), tip = Math.sin(Math.PI * clamp((t - UP) / (OVER - UP), 0, 1)), shake = over && J.mood === 'cold' && !reduce ? Math.sin(clock * 38) * lh * 0.003 : 0, li = { li: true }, hold = raise > 0.55;
-  const hot = over && (J.mood === 'hot' || J.mood === 'warm'), cool = over && (J.mood === 'cold' || J.mood === 'cool');
-  /* the mug's rim meets his lips and turns about them; his near hand holds its side all the way up */
-  const small = lh * 0.125, lips = [lx - 0.076 * lh, ly - 0.822 * lh], g = 0.62 * tip * (1 - drop), rim = spin([[0.42, -1.1]], g)[0], mouth = [lips[0] - rim[0] * small, lips[1] - rim[1] * small], chest = [lx - 0.03 * lh, ly - 0.535 * lh], z = mix(w, small, raise);
-  const cup = { ...a, air: raise > 0, x: mix(mix(a.x, mouth[0], raise), chest[0], drop) + shake, y: mix(mix(base, mouth[1], raise) - Math.sin(Math.PI * raise) * H * 0.03, chest[1], drop), w: z, turn: g, m: a.m * (1 - 0.15 * smooth((t - UP) / (OVER - UP))) }; if (raise > 0) { cup.swirl = null; cup.spoon = 0; }
-  const grip = (k, h) => { const p = spin([[k, h]], g)[0]; return [cup.x + p[0] * z, cup.y + p[1] * z]; }, reach = smooth((t - SIP + 0.35) / 0.35), body = p => [(lx + shake - p[0]) / lh, (ly - p[1]) / lh], side = grip(0.5, -0.34);
-  if (over) Object.assign(li, { mood: J.mood === 'hot' ? 'wow' : J.mood === 'win' ? 'smile' : 'flat', far: [[0.155, 0.59], body(grip(-0.8, -0.5))], near: [[0.138, 0.6], [0.136, 0.5]] });
-  else { const hd = body(side), n = [mix(0.14, hd[0], reach), mix(0.5, hd[1], reach)]; li.mood = t > UP ? 'flat' : 'smile'; li.near = [[mix(0.05, clamp(n[0] * 0.75, 0.05, 0.12), reach), mix(0.585, 0.575, reach)], n]; li.far = [[0.06, 0.6], [0.16, 0.505]]; }
-  const held = () => { steam(x, cup.x, cup.y - z * 1.1, z, T, clk); vessel(x, cup, clk); };
-  People.stand(x, lx + shake, ly, lh, over ? 0 : -1, li); if (over) face(x, lx + shake, ly - 0.878 * lh, lh * 0.086, J.mood, J.after, clk);
-  if (raise > 0) { held(); hand(x, over ? grip(-0.8, -0.5) : side, lh); }
+  /* Mr. Li waits behind the counter, lifts the mug to his lips, sets it back down and says what he thinks. The mug is one drawing of one size all the way */
+  const inn = q.a[0] === 'Milk' ? MLK : COF, milk2 = q.b[0] === 'Milk', a = { kind: 'mug', side: 1, x: lx - lh * 0.318, y: base, w, m: a0[1], col: inn }, b = { kind: milk2 ? 'jug' : 'pot', x: W * (nar ? 0.17 : 0.2), y: base, w: w * (milk2 ? 1 : 0.95), m: b0[1], col: milk2 ? MLK : COF, drops: milk2 ? clamp((16 - b0[3]) / 15, 0, 1) : 0 };
+  const milky = q.kind === 'old' ? () => COF : inn === COF ? p => drink(p) : p => p < 0.02 ? MLK : blend(MLK, drink(1 - p), smooth(p * 4)), tb = b.x; pour(x, a, b, t, clk, milky); const T = mixing(kg(a0), kg(b0), t - MOVE - FALL)[0], fs = nar ? 13 : 16;
+  const raise = smooth((t - SIP) / (UP - SIP)) * (1 - smooth((t - OVER) / (END - OVER))), tip = Math.sin(Math.PI * clamp((t - UP) / (OVER - UP), 0, 1)) ** 2, shake = over && J.mood === 'cold' && !reduce ? Math.sin(clock * 38) * lh * 0.0025 * smooth(J.after * 3) : 0;
+  /* his near hand: k is 1 while it holds the handle. It goes there before the mug moves and leaves after the mug is down */
+  const k = clamp(smooth((t - SIP + REACH) / REACH) * (over ? 1 - smooth(J.after / REACH) : 1), 0, 1), g = 0.6 * tip, S0 = SHAPE.mug, turnBy = p => spin([p], g)[0], lipAt = turnBy([S0.R + WALL * 0.6, -S0.H - FOOT]), lips = [lx - 0.086 * lh, ly - 0.822 * lh];
+  a.x = mix(a.x, lips[0] - lipAt[0] * w, raise); a.y = mix(base, lips[1] - lipAt[1] * w, raise) - Math.sin(Math.PI * raise) * H * 0.02; a.turn = g; a.air = raise > 0.002; a.m *= 1 - 0.15 * smooth((t - UP) / (OVER - UP));
+  { const c = Math.cos(g), z = Math.sin(g), f0 = FOOT * w; a.x += f0 * z; a.y += f0 * (1 - c); } /* the drawing turns about the inside floor, the sum above about the foot */
+  const hold = turnBy([GRIP[0], -GRIP[1]]), at = [a.x + hold[0] * w, a.y - FOOT * w + hold[1] * w], near = [mix(lx - 0.125 * lh, at[0], k), mix(cy + lh * 0.004, at[1], k)], far2 = [lx - 0.172 * lh, cy - lh * 0.006], unit2 = lh * 0.027;
+  const to = p => [(lx + shake - p[0]) / lh, (ly - p[1]) / lh], arm = p => { const h = to(p); return [elbow([-0.004, 0.722], h, 0.142, 0.152), h]; }, N = arm(near), Fa = arm(far2), P1 = ([a, b]) => [lx + shake - a * lh, ly - b * lh], part = ([e, h], k) => [mix(e[0], h[0], k), mix(e[1], h[1], k)], cuff = A => P1(part(A, 0.74)), dirn = ([e, h]) => { const d = Math.hypot(h[0] - e[0], h[1] - e[1]) || 1; return [-(h[0] - e[0]) / d, -(h[1] - e[1]) / d]; }, SLEEVE = 0.62, short = A => [A[0], part(A, SLEEVE / 0.82)]; /* people.js ends a sleeve at 0.82 of what it is given */
+  const mood = over ? J.mood === 'hot' ? 'wow' : J.mood === 'win' ? 'smile' : 'flat' : t > UP - 0.2 && t < OVER + 0.2 ? 'flat' : 'smile';
+  /* people.js ends each arm in a plain round hand. Those two circles are left out here, and the hands below are drawn in their place */
+  const e = Math.min(1.8, Math.max(1.1, lh * 0.016)), arc = x.arc; x.arc = function (p, q, r, ...o) { if (Math.abs(r - lh * 0.034) > 1e-6 && Math.abs(r - lh * 0.034 - e) > 1e-6) arc.call(this, p, q, r, ...o); }; People.stand(x, lx + shake, ly, lh, -1, { li: true, mood, near: short(N), far: short(Fa) }); delete x.arc; if (x.arc !== arc) x.arc = arc;
+  if (over) face(x, lx + shake - lh * 0.012, ly - 0.878 * lh, lh * 0.086, J.mood, J.after, clk);
   Game.put(x, Game.sheet(x, 'gc' + nar, '1', W, H - cy + 2, g => counter(g, W, H, cy)), 0, cy);
-  const fs = nar ? 13 : 16; if (raise <= 0) { held(); if (reach > 0) hand(x, side, lh); if (t < SIP - 0.05) therm(x, a.x + w * 0.24, a.y, w, T, t > 0 ? t >= DONE ? deg(J.T) : t > MOVE + FALL ? deg(T) : a0[3] + ' °C' : f(a0[3], a0[3] % 1 ? 1 : 0) + ' °C', { s: fs, ok: [q.Tf - OK, q.Tf + OK] }); }
-  vessel(x, b, clk); if (P.flow) stream(x, P.spot, w * 0.12, cup.surface, b.col, w * 0.085, ...P.flow); if (t <= 0) therm(x, b.x, b.y, b.w, b0[3], b0[3] + ' °C', { s: fs });
-  const yy = cy + (H - cy) * (nar ? 0.68 : 0.66), say = (n, g) => n + ': ' + f(g, 0) + ' g'; if (t < MOVE + POUR) { Game.label(x, say(b0[0], b0[1]), tb, yy, { s: fs }); Game.label(x, say(a0[0], a0[1]), a.x, yy, { s: fs }); }
-  if (over) bubble(x, J.quip, lx - lh * 0.165, bd.y + bd.h + (nar ? 9 : 16), nar ? 150 : 215, [lx - lh * 0.105, ly - lh * 0.815], nar ? 13.5 : 17, smooth(J.after * 5 + (reduce ? 1 : 0)));
+  hand(x, far2, unit2, 0, 0, cuff(Fa), dirn(Fa));
+  const k0 = t / 0.25, k1 = (t - DONE - 0.12) / 0.25; if (k0 < 1) b.th = { T: b0[3], at: 0, ...outOf(k0) }; if (k1 < 1 && !over) a.th = { T, at: 0.12, ok: [q.Tf - OK, q.Tf + OK], ...outOf(k1) };
+  J.pose = { w: a.w, x: a.x, y: a.y, turn: a.turn, near, far: far2, elbow: P1(N[0]), wrist: cuff(N), hands: 0, m: a.m, air: a.air };
+  steam(x, a.x + (a.air ? w * 0.1 : 0), a.y - w * 1.09, w, T, clk); vessel(x, a, clk); if (a.th && k1 <= 0) tag(x, a, t > 0 ? t >= DONE ? deg(J.T) : t > MOVE + FALL ? deg(T) : a0[3] + ' °C' : f(a0[3], a0[3] % 1 ? 1 : 0) + ' °C', fs);
+  /* the near sleeve again, so that it stays in front of the counter and the mug */
+  People.limb(x, [P1([-0.004, 0.722]), P1(N[0]), P1(part(N, SLEEVE))], lh * 0.07, lh * 0.05, People.LI.top, People.EDGE, e); hand(x, near, unit2, k, g * k, cuff(N), dirn(N));
+  vessel(x, b, clk); if (t <= 0) tag(x, b, b0[3] + ' °C', fs);
+  const yy = cy + (H - cy) * (nar ? 0.68 : 0.66), say = (n, g) => n + ': ' + f(g, 0) + ' g'; if (t < MOVE + POUR) { { const n = say(b0[0], b0[1]); Game.label(x, n, Math.max(tb, width(x, n, fs, 800) / 2 + 9), yy, { s: fs }); } Game.label(x, say(a0[0], a0[1]), a.x, yy, { s: fs }); }
+  if (over) bubble(x, J.quip, lx - lh * 0.185, bd.y + bd.h + (nar ? 9 : 16), nar ? 150 : 215, [lx - lh * 0.105, ly - lh * 0.815], nar ? 13.5 : 17, smooth(J.after * 5 + (reduce ? 1 : 0)));
   Game.banner(x, W, nar, strip);
 }
-const hand = (x, p, h) => { x.beginPath(); x.arc(...p, h * 0.034 + 1.8, 0, TAU); x.fillStyle = People.EDGE; x.fill(); x.beginPath(); x.arc(...p, h * 0.034, 0, TAU); x.fillStyle = People.SKIN; x.fill(); };
 /* how the sip went, drawn round the face (centre px, py, radius r) */
 function face(x, px, py, r, mood, u, t) {
-  const cheeks = (c, a) => { x.fillStyle = c; x.globalAlpha = a; for (const k of [-1, 1]) { x.beginPath(); x.ellipse(px + k * r * 0.6, py + r * 0.48, r * 0.2, r * 0.13, 0, 0, TAU); x.fill(); } x.globalAlpha = 1; };
-  if (mood === 'win') { cheeks('#ff7f6e', 0.55); for (let i = 0; i < 5; i++) { const k = ((t * 0.35 + i * 0.2) % 1), a = px + (i % 2 ? 1 : -1) * r * (1.62 + 0.22 * Math.sin(i * 2.3)), b = py + r * 0.5 - k * r * 2.2, z = r * (0.13 + 0.05 * (i % 3)); x.globalAlpha = Math.sin(k * Math.PI); x.beginPath(); x.moveTo(a, b + z); x.bezierCurveTo(a - z * 1.9, b - z * 0.3, a - z * 0.9, b - z * 1.5, a, b - z * 0.45); x.bezierCurveTo(a + z * 0.9, b - z * 1.5, a + z * 1.9, b - z * 0.3, a, b + z); x.fillStyle = '#ff6b81'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke(); } x.globalAlpha = 1; }
-  if (mood === 'hot' || mood === 'warm') { const big = mood === 'hot'; cheeks('#e8293a', big ? 0.8 : 0.6); if (big) { x.save(); x.beginPath(); x.rect(px - r, py + r * 0.31, 2 * r, r); x.clip(); x.fillStyle = '#e8293a'; x.globalAlpha = 0.28; x.beginPath(); x.ellipse(px, py + r * 0.02, r * 0.86, r * 0.95, 0, 0, TAU); x.fill(); x.restore(); x.beginPath(); x.ellipse(px, py + r * 0.82, r * 0.11, r * 0.16, 0, 0, TAU); x.fillStyle = '#ff7d8a'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke();
-    for (const k of [-1, 1]) for (let i = 0; i < 3; i++) { const q = (t * 1.1 + i / 3) % 1, a = px + k * r * (1.2 + 0.75 * q), b = py + r * 0.05 - q * r * 0.45, z = r * (0.1 + 0.2 * q); x.globalAlpha = 1 - q; x.beginPath(); x.arc(a, b, z, 0, TAU); x.arc(a + k * z * 0.9, b - z * 0.3, z * 0.75, 0, TAU); x.fillStyle = '#fff'; x.fill(); } x.globalAlpha = 1; }
-    const q = (t * 0.7) % 1; x.beginPath(); const a = px + r * 0.72, b = py - r * 0.28 + q * r * 0.5, z = r * 0.1; x.moveTo(a, b - z * 2); x.quadraticCurveTo(a + z * 1.5, b, a, b + z); x.quadraticCurveTo(a - z * 1.5, b, a, b - z * 2); x.fillStyle = '#7fd0ff'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); }
-  if (mood === 'cold' || mood === 'cool') { cheeks('#58a9e0', 0.6); if (mood === 'cold') { for (let i = 0; i < 5; i++) { const a = px + (i - 2) * r * 0.34, l = r * [0.18, 0.28, 0.2, 0.3, 0.17][i], b = py - r * 0.6; x.beginPath(); x.moveTo(a - r * 0.1, b); x.lineTo(a + r * 0.1, b); x.lineTo(a, b + l); x.closePath(); x.fillStyle = '#cfeeff'; x.fill(); x.strokeStyle = '#2c6f96'; x.lineWidth = 1.4; x.lineJoin = 'round'; x.stroke(); }
-    for (let i = 0; i < 6; i++) { const q = (t * 0.22 + i / 6) % 1, a = px + (i % 2 ? 1 : -1) * r * (1.4 + 0.22 * (i % 3)), b = py - r * 1.1 + q * r * 2.4, z = r * 0.13; x.globalAlpha = Math.sin(q * Math.PI); x.strokeStyle = '#fff'; x.lineWidth = Math.max(1.6, r * 0.05); x.lineCap = 'round'; x.beginPath(); for (let k = 0; k < 3; k++) { const g = k * Math.PI / 3 + q * 2; x.moveTo(a - z * Math.cos(g), b - z * Math.sin(g)); x.lineTo(a + z * Math.cos(g), b + z * Math.sin(g)); } x.stroke(); } x.globalAlpha = 1; } }
+  const show = smooth(u * 4), at = (a, b) => [px - a * r, py + b * r], cheek = (c, a) => { x.fillStyle = c; x.globalAlpha = a * show; x.beginPath(); x.ellipse(...at(0.32, 0.5), r * 0.2, r * 0.13, 0, 0, TAU); x.fill(); x.globalAlpha = 1; };
+  if (mood === 'win') { cheek('#ff7f6e', 0.6); for (let i = 0; i < 5; i++) { const k = ((t * 0.35 + i * 0.2) % 1), a = px + r * [0.2, 1.5, -0.7, 1.75, 0.75][i], b = py - r * [1.5, 0.2, 1.45, -0.3, 1.35][i] - k * r * 0.7, z = r * (0.13 + 0.05 * (i % 3)); x.globalAlpha = Math.sin(k * Math.PI) * show; x.beginPath(); x.moveTo(a, b + z); x.bezierCurveTo(a - z * 1.9, b - z * 0.3, a - z * 0.9, b - z * 1.5, a, b - z * 0.45); x.bezierCurveTo(a + z * 0.9, b - z * 1.5, a + z * 1.9, b - z * 0.3, a, b + z); x.fillStyle = '#ff6b81'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke(); } x.globalAlpha = 1; }
+  if (mood === 'hot' || mood === 'warm') {
+    if (mood === 'hot') { x.save(); x.beginPath(); x.moveTo(...at(0.86, 0.32)); x.lineTo(...at(0.88, 0.62)); x.quadraticCurveTo(...at(0.8, 0.98), ...at(0.36, 0.98)); x.quadraticCurveTo(...at(0.02, 0.98), ...at(-0.16, 0.84)); x.quadraticCurveTo(...at(-0.3, 0.34), ...at(0.3, 0.3)); x.closePath(); x.fillStyle = '#e8293a'; x.globalAlpha = 0.34 * show; x.fill(); x.restore();
+      x.save(); x.globalAlpha = show; x.beginPath(); const [m, n] = at(0.8, 0.68); x.ellipse(m, n, r * 0.2, r * 0.1, -0.5, 0, TAU); x.fillStyle = '#ff7d8a'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6; x.stroke(); x.restore();
+      for (let i = 0; i < 4; i++) { const q = (t * 0.9 + i / 4) % 1, [a, b] = at(-0.62 - 1.0 * q, 0.1 - 0.5 * q), z = r * (0.09 + 0.2 * q); x.globalAlpha = (1 - q) * show; x.beginPath(); x.arc(a, b, z, 0, TAU); x.arc(a + z * 0.9, b - z * 0.3, z * 0.75, 0, TAU); x.fillStyle = '#fff'; x.fill(); } x.globalAlpha = 1; }
+    cheek('#e8293a', 0.7); const q = (t * 0.7) % 1, [a, b] = at(-0.02, 0.1 + q * 0.42), z = r * 0.1; x.globalAlpha = show; x.beginPath(); x.moveTo(a, b - z * 2); x.quadraticCurveTo(a + z * 1.5, b, a, b + z); x.quadraticCurveTo(a - z * 1.5, b, a, b - z * 2); x.fillStyle = '#7fd0ff'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); x.globalAlpha = 1; }
+  if (mood === 'cold' || mood === 'cool') { cheek('#58a9e0', 0.65); if (mood === 'cold') { x.globalAlpha = show; for (let i = 0; i < 4; i++) { const [a, b] = at([0.86, 0.6, 0.34, 0.1][i], [-0.62, -0.62, -0.6, -0.5][i]), l = r * [0.24, 0.36, 0.3, 0.42][i]; x.beginPath(); x.moveTo(a - r * 0.1, b); x.lineTo(a + r * 0.1, b); x.lineTo(a, b + l); x.closePath(); x.fillStyle = '#cfeeff'; x.fill(); x.strokeStyle = '#2c6f96'; x.lineWidth = 1.4; x.lineJoin = 'round'; x.stroke(); }
+    for (let i = 0; i < 6; i++) { const q = (t * 0.22 + i / 6) % 1, a = px + (i % 2 ? 1 : -1) * r * (1.45 + 0.2 * (i % 3)), b = py - r * 1.2 + q * r * 2.2, z = r * 0.13; x.globalAlpha = Math.sin(q * Math.PI) * show; x.strokeStyle = '#fff'; x.lineWidth = Math.max(1.6, r * 0.05); x.lineCap = 'round'; x.beginPath(); for (let k = 0; k < 3; k++) { const g = k * Math.PI / 3 + q * 2; x.moveTo(a - z * Math.cos(g), b - z * Math.sin(g)); x.lineTo(a + z * Math.cos(g), b + z * Math.sin(g)); } x.stroke(); } x.globalAlpha = 1; } }
 }
 function bubble(x, t, px, py, wmax, to, s, k) {
   const q = t.split(' '), rows = ['']; for (const v of q) { const n = (rows[rows.length - 1] + ' ' + v).trim(); if (width(x, n, s, 700) > wmax && rows[rows.length - 1]) rows.push(v); else rows[rows.length - 1] = n; }
@@ -315,7 +354,7 @@ function bubble(x, t, px, py, wmax, to, s, k) {
 }
 fresh(); Game.setup({ canvas: 'view', aria: 'Mr. Li waits behind a café counter. A chalkboard shows his order, and a mug and a jug or pot stand ready to be mixed.', draw: drawGame });
 loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt, t); });
-window.GameTest = { J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END };
+window.GameTest = { J, KINDS, order, load, served, answer, fresh, S, final, mixing, STIR, POUR, DONE, END, SIP, UP, OVER, SHAPE, BULB };
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>
