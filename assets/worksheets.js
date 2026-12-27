@@ -1,4 +1,4 @@
-/* The printed worksheets: one sheet of letter paper for each game, printed on both sides, drawn by worksheet.html. Answers are not here and must not be added, because anyone can open this file.
+/* The printed worksheets: one sheet of letter paper for each game, printed on both sides, drawn by worksheet.html. The final answers are here, for the tiny grey line at the bottom of the back page. Steps, reasons and the full key must not be added, because anyone can open this file.
    Each sheet: t title, i one line of story, q the problems on the front, b the problems on the back. A problem: s its share of the page (all shares of a sheet are divided over the space), q the question, p its parts, f its picture.
    In the text: [[v]] a vector with its arrow, _{x} below the line, ^{x} above it. The last three words of every paragraph stay together.
    P: the pictures. D(w, h, ...) a picture of w by h, 96 to the inch. L line, A arrow, T words, B box, C circle, G path. Black, white and grey only. */
@@ -497,16 +497,69 @@ window.Worksheets = (() => {
       f: D(300, 96, earth(36, 48, 28), at(140, 26, .9, rocket), at(118, 72, .9, rocket), A(182, 26, 246, 26, 2.4), A(160, 72, 200, 72, 2.4), T(212, 16, '0.990c', 'm', 13), T(182, 62, '0.900c', 'm', 13)) }] },
   };
 
+  /* ---------- the final answers, in tiny grey print along the bottom edge of the back page (only what students compare with: no steps, no reasons) */
+  const ANSWERS = {
+    "motion-graphs": "1a 2.0 m/s [forwards], 0, 3.0 m/s [backwards] · 1b 20 m, 4.0 m [backwards] · 1c 2.0 m/s, 0.40 m/s [backwards] · 2a 2.0 m/s² [forwards] · 2b 2.0 s · 2c 12 m [forwards] · 3a 4.0 m/s [forwards] · 3b 3.0 m/s [forwards] · 3c [backwards] · 4a 6.0 m in front of the door · 5b 3.0 s, 4.5 m · 5c 6.0 s, 18 m",
+    "crossing-a-river": "1a 40 s · 1b 72 m [E] · 1c 4.8 m/s [N22E] · 2a 4.0 m/s, 1.6 m/s · 2b same time, 192 m [E] · 3a [N26W] · 3b 36 s · 4a 290 s · 4b no · 5a 4.7 m/s [N], 1.7 m/s [W] · 5b 32 s · 5c 28 m [E]",
+    "projectile-motion": "1a 1.69 s · 1b 37.2 m · 1c 27.5 m/s [R37.0D] · 2a 3.04 s · 2b 64.8 m · 2c 11.3 m · 3a 16.8 m, 28.1 m/s · 3b no · 4a yes, by 1.5 m · 4b no · 5a 2.99 s · 5b 51.8 m · 5c 26.0 m/s [R48.2D]",
+    "golf-on-a-slope": "1a 2.58 s · 1b 28.5 m · 2a 21.5 m/s [R48.9D] · 2b 30.6 m · 3a 18.2 m/s, 16.7 m/s · 3b 24.7 m/s [R42.4U] · 3c 14.2 m · 4a 24.7 m, 3.91 m · 4b 16.8 m/s · 5a 35.8 m · 5b 38.0 m",
+    "three-point-shot": "1 8.59 m/s · 2a 1.30 s · 2b short, by 7 cm · 3a 8.59 m/s [R46.5D] · 3b the high shot · 4a 6.26 m/s, 0.639 s · 4b 8.02 m/s [R51.3U] · 4c 5.68 m · 5a yes, by 0.56 m · 5b 3.36 m, too long · 5c 8.61 m/s",
+    "tug-of-war": "1a 1860 N, 1810 N · 1b Mr. Li’s, 1810 N · 2a 1.04 m/s² toward your team · 2b 1590 N · 4a at least 238 kg · 4b more than 0.826 · 5b 0.789 m/s² [E] · 5c 317 N · 5d 575 N",
+    "terminal-speed": "1a 4.43 m/s² [down] · 1b 765 N · 2a 0.515 m² · 2b 37.1 m² · 3a 21.0 m/s² [up] · 3b down · 3c 2.00 s · 4a 9.81 m/s² [down] · 4b 30 s · 4c 52 m/s, 5 m/s · 4d smaller, equal, larger · 5a Priya 46.4 m/s, Mr. Li 53.8 m/s · 5b Mr. Li, 6.76 m/s² [down], Priya 5.71 m/s² [down] · 5c 0.646 m²",
+    "elevator": "1b 701 N, 608 N, 515 N · 2a 1.50 m/s² [down] · 2b yes · 3a 2.0 m/s², 0, −4.0 m/s² · 3b 650 N, 540 N, 320 N · 3c 26 m · 4a 7900 N [up] · 4b 585 N [up] · 5a 7 people · 5b the same",
+    "friction-up-close": "1b 28.1 m, 26.8 s · 1c the same · 2 2.67 m/s · 3a 1.49 m/s · 3b 31.2 m · 3c 6.8 m · 4a 1.23 m/s² · 4b 24.8 N · 4c static · 5a A, 0.0061 for A, 0.012 for B · 5b A 48 m, B 24 m · 5c 12 m",
+    "roller-coaster": "1a 25.1 m/s · 1b 16.6 m/s · 1c no · 2a 7010 N · 2b 2 times as far · 3a 36 900 J · 3b 388 N · 3c 0.749 · 4a 6.91 kW · 4b 8.85 kW · 4c 2.46 kWh · 5a 10.7 m/s · 5b 21.8 m/s · 5c yes",
+    "coffee-for-mr-li": "1 106 g · 2a 72.6 °C · 3a 446 J/(kg·°C) · 4a 2.41 × 10⁵ J · 4b 0.894 · 4d 1.50 min · 5a 77.1 °C · 5b 66.8 °C · 5c 65.7 °C",
+    "half-life": "1a 17 200 years, yes · 2a 1100 years, yes · 2b 7.43 to 7.89 per minute · 2c about 0 years · 3a 0.00138% · 3b 68.2 years · 4a 12.3 years · 4b no · 5a 0.792% · 5b 2.78% · 5c 29 600 years, too young",
+    "chain-reaction": "1a 1.08 · 1b 2380 · 1c in · 2a 3 neutrons · 2b 2.78 × 10⁻¹¹ J · 3a 1.09 × 10²⁰ · 3b 3.68 kg · 4a 8.44 × 10¹⁵ · 4b 113 · 5a 2.10 × 10²³ · 5b 5.84 × 10¹² J · 5c 59 homes",
+    "sound-waves": "1a 345 m/s · 1b 31.0 m · 2a 15.6 m · 2b 7.6 °C · 2c 0.395 m · 3b less · 4a 0.40 Pa, 4.0 ms, 250 Hz · 4c 1.34 m · 5a 340 m/s · 5b 13.6 m · 5c 17.2 m · 5d closer",
+    "guitar-strings": "1a 1.30 m · 1b 107 m/s · 1c 66.1 N · 2a 237 Hz, too low · 2b 103 N · 3a 147 Hz · 3b no · 4b 0.432 m, 330 Hz · 4c at two thirds of its length · 5a 107.6 Hz · 5b 67.1 N · 5c 70.1 N · 5d 2.2%, 4.5%",
+    "doppler-and-mach-cone": "1a 206 m/s · 1b 0.600 · 1c the same · 2 275 Hz · 3a 38.7°, 512 m/s · 3b 10.2 s · 4a 324 m/s, 276 m/s · 4b 2530 Hz, 205 Hz · 5a 1.74, 558 m/s · 5b 3670 m · 5c 3.58 s · 5d none",
+    "resonance": "1a 3.10 s, 0.323 Hz · 1b 0.323 Hz · 1c yes · 2a Tuesday · 3a 4.0 s, 0.25 Hz · 4b 67.2 cm, 344 m/s · 5a 0.190 m, 0.570 m, 0.950 m · 5b no",
+    "circuits": "1a parallel · 1b 0.800 A, 1.00 A, 1.80 A · 2a 10.0 Ω · 2b 4.00 Ω · 3a 8.00 Ω, 1.50 A · 3b 1.00 A, 0.500 A · 3c down · 4a 4.80 V, 7.20 V · 4b 0.240 A, 0.360 A, 20.0 Ω · 4c R_{1}, 2.88 W · 5a 12 lamps · 5b 0.0208 A · 5c 144 times",
+    "wire-to-electromagnet": "1a 29.9 A · 1b left · 2a 0.180 m · 2b [up], [left] · 3a 60 turns · 4a 3.33 × 10⁻⁵ T [up] · 4b 0.0720 m from the left cable · 4c 1.67 × 10⁻⁴ T · 5a 10.7 Ω, 1.12 A · 5b 0.377 T, yes · 5c double, half, the same",
+    "faraday-ring": "1a 160 turns · 1b 0.750 A, 0.125 A · 1c step-down · 2a 0.435 A · 2b 15 000 J · 4a 30.0 A, 1350 W · 4b 3.00 A, 13.5 W · 4c step-down, 10 : 1 · 5a 10.0 V, 20.0 W; 15.0 V, 45.0 W; 20.0 V, 80.0 W; 25.0 V, 125 W; use 160 turns · 5b 0.667 A · 5c 732 s · 5d 200 turns",
+    "right-hand-rules": "1a [E] · 1b [up] · 1c into the page · 1d [right] · 1e zero · 2a right · 2b clockwise · 2c left · 3a [up] · 3b [right] · 3c [up] · 3d into the page · 3e zero · 4a into the page · 4b [left] · 4c attract, repel · 5a top and bottom zero, right side out of the page, left side into the page",
+    "river-crossing": "1a 31.1 s · 1b 21.8 m [W] · 1c 4.56 m/s [N8.8W] · 2a [N30.0W], 31.1 s · 2b 5.20 m/s · 3a 8.94 m/s [W26.6S] · 3b 8.94 m/s [E26.6N] · 3c 9.90 m/s · 4b [N10.3W], 38.1 s · 5b 210 m [E], 156 m [E], 147 m [E] · 5c [N], [N45W], no",
+    "flight-in-wind": "1b [N34.3E] · 1c 2.62 h · 2a 708 km/h [N4.2W] · 2b 77.4 km · 3a 3.84 h · 3b no · 4a 118 km/h [E63.6N] · 4b [E8.7S] · 4c 745 km/h · 5a 2020 km · 5b 2.79 h · 5c 2050 km",
+    "ramp-and-friction": "1b 2.95 m/s² down the hill · 1c 10.9 m/s · 2 0.260 · 3a 247 N · 3b 3.30 m/s² down the hill · 4a 6.84° · 4b 101 N, 265 N · 4c up the hill, down the hill · 5b 2.32 m/s² down the hill · 5c 15.8 N",
+    "rotating-frames": "1a 1.75 m/s² toward the centre · 1b 0.263 N toward the centre · 1c centrifugal · 2a 0.800 s, 48.0° · 2c left, Coriolis · 3a 18.5 s · 3b smaller · 4a 0.672 m · 4b no · 5c 2.17 s · 5d no",
+    "banked-curve": "1b 66.1 km/h · 2b 99.0 km/h · 3a 23.0° · 3b no · 4b 71.8 km/h · 4c yes · 5b 11 000 N down the bank, 17 400 N · 5c no",
+    "bungee-jump": "1 85.4 N/m · 2a 22.8 m · 2b 19.3 m/s · 3a 34.3 m · 3b 20.4 m/s² [up], yes, no · 4a 87.6 N/m · 4b 7.62 m · 4c no · 5a 5890 J · 5b 11.7 m, no · 5c 19.4 m",
+    "airbag-crash": "1a 967 N·s away from the wall · 1b 17 600 N away from the wall · 1c 0.367 m · 2a 36.3 ms, 64.0 ms · 2b no · 3a the shortest changes, to 44.0 ms · 3b 128 kg · 4a 720 N·s · 4b 9.93 m/s · 4c 9.00 kN · 5a A 964 N·s, B 1180 N·s · 5b A 10.7 kN, B 13.1 kN · 5d 0.599 m",
+    "collisions-2d": "1a 2.08 m/s [E30.0S] · 1b yes · 2a 1.03 m/s · 2b 1.26 m/s · 3a 3.49 m/s [E38.7N] · 3b 51.4% · 4a 2.90 m/s [E63.1N] · 4b 47.0% · 4c no · 5c A 4.53 m/s, B 2.11 m/s",
+    "orbits-and-energy": "1a 5380 m/s · 1b 4.47 h · 1c the same · 2a 1.81 × 10⁹ J · 3a 7600 m/s · 3b 2230 m/s, no · 4a 4.22 × 10⁷ m · 4b 3.59 × 10⁷ m, 3070 m/s · 5a −5.88 × 10⁹ J · 5b 4040 m/s · 5c farthest from Earth · 5d 1170 m/s",
+    "electric-field-lines": "1a 2.23 × 10⁵ N/C [R18.4U] · 1b 1.31 m/s² [R18.4U] · 2a 0.727 m/s · 3b 0.600 m from the +4.0 µC charge · 3c no · 4a 42 400 V · 4b 0.0424 J · 4c 0.400 m from the +4.0 µC charge, no · 5a 1.88 m/s² [right] · 5b 0.602 m · 5c 2.13 m/s [R44.9U] · 5d +5.31 µC",
+    "charges-in-a-magnetic-field": "1a into the page · 1b 0.243 T · 2b 19.9 u, neon-20 · 3a 3.00 × 10⁵ m/s · 3b magnetic · 4a 0.156 m, 0.171 m · 4b 3.11 cm · 4c smaller · 5a 0.0838 m, no · 5c 2.86 × 10⁶ m/s · 5d 45.7°, 4.00 × 10⁶ m/s",
+    "loudspeaker": "1a [right] · 1b out of the page, [right] · 2a 7.54 m · 2b 1.40 A · 2c the same · 3a 50 turns · 4b into the page · 4c 0.436 T · 4d 9.81 m/s² [up] · 5a 1.50 A, 6.72 N · 5b 2.80 mm · 5d 120 times",
+    "helical-motion": "1a 2.67 × 10⁶ m/s · 1b 0.00146 s · 1c 6.38 × 10⁵ m/s · 2a 4.90 × 10⁻⁴ m · 2b 0.00440 m · 3a 2, 1, 1 · 4b 0.00146 s, 0.00109 s · 4c 2.24 × 10⁶ m/s, 1.91 × 10⁶ m/s · 4d narrower · 5a 3.10 × 10⁵ m/s, 1.33 × 10⁷ m/s · 5b 0.187 m, 4.36 mm · 5c 31.6 turns",
+    "water-waves": "1a 26.1° · 1b 45.1° · 2a 1.48 Hz · 2b 3.39 m · 3a 5.25 m/s, 42.0 m, 26.7° · 4a 0.800 Hz, 2.40 m, 1.92 m/s · 4b 1.75 m · 4c 21.4° · 5a 43.0° · 5b 38.3° · 5d no",
+    "refraction": "1a 39.1° · 1b 3.78 m · 1c 52.7° · 1d above · 2a 58.7° · 3a 1.97 × 10⁸ m/s · 3b 61.0° · 3c no · 4a 25.5° · 4b 0.717 m · 4c 1.02 m · 5a 48.8° · 5b 2.05 m · 5d double, the same",
+    "diffraction": "1a 22.7 m · 1b yes · 2a 28.7° · 2b away · 3a 1.12, 6.11 × 10⁻⁷ · 4a 3.00 cm, 48.6° · 4b 6.00 Hz, 90.0° · 5a 33.7° · 5b 13.3 m, 1.66 s · 5c 56.4°, no · 5d 36.1 m wide",
+    "two-point-sources": "1a 3.00 cm · 1b 24.0 cm/s · 1c no · 2a 7.18°, 22.0° · 2b 8 · 3a 1.42 cm, 21.3 cm/s · 4a 7.66°, 23.6° · 4b 8 · 4c louder · 5a 2.00 cm, 20.0 cm/s · 5c yes, the fourth",
+    "double-slit": "1a 1.34 cm · 1b 594 nm · 2a 0.709° · 2b 1485 nm · 3a 3.60 m · 3c closer · 4a 6.75 mm, 9.00 mm · 4c 27.0 mm, fourth and third · 5a 0.160 mm · 5b 625 nm · 5c closer, worse",
+    "photoelectric-effect": "1 460 nm · 2a 5.90 × 10⁵ m/s · 2b 0.991 V · 2c 545 nm · 3a 2.07 eV · 3b no · 4a 5.0 × 10¹⁴ Hz, 2.07 eV · 4b 4.14 × 10⁻¹⁵ eV·s · 5a 4.07 × 10¹⁵ · 5b 1.30 × 10⁻⁷ A · 5c 6.27 × 10⁵ m/s",
+    "muon-race": "1a 9.14 · 1b 14.3 µs · 1c 4250 m · 1d 465 m · 2a 465 m · 2b 1.56 µs · 3a 2 · 3b 0.9932c · 4a 3.01 · 4b about 79 · 4c about 34 years · 5a 28.9 · 5b 45.0 µs · 5c 307 times · 5d 1.52 m",
+    "twin-trip": "1a 30.0 years · 1b 18.0 years · 1c twin 46, you 34 · 1d 7.20 light years · 2a 41.7 years · 2b 20.0 light years · 3a 0.923c · 4a 15.0 years, 12.0 years · 4b 6.25 min · 4c 64.0 m · 5a 21.7 · 5b 4.04 years · 5c Liam 25.7, Maya 35.4, Noah 60.4 · 5d no",
+  };
+
   /* ---------- the page */
   /* a unit with a slash is never cut in two */
   const whole = s => s.replace(/(^|[ \u00a0(])([^ \u00a0<]*\/[^ \u00a0<]*)/g, '$1<span class="nw">$2</span>');
   const words = s => { const t = s.replace(/\s+/g, ' ').replace(/\b(Mr|Ms)\. /g, '$1.\u00a0').trim().split(' '); return t.length > 5 ? t.slice(0, -3).join(' ') + ' ' + t.slice(-3).join('\u00a0') : t.join(' '); };
   const math = s => whole(words(s.replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => `^{${[...m].map(c => c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')}}`)).replace(/ (=[ \u00a0]|≥ |m\/s|km\/h|°C)/g, '\u00a0$1').replace(/= /g, '=\u00a0').replace(/(\d) (?=[a-zA-ZΩ°µ×%][^ ]{0,8}(?: |,|\.|\?|$|\u00a0))/g, '$1\u00a0')).replace(/\[\[(.+?)\]\]/g, '<span class="vc">$1</span>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>');
+  /* every answer stays in one piece. A line that would be too long is cut in two of about the same length, between two answers */
+  const answers = name => {
+    const z = (ANSWERS[name] || '').split(' · '), w = z.map(x => adv(x) + 1.15), all = w.reduce((a, c) => a + c, 3); if (!ANSWERS[name]) return '';
+    let cutAt = -1; if (all * 8.9 > 640) { let run = 3; cutAt = w.findIndex(x => (run += x) >= all / 2 - .1); if (run - w[cutAt] / 2 > all / 2) cutAt--; }
+    const nice = x => x.replace(/ /g, '\u00a0').replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => `<sup>${[...m].map(c => c === '⁻' ? '−' : '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')}</sup>`).replace(/_\{(.+?)\}/g, '<sub>$1</sub>');
+    return `<p class="fa">Answers: ${z.map((x, i) => `<span>${nice(x).replace(/^\d[a-f]?/, '<b>$&)</b>')}</span>${i === z.length - 1 ? '' : i === cutAt ? '<br>' : ' · '}`).join('')}</p>`;
+  };
   const html = (name, course, tag) => {
     const s = S[name]; if (!s) return ''; let n = 0;
     const part = (Q, H) => { const all = Q.reduce((a, q) => a + q.s, 0); return Q.map(q => `<section style="height:${(q.s / all * H).toFixed(3)}in"><div class="tx"><b>${++n}.</b><p>${math(q.q)}</p></div>${q.p ? `<ol${q.g ? ` class="gap" style="--g:${q.g}px"` : ''}>${q.p.map((z, k) => `<li><b>${'abcdef'[k]})</b><p>${math(z)}</p></li>`).join('')}</ol>` : ''}${q.f || ''}</section>`).join(''); };
     const foot = k => `<footer><span>Physics Games and Simulations, ${course}</span>${s.b ? `<span>${s.t}, page ${k} of 2</span>` : ''}</footer>`;
-    return `<article class="paper"><header><div><h1>${s.t}</h1><p>${tag}</p></div><div class="who"><span>Name</span><i></i><span>Date</span><i class="d"></i></div></header><p class="story">${math(s.i)}</p>${part(s.q, 8.72)}${foot(1)}</article>` + (s.b ? `<article class="paper back">${part(s.b, 9.7)}${foot(2)}</article>` : '');
+    return `<article class="paper"><header><div><h1>${s.t}</h1><p>${tag}</p></div><div class="who"><span>Name</span><i></i><span>Date</span><i class="d"></i></div></header><p class="story">${math(s.i)}</p>${part(s.q, 8.72)}${foot(1)}</article>` + (s.b ? `<article class="paper back">${part(s.b, 9.7)}${foot(2)}${answers(name)}</article>` : '');
   };
   const CSS = `
 .paper{box-sizing:border-box;position:relative;width:8.5in;height:10.98in;margin:0 auto;padding:.5in .62in 0;background:#fff;color:#000;font:400 15.4px/1.42 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
@@ -523,6 +576,8 @@ window.Worksheets = (() => {
 .nw{white-space:nowrap}
 .paper sub,.paper sup{font-size:.72em;line-height:0}
 .paper footer{position:absolute;left:.62in;right:.62in;bottom:.33in;display:flex;justify-content:space-between;border-top:1px solid #000;padding-top:4px;font-size:12px;font-weight:600}
+.paper.back{padding-top:.42in}.paper.back footer{bottom:.51in}
+.paper .fa{position:absolute;left:.62in;right:.62in;top:10.485in;color:#8c8c8c;font-size:8.9px;line-height:1.22;font-weight:500}.fa span{white-space:nowrap}.fa b{font-weight:700}.paper .fa sup,.paper .fa sub{font-size:.8em}
 @page{size:letter;margin:0}`;
   return { S, html, CSS };
 })();
