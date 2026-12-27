@@ -1,4 +1,4 @@
-/* Drawings for the fuse party game: Mr. Li's house in the evening, the devices and Mr. Li. Load after kit.js and game.js.
+/* Drawings for the fuse party game: Mr. Li's house in the evening, the devices and Mr. Li from behind. Load after kit.js and game.js.
    Flat, calm colours in the background and dark outlines on what matters. */
 const FuseArt = (() => {
   const { TAU, clamp, mix, rr } = Kit, INK = '#14202e', RAD = Math.PI / 180, P = Game.path;
@@ -167,39 +167,45 @@ const FuseArt = (() => {
   function lever(x, px, py, s, u) { at(x, px, py, s, () => { const e = 1.9 / s, [a, b] = LEVER(u); box(x, -13, -27, 26, 54, 4, '#39465a', INK, e); for (const y of [-15, 15]) box(x, -6, y - 5, 12, 10, 2, '#d9b36c', INK, e * 0.8); art(x, [[`M0 15L${a} ${b}`, 0, INK, 8.500], [`M0 15L${a} ${b}`, 0, '#e8c987', 5]], e); dot(x, a, b, 6.500, '#e4574f', INK, e); }); }
   const handle = (px, py, s, u) => { const [a, b] = LEVER(u); return [px + a * s, py + b * s]; };
 
-  /* ---------- Mr. Li, seen from the front. In metres above his shoes; arms and legs keep their length ---------- */
+  /* ---------- Mr. Li, seen from behind: he looks into the house, like the player. In metres above his shoes; arms and legs keep their length ---------- */
   const SKIN = '#f0bd93', TOP = '#59637a', JEANS = '#3f62a0', SHOE = '#8a4f28', HAIR = '#1b1d26', LINE = '#b97b50', UP = 0.27, FORE = 0.235;
   const BODY = 'M-.16 -.83Q-.176 -1 -.205 -1.12Q-.262 -1.24 -.176 -1.285Q-.1 -1.312 -.07 -1.312Q0 -1.262 .07 -1.312Q.1 -1.312 .176 -1.285Q.262 -1.24 .205 -1.12Q.176 -1 .16 -.83Q0 -.8 -.16 -.83Z';
   const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = clamp(Math.hypot(dx, dy), Math.abs(p - q) + 1e-3, p + q - 1e-4), th = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
   const run = (x, p, w, g) => { x.beginPath(); p.forEach(([a, b], i) => { const r = w[i] / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, s = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * s, d - v * s); x.lineTo(c + u * s, d + v * s); x.closePath(); } }); x.fill('nonzero'); };
   const limb = (x, p, w, c, e) => { x.fillStyle = INK; run(x, p, w, e); x.fillStyle = c; run(x, p, w, 0); };
-  function face(x, mood, e, z) {
+  /* the back of his head: 20 units wide, middle at (0, 0). Ears, the ends of his glasses hooked over them, the nape, and hair over all the rest */
+  function crown(x, e) {
     const E = q => art(x, q, e);
-    for (const s of [-1, 1]) { x.save(); x.scale(s, 1); E([['M8.2 -1.4Q11.8 -2.6 11.8 1Q11.6 4.6 8.4 4.2Z', SKIN, INK]]); x.restore(); }
-    const j = mood === 'wow' ? 1.6 : 0; E([[`M-9 -3Q-9.4 5 -6.2 ${8 + j}Q-3.4 ${10.8 + j} 0 ${10.8 + j}Q3.4 ${10.8 + j} 6.2 ${8 + j}Q9.4 5 9 -3Q8.4 -10 0 -10Q-8.4 -10 -9 -3Z`, SKIN, INK]]);
-    for (const s of [-1, 1]) { x.save(); x.translate(s * 4.4, 0.5); if (mood === 'wow') E([['M-2.7 0A2.7 2.9 0 1 0 2.7 0A2.7 2.9 0 1 0 -2.7 0Z', '#fff', INK, 0.9 * z], ['M-1.05 .4A1.05 1.15 0 1 0 1.05 .4A1.05 1.15 0 1 0 -1.05 .4Z', INK]]); else if (mood === 'glee') E([['M-2 .9Q0 -2 2 .9', 0, INK, 1.5 * z]]); else if (mood === 'sad') E([['M-1.15 .6A1.15 1.3 0 1 0 1.15 .6A1.15 1.3 0 1 0 -1.15 .6Z', INK], ['M-2 -1Q0 -1.7 2 -1', 0, INK, 0.9 * z]]); else E([['M-1.25 .3A1.25 1.3 0 1 0 1.25 .3A1.25 1.3 0 1 0 -1.25 .3Z', INK]]); x.restore(); }
-    E([['M-8.2 -2.7L-1 -2.7L-1 3.4L-8.2 3.4ZM1 -2.7L8.2 -2.7L8.2 3.4L1 3.4Z', 'rgba(255,255,255,.22)', INK, 1.5 * z], ['M-1 -.6Q0 -1.4 1 -.6M-8.2 -1L-9.6 -.4M8.2 -1L9.6 -.4', 0, INK, 1.4 * z], ['M-.9 4.7Q0 5.6 1 4.6', 0, LINE, 1.2]]);
-    if (mood === 'wow') E([['M-3.6 7Q-3.4 5.6 0 5.6Q3.4 5.6 3.6 7Q3.8 11 0 11.2Q-3.8 11 -3.6 7Z', '#5b1d22', INK, 1], ['M-2.9 6.6Q0 5.9 2.9 6.6L2.6 7.4L-2.6 7.4Z', '#fff']]); else if (mood === 'glee') E([['M-4 5.900Q0 6.900 4 5.900Q3.600 9.800 0 9.900Q-3.600 9.800 -4 5.900Z', '#5b1d22', INK, 1.1], ['M-3.500 6.400Q0 7.200 3.500 6.400L3.100 7.500Q0 8.100 -3.100 7.500Z', '#fff']]); else if (mood === 'sad') E([['M-2.6 8.400Q0 6.200 2.600 8.400', 0, INK, 1.3 * z]]); else E([['M-2.600 7.100Q0 8.900 2.600 7.100', 0, INK, 1.3 * z]]);
-    E([['M-9.4 1.6Q-11.6 -3.4 -10.6 -7.6Q-8.8 -13.4 -2.4 -13.8Q3.6 -15.6 8 -12Q11.8 -8.8 10.6 -3.4L9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.2L3.3 -5.8L.8 -3.4L-1.8 -5.8L-4.3 -3.2L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', HAIR, INK], ['M-7.6 -7Q-5.6 -11 -1 -11.6M-2 -8.4Q1 -11.6 5.4 -11.4M4.4 -8Q6.6 -9.6 8.6 -8.6', 0, '#5d6980', 1.1]]);
+    for (const s of [-1, 1]) { x.save(); x.scale(s, 1); E([['M8 -1.8Q11.9 -3 11.9 .9Q11.7 4.700 8.200 4.400Z', SKIN, INK], ['M9.800 -.2Q10.600 .8 9.700 2.700', 0, LINE, 0.9]]); x.restore(); }
+    E([['M-8.600 -2Q-8.800 5.500 -5.800 8.600Q0 11 5.800 8.600Q8.800 5.500 8.600 -2Z', SKIN, INK]]);
+    E([['M-9.700 2.200Q-11.800 -3.400 -10.700 -7.600Q-8.800 -13.200 -3 -13.900Q3.600 -15.200 8 -12Q11.900 -8.800 10.700 -3.200L9.700 2.200Q9.300 5.200 7.500 7.400L6 5.900L4.200 8.700L2.100 6.700L0 9.100L-2.200 6.700L-4.300 8.700L-6 5.900L-7.500 7.400Q-9.300 5.200 -9.700 2.200Z', HAIR, INK],
+      ['M.6 -9.200Q-4 -8.600 -6.600 -4.400M1.600 -9Q5.600 -7.800 7.400 -3.600M.8 -7.600Q-2.600 -4.600 -3.200 .4M1.800 -7.400Q3.800 -4 3.800 .8M-7.200 -.6Q-7.400 2 -6.400 4M7.600 -.2Q7.600 2.200 6.600 4.200M.4 -3.600Q.2 .2 .4 3.600', 0, '#4c5669', 1]]);
+    for (const s of [-1, 1]) { x.save(); x.scale(s, 1); E([['M9.200 -1.700L11.300 -1.500Q12.300 -1.300 12 .3', 0, INK, 1.500]]); x.restore(); }
   }
-  /* o: { mood, dip: how far his hips drop, lean in degrees, hat, L and R: where each hand goes [x, y] from the point between his shoes, y up,
-     bL and bR: which way each elbow bends }. A hand out of reach stays at the end of a straight arm */
+  /* o: { dip: how far his hips drop, lean in degrees, nod: how far his head hangs, tilt of his head in degrees, wide: 0 to 1, feet apart, up: how high he is off the floor, hat,
+     L and R: where each hand goes [x, y] from the point between his shoes, y up, bL and bR: which way each elbow bends }. Left is left in the picture. A hand out of reach stays at the end of a straight arm */
   function man(x, px, py, k, o = {}) {
     const e = clamp(k * 0.02, 1.2, 2.4), d = o.dip || 0, lean = (o.lean || 0) * RAD, S = q => [q[0] * k, -q[1] * k], turn = ([a, b]) => { const h = 0.86 - d; return [a * Math.cos(lean) + (b - h) * Math.sin(lean), h + (b - h) * Math.cos(lean) - a * Math.sin(lean)]; };
-    x.save(); x.translate(px, py); x.lineJoin = x.lineCap = 'round';
-    for (const s of [-1, 1]) { const f = [s * 0.11, 0.09], hip = [s * 0.082, 0.79 - d], kn = joint(hip, f, 0.36, 0.355, s); x.save(); x.translate(...S(f)); x.rotate(-s * 0.14); x.scale(k, k); art(x, [['M-.062 -.05Q-.09 .02 -.088 .06L.088 .06Q.09 .02 .062 -.05Z', SHOE, INK], ['M-.092 .058L.092 .058L.09 .088L-.09 .088Z', '#2a1a12', INK]], e / k); x.restore(); limb(x, [hip, kn, [f[0], f[1] + 0.04]].map(S), [0.17 * k, 0.142 * k, 0.12 * k], JEANS, e); }
-    x.save(); x.translate(0, -(0.86 - d) * k); x.rotate(lean); x.translate(0, 0.86 * k); const M = q => { x.save(); x.scale(k, k); art(x, q, e / k); x.restore(); };
-    M([['M-.168 -.87L-.17 -.76Q-.1 -.7 0 -.7Q.1 -.7 .17 -.76L.168 -.87Z', JEANS], ['M-.066 -1.27L-.062 -1.36L.062 -1.36L.066 -1.27Z', '#d3a681', INK], [BODY, TOP, INK], ['M-.17 -.876Q0 -.846 .17 -.876', 0, '#3b4252', 0.014], ['M-.082 -1.31Q0 -1.236 .082 -1.31', 0, '#3b4252', 0.02]]); x.restore();
+    x.save(); x.translate(px, py - (o.up || 0) * k); x.lineJoin = x.lineCap = 'round';
+    /* heels towards us: the back of each shoe, its tab and the sole */
     for (const s of [-1, 1]) {
-      const sh = turn([s * 0.194, 1.204 - d]), to = (s < 0 ? o.L : o.R) || [s * 0.25, 0.73 - d], el = joint(sh, to, UP, FORE, (s < 0 ? o.bL : o.bR) || -s), l = Math.hypot(to[0] - el[0], to[1] - el[1]) || 1, f = [(to[0] - el[0]) / l, (to[1] - el[1]) / l], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], n = [f[1] * -s, -f[0] * -s], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
-      /* a slim hand: palm, four fingers held together, the thumb apart, and lines between the fingers where it is large enough to show them */
-      const hand = g => { run(x, [J(0, 0), J(0.034, -0.002), J(0.066, -0.006), J(0.094, -0.010)], [0.062 * k, 0.078 * k, 0.074 * k, 0.052 * k], g); run(x, [J(0.018, 0.024), J(0.046, 0.05), J(0.066, 0.054)], [0.034 * k, 0.028 * k, 0.024 * k], g); }; x.fillStyle = INK; hand(e * 0.8); x.fillStyle = SKIN; hand(0);
-      if (k > 74) { x.strokeStyle = LINE; x.lineWidth = Math.max(0.8, 0.008 * k); x.beginPath(); for (const c of [-0.022, -0.004, 0.013]) { x.moveTo(...J(0.066, c)); x.lineTo(...J(0.108, c - 0.003)); } x.stroke(); }
-      limb(x, [sh, el, w].map(S), [0.122 * k, 0.106 * k, 0.09 * k], TOP, e);
-      /* the sleeve runs into the shirt without a line */
+      const f = [s * (0.1 + 0.075 * (o.wide || 0)), 0.09], hip = [s * 0.082, 0.79 - d], kn = joint(hip, f, 0.344, 0.338, s); limb(x, [hip, kn, [f[0], f[1] + 0.035]].map(S), [0.17 * k, 0.142 * k, 0.12 * k], JEANS, e);
+      x.save(); x.translate(...S(f)); x.scale(k, k); art(x, [['M-.054 -.045Q-.07 .02 -.066 .062L.066 .062Q.07 .02 .054 -.045Q0 -.062 -.054 -.045Z', SHOE, INK], ['M-.016 -.046L-.014 .058M.016 -.046L.014 .058', 0, '#5f3418', 0.011], ['M-.07 .056L.07 .056L.068 .088L-.068 .088Z', '#2a1a12', INK]], e / k); x.restore();
+    }
+    x.save(); x.translate(0, -(0.86 - d) * k); x.rotate(lean); x.translate(0, 0.86 * k); const M = q => { x.save(); x.scale(k, k); art(x, q, e / k); x.restore(); };
+    /* the seat of his jeans with its pockets, the back of the sweater with its hem and collar */
+    M([['M-.168 -.87L-.172 -.76Q-.1 -.69 0 -.7Q.1 -.69 .172 -.76L.168 -.87Z', JEANS], ['M0 -.83V-.705', 0, '#2d4a7c', 0.012], ['M-.135 -.8H-.045V-.745L-.09 -.722L-.135 -.745ZM.045 -.8H.135V-.745L.09 -.722L.045 -.745Z', 0, '#2d4a7c', 0.012], ['M-.066 -1.27L-.06 -1.4L.06 -1.4L.066 -1.27Z', '#e0ab80', INK],
+      [BODY.replace('Q0 -1.262 .07 -1.312', 'Q0 -1.33 .07 -1.312'), TOP, INK], ['M-.17 -.876Q0 -.846 .17 -.876', 0, '#3b4252', 0.014], ['M-.082 -1.285Q0 -1.262 .082 -1.285', 0, '#3b4252', 0.018], ['M-.105 -1.13Q-.075 -1.07 -.085 -1M.105 -1.13Q.075 -1.07 .085 -1', 0, '#4a546a', 0.012]]); x.restore();
+    for (const s of [-1, 1]) {
+      const own = s < 0 ? o.L : o.R, sh = turn([s * 0.194, 1.204 - d]), to = own || turn([s * 0.25, 0.752 - d]), el = joint(sh, to, UP, FORE, (s < 0 ? o.bL : o.bR) || s), l = Math.hypot(to[0] - el[0], to[1] - el[1]) || 1, f = [(to[0] - el[0]) / l, (to[1] - el[1]) / l], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], n = [f[1] * -s, -f[0] * -s], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
+      /* a slim hand seen from its back: four fingers held together, and the thumb where it isn't hidden behind them */
+      const hand = g => { run(x, [J(0, 0), J(0.034, 0), J(0.066, 0), J(0.094, 0)], [0.062 * k, 0.076 * k, 0.07 * k, 0.05 * k], g); if (own) run(x, [J(0.018, 0.022), J(0.046, 0.048), J(0.066, 0.052)], [0.034 * k, 0.028 * k, 0.024 * k], g); }; x.fillStyle = INK; hand(e * 0.8); x.fillStyle = SKIN; hand(0);
+      if (k > 74) { x.strokeStyle = LINE; x.lineWidth = Math.max(0.8, 0.008 * k); x.beginPath(); for (const c of [-0.016, 0, 0.016]) { x.moveTo(...J(0.068, c)); x.lineTo(...J(0.108, c * 0.9)); } x.stroke(); }
+      limb(x, [sh, el, w].map(S), [0.122 * k, 0.106 * k, 0.086 * k], TOP, e);
+      /* the sleeve runs into the sweater without a line */
       x.save(); x.translate(0, -(0.86 - d) * k); x.rotate(lean); x.translate(0, 0.86 * k); x.scale(k, k); x.clip(P(BODY)); x.scale(1 / k, 1 / k); x.fillStyle = TOP; x.beginPath(); x.arc(s * 0.194 * k, -1.204 * k, 0.061 * k + e * 1.3, 0, TAU); x.fill(); x.restore();
     }
-    const h = turn([0, 1.495 - d]); x.translate(...S(h)); x.rotate(lean * 0.6); const r = 0.175 * k / 10; x.scale(r, r); face(x, o.mood, clamp(k * 0.02, 1.2, 3) / r, Math.max(1, 0.55 / r)); if (o.hat) art(x, [['M-6 -11L1 -22L7 -12.500Q0 -9.500 -6 -11Z', '#ff8fb8', INK], ['M-3.300 -15.500L4.200 -16.800', 0, '#fff3da', 1.800], ['M-1 -22A2 2 0 1 0 3 -22A2 2 0 1 0 -1 -22Z', '#ffe04a', INK]], clamp(k * 0.02, 1.2, 3) / r);
+    const h = turn([0, 1.495 - d - 0.045 * (o.nod || 0)]); x.translate(...S(h)); x.rotate(lean * 0.6 + (o.tilt || 0) * RAD); const r = 0.175 * k / 10; x.scale(r, r); crown(x, clamp(k * 0.02, 1.2, 3) / r); if (o.hat) art(x, [['M-6 -11L1 -22L7 -12.500Q0 -9.500 -6 -11Z', '#ff8fb8', INK], ['M-3.300 -15.500L4.200 -16.800', 0, '#fff3da', 1.800], ['M-1 -22A2 2 0 1 0 3 -22A2 2 0 1 0 -1 -22Z', '#ffe04a', INK]], clamp(k * 0.02, 1.2, 3) / r);
     x.restore();
   }
   /* the neighbour's cat, asleep on the roof until something happens. s: size, awake 0 or 1 */
