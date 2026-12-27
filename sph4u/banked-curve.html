@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -161,6 +161,9 @@ function route() {
 }
 function drive() {
   if (J.st === 'crash') return ready(); if (J.st === 'end') { if (J.won && J.lv < 2) return level(J.lv + 1); return J.won ? route() : start(); } if (J.st !== 'set') return;
+  if (!J.i && !J.clock && window.Countdown && Countdown.start) return Countdown.start(setOff, J.c); setOff();
+}
+function setOff() {
   J.v = +$('gv').value; J.f = at(J.i, J.v); J.was = J.clock; J.st = 'curve'; J.q = 0; $('ggo').disabled = $('gnew').disabled = true; Game.say('Curve ' + (J.i + 1) + ' of 4');
 }
 function finish() { J.st = 'end'; const left = J.limit - J.clock; J.won = left >= 0; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = J.won ? 'Next delivery' : 'Try this route again'; }
@@ -208,7 +211,7 @@ const spot = (i, q, off) => { const { c, h } = J.way[i], { r, dir } = J.c[i], z 
 function place() { const i = J.i, straight = J.st === 'leg' || J.st === 'end', [p, h] = spot(i, straight ? 1 : J.q, J.s * 13); if (straight) { p[0] += Math.cos(h) * J.legs[i] * J.q; p[1] += Math.sin(h) * J.legs[i] * J.q; } return [p, h]; }
 const secs = z => Math.floor(z + 1e-6) + ' s';
 function draw(dt) {
-  step(dt); if (!Kit.reduce) J.t = (J.t || 0) + dt; const { x, W, H, nar } = fit($('view'), 0.68, 1.16, 540), Rd = road(), i = J.i, leg = J.st === 'leg' || J.st === 'end', v = +$('gv').value; $('gvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; back(x, W, H);
+  step(dt); if (window.TimeBar && J.st !== 'end') TimeBar(J.limit - J.clock, J.limit, { end: true }); if (window.Countdown && J.st === 'leg') Countdown(J.limit - J.clock, { end: true }); /* on the straights a second lasts about a second */ if (!Kit.reduce) J.t = (J.t || 0) + dt; const { x, W, H, nar } = fit($('view'), 0.68, 1.16, 540), Rd = road(), i = J.i, leg = J.st === 'leg' || J.st === 'end', v = +$('gv').value; $('gvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; back(x, W, H);
   /* the bank and the bend ease off together after a curve and build up together before the next one: e goes from 0, flat and straight, to 1 */
   const c = J.c[i], m = nar ? 0.6 : 1;
   const S = nar ? { w: W, h: H * 0.46 } : { w: W * 0.6, h: H - 84 }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), hw = 50 * cs, s = J.s, path = ahead(m, dt), near = shape(along())[0], cur = J.c[near], sign = path.tilt[0], flip = sign < 0, mx = X => flip ? S.w - X : X, a = Math.abs(sign), e = Math.min(1, a / (cur.th * D));

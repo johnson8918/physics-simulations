@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim" id="p-water">
   <div class="left">
     <div class="stage"><canvas id="c0"></canvas></div>
@@ -172,6 +172,9 @@ const ask = () => `Send the surfer waves with λ₂ = ${f(R.need, 1)} m`;
 function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Make waves'; Game.say(ask()); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
+  if (window.Countdown && Countdown.start) return Countdown.start(send, R); send();
+}
+function send() {
   K.a = +$('gq').value; K.f = +$('gf').value; Object.assign(K, { r: sent(R, K.a, K.f) }); K.hit = Math.abs(K.r.off) <= NEAR; K.fits = Math.abs(K.r.lam / R.need - 1) <= FIT; K.won = K.hit && K.fits; const s1 = Math.sin(K.a * D), c2 = Math.cos(K.r.b * D);
   K.reach = FROM / R.v1 + R.x * s1 / R.v1 + R.y * c2 / R.v2 + 1.86 / K.f; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('slosh', { k: 0.6 }); $('ggo').disabled = true; Game.say('');
 }
@@ -322,7 +325,7 @@ function draw(dt, now) {
   else if (st === 'fall') { const u = clamp((K.t - K.end) / 0.7, 0, 1); if (u < 1) { x.save(); x.translate(sx + PH * 0.2 * u, sy - PH * 0.22 * Math.sin(u * Math.PI)); x.rotate(u * 1.7); surfer(x, 0, 0, PH, 'ride', { wow: 1 }); x.restore(); } else surfer(x, sx, sy, PH, 'swim', { sad: 1 }); const t = K.t - K.end - 0.45; if (t > 0 && t < 0.7) for (let i = 0; i < 14; i++) { const v = (i - 6.5) / 7, y = (2 - Math.abs(v)) * t - 2.6 * t * t; if (y > 0) disc(x, sx + v * PH * 0.9 * (0.3 + t), sy - y * PH * 1.2, PH * 0.034, '#fff', '#3a93a8', 0.8); } }
   else surfer(x, sx, sy, PH, 'wait', { sad: st === 'left' });
   if (!aimed && K.t > 0) { const at = when(0, by), end = K.st === 'done' ? K.end + 7 : 1e9; Sfx.soon('land', 'breaker', at + 1 / fr - K.t, { k: 0.8 }); if (K.st === 'done' && K.hit && !K.won) Sfx.soon('fall', 'splash', K.end + 0.5 - K.t, { k: 0.7 }); Sfx.hold('surf', K.t > at - 0.5 && K.t < end ? 0.8 * clamp((end - K.t) / 2, 0, 1) : 0); }
-  if (K.st === 'run' && K.t > K.reach) over(); Game.banner(x, W, nar, strip);
+  if (K.st === 'run' && K.t > K.reach) over(); if (K.st === 'run' && window.TimeBar) TimeBar(K.reach - Math.max(0, K.t), K.reach); Game.banner(x, W, nar, strip);
   const out = [['Speed in the deep water v₁', unit(f(r.v1, 1), 'm/s')], ['Speed in the shallow water v₂', unit(f(r.v2, 1), 'm/s')], ['The board needs λ₂', unit(f(r.need, 1), 'm')], ['To the right, and past the step', f(r.x, 1) + ' m, ' + f(r.y, 1) + ' m']]; if (K.st === 'done') out.push(['θ₂ of your waves', f(K.r.b, 1) + '°'], ['λ₂ of your waves', unit(f(K.r.lam, 2), 'm')]); tiles($('gout'), out, 'v = fλ, and sin θ₁ / sin θ₂ = v₁ / v₂');
 }
 fresh(); Game.setup({ canvas: 'c0', aria: 'A wave pool seen from above. A wave machine in the deep end can be turned, and a surfer waits in the shallow end.', draw });

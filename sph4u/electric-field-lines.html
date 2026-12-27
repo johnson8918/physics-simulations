@@ -18,8 +18,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
@@ -349,8 +349,11 @@ $('gclr').onclick = () => { if (K.st === 'fly') return; if (K.st === 'done' && K
 
 $('ggo').onclick = () => {
   if (K.st === 'fly') return; if (K.st === 'done' && K.win) { const n = K.won.indexOf(false, K.i), m = n < 0 ? K.won.indexOf(false) : n; rink(m < 0 ? (K.i + 1) % RINKS.length : m); return; }
+  const shot = () => {
   aim(); const Q = onIce().map(c => ({ ...c })); if (rest() && !Q.length) { Game.say('No charges, no push. The puck just sits there', 'miss'); return; }
   K.S = shoot(L, Q); K.win = K.S.end === 'goal'; K.st = 'fly'; if (!rest()) Sfx.play('clack', { k: 0.6 }); K.t = -Sfx.wait() - (rest() ? 0 : 0.12); K.shots++; $('ggo').disabled = $('gclr').disabled = true; score(); Game.say(title());
+  };
+  if (rest() && !onIce().length || !window.Countdown || !Countdown.start) shot(); else Countdown.start(shot, K.i);
 };
 /* how near the middle of the puck came to the mouth of the net */
 const miss = () => { const g = L.goal, h = GW / 2, m = [g.x + g.uy * h, g.y - g.ux * h, g.x - g.uy * h, g.y + g.ux * h]; return Math.min(...K.S.P.map(p => near(p[0], p[1], m))); };
@@ -552,6 +555,7 @@ function draw(dt, now) {
   if (K.st !== 'aim') K.t += dt; const S = K.S; if (fly && K.t >= S.t) { K.t = S.t; }
   const gone = S ? clamp(K.t, 0, S.t) : 0, at = S ? Math.min(S.P.length - 1, gone * 120) : 0, i0 = Math.floor(at), A = S ? S.P[i0] : null, B = S ? S.P[Math.min(i0 + 1, S.P.length - 1)] : null, u = at - i0, now6 = S ? A.map((v, i) => mix(v, B[i], u)) : [L.puck.x, L.puck.y, 0, 0, 0, 0], [px, py, vx, vy, ax, ay] = now6;
   if (fly) { if (S.end !== 'time') Sfx.soon('end', S.end === 'goal' ? 'buzzer' : S.end === 'goalie' ? 'pad' : S.end === 'post' || S.end === 'net' ? 'post' : S.end === 'charge' ? 'clack' : 'knock', S.t - K.t, { k: 0.7 }); const v = Math.hypot(vx, vy); if (K.t > 0 && v > 0.03) Sfx.hold('glide', clamp(v * 0.5, 0.05, 0.6), clamp(0.8 + v * 0.25, 0.8, 1.2)); if (K.t >= S.t) over(); }
+  if (fly && K.st === 'fly' && window.TimeBar) { const z = TMAX - Math.max(0, K.t); TimeBar(z, TMAX, { end: true }); Countdown(z, { end: true }); }
   const after = done || K.st === 'done' ? K.t - K.t0 : 0, won = K.st === 'done' && K.win, lost = K.st === 'done' && !K.win, kick = lost ? Math.exp(-after * 9) * Math.sin(after * 60) * 3 : 0;
   Game.put(x, Game.sheet(x, 'arena', key, W, H, arena), 0, 0);
   /* the front row, behind the glass */

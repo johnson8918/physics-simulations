@@ -354,7 +354,7 @@ html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=8'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=1'; document.head.append(s); } /* number boxes in place of sliders in the games that need a precise answer */
-    { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=1'; document.head.append(s); } /* the big 3, 2, 1, Go! */
+    { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=2'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 
   addEventListener('DOMContentLoaded', () => {

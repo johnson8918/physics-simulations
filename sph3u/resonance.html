@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three buildings of different heights on a city street in an earthquake, above a graph of sway against frequency."></canvas></div>
@@ -301,7 +301,7 @@ function press() {
   if (K.st === 'done') { if (!K.won) return ready(false); if (K.n === 3) return match(); K.n++; K.clean = true; return ready(true); }
   if (hand()) { const r = round(); if (K.st === 'aim') { K.st = 'run'; K.seen = null; } if (q.push || q.log.length >= r.most) return; shove(q); Game.say(`Push ${q.log.length} of ${r.most}`); return; }
   if (K.st === 'run') return over(false, true);
-  K.f = +$('gf').value; K.timing = false; K.st = 'run'; K.seen = null; K.pull = 0.9; K.from = q.th; q.top = 0; Game.say(`Pushing at ${f(K.f, 3)} Hz`);
+  const count = window.Countdown && Countdown.start || (go => go()); count(() => { K.f = +$('gf').value; K.timing = false; K.st = 'run'; K.seen = null; K.pull = 0.9; K.from = q.th; q.top = 0; Game.say(`Pushing at ${f(K.f, 3)} Hz`); }, round());
 }
 function again() { if (hand()) return ready(false); if (K.st === 'aim') { free(); K.timing = false; K.watch = 0; } }
 function clock() { if (K.st !== 'aim' || hand()) return; if (!K.timing) K.watch = 0; K.timing = !K.timing; }
@@ -357,7 +357,7 @@ function draw(dt) {
   drawPusher();
   const fast = Math.abs(q.w) * r.L, wind = clamp(q.w * r.L / 2.6, -1, 1), slowed = run && q.on && q.w < -0.25; x.save(); x.translate(X(0), Y(Hb)); x.rotate(-th); x.scale(k, k); rider(x, P, k, th, slowed ? 'wow' : done && K.won || fast > 1.9 || th > 0.4 ? 'glee' : 'smile', K.pull > 0 ? 0 : wind); x.restore(); bar(x, X(0), Y(Hb), k);
   if (idle) { const w = nar ? 104 : 136, h = nar ? 38 : 48; watch(x, 14, top + h * 0.14 + 12, w, h, K.watch, K.timing); }
-  strip(x, W, H, bot, nar, r, run || done); Game.banner(x, W, nar, top); panel(r, run, done);
+  strip(x, W, H, bot, nar, r, run || done); Game.banner(x, W, nar, top); if (window.TimeBar && run && !hand()) TimeBar(r.most / K.f + LONG + K.pull - (K.pull ? 0 : q.t), r.most / K.f + LONG + 0.9); panel(r, run, done);
 }
 /* the strip at the foot of the picture: the length, and a mark for every push: up helped, down slowed him, a ring for air */
 function strip(x, W, H, bot, nar, r, some) {

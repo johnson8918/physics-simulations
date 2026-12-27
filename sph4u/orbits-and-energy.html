@@ -20,8 +20,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -252,7 +252,7 @@ const LANE=0.05,J={st:'aim',t:0,p:null,v:null,trail:[],r0:0,view:0,turn:0,hit:0}
 function gFresh(){const old=J.r0;for(let i=0;i<50;i++){J.r0=RE+1000*Game.rnd(600,20000,100);if(Math.abs(J.r0/old-1)>0.15||!old)break;}gReady('Reach a circular orbit '+gkm(J.r0)+' up');}
 const gkm=r=>Math.max(0,Math.round((r-RE)/1e4)*10).toLocaleString()+' km';
 function gReady(say){J.st='aim';J.p=[0,J.r0];J.v=[0,0];J.trail=[];J.turn=0;J.hit=0;J.view=0;$('ggo').textContent='Launch';$('ggo').disabled=false;$('gnew').disabled=false;if(say)Game.say(say);}
-function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh();if(J.st==='lost')gReady();J.v0=+$('gv').value*1000;J.v=[J.v0,0];J.trail=[[0,J.r0]];J.lo=J.hi=J.r0;J.st='fly';J.t=0;J.fall=false;Game.say('');$('ggo').disabled=true;$('gnew').disabled=true;}
+function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh();if(J.st==='lost')gReady();const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.v0=+$('gv').value*1000;J.v=[J.v0,0];J.trail=[[0,J.r0]];J.lo=J.hi=J.r0;J.st='fly';J.t=0;J.fall=false;Game.say('');$('ggo').disabled=true;$('gnew').disabled=true; }, J.r0);}
 function gEnd(won,say){J.st=won?'won':'lost';Game.done(won);Game.say(say,won?'win':'miss');$('ggo').disabled=false;$('gnew').disabled=false;$('ggo').textContent=won?'Next launch':'Try again';}
 /* velocity Verlet, small steps: a circular lap takes 7 s and drifts by less than a thousandth of its radius */
 function gStep(h){const A=()=>{const k=-GG*ME/Math.hypot(...J.p)**3;return [k*J.p[0],k*J.p[1]];};const p=J.p,v=J.v,a0=Math.atan2(p[0],p[1]);let a=A();v[0]+=a[0]*h/2;v[1]+=a[1]*h/2;p[0]+=v[0]*h;p[1]+=v[1]*h;a=A();v[0]+=a[0]*h/2;v[1]+=a[1]*h/2;let d=Math.atan2(p[0],p[1])-a0;if(d<-Math.PI)d+=TAU;if(d>Math.PI)d-=TAU;J.turn+=d;}
@@ -286,7 +286,7 @@ function drawGame(dt,t){
   if(won){J.hit+=dt;if(J.hit<1.6&&!reduce)for(let i=0;i<12;i++){const g=i*TAU/12+0.2,q=(nar?26:40)+(nar?46:80)*(1-(1-J.hit/1.6)**2)*(i%2?1:0.7);Deep.spark(x,a+q*Math.cos(g),b+q*Math.sin(g),(nar?6:9)*(1-J.hit/1.6),i%3?'#ffe04a':'#b8ffd6');}}
   if(J.st==='aim'){const q=nar?27:40,l=12+v0/11.2*(nar?46:66);arrow(x,a+q,b,a+q+l,b,'#fff',nar?3.4:4.6);vtx(x,'v','',a+q+l+(nar?12:16),b+3,{c:'#fff',a:'center',s:nar?15:20,h:1});}
   txt(x,J.st==='aim'?'Launch altitude: '+gkm(J.r0):'Altitude: '+gkm(r),W-14,H-(nar?14:20),{s:nar?13:17,w:750,h:1,a:'right'});
-  Game.banner(x,W,nar);
+  Game.banner(x,W,nar);if(J.st==='fly'&&window.TimeBar)TimeBar(TAU-J.turn,TAU);
   const h='<div class="tiles">'+[['Launch altitude',gkm(J.r0)],['Earth’s radius','6,370 km'],['Earth’s mass','5.97 × 10²⁴ kg'],['G','6.67 × 10⁻¹¹ N·m²/kg²']].map(([k,v])=>'<div class="tile"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>',el=$('gout');if(el._h!==h){el._h=h;el.innerHTML=h;}}
 $('ggo').onclick=gGo;$('gnew').onclick=()=>{if(J.st!=='fly')gFresh();};$('gv').addEventListener('input',()=>{if(J.st==='lost')gReady('Reach a circular orbit '+gkm(J.r0)+' up');});
 gFresh();Game.setup({canvas:'c3',aria:'Earth with a green lane around it at the launch altitude, and a satellite waiting to be launched sideways.',draw:drawGame});

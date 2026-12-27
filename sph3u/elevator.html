@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A person on a spring scale in a moving elevator, with a free-body diagram and graphs of velocity and scale reading."></canvas></div>
@@ -95,7 +95,7 @@ function deal() { let i = 0; if (lastKind >= 0) do i = Math.floor(Game.random() 
 /* what a miss shows, without the number */
 const hint = (G, W, FN) => { const { way, k, a: s } = round, say = `It read ${FN > G ? 'more' : 'less'} than that. `; if (!way && !k) return say + 'The scale falls too. Can it still push up?'; if (!s) return say + 'Its velocity is steady. What is the net force?'; return say + ((G - W) * s > 0 && Math.abs(G - W) > OK ? 'You have the larger force right. Now check the net force.' : 'Look at the yellow arrow. Which force must be larger?'); };
 const why = FN => { const { way, k, a: s } = round; return `Yes, ${f(FN, 0)} N. ` + (!way && !k ? 'In free fall nothing presses on the scale.' : !s ? 'At constant velocity it reads the weight.' : s > 0 ? 'The acceleration is up, so it reads more than the weight.' : 'The acceleration is down, so it reads less than the weight.'); };
-$('ggo').onclick = () => { if (!round || state === 'ride') return; if (state === 'over') { if (won) deal(); else ready(); return; } state = 'ride'; if (round.way) trip(round.way > 0 ? top() : 0); else paused = false; Game.say(ask()); };
+$('ggo').onclick = () => { if (!round || state === 'ride') return; if (state === 'over') { if (won) deal(); else ready(); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { state = 'ride'; if (round.way) trip(round.way > 0 ? top() : 0); else paused = false; Game.say(ask()); }, round); };
 $('gnew').onclick = deal;
 Game.setup({ canvas: 'view', aria: 'A person on a spring scale in an elevator, with a line that marks the guessed reading, a free-body diagram and graphs of velocity and scale reading.', leave() { round = null; reset(); } });
 /* the asked stage has been on show long enough for the spring to settle */
@@ -152,6 +152,7 @@ loop(dt => {
     if (cut) { Sfx.soon('bite', 'clunk', plan.length === 2 ? left1 : plan.length === 3 ? 9 : 0, { k: 1 }); Sfx.soon('snap', 'snap', plan.length === 3 ? left1 : 0, { k: 0.9 }); Sfx.soon('stop', 'clunk', plan.length === 1 ? left1 : plan.length ? 9 : 0, { k: 0.7 }); } else Sfx.soon('ding', 'ding', plan.length === 1 ? left1 : plan.length ? 9 : 0); }
   const Fg = m * g, FN = Math.max(0, m * (g + a)), load = FN / Fg; if (d || !hist.length) hist.push([clock, v, FN]); while (hist[0][0] < clock - span() - 0.1) hist.shift();
   sq = sq === null ? FN : sq + (FN - sq) * (1 - Math.exp(-Math.min(0.05, dt) * 16));
+  if (gm && state !== 'set' && plan.length && window.TimeBar) TimeBar(plan.reduce((t, q) => t + q[1], 0) - (cur ? cur[1] - left : 0));
   back(x, W, H0, false); if (bar) { Game.banner(x, W, nar, bar); x.save(); x.translate(0, bar); }
 
   /* building and shaft; the picture moves with the car */

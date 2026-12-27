@@ -14,8 +14,8 @@
 <style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -360,6 +360,7 @@ function draw(dt, now) {
   if (key && (key.t -= dt) <= 0) { key.t = 0.075; press(DIR[key.k]); }
   const rate = $('gslow').checked ? 0.5 : 1, ended = J.st === 'won' || J.st === 'lost';
   if (J.st === 'count') { if (J.hold || J.keys) { J.c -= dt; if (J.c <= 0) begin(); else countdown(Math.ceil(J.c)); } else { J.c = 3; Game.say('Hold Mr. Li to begin'); } } else if (J.st === 'run') { drive(dt, rate); if (J.st === 'run') Game.say(J.hold || J.keys ? goal(r) : 'Hold him again'); } else if (J.st === 'aim') { J.z.d += (J.to - J.z.d) * Math.min(1, dt * 16); if (Math.abs(J.to - J.z.d) < 0.004) J.z.d = J.to; }
+  if (window.TimeBar && (J.st === 'count' || J.st === 'run')) TimeBar(Rides.T - (J.st === 'run' ? J.t : 0), Rides.T);
   if (window.Countdown && (J.hold || J.keys)) { if (J.st === 'count') Countdown(J.c); else if (J.st === 'run') Countdown(-J.t / rate); }
   if (J.st === 'run') tell(); if (J.after !== undefined) J.after += dt; J.hit = Math.max(0, J.hit - dt * 1.6);
   /* how fast he moves, for the arrows, the legs and the way he leans */

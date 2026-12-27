@@ -14,8 +14,8 @@
 </head>
 <body>
 <script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop at the coffee stand. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping within 0.5 m of the yellow mark counts.'] };</script>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -337,12 +337,13 @@ const Ski = (() => {
         sym(x, 'F', 'g', cx + (nar ? 10 : 11) * u, cy + bb * 0.72 + l0 * 0.72, { s: FS, c: ORG, w: 800 }); sym(x, 'F', 'N', cx + S1 * (bb * 0.72 + l0 * C1 * 0.74) + (nar ? 11 : 12) * u, cy - C1 * (bb * 0.72 + l0 * C1 * 0.74), { s: FS, c: CYA, w: 800 });
         if (Fk > 0.01 && dir && !G.crash) { const l = bb * 0.72 + Math.max(l0 * Fk, 3) + 7 * u; sym(x, 'F', rest ? 'S' : 'K', cx + C1 * dir * l, cy + S1 * dir * l + (dir < 0 ? A > 0.2 ? -3 * u : 0 : 0), { s: FS, c: RED, w: 800, a: dir < 0 ? 'right' : 'left' }); }
       } }
+    if (G.state === 'go' && window.TimeBar) TimeBar(G.plan.T - G.t, G.plan.T);
     Game.banner(x, W, nar, bar);
     /* givens for screen readers and full words; the working only after a win */
     const row = [['Length of the hill', f(r.L) + ' m'], ['Slope of the hill θ', pickS() && G.state === 'set' ? 'you pick' : f(T, 0) + '°'], [r.phi > 0 ? 'Up the second hill to the stand' : r.phi < 0 ? 'Down the second hill to the stand' : 'Level snow to the stand', f(r.D) + ' m'], ...(r.phi ? [['Slope of the second hill', f(Math.abs(r.phi), 0) + '° ' + (r.phi > 0 ? 'up' : 'down')]] : []), ...(r.n === 3 ? [['Radar speed', f(r.vb) + ' m/s']] : [])], win = G.state === 'over' && G.won;
     Kit.tiles($('gout'), win ? [['a on the hill', f(p.a1, 2) + ' m/s² [down the hill]'], ['Speed at the bottom', f(p.v1) + ' m/s'], [r.phi ? 'a on the second hill' : 'a on level snow', f(Math.abs(p.a2), 2) + (r.phi > 0 ? ' m/s² [down the hill]' : r.phi < 0 ? ' m/s² [up the hill]' : ' m/s² [backward]')], ['Stops after', f(p.stop) + ' m']] : row, win ? 'On the hill, ma = mg sin θ − μ<sub>K</sub>mg cos θ. Every force has an m in it, so his mass doesn’t matter.' : '');
   }
-  $('ggo').onclick = () => { if (G.state === 'go' || !G.r) return; if (G.state === 'over') { if (G.won) deal((G.n + 1) % 4); else ready(); return; } G.plan = plan(G.r, th(), mu()); G.state = 'go'; G.t = 0; G.end = 0; G.rate = G.plan.T > 12 ? Math.ceil(G.plan.T / 7) : 1; if (G.plan.stuck) return judge(); if (G.rate > 1) Game.say(`He’s crawling, so this plays at ${G.rate} times real speed.`); }; /* a crawl is sped up, and says so */
+  $('ggo').onclick = () => { if (G.state === 'go' || !G.r) return; if (G.state === 'over') { if (G.won) deal((G.n + 1) % 4); else ready(); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { G.plan = plan(G.r, th(), mu()); G.state = 'go'; G.t = 0; G.end = 0; G.rate = G.plan.T > 12 ? Math.ceil(G.plan.T / 7) : 1; if (G.plan.stuck) return judge(); if (G.rate > 1) Game.say(`He’s crawling, so this plays at ${G.rate} times real speed.`); }, G.r); }; /* a crawl is sped up, and says so */
   $('gnew').onclick = () => { if (G.state !== 'go') deal(G.n); }; document.querySelectorAll('#gseg button').forEach(b => { b.onclick = () => deal(+b.dataset.v); });
   /* sounds of its own: skis hissing and squeaking over packed snow, and a body landing in a snowbank */
   if (Sfx.bank) {

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=49"></script>
-<script src="../assets/site.js?v=41"></script>
+<script src="../catalogue.js?v=50"></script>
+<script src="../assets/site.js?v=42"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A reactor core with uranium nuclei, moving neutrons and four control rods above a graph of the number of neutrons."></canvas></div>
@@ -178,6 +178,7 @@ function tick(dt) {
     A.hist.push([A.t, A.P]); while (A.hist.length > 2 && A.hist[1][0] < A.t - 8) A.hist.shift();
     const nx = A.seg.find(q => q.ev && A.t > q.a - 3.2 && A.t < q.b + 0.4); if (nx) Game.say(nx.ev[0]); else Game.say(A.P > d * (1 + A.b) ? 'Too much power: the station lets steam out' : A.P < d * (1 - A.b) ? 'Too little power: parts of the city are dark' : '');
     if (window.Countdown) Countdown(A.T - A.t, { end: true });
+    if (window.TimeBar) TimeBar(A.T - A.t, A.T, { end: true });
     if (A.P >= LIMIT) { A.trip = 1; finish(); } else if (A.t >= A.T) finish();
   } else if (A.trip) { A.k = kOf(A.fuel, A.rod); A.P = Math.max(4, A.P * Math.exp(-1.7 * dt)); A.t += dt; A.hist.push([A.t, A.P]); }
   const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) move(dt / n); fill(Math.min(1, dt * 7));
@@ -346,7 +347,7 @@ function play(dt, t) {
   $('gro').textContent = f($('gr').value, 0) + '%'; if ($('gr').disabled !== !run) $('gr').disabled = !run; Kit.set($('ggo'), A.st !== 'end' ? 'Start the shift' : A.won ? 'Next shift' : 'Try again'); if ($('ggo').disabled !== run) $('ggo').disabled = run;
   if (!play.c || t - play.c > 0.2 || !run) { play.c = t; Kit.tiles($('gout'), [['Power now', f(A.P, 0) + ' MW'], ['The city needs', f(n, 0) + ' MW'], ['Multiplication factor k', f(A.k, 2)], ['Time in the lane', A.t && !A.trip ? Math.floor(100 * A.inn / Math.min(A.t, A.T) + 1e-6) + '%' : A.trip ? 'shut down' : 'not started']], 'k = fissions in the next generation ÷ fissions in this generation'); }
 }
-$('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl++; ready(A.won); } else if (A.st === 'ready') { A.st = 'run'; $('gr').disabled = false; $('gr').focus({ preventScroll: true }); } };
+$('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl++; ready(A.won); } else if (A.st === 'ready') { const count = window.Countdown && Countdown.start || (go => go()); count(() => { A.st = 'run'; $('gr').disabled = false; $('gr').focus({ preventScroll: true }); }); } };
 $('gnew').onclick = () => ready(true);
 ready(true);
 Game.setup({ canvas: 'view', aria: 'A reactor cut open beside a city at night. Neutrons split uranium nuclei between four control rods, and a graph shows the reactor’s power against the power that the city needs.', draw: play, leave() { if (A.st === 'run') ready(false); } });
