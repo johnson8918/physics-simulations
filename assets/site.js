@@ -193,6 +193,7 @@ html.full.bare .panel>.ctl{max-width:none}}
 .onS[hidden],.onG[hidden]{display:none!important}.panel.gm .lab{display:none}
 @media(min-width:881px){.tw .gt{margin-bottom:-18px}.tw>.vw{padding-top:50px}}
 @media(max-width:880px){.tw .gt{margin:10px 0 -14px}.tw .gt button{min-height:46px;font-size:16px}.tw .stage{border-radius:0 0 16px 16px}}
+@media(max-width:400px){.gt button,.tw .gt button{padding:0 8px;gap:6px;font-size:15px}.gt button svg{width:19px;height:19px}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){
 .tw{grid-template-rows:42px}.tw .gt{grid-column:1;grid-row:1;margin:0 0 -12px}.tw .gt button{min-height:42px;font-size:15px}
 .tw .stage{grid-row:2/span 2;border-radius:0 0 14px 14px}.tw>.panel{grid-row:1/span 2}.tw>.vw{padding-top:0}.tw .inv{grid-row:3}}
@@ -357,7 +358,7 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
     /* the panel's height changes, and with it the room for the picture in full screen */
     all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=5'; document.head.append(s); } /* the start screen and the Instructions button */
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=6'; document.head.append(s); } /* the start screen and the Instructions button */
   };
 
   addEventListener('DOMContentLoaded', () => {

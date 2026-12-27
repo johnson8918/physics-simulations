@@ -136,6 +136,8 @@
   if (!bg) return;
   const fits = e => !e.when || new RegExp(e.when, 'i').test(panel.textContent), own = window.INTRO || BOOK[name], entry = (Array.isArray(own) ? own : [own]).find(e => e && fits(e));
   if (!entry) return;
+  /* a number stays on the same line as its unit */
+  const tie = s => s.replace(/(\d) (?=(?:m|cm|s|N|MW|°)\b)/g, '$1\u00a0');
   const dare = box.dataset.kind === 'challenge', still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const css = document.createElement('style');
@@ -205,7 +207,7 @@ html.full .tw .gt.gi-in{width:min(100%,620px)}
   function open() {
     if (el) return; hold(true);
     el = document.createElement('div'); el.className = 'gi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'gi-t'); el.setAttribute('aria-describedby', 'gi-g'); el.style.setProperty('--gc', entry.c || '#ffd60a');
-    el.innerHTML = `${rays()}<div class="gi-c"><div class="gi-h"><div class="gi-e" style="background:${entry.c || '#7cc8ff'}"><svg viewBox="-1.500 -1.500 67 67" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${ART[entry.e] || entry.e || ART[dare ? 'test' : 'star']}</svg></div><h2 class="gi-t" id="gi-t">${entry.t}</h2></div><p id="gi-g">${entry.goal}</p><ol>${entry.steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol><button type="button" class="gi-s"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 2l13 7-13 7z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg><span>${started ? 'Keep going' : 'Start'}</span></button></div>`;
+    el.innerHTML = `${rays()}<div class="gi-c"><div class="gi-h"><div class="gi-e" style="background:${entry.c || '#7cc8ff'}"><svg viewBox="-1.500 -1.500 67 67" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${ART[entry.e] || entry.e || ART[dare ? 'test' : 'star']}</svg></div><h2 class="gi-t" id="gi-t">${entry.t}</h2></div><p id="gi-g">${tie(entry.goal)}</p><ol>${entry.steps.map(s => `<li><span>${tie(s)}</span></li>`).join('')}</ol><button type="button" class="gi-s"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 2l13 7-13 7z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg><span>${started ? 'Keep going' : 'Start'}</span></button></div>`;
     stage.classList.add('gi-on'); stage.append(el); help.setAttribute('aria-expanded', 'true');
     const go = el.querySelector('.gi-s'); go.onclick = () => { started = true; close(true); };
     /* a press on the start screen is not a press on the picture under it */
