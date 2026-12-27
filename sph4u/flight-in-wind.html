@@ -15,7 +15,7 @@
 #ct{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .rim{display:flex;justify-content:space-between;padding:0 6px;margin-top:-3px;font-size:12px;line-height:13px;font-weight:700;color:var(--mute)}
 .rim i{font-style:normal}
-html.full.bare .sim .panel{column-gap:16px}html.full.bare .sim .panel>.lg{flex:1 1 238px;max-width:300px}html.full.bare .sim .panel>.cities{flex:0 0 222px}html.full.bare .long{display:none}
+html.full.bare .sim .panel{column-gap:16px}html.full.bare .sim .panel>.lg{flex:1 1 238px;max-width:300px}html.full.bare .sim .panel>.cities{flex:0 0 222px}html.full.bare .sim .panel>.view{flex:0 0 204px}html.full.bare .sim .panel .view .seg button{padding:0 7px}html.full.bare .long{display:none}
 .map summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center;gap:8px}
 .map summary::before{content:"";border:5px solid transparent;border-left:7px solid var(--mute);border-right:0;transition:transform .2s}
 .map[open] summary::before{transform:rotate(90deg)}
@@ -44,7 +44,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .sim .panel>.lg{flex:1
     <div class="ctl"><label for="va"><span>Airspeed v<sub>PA</sub></span> <output id="vao"></output></label><input type="range" id="va" min="200" max="900" step="10" value="800"></div>
     <div class="ctl"><label for="vw"><span>Wind speed v<sub>AG</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="300" step="5" value="150"></div>
     <div class="ctl lg"><label for="wf"><span>Wind <span class="long">blows </span><u>from</u></span> <output id="wfo"></output></label><input type="range" id="wf" min="0" max="360" step="5" value="315"><div class="rim" aria-hidden="true"><i>N</i><i>E</i><i>S</i><i>W</i><i>N</i></div></div>
-    <div class="ctl"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="G" aria-pressed="true">The ground</button><button data-v="A" aria-pressed="false">The air</button></div></div>
+    <div class="ctl view"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="G" aria-pressed="true">The ground</button><button data-v="A" aria-pressed="false">The air</button></div></div>
     <label class="sw">Show the path before takeoff <input type="checkbox" id="pa"></label>
     <label class="sw">Add a plane in still air <input type="checkbox" id="gh"></label>
     <div id="out"></div>
