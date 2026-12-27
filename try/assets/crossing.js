@@ -176,7 +176,7 @@ window.Crossing = (() => {
     slot.forEach((d, i) => { farDock(g, X(d), yT, nar); });
     const py = yT - (nar ? 25 : 30), won = J.st === 'end' && J.won, miss = J.st === 'end' && !J.won, hop = won && !reduce ? Math.abs(Math.sin(J.clock * 7)) : 0;
     const walk = J.e / 1.1, step = clamp(walk, 0, 1), ease = step * step * (3 - 2 * step);
-    if (k0 === 'lunch' || k0 === 'jam') { const lx = X(+$('gx').value); Drag.lit(g, 'gx', g => picnic(g, lx, py, u, miss ? clamp(J.e - 1, 0, 1) : 0)); if (miss) goose(g, mix(lx + 46 * u, lx + 3 * u, ease), mix(-22, py + 7 * u, ease), u * 1.1, step < 1 ? Math.PI + 0.9 : -0.5 + 0.12 * Math.sin(J.clock * 9), step < 1 ? walk * 4 : 0); }
+    if (k0 === 'lunch' || k0 === 'jam') { const lx = X(+$('gx').value); picnic(g, lx, py, u, miss ? clamp(J.e - 1, 0, 1) : 0); if (miss) goose(g, mix(lx + 46 * u, lx + 3 * u, ease), mix(-22, py + 7 * u, ease), u * 1.1, step < 1 ? Math.PI + 0.9 : -0.5 + 0.12 * Math.sin(J.clock * 9), step < 1 ? walk * 4 : 0); }
     if (k0 === 'oven') { const ox = X(q.x) - 6 * u, look = J.pop < 0 ? 'in' : J.st === 'end' ? (J.won ? 'good' : J.set < q.T ? 'burnt' : 'raw') : J.t - J.set > LATE ? 'burnt' : 'good'; oven(g, ox, py, u, look, J.clock); person(g, ox - 31 * u, py + 3 * u, u, 1.4, '#eef2f7', '#5a3620', won, hop); Game.label(g, J.pop < 0 ? f(Math.max(0, (J.st === 'aim' ? +$('gt').value : J.set) - J.t)) + ' s' : 'done', ox + (nar ? 46 : 58), yT + (nar ? 11 : 15), { s: nar ? 14 : 16, c: '#ffd35c' }); }
     if (k0 === 'launch') { cafe(g, X(0) - 76 * u, py + 2 * u, u); person(g, X(0) - 48 * u, py - 11 * u, u, Math.PI, '#3f7d6a', '#2a1a12', won, hop); }
     if (k0 === 'party') { cannon(g, X(0) + 34 * u, py + 8 * u, u); for (const [i, [a, b, c, h]] of [[-34, 6, '#c084fc', '#3a2414'], [-52, -3, '#ff9f43', '#15181f'], [56, 2, '#3ddc84', '#7a4a22']].entries()) person(g, X(0) + a * u, py + b * u, u, Math.PI + (i < 2 ? -0.35 : 0.35), c, h, won, won && !reduce ? Math.abs(Math.sin(J.clock * 7 + i)) : 0); if (J.pop < 0) Game.label(g, f(Math.max(0, (J.st === 'aim' ? +$('gt').value : J.set) - J.t)) + ' s', X(0) + (nar ? 48 : 62), yT + (nar ? 11 : 15), { s: nar ? 14 : 16, c: '#ffd35c' }); }
@@ -187,7 +187,7 @@ window.Crossing = (() => {
     const ago = a => { const s = Math.max(0, tb - a), b = q.n * s; return [X(m.x0 + q.s * s + m.w * (tb - s)), Y(b) + slip(b)]; };
     g.save(); g.beginPath(); g.rect(0, yT, W, yB - yT); g.clip(); River.wake(g, { at: ago, turn: m.h * D, size, v: m.v, k, t: tb, coast: J.coast, show: J.foam }); g.restore();
     River.log(g, X(m.x0 + drift) - (nar ? 71 : 81), Y(0) - (nar ? 23 : 26), nar);
-    if (J.st !== 'aim') line(g, [[X(m.x0), Y(0)], [X(bx), hy]], C.GN, 3, [8, 6]); Drag.lit(g, ['gh', 'boat'], g => River.boat(g, hx, hy, turn, size));
+    if (J.st !== 'aim') line(g, [[X(m.x0), Y(0)], [X(bx), hy]], C.GN, 3, [8, 6]); River.boat(g, hx, hy, turn, size);
     /* the geese come out of the trees to meet him */
     if (miss && k0 !== 'oven' && k0 !== 'lunch' && k0 !== 'jam' && hit === undefined) { /* beside a dock, they stand on the side away from it */ const off = slot.map(d => (q.x - d) * k).reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a, 1e9), move = Math.abs(off) < 62 * u ? Math.sign(off || 1) * (62 * u - Math.abs(off)) : 0; for (const [i, [a, b, w0]] of [[-30, 12, 0], [0, 23, 0.14], [30, 13, 0.28]].entries()) { const s = clamp((J.e - w0) / 1.1, 0, 1), e = s * s * (3 - 2 * s), gx = X(bx) + move + mix(a * 2.4, a, e) * u, gy = mix(-24, yT - b * u - 6, e); goose(g, gx, gy, u * 1.1, Math.PI + a * 0.018 + (s === 1 && !reduce ? 0.1 * Math.sin(J.clock * 6 + i * 2) : 0), s < 1 ? J.e * 3.4 + i * 0.3 : 0); } }
     if (k0 === 'beat') slot.forEach((d, i) => Game.label(g, 'ABC'[i], X(d) - (nar ? 15 : 22), yT - (nar ? 26 : 32), { s: nar ? 16 : 20 }));
@@ -195,7 +195,6 @@ window.Crossing = (() => {
     /* on the south bank: the clock */
     const cap = J.st === 'aim' ? '' : `Time ${f(J.t)} s` + (J.run < 2 ? '' : nar ? ` (${J.run}× speed)` : `, shown ${J.run} times faster`), far = X(m.x0) < U / 2; if (cap) Game.label(g, cap, far ? U - (nar ? 8 : 14) : nar ? 8 : 14, hw - (nar ? 10 : 15), { a: far ? 'right' : 'left', s: nar ? 12.5 : 14, w: 700 });
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(wc, 0, Math.round(S * z)); x.restore();
-    Drag.show(x, grips(x, X, k, S, py, u, hx, hy, m.h, size));
     if (J.st === 'end' && J.e > 0.35 && J.say) bubble(x, J.say, hx, S + hy, { r: U }, nar);
 
     /* the card */
@@ -211,13 +210,6 @@ window.Crossing = (() => {
     /* the panel */
     const val = id => { const v = +$(id).value; return String(+v.toFixed(2)); }; $('gxo').textContent = val('gx') + ' m'; $('gho').textContent = val('gh') + '°'; $('gto').textContent = val('gt') + ' s';
     tiles($('gout'), [['River width', unit(m.W, 'm')], ['Boat speed in the water', unit(f(m.v), 'm/s')], ['Current', unit(f(m.w), 'm/s') + ' [E]'], ['Heading', hd]].concat(after ? [['Time to cross', unit(f(q.T), 's')], [GRADE === 11 ? 'Resultant velocity' : 'Velocity seen from shore', unit(f(q.R, 2), 'm/s') + ' <span class="nb">' + dir(Math.atan2(q.s, q.n) / D) + '</span>']] : []));
-  }
-  /* what can be dragged while he waits: the poutine along the shore, the boat along the other one, or the boat round to its heading, on either side of [N] */
-  function grips(x, X, k, S, py, u, hx, hy, h, size) {
-    const l = { own: true, off: J.st !== 'aim' }, a = X(+$('gx').value), n = 22 * size, s = Math.sin(h * D), c = Math.cos(h * D), seg = [[hx + n * s, S + hy - n * c], [hx - n * s, S + hy + n * c]], K = kind();
-    if (K === 'lunch' || K === 'jam') return [{ ...l, key: 'gx', x: a, y: S + py, box: [a - 19 * u, S + py - 13.5 * u, 38 * u, 27 * u], how: 'ew', set: { gx: p => (p - X(0)) / k } }];
-    if (K === 'launch') return [{ ...l, key: 'boat', x: hx, y: S + hy, seg, R: 9 * size, how: 'ew', set: { gx: p => (X(0) - p) / k } }];
-    return asks('h') ? [{ ...l, key: 'gh', id: 'gh', seg, R: 9 * size, at: seg[0], how: 'rim', turn: [hx, S + hy, 1], from: h, put: v => { setSide(v < 0 ? -1 : 1); Drag.set('gh', Math.abs(v)); } }] : [];
   }
   /* the buttons lie on the picture: in the card, or in the strip on phones */
   let btns = null; const place = (l, t, w, W) => { const c = $('view'), r = c.clientWidth / W, k = [l, t, w].map(v => Math.round(v * r)).join(); if (btns.k === k) return; btns.k = k; const [a, b, d] = k.split(','); btns.style.left = c.offsetLeft + +a + 'px'; btns.style.top = c.offsetTop + +b + 'px'; btns.style.width = d + 'px'; };

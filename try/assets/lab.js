@@ -49,7 +49,7 @@ window.Lab = (() => {
   /* ---------- the page's controls ---------- */
   const setCtl = (id, v) => { const e = $(id); if (!e) return; if (e.type === 'checkbox') e.checked = v; else e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
   const lock = on => {
-    if (on && !locked.length) document.querySelectorAll('.panel input,.panel select,.panel button,.sd input,.sd button').forEach(e => { if (!box.contains(e) && !e.disabled) { e.disabled = true; locked.push(e); } });
+    if (on && !locked.length) document.querySelectorAll('.panel input,.panel select,.panel button').forEach(e => { if (!box.contains(e) && !e.disabled) { e.disabled = true; locked.push(e); } });
     if (!on) { locked.forEach(e => { e.disabled = false; }); locked = []; }
   };
   const press = id => { const b = $(id); if (!b) return; /* id, or a selector such as '[data-v=E]' */ const d = b.disabled; b.disabled = false; b.click(); if (d && locked.includes(b)) b.disabled = true; };
@@ -143,7 +143,7 @@ window.Lab = (() => {
   function columns() {
     const out = [], skip = cfg.table.skip || [];
     if (cfg.table.first) cfg.table.first.forEach(c => out.push({ id: c.name, html: c.name, name: flat(c.name), unit: c.unit || '', get: () => ({ t: String(c.get()) }) }));
-    document.querySelectorAll('.sd .ctl input[type=range],.panel .ctl input[type=range],.panel select').forEach(e => {
+    document.querySelectorAll('.panel .ctl input[type=range],.panel select').forEach(e => {
       if (box.contains(e) || skip.includes(e.id)) return; const lab = document.querySelector(`label[for="${e.id}"]`), o = lab && lab.querySelector('output');
       const html = (cfg.table.names || {})[e.id] || (lab ? [...lab.childNodes].filter(n => n.nodeName !== 'OUTPUT').map(n => n.nodeName === 'SPAN' ? n.innerHTML : n.outerHTML || n.textContent).join('').trim() : e.getAttribute('aria-label') || e.id);
       const u = o && parse(o.textContent);

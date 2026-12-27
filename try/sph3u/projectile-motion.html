@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=88"></script>
+<script src="../assets/site.js?v=89"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A launcher fires a ball from level ground or from the edge of a cliff. Dots mark its path, and arrows show its horizontal and vertical velocity. In the game, a cannon defends a castle, and an enemy commander on a horse is the target."></canvas></div>
@@ -45,7 +45,7 @@
     <div id="out"></div>
   </div>
 </section>
-<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and <span class="onS">the launcher and the ball</span><span class="onG" hidden>the cannon, its ball and the commander</span> are drawn larger than life. Heights are measured to <span class="onS">the middle of the ball</span><span class="onG" hidden>the mouth of the cannon</span>. With the landing spot up on a cliff, the max height is measured up from the <span class="onS">launcher</span><span class="onG" hidden>cannon</span>, and the near edge of the cliff is placed so that the ball clears it.</p></footer>
+<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and <span class="onS">the launcher and the ball</span><span class="onG" hidden>the cannon, its ball and the commander</span> are drawn larger than life. Heights are measured to <span class="onS">the middle of the ball</span><span class="onG" hidden>the middle of the loaded cannonball, which is at the pin that the barrel turns on</span>. With the landing spot up on a cliff, the max height is measured up from the <span class="onS">launcher</span><span class="onG" hidden>cannon</span>, and the near edge of the cliff is placed so that the ball clears it.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script>
@@ -123,7 +123,7 @@ function landing(x, b, r, vx, vy, k, ry, low, tight) {
   if (-vy * k > 6) { arrow(x, b[0], b[1] + r, b[0], ey, C.OR, 3); let ly = mix(b[1] + r, ey, 0.75) + 3; if (ly < ry + 17) ly = ry + 17; if (tight) sym(x, 'v', 'y', b[0] - 3, Math.min(low, Math.max(ey, ry) + 17), { c: C.OR, s: 16, a: 'center' }); else sym(x, 'v', 'y', b[0] - 9, ly, { c: C.OR, s: 16, a: 'right' }); }
   if (-vy * k > 6 && vx * k > 6) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (-vy * k > 14) tag(x, 'v', '', tx + 13 + 3 * ux, Math.min(low, over(ex, b[1] - 13) !== b[1] - 13 && ty > b[1] + 26 ? Math.max(ty, b[1] + 45) : ty), { s: 16, a: 'center' }); }
 }
-/* the game's round: the horizontal distance d and the drop dy from the cannon's mouth to the commander's chest, the chest's height c above the grass, the cannonballs left, and how the round ended */
+/* the game's round: the horizontal distance d and the drop dy from the loaded cannonball to the commander's chest, the chest's height c above the grass, the cannonballs left, and how the round ended */
 const BALLS = 3, R = { h: 0, d: 0, dy: 0, c: 0, m: 5, nar: null, left: BALLS, over: '' };
 let t = 0, on = false, done = false, past = [], after = 0, clock = 0, zoom = 0, pull = 0, wide = 0, rim = null;
 /* the widths, in metres, that the picture can show, and the size of the picture itself */
@@ -154,7 +154,7 @@ const moved = () => { const fell = air; settle(); if (done || fell) { const p = 
 /* the game picks the target. A round ends with a hit or when the cannonballs run out */
 let air = false, hits = 0, first = 0, ended = 0, dealt = 0, kept = null;
 const slide = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); }, say = s => { $('gmsg').textContent = s; };
-const place = () => `The commander’s chest is ${R.d} m away, ${R.dy > 0 ? `${R.dy} m below` : R.dy < 0 ? `${-R.dy} m above` : 'level with'} the mouth of the cannon.`, stock = n => n === 1 ? '1 cannonball' : n + ' cannonballs';
+const place = () => `The commander’s chest is ${R.d} m away, ${R.dy > 0 ? `${R.dy} m below` : R.dy < 0 ? `${-R.dy} m above` : 'level with'} the loaded cannonball.`, stock = n => n === 1 ? '1 cannonball' : n + ' cannonballs';
 const tally = () => { $('score').textContent = `Targets hit: ${hits} of ${ended}` + (first ? `, ${first} on the first shot` : ''); };
 const missed = p => { if (p.Rc === null) return 'Never as high as the target'; const m = p.Rc - p.goal; return `${f(Math.abs(m), Math.abs(m) < 2 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the target`; };
 const count = won => { air = false; if (won) { R.over = 'hit'; hits++; ended++; if (R.left === BALLS - 1) first++; say(R.left === BALLS - 1 ? 'Direct hit on your first shot!' : `Direct hit on shot ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; say(`${missed(shot)}. That was your last cannonball. Try this target again, or get a new one.`); } else say(`${missed(shot)}. ${stock(R.left)} left.`); tally(); };
@@ -288,21 +288,27 @@ function stores(c, a, b, s, both) {
   const r = 4.6 * s; for (const [i, j] of [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]]) { const q = a + i * 2 * r, y = b - r - j * r * 1.74; disc(c, q, y, r, '#2b303a', '#aeb9c9', 1.1); c.strokeStyle = '#7d8798'; c.lineWidth = 1; c.beginPath(); c.arc(q, y, r * 0.56, 3.5, 4.7); c.stroke(); }
   if (!both) return; const k = a - 13.5 * s, w = 6.6 * s, h = 18 * s; c.beginPath(); c.moveTo(k - w * 0.8, b); c.quadraticCurveTo(k - w * 1.25, b - h / 2, k - w * 0.8, b - h); c.lineTo(k + w * 0.8, b - h); c.quadraticCurveTo(k + w * 1.25, b - h / 2, k + w * 0.8, b); c.closePath(); c.fillStyle = '#9a6a3c'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); c.strokeStyle = '#6f4826'; c.lineWidth = 1; c.beginPath(); for (const i of [-0.4, 0, 0.4]) { c.moveTo(k + i * w, b - 1); c.lineTo(k + i * w, b - h + 1); } c.stroke(); for (const j of [0.2, 0.8]) line(c, [[k - w * 0.96, b - h * j], [k + w * 0.96, b - h * j]], '#39424f', 2.4 * s);
 }
-/* a bronze field gun on its wooden carriage. (a, b) is the middle of the mouth */
+/* a bronze field gun on its wooden carriage. (a, b) is the pin on the mount that the barrel turns on: it is also where the ball's flight starts, so the pin never moves, and the mouth is NOSE ahead of it. The wheel's hub stands HUB below the pin and SOLE is from the pin down to the ground, all in units of s */
+const NOSE = 24, HUB = 17.5, SOLE = 35.4;
 function cannon(x, a, b, ang, s, kick) {
-  const L = 41 * s, hub = [a - 20 * s, b + 25 * s], m = [a - 19 * s * Math.cos(ang), b + 19 * s * Math.sin(ang)], BZ = '#c48a3f', LO = '#97642a', HI = '#ecbf74', FE = '#39424f', WD = '#8f5d35', at = u => [mix(m[0], hub[0], u), mix(m[1], hub[1], u)];
+  /* the whole gun rolls back when it fires, so nothing comes apart */
+  const back = kick * 7 * s; a -= back;
+  const L = 41 * s, F = NOSE * s, hub = [a - 1.5 * s, b + HUB * s], BZ = '#c48a3f', LO = '#97642a', HI = '#ecbf74', FE = '#39424f', WD = '#8f5d35';
   /* the trail: a beam from the axle down to the ground, with iron straps and a spade */
-  const tail = [hub[0] - 40 * s, hub[1] + 12.5 * s]; limb(x, [m, hub, tail], 8.4 * s, WD); line(x, [[hub[0], hub[1] - 2 * s], [tail[0] + 2 * s, tail[1] - 2 * s]], '#b57d4c', 1.6 * s); for (const u of [0.42, 0.78]) { const q = [mix(hub[0], tail[0], u), mix(hub[1], tail[1], u)]; line(x, [[q[0] - 1.2 * s, q[1] - 4.4 * s], [q[0] + 1.4 * s, q[1] + 4.4 * s]], FE, 2.6 * s); } poly(x, [[tail[0] + 1 * s, tail[1] - 4.6 * s], [tail[0] - 5.4 * s, tail[1] - 3 * s], [tail[0] - 5 * s, tail[1] + 3.4 * s], [tail[0] + 2 * s, tail[1] + 4.6 * s]], FE, INK, 1.4);
-  x.save(); x.translate(a, b); x.rotate(-ang); x.translate(-kick * 7 * s, 0); x.lineJoin = 'round';
+  const tail = [hub[0] - 40 * s, hub[1] + 12.5 * s]; limb(x, [[hub[0] - 2 * s, hub[1] - 4 * s], tail], 8.4 * s, WD); line(x, [[hub[0] - 6 * s, hub[1] - 4.6 * s], [tail[0] + 2 * s, tail[1] - 2 * s]], '#b57d4c', 1.6 * s); for (const u of [0.5, 0.8]) { const q = [mix(hub[0], tail[0], u), mix(hub[1] - 4 * s, tail[1], u)]; line(x, [[q[0] - 1.8 * s, q[1] - 4.2 * s], [q[0] + 1.8 * s, q[1] + 4.2 * s]], FE, 2.6 * s); } poly(x, [[tail[0] + 1 * s, tail[1] - 4.6 * s], [tail[0] - 5.4 * s, tail[1] - 3 * s], [tail[0] - 5 * s, tail[1] + 3.4 * s], [tail[0] + 2 * s, tail[1] + 4.6 * s]], FE, INK, 1.4);
+  x.save(); x.translate(a, b); x.rotate(-ang); x.translate(F, 0); x.lineJoin = 'round';
   /* the knob at the breech, then the barrel: thick at the back, swelling again at the mouth */
   disc(x, -L - 6.4 * s, 0, 3.5 * s, BZ, INK, 1.6); x.beginPath(); x.rect(-L - 4.4 * s, -2 * s, 5 * s, 4 * s); x.fillStyle = LO; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke();
   const tube = () => { x.beginPath(); x.moveTo(-L, -11.2 * s); x.lineTo(-L * 0.62, -10.2 * s); x.lineTo(-10 * s, -7.8 * s); x.quadraticCurveTo(-5 * s, -7.8 * s, -3 * s, -10.6 * s); x.lineTo(0, -10.6 * s); x.lineTo(0, 10.6 * s); x.lineTo(-3 * s, 10.6 * s); x.quadraticCurveTo(-5 * s, 7.8 * s, -10 * s, 7.8 * s); x.lineTo(-L * 0.62, 10.2 * s); x.lineTo(-L, 11.2 * s); x.quadraticCurveTo(-L - 3.4 * s, 0, -L, -11.2 * s); x.closePath(); };
   tube(); x.fillStyle = BZ; x.fill(); x.save(); x.clip(); x.fillStyle = LO; x.fillRect(-L - 6 * s, 3.4 * s, L + 8 * s, 10 * s); x.strokeStyle = HI; x.lineWidth = 1.8 * s; x.beginPath(); x.moveTo(-L + 5 * s, -7 * s); x.lineTo(-L * 0.66, -6.4 * s); x.moveTo(-L * 0.54, -6.2 * s); x.lineTo(-12 * s, -4.8 * s); x.stroke(); x.restore(); tube(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke();
   for (const [q, h, w] of [[-L + 2.6 * s, 12, 3], [-L * 0.62, 10.9, 2.8], [-L * 0.36, 9.4, 2.2]]) { x.beginPath(); x.rect(q - w * s / 2, -h * s, w * s, 2 * h * s); x.fillStyle = HI; x.fill(); x.lineWidth = 1.2; x.stroke(); } x.beginPath(); x.moveTo(-3.4 * s, -10.2 * s); x.lineTo(-3.4 * s, 10.2 * s); x.stroke();
-  x.beginPath(); x.rect(-L + 5.6 * s, -13.2 * s, 2.6 * s, 2.8 * s); x.fillStyle = FE; x.fill(); x.stroke(); disc(x, -L * 0.49, 2.6 * s, 2.7 * s, FE, INK, 1.3); x.restore();
+  x.beginPath(); x.rect(-L + 5.6 * s, -13.2 * s, 2.6 * s, 2.8 * s); x.fillStyle = FE; x.fill(); x.stroke(); x.restore();
+  /* the near side of the mount: a wooden cheek from the axle up to the pin, with an iron cap over the pin */
+  const C = (u, v) => [a + u * s, b + v * s]; poly(x, [C(-5.4, 0.6), C(-14, HUB - 1), C(-9, HUB + 5), C(7, HUB + 5), C(8.6, HUB - 1), C(5.4, 0.6)], WD, INK, 1.6); line(x, [C(-5.2, 3.4), C(-11.6, HUB - 1.6)], '#b57d4c', 1.5 * s);
+  x.beginPath(); x.arc(a, b, 6.6 * s, Math.PI, TAU); x.lineTo(a + 6.6 * s, b + 2.6 * s); x.lineTo(a - 6.6 * s, b + 2.6 * s); x.closePath(); x.fillStyle = FE; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); disc(x, a, b, 3.5 * s, HI, INK, 1.3); /* a notch on the end of the pin turns with the barrel */ line(x, [[a - 2.2 * s * Math.cos(ang), b + 2.2 * s * Math.sin(ang)], [a + 2.2 * s * Math.cos(ang), b - 2.2 * s * Math.sin(ang)]], LO, 1.1 * s);
   /* the wheel: an iron tyre round a wooden rim, with tapered spokes */
   disc(x, ...hub, 14.6 * s, 'rgba(10,16,29,.45)', INK, 5.8 * s); disc(x, ...hub, 14.2 * s, 'rgba(0,0,0,0)', '#c08a52', 3.1 * s); disc(x, ...hub, 16.2 * s, 'rgba(0,0,0,0)', '#8592a6', 1.5 * s);
-  for (let i = 0; i < 10; i++) { const e = i * TAU / 10 + 0.2, c = Math.cos(e), q = Math.sin(e), n = [-q, c], P = (r, w) => [hub[0] + c * r * s + n[0] * w * s, hub[1] + q * r * s + n[1] * w * s]; poly(x, [P(3, 1.6), P(12.7, 0.95), P(12.7, -0.95), P(3, -1.6)], '#c08a52', INK, 0.9); disc(x, hub[0] + Math.cos(e + 0.31) * 14.2 * s, hub[1] + Math.sin(e + 0.31) * 14.2 * s, 0.75 * s, '#6f4826', null); }
+  for (let i = 0; i < 10; i++) { const e = i * TAU / 10 + 0.2 - back / (17 * s), c = Math.cos(e), q = Math.sin(e), n = [-q, c], P = (r, w) => [hub[0] + c * r * s + n[0] * w * s, hub[1] + q * r * s + n[1] * w * s]; poly(x, [P(3, 1.6), P(12.7, 0.95), P(12.7, -0.95), P(3, -1.6)], '#c08a52', INK, 0.9); disc(x, hub[0] + Math.cos(e + 0.31) * 14.2 * s, hub[1] + Math.sin(e + 0.31) * 14.2 * s, 0.75 * s, '#6f4826', null); }
   disc(x, ...hub, 4.6 * s, '#a5733f', INK, 1.4); disc(x, ...hub, 2.5 * s, '#aeb9c9', INK, 1.2);
 }
 /* the attackers. Everyone is drawn from fractions of the height h, u forward and v up, with the feet at (a, b). face is 1 toward the right and -1 toward the castle */
@@ -416,12 +422,12 @@ loop(dt => {
   /* z: how far the camera is pulled back, 1 at the closest. Things on the ground keep their places in metres, and the hills and the clouds move less because they are far away */
   const s = zoom, z = s * 48 / room, zh = Math.pow(z, 0.42), zc = Math.pow(z, 0.2), zg = Math.max(z, 0.36), y0 = low0 - p.rise * s, near = Math.pow(z, 0.45), cs = (nar ? 0.88 : 1.2) * near, k = nar ? 1.7 : 1.8, X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; };
   /* the edge of the cliff stands just past the place where the ball rises above the top, so nothing ever meets the rock. A shot that only just gets there is drawn with a smaller ball on a small screen */
-  const BR = Math.min(BALL(), up && p.ok && !game ? Math.max(2.6, ((p.R - Math.max(p.first, 0)) * s - 4) / 2.2) : 99), gy = y0 + BR, hy = gy + p.rise * s, HH = (R.c * s + BR) / CHEST[1], lim = game ? X(p.goal) - 0.5 * HH - 5 : 1e9, fe = up ? Math.min(Math.max(X(Math.max(p.first, 0)) + BR + 3, X(0) + BR + 7), lim, p.ok ? X(p.Rg) - BR : 1e9) : -99;
+  const BR = Math.min(BALL(), up && p.ok && !game ? Math.max(2.6, ((p.R - Math.max(p.first, 0)) * s - 4) / 2.2) : 99), gy = y0 + BR, hy = gy + p.rise * s, HH = (R.c * s + BR) / CHEST[1], lim = game ? X(p.goal) - 0.5 * HH - 5 : 1e9, fe = up ? Math.min(Math.max(X(Math.max(p.first, 0)) + BR + 3, X(0) + (game ? 34 * cs : BR + 7)), lim, p.ok ? X(p.Rg) - BR : 1e9) : -99;
   /* while a slider moves, the edge glides to its new place. It is always there before the ball is */
   if (!up) rim = null; else rim = rim === null || t > 0 ? (fe - x0) / s : rim + ((fe - x0) / s - rim) * Math.min(1, dt * 9);
-  const fx = up ? t > 0 ? fe : Math.min(Math.max(X(rim), X(0) + BR + 7), lim) : -99;
-  /* ground, then the castle wall or the cliff. The cannon's wheel stands a little below its mouth. */
-  const mx = X(0), my = Y(p.h), floor = game ? my + 41 * cs : my + BR, face = mx - BR - 2, gx = mx - (nar ? 62 : 102) * near, big = nar ? 0.72 : 1, cx0 = X(p.goal), side = cx0 - CHEST[0] * HH;
+  const fx = up ? t > 0 ? fe : Math.min(Math.max(X(rim), X(0) + (game ? 34 * cs : BR + 7)), lim) : -99;
+  /* ground, then the castle wall or the cliff. The cannon's wheel stands below the pin that its barrel turns on, on the edge of the castle's top. mz is the middle of the cannon's mouth */
+  const mx = X(0), my = Y(p.h), floor = game ? my + SOLE * cs : my + BR, face = game ? mx + 20 * cs : mx - BR - 2, gx = mx - (nar ? 62 : 102) * near + 17 * cs, mz = [mx + NOSE * cs * Math.cos(p.a), my - NOSE * cs * Math.sin(p.a)], [ux, uy] = game && !t ? mz : [mx, my], ur = game && !t ? 11.6 * cs + 1 : BR, inside = game && t && Math.hypot(p.vx * t, p.vy * t - g * t * t / 2) * s < NOSE * cs, big = nar ? 0.72 : 1, cx0 = X(p.goal), side = cx0 - CHEST[0] * HH;
   const plants = PLANTS.filter(q => X(q[0]) < W + 40 && !(game && q[0] > p.goal - 0.95 * R.m && q[0] < p.goal + 14.2 * R.m));
   if (!game) still(x, 'calm', [gy, floor, face, fx, zh].map(q => q.toFixed(1)).join() + '|' + up, W, H, c => calm(c, W, H, nar, { gy, floor, face, fx, up, zh }));
   else still(x, 'scene', [hy, gy, floor, face, fx, gx].map(q => q.toFixed(1)) + '|' + z.toFixed(4) + '|' + (game ? p.goal : ''), W, H, c => {
@@ -432,7 +438,7 @@ loop(dt => {
     /* the camp stays below the clouds, and drops out of sight where a high cliff hides the plain */
     if (p.rise * s < 30) { c.globalAlpha = 1 - p.rise * s / 30; camp(c, W, q => Math.min(hy - B * ridge(q, 5.1), hy + (nar ? 1 : 2) - D0 * ridge(q, 2.2)), nar ? 0.62 : 1.05); c.globalAlpha = 1; }
     treeline(c, W1, hy + (nar ? 2 : 4), D0, '#1b3247', 2.2, nar ? 9 : 14, 1); hills(c, W1, hy + (nar ? 2 : 4), D0, '#1b3247', 2.2, H1); c.restore();
-    for (const [m, q, kind] of plants) { const a = X(m), k = q * (nar ? 0.00288 : 0.00195) * VIEW.room * z, show = up ? clamp((a - fx - 10) / 20, 0, 1) : 1; if (!show) continue; c.globalAlpha = show; kind === 1 ? bush(c, a, gy, k) : kind === 2 ? boulder(c, a, gy, k * 0.9) : kind === 3 ? oak(c, a, gy, k) : pine(c, a, gy, k); } c.globalAlpha = 1;
+    for (const [m, q, kind] of plants) { const a = X(m), k = q * (nar ? 0.00288 : 0.00195) * VIEW.room * z * (m < 14 ? 0.7 : 1), show = up ? clamp((a - fx - 10) / 20, 0, 1) : 1; if (!show) continue; c.globalAlpha = show; kind === 1 ? bush(c, a, gy, k) : kind === 2 ? boulder(c, a, gy, k * 0.9) : kind === 3 ? oak(c, a, gy, k) : pine(c, a, gy, k); } c.globalAlpha = 1;
     if (up) { c.save(); c.translate(x0, gy); c.scale(zg, zg); cliff(c, (fx - x0) / zg, 0, (floor - gy) / zg, (W - x0) / zg, (H - gy) / zg, -x0 / zg); c.restore(); keep(c, gx + 0.26 * (nar ? 46 : 64) * near, Math.min(face, fx), floor, big); masonry(c, 0, face, floor, H, STONE, 2); c.fillStyle = 'rgba(20,14,10,.42)'; c.fillRect(0, floor + 9, face, H - floor); line(c, [[face, floor + 8], [face, H]], INK, 1.6); deck(c, 0, face, floor); }
     else {
       c.save(); c.translate(x0, gy); c.scale(zg, zg); ground(c, (face - x0) / zg, (W - x0) / zg, (H - gy) / zg, { quiet: 2, h0: H - gy, low: 60 / zg }); c.restore(); keep(c, gx + 0.26 * (nar ? 46 : 64) * near, face, floor, big);
@@ -460,7 +466,7 @@ loop(dt => {
     foe(); }
   if (two && t > p.Td) spotMark(x, mx + 2, gy, 7, BALLS2[1]);
   /* before firing, earlier paths leave room for the arrows and their letters */
-  const vr = BR + p.v * k, tipX = mx + BR + p.vx * k, ax = mx + Math.cos(p.a) * vr, ay = my - Math.sin(p.a) * vr, off = !t && $('pc').checked ? covers([[[mx, my], [tipX, my]], [[mx, my], [mx, my - BR - p.vy * k]], [[mx, my], [ax, ay]]], [[tipX + 2, my - 20, tipX + 32, my + 20], [ax + 3, ay - 24, ax + 27, ay + 5]]) : null;
+  const vr = ur + p.v * k, tipX = ux + ur + p.vx * k, ax = ux + Math.cos(p.a) * vr, ay = uy - Math.sin(p.a) * vr, off = !t && $('pc').checked ? covers([[[ux, uy], [tipX, uy]], [[ux, uy], [ux, uy - ur - p.vy * k]], [[mx, my], [ax, ay]]], [[tipX + 2, uy - 20, tipX + 32, uy + 20], [ax + 3, ay - 24, ax + 27, ay + 5]]) : null;
   seen.forEach(q => dotted(x, u => P(q, u), q.T, 'rgba(190,212,240,.5)', 1.2, 7, off));
   dotted(x, u => P(p, u), ahead && p.ok ? p.T : t, 'rgba(255,255,255,.62)', 1.5, 8.5, game ? null : off);
   for (let i = 0; i * STEP <= t + 1e-9; i++) { if (t) disc(x, ...P(p, i * STEP), nar ? 2.5 : 3.2, C.YE, null); if (two && t && i * STEP <= p.Td) disc(x, mx, Y(p.h - g * (i * STEP) ** 2 / 2), nar ? 2.5 : 3.2, C.CY, null); }
@@ -473,17 +479,18 @@ loop(dt => {
   person(x, gx, floor - 1, boom ? { h: gh, hands: [[0.09, 0.89], [0.02, 0.9]], elbow: [-1, -1], feet: [[-0.06, 0], [0.07, 0]], shirt: '#cf3f46', coat: '#f0d9a4', boots: '#1b2233', shorts: '#e9e3d2', legs: '#e9e3d2', shoes: '#1b2233', mood: 'wow' }
     : t ? { h: gh, hands: [[0.13, 0.93], [-0.1, 0.42]], elbow: [-1, 1], feet: [[-0.05, 0], [0.06, 0]], shirt: '#cf3f46', coat: '#f0d9a4', boots: '#1b2233', shorts: '#e9e3d2', legs: '#e9e3d2', shoes: '#1b2233', look: 0.1 }
       : { h: gh, hands: [[0.3, 0.66], [-0.08, 0.42]], elbow: [-1, 1], feet: [[-0.08, 0], [0.09, 0]], lean: 0.02, shirt: '#cf3f46', coat: '#f0d9a4', boots: '#1b2233', shorts: '#e9e3d2', legs: '#e9e3d2', shoes: '#1b2233' });
-  if (!t) ironBall(x, mx, my, BR, 0);
   cannon(x, mx, my, p.a, cs, kick);
+  /* the ball comes out through the mouth: only the part ahead of it shows */
+  if (inside) { x.save(); x.translate(...mz); x.rotate(-p.a); x.beginPath(); x.rect(0.6, -99, 199, 198); x.rotate(p.a); x.translate(-mz[0], -mz[1]); x.clip(); ironBall(x, ...P(p, t), BR, t * 2.4); x.restore(); }
   } else if (!t) plainBall(x, mx, my, BR);
   /* smoke at the mouth, dust where it lands */
-  if (game && t && t < 0.9) { const q = t / 0.9, c = Math.cos(p.a), z = Math.sin(p.a); if (t < 0.09) { x.fillStyle = C.YE; x.beginPath(); for (let i = 0; i < 12; i++) { const e = p.a + (i - 5.5) * 0.17, r = (i % 2 ? 14 : 30) * cs; x.lineTo(mx + r * Math.cos(e), my - r * Math.sin(e)); } x.lineTo(mx, my); x.closePath(); x.fill(); } x.globalAlpha = 0.5 * (1 - q); for (let i = 0; i < 7; i++) { const d = (8 + 40 * seed(i)) * Math.sqrt(q) * cs, w = (seed(i + 20) - 0.5) * 34 * q * cs; disc(x, mx + c * d - z * w, my - z * d - c * w - 8 * q, (4 + 9 * q) * cs * (0.7 + 0.6 * seed(i + 7)), '#dfe6f0', null); } x.globalAlpha = 1; }
+  if (game && t && t < 0.9) { const q = t / 0.9, c = Math.cos(p.a), z = Math.sin(p.a); if (t < 0.09) { x.fillStyle = C.YE; x.beginPath(); for (let i = 0; i < 12; i++) { const e = p.a + (i - 5.5) * 0.17, r = (i % 2 ? 14 : 30) * cs; x.lineTo(mz[0] + r * Math.cos(e), mz[1] - r * Math.sin(e)); } x.lineTo(...mz); x.closePath(); x.fill(); } x.globalAlpha = 0.5 * (1 - q); for (let i = 0; i < 7; i++) { const d = (8 + 40 * seed(i)) * Math.sqrt(q) * cs, w = (seed(i + 20) - 0.5) * 34 * q * cs; disc(x, mz[0] + c * d - z * w, mz[1] - z * d - c * w - 8 * q, (4 + 9 * q) * cs * (0.7 + 0.6 * seed(i + 7)), '#dfe6f0', null); } x.globalAlpha = 1; }
   const B = P(p, t), vy = p.vy - g * t; mute = game && (on ? t > p.up && Math.abs(B[0] + 14 - cx0) < HH && B[1] > gy - 1.5 * HH : done && p.won && after < 0.45); const at1 = [...B]; if (done && p.won) { const y1 = Math.max(0, p.h + p.vy * p.T - g * p.T * p.T / 2); B[0] -= 1.1 * s * Math.min(after, lands(y1, 1.4) + 0.3); B[1] = Y(toss(y1, 1.4, after, 0.24)); } else if (done && game) B[1] += sink(after); if (game && done && !p.won && after < 0.7) { const q = after / 0.7; x.globalAlpha = 0.75 * (1 - q); for (let i = 0; i < 9; i++) { const e = Math.PI * (0.08 + 0.84 * i / 8), d = (10 + 22 * seed(i + 3)) * Math.sqrt(q); disc(x, B[0] + d * Math.cos(e), gy - d * Math.sin(e) * 0.7, 3 + 5 * q, '#c9b38e', null); } x.globalAlpha = 1; }
   /* clods of soil thrown out of the crater */
   if (game && done && !p.won) for (let i = 0; i < 8; i++) { const vx = (i - 3.5) * 20 + 8 * seed(i), up = 90 + 60 * seed(i + 5), a = Math.min(after, up / 210), cy = -up * a + 210 * a * a; disc(x, dz + (i - 3.5) * 2.5 + vx * a, gy - 1.6 + cy, 1.6 + 1.6 * seed(i + 11), '#8a6641', INK, 0.9); }
 
   /* how far away the target is, until the ball comes down on it; then the result */
-  const words = nar ? 78 : 86, dy = game ? R.dy : p.h, long = dy ? (nar ? 114 : 124) : words, tip = mx + BR + p.vx * k, clear = up && !t && $('pc').checked && my - p.vy * k - BR < gy + 58 ? (my - gy < 64 ? aside(tip + 7) + 30 : tip + 10) : 0, tx = Math.min(Math.max(X(p.goal), up ? fx + long / 2 + 10 : 0, clear && clear + long / 2), W - long / 2 - 4); if (dy && !done && !(t && p.T - t < (game ? 0.45 : 0.8))) sym(x, 'Δd', 'y', tx, gy + (game ? nar ? 41 : 44 : nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + Math.abs(dy) + ' m ' + (dy < 0 ? '[U]' : '[D]') });
+  const words = nar ? 78 : 86, dy = game ? R.dy : p.h, long = dy ? (nar ? 114 : 124) : words, tip = ux + ur + p.vx * k, clear = up && !t && $('pc').checked && uy - p.vy * k - ur < gy + 58 ? (uy - gy < 64 ? aside(tip + 7) + 30 : tip + 10) : 0, tx = Math.min(Math.max(X(p.goal), up ? fx + long / 2 + 10 : 0, clear && clear + long / 2), W - long / 2 - 4); if (dy && !done && !(t && p.T - t < (game ? 0.45 : 0.8))) sym(x, 'Δd', 'y', tx, gy + (game ? nar ? 41 : 44 : nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + Math.abs(dy) + ' m ' + (dy < 0 ? '[U]' : '[D]') });
   if (game && !done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', tx, gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
   if (!t && up) { const no = !LS('pv') ? p.bar ? ['This shot can’t land on the cliff', 'Raise the angle'] : null : game && !anyAngle(p) ? ['No shot up to 30 m/s can hit this target', 'Press New target'] : game && !reaches(p.a) ? ['At this angle, no speed up to 30 m/s', 'hits the target'] : p.bar === 'low' ? ['This shot stays below the top of the cliff', 'Raise the angle or the speed'] : p.bar === 'late' ? ['This shot would meet the cliff on its way up', 'Raise the angle or the speed'] : p.bar ? ['This shot barely gets over the edge', 'Raise the angle or the speed'] : null; if (no) no.forEach((q, i) => txt(x, q, nar ? W / 2 : W * 0.29, (nar ? 114 : 34) + 20 * i, { a: 'center', s: nar ? 13.5 : 15, w: 700, c: i ? '#dbe7f5' : '#fff' })); }
   if (game && !t && !up && p.T > 0.02 && LS('pv')) { const far1 = make(30, p.a), near2 = make(5, p.a), no = far1.Rc < p.goal && !far1.won ? 'At this angle, even 30 m/s falls short of the target' : near2.Rc > p.goal && !near2.won ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2 - (nar ? 4 : 0), gy + 65, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
@@ -492,15 +499,15 @@ loop(dt => {
   /* the cannonballs left in this round */
   if (game) for (let i = 0; i < BALLS; i++) disc(x, W - 22 - i * 19, nar ? 46 : 50, 6.5, i < R.left ? '#39424f' : 'rgba(0,0,0,0)', i < R.left ? '#e6ecf5' : 'rgba(230,236,245,.35)', 1.6);
   /* measurements */
-  if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); line(x, [[mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top + p.rise, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], mx + w / 2 - 6, W - w / 2 - 12); let ly = q[1] - (game || !$('pc').checked ? 20 : 34); const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - (game || !$('pc').checked ? 20 : 34); txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
+  if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); line(x, [[game ? Math.min(q[0], mz[0] + 6) : mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top + p.rise, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], (game ? mz[0] + 14 : mx - 6) + w / 2, W - w / 2 - 12); let ly = q[1] - (game || !$('pc').checked ? 20 : 34); const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - (game || !$('pc').checked ? 20 : 34); txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
   const show = $('pc').checked;
   /* in the game, the distance is measured where the ball came down through the height of the chest, marked with a dot on the path */
   const Rx = !game ? p.R : p.won ? p.R : p.Rc, flag = game && done && !p.won && Rx > 0.1 ? [X(Rx), Y(p.h - R.dy)] : null; if (flag) { x.save(); x.setLineDash([4, 4]); line(x, [flag, [flag[0], gy + (nar ? 22 : 25)]], C.YE, 1.4); x.restore(); disc(x, ...flag, nar ? 4 : 5, C.YE, INK, 1.4); }
   if (done && Rx > 0.1) { const e = X(Rx), y = gy + (nar ? 22 : 25), s0 = (game ? '' : 'range ') + f(game ? Rx : LR('Range', p.R, 0.1)) + ' m'; line(x, [[mx, y], [e, y]], C.YE, 1.5); line(x, [[e, y - 5], [e, y + 5]], C.YE, 1.5); line(x, [[mx, y - 5], [mx, y + 5]], C.YE, 1.5); const e0 = e - (show ? 36 : 0), m0 = up ? fx + 4 : mx; /* the words go under the line, or beside it when it is short, and lose the word range where there is no room */ const wd = q => Kit.width(x, q, 14, 700), s1 = s0.replace('range ', ''), rx = e + (show ? Math.max(p.vx * k + 56, 40) : 16), fit0 = [s0, s1].find(q => e0 - m0 > wd(q) + 8); if (fit0) txt(x, fit0, show && fit0 === s0 && (m0 + e) / 2 + wd(s0) / 2 < e0 - 6 ? (m0 + e) / 2 : (m0 + e0) / 2, y + 17, { a: 'center', s: 14, w: 700, c: C.YE }); else { const q = rx + wd(s0) < W - 8 ? s0 : s1; txt(x, q, Math.min(rx, W - wd(q) - 8), y + 17, { s: 14, w: 700, c: C.YE }); } }
   if (two && t) plainBall(x, mx, Y(Math.max(0, p.h - g * t * t / 2)), BR, 1);
-  if (show && !(done && p.won)) (done ? landing(x, B, BR, p.vx, vy, k, gy + (nar ? 22 : 25), H - 43, X(p.R) - mx < 38) : velocity(x, B, BR, p.vx, vy, k));
+  if (show && !(done && p.won)) (done ? landing(x, B, BR, p.vx, vy, k, gy + (nar ? 22 : 25), H - 43, X(p.R) - mx < 38) : velocity(x, game && !t || inside ? mz : B, inside ? 11.6 * cs + 1 : ur, p.vx, vy, k));
   if (t && !game) plainBall(x, ...B, BR);
-  if (t && game) ironBall(x, ...B, BR, t * 2.4 - (done && p.won ? 2 * Math.min(after, 1) : 0));
+  if (t && game && !inside) ironBall(x, ...B, BR, t * 2.4 - (done && p.won ? 2 * Math.min(after, 1) : 0));
   sym(x, 't', '', W - 14, 22, { vec: false, a: 'right', s: 16, tail: ' = ' + f(done ? LR('Time in the air', t, 0.01) : t, 2) + ' s' });
   if (!up && p.T < 0.02) txt(x, game ? 'Raise the angle or the cannon to fire' : 'Raise the angle or the height to fire', W / 2 + 20, y0 - 70, { a: 'center', s: 15, w: 700, c: C.YE });
 
@@ -511,7 +518,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   run: 'go',

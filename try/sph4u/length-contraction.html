@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=88"></script>
+<script src="../assets/site.js?v=89"></script>
 <section class="sim" id="p-length">
   <div class="left">
     <div class="stage"><canvas id="c3"></canvas></div>
@@ -36,7 +36,7 @@
 <footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
 
 <script src="../assets/things.js?v=1"></script>
-<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -116,7 +116,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [

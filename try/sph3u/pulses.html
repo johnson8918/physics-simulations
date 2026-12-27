@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=88"></script>
+<script src="../assets/site.js?v=89"></script>
 <section class="sim" id="p-pulses">
   <div class="left">
     <div class="stage"><canvas id="c4"></canvas></div>
@@ -40,7 +40,7 @@
 </section>
 
 <script src="../assets/things.js?v=1"></script>
-<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script>
 {
@@ -126,8 +126,7 @@ function drawPulses(dt){
   const draw=(f,col,lw,dash)=>{x.save();if(dash)x.setLineDash(dash);x.strokeStyle=col;x.lineWidth=lw;x.beginPath();for(let px=0;px<=xEnd;px+=2){const yy=y0-f(px)*amp;px?x.lineTo(px,yy):x.moveTo(px,yy);}x.stroke();x.restore();};
   if(run){draw(yA,'rgba(34,184,240,.85)',2,[6,5]);draw(yB,'rgba(255,159,67,.85)',2,[6,5]);}
   /* the pulses as they will be sent: on a still rope, and for a moment after a height is changed */
-  const mine=Drag.hot(['aA','aB'])===2;if(mine)PZ.next=Math.max(PZ.next,.5);
-  if(!run||PZ.next){const n=run?[2,4]:[6,5],at=w*2.6,k=run?.6:.85,bright=q=>Drag.hot(q);draw(xx=>xx<at*2?A*g(xx,at):0,bright('aA')?'#a8e4ff':'rgba(34,184,240,'+k+')',bright('aA')?3.6:2,n);if(twoMode)draw(xx=>xx>W-at*2?Bm*g(xx,W-at):0,bright('aB')?'#ffd9ab':'rgba(255,159,67,'+k+')',bright('aB')?3.6:2,n);}
+  if(!run||PZ.next){const n=run?[2,4]:[6,5],at=w*2.6,k=run?.6:.85;draw(xx=>xx<at*2?A*g(xx,at):0,'rgba(34,184,240,'+k+')',2,n);if(twoMode)draw(xx=>xx>W-at*2?Bm*g(xx,W-at):0,'rgba(255,159,67,'+k+')',2,n);}
   const tot=xx=>yA(xx)+yB(xx);
   if(PZ.mode==='free'&&!twoMode)Things.pole(x,wall,y0-amp*2.12,y0+amp*2.12,wall+12,y0-tot(wall)*amp);
   Things.rope(x,px=>y0-tot(px)*amp,0,twoMode?W:PZ.mode==='fix'?wall-1:wall-7);
@@ -140,7 +139,7 @@ function drawPulses(dt){
   if(!run)pill(x,twoMode?'Press Send pulses':'Press Send pulse',14,22,{s:14});
   else if(twoMode||n>1)pill(x,n===1?'One pulse on the rope':(['','','Two','Three','Four','Five','Six'][n]||n)+' pulses on the rope',14,22,{s:13});
   else pill(x,cA<wall-w*1.2?'On its way to the end':cA<wall+w*1.2?'At the end now':PZ.mode==='fix'?'Reflected pulse: upside down':'Reflected pulse: upright',14,22,{s:13});
-  Drag.show(x,!run||PZ.next?[['aA',w*2.6,A],['aB',W-w*2.6,Bm]].map(([i,px,q])=>({own:true,key:i,x:px,y:y0-q*amp,seg:[-.8,-.4,0,.4,.8].map(m=>[px+m*w,y0-q*amp*Math.exp(-m*m)]),R:3,at:[px,y0-q*amp],how:'ns',gap:12,off:i==='aB'&&!twoMode,set:{[i]:(a,b)=>(y0-b)/amp}})):[]);
+  Drag.show(x,!run||PZ.next||Drag.held?[['aA',w*2.6,A],['aB',W-w*2.6,Bm]].map(([i,px,q])=>({key:i,x:px,y:y0-q*amp,dir:'ns',set:{[i]:(a,b)=>(y0-b)/amp}})):[]);
   tiles($('r4'),[['Biggest displacement now',f1(Math.abs(mx)<.05?0:mx)+' units'],['While overlapping',same&&opp?'Constructive in one place, destructive in another':same?'Constructive interference':opp?'Destructive interference':'Not overlapping']],
     twoMode?'Superposition: the rope\u2019s displacement is the sum of the two pulses. The pulses pass through each other unchanged.':PZ.mode==='fix'?'The rope is tied to the wall at this end.':'The end of the rope can slide up and down.');
 }

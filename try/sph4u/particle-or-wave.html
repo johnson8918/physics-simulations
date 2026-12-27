@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=88"></script>
+<script src="../assets/site.js?v=89"></script>
 <section class="sim" id="p-wave-particle">
   <div class="left">
     <div class="stage"><canvas id="c5"></canvas></div>
@@ -36,7 +36,7 @@
   </div>
 </section>
 
-<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -117,7 +117,6 @@ function drawWP(t){
   const O={x:hw/2,y:yb},R=Math.min(hw,H)*0.5,S={x:O.x-R*s1,y:O.y-R*c1},sp=hw*0.34;
   x.setLineDash([5,7]);x.strokeStyle='rgba(255,255,255,.3)';x.beginPath();x.moveTo(O.x,yb-R*0.9);x.lineTo(O.x,yb+R*0.9);x.stroke();x.moveTo(0,0);
   const Q={x:W*0.75,y:yb};x.beginPath();x.moveTo(Q.x,yb-R*0.9);x.lineTo(Q.x,yb+R*0.9);x.stroke();x.setLineDash([]);
-  const hot=Drag.hot(['pa1','pa2']);if(hot){x.strokeStyle='#fff6d8';x.lineWidth=4;x.lineCap='round';x.beginPath();x.moveTo(S.x,S.y);x.lineTo(O.x,O.y);x.stroke();x.lineCap='butt';}
   x.strokeStyle='rgba(255,214,10,.25)';x.lineWidth=2;x.beginPath();x.moveTo(S.x,S.y);x.lineTo(O.x,O.y);x.lineTo(O.x+R*s2,O.y+R*c2);x.stroke();
   spawn+=dt;if(spawn>0.22){spawn=0;parts.push({x:S.x,y:S.y,vx:sp*s1,vy:sp*c1,in:false});}
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.in&&p.y>=yb){p.in=true;p.vy=Math.sqrt((n*sp)**2-p.vx**2);}}
@@ -125,7 +124,6 @@ function drawWP(t){
   x.save();x.beginPath();x.rect(0,0,hw,H);x.clip();for(const p of parts)glowDot(x,p.x,p.y,3.2,'rgba(255,214,10,.95)');x.restore();
   /* right half: ray over the waves */
   const P2={x:Q.x-R*s1,y:Q.y-R*c1},T2={x:Q.x+R*s2,y:Q.y+R*c2};
-  if(hot){x.strokeStyle='#fff6d8';x.lineWidth=7.5;x.lineCap='round';x.beginPath();x.moveTo(P2.x,P2.y);x.lineTo(Q.x,Q.y);x.stroke();x.lineCap='butt';}
   x.save();x.strokeStyle='rgba(255,214,10,.9)';x.lineWidth=3;x.shadowColor='#ffd60a';x.shadowBlur=8;x.beginPath();x.moveTo(P2.x,P2.y);x.lineTo(Q.x,Q.y);x.lineTo(T2.x,T2.y);x.stroke();x.restore();
   head(x,P2,Q,'#ffd60a',1);head(x,Q,T2,'#ffd60a',1);
   x.fillStyle='rgba(255,255,255,.85)';x.fillRect(hw-1,0,2,H);
@@ -136,8 +134,8 @@ function drawWP(t){
   if(!nar){pill(x,'air',hw-12,yb-20,{a:'right',s:12});pill(x,'water',hw-12,yb+58,{a:'right',s:12});}
   if(fou){pill(x,nar?'✗ disagrees':'✗ Foucault: light is slower in water',hw/2,H-62,{a:'center',bg:'rgba(255,59,79,.92)',s:nar?12:13});
     pill(x,nar?'✓ agrees':'✓ matches Foucault\u2019s result',hw+hw/2,H-62,{a:'center',bg:'rgba(40,170,90,.92)',s:nar?12:13});}
-  /* the ray turns round the point where it meets the water */
-  Drag.show(x,[[P2,Q],[S,O]].map(([p,o],i)=>({own:true,key:i?'pa2':'pa1',id:'pa',hint:!i,how:'rim',seg:[[p.x,p.y],[o.x+(p.x-o.x)*.22,o.y+(p.y-o.y)*.22]],at:[o.x+(p.x-o.x)*.72,o.y+(p.y-o.y)*.72],R:3,turn:[o.x,o.y,-1]})));
+  /* on the ray, clear of the edge and the title */
+  Drag.show(x,[[S,O,0],[P2,Q,hw]].map(([p,o,l],i)=>{const f=Math.min(1,(o.x-l-15)/(o.x-p.x),(o.y-48)/(o.y-p.y));return {key:'pa'+i,x:o.x+(p.x-o.x)*f,y:o.y+(p.y-o.y)*f,dir:-th1/D,set:{pa:(a,b)=>Math.atan2(o.x-a,o.y-b)/D}};}));
   tiles($('r5'),[['θ₂ (both models)',f1(th2/D)+'°'],['Particle model, in water',(n).toFixed(2)+'c'],['Wave model, in water',(1/n).toFixed(2)+'c'],
     ['Measured (Foucault, 1850)',fou?'slower than c':'hidden']],'n = sin θ₁ / sin θ₂, and the wave model gives v = c / n');
 }
@@ -147,7 +145,7 @@ function frame(t){try{drawWP(t);}catch(e){console.error(e);}requestAnimationFram
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=3"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [
