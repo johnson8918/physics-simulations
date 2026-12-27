@@ -343,7 +343,7 @@ function sync() { const c = K.Q[K.sel]; [...$('hq').children].forEach((b, i) => 
 function spare(c, x, y) { const O = others(c); if (free(L, x, y, O)) return [x, y]; for (let r = 0.01; r < 0.7; r += 0.01) { let b = null; for (let i = 0; i < 48; i++) { const u = x + r * Math.cos(i / 48 * TAU), v = y + r * Math.sin(i / 48 * TAU); if (free(L, u, v, O)) { b = [u, v]; break; } } if (b) return b; } return null; }
 function put(c, x, y) { const p = spare(c, clamp(x, 0.07, LX - 0.07), clamp(y, 0.07, LY - 0.07)); if (p) { [c.x, c.y] = p.map(v => Math.round(v * 200) / 200); c.on = true; } }
 const again = () => { if (K.st === 'done' && !K.win) aim(); };
-for (const id of ['hx', 'hy']) $(id).addEventListener('input', () => { if (K.st === 'fly' || K.st === 'done' && K.win) { sync(); return; } const nx = +$('hx').value, ny = LY - $('hy').value; again(); const c = K.Q[K.sel]; put(c, nx, ny); $('hx').value = c.x; $('hy').value = LY - c.y; refill(); $('hxo').textContent = f(c.x, 2) + ' m'; $('hyo').textContent = f(LY - c.y, 2) + ' m'; });
+for (const id of ['hx', 'hy']) $(id).addEventListener('input', () => { if (K.st === 'fly' || K.st === 'done' && K.win) { sync(); return; } const nx = +$('hx').value, ny = LY - $('hy').value; again(); const c = K.Q[K.sel]; put(c, nx, ny); $('hx').value = c.x; $('hy').value = LY - c.y; refill(); learnt(); $('hxo').textContent = f(c.x, 2) + ' m'; $('hyo').textContent = f(LY - c.y, 2) + ' m'; });
 for (const id of ['hx', 'hy']) $(id).addEventListener('change', sync);
 $('gclr').onclick = () => { if (K.st === 'fly') return; if (K.st === 'done' && K.win) { rink(K.i); return; } K.Q.forEach(c => { c.on = false; }); K.last = null; aim(); };
 
@@ -353,7 +353,7 @@ $('ggo').onclick = () => {
   aim(); const Q = onIce().map(c => ({ ...c })); if (rest() && !Q.length) { Game.say('No charges, no push. The puck just sits there', 'miss'); return; }
   K.S = shoot(L, Q); K.win = K.S.end === 'goal'; K.st = 'fly'; if (!rest()) Sfx.play('clack', { k: 0.6 }); K.t = -Sfx.wait() - (rest() ? 0 : 0.12); K.shots++; $('ggo').disabled = $('gclr').disabled = true; score(); Game.say(title());
   };
-  if (rest() && !onIce().length || !window.Countdown || !Countdown.start) shot(); else Countdown.start(shot, K.i);
+  if (rest() && !onIce().length || !window.Countdown || !Countdown.start) shot(); else { HINT.t = -3.6; Countdown.start(shot, K.i); }
 };
 /* how near the middle of the puck came to the mouth of the net */
 const miss = () => { const g = L.goal, h = GW / 2, m = [g.x + g.uy * h, g.y - g.ux * h, g.x - g.uy * h, g.y + g.ux * h]; return Math.min(...K.S.P.map(p => near(p[0], p[1], m))); };
@@ -371,10 +371,43 @@ const pickAt = e => { if (!Game.on || !V || K.st === 'fly' || K.st === 'done' &&
 /* in the game these take the pointer first, so that the simulation's own charges, which are out of sight, stay where they are. A finger that isn't on a charge scrolls the page */
 const mine = (n, fn, o = {}) => cv.parentElement.addEventListener(n, e => { if (!Game.on || e.target !== cv) return; e.stopPropagation(); fn(e); }, { capture: true, ...o });
 mine('touchstart', e => { if (e.touches.length === 1 && pickAt(e.touches[0])) e.preventDefault(); }, { passive: false }); mine('click', () => {});
-mine('pointerdown', e => { const c = pickAt(e); if (!c) return; again(); const [a, b] = Kit.at(cv, e), [u, v] = spot(c); K.sel = K.Q.indexOf(c); K.held = { c, was: c.on ? [c.x, c.y] : null, dx: u - a, dy: v - b, a: u, b: v }; cv.setPointerCapture(e.pointerId); sync(); });
+mine('pointerdown', e => { const c = pickAt(e); if (!c) return; again(); const [a, b] = Kit.at(cv, e), [u, v] = spot(c); learnt(); K.sel = K.Q.indexOf(c); K.held = { c, was: c.on ? [c.x, c.y] : null, dx: u - a, dy: v - b, a: u, b: v }; cv.setPointerCapture(e.pointerId); sync(); });
 mine('pointermove', e => { const h = K.held; if (!h) { cv.style.cursor = pickAt(e) ? 'grab' : ''; return; } cv.style.cursor = 'grabbing'; const [a, b] = Kit.at(cv, e); h.a = clamp(a + h.dx, 8, V.W - 8); h.b = clamp(b + h.dy, 8, V.H - 8); const x = V.U(h.a), y = V.T(h.b); h.ice = h.b < V.y1 + V.bt; h.ok = h.ice && free(L, x, y, others(h.c)); if (h.ok) { h.c.x = Math.round(x * 200) / 200; h.c.y = Math.round(y * 200) / 200; h.c.on = true; } else h.c.on = false; sync(); });
 const drop = () => { const h = K.held; if (!h) return; K.held = null; cv.style.cursor = ''; if (h.ice === undefined) { if (h.was) { h.c.on = true; } } else if (h.ice) put(h.c, V.U(h.a), V.T(h.b)); else h.c.on = false; sync(); };
 for (const n of ['pointerup', 'pointercancel']) mine(n, drop);
+
+/* ---------- the first time: how to drag ----------
+   A hand takes a ghost of a charge off the bench and carries it along an arrow to an open spot on the ice, over and over, until the student takes hold of one (or moves a slider). A device shows it
+   once; How to play brings it back. The spot is never one that scores from there */
+const HINT = { on: true, t: 0, n: 0, up: false, key: '', way: null };
+try { HINT.on = localStorage.getItem('hockey-drag') !== 'seen'; } catch (e) {}
+const learnt = () => { if (!HINT.on) return; HINT.on = false; try { localStorage.setItem('hockey-drag', 'seen'); } catch (e) {} };
+/* the way from a point a, b on the picture: straight up off the bench, then over the ice past everything that stands there */
+function way(c, a, b) {
+  const { X, Y, s, br } = V, g = L.goal, r = RQ * s, box = K.tag ? [K.tag] : [], round = [[X(L.puck.x), Y(L.puck.y), 0.09 * s], ...K.Q.filter(q => q.on && q !== c).concat(L.bolt || []).map(q => [X(q.x), Y(q.y), 0.08 * s])];
+  { const w = GW / 2 + 0.03, u = [g.x - g.ux * (GD + 0.02) - Math.abs(g.uy) * w, g.x + g.ux * 0.02 + Math.abs(g.uy) * w], v = [g.y - g.uy * (GD + 0.02) - Math.abs(g.ux) * w - NH * KZ / KY, g.y + g.uy * 0.02 + Math.abs(g.ux) * w]; box.push([X(Math.min(...u)), Y(v[0]), X(Math.max(...u)), Y(v[1])]); } if (L.goalie) box.push([X(L.goalie.x) - 0.11 * s, Y(L.goalie.y) - 0.28 * s, X(L.goalie.x) + 0.11 * s, Y(L.goalie.y) + 0.06 * s]); for (const [p, q, , d] of L.walls || []) box.push([X(p - HW), Y(q) - 0.06 * s, X(p + HW), Y(d + HW)]);
+  const all = []; for (const x of [0.6, 0.75, 0.9, 1.05, 1.2, 0.3, 1.35, 1.5]) for (const y of [0.8, 0.65, 0.5, 0.35, 0.9, 0.2]) for (const [up, ahead, over] of [[0.55, 0.5, 0.04], [0.2, 0.6, -0.1]]) {
+    if (!free(L, x, y, others(c))) continue; const e = [X(x), Y(y)], P = []; let k = Math.abs(Math.hypot(e[0] - a, e[1] - b) / s - 0.75) + (up < 0.5 ? 1 : 0);
+    for (let i = 0; i <= 40; i++) { const t = i / 40, u = 1 - t, m = up * (b - e[1]), p = [u * u * u * a + 3 * u * u * t * a + 3 * u * t * t * mix(a, e[0], ahead) + t * t * t * e[0], u * u * u * b + 3 * u * u * t * (b - m) + 3 * u * t * t * (e[1] - over * s) + t * t * t * e[1]]; P.push(p); for (const q of round) k += Math.max(0, q[2] + r + 3 - Math.hypot(p[0] - q[0], (p[1] - q[1]) / KY)); for (const q of box) if (p[0] > q[0] - r - 2 && p[0] < q[2] + r + 2 && p[1] > q[1] - r * KY - 2 && p[1] < q[3] + r * KY + 2) k += 9; }
+    all.push({ k, P, x, y });
+  }
+  /* the clearest one that wouldn't score, and doesn't pass over a place that would */
+  const goal = (x, y) => shoot(L, [...others(c), { q: c.q, x, y }]).end === 'goal'; all.sort((p, q) => p.k - q.k);
+  return all.find(({ P, x, y }) => ![[0, 0], [0.07, 0], [-0.07, 0], [0, 0.07], [0, -0.07]].some(([u, v]) => goal(x + u, y + v)) && !P.some((p, i) => i % 2 === 0 && p[1] < V.y1 && goal(V.U(p[0]), V.T(p[1])))) || null;
+}
+/* a pointing hand: (0, 0) is the tip of its finger, and it comes in from the lower left */
+const HAND = 'M-4.200 4Q-4.200 -1 0 -1Q4.200 -1 4.200 4L4.200 17Q5.200 14.400 8 14.900Q11 15.500 11 19Q12.400 16.900 15 17.600Q17.600 18.400 17.600 21.600Q19 20.200 21 21.200Q23.200 22.400 23.200 25.400L23 33Q22.600 44 13 44L6 44Q0 44 -4 38L-11.400 27.600Q-13.200 24.200 -10.400 22.600Q-7.600 21.400 -5.600 24L-4.200 26Z', FOLDS = 'M4.200 17V25.500M11 19V26M17.600 21.600V27.500';
+function hint(x, dt) {
+  const st = cv.closest('.stage'), up = !!st && st.classList.contains('gi-on'); if (up && !HINT.up) HINT.n++; if (!up && HINT.up) { HINT.t = 0; if (HINT.n > 1) HINT.on = true; } HINT.up = up;
+  if (!HINT.on || K.st !== 'aim' || K.held) return; const c = K.Q.find(q => !q.on) || K.Q[0], still = Kit.reduce, T = 3.4, t = still ? 2.2 : (HINT.t += up ? 0 : dt) % T;
+  const { s, nar, br } = V, [a, b] = spot(c), key = [K.i, K.flip, K.Q.indexOf(c), V.W, V.H, ...K.Q.map(q => q.on && [q.x, q.y])].join(); if (HINT.key !== key) { HINT.key = key; HINT.way = way(c, a, b); } if (!HINT.way || up || HINT.t < 0) return;
+  const { P } = HINT.way, e = P[40], r = RQ * s, w = nar ? 4 : 5.5, far = P.findIndex(p => Math.hypot(p[0] - e[0], (p[1] - e[1]) / KY) < r + w * 2.2 + 4), from = P.findIndex(p => Math.hypot(p[0] - a, (p[1] - b) / KY) > (c.on ? r : br) + 7), q = P.slice(from, far), z = q[q.length - 1], y = q[q.length - 3] || q[0], l = Math.hypot(z[0] - y[0], z[1] - y[1]) || 1, u = (z[0] - y[0]) / l, v = (z[1] - y[1]) / l, D = (m, n) => [z[0] + u * m - v * n, z[1] + v * m + u * n], tip = [D(0, -w * 1.5), D(w * 2.2, 0), D(0, w * 1.5)], OR = '#ff8f26';
+  x.save(); x.setLineDash([6, 5]); flat(x, ...e, r + 3, null, INK, 3.6); flat(x, ...e, r + 3, null, OR, 2); x.restore(); line(x, q, INK, w + 3.4, []); poly(x, tip, INK, INK, 3.4); line(x, q, OR, w, []); poly(x, tip, OR, null);
+  /* 0 to 0.5 s the hand comes and presses, to 0.7 it lifts, to 2.1 it glides, to 2.4 it lets go, then it fades */
+  const go = clamp((t - 0.7) / 1.4, 0, 1), m = go * go * (3 - 2 * go) * 40, i = Math.min(39, Math.floor(m)), h = [mix(P[i][0], P[i + 1][0], m - i), mix(P[i][1], P[i + 1][1], m - i)], lift = clamp((t - 0.5) / 0.2, 0, 1) * (1 - clamp((t - 2.1) / 0.15, 0, 1)) * 5, see = still ? 1 : Math.min(1, t / 0.25) * (1 - clamp((t - 2.75) / 0.3, 0, 1)), off = still ? 0 : (1 - clamp(t / 0.4, 0, 1)) * 10 + clamp((t - 2.3) / 0.3, 0, 1) * 7, k = nar ? 0.68 : 0.95;
+  if (t > 0.45) { x.save(); x.globalAlpha = 0.85 * (still ? 1 : see); charge(x, h[0], h[1] - lift, c.q, { r: mix(c.on ? r : br, r, go) }); x.restore(); }
+  x.save(); x.globalAlpha = see; x.translate(h[0] - off - r * 0.3, h[1] - lift + off * 0.6 + r * 0.22); x.rotate(1); x.scale(-k, k); x.lineJoin = x.lineCap = 'round'; const p = Game.path(HAND); x.fillStyle = SK[0]; x.fill(p); x.strokeStyle = INK; x.lineWidth = 2 / k; x.stroke(p); x.lineWidth = 1.5 / k; x.stroke(Game.path(FOLDS)); x.restore();
+}
 
 /* ---------- drawing ----------
    The rink is seen from in front and a little above, as on television. A metre along the ice is s wide and KY * s deep on the picture, and a metre up is KZ * s: one view for the ice, the boards, the nets and Mr. Li */
@@ -645,13 +678,13 @@ function draw(dt, now) {
     const T = nar ? 13 : 15, t = `q = ${L.puck.q > 0 ? '+' : '−'}1 µC`, t2 = 'm = 0.17 kg', w = Math.max(width(x, t, T, 800), width(x, t2, T, 800)), pw = w + 2 * RP * s + 26, a = x1 - pw - 7; box(x, a, b + 4, pw, h - 8, 5, '#fff4dc', INK, 1.5); puck(x, a + RP * s + 9, by + RP * s * 0.1, L.puck.q); txt(x, t, a + 2 * RP * s + 17, by - T * 0.56, { s: T, w: 800, c: INK }); txt(x, t2, a + 2 * RP * s + 17, by + T * 0.56, { s: T, w: 800, c: INK });
     if (K.st === 'aim' && !held && !Q.length) { const z = nar ? 13 : 15, l = e + (nar ? 2 : 4), free = a - 8 - l, m = [`Drag the charge${K.Q.length > 1 ? 's' : ''} onto the ice (in µC)`, 'Drag onto the ice', 'Drag me out'].find(t => width(x, t, z, 800) < free); if (m) txt(x, m, l, by, { s: z, w: 800, c: '#2b1a08' }); } }
   if (held) charge(x, held.ok ? X(held.c.x) : held.a, held.ok ? Y(held.c.y) : held.b, held.c.q, { lift: 1, bad: held.ice && !held.ok, ring: held.ok });
-  Game.banner(x, W, nar, strip);
+  hint(x, dt); Game.banner(x, W, nar, strip);
   const c = K.Q[K.sel], out = [['Puck', `${sg(L.puck.q)}.0 µC, ${unit('0.17', 'kg')}`], ['Ringed charge', `${sg(c.q)}.0 µC`], ['Ringed charge to puck, at the start', c.on ? 'r = ' + unit(f(Math.hypot(c.x - L.puck.x, c.y - L.puck.y), 2), 'm') : 'on the bench', 1]];
   if (S && K.st === 'done') { out.push(['Time', unit(f(S.t, 2), 's')], ['Final speed', unit(f(Math.hypot(endAt[2], endAt[3]), 2), 'm/s')]); }
   tiles($('gout'), out, '<span class="v">F</span><sub>E</sub> = q<span class="v">ε</span>, and ε = kq / r² from each charge, added as vectors.');
 }
 rink(0); Game.setup({ canvas: 'c4', aria: 'An ice rink seen from above, with a charged puck, a net and fixed charges that can be dragged onto the ice. The line at the top says how each shot ended.', draw, leave() { if (K.st === 'fly') aim(); drop(); cv.style.cursor = ''; Sfx.cut(); } });
-window.GameTest = { K, G, RINKS, rink, shoot, free, put, sync, get L() { return L; }, get V() { return V; }, verdict };
+window.GameTest = { K, HINT, G, RINKS, rink, shoot, free, put, sync, get L() { return L; }, get V() { return V; }, verdict };
 }
 </script>
 </body>
