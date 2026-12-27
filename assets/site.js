@@ -118,7 +118,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:619px){.sb-home{font-size:0;gap:0}.sb-top .tg{width:40px}.sb-top .tg span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(max-width:339px){.sb-home{display:none}.sb-top .tg{margin-left:auto}}
 @media(max-width:350px){.cl[open]{width:96vw}.cr{font-size:14px;gap:6px}}
-@media print{.sb,.sb-end,.cl,.vw{display:none!important}}
+@media print{.sb,.sb-end,.cl,.vw,.gt{display:none!important}}
 /* Expand and Full screen: beside the picture, never on it */
 .vw{display:flex;gap:8px}
 .vw button{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:56px;min-height:58px;margin:0;padding:5px 2px;border:1px solid var(--line,#dde2ea);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0f1520);font:700 11.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;text-align:center;cursor:pointer}
@@ -182,6 +182,41 @@ html.full.bare .sim{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
 html.full.bare .sim .stage{grid-area:1/1}
 html.full.bare .vw{grid-area:2/1}html.full.bare .panel{grid-area:3/1;height:auto;max-height:100%;align-self:start}
 html.full.bare .panel>.ctl{max-width:none}}
+/* Simulation / Physics game: two tabs on the right edge of the picture, on every page with a game */
+.gt{display:flex;gap:6px}
+.gt button{flex:1;min-height:44px;margin:0;padding:0 10px;border:1px solid var(--line,#dde2ea);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0f1520);font:700 15px/1.1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.gt button:hover{background:#ffe98a;color:#0f1520}.gt button:focus-visible{outline:3px solid #22b8f0;outline-offset:1px}
+.gt button[aria-pressed=true]{background:#1a2338;border-color:#1a2338;color:#fff}
+.onS[hidden],.onG[hidden]{display:none!important}.panel.gm .lab{display:none}
+@media(min-width:961px),(min-width:881px) and (min-height:501px){
+.tw>.left{grid-column:1;grid-row:1}.tw>.panel{grid-column:3;grid-row:1}
+.tw>.gt{grid-column:2;grid-row:1;align-self:start;position:sticky;top:14px;z-index:1;flex-direction:column;padding-top:var(--tp);margin-left:-9px}
+.tw>.gt button{flex:none;writing-mode:vertical-rl;width:44px;height:var(--tb);min-height:0;padding:0;border-left:0;border-radius:0 12px 12px 0}
+.tw>.vw{grid-column:2;grid-row:1;padding-top:calc(var(--tp) + 2*var(--tb) + 20px)}}
+.tw{--tb:118px;--tp:18px}
+@media(min-width:1000px) and (min-height:600px){.tw>.gt{top:86px}}
+@media(max-width:880px){.tw>.gt{margin-top:-14px}.tw>.gt button{border-radius:0 0 12px 12px;border-top:0}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.tw{--tb:92px;--tp:8px}
+.tw>.gt{grid-column:2;grid-row:1;margin:8px 0 0}.tw>.gt button{border-radius:12px;border-top:1px solid var(--line,#dde2ea)}.tw>.panel,.tw>.vw{grid-row:2}.tw .stage{grid-row:1/span 3}.tw .inv{grid-row:3}}
+html.wide .tw>.gt{position:static;grid-area:1/3;align-self:start;justify-self:start;margin:0;flex-direction:column;padding-top:var(--tp);margin-left:-9px}
+html.wide .tw>.gt button{flex:none;writing-mode:vertical-rl;width:44px;height:var(--tb);min-height:0;padding:0;border-left:0;border-radius:0 12px 12px 0}
+html.wide .tw>.vw{padding-top:calc(var(--tp) + 2*var(--tb) + 20px)}
+html.wide .tw>.panel{grid-row:2}html.wide .tw .inv{grid-row:3}
+html.full .tw{grid-template-rows:auto auto minmax(0,1fr)}
+html.full .tw .stage{grid-area:1/1/4/2}
+html.full .tw>.gt{position:static;grid-area:1/2;align-self:start;justify-self:stretch;flex-direction:row;margin:0;padding:0;z-index:0}
+html.full .tw>.gt button{writing-mode:horizontal-tb;flex:1;width:auto;height:auto;min-height:42px;padding:0 8px;border:1px solid #33405f;border-radius:12px;background:#1a2338;color:#e9eef6;font-size:14px}
+html.full .tw>.gt button:hover{background:#33405f}html.full .tw>.gt button[aria-pressed=true]{background:#e9eef6;border-color:#e9eef6;color:#0f1520}
+html.full .tw>.vw{grid-area:2/2;padding-top:0}html.full .tw>.panel{grid-area:3/2}
+html.full.bare .tw{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr) auto}
+html.full.bare .tw .stage{grid-area:1/1/2/4}
+html.full.bare .tw>.gt{grid-area:2/1;flex-direction:column}html.full.bare .tw>.gt button{flex:none}
+html.full.bare .tw>.panel{grid-area:2/2}html.full.bare .tw>.vw{grid-area:2/3}
+@media(max-width:880px) and (orientation:portrait),(max-width:600px){
+html.full .tw,html.full.bare .tw{grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr)}
+html.full .tw .stage,html.full.bare .tw .stage{grid-area:1/1}
+html.full .tw>.gt,html.full.bare .tw>.gt{grid-area:2/1;flex-direction:row;margin:0 10px}html.full .tw>.gt button,html.full.bare .tw>.gt button{flex:1}
+html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
 `;
   document.head.append(css);
 
@@ -302,6 +337,25 @@ html.full.bare .panel>.ctl{max-width:none}}
   addEventListener('pagehide', () => list.open && list.close());
   bar.after(list);
 
+  /* The two tabs of a page with a game. The page has <div class="gt" role="group" aria-label="Simulation or game"> with
+     the buttons Simulation and Physics game (data-v sim and game). Its own script, or game.js, may switch the page. With
+     data-auto this does it: .onS shows on the simulation only, .onG in the game only, and GameTab.change(fn) calls fn(true or false).
+     A page opens on the simulation, and an address that ends in #game opens the game. */
+  const heard = [];
+  window.GameTab = { on: false, change: fn => heard.push(fn) };
+  const gameTabs = panel => {
+    const box = panel.querySelector('.gt'); if (!box || !panel.parentElement.matches('.sim')) return;
+    const all = [...box.querySelectorAll('button')], [bs, bg] = all; bs.title = 'Explore the simulation'; bg.title = 'Play the game that builds on the simulation';
+    panel.parentElement.classList.add('tw'); panel.before(box);
+    if (box.hasAttribute('data-auto')) {
+      const show = on => { GameTab.on = on; const off = panel.querySelector('.lab [data-m=off]'); if (on && off && off.getAttribute('aria-pressed') !== 'true') off.click(); bs.setAttribute('aria-pressed', !on); bg.setAttribute('aria-pressed', on); document.querySelectorAll('.onS').forEach(e => { e.hidden = on; }); document.querySelectorAll('.onG').forEach(e => { e.hidden = !on; }); panel.classList.toggle('gm', on); heard.forEach(fn => fn(on)); };
+      bs.onclick = () => { if (GameTab.on) show(false); }; bg.onclick = () => { if (!GameTab.on) show(true); }; show(false);
+    }
+    /* the panel's height changes, and with it the room for the picture in full screen */
+    all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
+    if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
+  };
+
   addEventListener('DOMContentLoaded', () => {
     const i = mine.indexOf(now);
     if (i < 0) return;
@@ -312,6 +366,7 @@ html.full.bare .panel>.ctl{max-width:none}}
       tags.className = 'sim-tags';
       tags.innerHTML = [now, ...same.filter(s => s !== now && !s.draft)].map(s => `<span>${esc(simTag(s))}</span>`).join('');
       panel.prepend(tags);
+      gameTabs(panel);
       views(panel);
     }
     const end = document.createElement('nav');
@@ -339,9 +394,9 @@ html.full.bare .panel>.ctl{max-width:none}}
     const vw = document.documentElement.clientWidth, q = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; };
     if (m === 'wide') return [vw - 24 - 2 * 65, (probe.offsetHeight || innerHeight) - 40];
     const vh = innerHeight, bare = document.documentElement.classList.contains('bare'), tall = vw <= 600 || vw <= 880 && vh > vw;
-    if (tall) return [vw, Math.round(Math.max(vh * .56, bare ? vh - 215 : 0))]; /* 215: Exit, the main buttons and one slider */
+    if (tall) return [vw, Math.round(Math.max(vh * .56, bare ? vh - 215 - (q('.gt') && 52) : 0))]; /* 215: Exit, the main buttons and one slider */
     const p = side.matches ? 6 : 10;
-    return bare ? [vw - 2 * p, vh - 3 * p - Math.max(q('.vw'), q('.panel'))] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p];
+    return bare ? [vw - 2 * p, vh - 3 * p - Math.max(q('.vw'), q('.panel'), q('.gt'))] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p];
   };
   const bigFit = (m, rDesk, rPhone, maxH) => {
     const [bw, bh] = bigBox(m);

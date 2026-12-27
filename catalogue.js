@@ -80,7 +80,7 @@ const SIMULATIONS = [
     about: "Jump from a plane and watch air resistance grow until it matches gravity." },
   { course: 'SPH3U', chapters: [4], sections: ['4.1b'], title: "Elevator and apparent weight",
     page: 'sph3u/elevator.html',
-    about: "Ride an elevator on a springy scale and watch the normal force grow and shrink." },
+    about: "Ride an elevator on a springy scale and watch the normal force grow and shrink, or guess what the scale will read." },
   { course: 'SPH3U', chapters: [4], sections: ['4.2a'], title: "Friction up close",
     page: 'sph3u/friction-up-close.html',
     about: "Pull a box harder and harder, watch friction keep up, then see what happens when it slips." },

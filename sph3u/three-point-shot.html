@@ -13,27 +13,30 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=15"></script>
-<script src="../assets/site.js?v=17"></script>
+<script src="../catalogue.js?v=16"></script>
+<script src="../assets/site.js?v=18"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <p><b>Predict</b> <span>Is there only one speed and angle that makes a perfect shot?</span></p>
-      <p><b>Try</b> <span>Find a perfect shot at one angle, then change the angle by 5° and find the new speed. Next, move the player and try again, from close to the hoop to half court.</span></p>
+      <p class="onS"><b>Try</b> <span>Find a perfect shot at one angle, then change the angle by 5° and find the new speed. Next, move the player and try again, from close to the hoop to half court.</span></p>
+      <p class="onG" hidden><b>Try</b> <span>Press New spot. Pick an angle, work out the v<sub>i</sub> that reaches the centre of the hoop, then shoot. How many perfect threes can you get in a row?</span></p>
       <p><b>Explain</b> <span>Which of your perfect shots needed the least speed? Why are very flat shots so hard to make?</span></p>
     </div>
   </div>
   <div class="panel">
     <h1>Three-point shot</h1>
-    <p class="note">Sink a perfect three-pointer: nothing but net. The hoop is 3.05 m high, and the three-point line is 6.75 m from its centre. From inside it, a basket counts for two.</p>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game" data-auto><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <p class="note onS">Change the distance, speed, angle or release height, and see where the ball crosses the height of the hoop. The hoop is 3.05 m high, and the three-point line is 6.75 m from its centre.</p>
+    <p class="note onG" hidden>Sink a perfect three-pointer: nothing but net. The hoop is 3.05 m high, and the three-point line is 6.75 m from its centre. From inside it, a basket counts for two.</p>
     <div class="ctl"><label for="bd"><span>Distance to the hoop Δd<sub>x</sub></span> <output id="bdo"></output></label><input type="range" id="bd" min="0" max="12.25" step="0.25" value="6.75"></div>
     <div class="ctl"><label for="bv"><span>Launch speed v<sub>i</sub></span> <output id="bvo"></output></label><input type="range" id="bv" min="3" max="13.4" step="0.02" value="8"></div>
     <div class="ctl"><label for="ba">Launch angle θ <output id="bao"></output></label><input type="range" id="ba" min="30" max="75" step="1" value="45"></div>
     <div class="ctl"><label for="bh">Release height <output id="bho"></output></label><input type="range" id="bh" min="2.15" max="2.75" step="0.05" value="2.45"></div>
     <label class="sw">Show velocity components <input type="checkbox" id="bc"></label>
-    <div class="row"><button class="btn acc" id="go">Shoot</button><button class="btn" id="re">Reset score</button></div>
+    <div class="row"><button class="btn acc" id="go">Shoot</button><button class="btn" id="re">Reset</button><button class="btn onG" id="ns" hidden>New spot</button></div>
     <div id="out"></div>
   </div>
 </section>
@@ -138,9 +141,12 @@ let shot = null, t = 0, live = false, told = false, clock = 0, zoom = 0, left = 
 let at = 0, walked = 0, step = 0, waiting = false, hop = null;
 const set0 = () => ({ d: +$('bd').value, v: +$('bv').value, deg: +$('ba').value, h: +$('bh').value }), jump = h => Math.max(0, h - SET);
 const clear = () => { if (shot && live && !told && t > 0) tell(); Sfx.cut(); if (shot && told) past = past.concat(shot).slice(-3); shot = null; live = told = waiting = false; t = joyT = 0; };
-function tell() { told = true; score.n++; if (shot.made) score.made++; if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
+function tell() { told = true; if (!GameTab.on) return; score.n++; if (shot.made) score.made++; if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
 $('go').onclick = () => { clear(); waiting = true; };
 $('re').onclick = () => { Sfx.cut(); shot = null; live = told = waiting = false; t = joyT = 0; score = { n: 0, made: 0, perfect: 0 }; found = []; past = []; };
+/* the game: a score, and a new spot behind the line */
+$('ns').onclick = () => { const was = +$('bd').value; let d = was; while (Math.abs(d - was) < 0.6) d = 6.75 + 0.25 * Math.floor(Math.random() * 16); for (const [i, v] of [['bd', d], ['bh', 2.3 + 0.05 * Math.floor(Math.random() * 8)]]) { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); } };
+GameTab.change(on => { Sfx.cut(); shot = null; live = told = waiting = false; t = joyT = 0; past = []; $('re').textContent = on ? 'Reset score' : 'Reset'; });
 ['bd', 'bv', 'ba', 'bh'].forEach(i => $(i).addEventListener('input', clear));
 $('bh').addEventListener('input', () => { if (!hop && !Kit.reduce) { const J = jump(+$('bh').value); hop = { J, s: -ready(J) }; } });
 const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
@@ -259,7 +265,7 @@ loop(dt => {
 
   const d = p.h < HY ? HY - p.h : 0, far = shot && told ? shot : null;
   LP('Result', !far ? '' : far.perfect ? 'Perfect' : far.made ? 'Made' : 'Missed');
-  tiles($('out'), [['Shots', score.n], ['Made', score.made], ['Perfect threes', score.perfect], ['Coming down at', far && far.th ? `[R${f(far.fall, 0)}D]` : '—'], ['At hoop height, the ball was', !far ? '—' : !far.th ? 'never that high' : Math.abs(far.miss) < 0.005 ? 'at the centre of the hoop' : unit(f(Math.abs(far.miss), 2), 'm') + (far.miss < 0 ? ' short of the centre' : ' past the centre'), 1], ['Perfect shots you found', found.length ? found.map(q => `<span class="nb">${f(q[0], 2)} m/s at ${q[1]}°,</span> <span class="nb">${f(q[3], 2)} m away, ${f(q[2], 2)} m up</span>`).join('<br>') : 'None yet', 1]],
+  tiles($('out'), [...(GameTab.on ? [['Shots', score.n], ['Made', score.made], ['Perfect threes', score.perfect]] : []), ['Coming down at', far && far.th ? `[R${f(far.fall, 0)}D]` : '—'], ['At hoop height, the ball was', !far ? '—' : !far.th ? 'never that high' : Math.abs(far.miss) < 0.005 ? 'at the centre of the hoop' : unit(f(Math.abs(far.miss), 2), 'm') + (far.miss < 0 ? ' short of the centre' : ' past the centre'), 1], ...(!GameTab.on ? [] : [['Perfect shots you found', found.length ? found.map(q => `<span class="nb">${f(q[0], 2)} m/s at ${q[1]}°,</span> <span class="nb">${f(q[3], 2)} m away, ${f(q[2], 2)} m up</span>`).join('<br>') : 'None yet', 1]])],
     `To the centre of the hoop: Δd<sub>x</sub> = ${f(p.d, 2)} m and Δd<sub>y</sub> = ${f(d, 2)} m [up].`);
 });
 }

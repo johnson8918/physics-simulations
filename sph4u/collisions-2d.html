@@ -14,8 +14,8 @@
 <style>.panel.pool .lab{display:none}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=15"></script>
-<script src="../assets/site.js?v=17"></script>
+<script src="../catalogue.js?v=16"></script>
+<script src="../assets/site.js?v=18"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
@@ -31,7 +31,7 @@
   </div>
   <div class="panel">
     <h1>Collisions on <span class="forA">an air hockey table</span><span class="forP" hidden>a pool table</span></h1>
-    <div class="seg" id="mode" role="group" aria-label="Table"><button data-v="air" aria-pressed="true">Air pucks</button><button data-v="pool" aria-pressed="false">Pool table</button></div>
+    <div class="gt" id="mode" role="group" aria-label="Simulation or game"><button data-v="air" aria-pressed="true">Simulation</button><button data-v="pool" aria-pressed="false">Physics game</button></div>
     <p class="note forP" hidden>Aim ball A so that B drops into the pocket with the yellow ring. Drag the tip of A’s arrow, or pull the cue. To aim more finely, drag the dotted line far from A.</p>
     <p class="note forA">Drag the pucks to where they start. Drag the tip of an arrow to set velocity: a longer arrow is faster. Puck B starts at rest, so pull its faint arrow to send it off. A heavier puck is wider.</p>
     <div class="seg forA" id="type" role="group" aria-label="Collision type"><button data-v="E" aria-pressed="true">Elastic</button><button data-v="I" aria-pressed="false">Completely inelastic</button></div>
