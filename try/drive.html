@@ -3,6 +3,7 @@
 <script>
 /* lv 0 wet, 1 snow, 2 ice. stops: metres, or splash, joined by commas. bad=1 leaves the brake off so that the car crashes */
 const q=new URLSearchParams(location.search),LV=+(q.get('lv')||0),stops=(q.get('stops')||'').split(',').filter(Boolean),W0=+(q.get('w')||1366),H0=+(q.get('h')||760);f.width=W0;f.height=H0;let W,G,hold=0,queue=[],si=0,times=[],errs=[],log=[],state='';
+addEventListener('error',e=>{document.getElementById('o').textContent='ERR '+e.message+' '+e.lineno});
 const put=s=>{o.textContent=s};
 setTimeout(()=>{f.src=(q.get('try')?'':'../')+'sph4u/banked-curve.html'+(q.get('tab')==='sim'?'':'#game')},4000);
 f.onload=()=>{W=f.contentWindow;if(W.location.href==='about:blank')return;W.addEventListener('error',e=>errs.push(e.message));const raf=W.requestAnimationFrame.bind(W);let lastT=0;W.requestAnimationFrame=c=>raf(t=>{if(hold){queue.push(c);return}const a=performance.now();c(t);const b=performance.now();if(W.GameTest&&W.GameTest.J.st==='drive')times.push([b-a,lastT?t-lastT:0]);lastT=t;after()});setTimeout(begin,1500)};
