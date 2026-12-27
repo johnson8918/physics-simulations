@@ -99,7 +99,7 @@
 "N Mr. Li stayed up to see the new year in. He also checked that the old one had left.",
 "N What did the firework say to the fuse? You light up my life. Then it got loud.",
 "N Mr. Li wanted to lose potential energy this year, so he moved to the ground floor.",
-"N New year, same mass, different weight if Mr. Li takes the elevator.",
+"N New year, same mass, new apparent weight if Mr. Li takes the elevator.",
 "L Why did the Moon skip dessert? It was already full.",
 "L How does the Moon cut its hair? Eclipse it.",
 "L What did the lantern say to the hot air? You lift me up.",
