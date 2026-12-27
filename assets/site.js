@@ -339,15 +339,16 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
   /* The two tabs of a page with a game. The page has <div class="gt" role="group" aria-label="Simulation or game"> with
      the buttons Simulation and Physics game (data-v sim and game). Its own script, or game.js, may switch the page. With
      data-auto this does it: .onS shows on the simulation only, .onG in the game only, and GameTab.change(fn) calls fn(true or false).
-     A page opens on the simulation, and an address that ends in #game opens the game. */
+     A page opens on the simulation, and an address that ends in #game opens the game.
+     A page whose second tab is a set of questions says so with data-kind="challenge": the tab then reads Physics challenge and shows a test sheet. */
   const heard = [];
   window.GameTab = { on: false, change: fn => heard.push(fn) };
   const gameTabs = panel => {
     const box = panel.querySelector('.gt'); if (!box || !panel.parentElement.matches('.sim')) return;
-    const all = [...box.querySelectorAll('button')], [bs, bg] = all; bs.title = 'Explore the simulation'; bg.title = 'Play the game that builds on the simulation';
+    const all = [...box.querySelectorAll('button')], [bs, bg] = all, quiz = box.dataset.kind === 'challenge'; bs.title = 'Explore the simulation'; bg.title = quiz ? 'Take the challenge that builds on the simulation' : 'Play the game that builds on the simulation'; if (quiz) { bg.textContent = 'Physics challenge'; box.setAttribute('aria-label', 'Simulation or challenge'); }
     const sim = panel.parentElement, left = sim.querySelector('.left'), pic = (d) => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
     bs.insertAdjacentHTML('afterbegin', pic('<path d="M3 5h5M13 5h6M3 11h9M17 11h2M3 17h2M10 17h9"/><circle cx="10.5" cy="5" r="2.2"/><circle cx="14.5" cy="11" r="2.2"/><circle cx="7.5" cy="17" r="2.2"/>'));
-    bg.insertAdjacentHTML('afterbegin', pic('<path d="M7 5h8a5.5 5.5 0 0 1 5.4 6.6l-.6 3a2.6 2.6 0 0 1-4.6 1.1L13.5 13.5h-5l-1.7 2.2a2.6 2.6 0 0 1-4.6-1.1l-.6-3A5.5 5.5 0 0 1 7 5zM7.5 7.5v4M5.5 9.5h4M14.5 8.5h.01M16.5 10.5h.01"/>'));
+    bg.insertAdjacentHTML('afterbegin', pic(quiz ? '<path d="M12.5 2H5.8A1.8 1.8 0 0 0 4 3.8v14.4A1.8 1.8 0 0 0 5.8 20h10.4a1.8 1.8 0 0 0 1.8-1.8V7.5zM12.5 2v5.5H18M7.6 13.4l2.4 2.5 4.4-4.9M7.6 7h1.6"/>' : '<path d="M7 5h8a5.5 5.5 0 0 1 5.4 6.6l-.6 3a2.6 2.6 0 0 1-4.6 1.1L13.5 13.5h-5l-1.7 2.2a2.6 2.6 0 0 1-4.6-1.1l-.6-3A5.5 5.5 0 0 1 7 5zM7.5 7.5v4M5.5 9.5h4M14.5 8.5h.01M16.5 10.5h.01"/>'));
     sim.classList.add('tw'); (left || sim).prepend(box);
     if (box.hasAttribute('data-auto')) {
       const show = on => { GameTab.on = on; const off = panel.querySelector('.lab [data-m=off]'); if (on && off && off.getAttribute('aria-pressed') !== 'true') off.click(); bs.setAttribute('aria-pressed', !on); bg.setAttribute('aria-pressed', on); document.querySelectorAll('.onS').forEach(e => { e.hidden = on; }); document.querySelectorAll('.onG').forEach(e => { e.hidden = !on; }); panel.classList.toggle('gm', on); heard.forEach(fn => fn(on)); };

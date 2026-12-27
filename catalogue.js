@@ -110,7 +110,7 @@ const SIMULATIONS = [
     about: "Watch hundreds of nuclei decay at random and still follow a smooth curve." },
   { course: 'SPH3U', chapters: [7], sections: ['7.4a', '7.6'], title: "Chain reaction",
     page: 'sph3u/chain-reaction.html',
-    about: "Run a reactor core with control rods and keep the chain reaction steady." },
+    about: "Run a reactor core with control rods, then work a night shift and keep a city’s lights on." },
 
   // SPH3U, chapter 8
   { course: 'SPH3U', chapters: [8], sections: ['8.2'], title: "How the medium moves",

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=22"></script>
-<script src="../assets/site.js?v=22"></script>
+<script src="../catalogue.js?v=23"></script>
+<script src="../assets/site.js?v=23"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A person on a spring scale in a moving elevator, with a free-body diagram and graphs of velocity and scale reading."></canvas></div>
@@ -34,7 +34,7 @@
   </div>
   <div class="panel">
     <h1>Elevator and apparent weight</h1>
-    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="gt" data-kind="challenge" id="gview" role="group" aria-label="Simulation or challenge"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics challenge</button></div>
     <div class="forG" hidden>
     <p class="note">Guess what the scale will read, then ride and see. The pink line marks where your guess would put the platform. A guess within 20 N counts. Up is positive.</p>
     <div class="ctl"><label for="gs">Your guess <output id="gso"></output></label><input type="range" id="gs" min="0" max="1140" step="10" value="300"></div>

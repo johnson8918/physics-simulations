@@ -47,8 +47,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=22"></script>
-<script src="../assets/site.js?v=22"></script>
+<script src="../catalogue.js?v=23"></script>
+<script src="../assets/site.js?v=23"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
@@ -63,7 +63,7 @@
     </div>
   </div>
   <div class="panel">
-    <div class="gt" id="playSeg" role="group" aria-label="Simulation or game"><button id="goExplore" aria-pressed="true">Simulation</button><button id="goQuiz" aria-pressed="false">Physics game</button></div>
+    <div class="gt" data-kind="challenge" id="playSeg" role="group" aria-label="Simulation or challenge"><button id="goExplore" aria-pressed="true">Simulation</button><button id="goQuiz" aria-pressed="false">Physics challenge</button></div>
     <div id="quiz" hidden></div>
     <div class="seg mode" role="group" aria-label="Rule">
       <button id="mWire" aria-pressed="true">Straight wire</button>
@@ -824,7 +824,7 @@ function whyText(q){
 }
 function quizPanel(){
   const n=Qz.list.length,got=Qz.right.filter(x=>x).length;
-  const top='<div class="qtop"><span>'+(Qz.over?'Game finished':'Question '+(Qz.i+1)+' of '+n)+'</span>'+(Qz.over?'':'<b>Score '+got+'</b>')+'</div><div class="qdots" aria-hidden="true">'+Qz.list.map((x,i)=>'<i class="'+(i<Qz.right.length?(Qz.right[i]?'ok':'no'):i===Qz.i?'now':'')+'"></i>').join('')+'</div>';
+  const top='<div class="qtop"><span>'+(Qz.over?'Challenge finished':'Question '+(Qz.i+1)+' of '+n)+'</span>'+(Qz.over?'':'<b>Score '+got+'</b>')+'</div><div class="qdots" aria-hidden="true">'+Qz.list.map((x,i)=>'<i class="'+(i<Qz.right.length?(Qz.right[i]?'ok':'no'):i===Qz.i?'now':'')+'"></i>').join('')+'</div>';
   if(Qz.over){const part=(f,t)=>{const l=Qz.list.map((x,i)=>[x,Qz.right[i]]).filter(([x])=>f(x));return '<div class="tile"><span>'+t+'</span><b>'+l.filter(x=>x[1]).length+' of '+l.length+'</b></div>';};
     $('quiz').innerHTML=top+'<h2>'+got+' out of '+n+'</h2><div class="tiles">'+part(x=>x.c>0,'Right hand')+part(x=>x.c<0,'Left hand')+part(x=>x.type!=='motor'&&x.ask!=='C','Directions')+part(x=>x.ask==='C','Conventional or electron')+part(x=>x.ask==='T','Motor turns')+'</div><button class="btn acc" id="qNext">New round</button>';$('qNext').onclick=()=>{startRound();bring($('quiz'));};return;}
   const q=Qz.q,a=askText(q),c=choices(q);
