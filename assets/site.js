@@ -367,10 +367,10 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
        A tap on the other tab counts for this page only */
     const kept = () => { try { return localStorage.getItem('side') === 'games'; } catch (e) { return false; } };
     if ((location.hash === '#game' || location.hash !== '#simulation' && kept()) && bg.getAttribute('aria-pressed') !== 'true') bg.click();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=17'; document.head.append(s); } /* the start screen and the How to play button */
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=18'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=5'; document.head.append(s); } /* the game's buttons on the picture */
-    { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=2'; document.head.append(s); } /* the hand that shows the first steps in a game */
-    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=11'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
+    { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=3'; document.head.append(s); } /* the hand that shows the first steps in a game */
+    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=12'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 
@@ -387,7 +387,8 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       gameTabs(panel);
       views(panel);
     }
-    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=10'; document.head.append(s); } /* achievement stars, best scores and worksheets */
+    if (window.DRAGS || window.Drag) if (!document.querySelector('script[src*="assets/pointer.js"]')) { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=3'; document.head.append(s); } /* the hand on what can be dragged, on a page with no game */
+    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=11'; document.head.append(s); } /* achievement stars, best scores and worksheets */
     for (const f of ['predict-list', ...(window.Lab ? [] : ['lab']), 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=3'; document.head.append(s); } /* Predict first, in Lab tools */
     const end = document.createElement('nav');
     end.className = 'sb-end';

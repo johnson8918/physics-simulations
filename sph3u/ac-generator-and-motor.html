@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A coil on rings between magnet poles N and S, seen from a raised corner, beside a graph that draws as the coil turns."></canvas></div>
@@ -67,6 +67,7 @@ $('ms').addEventListener('input', () => { startMotor(); run = true; });
 $('mf').addEventListener('input', () => run = true); $('gs').addEventListener('input', () => { if (!snap) run = true; });
 const hold = v => { run = false; snap = true; u = v; };
 $('gp').addEventListener('input', () => hold(+$('gp').value));
+window.DRAGS = () => mode === 'G' && geo ? [{ id: 'coil', x: geo.cx, y: geo.cy, W: scale, how: 'rim', r: geo.a * 1.12, a: -84, up: true, pad: geo.a * 1.2 }] : []; /* what can be dragged, for the hand in pointer.js */
 /* drag the generator's coil to a position. Only a touch on the coil is taken, so the page still scrolls */
 let scale = 1; /* width of the drawing area */
 const cv = $('view'), spot = e => { const r = cv.getBoundingClientRect(), k = scale / (r.width || scale); return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }, over = e => mode === 'G' && geo && geo.hit(...spot(e));

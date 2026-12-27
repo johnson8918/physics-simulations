@@ -21,8 +21,8 @@ body{margin:0;font-family:"Hanken Grotesk",system-ui,sans-serif}
 <div class="bar"><button type="button" id="print">Print</button><a id="back" href="index.html">Back to the game</a></div>
 <main id="sheet"></main>
 <script src="catalogue.js"></script>
-<script src="assets/stars.js?v=10"></script>
-<script src="assets/worksheets.js?v=10"></script>
+<script src="assets/stars.js?v=11"></script>
+<script src="assets/worksheets.js?v=11"></script>
 <script>
 (() => {
   const q = new URLSearchParams(location.search), name = q.get('game') || '', all = SIMULATIONS.filter(s => s.page.split('/').pop() === name + '.html'), s = all.find(z => z.course === q.get('course')) || all[0], box = document.getElementById('sheet'), back = document.getElementById('back');

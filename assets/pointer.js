@@ -1,4 +1,6 @@
-/* The first time: a hand shows what to do. After Start, a hand and an orange arrow show where a student's answer goes, one step at a time: slide this or
+/* A hand with orange arrows, in two places: the first round of a game, and whatever can be dragged in a simulation. The simulations are at the end of this file.
+
+   GAMES. The first time: a hand shows what to do. After Start, a hand and an orange arrow show where a student's answer goes, one step at a time: slide this or
    type here, drag this, tap this, and then the main button. The model is the drag arrow on the field hockey rink. (Johnson, Dec 27: "make sure to have
    something similar for the first round ... a small little pointer or an arrow in terms of what to do and where the input goes.")
    A step is over as soon as the student does it, and it all ends with the first press of the main button. It is there in the first round every time the page is
@@ -15,9 +17,39 @@
                     drag round in a circle of that radius (from: its angle, up is minus). null while there is nothing to show.
                     A press near it ends the step. With stay: true it goes on until the function gives false
    At most three steps. [] shows nothing, for a game where the first thing to do is plain to see, or one with a hint of its own.
-   Test: Point.at is the step that shows, or -1. */
+   Test: Point.at is the step that shows, or -1.
+
+   SIMULATIONS. On the Simulation tab, or on a page with no tabs, the same hand shows what can be dragged in the picture and which way it goes (Johnson, Dec 27: "Make sure
+   that there's a finger with arrows ... because some of them are not obvious that you can use them. In addition to the slider."). It adds no dragging: a page says what it already has,
+     window.DRAGS = () => [ item, ... ]     only what can be dragged at this moment, in the picture's own units
+       id    a name. Once the student drags it, or another of near, the hand doesn't show it again until the page is opened again
+       x, y  where the hand takes it. W: the width that these units count from (the picture's own if left out). c: the element they are in (the picture if left out)
+       how   'ew' or 'ns': along that line. 'all': any way. 'rim': round (x, y), the hand at radius r and angle a. 'to': from here to the place [x, y] in to. 'view': turns a 3D picture
+       a     degrees, y down: turns the arrows of 'all'. skip: one arrow left out, where it would run over a label or an arrow (0 is along a, then clockwise). gap: from (x, y) to where the arrows start. up: true brings the hand in from above, where its words are below
+       near  the other places that count as this item. all: true where the whole picture does. bare: true where the page draws arrows of its own
+     The dots that Drag (drag.js) looks after need no line in the page.
+   So that the picture stays calm: one item at a time, two short rounds each, then a rest. It steps aside for any press, key or slider, and after SHOWS times it stays away.
+   Test: DragHand.on is the item that shows, or ''. */
 (() => {
-  const NONE = [], pic = () => document.querySelector('.stage canvas');
+  const pic = () => document.querySelector('.stage canvas');
+  /* the drawing: a hand (0, 0 is the tip of its finger), arrows and dashed rings, over the page. Under it everything can be pressed */
+  const INK = '#142030', OR = '#ff8f26', HAND = 'M-4.200 4Q-4.200 -1 0 -1Q4.200 -1 4.200 4L4.200 17Q5.200 14.400 8 14.900Q11 15.500 11 19Q12.400 16.900 15 17.600Q17.600 18.400 17.600 21.600Q19 20.200 21 21.200Q23.200 22.400 23.200 25.400L23 33Q22.600 44 13 44L6 44Q0 44 -4 38L-11.400 27.600Q-13.200 24.200 -10.400 22.600Q-7.600 21.400 -5.600 24L-4.200 26Z', FOLDS = 'M4.200 17V25.500M11 19V26M17.600 21.600V27.500';
+  const NS = 'http://www.w3.org/2000/svg', css = document.createElement('style');
+  css.textContent = '.pt{position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;overflow:hidden}.pt[hidden]{display:none!important}@media print{.pt{display:none}}'; document.head.append(css);
+  const layer = () => { const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'pt'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('hidden', ''); document.body.append(svg); return svg; };
+  const n1 = v => v.toFixed(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const both = (d, w, fill) => `<path d="${d}" fill="${fill ? INK : 'none'}" stroke="${INK}" stroke-width="${w + 3.4}"/><path d="${d}" fill="${fill ? OR : 'none'}" stroke="${fill ? 'none' : OR}" stroke-width="${w}"/>`;
+  const head = (x, y, a, w) => { const P = (u, v) => `${n1(x + u * Math.cos(a) - v * Math.sin(a))} ${n1(y + u * Math.sin(a) + v * Math.cos(a))}`, d = `M${P(0, -w * 1.5)}L${P(w * 2.2, 0)}L${P(0, w * 1.5)}Z`; return `<path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="3.4"/><path d="${d}" fill="${OR}"/>`; };
+  const dash = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="4.4" stroke-dasharray="6 6"/><path d="${d}" fill="none" stroke="${OR}" stroke-width="2.6" stroke-dasharray="6 6"/>`;
+  const oval = (x, y, r) => `M${n1(x - r)} ${n1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`, frame = (b, m) => { const x = b.left - m, y = b.top - m, w = b.width + 2 * m, h = b.height + 2 * m, r = Math.min(13, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}z`; };
+  const hand = (x, y, k, see, press, a = -24) => `<g opacity="${n1(see * 10) / 10}" transform="translate(${n1(x + (1 - press) * (a > 90 ? -7 : 7))} ${n1(y + (1 - press) * (a > 90 ? -9 : 9))}) rotate(${a}) scale(${k})"><path d="${HAND}" fill="#f4c9a0" stroke="${INK}" stroke-width="${2 / k}"/><path d="${FOLDS}" fill="none" stroke="${INK}" stroke-width="${1.5 / k}"/></g>`;
+  const ripple = (x, y, t) => t <= 0 || t >= 1 ? '' : `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(5 + 17 * t)}" fill="none" stroke="${OR}" stroke-width="${n1(3.5 * (1 - t) + 0.5)}" opacity="${n1((1 - t) * 10) / 10}"/>`;
+
+  const T = 3.6, seen = t => still ? 1 : Math.min(1, t / 0.25) * (1 - clamp((t - 3.1) / 0.3, 0, 1)); /* one round of the hand: it comes and goes */
+
+  /* ---------------------------------------- the first round of a game ---------------------------------------- */
+  function games() {
+  const NONE = [];
   const BOOK = {
     'electric-field-lines': NONE, /* its own hint */
     'right-hand-rules': NONE, /* the answers are the buttons */
@@ -33,22 +65,9 @@
   if (!tabs || !stage || !panel || window.Point) return;
   const game = tabs.querySelectorAll('button')[1], $ = id => document.getElementById(id), main = $('ggo') || $('go'); if (!game || !main) return;
   const plan = () => window.POINT || BOOK[page] || ['answer', 'go']; if (!plan().length) return;
-
-  /* the drawing: a hand (0, 0 is the tip of its finger), arrows and dashed rings, over the page. Under it everything can be pressed */
-  const INK = '#142030', OR = '#ff8f26', HAND = 'M-4.200 4Q-4.200 -1 0 -1Q4.200 -1 4.200 4L4.200 17Q5.200 14.400 8 14.900Q11 15.500 11 19Q12.400 16.900 15 17.600Q17.600 18.400 17.600 21.600Q19 20.200 21 21.200Q23.200 22.400 23.200 25.400L23 33Q22.600 44 13 44L6 44Q0 44 -4 38L-11.400 27.600Q-13.200 24.200 -10.400 22.600Q-7.600 21.400 -5.600 24L-4.200 26Z', FOLDS = 'M4.200 17V25.500M11 19V26M17.600 21.600V27.500';
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), css = document.createElement('style');
-  css.textContent = '.pt{position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;overflow:hidden}.pt[hidden]{display:none!important}@media print{.pt{display:none}}'; document.head.append(css);
-  svg.setAttribute('class', 'pt'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('hidden', ''); document.body.append(svg);
-  const n1 = v => v.toFixed(1), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const both = (d, w, fill) => `<path d="${d}" fill="${fill ? INK : 'none'}" stroke="${INK}" stroke-width="${w + 3.4}"/><path d="${d}" fill="${fill ? OR : 'none'}" stroke="${fill ? 'none' : OR}" stroke-width="${w}"/>`;
-  const head = (x, y, a, w) => { const P = (u, v) => `${n1(x + u * Math.cos(a) - v * Math.sin(a))} ${n1(y + u * Math.sin(a) + v * Math.cos(a))}`, d = `M${P(0, -w * 1.5)}L${P(w * 2.2, 0)}L${P(0, w * 1.5)}Z`; return `<path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="3.4"/><path d="${d}" fill="${OR}"/>`; };
-  const dash = d => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="4.4" stroke-dasharray="6 6"/><path d="${d}" fill="none" stroke="${OR}" stroke-width="2.6" stroke-dasharray="6 6"/>`;
-  const oval = (x, y, r) => `M${n1(x - r)} ${n1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`, frame = (b, m) => { const x = b.left - m, y = b.top - m, w = b.width + 2 * m, h = b.height + 2 * m, r = Math.min(13, h / 2); return `M${n1(x + r)} ${n1(y)}h${n1(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${n1(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${n1(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${n1(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}z`; };
-  const hand = (x, y, k, see, press) => `<g opacity="${n1(see * 10) / 10}" transform="translate(${n1(x + (1 - press) * 7)} ${n1(y + (1 - press) * 9)}) rotate(-24) scale(${k})"><path d="${HAND}" fill="#f4c9a0" stroke="${INK}" stroke-width="${2 / k}"/><path d="${FOLDS}" fill="none" stroke="${INK}" stroke-width="${1.5 / k}"/></g>`;
-  const ripple = (x, y, t) => t <= 0 || t >= 1 ? '' : `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(5 + 17 * t)}" fill="none" stroke="${OR}" stroke-width="${n1(3.5 * (1 - t) + 0.5)}" opacity="${n1((1 - t) * 10) / 10}"/>`;
+  const svg = layer();
 
   /* one round of the hand, t in seconds. tap: it comes, presses twice and goes. slide: it takes the thumb along, then shows the box to type in */
-  const T = 3.6, seen = t => still ? 1 : Math.min(1, t / 0.25) * (1 - clamp((t - 3.1) / 0.3, 0, 1));
   const tapAt = (x, y, k, t, a = 0.5) => { const p = still ? 1 : Math.max(soft((t - a) / 0.2) - soft((t - a - 0.3) / 0.2), soft((t - a - 0.8) / 0.2) - soft((t - a - 1.1) / 0.2)); return (still ? '' : ripple(x, y, (t - a - 0.2) / 0.6) + ripple(x, y, (t - a - 1) / 0.6)) + hand(x, y, k, seen(t), p); };
   function slide(r, b, k, t, n) {
     const q = r.getBoundingClientRect(), box = b && b.getBoundingClientRect(), typing = box && box.width && n % 2 === 1;
@@ -112,4 +131,53 @@
   }
   window.Point = { get at() { return shown ? at : -1; }, get list() { return list; }, again };
   requestAnimationFrame(frameOf);
+  }
+
+  /* ---------------------------------------- what can be dragged in a simulation ---------------------------------------- */
+  function sims() {
+    const stage = document.querySelector('.stage'), tabs = document.querySelector('.gt'), sim = tabs && tabs.querySelector('button'); if (!stage || window.DragHand) return;
+    const ROUNDS = 2, GAP = 1, REST = 14, SHOWS = 6, svg = layer(), done = new Set(), coarse = matchMedia('(pointer:coarse)').matches;
+    let on = '', wait = 1.6, t = 0, last = 0, turn = 0, shows = 0, hold = null, eased = null;
+    const hide = () => { if (on) { on = ''; svg.setAttribute('hidden', ''); svg.innerHTML = ''; } }, aside = s => { hide(); t = 0; eased = null; wait = Math.max(wait, s); };
+    /* the dots of drag.js count as one item: any of them shows how the rest go */
+    const dots = () => { const c = pic(), l = window.Drag && Drag._list && c ? Drag._list(c).filter(h => !h.off) : []; if (!l.length) return []; const m = l[Math.floor((l.length - 1) / 2)]; return [{ id: 'dots', x: m.x, y: m.y, how: 'all', gap: 17, near: l.map(h => [h.x, h.y]), W: c._dw || c.W, slow: true }]; };
+    const items = () => { try { return (window.DRAGS ? DRAGS() : []).concat(dots()).filter(q => q && isFinite(q.x) && isFinite(q.y)); } catch (e) { return []; } };
+    const place = q => { const c = q.c || pic(), b = c.getBoundingClientRect(), z = b.width / (q.W || c.W || b.width); return { b, z, P: (x, y) => [b.left + x * z, b.top + y * z] }; };
+
+    /* what the student does. A press beside an item that moves on far enough is a drag of that item */
+    addEventListener('pointerdown', e => {
+      hold = null; const n = stage.contains(e.target) && !e.target.closest('.vw,.gi') ? items() : []; aside(6); let best = 54;
+      for (const q of n) { const { P } = place(q); if (q.all) { if (!hold) hold = { id: q.id, x: e.clientX, y: e.clientY }; continue; } for (const v of [[q.x, q.y], ...(q.near || [])]) { const p = P(...v), d = Math.hypot(p[0] - e.clientX, p[1] - e.clientY) - (q.pad || 0) * place(q).z; if (d < best) { best = d; hold = { id: q.id, x: e.clientX, y: e.clientY }; } } }
+    }, true);
+    addEventListener('pointermove', e => { if (hold) { wait = Math.max(wait, 3); if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 9) { done.add(hold.id); hold = null; } } }, true);
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { hold = null; }, true);
+    addEventListener('input', e => { if (e.isTrusted) aside(8); }, true); addEventListener('keydown', () => aside(8), true);
+
+    const ways = (x, y, angles, gap, len) => angles.map(a => { const c = Math.cos(a), s = Math.sin(a); return both(`M${n1(x + c * gap)} ${n1(y + s * gap)}L${n1(x + c * (gap + len))} ${n1(y + s * (gap + len))}`, 4) + head(x + c * (gap + len), y + s * (gap + len), a, 4); }).join('');
+    const arc = (P, a, b) => { const p = P(a), q = P(b), m = Array.from({ length: 13 }, (_, i) => P(a + (b - a) * i / 12)), u = P(a + (b - a) * 0.04), v = P(b - (b - a) * 0.04); return both('M' + m.map(w => w.map(n1).join(' ')).join('L'), 4) + head(...p, Math.atan2(p[1] - u[1], p[0] - u[0]), 4) + head(...q, Math.atan2(q[1] - v[1], q[0] - v[0]), 4); };
+    function show(q, k, t) {
+      const { b, z, P } = place(q); if (!b.width) return ''; let [x, y] = P(q.x, q.y); if (q.slow) { eased = eased || [x, y]; const w = still ? 1 : 0.06; eased[0] += (x - eased[0]) * w; eased[1] += (y - eased[1]) * w; [x, y] = eased; }
+      const bar = document.querySelector('.sb-top'), top = bar && getComputedStyle(bar).position === 'sticky' && !document.documentElement.classList.contains('full') ? bar.getBoundingClientRect().bottom : 0; if (y < Math.max(b.top, top + 8) || y > Math.min(b.bottom, innerHeight - 20) || x < b.left || x > b.right) return '';
+      const D = Math.PI / 180, c0 = pic(), gap = (q.gap || 14) * Math.max(q.W === c0.W || !q.W ? z : b.width / (c0.W || b.width), 0.8), len = innerWidth < 600 ? 15 : 19, a = (q.a || 0) * D, tilt = q.up ? 156 : -24, press = still ? 1 : hug(t, 0.35, 2.8), see = still ? 1 : seen(t), wave = still ? 0 : Math.sin(clamp((t - 0.6) / 2, 0, 1) * Math.PI * 2);
+      const H = (u, v) => hand(u + 1, v + 2, k, see, press, tilt), fade = d => `<g opacity="${n1(see * 10) / 10}">${d}</g>`;
+      if (q.how === 'ew' || q.how === 'ns') { const g = q.how === 'ew' ? 0 : Math.PI / 2; return (q.bare ? '' : fade(ways(x, y, [g, g + Math.PI], gap, len))) + H(x + Math.cos(g) * wave * 26, y + Math.sin(g) * wave * 26); }
+      if (q.how === 'rim') { const r = q.r * z, w = clamp(38 / r, 0.3, 0.9), Q = (v, m = 1) => [x + r * m * Math.cos(v), y + r * m * Math.sin(v)]; return fade(arc(Q, a - w, a + w)) + H(...Q(a + wave * w * 0.8)); }
+      if (q.how === 'to') { const e = P(...q.to), u = [(x + e[0]) / 2, (y + e[1]) / 2 - Math.hypot(e[0] - x, e[1] - y) * 0.2], B = v => [0, 1].map(i => (1 - v) ** 2 * [x, y][i] + 2 * v * (1 - v) * u[i] + v * v * e[i]), l = Math.hypot(e[0] - x, e[1] - y), s0 = Math.min(0.4, gap / l), g = still ? 0.45 : soft((t - 0.7) / 1.8), m = Array.from({ length: 21 }, (_, i) => B(s0 + (0.94 - s0) * i / 20)), v = m[18], w = m[20]; return fade(both('M' + m.map(c => c.map(n1).join(' ')).join('L'), 4) + head(...w, Math.atan2(w[1] - v[1], w[0] - v[0]), 4)) + H(...B(g)); }
+      if (q.how === 'view') { const R = innerWidth < 600 ? 34 : 46, fl = coarse && q.flat, h = arc(v => [x + R * Math.cos(v), y - R * 0.12 + R * 0.4 * Math.sin(v)], 158 * D, 22 * D), up = fl ? '' : ways(x, y, [-Math.PI / 2], R * 0.42, len) + ways(x, y, [Math.PI / 2], R * 0.62, len); return fade(h + up) + H(x + wave * R * 0.8, y + R * 0.28 * Math.cos(wave * 0.9)); }
+      /* any way: first along one line, then across it */
+      const w1 = still ? 0 : Math.sin(clamp((t - 0.6) / 1.1, 0, 1) * Math.PI * 2), w2 = still ? 0 : Math.sin(clamp((t - 1.7) / 1.1, 0, 1) * Math.PI * 2), m = 17;
+      return fade(ways(x, y, [0, 1, 2, 3].filter(i => i !== q.skip).map(i => a + i * Math.PI / 2), gap, len)) + H(x + m * (w1 * Math.cos(a) - w2 * Math.sin(a)), y + m * (w1 * Math.sin(a) + w2 * Math.cos(a)));
+    }
+    const hug = (t, a, b) => soft((t - a) / 0.25) - soft((t - b) / 0.25);
+    const free = () => (!sim || sim.getAttribute('aria-pressed') === 'true') && !stage.classList.contains('gi-on') && !document.querySelector('dialog[open]') && !document.hidden;
+    function frameOf(ms) {
+      requestAnimationFrame(frameOf); const dt = Math.min(0.1, (ms - last) / 1000); last = ms;
+      if (!free() || shows >= SHOWS) { hide(); wait = Math.max(wait, 1.2); t = 0; return; } if (wait > 0) { hide(); wait -= dt; return; }
+      const l = items().filter(q => !done.has(q.id)); if (!l.length) return hide(); if (turn >= l.length) turn = 0; const q = l[turn], d = show(q, innerWidth < 600 || innerHeight < 500 ? 0.7 : 0.85, t % T); if (!d) { hide(); if (l.length > 1) turn++; wait = 0.5; return; }
+      svg.innerHTML = d; if (!on) svg.removeAttribute('hidden'); on = q.id; t += dt;
+      if (t > T * ROUNDS) { turn++; hide(); t = 0; eased = null; wait = GAP; if (turn >= l.length) { turn = 0; shows++; wait = REST; } }
+    }
+    window.DragHand = { get on() { return on; }, items, done, now() { wait = 0; t = 0; } }; requestAnimationFrame(frameOf);
+  }
+  games(); sims();
 })();

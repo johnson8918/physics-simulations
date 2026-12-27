@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A working circuit beside a meter with a display, ready to be dragged into place. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -115,6 +115,7 @@ function face(x, t, col, nar) {
 const L0 = { rad: 20, y: 0 };
 const slots = (t, col) => { if (!col) { const w = Math.min(130, Math.max(88, t.w * 0.255)); return { x: t.x + t.w - w - 7, y: t.y + 7, w, h: t.h - 14 }; } const h = Math.min(108, t.h * 0.27); return { x: t.x + 10, y: t.y + t.h - h - 10, w: t.w - 20, h }; };
 const tray = () => { const l = []; if (!meter() && !(B.drag && B.drag.fresh && B.drag.p.k === kind)) l.push({ k: kind }); else if (B.drag && B.drag.fresh && B.drag.p.k === kind) l.push({ k: kind }); if (kind === 'O' && B.parts.length && !part('res', 2)) l.push({ k: 'res', sub: '2', o: { val: 30, n: 2 } }); return l; };
+window.DRAGS = () => { const L = B.L, q = L && !B.drag && L.tiles[0]; if (!q || q.k !== kind) return []; return [{ id: 'meter', x: q.x + q.w / 2, y: q.y + q.h * 0.42, W: L.W, how: 'to', to: [L.X(2.5), L.Y(L.col ? 2 : 2.3)], pad: 24 }]; }; /* what can be dragged, for the hand in pointer.js */
 const B = Circuit.board({ canvas: $('view'), leads: true, wires: false, select: false, auto: k => k === 'res' ? 'v,5,1' : T[kind].show[0]()[0], rows: 4, tall: [0.6, 352], maxH: 480, trayW: 204, trayH: 102, cols: () => Math.max(1, Math.min(2, tray().length)), spot: q => Object.assign(L0, q), slots, face, tray, may: p => p.k === kind || p.own || p.k === 'res' && p.n === 2, show: () => ({ flow, names: true }), changed: check });
 function begin(k) { kind = k; step = 0; first = null; seen = {}; B.load(T[k].parts()); draw(); }
 function check() { if (!B.sol) return; if (!B.drag) while (step < 3 && T[kind].ok[step]()) step++; draw(); }
@@ -138,7 +139,8 @@ loop((...q) => { B.draw(...q); clicks(); });
 }
 </script>
 <!-- quiz -->
-<script src="../assets/quiz.js?v=1"></script>
-<script src="../assets/quiz/connecting-meters.js?v=1"></script>
+<script src="../assets/quiz-button.js?v=2"></script>
+<script src="../assets/quiz.js?v=2"></script>
+<script src="../assets/quiz/connecting-meters.js?v=2"></script>
 </body>
 </html>

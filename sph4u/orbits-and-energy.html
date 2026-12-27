@@ -21,8 +21,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -53,7 +53,7 @@
     <div class="forS">
     <p class="note" id="o1n">Launch a 1000&nbsp;kg satellite sideways from above Earth. Compare its speed with the circular-orbit and escape speeds. The dashed circle marks the launch altitude.</p>
     <div class="seg" role="group" aria-label="How many satellites"><button id="oOne" aria-pressed="true">One satellite</button><button id="oThree" aria-pressed="false">Compare three</button></div>
-    <p class="note" id="o3n" hidden>Three 1000&nbsp;kg satellites leave the same spot together: one at escape speed, one at circular-orbit speed, and one at 90% of the lowest speed that would miss Earth.</p>
+    <p class="note" id="o3n" hidden>Three 1000&nbsp;kg satellites leave the same spot together: one at escape speed, one at circular-orbit speed, and one at 80% of the lowest speed that would miss Earth.</p>
     <p class="dr-hint">Drag the satellite up or down, and the end of its green arrow.</p>
     <div class="ctl dr"><label for="oh">Launch altitude <output id="oho"></output></label><input type="range" id="oh" min="300" max="20000" step="100" value="2000" data-unit="km"></div>
     <div class="ctl dr"><label for="ov">Launch speed <output id="ovo"></output></label><input type="range" id="ov" min="3" max="12" step="0.05" value="6.9" data-unit="km/s"></div>
@@ -131,21 +131,23 @@ function oReset(){Sfx.cut();O.run=false;O.hit=0;O.trail=[];O.far=null;O.status='
 $('oGo').onclick=()=>{oReset();if(three)return;O.run=true;O.status='flying';Sfx.play('rocket',{k:0.7});};$('oRe').onclick=oReset;['oh','ov'].forEach(i=>$(i).addEventListener('input',oReset));oReset();
 
 /* ---- three launches at once ---- */
+/* each view keeps its own launch altitude, in km. From 10,000 km up the three paths part early, and the slow one has far enough to fall */
+const UP3={one:null,three:'10000'};
 let three=false;const N3=['Too slow','Circular','Escape'],C3=[OR,PU,CY],T3={};
 function reset3(){const r0=RE+ +$('oh').value*1000,vc=Math.sqrt(GG*ME/r0);
-  /* the slow one: 90% of the launch speed whose ellipse just grazes the surface, so it always comes down */
-  const v=[0.9*vc*Math.sqrt(2*RE/(RE+r0)),vc,vc*Math.SQRT2];Object.assign(T3,{r0,vc,run:false,go:false,t:0,view:0,hit:0,s:v.map(u=>({p:[0,r0],v:[u,0],v0:u,trail:[[0,r0]],end:false}))});}
+  /* the slow one: 80% of the launch speed whose ellipse just grazes the surface, so it always comes down */
+  const v=[0.8*vc*Math.sqrt(2*RE/(RE+r0)),vc,vc*Math.SQRT2];Object.assign(T3,{r0,vc,run:false,go:false,t:0,view:0,hit:0,s:v.map(u=>({p:[0,r0],v:[u,0],v0:u,trail:[[0,r0]],end:false}))});}
 /* velocity Verlet: the energy stays put */
 function step3(q,h){const A=()=>{const r=Math.hypot(...q.p),k=-GG*ME/r**3;return [k*q.p[0],k*q.p[1]];};let a=A();q.v[0]+=a[0]*h/2;q.v[1]+=a[1]*h/2;const o=[...q.p];q.p[0]+=q.v[0]*h;q.p[1]+=q.v[1]*h;a=A();q.v[0]+=a[0]*h/2;q.v[1]+=a[1]*h/2;
   const E1=(q.v0*q.v0)/2-GG*ME/T3.r0;if(Math.hypot(...q.p)<=RE){const r1=Math.hypot(...o),r2=Math.hypot(...q.p),f=(r1-RE)/(r1-r2||1);q.p=[o[0]+(q.p[0]-o[0])*f,o[1]+(q.p[1]-o[1])*f];const k=Math.sqrt(2*(E1+GG*ME/Math.hypot(...q.p)))/Math.hypot(...q.v);q.v=[q.v[0]*k,q.v[1]*k];q.end=true;Sfx.play('thud',{k:0.4,gain:0.7});}}
 const skip=window.orbitSkip=['gv'];/* the data table leaves out the launch speed while its slider is away */
-function mode3(on){three=on;skip.length=0;skip.push('gv');if(on)skip.push('ov');$('ov').closest('.ctl').hidden=on;$('o1n').hidden=on;$('o3n').hidden=!on;oReset();reset3();}
+function mode3(on){const s=$('oh'),was=three;if(on!==was)UP3[was?'three':'one']=s.value;three=on;if(on!==was){s.value=UP3[on?'three':'one'];s.dispatchEvent(new Event('input',{bubbles:true}));}skip.length=0;skip.push('gv');if(on)skip.push('ov');$('ov').closest('.ctl').hidden=on;$('o1n').hidden=on;$('o3n').hidden=!on;oReset();reset3();}
 seg(['oOne','oThree'],id=>mode3(id==='oThree'));$('oh').addEventListener('input',reset3);reset3();
 $('oGo').addEventListener('click',()=>{if(three){reset3();T3.run=true;T3.go=true;Sfx.play('rocket',{k:0.7});}});$('oRe').addEventListener('click',reset3);
 function drawThree(dt,t){
   const {x,W,H}=fit($('c3'),0.7,1.15,640),far0=W<600?[44,64,14]:[70,96,26];space(x,W,H,t,{moon:far0});$('oho').textContent=(+$('oh').value).toLocaleString()+' km';Drag.show(x,[]);
-  const nar=W<600,gw=nar?0:Math.min(300,W*0.35),bb=nar?142:0,VW=W-gw-(nar?0:14),VH=H-bb,cx=VW/2,cy=VH/2+(nar?8:6),{r0,s:Q}=T3,half=Math.min(cx,VH/2)*0.92,base=Math.max(2.5*RE,1.28*r0),fs=nar?13:14.5;
-  if(T3.run){const h=dt*TAU*r0/T3.vc/12,n=40;T3.t+=h;Q.forEach((q,i)=>{if(q.end){T3.hit+=i?0:dt;return;}for(let k=0;k<n&&!q.end;k++)step3(q,h/n);
+  const nar=W<600,gw=nar?0:Math.min(300,W*0.35),bb=nar?142:0,VW=W-gw-(nar?0:14),VH=H-bb,cx=VW/2,cy=VH/2+(nar?8:6),{r0,s:Q}=T3,half=Math.min(cx,VH/2)*0.92,base=Math.max(2.5*RE,(nar?1.36:1.28)*r0),fs=nar?13:14.5;
+  if(T3.run){const h=dt*TAU*r0/T3.vc/22,n=40;T3.t+=h;Q.forEach((q,i)=>{if(q.end){T3.hit+=i?0:dt;return;}for(let k=0;k<n&&!q.end;k++)step3(q,h/n);
       const l=q.trail[q.trail.length-1];if(Math.hypot(q.p[0]-l[0],q.p[1]-l[1])>r0*0.01||q.end)if(i<2||Math.hypot(...q.p)<9*base)q.trail.push([...q.p]);
       if(i===1&&T3.t>TAU*r0/T3.vc*0.99)q.whole=true;if(q.whole)q.trail.length=1;});}
   /* the view widens a little as the escaping satellite leaves */
@@ -155,7 +157,7 @@ function drawThree(dt,t){
   Deep.air(x,cx,cy,RE*sc);Scenery.Globe.draw(x,cx,cy,Math.round(RE*sc*2)/2);
   Q.forEach((q,i)=>{if(!T3.go)return;x.lineJoin='round';x.beginPath();if(q.whole)x.arc(cx,cy,r0*sc,0,TAU);else{q.trail.forEach((p,k)=>{const a=S(p);k?x.lineTo(...a):x.moveTo(...a);});x.lineTo(...S(q.p));}x.strokeStyle='#070b1c';x.lineWidth=nar?4.8:6;x.stroke();x.strokeStyle=C3[i];x.lineWidth=nar?2.4:3.2;x.stroke();});
   x.restore();
-  const P=Q.map(q=>S(q.p)),out=q=>q[0]<14||q[0]>VW-14||q[1]<34||q[1]>VH-14,ang=q=>Math.atan2(-q.p[1],-q.p[0])*-1+Math.PI/2,size=nar?.66:.86;
+  const P=Q.map(q=>S(q.p)),out=q=>q[0]<14||q[0]>VW-14||q[1]<34||q[1]>VH-14,ang=q=>Math.atan2(-q.p[1],-q.p[0])*-1+Math.PI/2,size=nar?.52:.72;
   if(!T3.go){ /* on the launch pad: one arrow for each speed, to the same scale */
     const [px,py]=P[0],q=nar?27:38,k=(nar?62:86)/11.2e3,gap=nar?17:21;Deep.satellite(x,px,py,ang(Q[0]),nar?.86:1.2,t/1000);
     [2,1,0].forEach((i,j)=>{const y=py-(2-j)*gap,l=10+Q[i].v0*k;arrow(x,px+q,y,px+q+l,y,C3[i],3);txt(x,N3[i],px+q+l+7,y,{s:fs,w:700,c:C3[i],h:1});});}
@@ -172,7 +174,7 @@ function drawThree(dt,t){
     if(out(P[2])){let k=1;while(k<tr.length-1&&!out(S(tr[k])))k++;const [a,b]=S(tr[k]),o=S(tr[k-1]),g=Math.atan2(b-o[1],a-o[0]);x.save();x.translate(a,b);x.rotate(g);x.beginPath();x.moveTo(11,0);x.lineTo(-7,-8);x.lineTo(-3,0);x.lineTo(-7,8);x.closePath();x.fillStyle=C3[2];x.fill();x.restore();boxes.push([a-10,b-10,a+10,b+10]);
       const up=(Math.round((far-RE)/1e6)*1000).toLocaleString()+' km up',gap=nar?17:20;
       for(const [u,w,al] of [[-18,-8,'right'],[-18,26,'right'],[-18,46,'right'],[-18,-46,'right'],[-46,-34,'right'],[-74,-60,'right'],[-6,34,'right'],[-6,66,'right'],[-6,-60,'right'],[-6,-90,'right']]){const X=Math.min(a,VW-6)+u,Y=b+w;if(say('Escape: still going',X,Y,0,al,3,1)&&say(up,X,Y+gap,0,al,3,1)){say('Escape: still going',X,Y,C3[2],al,3);boxes.pop();say(up,X,Y+gap,'#c6d4e6',al,3);break;}}}
-    else name(2);name(1);name(0);
+    else name(2);if(nar){name(0);name(1);}else{name(1);name(0);}
     function name(i){const [a,b]=P[i],e=[(a-cx)/Math.hypot(a-cx,b-cy),(b-cy)/Math.hypot(a-cx,b-cy)],t=i===0&&Q[0].end?'Hit Earth':N3[i],o=i===0&&!Q[0].end?-1:1;
       for(const u of [o*(nar?20:27),-o*(nar?20:27),0,o*(nar?34:44),'up','down']){const vv=Math.hypot(...Q[i].v),f=[Q[i].v[0]/vv,-Q[i].v[1]/vv],d=u==='up'?[0,nar?-30:-36]:u==='down'?[0,nar?30:36]:u?e.map(z=>z*u):f.map(z=>z*(nar?26:34)),X=a+d[0],Y=b+d[1],side=d[0]/Math.hypot(...d);if(say(t,X,Y,C3[i],Math.abs(side)<.45?'center':side>0?'left':'right',i))return;}}
   }

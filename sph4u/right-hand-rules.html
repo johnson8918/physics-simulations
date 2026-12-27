@@ -47,8 +47,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
@@ -856,6 +856,7 @@ $('goExplore').onclick=()=>setQuiz(false);$('goQuiz').onclick=()=>setQuiz(true);
 
 /* ---------- loop ---------- */
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.zoom=Math.min(1,camera.aspect/1.35);camera.updateProjectionMatrix();}
+window.DRAGS=()=>Qz.on?[]:[{id:'view',c:stage,W:1,x:0.14,y:0.85*stage.clientHeight/stage.clientWidth,how:'view',all:true}]; /* what can be dragged, for the hand in pointer.js */
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const at=new THREE.Vector3(),way=new THREE.Vector3();

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two motors seen from a raised corner. Each has a coil between magnet poles N and S, rings, brushes and a battery. One has a split ring and the other has two plain rings."></canvas></div>
@@ -66,6 +66,7 @@ $('again').onclick = reset;
 $('play').onclick = () => { if (go) settle(go.i); run = !run; if (run) { at = null; hand = false; } };
 const turnTo = q => { run = false; go = at = null; hand = true; M.forEach(m => { m.phi = q; m.w = 0; }); };
 $('an').addEventListener('input', () => turnTo(+$('an').value * D));
+window.DRAGS = () => geo.length ? [{ id: 'coil', x: geo[0].cx, y: geo[0].cy, W: scale, how: 'rim', r: geo[0].a * 1.12, a: -84, up: true, pad: geo[0].a * 1.2, near: geo.map(g => [g.cx, g.cy]) }] : []; /* what can be dragged, for the hand in pointer.js */
 /* drag a coil. Only a touch on a coil is taken, so the page still scrolls from the rest of the picture */
 let scale = 1; /* width of the drawing area */
 const cv = $('view'), spot = e => { const r = cv.getBoundingClientRect(), k = scale / (r.width || scale); return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }, over = p => geo.findIndex(g => g.hit(...p));

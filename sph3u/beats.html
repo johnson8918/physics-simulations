@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three graphs on one time axis: wave 1, wave 2, and the combined wave inside its envelope, with a line moving across them."></canvas></div>
@@ -60,6 +60,7 @@ $('vo').oninput = () => Sound.volume($('vo').value / 100); Sound.volume(0.4, 0.4
 let d0 = 3; const shift = () => { const [a, b] = F(), t = Sound.time(); beat += d0 * (t - at); at = t; d0 = b - a; if (Sound.on) tones().forEach((q, i) => Sound.set(i, q)); };
 $('f1').addEventListener('input', shift); $('f2').addEventListener('input', shift);
 [['lo', 434, 438], ['hi', 440, 444]].forEach(([i, a, b]) => $(i).onclick = () => { $('f1').value = a; $('f2').value = b; shift(); Kit.refill(); });
+window.DRAGS = () => box && !Sound.on ? [{ id: 'line', x: box.x + p * box.w, y: box.y + (box.b - box.y) * 0.86, how: 'ew', gap: 9, near: [0.1, 0.3, 0.7, 0.9].map(k => [box.x + p * box.w, box.y + (box.b - box.y) * k]) }] : []; /* what can be dragged, for the hand in pointer.js */
 /* drag the line by hand while the sound is off; anywhere else a swipe scrolls the page */
 const cv = $('view'), px2t = e => clamp((Kit.at(cv, e)[0] - box.x) / box.w, 0, 0.9999);
 const near = e => { if (!box || Sound.on) return false; const [a, b] = Kit.at(cv, e); return Math.abs(a - box.x - p * box.w) < 30 && b > box.y && b < box.b; };

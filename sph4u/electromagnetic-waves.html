@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A three-dimensional light wave with electric and magnetic field arrows, passing through polarizing filters to a screen."></canvas></div>
@@ -50,6 +50,7 @@ const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym
 const view = { yaw: 28, pitch: 18, go: null }, L = 5, PA = -1.5, PB = 1.7; let n = 0, ph = 0, on = !reduce;
 seg($('vw'), v => { const [a, b] = v.split(',').map(Number); view.go = [a, b]; }); seg($('nf'), v => n = +v); $('go').onclick = () => on = !on;
 $('ya').oninput = () => { view.yaw = +$('ya').value; view.go = null; };
+window.DRAGS = () => { const c = $('view'), b = c.getBoundingClientRect(), W = c.W || b.width; return b.width ? [{ id: 'view', x: Math.max(W * 0.33, 54), y: W * b.height / b.width * 0.64, how: 'view', flat: true, all: true }] : []; }; /* what can be dragged, for the hand in pointer.js */
 turn($('view'), view, {});
 
 loop(dt => {
@@ -107,7 +108,8 @@ Lab.setup({
 });
 </script>
 <!-- quiz -->
-<script src="../assets/quiz.js?v=1"></script>
-<script src="../assets/quiz/electromagnetic-waves.js?v=1"></script>
+<script src="../assets/quiz-button.js?v=2"></script>
+<script src="../assets/quiz.js?v=2"></script>
+<script src="../assets/quiz/electromagnetic-waves.js?v=2"></script>
 </body>
 </html>

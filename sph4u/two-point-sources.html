@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim" id="p-two-source">
   <div class="left">
     <div class="stage"><canvas id="c3"></canvas></div>
@@ -151,6 +151,7 @@ function drawTwo(t){
   if(nod)arr.splice(3,0,['Nodal lines each side',N]);
   tiles($('r3'),arr,'Nodal lines: |PₙS₁ − PₙS₂| = (n − ½)λ');
 }
+window.DRAGS=()=>{const b=$('c3').getBoundingClientRect(),low=b.width&&probe.y*b.width/40>b.height-60;return [{id:'P',x:probe.x,y:probe.y,W:40,how:'all',up:!low,skip:low?3:1}];}; /* what can be dragged, for the hand in pointer.js */
 (function(){const c=$('c3');let drag=false;
   const at=e=>{const r=c.getBoundingClientRect(),s=40/r.width;return {x:(e.clientX-r.left)*s,y:(e.clientY-r.top)*s};};
   const mv=e=>{const p=at(e),top=40*c.clientHeight/c.clientWidth;probe.x=Math.min(39.5,Math.max(0.5,p.x));probe.y=Math.min(top-0.5,Math.max(0.5,p.y));};

@@ -18,8 +18,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=69"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=70"></script>
+<script src="../assets/site.js?v=78"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
@@ -226,6 +226,7 @@ function efV(px,py){let v=0;for(const c of EF.q){v+=KC*QC*c.s/(Math.hypot(px-c.x
   cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=at(e),q=EF.q[EF.drag];const X=Math.min(0.98,Math.max(0.02,p.x)),Y=Math.min(EF.H-0.02,Math.max(0.02,p.y)),W=cv.clientWidth,min=d=>(efR(q.s)+efR(d.s)+5)/W;let a=X,b=Y;for(let n=0;n<3;n++)for(const d of EF.q)if(d!==q){const u=a-d.x,v=b-d.y,r=Math.hypot(u,v),m=min(d);if(r<m){const z=r>1e-6?m/r:0;a=z?d.x+u*z:d.x+m;b=z?d.y+v*z:d.y;}}/* charges can touch but not overlap */
     if(a<0.01||a>0.99||b<0.01||b>EF.H-0.01||EF.q.some(d=>d!==q&&Math.hypot(a-d.x,b-d.y)<min(d)*0.98))return;q.x=a;q.y=b;EF.dirty=true;});
   for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{if(EF.drag>=0)EF.dirty=true;EF.drag=-1;});})();
+window.DRAGS=()=>EF.q.length&&EF.drag<0?[{id:'charge',x:EF.q[0].x,y:EF.q[0].y,W:1,how:'all',gap:efR(EF.q[0].s)+5,near:EF.q.map(c=>[c.x,c.y])}]:[]; /* what can be dragged, for the hand in pointer.js */
 const efStep=()=>EF.q.length>6?5e4:2e4,efN=()=>EF.q.length>6?6:8; /* lines for each microcoulomb */
 function efCompute(Wm,Hm){EF.eq=[];const F=EF.F=FL.make(EF.q,efN(),Hm,EF.drag>=0);EF.lines=F.lines;
   if($('eV').checked&&EF.q.length){const n=120,mm=Math.round(n*Hm/Wm),g=[];for(let j=0;j<=mm;j++){g.push([]);for(let i=0;i<=n;i++)g[j].push(efV(i/n*Wm,j/mm*Hm));}
