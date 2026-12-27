@@ -58,7 +58,7 @@ if (typeof module !== 'undefined') module.exports = SpeakerRounds;
 
 /* ---------- the drawings: flat tones, dark outlines on what matters, a thin light edge round people indoors ---------- */
 const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
-  const { TAU, clamp, mix, rr, carrier } = Kit, INK = '#141d2b', P = Game.path, CB = '#8fd0ff', CF = '#ffd60a', CI = '#ff8f9b';
+  const { TAU, clamp, mix, rr, carrier } = Kit, RAD = Math.PI / 180, INK = '#141d2b', P = Game.path, CB = '#8fd0ff', CF = '#ffd60a', CI = '#ff8f9b';
   const art = (x, list, e) => { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, col, w] of list) { const p = P(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (col) { x.strokeStyle = col; x.lineWidth = w || e; x.stroke(p); } } };
   const at = (x, a, b, sx, sy, fn) => { x.save(); x.translate(a, b); x.scale(sx, sy); fn(); x.restore(); };
   const dot = (x, a, b, r, c, e, w = 1.4) => { x.beginPath(); x.arc(a, b, r, 0, TAU); if (c) { x.fillStyle = c; x.fill(); } if (e) { x.strokeStyle = e; x.lineWidth = w; x.stroke(); } };
@@ -111,7 +111,9 @@ const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
     x.strokeStyle = SCARFD; x.lineWidth = 0.02 * k; x.lineCap = 'butt'; for (const i of [2, 4]) { x.beginPath(); x.moveTo(...A[i]); x.lineTo(...B[i]); x.stroke(); }
     x.strokeStyle = INK; x.lineWidth = e; x.beginPath(); for (const u of [0.2, 0.5, 0.8]) { const p = [mix(A[n][0], B[n][0], u), mix(A[n][1], B[n][1], u)], [c, d] = mid[n], [f, g] = mid[n - 1], l = Math.hypot(c - f, d - g) || 1; x.moveTo(...p); x.lineTo(p[0] + (c - f) / l * 0.03 * k, p[1] + (d - g) / l * 0.03 * k); } x.stroke();
   }
-  /* o: { mood, dip, tilt (radians, minus is toward the speaker), sway, wind, t, L and R: where each hand goes [x, y] from the point between his shoes, y up, bL and bR: which way each elbow bends, over: the arms go in front of his head } */
+  /* Each arm is two angles, [upper arm, forearm]: 0 hangs straight down, 90° points out to his side, 180° straight up. The elbow is the end of the upper arm, so it always points out from his body.
+     A hanging arm bends in toward the body (forearm a little less than the upper arm), a raised one bends up (forearm between the upper arm and 215°). Never a low elbow with the forearm out to the side: a real one doesn't go there */
+  /* o: { mood, dip, tilt (radians, minus is toward the speaker), sway, wind, t, L and R: the arms, over: the arms go in front of his head } */
   function body(x, k, o) {
     const e = clamp(k * 0.02, 1, 2.2), d = o.dip || 0, sw = o.sway || 0, wind = o.wind || 0, t = o.t || 0, S = q => [q[0] * k, -q[1] * k];
     for (const s of [-1, 1]) { const f = [s * 0.11, 0.09], hip = [s * 0.082 + sw, 0.79 - d], kn = joint(hip, f, 0.353, 0.35, s); limb(x, [hip, kn, [f[0], f[1] + 0.03]].map(S), [0.17 * k, 0.142 * k, 0.12 * k], JEANS, e); x.save(); x.translate(...S(f)); x.scale(k, k); art(x, [['M-.056 -.04Q-.09 .02 -.088 .06L.088 .06Q.09 .02 .056 -.04Q0 -.062 -.056 -.04Z', SHOE, INK], ['M-.092 .058L.092 .058L.09 .088L-.09 .088Z', '#2a1a12', INK]], e / k); x.restore(); }
@@ -119,15 +121,14 @@ const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
     const M = q => { x.save(); x.translate(0, d * k); x.scale(k, k); art(x, q, e / k); x.restore(); };
     M([['M-.168 -.87L-.17 -.76Q-.1 -.7 0 -.7Q.1 -.7 .17 -.76L.168 -.87Z', JEANS], ['M-.066 -1.27L-.062 -1.39L.062 -1.39L.066 -1.27Z', '#d3a681', INK], [BODY, TOP, INK], ['M-.17 -.876Q0 -.846 .17 -.876', 0, TRIM, 0.016], ['M-.075 -1.02Q-.03 -1 .03 -1.015', 0, TRIM, 0.01]]);
     const arms = () => { for (const s of [-1, 1]) {
-      const sh = [s * 0.194, 1.204 - d], to = (s < 0 ? o.L : o.R) || [s * 0.25, 0.73 - d];
-      const el = joint(sh, to, UP, FORE, (s < 0 ? o.bL : o.bR) || -s), l = Math.hypot(to[0] - el[0], to[1] - el[1]) || 1, f = [(to[0] - el[0]) / l, (to[1] - el[1]) / l], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], z = (s < 0 ? o.tL : o.tR) || 1, n = [f[1] * -s * z, -f[0] * -s * z], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
+      const sh = [s * 0.194, 1.204 - d], [au, af] = s < 0 ? o.L : o.R, el = [sh[0] + s * UP * Math.sin(au), sh[1] - UP * Math.cos(au)], f = [s * Math.sin(af), -Math.cos(af)], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], z = clamp((af / RAD - 25) / 25, -1, 1) * ((s < 0 ? o.tL : o.tR) || 1), n = [f[1] * -s * z, -f[0] * -s * z], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
       const hand = g => { run(x, [J(0, 0), J(0.034, -0.002), J(0.066, -0.006), J(0.094, -0.01)], [0.062 * k, 0.078 * k, 0.074 * k, 0.052 * k], g); run(x, [J(0.018, 0.024), J(0.046, 0.05), J(0.066, 0.054)], [0.034 * k, 0.028 * k, 0.024 * k], g); }; x.fillStyle = INK; hand(e * 0.8); x.fillStyle = SKIN; hand(0);
       limb(x, [sh, el, w].map(S), [0.122 * k, 0.106 * k, 0.09 * k], TOP, e);
       x.save(); x.translate(0, d * k); x.scale(k, k); x.clip(P(BODY)); x.scale(1 / k, 1 / k); x.fillStyle = TOP; x.beginPath(); x.arc(s * 0.194 * k, -1.204 * k, 0.061 * k + e * 1.3, 0, TAU); x.fill(); x.restore();
     } };
     if (!o.over) arms();
-    x.save(); x.translate(0, d * k); tail(x, k, e, wind, t); x.restore(); M([['M-.098 -1.3Q-.112 -1.352 -.08 -1.372Q0 -1.33 .08 -1.372Q.112 -1.352 .098 -1.3Q0 -1.232 -.098 -1.3Z', SCARF, INK], ['M-.05 -1.337L-.056 -1.275M.052 -1.337L.058 -1.275', 0, SCARFD, 0.016]]);
-    x.save(); x.translate(...S([0, 1.5 - d])); if (o.nod) x.rotate(o.nod); const r = 0.0148 * k; x.scale(r, r); face(x, o.mood, clamp(k * 0.018, 0.9, 2.4) / r, Math.max(1, 0.55 / r), wind, t); x.restore(); if (o.over) arms(); /* hands over his ears */
+    const scarf = () => { x.save(); x.translate(0, d * k); tail(x, k, e, wind, t); x.restore(); M([['M-.098 -1.3Q-.112 -1.352 -.08 -1.372Q0 -1.33 .08 -1.372Q.112 -1.352 .098 -1.3Q0 -1.232 -.098 -1.3Z', SCARF, INK], ['M-.05 -1.337L-.056 -1.275M.052 -1.337L.058 -1.275', 0, SCARFD, 0.016]]); }; scarf();
+    x.save(); x.translate(...S([0, 1.5 - d])); if (o.nod) x.rotate(o.nod); const r = 0.0148 * k; x.scale(r, r); face(x, o.mood, clamp(k * 0.018, 0.9, 2.4) / r, Math.max(1, 0.55 / r), wind, t); x.restore(); if (o.over) { arms(); /* hands over his ears, the scarf still in front of his shoulders */ x.save(); x.beginPath(); x.rect(-k, (d - 1.315) * k, 2 * k, k); x.clip(); scarf(); x.restore(); }
     x.restore();
   }
   /* him with a thin light edge, k pixels to the metre */
@@ -297,7 +298,7 @@ const marks = (kind, cur, dim) => { const v = Math.abs(cur) < 0.06 ? 0 : Math.si
 /* ---------- the Simulation tab ---------- */
 const S = { sig: 'ac', way: 1, pole: 1, kind: 'I', ph: 0, cur: 0, go: 0, t: 0, trace: [], past: Past(), wind: 0, r: 2 };
 seg($('sig'), v => { S.sig = v; $('sfc').hidden = v !== 'ac'; }); flowControl($('flow'), v => { S.kind = v; });
-$('rev').onclick = () => { S.way = -S.way; if (SAFE) Sfx.play('toggle', { k: 0.8 }); }; $('mag').onclick = () => { S.pole = -S.pole; if (SAFE) Sfx.play('toggle', { k: 0.6 }); };
+S.glide = null; $('rev').onclick = () => { S.way = -S.way; if (SAFE) Sfx.play('toggle', { k: 0.8 }); }; $('mag').onclick = () => { S.pole = -S.pole; if (SAFE) Sfx.play('toggle', { k: 0.6 }); };
 function drawSim(dt, now) {
   const { x, W, H } = simFit($('view'), 0.6, 1, 620), nar = W < 599, G = plan(W, H, 0, nar), I = +$('si').value, N = +$('sn').value, B = +$('sb').value, f = +$('sf').value, ac = S.sig === 'ac', F = R.force(N, I, B, S.r); x$ = x; if (reduce) dt *= 0.5;
   $('sio').textContent = I.toFixed(1) + ' A'; $('sno').textContent = N; $('sbo').textContent = B.toFixed(2) + ' T'; $('sfo').textContent = f + ' Hz';
@@ -317,24 +318,30 @@ function drawSim(dt, now) {
   const fw = Math.abs(Fn) < 0.3 ? '' : Fn > 0 ? ' [toward you]' : ' [away]'; A.words(x, [['F', 'M', 1], [fw || ' = 0']], cx, cy + R0 + (nar ? 13 : 17), { a: 'center', s: nar ? 12.5 : 14, c: A.CF });
   /* Mr. Li: he hears only a cone that keeps moving */
   const loud = ac ? clamp((F - 14) / 9, 0, 1) : 0, soft = !ac || F < 3; S.wind += (loud - S.wind) * (1 - Math.exp(-dt * 4)); const bt = S.t * TAU * 0.8, w = S.wind;
-  A.man(x, G.man, G.floor + 3, G.k, { t: reduce ? 0 : S.t, ...(w > 0.4 ? POSE.loud(S.t, w) : soft ? POSE.quiet() : POSE.dance(reduce ? 0 : bt)) });
+  const pose = S.pose = S.glide(w > 0.4 ? POSE.loud(S.t, w) : soft ? POSE.quiet() : POSE.dance(reduce ? 0 : bt), dt); A.man(x, G.man, G.floor + 3, G.k, { ...pose, t: reduce ? 0 : S.t });
   if (soft && !ac) A.bubble(x, nar ? ['Is it on?'] : ['Is it on? I can’t hear a thing.'], G.man + 0.24 * G.k, G.floor - 1.2 * G.k, G.man + 0.13 * G.k, G.floor - 1.38 * G.k, nar ? 12.5 : 14.5, W);
   if (SAFE && ac && dt) Sfx.hold('pure', clamp(Math.sqrt(F / 30), 0.06, 1), f / 400);
   tiles($('out'), [['Wire in the field L', R.wire(N, S.r).toFixed(2) + ' m'], [`Push on the cone <span style="white-space:nowrap">${V('F')}<sub>M</sub></span>${ac ? ' at its largest' : ''}`, F.toFixed(2) + ' N' + (ac ? '' : S.way * S.pole > 0 ? ' [right]' : ' [left]')], ['The cone', ac ? `moves out and in ${f} times a second` : 'is held still, so there is no sound', 1]], `F<sub>M</sub> = ILB, with L = N(2πr) and r = 2.00 cm`);
 }
+/* L is the arm on the speaker's side. hiL, hiR: a raised arm */
+const deg = (a, b) => [a * Math.PI / 180, b * Math.PI / 180], REST = deg(13, -3);
 const POSE = {
-  idle: t => ({ mood: 'aim', L: [-0.26, 0.74], R: [0.25, 0.73], dip: 0.004 + 0.004 * Math.sin(t * 2) }),
-  quiet: () => ({ mood: 'hear', L: [-0.265, 1.47], R: [0.24, 0.735], bL: 1, tL: -1, tilt: -0.13, nod: -0.06, sway: -0.015 }),
-  dance: b => { const q = Math.sin(b), c = Math.cos(b), up = 0.5 + 0.5 * q; return { mood: 'glee', L: [-0.37 + 0.03 * up, mix(1.02, 1.58, up)], R: [0.37 - 0.03 * (1 - up), mix(1.58, 1.02, up)], bL: 1, bR: -1, sway: 0.035 * q, tilt: 0.05 * q, dip: 0.012 + 0.018 * Math.abs(c), nod: 0.07 * c }; },
-  loud: (t, w) => ({ mood: 'loud', L: [-0.262, 1.47], R: [0.262, 1.47], bL: 1, bR: -1, over: 1, tilt: 0.11 * w, sway: 0.03, wind: w, nod: 0.05 + 0.03 * Math.sin(t * 23) * w }),
-  sucked: (t, w) => ({ mood: 'wow', L: [-0.4, 0.9], R: [0.34, 0.8], tilt: -0.09 * w, sway: -0.03, wind: -0.8 * w }),
-  puzzled: () => ({ mood: 'huh', L: [-0.24, 0.74], R: [0.36, 1.02], bR: -1, tilt: 0 }),
+  idle: t => ({ mood: 'aim', L: REST, R: REST, dip: 0.0015 + 0.0015 * Math.sin(t * 2) }),
+  quiet: () => ({ mood: 'hear', L: deg(114, 229), R: REST, hiL: 1, tL: -1, tilt: -0.13, nod: -0.06, sway: -0.015 }),
+  /* hands up, one after the other: the elbow lifts and the forearm stays up */
+  dance: b => { const q = Math.sin(b), arm = u => deg(mix(46, 116, u), mix(168, 184, u)), up = 0.5 + 0.5 * q; return { mood: 'glee', L: arm(up), R: arm(1 - up), hiL: 1, hiR: 1, sway: 0.032 * q, tilt: 0.07 * q, dip: 0.003 + 0.009 * (0.5 + 0.5 * Math.cos(2 * b)), nod: -0.05 * q }; },
+  loud: (t, w) => ({ mood: 'loud', L: deg(116, 234), R: deg(116, 234), hiL: 1, hiR: 1, over: 1, tilt: 0.08 * w, sway: 0.004, wind: w, nod: 0.05 + 0.03 * Math.sin(t * 23) * w }),
+  sucked: (t, w) => ({ mood: 'wow', L: deg(52, 40), R: deg(34, 20), tilt: -0.09 * w, sway: -0.03, wind: -0.8 * w }),
+  puzzled: () => ({ mood: 'huh', L: REST, R: deg(128, 214), hiR: 1, over: 1, tilt: 0 }),
 };
-/* a pose that moves smoothly into the next */
-const Glide = () => { let p = null; return (q, dt) => { const n = v => typeof v === 'number' ? v : 0; if (!p) return p = { ...q }; const u = 1 - Math.exp(-dt * 9), o = { ...q }; for (const v of ['tilt', 'sway', 'wind', 'nod', 'dip']) o[v] = mix(n(p[v]), n(q[v]), u); for (const h of ['L', 'R']) o[h] = q[h].map((v, i) => typeof v === 'number' ? mix(p[h][i], v, u) : v); return p = o; }; };
+/* A pose that moves smoothly into the next. An arm goes from low to raised by swinging out to the side almost straight, as a real one does, and only then folds */
+const Glide = () => { let p = null; const HALF = deg(88, 94), low = {}, high = {}, m = {}; return (q, dt) => { const n = v => typeof v === 'number' ? v : 0, u = 1 - Math.exp(-dt * 9), o = { ...q }; if (!p) { p = { ...q }; for (const h of ['L', 'R']) { low[h] = q['hi' + h] ? REST : q[h]; high[h] = q['hi' + h] ? q[h] : HALF; m[h] = q['hi' + h] ? 1 : 0; } }
+  for (const v of ['tilt', 'sway', 'wind', 'nod', 'dip']) o[v] = mix(n(p[v]), n(q[v]), u);
+  for (const h of ['L', 'R']) { const hi = q['hi' + h], keep = hi ? high : low, near = hi ? m[h] > 0.02 : m[h] < 0.98; keep[h] = near ? keep[h].map((v, i) => mix(v, q[h][i], 1 - Math.exp(-dt * 16))) : q[h]; m[h] = clamp(m[h] + (hi ? 1 : -1) * dt / 0.34, 0, 1); const e = m[h] * m[h] * (3 - 2 * m[h]); o[h] = low[h].map((v, i) => e < 0.5 ? mix(v, HALF[i], e * 2) : mix(HALF[i], high[h][i], e * 2 - 1)); }
+  if (!(m.L > 0.8 || m.R > 0.8)) o.over = 0; return p = o; }; };
 
 /* ---------- the game ---------- */
-const J = { n: -1, st: 'aim', t: 0, m: null, r: null, bad: 0, way: 0, kind: 'I', go: 0, needle: 0, f: 1 / 0.6 }; let last = [], glide = Glide(); const past = Past();
+const J = { n: -1, st: 'aim', t: 0, m: null, r: null, bad: 0, way: 0, kind: 'I', go: 0, needle: 0, f: 1 / 0.6 }; let last = [], glide = Glide(); S.glide = Glide(); const past = Past();
 const T1 = 0.5, T2 = 1.6, LONG = 3.6, f3 = v => { const s = (+v).toPrecision(3); return s.includes('e') ? String(+s) : s; }, rad = v => (+v).toFixed(2) + ' cm', tes = v => (+v).toFixed(2) + ' T', amp = v => (+v).toFixed(2) + ' A', num = v => { const q = +(+v).toFixed(3); return (String(q).split('.')[1] || '').length < 2 ? q.toFixed(2) : String(q); };
 const USES = { way: [], amps: ['gi'], turns: ['gn'], reel: ['gn', 'gi'], limit: ['gn', 'gi'] };
 const ans = () => ({ way: J.way, I: +$('gi').value, N: Math.round(+$('gn').value) });
@@ -399,7 +406,7 @@ function draw(dt, now) {
   const lam = clamp((G.man - G.end) * 0.55, 54, 104), speed = lam * J.f, hear = Math.min(1.25, (G.man - 0.2 * G.k - G.end) / speed), tn = st === 'run' ? t : J.long + (J.after || 0), px = 0.066 * lam / 8; if (st === 'aim') airOf(G, () => 0, 1); else airOf(G, a => past.at(tn - a / speed) * px * 1.0);
   /* the shelf, and what falls off it */
   const n = nar ? 4 : 5, kk = nar ? 0.98 : 1.16 * G.z, sw = n * (nar ? 33 : 44 * G.z) + 8, sa = nar ? W - sw - 5 : clamp(G.man + 0.1 * G.k, 0, W - sw - 14), sy = T + 46 * kk + (nar ? 5 : 16 * G.z), rock = r && r.what === 'loud' && st === 'run' ? clamp((t - T2 - hear) / 0.4, 0, 1) : 0;
-  const DROP = nar ? { 0: [0.5, -24] } : { 0: [0.85, 34 * G.z], 1: [0.4, 40 * G.z], 2: [1.35, 56 * G.z] };
+  const DROP = nar ? { 0: [0.5, -24] } : { 1: [0.4, 40 * G.z], 2: [1.35, 56 * G.z] };
   A.shelf(x, sa, sy, sw); const low = [];
   for (let i = 0; i < n; i++) { const a0 = sa + 4 + (i + 0.5) * (sw - 8) / n, shake = rock && !reduce ? 1.8 * Math.sin(now * 46 + i * 2) : 0, f = DROP[i], q = r && r.what === 'loud' && f && st !== 'aim' ? (st === 'run' ? t : 99) - T2 - hear - f[0] : -1; if (q <= 0) { A.thing(x, STUFF[i], a0 + shake, sy, kk, shake * 0.05); continue; }
     /* it slides off the front edge, falls beside him and stays where it lands */ const g = 5 * G.k, drop = G.floor + 9 - sy, tf = Math.sqrt(2 * drop / g), v = Math.min(q, tf), u = v / tf, b = q > tf ? Math.sin(Math.min(1, (q - tf) / 0.3) * Math.PI) * 9 : 0; low.push([STUFF[i], a0 + f[1] * u, sy + g * v * v / 2 - b, kk, { 0: 1.35, 1: -0.25, 2: 0.4, 3: 0.2 }[i] * u]); }
@@ -413,7 +420,7 @@ function draw(dt, now) {
   /* Mr. Li */
   const w = r ? r.what : '', heard = st === 'run' ? clamp((t - T2 - hear) / 0.3, 0, 1) : 1, bt = TAU * J.f / 2 * (t - T2); let pose = POSE.idle(reduce ? 0 : now);
   if (st !== 'aim' && r) { if (w === 'way' || w === 'jam') { const q = st === 'run' ? clamp((t - T1 - 0.1) / 0.3, 0, 1) * clamp((2.4 - t) / 0.4, 0, 1) : 0; pose = w === 'way' && q > 0.1 ? POSE.sucked(now, q) : POSE.puzzled(); } else if (heard > 0) pose = w === 'won' ? st === 'run' ? POSE.dance(reduce ? 0 : bt) : { ...POSE.dance(reduce ? 1.2 : now * 4.2), mood: 'glee' } : w === 'loud' ? POSE.loud(st === 'run' ? t : 0, st === 'run' ? heard : 0.5) : w === 'quiet' ? POSE.quiet() : POSE.puzzled(); }
-  const pp = glide(pose, dt); A.man(x, G.man, G.floor + 3, G.k, { ...pp, t: reduce ? 0 : st === 'run' ? now : now * 0.12 }); low.forEach(q => A.thing(x, ...q));
+  const pp = J.pose = glide(pose, dt); if (nar) low.forEach(q => A.thing(x, ...q)); A.man(x, G.man, G.floor + 3, G.k, { ...pp, t: reduce ? 0 : st === 'run' ? now : now * 0.12 }); if (!nar) low.forEach(q => A.thing(x, ...q));
   if (w === 'won' && heard > 0 && st === 'run' && !reduce) for (let i = 0; i < 3; i++) { const u = (now * 0.42 + i / 3) % 1; x.globalAlpha = Math.min(1, 4 * u, 3 * (1 - u)); A.note(x, G.man + (i % 2 ? 1 : -1) * (0.5 * G.k + 6 * Math.sin(now * 3 + i)) * (nar ? 0.86 : 1), G.floor - (0.75 + 0.8 * u) * G.k, nar ? 0.8 : 1, ['#ffe04a', '#8fd0ff', '#ff9fb0'][i], i === 1); x.globalAlpha = 1; }
   if (st !== 'aim' && st !== 'run' && w) { const q = w === 'won' ? SAY.won[m.k] : SAY[w], z = nar ? 12.5 : 14.5, rs = wrap(x, q, nar ? 132 : 210, z), h = rs.length * (z + 4) + 12, y = nar ? Math.max(sy + 15, G.floor - 1.8 * G.k - h) : G.floor - 1.35 * G.k - h * 0.5; if (nar) A.bubble(x, rs, W - 160, y, G.man + pp.sway * G.k - 4, Math.max(y + h + 5, G.floor - 1.74 * G.k), z, W); else { const l = G.man + (w === 'won' ? 0.62 : w === 'loud' ? 0.78 : 0.55) * G.k; A.bubble(x, rs, l, sy + 26, G.man + 0.2 * G.k, G.floor - 1.52 * G.k, z, W); } }
   /* the numbers of this round, under the task */

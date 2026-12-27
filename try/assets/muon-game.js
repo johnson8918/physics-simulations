@@ -64,6 +64,8 @@ const MuonArt = typeof Kit === 'undefined' ? null : (() => {
   const SKIN = '#f0bd93', TOP = '#7b869c', TRIM = '#566178', JEANS = '#3f62a0', SHOE = '#9a5a2e', HAIR = '#1b1d26', LINE = '#b97b50', UP = 0.27, FORE = 0.235;
   const BODY = 'M-.16 -.83Q-.176 -1 -.205 -1.12Q-.262 -1.24 -.176 -1.285Q-.1 -1.312 -.07 -1.312Q0 -1.262 .07 -1.312Q.1 -1.312 .176 -1.285Q.262 -1.24 .205 -1.12Q.176 -1 .16 -.83Q0 -.8 -.16 -.83Z';
   const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = clamp(Math.hypot(dx, dy), Math.abs(p - q) + 1e-3, p + q - 1e-4), th = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
+  /* the elbow of an arm in a front view, s: -1 on the left of the picture, 1 on the right. Of the two ways an arm can bend it takes the one with the elbow further out or down, never in toward the body */
+  const elbow = (a, b, p, q, s) => { const [u, v] = [1, -1].map(z => joint(a, b, p, q, z)), out = e => s * e[0] - e[1]; return out(u) >= out(v) ? u : v; };
   const run = (x, p, w, g) => { x.beginPath(); p.forEach(([a, b], i) => { const r = w[i] / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, s = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * s, d - v * s); x.lineTo(c + u * s, d + v * s); x.closePath(); } }); x.fill('nonzero'); };
   const limb = (x, p, w, c, e) => { x.fillStyle = INK; run(x, p, w, e); x.fillStyle = c; run(x, p, w, 0); };
   function face(x, mood, e, z) {
@@ -75,14 +77,14 @@ const MuonArt = typeof Kit === 'undefined' ? null : (() => {
     if (mood === 'wow') E([['M-3.6 7Q-3.4 5.6 0 5.6Q3.4 5.6 3.6 7Q3.8 11 0 11.2Q-3.8 11 -3.6 7Z', '#5b1d22', INK, 1], ['M-2.9 6.6Q0 5.9 2.9 6.6L2.6 7.4L-2.6 7.4Z', '#fff']]); else if (mood === 'glee') E([['M-4 5.9Q0 6.9 4 5.9Q3.6 9.8 0 9.9Q-3.6 9.8 -4 5.9Z', '#5b1d22', INK, 1.1], ['M-3.5 6.4Q0 7.2 3.5 6.4L3.1 7.5Q0 8.1 -3.1 7.5Z', '#fff']]); else if (mood === 'sad') E([['M-2.6 8.4Q0 6.2 2.6 8.4', 0, INK, 1.3 * z]]); else E([['M-2.6 7.1Q0 8.9 2.6 7.1', 0, INK, 1.3 * z]]);
     E([['M-9.4 1.6Q-11.6 -3.4 -10.6 -7.6Q-8.8 -13.4 -2.4 -13.8Q3.6 -15.6 8 -12Q11.8 -8.8 10.6 -3.4L9.4 1.6Q9 -1.6 7.9 -4.4L5.6 -3.2L3.3 -5.8L.8 -3.4L-1.8 -5.8L-4.3 -3.2L-6.7 -5Q-8.7 -2.6 -9.4 1.6Z', HAIR, INK], ['M-7.6 -7Q-5.6 -11 -1 -11.6M-2 -8.4Q1 -11.6 5.4 -11.4M4.4 -8Q6.6 -9.6 8.6 -8.6', 0, '#5d6980', 1.1]]);
   }
-  /* o: { mood, dip, L and R: where each hand goes [x, y] from the point between his shoes, y up, bL and bR: which way each elbow bends } */
+  /* o: { mood, dip, L and R: where each hand goes [x, y] from the point between his shoes, y up. The elbows find their own way } */
   function body(x, k, o) {
     const e = clamp(k * 0.02, 1, 2.2), d = o.dip || 0, S = q => [q[0] * k, -q[1] * k];
     for (const s of [-1, 1]) { const f = [s * 0.11, 0.09], hip = [s * 0.082, 0.79 - d], kn = joint(hip, f, 0.353, 0.35, s); limb(x, [hip, kn, [f[0], f[1] + 0.03]].map(S), [0.17 * k, 0.142 * k, 0.12 * k], JEANS, e); x.save(); x.translate(...S(f)); x.scale(k, k); art(x, [['M-.056 -.04Q-.09 .02 -.088 .06L.088 .06Q.09 .02 .056 -.04Q0 -.062 -.056 -.04Z', SHOE, INK], ['M-.092 .058L.092 .058L.09 .088L-.09 .088Z', '#2a1a12', INK]], e / k); x.restore(); }
     const M = q => { x.save(); x.translate(0, d * k); x.scale(k, k); art(x, q, e / k); x.restore(); };
     M([['M-.168 -.87L-.17 -.76Q-.1 -.7 0 -.7Q.1 -.7 .17 -.76L.168 -.87Z', JEANS], ['M-.066 -1.27L-.062 -1.39L.062 -1.39L.066 -1.27Z', '#d3a681', INK], [BODY, TOP, INK], ['M-.17 -.876Q0 -.846 .17 -.876', 0, TRIM, 0.016], ['M-.082 -1.31Q0 -1.236 .082 -1.31', 0, TRIM, 0.022], ['M-.075 -1.02Q-.03 -1 .03 -1.015', 0, TRIM, 0.01]]);
     for (const s of [-1, 1]) {
-      const sh = [s * 0.194, 1.204 - d], to = (s < 0 ? o.L : o.R) || [s * 0.25, 0.73 - d], el = joint(sh, to, UP, FORE, (s < 0 ? o.bL : o.bR) || -s), l = Math.hypot(to[0] - el[0], to[1] - el[1]) || 1, f = [(to[0] - el[0]) / l, (to[1] - el[1]) / l], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], n = [f[1] * -s, -f[0] * -s], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
+      const sh = [s * 0.194, 1.204 - d], to = (s < 0 ? o.L : o.R) || [s * 0.265, 0.72 - d], el = elbow(sh, to, UP, FORE, s), l = Math.hypot(to[0] - el[0], to[1] - el[1]) || 1, f = [(to[0] - el[0]) / l, (to[1] - el[1]) / l], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], t = f[1] < -0.6 ? s : -s, /* a hanging hand has its thumb toward the body */ n = [f[1] * t, -f[0] * t], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
       const hand = g => { run(x, [J(0, 0), J(0.034, -0.002), J(0.066, -0.006), J(0.094, -0.01)], [0.062 * k, 0.078 * k, 0.074 * k, 0.052 * k], g); run(x, [J(0.018, 0.024), J(0.046, 0.05), J(0.066, 0.054)], [0.034 * k, 0.028 * k, 0.024 * k], g); }; x.fillStyle = INK; hand(e * 0.8); x.fillStyle = SKIN; hand(0);
       limb(x, [sh, el, w].map(S), [0.122 * k, 0.106 * k, 0.09 * k], TOP, e);
       /* the sleeve runs into the sweater without a line */
@@ -296,7 +298,7 @@ function draw(dt, t) {
   Game.banner(x, W, nar, hd);
 }
 const tag = (G, t) => lab(G.x, t, 9, G.T + (G.nar ? 14 : 18), { a: 'left', s: G.nar ? 12.5 : 14.5, w: 700, c: '#c9d9f0' });
-const pose = st => st === 'won' ? { mood: 'glee', L: [-0.33, 1.63], R: [0.33, 1.63], bL: -1, bR: 1 } : st === 'lost' || st === 'out' ? { mood: 'sad', L: [-0.44, 1.02], R: [0.44, 1.02] } : { mood: st === 'run' ? 'wow' : 'up', L: [-0.42, 0.72], R: [0.25, 0.73] };
+const pose = st => st === 'won' ? { mood: 'glee', L: [-0.33, 1.63], R: [0.33, 1.63] } : st === 'lost' || st === 'out' ? { mood: 'sad', L: [-0.5, 1.05], R: [0.5, 1.05] } : { mood: st === 'run' ? 'wow' : 'up', L: [-0.42, 0.72] };
 /* the front of the detector: how many of them it has counted, with a mark at the goal */
 function reading(G, y, part, end) {
   const { x, l, r, nar, dh, z } = G, top = 6 * z + 1, mid = y + (dh + top) / 2, s = nar ? 13.5 : 16, a = l + 9, wt = width(x, '00.0%', s, 800), w = r - l - wt - 26, h = nar ? 7 : 9; A.box(x, a, mid - h / 2, w, h, h / 2, '#0b1322', '#5d7499', 1.1);
