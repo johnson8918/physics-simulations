@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Why motors need a split ring · SPH3U</title>
+<meta name="description" content="Run two motors side by side, one with a split ring and one without, and watch the current in each side of the coil.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=64"></script>
+<script src="../assets/site.js?v=52"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Two motors seen from a raised corner. Each has a coil between magnet poles N and S, rings, brushes and a battery. One has a split ring and the other has two plain rings."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Both coils start flat, at rest. What will each one do when you press Play?</span></p>
+      <p><b>Try</b> <span>Go through the four steps. At each one, compare the current and the force on side A in the two motors.</span></p>
+      <p><b>Explain</b> <span>Which motor’s coil current changes direction, and where is the coil when it does? Use that to explain what each motor does after half a turn.</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Why motors need a split ring</h1>
+    <p class="note">Both motors have the same coil, magnets and battery. One has a split ring. The other has plain rings, also called slip rings.</p>
+    <style>.stage canvas{touch-action:pan-y pinch-zoom}.flow{gap:6px}.flow .seg{grid-auto-columns:auto}.flow .seg button{font-size:14px;padding:0 3px;white-space:nowrap}.panel .flow p,#cap{text-wrap:pretty}#cap{min-height:3.1em}#play{flex:1 1 130px}#again{flex:1 1 110px}.cmp{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.3}.cmp th,.cmp td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line);width:35%}.cmp th:first-child,.cmp td:first-child{width:30%;font-weight:600}.cmp thead th{color:var(--mute);font-size:13px;font-weight:600}</style>
+    <div class="row"><button class="btn acc" id="play">Play</button><button class="btn" id="again">Start again</button></div>
+    <div class="seg" role="group" aria-label="Stop at a step" id="steps"><button data-v="0" aria-pressed="true">Step 1</button><button data-v="1" aria-pressed="false">Step 2</button><button data-v="2" aria-pressed="false">Step 3</button><button data-v="3" aria-pressed="false">Step 4</button></div>
+    <p id="cap" aria-live="polite"></p>
+    <div class="ctl"><label for="sp">Speed <output id="spo"></output></label><input type="range" id="sp" min="0.1" max="1" step="0.05" value="0.35"></div>
+    <div class="ctl"><label for="an">Turn both coils by hand <output id="ano"></output></label><input type="range" id="an" min="0" max="360" step="1" value="0"></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
+    <div id="out"></div>
+    <p class="formula">Right-hand rule #3 on each side of the coil: fingers from N to S, thumb along the conventional current, palm faces the force.</p>
+  </div>
+</section>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/coil.js?v=2"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, back, width, txt, line, FLOW, set, seg, loop, reduce } = Kit, { draw, turn, onGap, side, wrap } = Coil;
+/* the turning effect of the two forces, less a drag that grows with speed */
+const K = 2.5, DRAG = 0.1, M = [{ rings: 'split', name: 'Split ring' }, { rings: 'plain', name: 'Two plain rings' }];
+const current = (m, phi) => m.rings === 'split' ? onGap(phi) ? 0 : side(phi) : 1;
+const push = (m, phi) => current(m, phi) * Math.cos(phi);
+const step = (m, h) => { m.w += (K * push(m, m.phi) - DRAG * m.w * Math.abs(m.w)) * h; m.phi += m.w * h; };
+/* speeds that the split ring motor has as it reaches each step from rest, so Play carries on with the right momentum */
+const W0 = [0, 0, 0, 0]; { const m = { rings: 'split', phi: 0, w: 0, }; for (const [i, q] of [[1, TAU / 4], [2, TAU / 2], [3, TAU]]) { while (m.phi < q) step(m, 0.002); W0[i] = m.w; } }
+const ANG = [0, 90, 180, 360], CAPS = ['<b>Step 1:</b> the coils lie flat and current flows. The forces push one side up and the other side down.', '<b>Step 2:</b> the coils are upright, still moving from the push they had. Look at where the brushes touch the rings.', '<b>Step 3:</b> A and B have swapped places in both motors. Compare the currents and the forces.', '<b>Step 4:</b> back to the start. The coil with plain rings is held here by hand, because it can’t get here by itself.'];
+let flow = 'I', run = false, at = 0, go = null, hand = false, geo = [], grab = null;
+M.forEach(m => m.r = { c: 0.2, w: 0.12 });
+const settle = i => { at = i; M[0].w = W0[i]; M[1].w = i === 1 ? W0[1] : 0; M.forEach(m => m.phi = ANG[i] * D); go = null; };
+const reset = () => { run = hand = false; settle(0); M.forEach(m => m.n = 0); };
+reset();
+seg($('flow'), v => flow = v);
+const steps = [...$('steps').children];
+steps.forEach((b, i) => b.onclick = () => { run = hand = false; at = i; const to = ANG[i] * D, from = M.map(m => { let q = ((m.phi % TAU) + TAU) % TAU; if (q > TAU - 1e-6) q = 0; return !i && q > Math.PI ? q - TAU : q; }); M.forEach(m => m.w = 0); if (reduce) settle(i); else go = { i, from, to, t: 0, T: 0.25 + Math.max(...from.map(q => Math.abs(to - q))) / 2.6 }; });
+$('again').onclick = reset;
+$('play').onclick = () => { if (go) settle(go.i); run = !run; if (run) { at = null; hand = false; } };
+const turnTo = q => { run = false; go = at = null; hand = true; M.forEach(m => { m.phi = q; m.w = 0; }); };
+$('an').addEventListener('input', () => turnTo(+$('an').value * D));
+/* drag a coil. Only a touch on a coil is taken, so the page still scrolls from the rest of the picture */
+let scale = 1; /* width of the drawing area */
+const cv = $('view'), spot = e => { const r = cv.getBoundingClientRect(), k = scale / (r.width || scale); return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }, over = p => geo.findIndex(g => g.hit(...p));
+cv.addEventListener('touchstart', e => { if (over(spot(e.touches[0])) >= 0) e.preventDefault(); }, { passive: false });
+cv.addEventListener('pointerdown', e => { const p = spot(e), i = over(p); if (i < 0) return; grab = { i, d: M[i].phi - geo[i].angle(...p) }; cv.setPointerCapture(e.pointerId); turnTo(M[i].phi); });
+cv.addEventListener('pointermove', e => { const p = spot(e); if (!grab) { cv.style.cursor = over(p) >= 0 ? 'grab' : ''; return; } turnTo(M[0].phi + wrap(geo[grab.i].angle(...p) + grab.d - M[0].phi)); });
+['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => grab = null));
+
+const sp0 = () => +$('sp').value;
+loop(dt => {
+  const flowRate = run || go || hand || at !== null ? 0.2 + sp0() : 0, { x, W, H } = window.simFit ? simFit($('view'), 0.58, 0.76, 520) : fit($('view'), 0.58, 0.76, 520), nar = W < 600, mid = W < 780, sp = sp0(), F = FLOW[flow];
+  if (run) { const n = Math.ceil(dt * sp / 0.002); for (let i = 0; i < n; i++) M.forEach(m => step(m, dt * sp / n)); }
+  if (go) { go.t += dt; const u = clamp(go.t / go.T, 0, 1), k = u * u * (3 - 2 * u); M.forEach((m, i) => m.phi = mix(go.from[i], go.to, k)); if (u === 1) settle(go.i); }
+  scale = W; back(x, W, H); geo = [];
+  const cwid = W / 2, foot = nar ? 24 : 32, ch = H - foot, top = nar ? 44 : mid ? 56 : 38, a = Math.min(cwid / (nar ? 4.26 : 4.98), (ch - top - 4) / (nar ? 4.3 : 4.62)), up = nar ? 1.62 : 1.72, y0 = top + Math.max(0, (ch - top - 4 - a * (nar ? 4.3 : 4.62)) / 2);
+  M.forEach((m, i) => {
+    const ox = cwid * (i + 0.5), I = current(m, m.phi), left = cwid * i + (nar ? 12 : 20), right = cwid * (i + 1) - 20, ty = nar ? 18 : 24;
+    m.r.c -= I * F.dir * dt * flowRate; m.r.w += (I ? 1 : 0) * F.dir * dt * flowRate; if (I) m.last = I;
+    geo.push(draw(x, { cx: ox, cy: y0 + a * up, a, nar, top: nar ? 40 : mid ? 52 : 32, still: at !== null && !go, phi: m.phi, rings: m.rings, I, J: I ? 1 : 0, last: m.last, lastJ: 1, flow, run: m.r, forces: true, source: 'battery' }));
+    /* how often the current in the coil has reversed since the start */
+    const gap = m.rings === 'split' && onGap(m.phi), n = m.rings === 'split' ? Math.abs(Math.round(m.phi / Math.PI)) : 0; if (n !== m.n) { if (n > m.n) m.flash = 0.8; m.n = n; } m.flash = Math.max(0, (m.flash || 0) - dt);
+    txt(x, m.name, left, ty, { s: nar ? 15 : 19, w: 800 });
+    const word = gap && !run ? mid ? 'Brushes on the gaps' : 'Brushes on the gaps: no current' : (mid ? 'Current reversed: ' : 'Coil current reversed: ') + n + (n === 1 ? ' time' : ' times');
+    txt(x, word, mid ? left : right, nar ? 35 : mid ? 45 : ty, { a: mid ? 'left' : 'right', s: nar ? 12.5 : 14.5, w: 700, c: m.flash || gap ? C.YE : C.TM });
+    /* the push from the two forces, and which way the coil is moving */
+    const p = push(m, m.phi), dp = Math.abs(p) < 0.02 ? 0 : Math.sign(p), dw = Math.abs(m.w) < 0.03 ? 0 : Math.sign(m.w), r = clamp(a * 0.17, 9, 14), by = y0 + a * (up + (nar ? 2.2 : 2.36)), s = nar ? 12.5 : 14.5; m.dp = dp; m.dw = dw;
+    [['Push', dp, C.YE, nar ? 0.45 : 0.62], ['Motion', dw, C.TX, nar ? 1.5 : 1.72]].forEach(([t, d, c, k]) => { const px = ox + a * k; turn(x, px, by - a * 0.13, r, d, c); txt(x, t, px, by + r + (nar ? 5 : 6), { a: 'center', s, w: 700, c: d ? c : C.TM }); });
+  });
+  line(x, [[W / 2, 12], [W / 2, ch - 4]], 'rgba(150,175,220,.28)', 1.5);
+  txt(x, F.cap, W / 2, H - foot / 2 - 2, { a: 'center', s: nar ? 13 : 14.5, w: 700 });
+
+  steps.forEach((b, i) => b.setAttribute('aria-pressed', at === i));
+  set($('play'), run ? 'Pause' : 'Play'); $('spo').textContent = '× ' + f(sp, 2); set($('say'), F.say);
+  set($('cap'), at !== null ? CAPS[at] : hand ? 'You’re holding both coils at the same angle. Press Play to let them go.' : run ? 'Both motors are running. Watch the push and motion arrows under each one.' : 'Paused. Press a step to put both coils at the same angle.');
+  const deg = Math.round((((M[0].phi / D) % 360) + 360) % 360); if (document.activeElement !== $('an') || run || go) { $('an').value = deg; $('an').style.setProperty('--p', deg / 3.6 + '%'); } $('ano').textContent = run ? 'running' : deg + '°';
+  const word = (d, u, v) => d > 0 ? u : d < 0 ? v : 'None', row = (t, g) => `<tr><td>${t}</td>${M.map(m => `<td>${g(m)}</td>`).join('')}</tr>`;
+  set($('out'), '<table class="cmp"><thead><tr><th>Now</th><th>Split ring</th><th>Plain rings</th></tr></thead><tbody>' + row('Current in A', m => word(current(m, m.phi), 'Toward you', 'Away')) + row('Force on A', m => word(current(m, m.phi), 'Up', 'Down')) + row('Force on B', m => word(-current(m, m.phi), 'Up', 'Down')) + row('Turning push', m => word(m.dp, 'Forward', 'Backward')) + '</tbody></table>');
+});
+}
+</script>
+</body>
+</html>
