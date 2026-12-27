@@ -9,16 +9,17 @@ const Guitar = (() => {
   const FRET = n => 2 ** (-n / 12); /* fret n is this share of the string from the saddle */
 
   /* ---- the body: half a outline, u along (in string lengths), v across (in half widths) ---- */
-  const HALF = [[-0.335, 0], [-0.335, -0.66, -0.27, -1, -0.13, -1], [0.02, -1, 0.07, -0.715, 0.165, -0.705], [0.235, -0.7, 0.25, -0.775, 0.325, -0.775], [0.415, -0.775, 0.447, -0.62, 0.447, -0.3]];
+  /* a real acoustic, in string lengths of 0.648 m: the body is 0.49 m long and 0.38 m wide, and meets the neck at fret 14 */
+  const HALF = [[-0.311, 0], [-0.311, -0.64, -0.25, -1, -0.125, -1], [0.005, -1, 0.05, -0.655, 0.14, -0.645], [0.2, -0.64, 0.235, -0.755, 0.305, -0.755], [0.385, -0.755, 0.4454, -0.6, 0.4454, -0.28]];
   function outline(x, S, V, g = 0) {
-    const P = (u, v, s) => { const k = 1 + g / V; return [(u - 0.056) * S * (1 + g / (0.39 * S)) + 0.056 * S, v * V * k * s]; };
+    const P = (u, v, s) => { const k = 1 + g / V; return [(u - 0.067) * S * (1 + g / (0.378 * S)) + 0.067 * S, v * V * k * s]; };
     x.beginPath(); x.moveTo(...P(...HALF[0], 1)); for (const q of HALF.slice(1)) x.bezierCurveTo(...P(q[0], q[1], 1), ...P(q[2], q[3], 1), ...P(q[4], q[5], 1));
-    x.lineTo(...P(0.447, -0.3, -1)); for (let i = HALF.length - 1; i > 0; i--) { const q = HALF[i], e = i > 1 ? HALF[i - 1].slice(-2) : HALF[0]; x.bezierCurveTo(...P(q[2], q[3], -1), ...P(q[0], q[1], -1), ...P(e[0], e[1], -1)); } x.closePath();
+    x.lineTo(...P(0.4454, -0.28, -1)); for (let i = HALF.length - 1; i > 0; i--) { const q = HALF[i], e = i > 1 ? HALF[i - 1].slice(-2) : HALF[0]; x.bezierCurveTo(...P(q[2], q[3], -1), ...P(q[0], q[1], -1), ...P(e[0], e[1], -1)); } x.closePath();
   }
   /* everything that stays still. o: S, V (half the widest part of the body), sp (string spacing at the saddle), hole (its radius), lw, detail, hue */
-  const nut = o => o.sp * 0.86, ys = (o, i, u) => (i - 2.5) * mix(o.sp, nut(o), u), half = (o, u) => mix(o.sp, nut(o), u) * 2.5 + o.sp * 0.56;
+  const nut = o => o.sp * 0.68, ys = (o, i, u) => (i - 2.5) * mix(o.sp, nut(o), u), half = (o, u) => mix(o.sp, nut(o), u) * 2.5 + o.sp * 0.36;
   const WOOD = { top: '#efb765', band: '#e2a552', deep: '#c98a3c', line: '#cf9345', side: '#7a3f22', bind: '#fbeccb', trim: '#4a281a' };
-  const headLen = o => o.head || 0.285 * o.S, posts = o => { const h = headLen(o), y = half(o, 1) * 0.6; return [0, 1, 2].map(i => [o.S + h * (0.27 + 0.265 * i), y]); };
+  const headLen = o => o.head || 0.285 * o.S, posts = o => { const h = headLen(o), y = half(o, 1) * 0.92; return [0, 1, 2].map(i => [o.S + h * (0.27 + 0.265 * i), y]); };
   /* where string i meets its post: E, A and D along the top edge, then G, B and E along the bottom, as on a real guitar */
   const post = (o, i) => { const p = posts(o), q = i < 3 ? p[i] : p[5 - i]; return [q[0], (i < 3 ? -1 : 1) * q[1]]; };
   function still(x, o) {
@@ -38,22 +39,22 @@ const Guitar = (() => {
     if (detail) { x.fillStyle = '#ffcf5c'; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; x.save(); x.translate(hc + r * 1.26 * Math.cos(a), r * 1.26 * Math.sin(a)); x.rotate(a + Math.PI / 4); x.fillRect(-r * 0.028, -r * 0.028, r * 0.056, r * 0.056); x.restore(); } }
     oval(x, hc, 0, r); x.fillStyle = '#1c1113'; x.fill(); if (detail) { x.save(); x.clip(); x.fillStyle = '#3b2118'; x.fillRect(hc - r, r * 0.25, r * 2, r); x.fillStyle = '#512d1e'; x.fillRect(hc - r * 0.2, -r, r * 0.14, r * 2); x.restore(); } ink(x, L * 0.7);
     /* bridge, saddle and pins */
-    const bh = sp * 2.5 + sp * 1.9, bw = o.bridge || 0.043 * S; x.beginPath(); x.moveTo(bw * 0.55, -bh); x.lineTo(bw * 0.55, bh); x.lineTo(-bw * 0.75, bh); x.quadraticCurveTo(-bw * 1.1, bh * 0.75, -bw * 1.15, bh * 0.62); x.quadraticCurveTo(-bw * 2.1, bh * 0.35, -bw * 2.1, 0); x.quadraticCurveTo(-bw * 2.1, -bh * 0.35, -bw * 1.15, -bh * 0.62); x.quadraticCurveTo(-bw * 1.1, -bh * 0.75, -bw * 0.75, -bh); x.closePath(); x.fillStyle = '#54301f'; x.fill(); ink(x, L * 0.8);
+    const bh = sp * 6.6, bw = o.bridge || 0.0165 * S; x.beginPath(); x.moveTo(bw * 0.55, -bh); x.lineTo(bw * 0.55, bh); x.lineTo(-bw * 0.75, bh); x.quadraticCurveTo(-bw * 1.1, bh * 0.75, -bw * 1.15, bh * 0.62); x.quadraticCurveTo(-bw * 2.1, bh * 0.35, -bw * 2.1, 0); x.quadraticCurveTo(-bw * 2.1, -bh * 0.35, -bw * 1.15, -bh * 0.62); x.quadraticCurveTo(-bw * 1.1, -bh * 0.75, -bw * 0.75, -bh); x.closePath(); x.fillStyle = '#54301f'; x.fill(); ink(x, L * 0.8);
     if (detail) { x.save(); x.clip(); x.fillStyle = '#6d4129'; x.fillRect(-bw * 2.2, -bh, bw * 1.1, bh * 2); x.restore(); }
     rr(x, -bw * 0.17, -sp * 2.5 - sp * 0.5, bw * 0.34, sp * 6, bw * 0.15); x.fillStyle = '#fff4dc'; x.fill(); ink(x, L * 0.4);
-    for (let i = 0; i < 6; i++) { oval(x, -bw * 1.12, ys(o, i, 0), Math.max(1.6, sp * 0.24)); x.fillStyle = '#fff4dc'; x.fill(); ink(x, L * 0.4); if (detail && sp > 8) { oval(x, -bw * 1.12, ys(o, i, 0), sp * 0.08); x.fillStyle = INK; x.fill(); } }
+    for (let i = 0; i < 6; i++) { oval(x, -bw * 1.12, ys(o, i, 0), Math.max(1.1, sp * 0.26)); x.fillStyle = '#fff4dc'; x.fill(); ink(x, L * 0.4); if (detail && sp > 8) { oval(x, -bw * 1.12, ys(o, i, 0), sp * 0.08); x.fillStyle = INK; x.fill(); } }
     /* head */
-    const h = headLen(o), hn = half(o, 1), hy = hn * 1.36, shape = () => { x.beginPath(); x.moveTo(S, -hn); x.bezierCurveTo(S + h * 0.05, -hn, S + h * 0.06, -hy, S + h * 0.13, -hy); x.lineTo(S + h * 0.93, -hy * 1.08); x.quadraticCurveTo(S + h * 1.02, -hy * 1.06, S + h * 0.99, -hy * 0.7); x.quadraticCurveTo(S + h * 0.93, -hy * 0.35, S + h * 1.03, 0); x.quadraticCurveTo(S + h * 0.93, hy * 0.35, S + h * 0.99, hy * 0.7); x.quadraticCurveTo(S + h * 1.02, hy * 1.06, S + h * 0.93, hy * 1.08); x.lineTo(S + h * 0.13, hy); x.bezierCurveTo(S + h * 0.06, hy, S + h * 0.05, hn, S, hn); x.closePath(); }; shape();
+    const h = headLen(o), hn = half(o, 1), hy = hn * 1.62, shape = () => { x.beginPath(); x.moveTo(S, -hn); x.bezierCurveTo(S + h * 0.05, -hn, S + h * 0.06, -hy, S + h * 0.13, -hy); x.lineTo(S + h * 0.93, -hy * 1.08); x.quadraticCurveTo(S + h * 1.02, -hy * 1.06, S + h * 0.99, -hy * 0.7); x.quadraticCurveTo(S + h * 0.93, -hy * 0.35, S + h * 1.03, 0); x.quadraticCurveTo(S + h * 0.93, hy * 0.35, S + h * 0.99, hy * 0.7); x.quadraticCurveTo(S + h * 1.02, hy * 1.06, S + h * 0.93, hy * 1.08); x.lineTo(S + h * 0.13, hy); x.bezierCurveTo(S + h * 0.06, hy, S + h * 0.05, hn, S, hn); x.closePath(); }; shape();
     x.fillStyle = '#5b2f1e'; x.fill(); x.save(); x.clip(); if (detail) { x.fillStyle = '#6e3b25'; x.beginPath(); x.moveTo(S, -hy * 1.2); x.lineTo(S + h * 1.1, -hy * 1.2); x.lineTo(S + h * 1.1, -hy * 0.1); x.quadraticCurveTo(S + h * 0.5, hy * 0.15, S, -hy * 0.2); x.fill(); } x.restore(); shape(); ink(x, L);
     /* neck: fretboard, frets, dots, nut */
     const e = FRET(20) * S, ne = half(o, FRET(20)); poly(x, [[e, -ne], [S, -hn], [S, hn], [e, ne]]); x.closePath(); x.fillStyle = '#3a2430'; x.fill(); x.save(); x.clip(); x.fillStyle = '#2f1c28'; x.fillRect(e, ne * 0.35, S, ne); if (detail) { const q = rand(9); x.strokeStyle = 'rgba(255,200,190,.07)'; x.lineWidth = 1.4; for (let i = 0; i < 14; i++) { const y = (q() * 2 - 1) * ne, a = e + q() * (S - e) * 0.8; x.beginPath(); x.moveTo(a, y); x.lineTo(a + (0.1 + 0.2 * q()) * S, y); x.stroke(); } } x.restore();
     for (const n of [3, 5, 7, 9, 12, 15, 17]) { const c = (FRET(n) + FRET(n - 1)) / 2 * S, d = Math.min(sp * 0.3, (FRET(n - 1) - FRET(n)) * S * 0.3); for (const y of n === 12 ? [-sp * 0.96, sp * 0.96] : [0]) { oval(x, c, y, d); x.fillStyle = '#f6e6c4'; x.fill(); if (detail && d > 2.4) ink(x, 1, '#8d7a6a'); } }
-    for (let n = 1; n <= 20; n++) { const a = FRET(n) * S, y = half(o, FRET(n)); if (!detail && n % 2) continue; x.lineCap = 'butt'; if (detail) { x.beginPath(); x.moveTo(a + 1.4, -y); x.lineTo(a + 1.4, y); ink(x, 2, '#150c14'); } x.beginPath(); x.moveTo(a, -y); x.lineTo(a, y); ink(x, detail ? 2.2 : 0.8, '#d5dce3'); }
+    for (let n = 1; n <= 20; n++) { const a = FRET(n) * S, y = half(o, FRET(n)); if (!detail && n % 2) continue; x.lineCap = 'butt'; if (detail && S > 400) { x.beginPath(); x.moveTo(a + 1.4, -y); x.lineTo(a + 1.4, y); ink(x, 2, '#150c14'); } x.beginPath(); x.moveTo(a, -y); x.lineTo(a, y); ink(x, detail ? clamp(0.0042 * S, 1, 3.4) : 0.8, '#d5dce3'); }
     x.lineCap = 'round'; poly(x, [[e, -ne], [S, -hn], [S, hn], [e, ne]]); x.closePath(); ink(x, L); rr(x, S - 1, -hn, Math.max(3, 0.013 * S), hn * 2, 2); x.fillStyle = '#fff4dc'; x.fill(); ink(x, L * 0.6);
   }
   /* the six tuning pegs. turn(i) is how far peg i has been wound, tone(i) a colour for its button or nothing */
   function pegs(x, o, turn, tone, L = o.lw || 3) {
-    const h = headLen(o), hy = half(o, 1) * 1.36, r = h * 0.062;
+    const h = headLen(o), hy = half(o, 1) * 1.62, r = h * 0.062;
     for (let i = 0; i < 6; i++) { const [a, b] = post(o, i), s = i < 3 ? -1 : 1, y = s * hy * 1.05, t = turn ? turn(i) : 0, w = h * (0.052 + 0.05 * Math.abs(Math.cos(t))), bl = h * 0.17;
       x.beginPath(); x.moveTo(a, y); x.lineTo(a, y + s * h * 0.1); ink(x, h * 0.05 + L * 0.8); x.beginPath(); x.moveTo(a, y); x.lineTo(a, y + s * h * 0.1); ink(x, h * 0.05, '#c9d2dc');
       const y0 = y + s * h * 0.075; rr(x, a - w, Math.min(y0, y0 + s * bl), w * 2, bl, Math.min(w, bl * 0.42)); x.fillStyle = tone && tone(i) || '#fff1d2'; x.fill(); ink(x, L * 0.75); if (o.detail !== 0 && w > 4) { x.beginPath(); x.moveTo(a - w * 0.35, y0 + s * bl * 0.3); x.lineTo(a - w * 0.35, y0 + s * bl * 0.72); ink(x, 1.6, 'rgba(90,60,30,.45)'); }
@@ -64,7 +65,7 @@ const Guitar = (() => {
   const shimmer = (x, a, b, y0, y1, B, c) => { x.save(); x.globalAlpha = 0.55; x.fillStyle = c; x.beginPath(); for (const s of [1, -1]) for (let j = 0; j <= 12; j++) { const u = s > 0 ? j / 12 : 1 - j / 12; x.lineTo(mix(a, b, u), mix(y0, y1, u) - s * B * bow(u)); } x.closePath(); x.fill(); x.restore(); };
   /* one string from its pin to its post. thick: pixels, wave(u): how far it is pushed up at the share u from the saddle to the nut */
   function string(x, o, i, thick, wave, look = {}) {
-    const y0 = ys(o, i, 0), y1 = ys(o, i, 1), [a, b] = post(o, i), bw = o.bridge || 0.043 * o.S, wound = i < 4, base = look.c || (wound ? '#e8b86d' : '#e9eff5'), n = wave ? 96 : 1;
+    const y0 = ys(o, i, 0), y1 = ys(o, i, 1), [a, b] = post(o, i), bw = o.bridge || 0.0165 * o.S, wound = i < 4, base = look.c || (wound ? '#e8b86d' : '#e9eff5'), n = wave ? 96 : 1;
     const path = () => { x.beginPath(); x.moveTo(-bw * 1.12, y0); for (let j = 0; j <= n; j++) { const u = j / n; x.lineTo(u * o.S, mix(y0, y1, u) - (wave ? wave(u) : 0)); } x.lineTo(a, b); };
     x.lineJoin = 'round'; x.lineCap = 'round';
     /* at its real speed the eye sees a narrow blur: still at both ends, widest in the middle. look.blur is half its width there, look.q where the string is in this frame */
@@ -80,7 +81,7 @@ const Guitar = (() => {
     x.fillStyle = '#7b2b4f'; x.fillRect(0, 0, W, H); x.save(); x.strokeStyle = 'rgba(40,8,26,.32)'; x.lineWidth = 1.6; const d = 46; for (let a = -H; a < W + H; a += d) { x.beginPath(); x.moveTo(a, 0); x.lineTo(a + H, H); x.moveTo(a + H, 0); x.lineTo(a, H); x.stroke(); }
     x.fillStyle = 'rgba(255,190,215,.35)'; for (let j = 0; j * d / 2 < H; j++) for (let i = (j % 2) - 1; i * d / 2 < W + d; i += 2) { oval(x, i * d / 2 + ((H % d) ? 0 : 0), j * d / 2, 1.7); x.fill(); } x.restore();
     /* the hollow, cut to the guitar's shape */
-    x.save(); x.translate(ox, oy); const g = 20, hn = half(o, 1) * 1.36 + headLen(o) * 0.33; for (const [q, c] of [[g + 3, '#4a1230'], [g, '#5a1b3a']]) { x.fillStyle = c; outline(x, o.S, o.V, q); x.fill(); rr(x, 0.4 * o.S, -half(o, 0.4) - q, 0.66 * o.S, 2 * (half(o, 0.4) + q), 20); x.fill(); rr(x, o.S - q * 0.6, -hn - q * 0.7, headLen(o) + q * 1.7, 2 * (hn + q * 0.7), 24); x.fill(); } x.restore();
+    x.save(); x.translate(ox, oy); const g = 20, hn = half(o, 1) * 1.62 + headLen(o) * 0.33; for (const [q, c] of [[g + 3, '#4a1230'], [g, '#5a1b3a']]) { x.fillStyle = c; outline(x, o.S, o.V, q); x.fill(); rr(x, 0.4 * o.S, -half(o, 0.4) - q, 0.66 * o.S, 2 * (half(o, 0.4) + q), 20); x.fill(); rr(x, o.S - q * 0.6, -hn - q * 0.7, headLen(o) + q * 1.7, 2 * (hn + q * 0.7), 24); x.fill(); } x.restore();
   }
   const rim = (x, W, H, t) => { for (const s of [0, 1]) { const y = s ? H - t : 0; x.fillStyle = '#222b3b'; x.fillRect(0, y, W, t); x.fillStyle = INK; x.fillRect(0, s ? y - 2.5 : y + t, W, 2.5); x.setLineDash([9, 6]); x.beginPath(); x.moveTo(0, y + t / 2); x.lineTo(W, y + t / 2); ink(x, 1.6, '#d8b071'); x.setLineDash([]); } };
 
