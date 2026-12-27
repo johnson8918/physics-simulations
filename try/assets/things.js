@@ -96,7 +96,7 @@ const Things = (() => {
   /* head and shoulders of a person of the given age: the hair turns grey, then lines appear */
   function portrait(x, cx, cy, r, age, top) {
     const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join(''), grey = Math.min(1, Math.max(0, (age - 38) / 32));
-    poly(x, [[cx - r * 1.7, cy + r * 2.25], [cx - r * 1.65, cy + r * 1.35, cx - r * 0.5, cy + r * 1.2], [cx + r * 0.5, cy + r * 1.2], [cx + r * 1.65, cy + r * 1.35, cx + r * 1.7, cy + r * 2.25]], top, EDGE, 1.4);
+    poly(x, [[cx - r * 1.32, cy + r * 2.25], [cx - r * 1.34, cy + r * 1.4, cx - r * 0.44, cy + r * 1.22], [cx + r * 0.44, cy + r * 1.22], [cx + r * 1.34, cy + r * 1.4, cx + r * 1.32, cy + r * 2.25]], top, EDGE, 1.4);
     box(x, cx - r * 0.32, cy + r * 0.7, r * 0.64, r * 0.72, r * 0.2, '#e8b98f', EDGE, 1.2); People.head(x, cx, cy, r, 0, { hair: mix('#4a2f1b', '#d5dbe4', grey) });
     const c = 'rgba(120,72,40,' + Math.min(0.85, Math.max(0, (age - 40) / 25)) + ')'; if (age > 40) { for (const s of [-1, 1]) { line(x, [[cx + s * r * 0.66, cy + r * 0.0], [cx + s * r * 0.82, cy - r * 0.08]], c, 1.1); line(x, [[cx + s * r * 0.66, cy + r * 0.12], [cx + s * r * 0.82, cy + r * 0.16]], c, 1.1); line(x, [[cx + s * r * 0.34, cy + r * 0.36], [cx + s * r * 0.5, cy + r * 0.62]], c, 1.1); } line(x, [[cx - r * 0.3, cy - r * 0.22], [cx + r * 0.3, cy - r * 0.22]], c, 1.1); }
   }

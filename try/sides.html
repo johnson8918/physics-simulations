@@ -4,7 +4,7 @@
 /* laptop and phone front page side by side. Steps: as it opens, Games, halfway, back, reload, a card's link */
 const q=new URLSearchParams(location.search),SET=q.get('live')?'../':'',S=[[1366,900,.56],[390,900,.8]],F=[],o=document.getElementById('o'),log=[];
 if(q.get('fresh'))localStorage.removeItem('side');
-S.forEach(([w,h,k])=>{const d=document.createElement('div'),i=document.createElement('iframe');d.className='c';d.style.width=w*k+'px';d.style.height=h*k+'px';i.width=w;i.height=h;i.style.transform=`scale(${k})`;d.append(i);f.append(d);F.push({i,w,err:[],seen:[]})});
+S.forEach(([w,h,k])=>{const d=document.createElement('div'),i=document.createElement('iframe');i.setAttribute('aria-hidden','true');d.className='c';d.style.width=w*k+'px';d.style.height=h*k+'px';i.width=w;i.height=h;i.style.transform=`scale(${k})`;d.append(i);f.append(d);F.push({i,w,err:[],seen:[]})});
 const vis=e=>{if(!e)return 0;const c=getComputedStyle(e);return e.offsetWidth&&c.visibility!=='hidden'?+c.opacity:0};
 const heroes=x=>{try{const d=x.i.contentDocument;return[...d.querySelectorAll('.hero')].map(h=>(h.classList.contains('sci')?'demos':'games')+' '+h.ownerDocument.defaultView.eval('vis')?.(h))}catch(e){return[]}};
 const look=x=>{const W=x.i.contentWindow,D=W&&W.document;if(!D||!D.body)return'';return[...D.querySelectorAll('.hero')].map(h=>{const c=W.getComputedStyle(h);return(h.classList.contains('sci')?'D':'G')+(h.offsetWidth&&c.visibility!=='hidden'&&c.display!=='none'?(+c.opacity).toFixed(1):'-')}).join(' ')};
