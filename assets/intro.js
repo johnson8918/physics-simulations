@@ -74,8 +74,8 @@
       steps: ['Read the ice and the distance to the button.', 'Set the slider you get. Each stone gives you something different to choose.', 'Press <b>Throw</b>. A stone that touches the button counts. Yelling “HURRY HARD” is optional.'] },
     'guitar-strings': { t: 'Tune It Up', c: '#ffb35c', e: 'note', goal: 'The band goes on soon and Mr. Li’s guitar sounds terrible. Tune all six strings.',
       steps: ['Read the string’s length, its mass per metre and the note it needs.', 'Set the <b>tension</b>.', 'Pluck it and watch the tuner. Then on to the next string.'] },
-    'resonance': { t: 'Swing Time', c: '#8be38f', e: 'swing', when: 'swing', goal: 'Get the swing going as high as you can with small pushes.',
-      steps: ['Read the numbers for the swing.', 'Set your pushes.', 'Start pushing and watch how high it goes.'] },
+    'resonance': { t: 'Swing Time', c: '#8be38f', e: 'swing', goal: 'Get Mr. Li swinging high enough to ring the bell with his shoes, on four swing sets.',
+      steps: ['On the first swing, you push. Press <b>Push</b> each time you want to push him.', 'On the next three, a pusher keeps to your beat. Use <b>Start timing</b> to time his swing.', 'Set the <b>Push frequency</b> and press <b>Start pushing</b>. Ring the bell before the pushes run out.'] },
     /* ---- both courses */
     'motion-graphs': { t: 'Match the Graph', c: '#7cc8ff', e: 'graph', goal: 'Get Mr. Li’s scooter to ride exactly like the graph says.',
       steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph and choose how he starts.', 'Press <b>Start</b> and keep his line on the graph.'] },
@@ -92,7 +92,7 @@
       steps: ['Read the question and study the picture.', 'Hold up the hand that fits and line it up with the picture.', 'Pick your answer. Then the hand on the screen shows how it goes.'] },
     /* ---- Grade 12 */
     'electric-field-lines': { t: 'Electric Field Hockey', c: '#a9dcff', e: 'puck', goal: 'Score without touching the puck. Your charges do all the pushing.',
-      steps: ['Look at the puck’s charge and find the net.', 'Place your charges on the ice.', 'Let the puck go. If it touches a wall first, no goal.'] },
+      steps: ['Look at the puck’s charge and find the net.', 'Drag the charges from the bench onto the ice, or use the sliders.', 'Press the yellow button to send the puck off. If it touches a wall first, no goal.'] },
     'bungee-jump': { t: 'Bungee Jump', c: '#ffc27a', e: 'bungee', goal: 'Dip Mr. Li’s toes in the river. Just his toes, please.',
       steps: ['Read the numbers for the jump.', 'Set the sliders you get. Each jump gives you something different to choose.', 'Press <b>Jump!</b> Stopping within 30 cm of the calm water line counts.'] },
     'banked-curve': { t: 'Pizza Delivery', c: '#7fb4ff', e: 'pizza', goal: 'Get around four banked curves and deliver the pizza before it goes cold.',

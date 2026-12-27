@@ -140,7 +140,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 10
   { course: 'SPH3U', chapters: [10], sections: ['9.4', 'Nelson 10.4'], title: "Resonance in buildings",
     page: 'sph3u/resonance.html',
-    about: "Shake three buildings on the same street and find out which one sways most." },
+    about: "Push Mr. Li on a swing in time with its natural frequency, or shake three buildings and find out which one sways most." },
 
   // SPH3U, chapter 11
   { course: 'SPH3U', chapters: [11], sections: ['11.1 to 11.9'], title: "Circuit builder",
@@ -224,6 +224,9 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [4], sections: ['4.6a', '4.6b', '4.7'], title: "Mass on a spring",
     page: 'sph4u/mass-on-a-spring.html',
     about: "Pull a block back, let go, and follow its force, velocity and energy." },
+  { course: 'SPH4U', chapters: [4], sections: ['4.6a', '4.7'], title: "Bungee jump",
+    page: 'sph4u/bungee-jump.html',
+    about: "Send Mr. Li off a bridge over the Rideau River, and choose the cord so that he just dips his toes." },
 
   // SPH4U, chapter 5
   { course: 'SPH4U', chapters: [5], sections: ['5.1'], title: "Impulse and airbags",
@@ -241,7 +244,7 @@ const SIMULATIONS = [
   // SPH4U, chapter 7
   { course: 'SPH4U', chapters: [7], sections: ['7.3a', '7.3b', '7.5'], title: "Electric field lines",
     page: 'sph4u/electric-field-lines.html',
-    about: "Drag charges around and probe the field and the potential." },
+    about: "Drag charges around and probe the field, or steer a charged puck into the net." },
   { course: 'SPH4U', chapters: [7], sections: ['7.4', '7.5'], title: "Electric potential hills",
     page: 'sph4u/electric-potential.html',
     about: "See electric potential as hills and valleys, then let a charge go and follow its energy." },

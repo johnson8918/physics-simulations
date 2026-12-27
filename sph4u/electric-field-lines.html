@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Electric field lines · SPH4U</title>
-<meta name="description" content="Drag charges of different sizes around, count their field lines, and probe the field and the potential.">
+<meta name="description" content="Drag charges around and probe the field, or place charges on a rink to steer a charged puck into the net.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -18,20 +18,40 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=30"></script>
-<script src="../assets/site.js?v=29"></script>
+<script src="../catalogue.js?v=31"></script>
+<script src="../assets/site.js?v=30"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Before each shot, point to where the net force on the puck will aim. Is that the way the puck will go?</span></p>
+      <p><b>Try</b> <span>Shoot, watch the two arrows on the puck, then move one charge at a time. Compare rink 2 with rink 3.</span></p>
+      <p><b>Explain</b> <span>When does the puck follow the field arrows, and when does it cross them? What happens to the force when a charge is twice as far away?</span></p>
+      </div>
+      <div class="forS">
       <p><b>Predict</b> <span>One charge is +2 µC and the other is −1 µC. If 8 field lines end on the −1, how many should leave the +2?</span></p>
       <p><b>Try</b> <span>Slide the left charge to +2 µC and count the lines on each charge. Don’t miss the ones they share! Then hunt with the probe for the spot where the field is zero.</span></p>
       <p><b>Explain</b> <span>Where do the lines that aren’t shared go? Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Electric field lines &amp; equipotentials</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label id="hrl">Rink</label><div class="seg" id="hrk" role="group" aria-labelledby="hrl"></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Let go of the puck</button><button class="btn" id="gclr">Clear the ice</button></div>
+    <div class="ctl"><label id="hql">Charge to move</label><div class="seg" id="hq" role="group" aria-labelledby="hql"></div></div>
+    <div class="ctl"><label for="hx">From the left boards <output id="hxo"></output></label><input type="range" id="hx" autocomplete="off" min="0.07" max="1.73" step="0.01" value="0.9"></div>
+    <div class="ctl"><label for="hy">From the bottom boards <output id="hyo"></output></label><input type="range" id="hy" autocomplete="off" min="0.07" max="0.99" step="0.01" value="0.53"></div>
+    <label class="sw"><span>Show the field <span class="v">ε</span></span> <input type="checkbox" id="hf" autocomplete="off" checked></label>
+    <p id="hscore" style="font-weight:700;font-size:15px"></p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
     <p class="note">Drag the charges. Tap an empty spot to move the probe. The area is 1.0&nbsp;m wide.</p>
     <div class="seg" role="group" aria-label="Charges"><button id="eD" aria-pressed="true">Dipole</button><button id="eL" aria-pressed="false">Like charges</button><button id="eF" aria-pressed="false">Plates</button></div>
     <div id="eTwo">
@@ -46,9 +66,10 @@
       <div class="ctl" id="eQc" hidden><label for="eQ">Size of the ringed charge <output id="eQo"></output></label><input type="range" id="eQ" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
     </details>
     <div id="r4"></div>
+    </div>
   </div>
 </section>
-<footer><p>Uses k = 8.99 × 10⁹ N·m²/C². The picture is a flat slice through the charges’ real, 3D field. Every line shown is a true field line, and each charge gets lines in proportion to its size. The field also reaches past the outermost line.</p></footer>
+<footer><div class="forG" hidden><p>Top view of frictionless ice, <span class="nb">1.80 m</span> by <span class="nb">1.06 m</span>, in real time. The only force is the electric force from each fixed charge, with <span class="nb">k = 8.99 × 10⁹ N·m²/C²</span>. A shot ends at the first thing the puck touches, or after <span class="nb">10 s</span>.</p></div><div class="forS"><p>Uses k = 8.99 × 10⁹ N·m²/C². The picture is a flat slice through the charges’ real, 3D field. Every line shown is a true field line, and each charge gets lines in proportion to its size. The field also reaches past the outermost line.</p></div></footer>
 
 <script>
 {
@@ -245,8 +266,316 @@ function drawEfield(){
 
 /* animation loop */
 let last=performance.now();
-function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawEfield(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(window.Game&&Game.on)Game.draw(t);else drawEfield(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/game.js?v=7"></script>
+<script>
+/* Electric field hockey: put fixed charges on the ice so that their field steers a charged puck into the net */
+{
+/* the motion: the only force is the electric force from each fixed charge, F = kq1q2/r², on frictionless ice */
+const KC = 8.99e9, UC = 1e-6, MP = 0.17, RP = 0.05, RQ = 0.06, HW = 0.028, LX = 1.8, LY = 1.06, RC = 0.14, DT = 1 / 2400, TMAX = 10, GW = 0.34, GD = 0.13, RG = 0.075;
+const acc = (Q, qp, x, y) => { let ax = 0, ay = 0; for (const c of Q) { const dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy, k = KC * qp * UC * c.q * UC / (MP * r2 * Math.sqrt(r2)); ax += k * dx; ay += k * dy; } return [ax, ay]; };
+/* how far inside the boards a point is; the corners of the rink are round */
+const inside = (x, y) => { const u = Math.min(x, LX - x), v = Math.min(y, LY - y); return u < RC && v < RC ? RC - Math.hypot(RC - u, RC - v) : Math.min(u, v); };
+const near = (px, py, [a, b, c, d]) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((px - a) * u + (py - b) * v) / (u * u + v * v || 1))); return Math.hypot(px - a - t * u, py - b - t * v); };
+/* a net: [x, y] is the middle of the goal line, [ux, uy] points out of the mouth */
+const frame = g => { const vx = -g.uy, vy = g.ux, P = (a, b) => [g.x + g.ux * a + vx * b, g.y + g.uy * a + vy * b], h = GW / 2, A = P(0, -h), B = P(-GD, -h), C = P(-GD, h), D = P(0, h); return [[...A, ...B], [...B, ...C], [...C, ...D]]; };
+/* one shot, worked out before it is shown. Returns the path (every 1/120 s) and how it ended */
+function shoot(L, Q, all) {
+  const P = [], N = frame(L.goal), F = [...Q, ...(L.bolt || [])]; let { x, y } = L.puck, vx = L.v ? L.v[0] : 0, vy = L.v ? L.v[1] : 0, n = 0, end = '', hit = null, [ax, ay] = acc(F, L.puck.q, x, y);
+  if (!F.length && !L.v) return { P: [[x, y, 0, 0, 0, 0]], end: 'still', t: 0 };
+  for (; ; n++) {
+    if (n % 20 === 0) P.push([x, y, vx, vy, ax, ay]);
+    const g = L.goal, dx = x - g.x, dy = y - g.y, out = dx * g.ux + dy * g.uy, side = Math.abs(-dx * g.uy + dy * g.ux);
+    if (out < -RP && out > -GD && side < GW / 2) end = 'goal';
+    else { hit = F.find(c => Math.hypot(x - c.x, y - c.y) < RP + RQ); if (hit) end = 'charge'; else if (N.some(s => near(x, y, s) < RP + 0.008)) { if (!(out < 0 && side < GW / 2)) end = 'net'; else if (side > GW / 2 - RP - 0.008) end = 'post'; } if (!end && (L.goalie && Math.hypot(x - L.goalie.x, y - L.goalie.y) < RP + RG)) end = 'goalie'; if (!end) { hit = (L.walls || []).find(w => near(x, y, w) < RP + HW); if (hit) end = 'wall'; else if (inside(x, y) < RP) end = 'boards'; } }
+    if (!end && n * DT >= TMAX) end = 'time'; if (end) break;
+    x += vx * DT + ax * DT * DT / 2; y += vy * DT + ay * DT * DT / 2; const [bx, by] = acc(F, L.puck.q, x, y); vx += (ax + bx) * DT / 2; vy += (ay + by) * DT / 2; ax = bx; ay = by;
+  }
+  P.push([x, y, vx, vy, ax, ay]); return { P, end, hit, t: n * DT };
+}
+/* may a charge sit here? */
+function free(L, x, y, others) {
+  if (inside(x, y) < RQ + 0.01) return false; if (Math.hypot(x - L.puck.x, y - L.puck.y) < 0.17) return false;
+  const g = L.goal, dx = x - g.x, dy = y - g.y, out = dx * g.ux + dy * g.uy, side = Math.abs(-dx * g.uy + dy * g.ux); if (out > -GD - RQ - 0.015 && out <= 0 && side < GW / 2 + RQ + 0.015) return false; if (out > 0 && Math.hypot(dx, dy) < 0.24 + RQ) return false;
+  if ((L.walls || []).some(w => near(x, y, w) < RQ + HW + 0.008)) return false; if (L.goalie && Math.hypot(x - L.goalie.x, y - L.goalie.y) < RG + RQ + 0.02) return false;
+  return [...others, ...(L.bolt || [])].every(c => Math.hypot(x - c.x, y - c.y) >= 2 * RQ + 0.01);
+}
+const { $, C, TAU, f, clamp, mix, txt, width, line, arrow, disc, sym, tiles, unit, refill } = Kit, INK = '#14202e', YE = '#ffd23f', GN = '#46e08b', RED = '#e5484d', BLU = '#2f7bea', FLD = '#6f5bd6', FONT = '"Hanken Grotesk",system-ui,sans-serif';
+/* a puck on the post: two short steel notes */
+if (Sfx.bank) { Sfx.bank.post = { s: 0.5, top: 0.3, soft: 0.4, make(o, R, k, n) { for (const [h, d, a] of [[1720, 0.09, 1], [2890, 0.06, 0.7], [4310, 0.035, 0.45]]) for (let i = 0; i < o.length; i++) { const t = i / R; o[i] += a * Math.min(1, t / 0.0008) * Math.exp(-t / d) * Math.sin(TAU * h * t); } } }; }
+Sfx.use('clack', 'glide', 'knock', 'post', 'pad', 'buzzer');
+
+/* ---------- the rinks ----------
+   Metres from the top left of the ice. puck.q and give are in microcoulombs. v: the pass, in m/s. bolt: charges that can't be moved. Each one can come up mirrored */
+const WEST = { ux: -1, uy: 0 }, EAST = { ux: 1, uy: 0 }, DOWN = { ux: 0, uy: 1 };
+const RINKS = [
+  { name: 'Face-off', say: 'The puck starts at rest. Place the charge, then let go.', puck: { x: 0.52, y: 0.7, q: 1 }, goal: { x: 1.42, y: 0.38, ...WEST }, give: [2] },
+  { name: 'Bend the pass', say: 'The puck is already moving. Bend the pass into the net.', puck: { x: 0.18, y: 0.82, q: 1 }, v: [0.7, 0], goal: { x: 1.15, y: 0.25, ...DOWN }, give: [2] },
+  { name: 'Negative puck', say: 'Same rink, same charge, but this puck is negative.', puck: { x: 0.18, y: 0.82, q: -1 }, v: [0.7, 0], goal: { x: 1.15, y: 0.25, ...DOWN }, give: [2] },
+  { name: 'Mr. Li in net', say: 'Mr. Li guards the middle. Get the puck in beside him.', puck: { x: 0.18, y: 0.82, q: 1 }, v: [0.7, 0], goal: { x: 1.0, y: 0.25, ...DOWN }, goalie: { x: 1.0, y: 0.41 }, give: [2, -2] },
+  { name: 'Wraparound', say: 'The net faces away from you. Bring the puck around it.', puck: { x: 0.18, y: 0.28, q: 1 }, v: [0.8, 0], goal: { x: 0.85, y: 0.72, ...EAST }, walls: [[0.47, 0.56, 0.47, 0.88]], give: [2, -2] },
+  { name: 'Slalom', say: 'A wall blocks the way, and the puck is negative.', puck: { x: 0.25, y: 0.25, q: -1 }, v: [0.6, 0], goal: { x: 1.5, y: 0.65, ...WEST }, walls: [[0.9, 0, 0.9, 0.35]], give: [2, -2] },
+  { name: 'Around the boards', say: 'The puck starts at rest, right behind a wall.', puck: { x: 0.36, y: 0.66, q: 1 }, goal: { x: 1.32, y: 0.48, ...WEST }, walls: [[0.86, 0.56, 0.86, 0.8]], give: [2, -2] },
+  { name: 'Overtime', say: 'A wall, a goalie and a charge bolted to the ice. Good luck!', puck: { x: 0.18, y: 0.48, q: -1 }, v: [0.7, 0], goal: { x: 1.28, y: 0.25, ...DOWN }, goalie: { x: 1.28, y: 0.41 }, walls: [[0.86, 0, 0.86, 0.3]], bolt: [{ x: 0.9, y: 0.88, q: 2 }], give: [2, -2] },
+];
+const mirror = L => ({ ...L, puck: { ...L.puck, x: LX - L.puck.x }, v: L.v && [-L.v[0], L.v[1]], goal: { ...L.goal, x: LX - L.goal.x, ux: -L.goal.ux }, goalie: L.goalie && { ...L.goalie, x: LX - L.goalie.x }, walls: L.walls && L.walls.map(([a, b, c, d]) => [LX - a, b, LX - c, d]), bolt: L.bolt && L.bolt.map(c => ({ ...c, x: LX - c.x })) });
+const K = { st: 'aim', i: 0, Q: [], sel: 0, t: 0, S: null, last: null, won: RINKS.map(() => false), shots: 0, held: null }; let L = null, V = null;
+const sg = q => (q > 0 ? '+' : '−') + Math.abs(q), onIce = () => K.Q.filter(c => c.on), others = c => K.Q.filter(d => d !== c && d.on), rest = () => !L.v;
+
+function rink(i, flip = Game.random() < 0.5) { K.i = i; L = flip ? mirror(RINKS[i]) : RINKS[i]; K.flip = flip; K.Q = L.give.map(q => ({ q, on: false, x: 0, y: 0 })); K.sel = 0; K.last = null; K.held = null; buttons(); aim(); }
+const title = () => `Rink ${K.i + 1}: ${L.name}`;
+function aim() { K.st = 'aim'; K.t = 0; K.S = null; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = rest() ? 'Let go of the puck' : 'Pass the puck'; $('gclr').disabled = false; $('gnote').textContent = L.say; Game.say(title()); sync(); score(); }
+function score() { const n = K.won.filter(Boolean).length; $('hscore').textContent = `Rinks won: ${n} of ${RINKS.length}. Shots: ${K.shots}`; [...$('hrk').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === K.i); b.classList.toggle('won', K.won[i]); b.setAttribute('aria-label', `Rink ${i + 1}${K.won[i] ? ', won' : ''}`); }); }
+function buttons() {
+  $('hq').innerHTML = K.Q.map((c, i) => `<button data-i="${i}" aria-pressed="${i === 0}">${sg(c.q)}&nbsp;µC</button>`).join('');
+  [...$('hq').children].forEach((b, i) => { b.onclick = () => { K.sel = i; sync(); }; });
+}
+$('hrk').innerHTML = RINKS.map((r, i) => `<button title="${r.name}">${i + 1}</button>`).join(''); [...$('hrk').children].forEach((b, i) => { b.onclick = () => rink(i); });
+{ const s = document.createElement('style'); s.textContent = '#hrk{gap:3px}#hrk button{padding:0}#hrk button.won::after{content:"★";color:#d99a00;font-size:12px;margin-left:1px}'; document.head.append(s); }
+/* the sliders show where the ringed charge is */
+function sync() { const c = K.Q[K.sel]; [...$('hq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === K.sel)); if (c.on) { $('hx').value = c.x; $('hy').value = LY - c.y; } $('hxo').textContent = c.on ? f(c.x, 2) + ' m' : 'on the bench'; $('hyo').textContent = c.on ? f(LY - c.y, 2) + ' m' : 'on the bench'; refill(); }
+/* the closest open spot to (x, y) */
+function spare(c, x, y) { const O = others(c); if (free(L, x, y, O)) return [x, y]; for (let r = 0.01; r < 0.7; r += 0.01) { let b = null; for (let i = 0; i < 48; i++) { const u = x + r * Math.cos(i / 48 * TAU), v = y + r * Math.sin(i / 48 * TAU); if (free(L, u, v, O)) { b = [u, v]; break; } } if (b) return b; } return null; }
+function put(c, x, y) { const p = spare(c, clamp(x, 0.07, LX - 0.07), clamp(y, 0.07, LY - 0.07)); if (p) { [c.x, c.y] = p.map(v => Math.round(v * 200) / 200); c.on = true; } }
+const again = () => { if (K.st === 'done' && !K.win) aim(); };
+for (const id of ['hx', 'hy']) $(id).addEventListener('input', () => { if (K.st === 'fly' || K.st === 'done' && K.win) { sync(); return; } again(); const c = K.Q[K.sel]; put(c, +$('hx').value, LY - $('hy').value); $('hxo').textContent = f(c.x, 2) + ' m'; $('hyo').textContent = f(LY - c.y, 2) + ' m'; });
+for (const id of ['hx', 'hy']) $(id).addEventListener('change', sync);
+$('gclr').onclick = () => { if (K.st === 'fly') return; if (K.st === 'done' && K.win) { rink(K.i); return; } K.Q.forEach(c => { c.on = false; }); K.last = null; aim(); };
+
+$('ggo').onclick = () => {
+  if (K.st === 'fly') return; if (K.st === 'done' && K.win) { const n = K.won.indexOf(false, K.i), m = n < 0 ? K.won.indexOf(false) : n; rink(m < 0 ? (K.i + 1) % RINKS.length : m); return; }
+  aim(); const Q = onIce().map(c => ({ ...c })); if (rest() && !Q.length) { Game.say('No charges, no push. The puck just sits there', 'miss'); return; }
+  K.S = shoot(L, Q); K.win = K.S.end === 'goal'; K.st = 'fly'; if (!rest()) Sfx.play('clack', { k: 0.6 }); K.t = -Sfx.wait() - (rest() ? 0 : 0.12); K.shots++; $('ggo').disabled = $('gclr').disabled = true; score(); Game.say(title());
+};
+/* how near the middle of the puck came to the mouth of the net */
+const miss = () => { const g = L.goal, h = GW / 2, m = [g.x + g.uy * h, g.y - g.ux * h, g.x - g.uy * h, g.y + g.ux * h]; return Math.min(...K.S.P.map(p => near(p[0], p[1], m))); };
+const WINS = ['Goal! Right on target', 'Goal! What a bend', 'Goal! The crowd goes wild', 'Goal! Mr. Li never saw it', 'Goal! All the way around', 'Goal! Clean past the wall', 'Goal! From a standing start', 'Goal in overtime!'];
+function verdict() {
+  const S = K.S, d = `Closest to the net: ${f(miss(), 2)} m`; if (S.end === 'goal') return K.won.every(Boolean) ? 'All eight rinks! You win the cup' : WINS[K.i];
+  if (S.end === 'boards') return `Into the boards. ${d}`; if (S.end === 'wall') return 'Thunk! Into the wall'; if (S.end === 'post') return 'Ping! Off the post'; if (S.end === 'net') return 'Into the outside of the net'; if (S.end === 'goalie') return 'Blocked! Mr. Li makes the save';
+  if (S.end === 'time') return '10 s are up, and no goal'; return S.hit.q * L.puck.q < 0 ? `It stuck to the ${sg(S.hit.q)} µC charge` : `It ran into the ${sg(S.hit.q)} µC charge`;
+}
+function over() { K.st = 'done'; K.end = K.t; K.t0 = K.t; if (K.win) K.won[K.i] = true; else K.last = K.S.P; $('ggo').disabled = $('gclr').disabled = false; $('ggo').textContent = K.win ? (K.won.every(Boolean) ? 'Play on' : 'Next rink') : 'Shoot again'; $('gclr').textContent = K.win ? 'Play it again' : 'Clear the ice'; Game.say(verdict(), K.win ? 'win' : 'miss'); score(); }
+
+/* ---------- moving a charge by hand ---------- */
+const cv = $('c4'), spot = c => c.on ? [V.X(c.x), V.Y(c.y)] : V.slot(K.Q.indexOf(c));
+const pickAt = e => { if (!Game.on || !V || K.st === 'fly' || K.st === 'done' && K.win) return null; const [a, b] = Kit.at(cv, e), k = (cv.W || V.W) / cv.getBoundingClientRect().width; let best = null, low = Math.max(30 * k, RQ * V.s + 6); for (const c of K.Q) { const [u, v] = spot(c), d = Math.hypot(u - a, v - b); if (d < low) { low = d; best = c; } } return best; };
+/* in the game these take the pointer first, so that the simulation's own charges, which are out of sight, stay where they are. A finger that isn't on a charge scrolls the page */
+const mine = (n, fn, o = {}) => cv.parentElement.addEventListener(n, e => { if (!Game.on || e.target !== cv) return; e.stopPropagation(); fn(e); }, { capture: true, ...o });
+mine('touchstart', e => { if (e.touches.length === 1 && pickAt(e.touches[0])) e.preventDefault(); }, { passive: false }); mine('click', () => {});
+mine('pointerdown', e => { const c = pickAt(e); if (!c) return; again(); const [a, b] = Kit.at(cv, e), [u, v] = spot(c); K.sel = K.Q.indexOf(c); K.held = { c, was: c.on ? [c.x, c.y] : null, dx: u - a, dy: v - b, a: u, b: v }; cv.setPointerCapture(e.pointerId); sync(); });
+mine('pointermove', e => { const h = K.held; if (!h) { cv.style.cursor = pickAt(e) ? 'grab' : ''; return; } cv.style.cursor = 'grabbing'; const [a, b] = Kit.at(cv, e); h.a = clamp(a + h.dx, 8, V.W - 8); h.b = clamp(b + h.dy, 8, V.H - 8); const x = V.U(h.a), y = V.T(h.b); h.ice = h.b < V.y1 + V.bt; h.ok = h.ice && free(L, x, y, others(h.c)); if (h.ok) { h.c.x = Math.round(x * 200) / 200; h.c.y = Math.round(y * 200) / 200; h.c.on = true; } else h.c.on = false; sync(); });
+const drop = () => { const h = K.held; if (!h) return; K.held = null; cv.style.cursor = ''; if (h.ice === undefined) { if (h.was) { h.c.on = true; } } else if (h.ice) put(h.c, V.U(h.a), V.T(h.b)); else h.c.on = false; sync(); };
+for (const n of ['pointerup', 'pointercancel']) mine(n, drop);
+
+/* ---------- drawing ---------- */
+const box = (x, a, b, w, h, r, fill, edge = INK, lw = 1.6) => { x.beginPath(); x.roundRect(a, b, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const poly = (x, q, fill, edge = INK, lw = 1.6) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
+const oval = (x, a, b, u, v, fill, edge, lw = 1.6, turn = 0) => { x.beginPath(); x.ellipse(a, b, u, v, turn, 0, TAU); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const both = (x, q, c, w, e = 3) => { line(x, q, INK, w + e, []); line(x, q, c, w, []); };
+const rand = n => { let s = n * 7919 + 13; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+/* a fat arrow with a dark edge */
+function fat(x, a, b, c, d, col, w) { const l = Math.hypot(c - a, d - b); if (l < 5) return; const h = Math.min(w * 2.9, l * 0.62), u = (c - a) / l, v = (d - b) / l, P = (p, q) => [a + u * p - v * q, b + v * p + u * q]; poly(x, [P(0, -w / 2), P(l - h, -w / 2), P(l - h, -w * 1.25), P(l, 0), P(l - h, w * 1.25), P(l - h, w / 2), P(0, w / 2)], null, INK, 3.6); poly(x, [P(0, -w / 2), P(l - h, -w / 2), P(l - h, -w * 1.25), P(l, 0), P(l - h, w * 1.25), P(l - h, w / 2), P(0, w / 2)], col, null); }
+/* a vector's letter with a dark edge */
+function vec(x, t, sub, px, py, s, c, tail = '') { const z = Math.round(s * 0.72), w1 = width(x, t, s, 700), w = w1 + (sub ? width(x, sub, z, 700) + 1.5 : 0) + (tail ? width(x, tail, s, 700) : 0), a = px - w / 2; x.save(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = 5; x.textAlign = 'left'; x.textBaseline = 'middle'; width(x, t, s, 700); x.strokeText(t, a, py); line(x, [[a, py - s * 0.62], [a + w1, py - s * 0.62]], INK, 7, []); x.strokeStyle = INK; x.lineWidth = 5; let b = a + w1; if (sub) { width(x, sub, z, 700); x.strokeText(sub, b + 1.5, py + s * 0.3); b += width(x, sub, z, 700) + 1.5; } if (tail) { width(x, tail, s, 700); x.strokeText(tail, b, py); } x.restore(); sym(x, t, sub, a, py, { s, c, tail }); return w; }
+
+/* ---- people: a head 10 units in radius, looking at you ---- */
+const EYE = '#1a2230';
+const HAIR = {
+  li: [['M-9.4 1Q-12.6 -4 -10.4 -9.6Q-6 -16 2 -15Q11.6 -14.6 11 -5.4L9.4 1L8.6 -3.4L6 -6.4L3.4 -3.6L.6 -7L-2.6 -3.6L-5.4 -6.6L-8.4 -3.4Z', '#1b1e28', 1], ['M-7.6 -8Q-4 -12.4 .6 -12.2M2.6 -9.4Q5.6 -12 8.4 -9.6', 0, '#56617a', 1.3]],
+  short: [['M-9.4 0Q-12 -6 -8.6 -10.6Q-2 -15.6 6 -12.8Q11.4 -10 9.6 0L8.2 -4.6Q2 -5 -1 -8.4Q-4 -4.6 -8.4 -4.4Z', 1, 1]],
+  curly: [['M-9 1Q-13.6 0 -12.4 -4.6Q-14.4 -8.6 -10.4 -10.4Q-9.6 -15 -4.8 -14Q-1 -17.4 2.8 -14.4Q7.6 -16 9.4 -11.6Q13.8 -10.4 12.2 -5.6Q14 -.6 9 1L8 -4Q5.6 -6.6 3 -5Q0 -7.4 -3 -5Q-6 -6.6 -8 -4Z', 1, 1]],
+  part: [['M-9.4 1Q-12.4 -5 -9 -10.4Q-4 -15.4 4 -13.6Q11.8 -11.4 9.6 1L8.4 -3Q6.4 -7.6 -2.4 -8.4Q-4 -4.4 -8.4 -3Z', 1, 1]],
+  bun: [['M-4.4 -12.4Q-5.6 -19.4 0 -19.4Q5.6 -19.4 4.4 -12.4Z', 1, 1], ['M-9.4 0Q-11 -13 0 -13.4Q11 -13 9.4 0L8 -4Q5 -8.6 0 -8.6Q-5 -8.6 -8 -4Z', 1, 1]],
+  bald: [['M-9.6 1Q-11 -2 -9.4 -5.4L-8 -2ZM9.6 1Q11 -2 9.4 -5.4L8 -2Z', 1, 1]],
+};
+const tint = (list, c) => list.map(([d, a, e, w]) => [d, a === 1 ? c : a, e === 1 ? INK : e, w]);
+const kept = {}; const hairOf = (k, c) => kept[k + c] || (kept[k + c] = tint(HAIR[k], c));
+/* o: skin, hair, hue, tuque, band, li. mood: 'calm', 'cheer', 'oh', 'glad'. look: [-1..1, -1..1] */
+function head(x, px, py, k, o, mood, look = [0, 0], turn = 0) {
+  x.save(); x.translate(px, py); x.rotate(turn); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; const lw = Math.max(1.1, 1.15 / k), P = d => Game.path(d), go = (d, c, e = INK, w = lw) => { if (c) { x.fillStyle = c; x.fill(P(d)); } if (e) { x.strokeStyle = e; x.lineWidth = w; x.stroke(P(d)); } };
+  if (o.long) go('M-9 -6Q-14 2 -12 13L12 13Q14 2 9 -6Z', o.hue);
+  if (o.scarf) go('M-11.6 14Q-13.6 -2 -11 -8Q-6 -14.6 0 -14.6Q6 -14.6 11 -8Q13.6 -2 11.6 14Z', o.scarf); else for (const q of [-1, 1]) oval(x, q * 9.4, 0.6, 2, 2.8, o.skin, INK, lw);
+  go(o.scarf ? 'M-7.6 -1Q-7.6 9.6 0 10Q7.6 9.6 7.6 -1Q7.4 -8.6 0 -8.8Q-7.4 -8.6 -7.6 -1Z' : 'M-9 -3Q-9.4 9.8 0 10.6Q9.4 9.8 9 -3Q8.6 -11 0 -11Q-8.6 -11 -9 -3Z', o.skin);
+  if (!o.scarf) { if (o.tuque) { go('M-9.6 -4Q-10.6 -15.4 0 -15.6Q10.6 -15.4 9.6 -4Z', o.tuque); go('M-10.6 -7.6L10.6 -7.6L10.4 -3.4L-10.4 -3.4Z', o.band || '#fff'); oval(x, 0, -17, 3, 3, o.band || '#fff', INK, lw); } else for (const [d, c, e, w] of hairOf(o.hair, o.hue)) go(d, c, e, e === INK ? lw : w); }
+  if (o.beard) { go('M-8.8 1.4Q-8.6 11.6 0 12Q8.6 11.6 8.8 1.4Q6 4.4 0 3.8Q-6 4.4 -8.8 1.4Z', o.beard); }
+  const [lx, ly] = [look[0] * 0.9, look[1] * 0.7];
+  if (o.li) { for (const q of [-1, 1]) { x.beginPath(); x.roundRect(q * 4.4 - 3.5, -3.1, 7, 5.6, 1.1); x.fillStyle = '#f7fafd'; x.fill(); x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.5, 1.4 / k); x.stroke(); line(x, [[q * 7.9, -1.2], [q * 9.2, -1.4]], '#0b0e14', Math.max(1.2, 1.2 / k), []); } line(x, [[-0.9, -1], [0.9, -1]], '#0b0e14', Math.max(1.5, 1.3 / k), []); }
+  const up = mood === 'oh' ? 1 : 0; for (const q of [-1, 1]) { disc(x, q * (o.li ? 4.4 : 3.7) + lx, -0.4 + ly, (o.li ? 1.15 : 1.25) + up * 0.2, EYE, null); if (k > 0.8 && !o.tuque) line(x, [[q * 2.5, -4.7 - up * 1.1], [q * 5.7, (mood === 'oh' ? -5 : -4.9) - up * 0.9]], o.li ? '#1b1e28' : o.scarf ? '#4a3226' : o.hue, 1.1, []); }
+  if (mood === 'cheer') { go('M-3.6 4.2Q0 4.9 3.6 4.2Q3.4 8.6 0 8.6Q-3.4 8.6 -3.6 4.2Z', '#7c1f2b', INK, Math.max(0.9, 0.9 / k)); } else if (mood === 'oh') oval(x, 0, 6.4, 1.8, 2.2, '#5b1822', INK, Math.max(0.9, 0.9 / k)); else go(mood === 'glad' ? 'M-3.4 4.8Q0 8.6 3.4 4.8' : mood === 'sad' ? 'M-3 7Q0 4.4 3 7' : 'M-2.6 5.6Q0 7 2.6 5.6', null, INK, Math.max(1.1, 1.1 / k));
+  x.restore();
+}
+/* an outlined arm: points and widths */
+function limb(x, p, w, c, lw = 1.5) { for (const [col, g] of [[INK, lw * 2], [c, 0]]) { x.strokeStyle = col; x.lineCap = x.lineJoin = 'round'; x.lineWidth = w + g; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); } }
+const SK = ['#f3c49c', '#c98a5c', '#8d5a3a', '#e2a877', '#5f3b28'];
+const FANS = [
+  { skin: SK[0], tuque: '#e5484d', top: '#e5484d' }, { skin: SK[2], hair: 'curly', hue: '#231712', top: '#f7a81b' }, { skin: SK[3], hair: 'part', hue: '#3a2418', long: 1, top: '#2f9e8f' }, { skin: SK[1], scarf: '#7d5bd0', top: '#7d5bd0' }, { skin: SK[0], hair: 'short', hue: '#c9772e', top: '#4a90d9' },
+  { skin: SK[4], hair: 'bun', hue: '#17100d', top: '#f2622e' }, { skin: SK[0], hair: 'bald', hue: '#aeb6c0', beard: '#c3cad3', top: '#5a8f4e' }, { skin: SK[1], tuque: '#2f7bea', top: '#2f7bea', band: '#ffd23f' }, { skin: SK[3], hair: 'short', hue: '#1d1a1a', top: '#c94f8a' }, { skin: SK[2], hair: 'part', hue: '#1d1310', long: 1, top: '#ffd23f' },
+];
+const LI = { skin: SK[0], hair: 'li', hue: '#1b1e28', li: 1 };
+/* someone behind the boards, cut off at (px, base). k: size, r = 10k */
+function fan(x, px, base, k, o, mood, look, ph, up) {
+  const y = base - 21 * k - (up ? Math.abs(Math.sin(ph)) * 3.4 * k : 0), S = (a, b) => [px + a * k, y + b * k], lw = Math.max(1.1, 1.2 * k);
+  if (up) for (const q of [-1, 1]) { const w = Math.sin(ph + q) * 1.6; limb(x, [S(q * 11, 17), S(q * 18, 7), S(q * (16 + w), -8)], 6 * k, o.top, lw); disc(x, ...S(q * (16 + w), -11), 3.7 * k, o.skin, INK, lw); }
+  poly(x, [S(-14, 34), S(-14, 19), [...S(-13.6, 11.6), ...S(-5, 10.6)], S(5, 10.6), [...S(13.6, 11.6), ...S(14, 19)], S(14, 34)], o.top, INK, lw); if (o.tie !== undefined || !o.scarf) poly(x, [S(-4.4, 10.6), S(0, 14.6), S(4.4, 10.6)], o.skin, INK, lw * 0.8);
+  if (o.sash) line(x, [S(-9, 12), S(-9, 34)], o.sash, 3 * k, []); head(x, ...S(0, 0), k, o, mood, look);
+}
+
+/* ---- the arena, all that stands still ---- */
+function arena(g) {
+  const { W, H, X, Y, s, x0, x1, y0, y1, hb, bt, strip, nar } = V, rc = RC * s, top = y0 - hb - bt; g.fillStyle = '#22375f'; g.fillRect(0, 0, W, H);
+  /* the stands: steps, with dim fans at the back */
+  const kk = nar ? 0.62 : 0.95, r = rand(5), row = 27 * kk; const low = Math.max(0, Math.floor((y1 - 24 - top) / row)); for (let b = top - row * 0.9 + low * row, j = low; b > strip - 10; b -= row, j++) { g.fillStyle = j % 2 ? '#1f3258' : '#284070'; g.fillRect(0, b - row, W, row); line(g, [[0, b], [W, b]], '#182746', 2, []); }
+  for (let j = Math.ceil((top - strip) / row); j >= 1 - low; j--) { const b = top - row * (j - 0.1) + row; for (let a = (j % 2 ? 0 : 17 * kk); a < W + 20; a += 34 * kk) if (r() < 0.86 && (j > 0 || a < x0 - 22 * kk || a > x1 + 22 * kk)) { const c = ['#3b5689', '#43609a', '#355081', '#4a659b'][Math.floor(r() * 4)], u = a + (r() - 0.5) * 5, y = b - 20 * kk; g.fillStyle = c; g.beginPath(); g.arc(u, y, 8.4 * kk, 0, TAU); g.fill(); g.beginPath(); g.ellipse(u, y + 21 * kk, 12.5 * kk, 12 * kk, 0, Math.PI, 0); g.fill(); if (r() < 0.3) { g.fillStyle = '#5a76ad'; g.beginPath(); g.arc(u, y - 2 * kk, 8.4 * kk, Math.PI, 0); g.fill(); g.beginPath(); g.arc(u, y - 11 * kk, 2.4 * kk, 0, TAU); g.fill(); } } }
+  /* the floor under the bench */
+  g.fillStyle = '#31456b'; g.fillRect(0, y1 - 20, W, H); g.strokeStyle = '#2a3c5f'; g.lineWidth = 2; for (let a = -H; a < W; a += 26) { g.beginPath(); g.moveTo(a, H); g.lineTo(a + H, 0); g.save(); g.beginPath(); g.rect(0, y1 + 2, W, H); g.clip(); g.beginPath(); g.moveTo(a, H); g.lineTo(a + 90, H - 90); g.stroke(); g.restore(); }
+}
+/* the ice and the boards round it */
+function ice(g) {
+  const { X, Y, s, x0, x1, y0, y1, hb, bt, nar } = V, rc = RC * s, top = y0 - hb; box(g, x0 - bt, top - bt + 3, x1 - x0 + 2 * bt, y1 - top + 2 * bt + 2, rc + bt, 'rgba(8,16,34,.45)', null);
+  box(g, x0 - bt, top - bt, x1 - x0 + 2 * bt, y1 - top + 2 * bt, rc + bt, '#e5484d', INK, 2); box(g, x0 - bt + 2.5, top - bt + 2.5, x1 - x0 + 2 * bt - 5, y1 - top + 2 * bt - 5, rc + bt - 2, null, '#ff8a86', 1.6);
+  box(g, x0, top, x1 - x0, y1 - top, rc, '#f7fafd', INK, 1.8); g.save(); g.beginPath(); g.roundRect(x0, top, x1 - x0, y1 - top, rc); g.clip(); g.strokeStyle = '#c3cfdd'; g.lineWidth = 1.6; for (const m of nar ? [0.225, 0.45, 0.675, 0.9, 1.125, 1.35, 1.575] : [0.15, 0.75, 1.05, 1.65]) { const a = X(m); g.beginPath(); g.moveTo(a, top); g.lineTo(a, y0); g.stroke(); }
+  box(g, x0, y0 - Math.max(3, hb * 0.24), x1 - x0, y1 - y0 + 20, rc, '#ffd23f', INK, 1.3); g.restore();
+  if (hb > 19) for (const [t, a] of [['NEWTON’S SKATES', 0.45], ['LI’S POUTINE', 1.35]]) txt(g, t, X(a), top + hb * 0.4, { a: 'center', s: 12.5, w: 800, c: a < 1 ? '#2b5fb8' : '#c2353c' });
+  g.save(); g.beginPath(); g.roundRect(x0, y0, x1 - x0, y1 - y0, rc); g.fillStyle = '#e3f1f8'; g.fill(); g.clip();
+  /* paint under the ice, pale so that the charges stand out */
+  line(g, [[X(0.9), y0], [X(0.9), y1]], '#f6c9c9', 0.022 * s, []); for (const a of [0.6, 1.2]) line(g, [[X(a), y0], [X(a), y1]], '#c6dbf6', 0.018 * s, []); oval(g, X(0.9), Y(0.53), 0.15 * s, 0.15 * s, '#e3f1f8', '#c6dbf6', 0.01 * s); disc(g, X(0.9), Y(0.53), 0.014 * s, '#c6dbf6', null);
+  for (const a of [0.3, 1.5]) for (const b of [0.26, 0.8]) { oval(g, X(a), Y(b), 0.12 * s, 0.12 * s, null, '#f6d3d3', 0.008 * s); disc(g, X(a), Y(b), 0.016 * s, '#f6d3d3', null); }
+  /* skate marks and a sheen */
+  const r = rand(11); g.lineCap = 'round'; for (let i = 0; i < 40; i++) { const a = X(r() * 1.8), b = Y(r() * 1.06), l = (0.05 + 0.09 * r()) * s, q = r() * TAU; g.strokeStyle = i % 3 ? '#d5e7f1' : '#f3fafd'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + l * Math.cos(q) * 0.6, b + l * Math.sin(q) * 0.6 - l * 0.25, a + l * Math.cos(q), b + l * Math.sin(q)); g.stroke(); }
+  g.restore(); box(g, x0, y0, x1 - x0, y1 - y0, rc, null, INK, 1.6);
+}
+/* the crease in front of the net, painted on the ice */
+function crease(x) { const { X, Y, s } = V, g = L.goal, a = Math.atan2(g.uy, g.ux); x.beginPath(); x.arc(X(g.x), Y(g.y), 0.21 * s, a - Math.PI / 2, a + Math.PI / 2); x.closePath(); x.fillStyle = '#a9d4f5'; x.fill(); x.strokeStyle = '#d8575c'; x.lineWidth = 0.009 * s; x.stroke(); const h = 0.23, u = -g.uy, v = g.ux; line(x, [[X(g.x - u * h), Y(g.y - v * h)], [X(g.x + u * h), Y(g.y + v * h)]], '#d8575c', 0.014 * s, []); }
+const mesh = (x, q, n, m, c = '#7f93ab') => { const [A, B, D, E] = q, at = (u, v) => [mix(mix(A[0], B[0], u), mix(E[0], D[0], u), v), mix(mix(A[1], B[1], u), mix(E[1], D[1], u), v)]; x.strokeStyle = c; x.lineWidth = 1; x.beginPath(); for (let i = 1; i < n; i++) { const a = at(i / n, 0), b = at(i / n, 1); x.moveTo(...a); x.lineTo(...b); } for (let i = 1; i < m; i++) { const a = at(0, i / m), b = at(1, i / m); x.moveTo(...a); x.lineTo(...b); } x.stroke(); };
+/* the net. Its frame rises h above the ice, which on the picture is up. back: what the puck is drawn over; front: what is drawn over the puck */
+function net(x, front, hit) {
+  const { X, Y, s } = V, g = L.goal, w = GW / 2, h = 0.105 * s, bump = hit || 0, P = (a, b, z = 0) => [X(g.x + g.ux * a - g.uy * b) + bump * g.ux * -1, Y(g.y + g.uy * a + g.ux * b) - z], pipe = Math.max(3.4, 0.016 * s), bar = '#e5383f', D = GD * 0.6;
+  const A = P(0, -w), B = P(0, w), Ab = P(-GD, -w), Bb = P(-GD, w), At = P(0, -w, h), Bt = P(0, w, h), Ak = P(-D, -w, h), Bk = P(-D, w, h);
+  if (!front) { poly(x, [A, Ab, Bb, B], '#c4dbe9', null); poly(x, [Ab, Bb, Bk, Ak], '#dfeaf2', null); mesh(x, [Ab, Bb, Bk, Ak], 9, 4); if (g.uy) mesh(x, [At, Bt, B, A], 10, 5, '#9db3c6'); both(x, [A, Ab, Bb, B], '#c7d2de', pipe * 0.62, 2.4); return; }
+  x.save(); x.globalAlpha = 0.42; poly(x, [At, Bt, Bk, Ak], '#f6fafd', null); x.restore(); mesh(x, [At, Bt, Bk, Ak], 9, 3); 
+  if (g.uy) { for (const [a, b, c, d] of [[A, Ab, Ak, At], [B, Bb, Bk, Bt]]) mesh(x, [a, b, c, d], 2, 4); both(x, [A, At, Bt, B], bar, pipe, 3); }
+  else { const near = g.ux > 0 ? [B, Bb, Bk, Bt] : [A, Ab, Ak, At], far = g.ux > 0 ? [At, Ak] : [Bt, Bk]; x.save(); x.globalAlpha = 0.5; poly(x, near, '#f6fafd', null); x.restore(); mesh(x, near, 4, 4); both(x, [far[1], g.ux > 0 ? Bk : Ak], '#c7d2de', pipe * 0.62, 2.4); both(x, [near[2], near[1]], '#c7d2de', pipe * 0.62, 2.4); both(x, [far[1], g.ux > 0 ? Ab : Bb], '#c7d2de', pipe * 0.5, 2.2); both(x, [far[1], far[0], near[3], near[0]], bar, pipe, 3); }
+}
+/* a piece of boards standing on the ice */
+function wall(x, [a, b, c, d], shake = 0) {
+  const { X, Y, s } = V, w = 2 * HW * s, z = 0.045 * s, p = [X(a) + shake, Y(b)], q = [X(c) + shake, Y(d)], cap = (o, col, k) => { x.strokeStyle = col; x.lineWidth = k; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0], p[1] - o); x.lineTo(q[0], q[1] - o); x.stroke(); };
+  x.save(); x.beginPath(); x.rect(0, V.y0 - V.hb + 1, V.W, V.H); x.clip(); cap(-2, 'rgba(20,40,70,.22)', w + 5); cap(0, INK, w + 3); cap(0, '#ffd23f', w); for (let i = 2; i < z; i += 1.5) cap(i, i > z * 0.3 ? '#dfe7f0' : '#ffd23f', w); cap(z, INK, w + 3); cap(z, '#f7fafd', w); cap(z, '#2f6fd0', w * 0.42); x.restore();
+}
+/* a fixed charge. bolt: it is held down by a steel plate */
+function charge(x, a, b, q, o = {}) {
+  const r = o.r || RQ * V.s, c = q > 0 ? RED : BLU, lift = o.lift ? 5 : 0; if (o.lift) oval(x, a, b + 4, r, r, 'rgba(20,40,70,.25)', null); b -= lift;
+  if (o.bolt) { const k = r * 1.16; box(x, a - k, b - k + 2, 2 * k, 2 * k, r * 0.3, '#8b9bb0', INK, 2); box(x, a - k, b - k, 2 * k, 2 * k, r * 0.3, '#c3cedb', INK, 1.6); for (const u of [-1, 1]) for (const v of [-1, 1]) disc(x, a + u * k * 0.76, b + v * k * 0.76, Math.max(1.8, r * 0.12), '#5d6d84', INK, 1); }
+  disc(x, a, b + 2.6, r * (o.bolt ? 0.9 : 1), INK, null); disc(x, a, b, r * (o.bolt ? 0.9 : 1), o.bad ? '#9aa7b8' : c, INK, 2); oval(x, a, b, r * (o.bolt ? 0.72 : 0.82), r * (o.bolt ? 0.72 : 0.82), null, o.bad ? '#c4ccd8' : q > 0 ? '#ff9a95' : '#8fbcff', Math.max(1.3, r * 0.07));
+  const t = Math.max(12.5, r * 0.86); x.font = `800 ${t}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(sg(q), a, b + 1);
+  if (o.ring) { x.save(); x.setLineDash([5, 4]); x.strokeStyle = INK; x.lineWidth = 4.4; x.beginPath(); x.arc(a, b, r + 5.5, 0, TAU); x.stroke(); x.strokeStyle = YE; x.lineWidth = 2.6; x.stroke(); x.restore(); }
+}
+function puck(x, a, b, q, r = RP * V.s) { const h = Math.max(2.5, r * 0.24); oval(x, a + 1, b + h * 0.9, r, r, 'rgba(20,40,70,.28)', null); disc(x, a, b, r, '#0d1117', INK, 1.4); disc(x, a, b - h, r, '#2a313d', '#0d1117', 1.6); disc(x, a, b - h, r * 0.7, q > 0 ? RED : BLU, '#fff', Math.max(1.2, r * 0.09)); const k = r * 0.36, w = Math.max(2, r * 0.17); line(x, [[a - k, b - h], [a + k, b - h]], '#fff', w, []); if (q > 0) line(x, [[a, b - h - k], [a, b - h + k]], '#fff', w, []); }
+/* the stick that makes the pass. go: 0 at rest, 1 followed through */
+function stick(x, go) { const { X, Y, s } = V, d = Math.sign(L.v[0]), a = X(L.puck.x) - d * (RP + 0.022 - 0.07 * go) * s, b = Y(L.puck.y), w = Math.max(3.4, 0.017 * s), h = 0.075 * s, e = [a - d * 0.31 * s, b + 0.2 * s]; both(x, [[a, b - h * 0.9], [a, b + h * 0.7]], '#3a4352', w * 1.5, 3); both(x, [[a, b + h * 0.7], e], '#d9a05b', w, 3); line(x, [[mix(a, e[0], 0.72), mix(b + h * 0.7, e[1], 0.72)], e], '#f7fafd', w, []); }
+/* Mr. Li in net: 100 units tall, feet at (px, py) */
+function goalie(x, px, py, k, mood, look, t) {
+  x.save(); x.translate(px, py); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; const lw = Math.max(1.3, 1.5 * k) / k, P = (q, c, e = INK) => poly(x, q, c, e, lw), save = mood === 'glad', sad = mood === 'oh', sway = Kit.reduce || save || sad ? 0 : Math.sin(t * 2.2) * 1.2;
+  oval(x, 0, 1, 27, 5.5, 'rgba(20,40,70,.28)', null);
+  for (const q of [-1, 1]) { P([[q * 7, 2], [q * 8, -7], [q * 17, -8], [q * 27, -6, q * 27, 2]], '#8a5530'); line(x, [[q * 8, 0.4], [q * 26, 0.4]], '#4d2d18', lw * 1.1, []); }
+  x.translate(sway, 0); P([[-15, -58], [15, -58], [17, -38], [2, -36], [-2, -36], [-17, -38]], '#24324c');
+  for (const q of [-1, 1]) { x.beginPath(); x.roundRect(q > 0 ? 2 : -21, -45, 19, 41, 5.5); x.fillStyle = '#f9fbfd'; x.fill(); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(); x.save(); x.clip(); x.fillStyle = '#2f6fd0'; x.fillRect(-24, -38.5, 48, 5); x.fillRect(-24, -13, 48, 4.4); x.restore(); line(x, [[q * 7, -31], [q * 7, -16]], '#b7c4d4', lw, []); line(x, [[q * 15, -31], [q * 15, -16]], '#b7c4d4', lw, []); }
+  /* arms behind the sweater's front: a blocker with the stick, and the glove */
+  const sh = -70, bl = sad ? [-25, -44] : [-26, -50], gl = save ? [25, -82] : sad ? [25, -44] : [27, -54];
+  { const s0 = [bl[0] - 3, bl[1] - 15], s1 = [-5, -6]; line(x, [s0, s1], INK, 5 + lw, []); line(x, [s0, s1], '#d9a05b', 4, []); line(x, [[mix(s0[0], s1[0], 0.55), mix(s0[1], s1[1], 0.55)], s1], INK, 8 + lw, []); line(x, [[mix(s0[0], s1[0], 0.55), mix(s0[1], s1[1], 0.55)], s1], '#e6b678', 7, []); line(x, [s1, [13, -3]], INK, 6.6 + lw, []); line(x, [s1, [13, -3]], '#e6b678', 5.4, []); }
+  limb(x, [[-13, sh], [-22, -60], bl], 10.5, '#ff8a1f', lw); limb(x, [[13, sh], [save ? 24 : 22, save ? -68 : -61], gl], 10.5, '#ff8a1f', lw);
+  P([[-17, -46], [-17.5, -66], [-16.5, -75.5, -7, -76.5], [7, -76.5], [16.5, -75.5, 17.5, -66], [17, -46], [0, -44, -17, -46]], '#ff8a1f'); P([[-17.2, -54], [17.2, -54], [17, -49.4], [-17, -49.4]], '#fff'); P([[-5, -76.5], [0, -71], [5, -76.5]], SK[0]);
+  x.font = `800 13px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('LI', 0, -62.5);
+  x.beginPath(); x.roundRect(bl[0] - 7.5, bl[1] - 9, 13, 18, 2.6); x.fillStyle = '#f9fbfd'; x.fill(); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(); x.fillStyle = '#2f6fd0'; x.fillRect(bl[0] - 5, bl[1] - 5, 8, 3.6); x.fillRect(bl[0] - 5, bl[1] + 1.2, 8, 3.6);
+  { const [a, b] = gl; P([[a - 7, b + 6], [a - 9, b - 6, a - 1, b - 9.6], [a + 9, b - 11, a + 9.4, b - 1], [a + 9, b + 9, a, b + 9.4], [a - 5, b + 9.4, a - 7, b + 6]], '#2f6fd0'); P([[a - 5.4, b + 0.6], [a - 9.6, b - 4, a - 10.4, b + 1], [a - 9.6, b + 6, a - 3.6, b + 6.4]], '#5b93ea'); line(x, [[a - 1, b - 5], [a + 4.6, b - 5.4]], '#fff', lw * 1.1, []); line(x, [[a, b - 1], [a + 6, b - 1.2]], '#fff', lw * 1.1, []); }
+  x.restore(); head(x, px + sway * k, py - (sad ? 84 : 86) * k, k * 1.14, LI, sad ? 'oh' : mood, look, sad ? 0.12 : 0);
+}
+/* the cup, 60 units tall */
+function cup(x, px, py, k) { x.save(); x.translate(px, py); x.scale(k, k); const P = (q, c) => poly(x, q, c, INK, 1.7 / Math.max(k, 0.8)); oval(x, 0, 1, 20, 4, 'rgba(20,40,70,.25)', null); for (const q of [-1, 1]) { x.beginPath(); x.ellipse(q * 13, -47, 7, 8, 0, 0, TAU); x.strokeStyle = INK; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#e9b949'; x.lineWidth = 3; x.stroke(); } P([[-15, 0], [-15, -14], [15, -14], [15, 0]], '#d5dee8'); P([[-12, -14], [-12, -24], [12, -24], [12, -14]], '#e9eff5'); P([[-4, -24], [-3, -31], [3, -31], [4, -24]], '#e9b949'); P([[-14, -58], [-14, -34, 0, -31], [14, -34, 14, -58]], '#ffd23f'); oval(x, 0, -58, 14, 3.6, '#fff0b8', INK, 1.5); line(x, [[-9, -52], [-8, -43]], '#fff6d6', 2.4, []); line(x, [[-11, -7], [11, -7]], '#8b9bb0', 1.6, []); x.restore(); }
+
+/* where the drawing goes */
+function layout(W, H) {
+  const nar = W < 600, strip = nar ? 28 : 36, tray = nar ? 46 : 68, bt = nar ? 5 : 8, pad = nar ? 7 : 14, seats = nar ? 34 : 56, s = Math.min((W - 2 * pad - 2 * bt) / LX, (H - strip - tray - seats - 2 * bt - 3) / (LY + 0.055)), hb = 0.055 * s, y1 = H - tray - bt - 1, y0 = y1 - LY * s, x0 = (W - LX * s) / 2, x1 = x0 + LX * s, br = Math.min(RQ * s, nar ? 13 : 22), by = H - tray / 2;
+  return { W, H, nar, strip, tray, bt, s, hb, y0, y1, x0, x1, X: m => x0 + m * s, Y: m => y0 + m * s, U: p => (p - x0) / s, T: p => (p - y0) / s, br, slot: i => [x0 + br + 13 + i * (2 * br + (nar ? 15 : 22)), by - 0.5], by };
+}
+const COLS = ['#ffd23f', '#ff7a6b', '#7fd3ff', '#46e08b', '#fff'];
+function draw(dt, now) {
+  const { x, W, H } = simFit(cv, 0.8, 1.02, 640); V = layout(W, H); const { X, Y, s, nar, strip, x0, x1, y0, y1, hb, bt, by } = V, fly = K.st === 'fly', done = K.st === 'done', key = [s, y0, x0].map(v => v.toFixed(2)).join();
+  if (K.st !== 'aim') K.t += dt; const S = K.S; if (fly && K.t >= S.t) { K.t = S.t; }
+  const gone = S ? clamp(K.t, 0, S.t) : 0, at = S ? Math.min(S.P.length - 1, gone * 120) : 0, i0 = Math.floor(at), A = S ? S.P[i0] : null, B = S ? S.P[Math.min(i0 + 1, S.P.length - 1)] : null, u = at - i0, now6 = S ? A.map((v, i) => mix(v, B[i], u)) : [L.puck.x, L.puck.y, 0, 0, 0, 0], [px, py, vx, vy, ax, ay] = now6;
+  if (fly) { if (S.end !== 'time') Sfx.soon('end', S.end === 'goal' ? 'buzzer' : S.end === 'goalie' ? 'pad' : S.end === 'post' || S.end === 'net' ? 'post' : S.end === 'charge' ? 'clack' : 'knock', S.t - K.t, { k: 0.7 }); const v = Math.hypot(vx, vy); if (K.t > 0 && v > 0.03) Sfx.hold('glide', clamp(v * 0.5, 0.05, 0.6), clamp(0.8 + v * 0.25, 0.8, 1.2)); if (K.t >= S.t) over(); }
+  const after = done || K.st === 'done' ? K.t - K.t0 : 0, won = K.st === 'done' && K.win, lost = K.st === 'done' && !K.win, kick = lost ? Math.exp(-after * 9) * Math.sin(after * 60) * 3 : 0;
+  Game.put(x, Game.sheet(x, 'arena', key, W, H, arena), 0, 0);
+  /* the front row, behind the glass */
+  const base = y0 - hb - bt + 1, k = nar ? 0.72 : 1.14, gap = 40 * k, span = x1 - x0 - 1.3 * RC * s, n = 2 * Math.floor(span / gap / 2) + 1, mid = (n - 1) / 2, at0 = i => (x0 + x1) / 2 + (i - mid) * span / n, eye = q => { const a = X(px) - q, b = Y(py) - base, r = Math.hypot(a, b) || 1; return [a / r, b / r]; };
+  for (let i = 0; i < n; i++) { const a = at0(i); if (i === mid && !L.goalie) { fan(x, a, base, k * 1.08, { ...LI, top: '#ff8a1f', tie: 1 }, won ? 'cheer' : lost ? 'oh' : 'calm', eye(a), now * 7, won); continue; } const o = FANS[(i * 3 + K.i) % FANS.length]; fan(x, a, base, k, o, won ? 'cheer' : lost && i % 3 ? 'oh' : i % 4 ? 'calm' : 'glad', eye(a), now * (6 + i % 3) + i, won); }
+  /* panes of glass in front of them */
+  x.fillStyle = 'rgba(190,225,250,.07)'; x.fillRect(at0(-0.5), base - 34 * k, span, 34 * k); for (let i = 0; i <= n; i += 3) line(x, [[at0(i - 0.5), base], [at0(i - 0.5), base - 34 * k]], 'rgba(225,240,252,.75)', 1.8, []);
+  Game.put(x, Game.sheet(x, 'ice', key, W, H, ice), 0, 0);
+  /* the goal lamp on the boards */
+  { const a = at0(mid + 3.5), b = y0 - hb - bt + 1, r = nar ? 6 : 9, on = won && after < 4 && (Kit.reduce || Math.floor(after * 5) % 2 === 0); if (on) { x.fillStyle = 'rgba(255,90,90,.35)'; x.beginPath(); x.arc(a, b, r * 2.6, 0, TAU); x.fill(); } box(x, a - r * 1.1, b - 1, r * 2.2, r * 0.75, 1.5, '#5d6d84', INK, 1.3); x.beginPath(); x.arc(a, b, r, Math.PI, 0); x.closePath(); x.fillStyle = on ? '#ff5b5b' : '#a92e35'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); line(x, [[a - r * 0.45, b - r * 0.35], [a - r * 0.1, b - r * 0.65]], on ? '#ffe3e3' : '#d9686c', 1.6, []); }
+
+  crease(x); if (rest()) { oval(x, X(L.puck.x), Y(L.puck.y), 0.085 * s, 0.085 * s, null, '#d8575c', 0.009 * s); disc(x, X(L.puck.x), Y(L.puck.y), 0.02 * s, '#d8575c', null); }
+  const Q = K.Q.filter(c => c.on), all = [...Q, ...(L.bolt || [])], held = K.held;
+  /* where charges can't go, while one is in hand */
+  if (held && held.ice) { x.save(); x.beginPath(); x.roundRect(x0, y0, x1 - x0, y1 - y0, RC * s); x.clip(); x.strokeStyle = 'rgba(216,60,66,.75)'; x.lineWidth = 2; x.setLineDash([6, 5]); x.beginPath(); x.arc(X(L.puck.x), Y(L.puck.y), (0.17 - RQ) * s, 0, TAU); x.stroke(); x.restore(); }
+  /* the field */
+  if ($('hf').checked && all.length) {
+    const g = L.goal, keep = [[X(L.puck.x), Y(L.puck.y), 0.09 * s], ...all.map(c => [X(c.x), Y(c.y), 0.105 * s])], bx = []; if (L.goalie) bx.push([X(L.goalie.x) - 0.13 * s, Y(L.goalie.y) - 0.36 * s, X(L.goalie.x) + 0.13 * s, Y(L.goalie.y) + 0.05 * s]); { const w = GW / 2 + 0.05, a = [g.x - g.ux * (GD + 0.04) - Math.abs(g.uy) * w, g.x + g.ux * 0.04 + Math.abs(g.uy) * w], b = [g.y - g.uy * (GD + 0.04) - Math.abs(g.ux) * w - 0.1, g.y + g.uy * 0.03 + Math.abs(g.ux) * w]; bx.push([X(Math.min(...a)), Y(b[0]), X(Math.max(...a)), Y(b[1])]); } if (K.tag && K.st === 'aim') bx.push(K.tag);
+    for (let i = 0; i < 15; i++) for (let j = 0; j < 9; j++) { const a = 0.06 + 0.12 * i, b = 0.05 + 0.12 * j, U = X(a), T = Y(b); if (inside(a, b) < 0.03 || keep.some(q => Math.hypot(U - q[0], T - q[1]) < q[2]) || bx.some(q => U > q[0] && U < q[2] && T > q[1] && T < q[3]) || (L.walls || []).some(w => near(a, b, w) < 0.075 || near(a, b + 0.045, w) < 0.06)) continue;
+      let ex = 0, ey = 0; for (const c of all) { const dx = a - c.x, dy = b - c.y, r = Math.hypot(dx, dy), z = KC * UC * c.q / r ** 3; ex += z * dx; ey += z * dy; } const E = Math.hypot(ex, ey); if (E < 500) continue; const z = clamp(Math.log10(E / 4000) / 1.9, 0, 1), l = mix(0.028, 0.092, z) * s, wx = ex / E * l / 2, wy = ey / E * l / 2; x.globalAlpha = mix(0.4, 0.95, z); arrow(x, U - wx, T - wy, U + wx, T + wy, FLD, mix(1.3, nar ? 2.2 : 3, z)); } x.globalAlpha = 1;
+  }
+  /* the last try, then this one */
+  const trail = (P, n, faint) => { if (n < 1) return; const q = []; for (let i = 0; i <= n; i += 3) q.push([X(P[i][0]), Y(P[i][1])]); const e = P[Math.min(P.length - 1, n)]; q.push([X(e[0]), Y(e[1])]); if (faint) { line(x, q, '#8296b0', 2.2, [3, 6]); return; } line(x, q, '#fff', 6, []); line(x, q, '#2a3a55', 2.8, []); for (let i = 24; i <= n; i += 24) disc(x, X(P[i][0]), Y(P[i][1]), nar ? 2.6 : 3.4, '#fff', '#2a3a55', 1.5); };
+  if (K.last && K.st === 'aim') trail(K.last, K.last.length - 1, true); if (S) trail(S.P, i0, false);
+  /* a star where the puck was stopped, beside its sign and not over it */
+  const burst = () => {
+    if (S.end === 'time' || after > 1.1) return; const g = Math.min(1, after / 0.12), r = (nar ? 11 : 17) * g, v = Math.hypot(vx, vy) || 1; let e = [px + vx / v, py + vy / v];
+    if (S.end === 'charge') e = [S.hit.x, S.hit.y]; else if (S.end === 'goalie') e = [L.goalie.x, L.goalie.y]; else if (S.end === 'wall') { const [a, b, c, d] = S.hit, m = clamp(((px - a) * (c - a) + (py - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); e = [a + m * (c - a), b + m * (d - b)]; } else if (S.end === 'boards') { const c = [clamp(px, RC, LX - RC), clamp(py, RC, LY - RC)]; e = [px < RP + 0.004 ? -1 : px > LX - RP - 0.004 ? 9 : py < RP + 0.004 || py > LY - RP - 0.004 ? px : px + (px - c[0]), py < RP + 0.004 ? -1 : py > LY - RP - 0.004 ? 9 : px < RP + 0.004 || px > LX - RP - 0.004 ? py : py + (py - c[1])]; }
+    const l = Math.hypot(e[0] - px, e[1] - py) || 1, at = [px + (e[0] - px) / l * (RP + 0.012), py + (e[1] - py) / l * (RP + 0.012)], q = []; for (let i = 0; i < 16; i++) { const z = i % 2 ? r * 0.45 : r, m = i / 16 * TAU; q.push([X(at[0]) + z * Math.cos(m), Y(at[1]) + z * Math.sin(m)]); }
+    x.save(); if (S.end === 'boards') { x.beginPath(); x.roundRect(x0, y0, x1 - x0, y1 - y0, RC * s); x.clip(); } poly(x, q, '#ffd23f', INK, 1.6); x.restore();
+  }; if (lost && S.end === 'boards') burst();
+  /* things standing on the ice, from the far side to the near side */
+  const jobs = [], endAt = S ? S.P[S.P.length - 1] : null; const inNet = won || (S && fly && ((px - L.goal.x) * L.goal.ux + (py - L.goal.y) * L.goal.uy) < 0.02);
+  net(x, false, 0); for (const w of L.walls || []) jobs.push([Math.max(w[1], w[3]) - (w[0] === w[2] ? 0.02 : 0), () => wall(x, w, lost && S.end === 'wall' && S.hit === w ? kick : 0)]);
+  for (const c of L.bolt || []) jobs.push([c.y - 0.5, () => charge(x, X(c.x), Y(c.y), c.q, { bolt: 1 })]);
+  for (const c of Q) if (!held || held.c !== c) jobs.push([c.y - 0.5, () => charge(x, X(c.x), Y(c.y), c.q, { ring: K.st === 'aim' && c === K.Q[K.sel] })]);
+  if (L.goalie) { const m = won ? 'oh' : lost && S.end === 'goalie' ? 'glad' : 'calm', off = won ? Math.sign(L.goalie.x - endAt[0] || 1) * 0.05 * (1 - Math.exp(-after * 9)) : 0, a = X(L.goalie.x + off), b = Y(L.goalie.y), d = Math.hypot(X(px) - a, Y(py) - b) || 1; jobs.push([L.goalie.y + 0.02, () => goalie(x, a, b + 0.03 * s, 0.0036 * s, m, [clamp((X(px) - a) / d, -1, 1), clamp((Y(py) - b) / d, -1, 1)], now)]); }
+  if (L.v) { const go = K.st === 'aim' ? 0 : clamp((K.t + 0.12) / 0.16, 0, 1); if (K.st === 'aim' || K.t < 0.5) { jobs.push([L.puck.y - 0.01, () => { x.save(); if (K.st !== 'aim') x.globalAlpha = clamp((0.5 - K.t) / 0.25, 0, 1); stick(x, go); x.restore(); }]); } }
+  { const deep = won ? Math.min(1, after / 0.12) : 0, a = X(px - L.goal.ux * deep * 0.025), b = Y(py - L.goal.uy * deep * 0.025); jobs.push([py, () => puck(x, a, b, L.puck.q)]); }
+  jobs.push([inNet || !L.goal.uy ? L.goal.y + (L.goal.uy ? 0.01 : GW / 2) : L.goal.y - 0.04, () => net(x, true, won ? Math.max(0, 1 - after * 4) * 3 : 0)]);
+  jobs.sort((a, b) => a[0] - b[0]).forEach(j => j[1]());
+  /* arrows on the puck: the electric force and the velocity */
+  if (fly && K.t > 0) {
+    const F = MP * Math.hypot(ax, ay), v = Math.hypot(vx, vy), r = (RP + 0.006) * s, a = X(px), b = Y(py) - RP * s * 0.24, T = nar ? 14 : 17, taken = [];
+    /* the arrows stop short of a charge, and their letters keep clear of whatever stands on the ice */
+    const rounds = [...all.map(c => [X(c.x), Y(c.y), RQ * s + 3]), ...(L.goalie ? [[X(L.goalie.x), Y(L.goalie.y) - 0.05 * s, 0.11 * s], [X(L.goalie.x), Y(L.goalie.y) - 0.2 * s, 0.12 * s]] : [])], reach = (dx, dy) => { let m = 1e9; for (const [cx, cy, q] of rounds) { const u = (cx - a) * dx + (cy - b) * dy, w = Math.abs((cx - a) * dy - (cy - b) * dx); if (u > 0 && w < q + 3) m = Math.min(m, u - Math.sqrt(Math.max(0, q * q - w * w)) - 3); } return m; };
+    const bad = (p, q, R) => (p < x0 + 13 || p > x1 - 13 || q < y0 + T || q > y1 - T * 0.8 ? 5 : 0) + rounds.filter(z => Math.hypot(p - z[0], q - z[1]) < z[2] + R).length * 2 + (L.walls || []).filter(w => near(V.U(p), V.T(q), w) * s < HW * s + R || near(V.U(p), V.T(q) + 0.03, w) * s < HW * s + R).length * 2 + taken.filter(z => Math.hypot(p - z[0], q - z[1]) < z[2] + R).length * 2;
+    const go = (dx, dy, l, c, t, sub) => { const far = Math.min(r + l, reach(dx, dy)), e = [a + dx * far, b + dy * far]; if (far - r > 7) fat(x, a + dx * r, b + dy * r, ...e, c, nar ? 4 : 5.5); const R = T * 0.72, g = Math.max(far, r + 8), P = (m, n) => [a + dx * m - dy * n, b + dy * m + dx * n]; let q = null, low = 1e9; for (const p of [P(g + R + 5, 0), P(g * 0.75, R + 9), P(g * 0.75, -R - 9), P(r + 2, R + 10), P(r + 2, -R - 10), P(-r - R - 4, 0), P(0, r + R + 4), P(0, -r - R - 4), P(-r, r + R), P(-r, -r - R), P(g + R + 24, 0)]) { const k = bad(...p, R); if (k < low) { low = k; q = p; if (!k) break; } } if (low < 2) { vec(x, t, sub, ...q, T, c); taken.push([...q, R + 3]); } for (let i = 0; i < 5; i++) taken.push([a + dx * far * i / 4, b + dy * far * i / 4, 5]); };
+    if (v > 0.03) go(vx / v, vy / v, (0.03 + 0.13 * v) * s, GN, 'v', ''); if (F > 0.0015) go(ax * MP / F, ay * MP / F, (0.04 + 0.24 * Math.sqrt(F)) * s, YE, 'F', 'E');
+  }
+  K.tag = null; if (K.st === 'aim' && L.v) { const d = Math.sign(L.v[0]), a = X(L.puck.x) + d * (RP + 0.006) * s, l = (0.03 + 0.13 * Math.abs(L.v[0])) * s, b = Y(L.puck.y) - RP * s * 0.24, T = nar ? 13.5 : 16, t = ` = ${f(Math.abs(L.v[0]), 2)} m/s`; fat(x, a, b, a + d * l, b, GN, nar ? 4 : 5.5); const w = width(x, 'v' + t, T, 700), hits = (p, q) => all.some(z => Math.abs(X(z.x) - p) < w / 2 + RQ * s + 5 && Math.abs(Y(z.y) - q) < RQ * s + T * 0.9 + 3) || (L.walls || []).some(z => { const g = X(z[0]); return Math.abs(g - p) < w / 2 + HW * s + 4 && q > Y(Math.min(z[1], z[3])) - 12 - 0.05 * s && q < Y(Math.max(z[1], z[3])) + 14; }), m = d > 0 ? Math.max(a + l / 2, x0 + w / 2 + 12) : Math.min(a - l / 2, x1 - w / 2 - 12), [c, e] = [[a + d * (l + 7 + w / 2), b], [m, b - RP * s - T * 0.8], [m, b + RP * s + T * 1.4]].find(z => !hits(...z)) || [null]; if (c !== null) vec(x, 'v', '', c, e, T, GN, t); K.tag = c === null ? null : [Math.min(a, c - w / 2) - 14, Math.min(b, e) - T - 8, Math.max(a, c + w / 2) + 14, Math.max(b, e) + T + 2]; }
+  /* where it ended */
+  if (lost && S.end !== 'boards') burst();
+  if (won) { if (K.won.every(Boolean)) cup(x, X(0.9), Y(0.72), Math.min(1, after / 0.4) * (nar ? 1.05 : 1.9)); if (!Kit.reduce && after < 4) { const r = rand(K.shots + 3), g = L.goal; for (let i = 0; i < (nar ? 46 : 80); i++) { const a = r() * W, b = strip - 20 - r() * 160 + after * (90 + 90 * r()) * (H / 500) + after * after * 14, c = COLS[i % 5], w = 3 + 4 * r(), h = 5 + 5 * r(), q = after * (3 + 5 * r()) + i; if (b < strip || b > H) continue; x.save(); x.translate(a + Math.sin(after * 3 + i) * 9, b); x.rotate(q); x.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(q * 1.4))); x.fillStyle = c; x.fillRect(-w / 2, -h / 2, w, h); x.strokeStyle = 'rgba(20,32,46,.55)'; x.lineWidth = 0.8; x.strokeRect(-w / 2, -h / 2, w, h); x.restore(); } } }
+  /* the bench with the charges that wait, and the puck's own numbers */
+  { const h = V.tray - (nar ? 7 : 10), b = H - V.tray + (nar ? 3 : 5), slots = K.Q.map((c, i) => V.slot(i)), r = V.br, e = slots[slots.length - 1][0] + r + 12; box(x, x0, b + 3, x1 - x0, h, 6, '#1b2946', null); box(x, x0, b, x1 - x0, h, 6, '#c98a4b', INK, 1.8); line(x, [[x0 + 5, b + h * 0.36], [x1 - 5, b + h * 0.36]], '#b3763a', 1.6, []); line(x, [[x0 + 5, b + h * 0.7], [x1 - 5, b + h * 0.7]], '#b3763a', 1.6, []);
+    for (const q of slots) { disc(x, ...q, r + 1, '#a5692f', '#7a4a1f', 1.5); } K.Q.forEach((c, i) => { if (!c.on && !(held && held.c === c)) charge(x, ...slots[i], c.q, { r, ring: K.st === 'aim' && i === K.sel }); });
+    const T = nar ? 13 : 15, t = `q = ${L.puck.q > 0 ? '+' : '−'}1 µC`, t2 = 'm = 0.17 kg', w = Math.max(width(x, t, T, 800), width(x, t2, T, 800)), pw = w + 2 * RP * s + 26, a = x1 - pw - 7; box(x, a, b + 4, pw, h - 8, 5, '#fff4dc', INK, 1.5); puck(x, a + RP * s + 9, by + RP * s * 0.1, L.puck.q); txt(x, t, a + 2 * RP * s + 17, by - T * 0.56, { s: T, w: 800, c: INK }); txt(x, t2, a + 2 * RP * s + 17, by + T * 0.56, { s: T, w: 800, c: INK });
+    if (K.st === 'aim' && !held && !Q.length) { const z = nar ? 13 : 15, l = e + (nar ? 2 : 4), free = a - 8 - l, m = [`Drag the charge${K.Q.length > 1 ? 's' : ''} onto the ice (in µC)`, 'Drag onto the ice', 'Drag me out'].find(t => width(x, t, z, 800) < free); if (m) txt(x, m, l, by, { s: z, w: 800, c: '#2b1a08' }); } }
+  if (held) charge(x, held.ok ? X(held.c.x) : held.a, held.ok ? Y(held.c.y) : held.b, held.c.q, { lift: 1, bad: held.ice && !held.ok, ring: held.ok });
+  Game.banner(x, W, nar, strip);
+  const c = K.Q[K.sel], out = [['Puck', `${sg(L.puck.q)}.0 µC, ${unit('0.17', 'kg')}`], ['Ringed charge', `${sg(c.q)}.0 µC`], ['Ringed charge to puck, at the start', c.on ? 'r = ' + unit(f(Math.hypot(c.x - L.puck.x, c.y - L.puck.y), 2), 'm') : 'on the bench', 1]];
+  if (S && K.st === 'done') { out.push(['Time', unit(f(S.t, 2), 's')], ['Final speed', unit(f(Math.hypot(endAt[2], endAt[3]), 2), 'm/s')]); }
+  tiles($('gout'), out, '<span class="v">F</span><sub>E</sub> = q<span class="v">ε</span>, and ε = kq / r² from each charge, added as vectors.');
+}
+rink(0); Game.setup({ canvas: 'c4', aria: 'An ice rink seen from above, with a charged puck, a net and fixed charges that can be dragged onto the ice. The line at the top says how each shot ended.', draw, leave() { if (K.st === 'fly') aim(); drop(); cv.style.cursor = ''; Sfx.cut(); } });
+window.GameTest = { K, RINKS, rink, shoot, free, put, sync, get L() { return L; }, get V() { return V; }, verdict };
 }
 </script>
 </body>
