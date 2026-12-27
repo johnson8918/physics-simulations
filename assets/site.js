@@ -172,7 +172,7 @@ html.full.bare .panel>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>
 html.full.bare .panel>.two{flex:1 1 300px;max-width:460px}
 html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px;white-space:nowrap}
 html.full.bare .panel>.sw{flex:none;gap:9px;margin:0}html.full.bare .panel>select{flex:0 1 210px;width:auto}
-html.full.bare .panel .btn{min-height:42px;padding:0 14px}
+html.full.bare .panel .btn{min-height:42px;padding:0 14px;white-space:nowrap}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){html.full.bare .sim{grid-template-columns:minmax(0,1fr) auto}html.full.bare .panel{max-height:62px;padding:6px 10px}}
 @media(max-width:880px) and (orientation:portrait),(max-width:600px){
 html.full .sim{padding:0 0 8px;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
