@@ -275,6 +275,41 @@ play = dt => {
 };
 }
 
+/* ---------- the crate and the books ----------
+   The crate fills the square from (a, b - s) to (a + s, b). Its sole is made of the surface that is chosen, in the colour of the box in the magnified view.
+   sole: the kind of surface. ay: the height where the rope is fixed */
+function crate(x, a, b, s, sole, col, nar, ay) {
+  const t = s * 0.17, y = b - s, h = s - t, p = s * 0.13, u = s / 84, INK = '#4a2d16', part = (q, r, w, k, c, e = INK, l = Math.max(0.7, 1.1 * u)) => { x.fillStyle = c; x.fillRect(q, r, w, k); if (e) { x.strokeStyle = e; x.lineWidth = l; x.strokeRect(q, r, w, k); } }, pen = (P, c, w) => line(x, P, c, Math.max(0.6, w * u)), dot = (q, r, k, c) => { x.beginPath(); x.arc(q, r, Math.max(0.6, k * u), 0, TAU); x.fillStyle = c; x.fill(); };
+  /* four slats with their grain, a post at each side and a rail along the top */
+  for (let i = 0; i < 4; i++) { const r = y + h * i / 4, k = h / 4; part(a, r, s, k, ['#c08b58', '#b57f4b', '#bf8853', '#b27a46'][i]); if (!nar) { const m = [0.2, 0.62, 0.3, 0.7][i]; pen([[a + p + 4 * u, r + k * 0.32], [a + s * (m + 0.12), r + k * 0.32]], '#9a6839', 0.9); pen([[a + s * (m + 0.02), r + k * 0.68], [a + s - p - 5 * u, r + k * 0.68]], '#9a6839', 0.9); } pen([[a + p, r + 1.2 * u], [a + s - p, r + 1.2 * u]], '#d3a272', 0.9); }
+  for (const q of [a, a + s - p]) { part(q, y, p, h, '#a06c3c'); pen([[q + 1.6 * u, y + 2 * u], [q + 1.6 * u, y + h - 2 * u]], '#c18d5c', 1); for (let i = 0; i < 4; i++) for (const k of nar ? [0.5] : [0.32, 0.68]) dot(q + p / 2, y + h * (i + k) / 4, nar ? 1 : 1.1, '#e3d3bd'); }
+  /* the mass, on a paper label tacked to the slats */
+  const w = s * (nar ? 0.94 : 0.74), k = Math.max(nar ? 17 : 0, s * 0.3), m = y + h * 0.5; x.fillStyle = '#f4ead6'; rr(x, a + (s - w) / 2, m - k / 2, w, k, 2.5 * u); x.fill(); x.strokeStyle = INK; x.lineWidth = Math.max(0.7, 1.1 * u); x.stroke(); if (!nar) for (const q of [-1, 1]) for (const z of [-1, 1]) dot(a + s / 2 + q * (w / 2 - 3.2 * u), m + z * (k / 2 - 3.2 * u), 0.9, '#a58763');
+  txt(x, '2.0 kg', a + s / 2, m + 0.5, { a: 'center', s: nar ? 11.5 : 16.5 * Math.sqrt(u), w: 800, c: '#2b1b0d' });
+  /* the sole: a wooden board, rubber with grooves in its side, or a steel plate with bolts */
+  part(a, b - t, s, t, col, null); if (sole === 'wood') { pen([[a + 6 * u, b - t * 0.6], [a + s * 0.44, b - t * 0.6]], '#8f5f33', 0.9); pen([[a + s * 0.36, b - t * 0.32], [a + s - 7 * u, b - t * 0.32]], '#8f5f33', 0.9); }
+  if (sole === 'rub') for (let i = 1; i < (nar ? 7 : 12); i++) { const q = a + s * i / (nar ? 7 : 12); pen([[q, b - t * 0.72], [q, b - t * 0.24]], '#2a303d', 2.2); }
+  if (sole === 'ice') { pen([[a + 2 * u, b - t + 2.4 * u], [a + s - 2 * u, b - t + 2.4 * u]], '#dfe7f1', 1.4); for (const q of [0.12, 0.37, 0.63, 0.88]) { dot(a + s * q, b - t * 0.42, 2.3, '#65718a'); dot(a + s * q, b - t * 0.46, 1.3, '#dfe7f1'); } }
+  pen([[a, b - t], [a + s, b - t]], sole === 'wood' ? INK : '#1b202b', 1.3);
+  /* the plate that holds the rope */
+  const e = nar ? 4 : 7 * u; x.fillStyle = '#8d99ad'; rr(x, a + s - e, ay - e, e, 2 * e, 1.5 * u); x.fill(); x.strokeStyle = '#2b3242'; x.lineWidth = Math.max(0.7, u); x.stroke();
+  x.strokeStyle = '#fff'; x.lineWidth = nar ? 1.4 : 1.8; x.strokeRect(a, y, s, s);
+}
+/* one hardcover book lying flat, k thick: from its spine, or from the side where it opens */
+const BOOKS = [['#2f6fd6', 0.86, -1, 0, '#ffd98a'], ['#c2374a', 0.76, 2, 1], ['#1f8a5b', 0.9, 0, 0, '#f4ead6'], ['#8a4fc0', 0.8, -3, 0, '#ffd98a'], ['#d08a2c', 0.84, 2, 1], ['#22889a', 0.74, -2, 0, '#f4ead6'], ['#4a5bb5', 0.88, 1, 1], ['#b0466f', 0.78, -1, 0, '#ffd98a']];
+function book(x, mid, y, s, k, i, nar) {
+  const [c, wide, side, open, gold] = BOOKS[i % 8], w = s * wide, a = mid - w / 2 + side * s / 84, r = Math.min(k * 0.3, 3), dark = 'rgba(8,12,24,.38)', lite = 'rgba(255,255,255,.34)', bar = (q, v, l, h, f) => { x.fillStyle = f; x.fillRect(a + q, y + v, l, h); };
+  if (open) { /* two boards with the pages between them */
+    const t = Math.max(1.1, k * 0.2), n = nar ? 1 : 2.5; bar(0, 0, w, k, c); bar(0, t, w, k - 2 * t, dark); bar(n, t, w - 2 * n, k - 2 * t, '#f1e9d6'); for (const q of nar ? [0.5] : [0.36, 0.52, 0.68]) bar(n, k * q - 0.3, w - 2 * n, 0.6, '#b9ab8d'); bar(0, 0, w, t, c); bar(0, k - t, w, t, c); if (!nar) { bar(0, 0, w, 0.8, lite); bar(w * 0.76, t, 2.2, k - 2 * t, c); }
+    x.strokeStyle = '#fff'; x.lineWidth = nar ? 0.8 : 1.1; x.strokeRect(a, y, w, k); return;
+  }
+  x.save(); rr(x, a, y, w, k, r); x.clip(); bar(0, 0, w, k, c); bar(0, k * 0.8, w, k * 0.2, dark); bar(0, k * 0.1, w, Math.max(0.7, k * 0.1), lite);
+  /* the bands, the title and the publisher's mark */
+  for (const q of [0.1, 0.9]) { bar(w * q - (nar ? 0.8 : 1), 0, nar ? 1.6 : 2, k, gold); if (!nar) bar(w * q + (q < 0.5 ? 3 : -4), 0, 1, k, gold); }
+  const l = [0.38, 0.3, 0.44, 0.34, 0.4, 0.48, 0.36, 0.42][i % 8] * w; bar(w * 0.2, k * 0.36, l, Math.max(1.2, k * 0.24), gold); if (!nar) { for (let q = 1; q < 6; q++) if ((q + i) % 3 === 0) bar(w * 0.2 + l * q / 6, k * 0.36, 1.6, k * 0.24, c); bar(w * 0.76, k * 0.36, k * 0.26, k * 0.24, gold); }
+  x.restore(); x.strokeStyle = '#fff'; x.lineWidth = nar ? 0.8 : 1.1; rr(x, a, y, w, k, r); x.stroke();
+}
+
 loop(dt => {
   if (Game.on) return play(dt);
   const { x, W, H, nar } = fit($('view'), 0.76, 1, 600), s = S(), m = M(), FN = m * g, Fs = s.us * FN, Fk = s.uk * FN;
@@ -308,14 +343,14 @@ loop(dt => {
   /* the box on the floor; the picture moves along with the box */
   const uu = Math.min(1, H / 590), sh = nar ? Math.max(122, H * 0.34) : H * 0.42, gy = sh - (nar ? 20 : 44 * uu), cx = W * (nar ? 0.5 : 0.42), bs = nar ? (sh - 46) * 0.55 : 84 * uu, bk = nar ? (sh - 46) * 0.056 : 11 * uu, px = nar ? 60 : 95;
   x.fillStyle = s.bot; x.fillRect(0, gy, W, nar ? 14 : 18); line(x, [[0, gy], [W, gy]], '#fff', 1.6); const off = ((d * px) % px + px) % px; for (let a = -off - px + (cx % px); a < W + px; a += px / 2) line(x, [[a, gy + 2], [a - 7, gy + (nar ? 13 : 17)]], 'rgba(10,16,29,.65)', 2);
-  x.fillStyle = s.top; x.fillRect(cx - bs / 2, gy - bs, bs, bs); x.strokeStyle = '#fff'; x.lineWidth = 2.2; x.strokeRect(cx - bs / 2, gy - bs, bs, bs); txt(x, '2.0 kg', cx, gy - bs * 0.56, { a: 'center', s: nar ? 12.5 : 19 * Math.sqrt(uu), w: 800, c: sur === 'ice' ? '#0a101d' : '#fff' });
+  crate(x, cx - bs / 2, gy, bs, sur, s.top, nar, gy - bs * 0.36);
   /* each book adds 1.0 kg */
-  const BC = ['#2f6fd6', '#c2374a', '#1f8a5b', '#8a4fc0']; for (let i = 0; i < m - 2; i++) { const bw = bs * [0.84, 0.76, 0.88, 0.8][i % 4], bx = cx - bw / 2 + (i % 2 ? 2 : -2), by = gy - bs - (i + 1) * bk; x.fillStyle = BC[i % 4]; x.fillRect(bx, by, bw, bk); x.strokeStyle = '#fff'; x.lineWidth = nar ? 1.1 : 1.5; x.strokeRect(bx, by, bw, bk); x.fillStyle = '#f1ede0'; x.fillRect(bx + bw - (nar ? 6 : 9), by + bk * 0.25, nar ? 5 : 8, bk * 0.5); }
+  for (let i = 0; i < m - 2; i++) book(x, cx, gy - bs - (i + 1) * bk, bs, bk, i, nar);
   const scale = (nar ? W * 0.3 : W * 0.31) / s.max, ay = gy - bs * 0.36, L1 = Fa * scale, L2 = Ff * scale; line(x, [[cx + bs / 2, ay], [W, ay]], '#8a9ab5', 2);
   if (L1 > 3) arrow(x, cx + bs / 2, ay, cx + bs / 2 + Math.max(L1, 7), ay, C.YE, nar ? 5 : 6); if (L2 > 1) arrow(x, cx - bs / 2, gy - 8, cx - bs / 2 - Math.max(L2, 7), gy - 8, FA, nar ? 5 : 6);
   const o = { s: nar ? 15 : 19 }; if (Fa > 0) sym(x, 'F', 'a', cx + bs / 2 + 8, ay - (nar ? 18 : 25), { ...o, c: C.YE, tail: ' = ' + f(Fa) + ' N' }); if (Ff > 0) sym(x, 'F', slid ? 'k' : 's', cx - bs / 2 - 8, gy - (nar ? 25 : 35), { ...o, c: FA, a: 'right', tail: ' = ' + f(LR(slid ? 'Kinetic friction' : 'Static friction', Ff, 0.1)) + ' N' });
   Drag.show(x, over ? [] : [{ x: cx + bs / 2 + (L1 > 3 ? Math.max(L1, 7) : 0) + 15, y: ay, look: 'ring', R: 12, dir: 'ew', avoid: 180, set: { fa: a => (a - 15 - cx - bs / 2) / scale } }]);
-  txt(x, over ? 'Paused at ' + f(v) + ' m/s' : slid ? (Fa < Fk - 1e-9 ? 'Slowing down: v = ' : 'Sliding: v = ') + f(v) + ' m/s' : marks ? 'At rest again' : 'At rest', nar ? 12 : 24, nar ? 13 : 26, { s: nar ? 14 : 18, w: 800, c: slid ? C.OR : C.CY });
+  txt(x, over ? 'Paused at ' + f(v) + ' m/s' : slid ? (Fa < Fk - 1e-9 ? 'Slowing down: v = ' : 'Sliding: v = ') + f(v) + ' m/s' : marks ? 'At rest again' : 'At rest', nar ? 12 : 24, nar ? 13 : 26, { s: nar ? 14 : W < 720 ? 15 : 18, w: 800, c: slid ? C.OR : C.CY });
   if (ramp === 2 && slid && Fa > s.left * Fk + 1e-6) txt(x, 'Easing off', W - (nar ? 12 : 24), nar ? 13 : 26, { a: 'right', s: nar ? 13 : 16, w: 700, c: C.YE });
 
   /* the surfaces, magnified */
