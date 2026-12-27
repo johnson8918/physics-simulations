@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=34"></script>
-<script src="../assets/site.js?v=33"></script>
+<script src="../catalogue.js?v=35"></script>
+<script src="../assets/site.js?v=34"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three buildings of different heights on a city street in an earthquake, above a graph of sway against frequency."></canvas></div>
@@ -363,7 +363,7 @@ function draw(dt) {
 function strip(x, W, H, bot, nar, r, some) {
   const y = H - bot, m = y + bot / 2 + 1; x.fillStyle = '#0b1322'; x.fillRect(0, y, W, bot); txt(x, `Bar to belt: ${f(r.L, 1)} m`, 14, m, { s: nar ? 14 : 15, w: 700 });
   const s = Math.min(nar ? 15 : 20, (W * 0.46) / r.most), x0 = W - 14 - s * r.most + s / 2; txt(x, nar && r.most > 8 ? '' : 'Pushes', x0 - s / 2 - 6, m, { a: 'right', s: nar ? 14 : 15, w: 700 });
-  for (let i = 0; i < r.most; i++) { const a = x0 + i * s, p = some ? q.log[i] : null, z = s * 0.32; if (!p) { disc(x, a, m, 1.8, '#5b6a84', null); continue; } const live = p === q.push, v = didOf(q, p); if (live && !p.met) { disc(x, a, m, z * 0.8, '#f4f7fb', null); continue; } if (!v) { if (!live) disc(x, a, m, z * 0.75, 'rgba(0,0,0,0)', '#c3cddc', 2); else disc(x, a, m, z * 0.8, '#f4f7fb', null); continue; } x.beginPath(); x.moveTo(a, m - v * z * 1.1); x.lineTo(a + z, m + v * z * 0.75); x.lineTo(a - z, m + v * z * 0.75); x.closePath(); x.fillStyle = v > 0 ? '#46e08b' : '#ff7a6b'; x.fill(); }
+  for (let i = 0; i < r.most; i++) { const a = x0 + i * s, p = some ? q.log[i] : null, z = s * 0.32; if (!p) { disc(x, a, m, 1.8, '#5b6a84', null); continue; } const live = p === q.push, v = didOf(q, p); if (live) { disc(x, a, m, z * 0.8, '#f4f7fb', null); continue; } if (!v) { if (!live) disc(x, a, m, z * 0.75, 'rgba(0,0,0,0)', '#c3cddc', 2); else disc(x, a, m, z * 0.8, '#f4f7fb', null); continue; } x.beginPath(); x.moveTo(a, m - v * z * 1.1); x.lineTo(a + z, m + v * z * 0.75); x.lineTo(a - z, m + v * z * 0.75); x.closePath(); x.fillStyle = v > 0 ? '#46e08b' : '#ff7a6b'; x.fill(); }
 }
 function panel(r, run, done) {
   const h = hand(), was = K.ui, now = [K.n, K.st, h, K.won, K.timing, q.push ? 1 : 0, q.log.length].join(); $('gfo').textContent = f($('gf').value, 3) + ' Hz';

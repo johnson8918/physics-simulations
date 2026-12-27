@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=34"></script>
-<script src="../assets/site.js?v=33"></script>
+<script src="../catalogue.js?v=35"></script>
+<script src="../assets/site.js?v=34"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A cannon on a castle wall fires a cannonball. Dots mark its path, and arrows show its horizontal and vertical velocity. In the game, the cannon defends a castle, and an enemy commander on a horse is the target."></canvas></div>
@@ -155,7 +155,7 @@ let air = false, hits = 0, first = 0, ended = 0, dealt = 0, kept = null;
 const slide = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); }, say = s => { $('gmsg').textContent = s; };
 const place = () => `The commander’s chest is ${R.d} m away, ${R.dy > 0 ? `${R.dy} m below` : R.dy < 0 ? `${-R.dy} m above` : 'level with'} the mouth of the cannon.`, stock = n => n === 1 ? '1 cannonball' : n + ' cannonballs';
 const tally = () => { $('score').textContent = `Targets hit: ${hits} of ${ended}` + (first ? `, ${first} on the first shot` : ''); };
-const missed = p => { if (p.Rc === null) return 'The ball never got as high as the target'; const m = p.Rc - p.goal; return `${f(Math.abs(m), Math.abs(m) < 2 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the target`; };
+const missed = p => { if (p.Rc === null) return 'Never as high as the target'; const m = p.Rc - p.goal; return `${f(Math.abs(m), Math.abs(m) < 2 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the target`; };
 const count = won => { air = false; if (won) { R.over = 'hit'; hits++; ended++; if (R.left === BALLS - 1) first++; say(R.left === BALLS - 1 ? 'Direct hit on your first shot!' : `Direct hit on shot ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; say(`${missed(shot)}. That was your last cannonball. Try this target again, or get a new one.`); } else say(`${missed(shot)}. ${stock(R.left)} left.`); tally(); };
 /* a shot cut short by a slider or a tab still counts */
 const settle = () => { if (air) count(shot.won); };
