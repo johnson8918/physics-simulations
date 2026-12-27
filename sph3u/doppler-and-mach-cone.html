@@ -137,7 +137,7 @@ function drawDoppler(dt,t){
   Things.jet(x,DP.x+2,y0,nar?.8:1);
   x.restore();
   let ahead,behind=f*vs/(vs+vsrc);
-  if(M<0.995)ahead=Math.round(f*vs/(vs-vsrc))+' Hz';else if(M<=1.005)ahead='shock wave';else ahead='hears a sonic boom';
+  if(M<0.995)ahead=Math.round(f*vs/(vs-vsrc))+' Hz';else if(M<=1.005)ahead='shock wave';else ahead='no sound yet';
   /* the ground, with a listener at each side facing the source, and a thermometer */
   const gy=H-band;x.fillStyle='#16251f';x.fillRect(0,gy,W,band);x.fillStyle='#2f5a41';x.fillRect(0,gy,W,3);
   const ph=nar?62:68,fy=H-9,ps=nar?22:34,s1=nar?13:14,s2=nar?14:18;

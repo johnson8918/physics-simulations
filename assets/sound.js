@@ -64,6 +64,7 @@ const Sound = (() => {
    Sfx.ready(0.1)                        call it at a press whose first sound, by soon, is only 0.1 s away: then wait() works too
    Sfx.hold('wind', 0.4, 1.2)            a lasting sound at that level and pitch. Call it every frame while
                                          it should last: it ends by itself within two frames when the calls stop
+   Sfx.wheels(1.5)                       small wheels rolling at 1.5 m/s, by the same rule. A second number, 0 to 1, makes it softer
    Sfx.cut()                             fade everything out now, for Reset, Pause and a new run
    Sfx.use('boom', 'thud')               name the page's sounds. This puts the button on the page, and the sounds are worked
                                          out in quiet moments and not in the middle of the action
@@ -222,12 +223,9 @@ const Sfx = (() => {
     cloth: { s: 1.2, top: 0.17, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 3800, d: 99, a: 0.45 }, n); for (let i = 0; i < 26; i++) hiss(o, R, { at: 0.046 * i, lo: 500, hi: 3000, d: 0.012, a: 0.4 + 0.2 * n() }, n); } },
     /* a recording: a train rolling, heard from inside */
     roll: { s: 4.04, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'roll'); } },
-    /* the air of a small light wheel that spins: thin, with nothing low and no note in it */
-    spin: { s: 4.2, top: 0.065, file: 1, loop: 1, make(o, R, k) { take(o, 'spin'); } },
-    /* one spoke coming round: a soft light tick with a puff of air */
-    spoke: { s: 0.1, top: 0.18, hit: 0.004, soft: 0.45, make(o, R, k, n) { hiss(o, R, { lo: 1800, hi: 4200 + 1800 * k, up: 0.0012, d: 0.0035, a: 0.8 }, n); hiss(o, R, { lo: 900, hi: 2600, up: 0.008, d: 0.013, a: 0.38 }, n); } },
-    /* a lab cart's small hard wheels on a wooden table: a light, even whirr */
-    cart: { s: 4.2, top: 0.13, file: 1, loop: 1, make(o, R, k) { take(o, 'cart'); } },
+    /* recordings: a shopping cart pushed over tiles, on top of skateboard wheels on concrete. wheels is one cart going slowly; rattle is the same recording, denser. Use them through Sfx.wheels */
+    wheels: { s: 6, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'wheels'); } },
+    rattle: { s: 6, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'rattle'); } },
     /* a wooden box dragged over a wooden floor: strokes of a wood plane, slowed and laid over one another, heard through a hollow box that catches and slips */
     drag: { s: 4.2, top: 0.36, file: 1, loop: 1, make(o, R, k) { take(o, 'drag'); } },
     /* the same on asphalt with a rubber sole: it judders, over grit */
@@ -343,6 +341,8 @@ const Sfx = (() => {
     h.n = frame; const v = h.g.gain; v.cancelScheduledValues(t); v.setTargetAtTime(level, t, fresh ? 0.01 : 0.03); v.setTargetAtTime(0, t + 0.13, 0.03); if (!fresh) h.o.playbackRate.setTargetAtTime(rate, t, 0.04);
   }
   /* once a frame: end the lasting sounds that nobody asked for any more, so that they stop with the picture, and forget events that are over */
+  /* small hard wheels rolling at v metres a second: louder and with more rattle the faster they go, hardly any higher, silent at rest. Call it every frame, like hold, on a page that uses 'wheels' and 'rattle' */
+  function wheels(v, gain = 1) { v = Math.abs(v); if (!(v > 0.04)) return; const u = Math.min(1, v / 4), a = gain * Math.min(1, (v - 0.04) / 0.3) * (0.42 + 0.58 * u), m = Math.PI / 2 * Math.min(1, u * 1.25), rate = 0.9 + 0.22 * u; hold('wheels', a * Math.cos(m), rate); hold('rattle', a * Math.sin(m), rate); }
   function tick() { frame++; for (const n in holds) if (frame - holds[n].n > 1) { fade(holds[n], 0.012); delete holds[n]; } for (const [id, e] of due) if (frame - e.n > 2) due.delete(id); requestAnimationFrame(tick); }
   function cut(s) { due.clear(); mark = null; if (!ctx) return; live.forEach(e => e.done || fade(e, s)); live = []; for (const n in holds) { fade(holds[n], s); delete holds[n]; } }
 
@@ -361,5 +361,5 @@ const Sfx = (() => {
   /* browsers allow sound only after a real press */
   ['pointerdown', 'pointerup', 'keydown', 'click'].forEach(n => document.addEventListener(n, e => { if (!e.isTrusted) return; pressed = true; if (on && (!ctx || ctx.state !== 'running')) { asked = -1e9; wake(); } }, true));
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { cut(); ctx.suspend(); } else if (on) { asked = -1e9; wake(); } }); addEventListener('pagehide', () => cut());
-  const S = { play, soon, ready, wait, lag, hold, use, cut, make, bend, names: Object.keys(BANK), on, bank: BANK }; return S;
+  const S = { play, soon, ready, wait, lag, hold, wheels, use, cut, make, bend, names: Object.keys(BANK), on, bank: BANK }; return S;
 })();

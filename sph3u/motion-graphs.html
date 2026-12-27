@@ -67,7 +67,7 @@
 <input type="range" id="glev" class="forG" aria-label="Initial position" min="-3" max="3" step="0.5" value="0" hidden>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/scenery.js?v=5"></script>
-<script src="../assets/sound.js?v=16"></script>
+<script src="../assets/sound.js?v=17"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/scooter.js?v=5"></script>
 <script>
@@ -301,8 +301,8 @@ function note(i) { const t = i * STEP, y = Rides.sense(J.D, i, J.k), o = Rides.o
 const pct = () => J.all ? Math.floor(100 * J.in / J.all + 1e-6) : 100;
 /* the only place that shows the numbers 3, 2, 1, and the only place that makes the sound of the wheels (speed in m/s, called once a frame on the ride) */
 const countdown = n => Game.say('Get ready'), 
-  /* the wheel turning, heard as it is seen: a soft tick each time one of its three spokes comes round in the picture, and a little air that breathes with it. Its pitch stays put, so it never sounds like a motor */
-  rolling = (go, dt) => { const a = S.auto.roll / 0.105 / (Math.PI * 2 / 3), w = J.ph === undefined || !dt ? 0 : (a - J.ph) / dt, r = J.tr = (J.tr || 0) + ((go ? Math.abs(w) : 0) - (J.tr || 0)) * Math.min(1, dt * 16), n = w > 0 ? Math.ceil(a + 1e-9) : Math.floor(a - 1e-9), left = Math.abs((n - a) / w); J.ph = a; if (go && left <= dt * 1.5 && J.nth !== n) { J.nth = n; Sfx.play('spoke', { k: clamp(r / 9, 0.1, 1), gain: Math.min(1, r / 1.2, 12 / r), after: left }); } if (r > 0.15) Sfx.hold('spin', clamp(r / 9, 0.12, 1) * Math.min(1, (r - 0.15) / 0.8) * (0.72 + 0.28 * Math.cos(Math.PI * 2 * a)), 1); };
+  /* the scooter's wheels: a real recording, louder and with more rattle the faster he goes, and silent at rest. The speed is evened out over a few hundredths of a second, so a jerky drag doesn't crackle */
+  rolling = (go, dt) => { J.tr = (J.tr || 0) + (go - (J.tr || 0)) * Math.min(1, dt * 16); Sfx.wheels(J.tr); };
 function begin() { J.st = 'run'; J.t = 0; J.i = 0; J.acc = 0; J.z.s = undefined; J.D = [J.z.d]; J.rec = []; J.to = J.z.d; J.vr = 0; if (!Rides.side(J.k)) note(0); put(); Game.say(goal(J.r)); }
 /* rate: game seconds in a real one. He keeps going until the last sample can be measured, a moment after 10 s */
 function drive(dt, rate) {
@@ -411,7 +411,7 @@ function draw(dt, now) {
   /* wheels on the floor, and the bell at 10 s */
   if (dt) rolling(moving || J.st === 'aim' && J.hold ? Math.abs(v) : 0, dt); if (moving && dt) { const left = (Rides.T - J.t) / rate; if (left > 0 && left < 0.6) Sfx.soon('bell', 'ding', left, { gain: 0.7 }); }
 }
-Sfx.use('spin', 'spoke', 'ding', 'claps', 'thud');
+Sfx.use('wheels', 'rattle', 'ding', 'claps', 'thud');
 fresh(); Game.ride = J; Game.setup({ canvas: 'view', aria: 'A school hallway where Mr. Li rides a scooter above a graph to match. Drag him along the hallway, or drive him with the left and right arrow keys.', draw, leave() { ready(goal(J.r)); } });
 }
 </script>
