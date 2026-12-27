@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connecting meters · SPH3U</title>
+<meta name="description" content="Learn to connect an ammeter, a voltmeter and an ohmmeter, and see what the usual mistakes do.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=64"></script>
+<script src="../assets/site.js?v=52"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="application" aria-label="A working circuit beside a meter with a display, ready to be dragged into place. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>An ammeter is connected across a bulb instead of in the loop. Will the bulb get brighter, get dimmer or go out?</span></p>
+      <p><b>Try</b> <span>Follow the three steps for each meter. Watch the bulbs and the charges as well as the reading.</span></p>
+      <p><b>Explain</b> <span>Which meter needs a very low resistance, and which needs a very high one? Why does the ohmmeter need the battery cut off?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Connecting meters</h1>
+    <p class="note">Drag the meter into the circuit. The dial and the red lead’s jack show how to set a real multimeter for each job.</p>
+    <style>.flow{gap:6px}.flow .seg{grid-auto-columns:auto}.flow .seg button{font-size:14px;padding:0 3px;white-space:nowrap}.panel .flow p{text-wrap:pretty}.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:8px 10px;border-radius:12px;font-size:15px;line-height:1.4;color:var(--mute);align-items:start}.steps li>b{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1}.steps li>span{padding-top:3px;text-wrap:pretty}.steps li.now{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--ink);font-weight:600}.steps li.now>b{background:var(--acc);border-color:var(--acc);color:#0f1520}.steps li.ok>b{background:#157a45;border-color:#157a45;color:#fff}.see{background:var(--bg);border-radius:14px;padding:12px 14px;min-height:112px}.see b{display:block;font-size:14px;color:var(--mute);margin-bottom:2px}.panel .see p{font-size:15px;line-height:1.45;text-wrap:pretty}.panel sub{line-height:0}@media(max-width:880px){.panel #meter,.panel .steps,.panel .see{order:-1}.steps:has(.now) li:not(.now){display:none}}</style>
+    <div class="seg" role="group" aria-label="Meter" id="meter"><button data-v="A" aria-pressed="true">Ammeter</button><button data-v="V" aria-pressed="false">Voltmeter</button><button data-v="O" aria-pressed="false">Ohmmeter</button></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="see" aria-live="polite"><b>What you see</b><p id="see"></p></div>
+    <div class="two"><button class="btn" id="show">Show me</button><button class="btn" id="again">Start again</button></div>
+    <button class="btn acc" id="next" hidden></button>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
+  </div>
+</section>
+<footer><p>OL means “over the limit”: the value is too big for the meter to show. Meters here can’t be damaged, but real ones can.</p></footer>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/circuit.js?v=4"></script>
+<script src="../assets/sound.js?v=17"></script>
+<script>
+{
+Sfx.use('toggle');
+const { $, C, TAU, FLOW, set, seg, loop, txt, rr, line, disc } = Kit, { NAME, METER, LEAD, across, ends } = Circuit;
+let flow = 'I', kind = 'A', step = 0, first = null, seen = {};
+const wires = (list, ...paths) => { const used = new Set(list.map(q => q[1])); for (const p of paths) for (let i = 1; i < p.length; i++) { let [c, r] = p[i - 1]; const [c2, r2] = p[i]; while (c !== c2 || r !== r2) { const dc = Math.sign(c2 - c), dr = Math.sign(r2 - r), e = dc ? `h,${Math.min(c, c + dc)},${r}` : `v,${c},${Math.min(r, r + dr)}`; if (!used.has(e)) { used.add(e); list.push(['wire', e]); } c += dc; r += dr; } } return list; };
+const meter = () => B.parts.find(p => p.k === kind), part = (k, n) => B.parts.find(p => p.k === k && p.n === n), on = p => p && Math.abs(B.sol.I[p.id]) > 1e-4, read = () => meter() ? B.sol.read[meter().id] : null;
+const over = (k, n) => meter() && part(k, n) && across(B.parts, meter(), part(k, n));
+/* which side of the bulb the ammeter is on: high energy before it, low energy after it */
+const sideOf = p => B.sol.level(ends(p.e)[0].join()) > 0.5 ? 'high' : 'low';
+const T = {
+  A: {
+    parts: () => wires([['bat', 'v,1,2', { val: 9 }], ['bulb', 'h,2,1', { val: 10 }]], [[1, 1], [4, 1], [4, 3], [1, 3], [1, 1]]),
+    steps: ['Drop the ammeter onto a wire, so that it is in series.', 'Now make the usual mistake. Drop the ammeter beside the bulb, so that it is in parallel.', 'Fix it: put the ammeter back in series, on the other side of the bulb. Did the reading change?'],
+    ok: [() => on(meter()) && !B.sol.short && (first = sideOf(meter())), () => B.sol.short && over('bulb', 1), () => on(meter()) && !B.sol.short && sideOf(meter()) !== first],
+    show: [() => ['h,1,1'], () => ['h,2,0', 1], () => [first === 'high' ? 'v,4,1' : 'h,1,1']],
+    see: () => !meter() ? 'The bulb is lit, but nothing measures the current yet.' : B.sol.short ? 'The bulb is out and the current is far too high. The ammeter has almost no resistance, so the charge skips the bulb. In a real lab, this blows the fuse in the meter.' : on(meter()) ? 'All the charge flows through the ammeter, so it can be counted. The bulb is as bright as before, because the ammeter’s resistance is very low.' + (step > 2 ? ' The reading is the same on both sides of the bulb: a bulb doesn’t use up current.' : '') : 'No charge flows through the ammeter. It has to be part of the loop.',
+  },
+  V: {
+    parts: () => wires([['bat', 'v,0,2', { val: 9 }], ['bulb', 'h,1,1', { val: 10 }], ['bulb', 'h,3,1', { val: 20 }]], [[0, 1], [5, 1], [5, 3], [0, 3], [0, 1]]),
+    steps: ['Drop the voltmeter beside bulb 1, so that it is in parallel.', 'Now make the usual mistake. Drop the voltmeter onto a wire, so that it is in series.', 'Measure across bulb 2, then across the battery. How do the three voltages fit together?'],
+    ok: [() => over('bulb', 1), () => meter() && !on(part('bulb', 1)) && B.sol.V[meter().id] && Math.abs(B.sol.V[meter().id]) > 1, () => { if (over('bulb', 2)) seen.b = 1; if (over('bat', 1)) seen.s = 1; return seen.b && seen.s; }],
+    show: [() => ['h,1,0', 1], () => ['h,2,1'], () => seen.b ? ['v,1,2', -1] : ['h,3,0', 1]],
+    see: () => !meter() ? 'Both bulbs are lit, but nothing measures a voltage yet.' : !on(part('bulb', 1)) ? 'Both bulbs are out. The voltmeter has a very high resistance, so in series it stops nearly all the current. It just reads the battery’s voltage.' : over('bulb', 1) || over('bulb', 2) || over('bat', 1) ? `The voltmeter compares the energy per charge before and after ${over('bat', 1) ? 'the battery' : 'the bulb'}. Almost no charge goes through it, so the bulbs stay as bright as before.` + (step > 2 ? ' The two bulbs share the battery’s voltage: 3.00 V + 6.00 V = 9.00 V.' : '') : Math.abs(B.sol.V[meter().id]) < 0.001 ? 'It reads zero. Each lead needs to touch a different side of a part.' : 'It reads the voltage between the two places its leads touch.',
+  },
+  O: {
+    parts: () => wires([['bat', 'v,0,2', { val: 9 }], ['sw', 'h,1,3', { open: false }], ['res', 'v,3,1', { val: 20 }], ['res', 'v,5,1', { val: 30 }]], [[0, 1], [5, 1], [5, 3], [0, 3], [0, 1]], [[3, 1], [3, 3]]),
+    steps: ['Start with the usual mistake. Drop the ohmmeter beside R<sub>1</sub> while the battery is still connected.', 'Tap the switch to cut off the battery. Does the meter now read the 20 Ω of R<sub>1</sub>?', 'Take R<sub>2</sub> out: drag it off the board. Then read the meter again.'],
+    ok: [() => over('res', 1) && read() === 'Error', () => over('res', 1) && read() === '12.0 Ω', () => over('res', 1) && read() === '20.0 Ω'],
+    show: [() => ['v,2,1', 1], () => { const s = B.parts.find(p => p.k === 'sw'); s.open = true; return null; }, () => { const s = B.parts.find(p => p.k === 'sw'); s.open = true; if (part('res', 2)) B.remove(part('res', 2).id); return null; }],
+    see: () => { const r = read(); return !r ? 'Charge is flowing through both resistors. The ohmmeter isn’t connected yet.' : r === 'Error' ? 'The meter can’t give a value. An ohmmeter pushes its own small current through a part, and the battery’s voltage spoils that test. In a real lab, this can damage the meter.' : r === 'OL' ? 'OL means there is no path for the meter’s small current between its leads.' : r === '0.00 Ω' ? 'There is only plain wire between the leads, so the meter reads no resistance.' : over('res', 1) && r === '12.0 Ω' ? 'The battery is cut off, so the meter works. But its current can also go through R<sub>2</sub>, so it reads the two in parallel: less than either one.' : over('res', 1) && r === '20.0 Ω' ? 'Now R<sub>1</sub> is the only path between the leads, so the meter reads its own resistance.' : 'The battery is cut off, so the meter reads everything that joins its two leads.'; },
+  },
+};
+/* the multimeter: rubber edge, display, dial, and jacks with a red and a black lead */
+const DIAL = { V: -1, O: 0, A: 1 }; let turn = DIAL.A;
+const cable = (x, p, red) => { for (const [c, w] of red ? [['#0a101d', 6.5], [LEAD.red, 4]] : [[LEAD.edge, 5.4], [LEAD.black, 3.2]]) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0], p[1]); x.bezierCurveTo(...p.slice(2)); x.stroke(); } };
+/* a probe with its metal tip at (px,py), pointing right (d = 1) or left (d = -1) */
+const probe = (x, px, py, d, len, red) => { line(x, [[px, py], [px - d * 9, py]], '#e6ecf6', 2.6); x.fillStyle = red ? LEAD.red : LEAD.black; x.strokeStyle = red ? '#0a101d' : LEAD.edge; x.lineWidth = 1.4; rr(x, Math.min(px - d * 9, px - d * (9 + len)), py - 5, len, 10, 4); x.fill(); x.stroke(); };
+function face(x, t, col, nar) {
+  const z = slots(t, col), items = tray(), out = items[0] && items[0].k === kind, r = read(), k = col ? Math.min(1, (t.h - z.h - 60) / 268) : 1;
+  /* case */
+  const m = col ? { x: t.x + 10, y: t.y + 10, w: t.w - 20, h: 268 * k } : { x: t.x + 7, y: t.y + 7, w: z.x - t.x - 27, h: t.h - 14 }, e = nar ? 6 : 9;
+  x.fillStyle = '#f0a81c'; rr(x, m.x, m.y, m.w, m.h, 20); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#27324a'; rr(x, m.x + e, m.y + e, m.w - 2 * e, m.h - 2 * e, 13); x.fill(); x.stroke();
+  /* display */
+  const d = col ? { x: m.x + e + 9, y: m.y + e + 9, w: m.w - 2 * e - 18, h: 62 * k } : { x: m.x + e + 6, y: m.y + e + 7, w: m.w < 205 ? 66 : Math.min(118, Math.max(83, m.w * 0.36)), h: m.h - 2 * e - 14 };
+  x.fillStyle = '#dbe7d3'; rr(x, d.x, d.y, d.w, d.h, 7); x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 2.5; x.stroke();
+  txt(x, NAME[kind], d.x + 8, d.y + 13, { s: nar ? 12 : 13, w: 700, c: '#3d4b3f' }); txt(x, r || '– – –', d.x + d.w - 8, d.y + d.h - (nar ? 20 : 21 * k), { a: 'right', s: Math.min(nar ? 23 : Math.round(31 * k), (nar ? 23 : 31) * (d.w - 14) / Kit.width(x, r || '0.900 A', nar ? 23 : 31, 800)), w: 800, c: '#111a14' });
+  /* dial */
+  turn += (DIAL[kind] - turn) * (Kit.reduce ? 1 : 0.18); const jw = col ? 0 : 54, half = (m.x + m.w - e - jw - d.x - d.w) / 2, R = col ? 36 * k : Math.min(19, (half - 8) / 0.745 - 12), cx = col ? m.x + m.w / 2 : (d.x + d.w + m.x + m.w - e - jw) / 2, cy = col ? d.y + d.h + 32 * k + R : m.y + m.h / 2 + 8, sp = col ? 0.95 : 0.84, lr = R + (col ? 16 * k : 12);
+  disc(x, cx, cy, R, '#111a2c', '#8a9ab5', 2);
+  for (const q of ['V', 'O', 'A']) { const g = DIAL[q] * sp, me = q === kind; line(x, [[cx + Math.sin(g) * (R + 2), cy - Math.cos(g) * (R + 2)], [cx + Math.sin(g) * (R + 5), cy - Math.cos(g) * (R + 5)]], me ? METER[q] : '#8a9ab5', 2); txt(x, q === 'O' ? 'Ω' : q, cx + Math.sin(g) * lr, cy - Math.cos(g) * lr, { a: 'center', s: nar ? (me ? 15 : 13) : (me ? 19 : 15), w: 800, c: me ? METER[q] : '#c3cede' }); }
+  const g = turn * sp, hx = Math.sin(g), hy = -Math.cos(g); line(x, [[cx - hx * R * 0.62, cy - hy * R * 0.62], [cx + hx * R * 0.72, cy + hy * R * 0.72]], '#46557a', R * 0.42); line(x, [[cx + hx * R * 0.3, cy + hy * R * 0.3], [cx + hx * R * 0.76, cy + hy * R * 0.76]], '#fff', 3);
+  /* jacks: the red lead moves between A and VΩ, the black one stays in COM */
+  const J = ['A', 'COM', 'VΩ'].map((n, i) => col ? { n, x: m.x + m.w * (0.2 + 0.3 * i), y: m.y + m.h - e - 17 * k } : { n, x: m.x + m.w - e - 11, y: m.y + e + (m.h - 2 * e) * (0.19 + 0.31 * i) }), jr = nar ? 6.5 : 8.5, red = J[kind === 'A' ? 0 : 2], blk = J[1];
+  for (const j of J) { disc(x, j.x, j.y, jr, '#05080f', j.n === 'COM' ? LEAD.edge : LEAD.red, 2.4); if (col) txt(x, j.n, j.x, j.y - jr - 11, { a: 'center', s: 13, w: 700 }); else txt(x, j.n, j.x - jr - 6, j.y, { a: 'right', s: 12, w: 700 }); }
+  /* leads: to the two sides of the meter waiting in the tray, or off to the board */
+  const mx = z.x + z.w / 2, rad = out ? L0.rad : 0, my = L0.y;
+  for (const [j, isRed] of [[blk, false], [red, true]]) {
+    if (out && items.length === 1) {
+      const s = isRed ? -1 : 1, tx = mx + s * (rad + 3), len = Math.max(8, Math.min(24, z.w / 2 - rad - 26)), ex = tx + s * (9 + len);
+      cable(x, col ? [j.x, j.y, j.x, j.y + 40, ex + s * 16, my - 46, ex, my] : isRed ? [j.x, j.y, j.x + 16, j.y, ex - 14, my, ex, my] : [j.x, j.y, j.x + 40, z.y - 10, ex + 22, z.y - 4, ex, my], isRed); probe(x, tx, my, -s, len, isRed);
+    } else {
+      x.save(); rr(x, t.x + 0.5, t.y + 0.5, t.w - 1, t.h - 1, 14); x.clip();
+      if (col) { const X = t.x + t.w + 8; cable(x, [j.x, j.y, j.x, j.y + (isRed ? 40 : 30), X - 40, m.y + m.h + (isRed ? 34 : 18), X, m.y + m.h + (isRed ? 30 : 14)], isRed); }
+      else { const X = m.x + m.w + (j.y < (isRed ? blk : red).y ? 6 : 15); cable(x, [j.x, j.y, X, j.y, X, j.y, X, t.y - 8], isRed); }
+      x.restore();
+    }
+    disc(x, j.x, j.y, jr * 0.72, isRed ? LEAD.red : LEAD.black, isRed ? '#fff' : LEAD.edge, 1.6);
+  }
+  if (!items.length) { x.save(); x.setLineDash([6, 6]); x.strokeStyle = 'rgba(163,175,194,.5)'; x.lineWidth = 1.5; rr(x, z.x, z.y, z.w, z.h, 11); x.stroke(); x.restore(); const ls = col ? ['On the board.', 'Drag it to move it.'] : ['On the board.', 'Drag it', 'to move it.'], s = nar ? 12.5 : 14; ls.forEach((q, i) => txt(x, q, z.x + z.w / 2, z.y + z.h / 2 + (i - (ls.length - 1) / 2) * (s + 5), { a: 'center', s, w: i ? 600 : 700, c: C.TM })); }
+}
+const L0 = { rad: 20, y: 0 };
+const slots = (t, col) => { if (!col) { const w = Math.min(130, Math.max(88, t.w * 0.255)); return { x: t.x + t.w - w - 7, y: t.y + 7, w, h: t.h - 14 }; } const h = Math.min(108, t.h * 0.27); return { x: t.x + 10, y: t.y + t.h - h - 10, w: t.w - 20, h }; };
+const tray = () => { const l = []; if (!meter() && !(B.drag && B.drag.fresh && B.drag.p.k === kind)) l.push({ k: kind }); else if (B.drag && B.drag.fresh && B.drag.p.k === kind) l.push({ k: kind }); if (kind === 'O' && B.parts.length && !part('res', 2)) l.push({ k: 'res', sub: '2', o: { val: 30, n: 2 } }); return l; };
+const B = Circuit.board({ canvas: $('view'), leads: true, wires: false, select: false, auto: k => k === 'res' ? 'v,5,1' : T[kind].show[0]()[0], rows: 4, tall: [0.6, 352], maxH: 480, trayW: 204, trayH: 102, cols: () => Math.max(1, Math.min(2, tray().length)), spot: q => Object.assign(L0, q), slots, face, tray, may: p => p.k === kind || p.own || p.k === 'res' && p.n === 2, show: () => ({ flow, names: true }), changed: check });
+function begin(k) { kind = k; step = 0; first = null; seen = {}; B.load(T[k].parts()); draw(); }
+function check() { if (!B.sol) return; if (!B.drag) while (step < 3 && T[kind].ok[step]()) step++; draw(); }
+function draw() {
+  set($('steps'), T[kind].steps.map((s, i) => `<li class="${i < step ? 'ok' : i === step ? 'now' : ''}"${i === step ? ' aria-current="step"' : ''}><b>${i < step ? '✓' : i + 1}</b><span>${s.replace(/(\d) (Ω|V)/g, '$1&nbsp;$2')}</span></li>`).join(''));
+  if (B.sol && !(B.drag && B.drag.moved)) set($('see'), T[kind].see().replace(/(\d) (Ω|V)/g, '$1&nbsp;$2'));
+  $('show').disabled = step > 2; const n = { A: 'V', V: 'O' }[kind]; $('next').hidden = step < 3 || !n; if (n) $('next').textContent = 'Next: the ' + NAME[n].toLowerCase();
+}
+const pick = seg($('meter'), begin); $('next').onclick = () => pick({ A: 'V', V: 'O' }[kind]); $('again').onclick = () => begin(kind);
+$('show').onclick = () => { if (step > 2) return; if (kind === 'O' && step && !over('res', 1)) { if (meter()) B.remove(meter().id); B.place('O', 'v,2,1', {}, 1); } const g = T[kind].show[step](); if (g) { if (meter()) B.remove(meter().id); B.place(kind, g[0], {}, g[1]); } else B.edit(meter().id, () => {}); };
+seg($('flow'), v => { flow = v; say(); });
+const say = () => set($('say'), FLOW[flow].say + (flow === 'e' ? ' They are negative, so they lose energy going from blue to yellow.' : '')); say();
+begin('A');
+/* a click when a switch or a bulb's contact opens or closes */
+let had = null;
+function clicks() {
+  if (B.drag) return; const now = new Map(B.parts.map(p => [p.id, [p.e, !!p.open]])); if (had) { let flip = 0; for (const [i, [e, o]] of now) { const w = had.get(i); if (w && w[0] === e && w[1] !== o) flip = o ? 1 : 2; } if (flip) Sfx.play('toggle', { k: flip === 2 ? 1 : 0.6 }); } had = now;
+}
+loop((...q) => { B.draw(...q); clicks(); });
+}
+</script>
+</body>
+</html>
