@@ -20,13 +20,13 @@ const lookOn = n => { /* n counts days, and 0 is Jan 1, 1970 */
   const monday = (m, k) => { const a = on(m, 1); return a + (11 - a % 7) % 7 + 7 * k - 7; };
   /* Easter Sunday, by the Gregorian rule */
   const a = y % 19, c = Math.floor(y / 100), h = (19 * a + c - (c >> 2) - Math.floor((8 * c + 13) / 25) + 15) % 30, i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - a) / 11)), j = (y + (y >> 2) + i + 2 - c + (c >> 2)) % 7, easter = on(3, 28 + i - j);
-  /* Lunar New Year, 2027 to 2040, as month and day */
-  const lunar = [206, 126, 213, 203, 123, 211, 131, 219, 208, 128, 215, 204, 124, 212][y - 2027];
+  /* Lunar New Year, 2027 to 2100: one letter or digit a year, counted in days from Jan 20 (1 is Jan 21, h is Feb 6). After 2100 there is simply no Lunar New Year look */
+  const lunar = parseInt('h6oe3mbuj8qf4nc2lash6pd3mcuj8qf4nd1k9sg6pe3mbui7qg4nd2k9sh6pe4lati7qg5nc1k'[y - 2027], 36);
   /* each holiday: its own day, then how many days before and after it the page is dressed up */
   const DAYS = {
     christmas: [on(12, 25), 17, 3],
     'new-year': [on(md > 700 ? 13 : 1, 1), 3, 5],
-    'lunar-new-year': [on(lunar / 100 | 0, lunar % 100), 3, 10],
+    'lunar-new-year': [on(1, 20 + lunar), 3, 10],
     valentines: [on(2, 14), 6, 1],
     'pi-day': [on(3, 14), 6, 1],
     easter: [easter, Math.min(9, easter - on(3, 20)), 3], /* never before spring */
