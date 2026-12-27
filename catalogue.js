@@ -206,7 +206,7 @@ const SIMULATIONS = [
     about: "Ride a merry-go-round, let go of the rope, and compare the ground view with the rider’s view." },
   { course: 'SPH4U', chapters: [3], sections: ['3.3'], title: "Banked curves",
     page: 'sph4u/banked-curve.html',
-    about: "Drive around a banked curve with no friction, then add friction, then add downforce." },
+    about: "Drive around a banked curve with no friction, then add friction and downforce, or deliver a pizza around four curves." },
   { course: 'SPH4U', chapters: [3, 4], sections: ['3.3', '4.5'], title: "Riding a vertical loop",
     page: 'sph4u/vertical-loop.html',
     about: "Send a cart around a loop and watch the track’s push fade and grow." },

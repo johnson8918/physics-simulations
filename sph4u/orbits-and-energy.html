@@ -21,7 +21,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=16"></script>
-<script src="../assets/site.js?v=19"></script>
+<script src="../assets/site.js?v=20"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -131,8 +131,8 @@ function reset3(){const r0=RE+ +$('oh').value*1000,vc=Math.sqrt(GG*ME/r0);
 /* velocity Verlet: the energy stays put */
 function step3(q,h){const A=()=>{const r=Math.hypot(...q.p),k=-GG*ME/r**3;return [k*q.p[0],k*q.p[1]];};let a=A();q.v[0]+=a[0]*h/2;q.v[1]+=a[1]*h/2;const o=[...q.p];q.p[0]+=q.v[0]*h;q.p[1]+=q.v[1]*h;a=A();q.v[0]+=a[0]*h/2;q.v[1]+=a[1]*h/2;
   const E1=(q.v0*q.v0)/2-GG*ME/T3.r0;if(Math.hypot(...q.p)<=RE){const r1=Math.hypot(...o),r2=Math.hypot(...q.p),f=(r1-RE)/(r1-r2||1);q.p=[o[0]+(q.p[0]-o[0])*f,o[1]+(q.p[1]-o[1])*f];const k=Math.sqrt(2*(E1+GG*ME/Math.hypot(...q.p)))/Math.hypot(...q.v);q.v=[q.v[0]*k,q.v[1]*k];q.end=true;}}
-const skip=window.orbitSkip=[];/* the data table leaves out the launch speed while its slider is away */
-function mode3(on){three=on;skip.length=0;if(on)skip.push('ov');$('ov').closest('.ctl').hidden=on;$('o1n').hidden=on;$('o3n').hidden=!on;oReset();reset3();}
+const skip=window.orbitSkip=['gv'];/* the data table leaves out the launch speed while its slider is away */
+function mode3(on){three=on;skip.length=0;skip.push('gv');if(on)skip.push('ov');$('ov').closest('.ctl').hidden=on;$('o1n').hidden=on;$('o3n').hidden=!on;oReset();reset3();}
 seg(['oOne','oThree'],id=>mode3(id==='oThree'));$('oh').addEventListener('input',reset3);reset3();
 $('oGo').addEventListener('click',()=>{if(three){reset3();T3.run=true;T3.go=true;}});$('oRe').addEventListener('click',reset3);
 function drawThree(dt,t){

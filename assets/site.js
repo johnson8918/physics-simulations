@@ -182,40 +182,39 @@ html.full.bare .sim{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
 html.full.bare .sim .stage{grid-area:1/1}
 html.full.bare .vw{grid-area:2/1}html.full.bare .panel{grid-area:3/1;height:auto;max-height:100%;align-self:start}
 html.full.bare .panel>.ctl{max-width:none}}
-/* Simulation / Physics game: two tabs on the right edge of the picture, on every page with a game */
+/* Simulation / Physics game: two large tabs on the top edge of the picture, on every page with a game */
 .gt{display:flex;gap:6px}
-.gt button{flex:1;min-height:44px;margin:0;padding:0 10px;border:1px solid var(--line,#dde2ea);border-radius:12px;background:var(--card,#fff);color:var(--ink,#0f1520);font:700 15px/1.1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
-.gt button:hover{background:#ffe98a;color:#0f1520}.gt button:focus-visible{outline:3px solid #22b8f0;outline-offset:1px}
+.gt button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;margin:0;padding:0 12px;border:2px solid var(--line,#dde2ea);border-bottom:0;border-radius:14px 14px 0 0;background:var(--card,#fff);color:var(--ink,#0f1520);font:800 17px/1.1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.gt svg{flex:none}
+.gt button:hover{background:#ffe98a;color:#0f1520}.gt button:focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
 .gt button[aria-pressed=true]{background:#1a2338;border-color:#1a2338;color:#fff}
+.gt button[aria-pressed=true] svg{color:#ffd60a}
+.tw .stage{border-radius:0 0 18px 18px}
 .onS[hidden],.onG[hidden]{display:none!important}.panel.gm .lab{display:none}
-@media(min-width:961px),(min-width:881px) and (min-height:501px){
-.tw>.left{grid-column:1;grid-row:1}.tw>.panel{grid-column:3;grid-row:1}
-.tw>.gt{grid-column:2;grid-row:1;align-self:start;position:sticky;top:14px;z-index:1;flex-direction:column;padding-top:var(--tp);margin-left:-9px}
-.tw>.gt button{flex:none;writing-mode:vertical-rl;width:44px;height:var(--tb);min-height:0;padding:0;border-left:0;border-radius:0 12px 12px 0}
-.tw>.vw{grid-column:2;grid-row:1;padding-top:calc(var(--tp) + 2*var(--tb) + 20px)}}
-.tw{--tb:118px;--tp:18px}
-@media(min-width:1000px) and (min-height:600px){.tw>.gt{top:86px}}
-@media(max-width:880px){.tw>.gt{margin-top:-14px}.tw>.gt button{border-radius:0 0 12px 12px;border-top:0}}
-@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.tw{--tb:92px;--tp:8px}
-.tw>.gt{grid-column:2;grid-row:1;margin:8px 0 0}.tw>.gt button{border-radius:12px;border-top:1px solid var(--line,#dde2ea)}.tw>.panel,.tw>.vw{grid-row:2}.tw .stage{grid-row:1/span 3}.tw .inv{grid-row:3}}
-html.wide .tw>.gt{position:static;grid-area:1/3;align-self:start;justify-self:start;margin:0;flex-direction:column;padding-top:var(--tp);margin-left:-9px}
-html.wide .tw>.gt button{flex:none;writing-mode:vertical-rl;width:44px;height:var(--tb);min-height:0;padding:0;border-left:0;border-radius:0 12px 12px 0}
-html.wide .tw>.vw{padding-top:calc(var(--tp) + 2*var(--tb) + 20px)}
-html.wide .tw>.panel{grid-row:2}html.wide .tw .inv{grid-row:3}
-html.full .tw{grid-template-rows:auto auto minmax(0,1fr)}
-html.full .tw .stage{grid-area:1/1/4/2}
-html.full .tw>.gt{position:static;grid-area:1/2;align-self:start;justify-self:stretch;flex-direction:row;margin:0;padding:0;z-index:0}
-html.full .tw>.gt button{writing-mode:horizontal-tb;flex:1;width:auto;height:auto;min-height:42px;padding:0 8px;border:1px solid #33405f;border-radius:12px;background:#1a2338;color:#e9eef6;font-size:14px}
-html.full .tw>.gt button:hover{background:#33405f}html.full .tw>.gt button[aria-pressed=true]{background:#e9eef6;border-color:#e9eef6;color:#0f1520}
-html.full .tw>.vw{grid-area:2/2;padding-top:0}html.full .tw>.panel{grid-area:3/2}
-html.full.bare .tw{grid-template:minmax(0,1fr) auto/auto minmax(0,1fr) auto}
-html.full.bare .tw .stage{grid-area:1/1/2/4}
-html.full.bare .tw>.gt{grid-area:2/1;flex-direction:column}html.full.bare .tw>.gt button{flex:none}
-html.full.bare .tw>.panel{grid-area:2/2}html.full.bare .tw>.vw{grid-area:2/3}
+@media(min-width:881px){.tw .gt{margin-bottom:-18px}.tw>.vw{padding-top:50px}}
+@media(max-width:880px){.tw .gt{margin:10px 0 -14px}.tw .gt button{min-height:46px;font-size:16px}.tw .stage{border-radius:0 0 16px 16px}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){
+.tw{grid-template-rows:42px}.tw .gt{grid-column:1;grid-row:1;margin:0 0 -12px}.tw .gt button{min-height:42px;font-size:15px}
+.tw .stage{grid-row:2/span 2;border-radius:0 0 14px 14px}.tw>.panel{grid-row:1/span 2}.tw>.vw{padding-top:0}.tw .inv{grid-row:3}}
+html.wide .tw{grid-template-rows:auto}
+html.wide .tw .gt{grid-area:1/2;margin:0 0 -18px}
+html.wide .tw .stage{grid-area:2/2;border-radius:0 0 18px 18px}
+html.wide .tw>.vw{grid-area:2/3;padding-top:0}
+html.wide .tw>.panel{grid-row:3}html.wide .tw .inv{grid-row:4}
+html.full .tw{grid-template-rows:auto minmax(0,1fr)}
+html.full .tw .gt{grid-area:1/1;align-self:start;justify-self:center;width:min(100%,460px);margin:0}
+html.full .tw .gt button{min-height:44px;border:1px solid #33405f;border-radius:12px;background:#1a2338;color:#e9eef6;font-size:15px}
+html.full .tw .gt button:hover{background:#33405f}html.full .tw .gt button[aria-pressed=true]{background:#e9eef6;border-color:#e9eef6;color:#0f1520}html.full .tw .gt button[aria-pressed=true] svg{color:inherit}
+html.full .tw .stage{grid-area:2/1/3/2;border-radius:14px}
+html.full .tw>.vw{padding-top:0}
+html.full.bare .tw{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto}
+html.full.bare .tw .gt{grid-area:1/1/2/3}
+html.full.bare .tw .stage{grid-area:2/1/3/3}
+html.full.bare .tw>.panel{grid-area:3/1}html.full.bare .tw>.vw{grid-area:3/2}
 @media(max-width:880px) and (orientation:portrait),(max-width:600px){
-html.full .tw,html.full.bare .tw{grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr)}
-html.full .tw .stage,html.full.bare .tw .stage{grid-area:1/1}
-html.full .tw>.gt,html.full.bare .tw>.gt{grid-area:2/1;flex-direction:row;margin:0 10px}html.full .tw>.gt button,html.full.bare .tw>.gt button{flex:1}
+html.full .tw,html.full.bare .tw{grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr);gap:8px}
+html.full .tw .gt,html.full.bare .tw .gt{grid-area:1/1;width:auto;justify-self:stretch;margin:8px 10px 0}
+html.full .tw .stage,html.full.bare .tw .stage{grid-area:2/1;border-radius:14px}
 html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
 `;
   document.head.append(css);
@@ -316,7 +315,7 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
       if (c === 'full') { root.classList.toggle('bare', v && !side()); for (const e of panel.children) e.classList.toggle('vw-k', !e.matches('.lab,details') && (e.matches('button,select') || !!e.querySelector('button,select,input:not([type=hidden])'))); for (const e of document.body.children) if (!e.contains(panel) && !e.matches('script,style,dialog')) e.inert = v; }
       if (!on('wide') && !on('full')) { stage.style.width = ''; stage.style.removeProperty('--bh'); }
       say(); redraw();
-      if (on('wide') && !on('full')) requestAnimationFrame(() => scrollTo({ top: stage.getBoundingClientRect().top + scrollY - 8, behavior: 'auto' }));
+      if (on('wide') && !on('full')) requestAnimationFrame(() => scrollTo({ top: (document.querySelector('.gt') || stage).getBoundingClientRect().top + scrollY - 8, behavior: 'auto' }));
       else if (was && !on('full')) scrollTo({ top: from, behavior: 'auto' });
     };
     const leave = () => { if (!on('full')) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); set('full', false); };
@@ -346,7 +345,10 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
   const gameTabs = panel => {
     const box = panel.querySelector('.gt'); if (!box || !panel.parentElement.matches('.sim')) return;
     const all = [...box.querySelectorAll('button')], [bs, bg] = all; bs.title = 'Explore the simulation'; bg.title = 'Play the game that builds on the simulation';
-    panel.parentElement.classList.add('tw'); panel.before(box);
+    const sim = panel.parentElement, left = sim.querySelector('.left'), pic = (d) => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    bs.insertAdjacentHTML('afterbegin', pic('<path d="M3 5h5M13 5h6M3 11h9M17 11h2M3 17h2M10 17h9"/><circle cx="10.5" cy="5" r="2.2"/><circle cx="14.5" cy="11" r="2.2"/><circle cx="7.5" cy="17" r="2.2"/>'));
+    bg.insertAdjacentHTML('afterbegin', pic('<path d="M7 5h8a5.5 5.5 0 0 1 5.4 6.6l-.6 3a2.6 2.6 0 0 1-4.6 1.1L13.5 13.5h-5l-1.7 2.2a2.6 2.6 0 0 1-4.6-1.1l-.6-3A5.5 5.5 0 0 1 7 5zM7.5 7.5v4M5.5 9.5h4M14.5 8.5h.01M16.5 10.5h.01"/>'));
+    sim.classList.add('tw'); (left || sim).prepend(box);
     if (box.hasAttribute('data-auto')) {
       const show = on => { GameTab.on = on; const off = panel.querySelector('.lab [data-m=off]'); if (on && off && off.getAttribute('aria-pressed') !== 'true') off.click(); bs.setAttribute('aria-pressed', !on); bg.setAttribute('aria-pressed', on); document.querySelectorAll('.onS').forEach(e => { e.hidden = on; }); document.querySelectorAll('.onG').forEach(e => { e.hidden = !on; }); panel.classList.toggle('gm', on); heard.forEach(fn => fn(on)); };
       bs.onclick = () => { if (GameTab.on) show(false); }; bg.onclick = () => { if (!GameTab.on) show(true); }; show(false);
@@ -392,11 +394,11 @@ html.full .tw>.vw,html.full.bare .tw>.vw{grid-area:3/1}html.full .tw>.panel,html
   const big = () => document.documentElement.classList.contains('full') ? 'full' : document.documentElement.classList.contains('wide') ? 'wide' : '';
   const bigBox = m => {
     const vw = document.documentElement.clientWidth, q = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; };
-    if (m === 'wide') return [vw - 24 - 2 * 65, (probe.offsetHeight || innerHeight) - 40];
+    if (m === 'wide') return [vw - 24 - 2 * 65, (probe.offsetHeight || innerHeight) - 40 - q('.gt')];
     const vh = innerHeight, bare = document.documentElement.classList.contains('bare'), tall = vw <= 600 || vw <= 880 && vh > vw;
-    if (tall) return [vw, Math.round(Math.max(vh * .56, bare ? vh - 215 - (q('.gt') && 52) : 0))]; /* 215: Exit, the main buttons and one slider */
-    const p = side.matches ? 6 : 10;
-    return bare ? [vw - 2 * p, vh - 3 * p - Math.max(q('.vw'), q('.panel'), q('.gt'))] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p];
+    if (tall) return [vw, Math.round(Math.max(vh * .56 - (q('.gt') && 20), bare ? vh - 215 - (q('.gt') && 62) : 0))]; /* 215: Exit, the main buttons and one slider */
+    const p = side.matches ? 6 : 10, tabs = q('.gt') && q('.gt') + p;
+    return bare ? [vw - 2 * p, vh - 3 * p - Math.max(q('.vw'), q('.panel')) - tabs] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p - tabs];
   };
   const bigFit = (m, rDesk, rPhone, maxH) => {
     const [bw, bh] = bigBox(m);

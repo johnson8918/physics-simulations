@@ -7,6 +7,7 @@
         L, a        the road's width in pixels, its bank angle in radians
         bend        radius of the curve in pixels   run     distance driven in pixels
         cs          car scale (1 is 100 pixels wide)   u    the car's middle along the slope, in pixels from the inner edge
+        wet, snow    the road's surface      pizza   a pizza sign on the family car's roof, and slices that fly in a crash
         ice, race, nar      boxes   200 kg boxes on board (a part of one is drawn thinner; null hides them)   wing   0 to 1
         hit         { side, k, t }: the car went off the outer (1) or inner (-1) edge t seconds ago; k from 0 to 1 is how hard }
    Bank.crash(x, o)  dust and flying bits, over the car. The car's own place and dents come from o.hit too */
@@ -21,7 +22,7 @@ window.Bank = (() => {
   function lens(o) { const { vx, vy, D } = eye(o), R = o.bend; return (X, Y, s) => { const t = s / R, q = R + X, z = q * Math.sin(t), k = D / (D + z); return [vx + (o.x0 + q * Math.cos(t) - R - vx) * k, vy + (o.floor - Y - vy) * k, k]; }; }
 
   function road(x, o) {
-    const { w, h, floor, L, a, nar, ice, race, run } = o, { vy } = eye(o), P = lens(o), S = Math.sin(a), Co = Math.cos(a), n = 32, far = o.bend * 1.3, at = [], u = nar ? 0.55 : 1; for (let i = 0; i <= n; i++) at.push(far * (i / n) ** 2.4);
+    const { w, h, floor, L, a, nar, ice, race, run, wet, snow } = o, { vy } = eye(o), P = lens(o), S = Math.sin(a), Co = Math.cos(a), n = 32, far = o.bend * 1.3, at = [], u = nar ? 0.55 : 1; for (let i = 0; i <= n; i++) at.push(far * (i / n) ** 2.4);
     const on = (d, s, up = 0) => P(d * Co, d * S + up, s), band = (d0, d1, c) => poly(x, [...at.map(s => on(d0, s)), ...at.slice().reverse().map(s => on(d1, s))], c), side = (X0, Y0, X1, Y1, c) => poly(x, [...at.map(s => P(X0, Y0, s)), ...at.slice().reverse().map(s => P(X1, Y1, s))], c);
     const each = (gap, from, go) => { const s0 = -(run % gap), k0 = Math.floor(run / gap); for (let i = Math.min(38, Math.floor(far / gap)); i >= 0; i--) { const s = s0 + i * gap; if (s >= from && s < far) go(s, k0 + i); } };
     x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
@@ -30,12 +31,14 @@ window.Bank = (() => {
     if (race) { const q = w * 0.62, b = w * 0.34, t = 24 * u; x.fillStyle = '#2a4468'; poly(x, [[q, vy], [q, vy - t * 0.45], [q + b, vy - t], [q + b, vy]], '#2a4468'); for (let i = 1; i < 4; i++) line(x, [[q + 3, vy - t * 0.45 * i / 4], [q + b, vy - t * i / 4]], '#3b5a83', 1); poly(x, [[q - 4, vy - t * 1.35], [q + b, vy - t * 1.75], [q + b, vy - t * 1.6], [q - 4, vy - t * 1.2]], '#35527a'); for (const i of [0.2, 0.55, 0.9]) line(x, [[q + b * i, vy - t * 1.3], [q + b * i, vy - t * 0.6]], '#35527a', 1.2); }
     else { const y = vy - 17 * u; x.fillStyle = '#35527a'; x.fillRect(w * 0.5, y, w * 0.5, 5 * u); x.fillStyle = '#2e4a70'; for (let q = w * 0.56; q < w; q += 62 * u) x.fillRect(q, y, 5 * u, vy - y); }
     hill(12, '#1f3b45', 11, 3);
-    const grass = x.createLinearGradient(0, vy, 0, floor); grass.addColorStop(0, '#1f3f3c'); grass.addColorStop(1, '#2b5339'); x.fillStyle = grass; x.fillRect(0, vy, w, h - vy);
+    const grass = x.createLinearGradient(0, vy, 0, floor); grass.addColorStop(0, snow ? '#6d879b' : '#1f3f3c'); grass.addColorStop(1, snow ? '#a9bccb' : '#2b5339'); x.fillStyle = grass; x.fillRect(0, vy, w, h - vy);
     /* mown stripes on the grass inside the curve keep its bend readable */
-    for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(p * u, 0, q * u, 0, 'rgba(120,190,130,.07)'); side(-20 * u, 0, 0, 0, race ? '#8a7350' : '#6b6a63');
+    for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(p * u, 0, q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); side(-20 * u, 0, 0, 0, race ? '#8a7350' : snow ? '#dfe8f0' : '#6b6a63');
     /* grass on top of the bank, then the road */
-    const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : '#3c4452');
-    if (ice) { band(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); band(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else for (const q of [0.36, 0.64]) band(L * (q - 0.035), L * (q + 0.035), 'rgba(12,17,28,.22)');
+    const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], snow ? '#dfe8f0' : '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : snow ? '#9aabbc' : wet ? '#2e3b50' : '#3c4452');
+    if (ice) { band(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); band(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else { if (wet) { band(L * 0.2, L * 0.25, 'rgba(150,195,235,.2)'); band(L * 0.47, L * 0.55, 'rgba(150,195,235,.16)'); band(L * 0.75, L * 0.78, 'rgba(150,195,235,.2)'); } for (const q of [0.36, 0.64]) band(L * (q - 0.035), L * (q + 0.035), snow ? 'rgba(52,64,82,.62)' : 'rgba(12,17,28,.22)'); }
+    /* puddles, or drifts of snow */
+    if (wet || snow) each(nar ? 110 : 190, 0, (s, i) => { const d = L * (0.2 + 0.6 * ((i * 0.618 + 1000) % 1)), l = (nar ? 30 : 52), wd = L * 0.045, q = []; if (s + l > far) return; for (let j = 0; j < 14; j++) q.push(on(d + wd * Math.cos(j * TAU / 14), s + l / 2 * (1 + Math.sin(j * TAU / 14)))); poly(x, q, snow ? 'rgba(240,246,252,.75)' : 'rgba(150,200,240,.42)'); });
     if (ice) each(nar ? 60 : 105, 0, (s, i) => { const d = L * (0.16 + 0.66 * ((i * 0.618 + 1000) % 1)); if (s + 40 < far) line(x, [on(d, s), on(d, s + (nar ? 26 : 46))], 'rgba(240,250,255,.42)', Math.max(0.6, 2.4 * on(0, s)[2])); });
     else each(nar ? 170 : 300, 0, s => line(x, [on(L * 0.06, s), on(L * 0.94, s)], 'rgba(10,15,25,.4)', Math.max(0.6, 2 * on(0, s)[2])));
     if (race) { const gp = nar ? 38 : 64, kerb = (d0, d1) => { band(d0, d1, '#e9eef6'); each(gp * 2, -gp, s => { const p = Math.max(0, s), q = Math.min(far, s + gp); if (q > p) poly(x, [on(d0, p), on(d1, p), on(d1, q), on(d0, q)], '#d2485a'); }); }; kerb(0, L * 0.065); kerb(L * 0.935, L); band(L * 0.085, L * 0.1, '#e9eef6'); band(L * 0.9, L * 0.915, '#e9eef6'); }
@@ -51,8 +54,8 @@ window.Bank = (() => {
   }
 
   function cut(x, o) {
-    const { w, h, x0, floor, L, a, nar, ice } = o, S = Math.sin(a), Co = Math.cos(a), T = [x0 + L * Co, floor - L * S], cr = nar ? 12 : 18, q = [Math.min(w - 2, T[0] + cr + (floor - T[1]) * 0.35), floor], E = [[0, floor], [x0, floor], T, [T[0] + cr, T[1]], q, [w, floor]];
-    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); poly(x, [...E, [w, h], [0, h]], '#3a3029'); line(x, [[0, floor + 1.5], [x0, floor + 1.5]], '#4f8a5c', nar ? 3 : 4); line(x, [T, [T[0] + cr, T[1]], q, [w, floor + 1.5]], '#4f8a5c', nar ? 3 : 4);
+    const { w, h, x0, floor, L, a, nar, ice, snow } = o, turf = snow ? '#dfe8f0' : '#4f8a5c', S = Math.sin(a), Co = Math.cos(a), T = [x0 + L * Co, floor - L * S], cr = nar ? 12 : 18, q = [Math.min(w - 2, T[0] + cr + (floor - T[1]) * 0.35), floor], E = [[0, floor], [x0, floor], T, [T[0] + cr, T[1]], q, [w, floor]];
+    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); poly(x, [...E, [w, h], [0, h]], '#3a3029'); line(x, [[0, floor + 1.5], [x0, floor + 1.5]], turf, nar ? 3 : 4); line(x, [T, [T[0] + cr, T[1]], q, [w, floor + 1.5]], turf, nar ? 3 : 4);
     /* stones in the fill, kept inside the bank */
     let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; rnd(); rnd(); x.fillStyle = '#4f4337'; for (let i = 0; i < 60; i++) { const d = rnd() * L * Co, y = rnd() * L * 0.62 + 5; if (d * Math.tan(a) - y < (nar ? 14 : 26)) continue; x.beginPath(); x.ellipse(x0 + d, floor - y, nar ? 1.8 : 3, nar ? 1.1 : 1.9, i, 0, TAU); x.fill(); }
     /* asphalt on a gravel bed */
@@ -90,6 +93,10 @@ window.Bank = (() => {
       face([[-37, 39, 34], [37, 39, 34], [29, 60, 66], [-29, 60, 66]], B); face([[-31, 41.5, 38], [31, 41.5, 38], [25, 57.5, 62], [-25, 57.5, 62]], '#12203a', '#9fb4d8', 1.3); for (const u of [-13, 13]) { face([[u - 5, 43, 40], [u + 5, 43, 40], [u + 4.4, 53, 55], [u - 4.4, 53, 55]], '#31486f', null); }
       face([[-46, 39, 0], [46, 39, 0], [37, 39, 34], [-37, 39, 34]], Bl);
       const rows = []; stack((i, h) => rows.push([i, h])); if (rows.length) { for (const z of [72, 100]) face([[-27, 62.5, z], [27, 62.5, z], [27, 60, z], [-27, 60, z]], '#5d6b82', null); for (const [i, h] of rows) i < 3 ? crate((i - 1) * 20, 62.5, h, 80) : crate((i - 3.5) * 20, 76.5, h, 80); }
+      if (o.pizza) { /* the sign on the roof */
+        face([[-22, 60.5, 88], [22, 60.5, 88], [22, 60.5, 106], [-22, 60.5, 106]], '#5d6b82', null); face([[-30, 82, 88], [30, 82, 88], [30, 82, 104], [-30, 82, 104]], '#e8505f', EDGE, 1.2); const s = Q(0, 60, 88)[0] > vx ? -1 : 1; face([[s * 30, 63, 88], [s * 30, 82, 88], [s * 30, 82, 104], [s * 30, 63, 104]], '#a52b3b', EDGE, 1.1);
+        slab(88, () => { x.rotate(lean); box(x, -30, -82, 60, 19, 3, '#d23c4d', EDGE, 1.6); if (o.nar) { poly(x, [[-13, -78], [13, -78], [0, -65]], '#ffd23f', '#7a3b12', 1.6); x.fillStyle = '#d23c4d'; for (const [q, r] of [[-5, -75], [4, -74.5], [0, -70]]) { x.beginPath(); x.arc(q, r, 1.9, 0, TAU); x.fill(); } } else { x.fillStyle = '#fff'; x.font = '800 15px "Hanken Grotesk",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PIZZA', 0, -72); } });
+      }
       slab(0, () => {
         for (const u of [-46, 28]) { { const flat = dk > 0.35 && u * sd > 0 ? 1 : 0; box(x, u - 1.5 * flat, -20 + 5 * flat, 18 + 3 * flat, 20 - 5 * flat, 4, INK, EDGE, 1.6); } x.strokeStyle = '#3c4a63'; x.lineWidth = 1.3; x.beginPath(); for (const q of [5, 9, 13]) { x.moveTo(u + q, -9); x.lineTo(u + q, -1.5); } x.stroke(); }
         x.rotate(lean);
@@ -127,11 +134,11 @@ window.Bank = (() => {
     x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
     /* the grass that the inner wheels push up */
     if (side < 0) { const p = pose(o), q = p.c[0] - Math.cos(p.a) * 50 * cs, z = ease(t / 0.4) * (0.9 + 0.8 * k); poly(x, [[q - 13 * z * cs, floor + 2], [q - 9 * z * cs, floor - 7 * z * cs], [q - 2 * cs, floor - 9 * z * cs], [q + 9 * cs, floor - 4 * z * cs], [q + 17 * cs, floor + 2]], '#6a5238', '#0b1220', 1.2); line(x, [[q - 10 * z * cs, floor - 7 * z * cs], [q - 2 * cs, floor - 9.5 * z * cs], [q + 5 * cs, floor - 6 * z * cs]], '#4f8a5c', nar ? 2 : 3.4); }
-    const kinds = side < 0 ? ['turf', 'dirt', 'turf', 'dirt', 'turf', race ? '#c084fc' : '#5b8ce6'] : race ? ['#c084fc', '#8d99ac', '#5b8ce6', '#c084fc', '#c8d2e0'] : ['#5b8ce6', '#ff5a6a', '#c8d2e0', '#5b8ce6', '#ffb3ba'];
+    const kinds = o.pizza ? ['pizza', side < 0 ? 'turf' : '#5b8ce6', 'pizza', side < 0 ? 'dirt' : '#c8d2e0'] : side < 0 ? ['turf', 'dirt', 'turf', 'dirt', 'turf', race ? '#c084fc' : '#5b8ce6'] : race ? ['#c084fc', '#8d99ac', '#5b8ce6', '#c084fc', '#c8d2e0'] : ['#5b8ce6', '#ff5a6a', '#c8d2e0', '#5b8ce6', '#ffb3ba'];
     for (let i = 0, n = 4 + Math.round(9 * k); i < n; i++) {
       const kind = kinds[i % kinds.length], z = (2.6 + 3.2 * rnd()) * (nar ? 0.72 : 1) * (0.8 + 0.4 * k), back = side > 0 ? rnd() < 0.72 ? -1 : 0.55 : rnd() < 0.5 ? -0.7 : 0.8; let X = from[0], Y = from[1] + 12 * cs * rnd(), u = back * (30 + 210 * k * rnd() + 40 * rnd()) * (0.35 + 0.65 * cs), v = (70 + 90 * rnd() + 190 * k * rnd()) * (0.35 + 0.65 * cs), turn = rnd() * 6, spin = (rnd() - 0.5) * 24, still = 0; const G = 760 * (0.35 + 0.65 * cs);
       for (let q = 0; q < Math.min(t, 2.4) && !still; q += 1 / 60) { X += u / 60; v -= G / 60; Y += v / 60; turn += spin / 60; X = Math.max(z * 1.5, X); const g = land(X) + z * 0.45; if (Y < g) { Y = g; if (v < -70) { v *= -0.3; u *= 0.45; spin *= 0.4; } else still = 1; } }
-      x.save(); x.translate(X, floor - Y); x.rotate(turn); if (kind === 'turf' || kind === 'dirt') { poly(x, [[-z, z * 0.6], [-z * 0.9, -z * 0.3], [0, -z * 0.7], [z, -z * 0.2], [z * 0.8, z * 0.7]], '#6a5238', '#0b1220', 1); if (kind === 'turf') line(x, [[-z * 0.8, -z * 0.35], [0, -z * 0.75], [z * 0.85, -z * 0.3]], '#5fa06c', nar ? 1.6 : 2.4); } else poly(x, i % 2 ? [[-z, z * 0.5], [-z * 0.4, -z * 0.8], [z, -z * 0.2], [z * 0.5, z * 0.7]] : [[-z * 1.2, z * 0.4], [z * 0.3, -z * 0.7], [z, z * 0.5]], kind, EDGE, nar ? 0.8 : 1.1); x.restore();
+      x.save(); x.translate(X, floor - Y); x.rotate(turn); if (kind === 'pizza') { const p = z * 1.5; poly(x, [[-p, -p * 0.75], [p, -p * 0.75], [0, p]], '#ffd23f', '#7a3b12', 1); line(x, [[-p, -p * 0.8], [p, -p * 0.8]], '#c98a3a', nar ? 1.8 : 3); x.fillStyle = '#d23c4d'; for (const [q, r] of [[-0.35, -0.25], [0.32, -0.2], [0, 0.3]]) { x.beginPath(); x.arc(q * p, r * p, p * 0.18, 0, TAU); x.fill(); } } else if (kind === 'turf' || kind === 'dirt') { poly(x, [[-z, z * 0.6], [-z * 0.9, -z * 0.3], [0, -z * 0.7], [z, -z * 0.2], [z * 0.8, z * 0.7]], '#6a5238', '#0b1220', 1); if (kind === 'turf') line(x, [[-z * 0.8, -z * 0.35], [0, -z * 0.75], [z * 0.85, -z * 0.3]], '#5fa06c', nar ? 1.6 : 2.4); } else poly(x, i % 2 ? [[-z, z * 0.5], [-z * 0.4, -z * 0.8], [z, -z * 0.2], [z * 0.5, z * 0.7]] : [[-z * 1.2, z * 0.4], [z * 0.3, -z * 0.7], [z, z * 0.5]], kind, EDGE, nar ? 0.8 : 1.1); x.restore();
     }
     /* dust: flat puffs that swell, drift back over the road and shrink away */
     const [fill, edge] = side < 0 ? ['#a8906d', '#5d4b34'] : ice ? ['#dff1fb', '#7d9db3'] : ['#c5cddb', '#6c7a92'], puffs = []; for (let i = 0, n = 3 + Math.round(5 * k); i < n; i++) { const life = 0.65 + 0.45 * rnd(), late = 0.1 * rnd(), j = (t - late) / life, R = (6 + 11 * k) * (0.6 + 0.6 * rnd()) * cs, dx = (side > 0 ? -1 : 0.5 - rnd()) * (8 + 50 * k * rnd()), dy = (8 + 30 * rnd()) * (0.5 + k); if (j <= 0 || j >= 1) continue; const z = R * Math.min(1, j * 5) * (j > 0.55 ? 1 - ((j - 0.55) / 0.45) ** 2 : 1), X = from[0] + (dx + (rnd() - 0.5) * 16) * cs * ease(j), Y = Math.min(floor - z * 0.75 - (side > 0 ? (X > far ? tall : land(X)) : 0), floor - from[1] - dy * cs * ease(j) + 8 * cs); puffs.push([X, Y, z], [X - z * 0.8, Y + z * 0.3, z * 0.66], [X + z * 0.85, Y + z * 0.25, z * 0.7]); }
