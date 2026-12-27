@@ -38,7 +38,7 @@ const FIVE = {
     sim: 'First, students sketch how the friction changes with time while someone pulls harder and harder on a box. Press **Pull, then ease off** and compare. Then change the surfaces, and ask which parts of the graph will move.',
     game: 'The first stone asks for the release speed. Find the stone’s acceleration together from the friction, and let pairs work back from the button. Throw with the most common answer, and ask if a heavier stone would need another speed.' },
   'sph3u/roller-coaster': {
-    sim: 'With no friction, ask if the cart can get over a hill that is taller than its start. Lower **Starting height** and press **Release** to find out. Then add some friction, and ask where the missing energy went.',
+    sim: 'With no friction, ask if the cart can get over a hill that is taller than its start. Lower **Starting height** and press **Release** to find out. Then add some friction, and ask where the missing energy went. For a second round, choose **Race A to B**, let everyone vote on which car gets there first and which is moving fastest at B, and run it with and without friction.',
     game: 'Ride 1 gives the braking force, so pairs only look for a starting height that clears everything and stops at the mark. Press **Test the ride** with one of their answers. Ask what would change with a heavier car.' },
   'sph3u/coffee-for-mr-li': {
     sim: 'Set 200 g of hot water and 200 g of cold salt water, and have everyone guess if the final temperature will be above, below or exactly halfway. Press **Pour and stir**. Then use only 50 g of salt water, and ask which liquid will change temperature more.',

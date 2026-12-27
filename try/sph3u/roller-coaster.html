@@ -12,10 +12,11 @@
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 <style>#own:not([hidden]){display:grid;gap:10px}#own .dr-set{grid-template-columns:1fr 1fr;gap:2px 16px}#own .ctl.dr label{flex:1 1 1.5em}#own .dr-n{display:inline-grid;place-items:center;width:24px;height:24px;border:2.5px solid var(--cy);border-radius:50%;background:#fff;color:#0b1020;font-size:13px;font-weight:800;line-height:1}</style>
+<style>#race:not([hidden]){display:grid;gap:12px}#race>div>p:first-child{margin:0 0 6px;font-weight:700}.rq{grid-auto-flow:row;grid-template-columns:repeat(4,1fr) 1.9fr}.rq button{line-height:1.15}.rc{display:inline-grid;place-items:center;width:24px;height:24px;border:1.5px solid #142030;border-radius:50%;font-style:normal;font-size:13.5px;font-weight:800;line-height:1}.ra{margin:6px 0 0;font-size:15px}.rq button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--cy)}.rq button.ok.ok{box-shadow:inset 0 0 0 2.5px #2fae6b}.rq button.no.no{box-shadow:inset 0 0 0 2.5px #e5484d}.p-race .lab{display:none}</style>
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=79"></script>
+<script src="../catalogue.js?v=80"></script>
 <script src="../assets/site.js?v=98"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
@@ -31,6 +32,7 @@
       <p><b>Predict</b> <span>With no friction, can the cart get over a hill that is taller than its starting point?</span></p>
       <p><b>Try</b> <span>Lower the starting height until the cart can’t finish the ride. Then raise F<sub>f</sub> a little at a time.</span></p>
       <p><b>Explain</b> <span>With no friction, how do the speeds compare at two points of equal height? What changes once there is friction?</span></p>
+      <p><b>Race</b> <span>Run Race A to B with and without friction. Is the first car to reach B always the fastest one there? Use energy to explain.</span></p>
       <p><b>Build</b> <span>Make your own track. How tall can the last hill be before the cart rolls back? Does it matter how deep the dips are?</span></p>
       </div>
     </div>
@@ -49,8 +51,15 @@
     <div id="gout"></div>
     </div>
     <div class="forS">
-    <p class="note">A 500&nbsp;kg cart is nudged off the top of the first hill at 0.6&nbsp;m/s. Watch its energy change form as it rolls.</p>
-    <div class="ctl"><label>Track</label><div class="seg" role="group" aria-label="Track"><button id="tA" aria-pressed="true">Ready-made</button><button id="tB" aria-pressed="false">Make your own</button></div></div>
+    <p class="note" id="rn">A 500&nbsp;kg cart is nudged off the top of the first hill at 0.6&nbsp;m/s. Watch its energy change form as it rolls.</p>
+    <div class="ctl"><label>Track</label><div class="seg" role="group" aria-label="Track"><button id="tA" aria-pressed="true">Ready-made</button><button id="tB" aria-pressed="false">Make your own</button><button id="tC" aria-pressed="false">Race A to B</button></div></div>
+    <div id="race" hidden>
+      <p class="note">Four cars leave A from rest at the same moment and roll to B on four different tracks. Make your predictions, then press <b>Go</b>.</p>
+      <div><p id="rl1">Which car gets to B first?</p><div class="seg rq" id="rq1" role="group" aria-labelledby="rl1"></div><p class="ra" id="ra1" aria-live="polite" hidden></p></div>
+      <div><p id="rl2">Which car is moving fastest at B?</p><div class="seg rq" id="rq2" role="group" aria-labelledby="rl2"></div><p class="ra" id="ra2" aria-live="polite" hidden></p></div>
+      <div class="ctl"><label>Friction</label><div class="seg" role="group" aria-label="Friction"><button id="rf0" aria-pressed="true">None</button><button id="rf1" aria-pressed="false">μ<sub>K</sub> = 0.12</button></div></div>
+      <label class="sw">Slow motion <input type="checkbox" id="rs"></label>
+    </div>
     <p class="dr-hint">Drag the white dot to change the starting height.</p>
     <div class="ctl dr"><label for="ch">Starting height <output id="cho"></output></label><input type="range" id="ch" min="20" max="40" step="0.5" value="32" data-unit="m"></div>
     <div id="own" hidden>
@@ -66,7 +75,7 @@
     </div>
   </div>
 </section>
-<footer><p>Uses g = 9.81&nbsp;m/s².<span class="forG" hidden> Heights are measured from the station track, the car is drawn larger than life, and the ride plays at 1.3 times real speed. Only the rough track and the brakes take energy out, and the braking force is the whole force that stops the car. Each loop’s least speed keeps the riders pressed into their seats at the top.</span></p></footer>
+<footer><p>Uses g = 9.81&nbsp;m/s².<span class="forS"> In the race, each car is treated as a point on its track.</span><span class="forG" hidden> Heights are measured from the station track, the car is drawn larger than life, and the ride plays at 1.3 times real speed. Only the rough track and the brakes take energy out, and the braking force is the whole force that stops the car. Each loop’s least speed keeps the riders pressed into their seats at the top.</span></p></footer>
 
 <script src="../assets/carts.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
@@ -75,6 +84,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/game.js?v=8"></script>
+<script src="../assets/race.js?v=1"></script>
 <script>
 {
 Sfx.use('roll', 'brakes', 'clunk', 'bang', 'claps');
@@ -134,7 +144,10 @@ const shape=h0=>[[0,h0],[8,h0],...(own.on?own.x.map((q,i)=>[q,+$(DOTS[i]).value]
 function useTrack(on){if(on===own.on)return;const h=+$('ch').value;if(on)own.h0=h;else own.h=h;own.on=on;$('own').hidden=!on;Drag.set('ch',on?own.h:own.h0);
   document.querySelector('.dr-hint span').textContent=on?'Drag the dots to shape the track: up, down or sideways.':'Drag the white dot to change the starting height.';skip.length=0;skip.push('gh','gf');if(!on)skip.push(...DOTS);}
 const skip=window.trackSkip=['gh','gf',...DOTS]; /* the data table leaves the dots out while the ready-made track is in use */
-seg(['tA','tB'],id=>useTrack(id==='tB'));
+seg(['tA','tB','tC'],id=>{if(id!=='tC')useTrack(id==='tB');race(id==='tC');});
+/* the race of four tracks (assets/race.js) has its own controls */
+function race(on){if(on===Race.R.on)return;cReset();Race.show(on);$('race').hidden=!on;$('own').hidden=on||!own.on;$('rn').hidden=on;$('r3').hidden=on;$('cGo').textContent=on?'Go':'Release';$('p-coaster').classList.toggle('p-race',on);
+  for(const i of ['ch','cf'])$(i).closest('.ctl').hidden=on;const h=document.querySelector('.dr-hint');if(h)h.hidden=on;}
 $('tR').onclick=()=>{own.x=READY.map(q=>q[0]);READY.forEach((q,i)=>Drag.set(DOTS[i],q[1]));Drag.set('ch',32);};
 function buildTrack(P){const pts=[];
   for(let i=0;i<P.length-1;i++){const p1=P[i],p2=P[i+1];
@@ -143,8 +156,9 @@ function buildTrack(P){const pts=[];
 function trackAt(s){const T=CT;let lo=0,hi=T.s.length-1;s=Math.max(0,Math.min(T.L,s));while(hi-lo>1){const m=(lo+hi)>>1;if(T.s[m]<=s)lo=m;else hi=m;}
   const f=(s-T.s[lo])/((T.s[hi]-T.s[lo])||1),a=T.pts[lo],b=T.pts[hi];return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,ang:Math.atan2(b[1]-a[1],b[0]-a[0])};}
 function cReset(){Sfx.cut();CS.s=CT?CT.s[40]:0;CS.dir=1;CS.run=false;CS.Wf=0;CS.stop=false;CS.back=false;CS.turns=[];}
-$('cGo').onclick=()=>{cReset();CS.run=true;};$('cRe').onclick=cReset;['ch','cf'].forEach(i=>$(i).addEventListener('input',()=>{CT=null;}));
+$('cGo').onclick=()=>{if(Race.R.on)return Race.go();cReset();CS.run=true;};$('cRe').onclick=()=>Race.R.on?Race.reset():cReset();['ch','cf'].forEach(i=>$(i).addEventListener('input',()=>{CT=null;}));
 function drawCoaster(dt){
+  if(Race.R.on){const o=fit($('c3'),0.62,1,600);Race.draw({...o,dt,txt});Drag.show(o.x,[]);return;}
   const {x,W,H}=fit($('c3'),0.62,1.1,600);
   const h0=+$('ch').value,Ff=+$('cf').value;$('cho').textContent=f1(h0)+' m';$('cfo').textContent=Ff+' N';
   DOTS.forEach(i=>{$(i+'o').textContent=f1($(i).value)+' m';});

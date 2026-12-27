@@ -186,7 +186,7 @@ const SIMULATIONS = [
     page: 'sph3u/right-hand-rules.html',
     about: "Turn a wire, a coil and a motor’s field around in 3D, and check each direction with your hand.",
     game: "Steer Mr. Li’s ship through the rings with nothing but the motor force." },
-  { course: 'SPH3U', chapters: [12, 13], sections: ['12.6', '13.3'], title: "DC motor and generator",
+  { course: 'SPH3U', chapters: [12, 13], sections: ['12.6', '13.4'], title: "DC motor and generator",
     page: 'sph3u/motor-and-generator.html',
     about: "Swap split rings for slip rings and see what the coil does." },
   { course: 'SPH3U', chapters: [12], sections: ['12.6'], title: "Why motors need a split ring",
@@ -201,7 +201,7 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [13], sections: ['13.2'], title: "Lenz’s law: magnet in a pipe",
     page: 'sph3u/lenzs-law.html',
     about: "Drop a magnet down a copper pipe and see which way the induced currents push." },
-  { course: 'SPH3U', chapters: [13], sections: ['13.3'], title: "AC generator and AC motor",
+  { course: 'SPH3U', chapters: [13], sections: ['13.3', '13.4'], title: "AC generator and AC motor",
     page: 'sph3u/ac-generator-and-motor.html',
     about: "Turn a coil on slip rings to make AC, then feed AC back into the same coil and try to keep it turning." },
 
