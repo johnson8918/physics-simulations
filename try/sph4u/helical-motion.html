@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=70"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=76"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
@@ -88,6 +88,7 @@ function reset() { S.t = 0; S.run = false; plan(); }
 seg($('ch'), v => { S.sign = +v; reset(); }); seg($('vw'), v => { const [a, b] = v.split(',').map(Number); view.go = [a, b]; });
 $('go').onclick = () => { if (S.t >= P.end) S.t = 0; S.run = !S.run; }; $('re').onclick = reset; plan();
 const mark = () => $('vw').querySelectorAll('button').forEach(z => { const [a, b] = z.dataset.v.split(',').map(Number); z.setAttribute('aria-pressed', !view.go && Math.abs(a - view.yaw) < 1 && Math.abs(b - view.pitch) < 1); });
+window.DRAGS = () => { const c = $('view'), b = c.getBoundingClientRect(), W = c.W || b.width; return b.width ? [{ id: 'view', x: Math.max(W * 0.1, 54), y: W * b.height / b.width * 0.5, how: 'view', flat: true, all: true }] : []; }; /* what can be dragged, for the hand in pointer.js */
 turn($('view'), view, { y0: -90, y1: 90, p0: 0, p1: 80, turned: () => { if (!(window.Game && Game.on)) mark(); } });
 
 /* small ⊥ and ∥ marks, drawn so that every device shows them: v with an arrow, then the mark */

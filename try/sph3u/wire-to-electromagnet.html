@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=70"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=76"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Compasses on a card around a current-carrying wire, which can be wound into a coil with an iron core."></canvas><div id="gbtn" hidden><button class="btn acc" id="ggo">Lift</button><button class="btn" id="goff" hidden>Turn the current off</button></div></div>
@@ -148,6 +148,7 @@ const trace = (N, I, e, x0, y0) => { if (mode === 'coil') table(N); return whole
 /* field of the current alone at a point of the card, for a signed current I */
 function field(x, y, I) { if (mode === 'wire') { const r = Math.hypot(x, y), B = 2e-7 * I / (r / 100); return [-B * y / r, B * x / r]; } const q = coilB(+$('nl').value, x, y); return [-q[0] * I, -q[1] * I]; }
 
+window.DRAGS = () => { if (!view) return []; const q = view.P(...pn[mode].p); return [{ id: 'compass', x: q[0], y: q[1], how: 'all', gap: CR * view.s + 5 }]; }; /* what can be dragged, for the hand in pointer.js */
 /* drag the yellow compass; a swipe anywhere else scrolls the page */
 const cv = $('view'), where = e => Kit.at(cv, e), hit = e => { if (!view || window.Game && Game.on) return false; const [a, b] = where(e), q = view.P(...pn[mode].p); return Math.hypot(a - q[0], b - q[1]) < 32; };
 dragOn(cv, hit);

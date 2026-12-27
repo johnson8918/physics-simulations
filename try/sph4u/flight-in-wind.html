@@ -33,8 +33,8 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </head>
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Pull the yellow arrow out of the plane: it points along the <b>heading</b>, and its length is the <b>airspeed</b>. Typing works too.', 'Type the <b>time in the air</b>, press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
-<script src="../catalogue.js?v=70"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=76"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A world map with the westerly and easterly winds and fifteen cities to pick. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"></div></div>
@@ -227,6 +227,7 @@ function choice(x, W, H, nar) {
 /* a tap on the dot itself, or near it, works too */
 /* the first-time hand, pointer.js: two cities, then the arrow out of the plane, then the time */
 window.POINT = [() => { if (!picking) return false; const n = start === 'P' || !start ? 'O' : 'P'; return picked || !TAG[n] ? null : { x: TAG[n].dot[0], y: TAG[n].dot[1], stay: true }; }, () => { const w = pull.W; if (!w || picking || on || t || pull.on) return null; const c = Math.sin(w.h * D), s = -Math.cos(w.h * D), l = w.r + w.len; return { x: w.a + c * l, y: w.b + s * l, drag: [c * 46, s * 46], gap: 13 }; }, '#gh2'];
+window.DRAGS = () => { const w = pull.W; if (!w || picking || on || picked || pull.on || $('hd').disabled || $('va').disabled || t > 0 && !ended) return []; const c = Math.sin(w.h * D), s = -Math.cos(w.h * D), l = w.r + w.len; return [{ id: 'arrow', x: w.a + c * l, y: w.b + s * l, how: 'all', skip: 2, a: w.h - 90, gap: 13, near: [[w.a, w.b]] }]; }; /* what can be dragged, for the hand in pointer.js */
 $('view').addEventListener('click', e => { if (!picking) return; const c = $('view'), b = c.getBoundingClientRect(), W = c.W || b.width, z = W / b.width, u = (e.clientX - b.left) * z, v = (e.clientY - b.top) * z; let best = '', low = 22; for (const n in CITY) { const d = Math.hypot(TAG[n].dot[0] - u, TAG[n].dot[1] - v); if (d < low) { low = d; best = n; } } if (best) tap(best); });
 
 loop(dt => {

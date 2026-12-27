@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=70"></script>
-<script src="../assets/site.js?v=75"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=76"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A circuit board with a battery, bulbs and wires, moving charges and a tray of parts to drag. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -61,6 +61,7 @@ const START = {
   none: () => [],
 };
 const TRAY = ['bat', 'bulb', 'res', 'sw', 'wire', 'A', 'V', 'O'].map(k => ({ k }));
+window.DRAGS = () => { const L = B.L, q = L && !B.drag && L.tiles[1]; if (!q) return []; const m = v => [v.x + v.w / 2, v.y + v.h * 0.42], e = L.col ? [L.X(1.7), L.Y(0)] : [L.X(1.7), L.Y(4)]; return [{ id: 'part', x: m(q)[0], y: m(q)[1], W: L.W, how: 'to', to: e, near: L.tiles.map(m), pad: 14 }]; }; /* what can be dragged, for the hand in pointer.js */
 const B = Circuit.board({ canvas: $('view'), leads: true, scale: 12, tray: () => TRAY, show: () => ({ flow, names: $('tb').checked }), changed: panel });
 const shape = () => B.parts.map(p => [p.k, p.e, p.val, p.open, p.flip].join()).sort().join(';');
 function begin(v, keep) { started = v; B.load(START[v](), keep); fresh = shape(); panel(); }
