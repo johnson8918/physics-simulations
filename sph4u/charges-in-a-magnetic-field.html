@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim" id="p-bfield">
   <div class="left">
     <div class="stage"><canvas id="c6"></canvas></div>
@@ -180,7 +180,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 </script>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
-<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/sound.js?v=15"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 /* Catch the ion: a disguised ion leaves its source, bends in the field and has to land in the yellow jar, 2r from the slit */
@@ -196,6 +196,7 @@ const IONS = [
   ['calcium', 'Ca²⁺', 40, 2, 'in a milk carton', '#ff8a4a'], ['iron', 'Fe²⁺', 56, 2, 'on a rusty bike', '#e08a5b'], ['nickel', 'Ni²⁺', 58, 2, 'in an old nickel', '#b9c6d3'],
   ['fluorine', 'F⁻', 19, -1, 'in toothpaste', '#7fe0d0'], ['chlorine', 'Cl⁻', 35, -1, 'in a pool', '#a6e36a'], ['sulfur', 'S²⁻', 32, -2, 'in an old egg', '#b7d63a'],
 ];
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
 const K = { st: 'aim', mode: 'known', t: 0, dir: 'in', safe: 0 }; let R = null;
 /* the radius of the path in cm, and the side an ion that starts downward bends to: 1 right, -1 left */
 const radius = (m, q, v, B) => m * U * v / (Math.abs(q) * E * B) * 100, side = (q, dir) => (q > 0 ? 1 : -1) * (dir === 'in' ? 1 : -1);
@@ -261,48 +262,48 @@ function lostHat(x, px, py, r, t, dir) { const u = Math.min(t, 1.1); x.save(); x
 /* a glass jar standing upside down on the plate, its lid cut open over the hole. (a, y) is on the underside of the plate, n: half the hole, q: half the width of the jar, p: the plate */
 const jarY = (y, p, q) => y - p - 6 - q * 1.12;
 function jar(x, a, y, n, q, p, star, front) {
-  const top = y - p - 6 - q * 2.24, h = q * 2.24, edge = star ? '#6d4a00' : INK, B = () => { x.beginPath(); x.moveTo(a - q * 0.8, y - p - 5); x.quadraticCurveTo(a - q, y - p - 7, a - q, y - p - 6 - q * 0.42); x.lineTo(a - q, top + q * 0.42); x.quadraticCurveTo(a - q, top, a - q * 0.55, top); x.lineTo(a + q * 0.55, top); x.quadraticCurveTo(a + q, top, a + q, top + q * 0.42); x.lineTo(a + q, y - p - 6 - q * 0.42); x.quadraticCurveTo(a + q, y - p - 7, a + q * 0.8, y - p - 5); };
-  if (!front) { B(); x.closePath(); x.fillStyle = star ? '#fff6cf' : '#7fb0bd'; x.fill(); x.save(); x.clip(); x.fillStyle = star ? '#ffe98a' : '#6ea1b0'; x.fillRect(a + q * 0.45, top, q, h); x.restore(); return; }
-  B(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = edge; x.lineWidth = star ? 2.6 : 1.8; x.stroke(); line(x, [[a - q * 0.62, top + q * 0.5], [a - q * 0.62, top + h * 0.55]], star ? '#ffffff' : '#d6ecf2', Math.max(2, q * 0.17), []); line(x, [[a - q * 0.62, top + h * 0.68], [a - q * 0.62, top + h * 0.74]], star ? '#ffffff' : '#d6ecf2', Math.max(2, q * 0.17), []);
+  const top = y - p - 6 - q * 2.24, edge = star ? '#6d4a00' : INK, B = () => { x.beginPath(); x.moveTo(a - q * 0.8, y - p - 5); x.quadraticCurveTo(a - q, y - p - 7, a - q, y - p - 6 - q * 0.42); x.lineTo(a - q, top + q * 0.42); x.quadraticCurveTo(a - q, top, a - q * 0.55, top); x.lineTo(a + q * 0.55, top); x.quadraticCurveTo(a + q, top, a + q, top + q * 0.42); x.lineTo(a + q, y - p - 6 - q * 0.42); x.quadraticCurveTo(a + q, y - p - 7, a + q * 0.8, y - p - 5); };
+  if (!front) { B(); x.closePath(); x.fillStyle = star ? '#ffeaa0' : '#74a3b0'; x.fill(); return; }
+  B(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = edge; x.lineWidth = star ? 2.6 : 1.8; x.stroke();
   for (const k of [-1, 1]) { const u = k < 0 ? a - q * 0.92 : a + n; box(x, u, y - p - 7, q * 0.92 - n, 7, 1.5, star ? '#ffcf1f' : '#5d7487', edge, 1.4); }
 }
 /* the room behind, the coil round the chamber and the chamber itself: all of it stands still */
 function room(g, V) {
-  const { X, Y, s, W, H, strip, y0, p, fr, nar, yb } = V; g.fillStyle = '#2c6a75'; g.fillRect(0, 0, W, H); const th = nar ? 22 : 28; g.strokeStyle = '#27606b'; g.lineWidth = 2; g.beginPath(); for (let b = strip + th, j = 0; b < H; b += th, j++) { g.moveTo(0, b); g.lineTo(W, b); for (let a = j % 2 ? th : 0; a < W; a += 2 * th) { g.moveTo(a, b - th); g.lineTo(a, b); } } g.stroke();
+  const { X, Y, s, W, H, strip, y0, p, fr, nar, yb } = V; g.fillStyle = '#2c6a75'; g.fillRect(0, 0, W, H); const th = nar ? 22 : 28; g.fillStyle = '#28636e'; for (let b = strip + th, j = 0; b < H; b += th, j++) for (let a = (j % 2 ? th : 0) - 2 * th, i = 0; a < W; a += 2 * th, i++) if ((i * 7 + j * 11) % 5 === 0) { g.beginPath(); g.roundRect(a + 2, b - th + 2, 2 * th - 4, th - 4, 2); g.fill(); }
   /* a pipe along the wall behind the cards */
-  const py = strip + (y0 - strip) * 0.3; for (const [c, w] of [[INK, 13], ['#e8872e', 10], ['#ffb15e', 3]]) line(g, [[0, py - (w === 3 ? 2.4 : 0)], [W, py - (w === 3 ? 2.4 : 0)]], c, w, []); for (const a of [0.29, 0.7]) box(g, W * a - 5, py - 9, 10, 18, 2, '#c5d0da', INK, 1.5);
+  const py = strip + (y0 - strip) * 0.3; line(g, [[0, py], [W, py]], '#c27a3c', 10, []); for (const a of [0.29, 0.7]) box(g, W * a - 5, py - 9, 10, 18, 2, '#8fa9b0', null);
   g.fillStyle = '#1f4e58'; g.fillRect(0, y0 - p, W, H);
   /* the copper coil that makes the field runs all the way round */
-  const l = X(-HALF), r = X(HALF), t = y0; box(g, l - fr, t - p, r - l + 2 * fr, yb - t + fr + p, 10, '#cf7a3d', INK, 2); g.save(); g.beginPath(); g.roundRect(l - fr + 1, t - p + 1, r - l + 2 * fr - 2, yb - t + fr + p - 2, 9); g.clip(); g.strokeStyle = '#8d4a20'; g.lineWidth = 1.6; g.beginPath(); for (let b = t; b < yb; b += 5) { g.moveTo(l - fr, b); g.lineTo(l, b); g.moveTo(r, b); g.lineTo(r + fr, b); } for (let a = l; a < r; a += 5) { g.moveTo(a, yb); g.lineTo(a, yb + fr); } g.stroke(); g.strokeStyle = '#f0a869'; g.lineWidth = 2; g.beginPath(); g.moveTo(l - fr * 0.62, t); g.lineTo(l - fr * 0.62, yb + fr * 0.5); g.moveTo(r + fr * 0.4, t); g.lineTo(r + fr * 0.4, yb + fr * 0.5); g.stroke(); g.restore();
-  box(g, l - 3, t, r - l + 6, yb - t + 3, 3, '#aebccb', INK, 1.4); g.fillStyle = '#2b2f6e'; g.fillRect(l, t, r - l, yb - t); g.fillStyle = '#31367a'; g.beginPath(); g.roundRect(l + 1.6 * s, t + 1.6 * s, r - l - 3.2 * s, yb - t - 3.2 * s, 3 * s); g.fill();
+  const l = X(-HALF), r = X(HALF), t = y0; box(g, l - fr, t - p, r - l + 2 * fr, yb - t + fr + p, 10, '#b9713f', INK, 2); g.save(); g.beginPath(); g.roundRect(l - fr + 1, t - p + 1, r - l + 2 * fr - 2, yb - t + fr + p - 2, 9); g.clip(); g.strokeStyle = '#a05f33'; g.lineWidth = 1.6; g.beginPath(); for (let b = t; b < yb; b += 9) { g.moveTo(l - fr, b); g.lineTo(l, b); g.moveTo(r, b); g.lineTo(r + fr, b); } for (let a = l; a < r; a += 9) { g.moveTo(a, yb); g.lineTo(a, yb + fr); } g.stroke(); g.restore();
+  box(g, l - 3, t, r - l + 6, yb - t + 3, 3, '#8ea3b5', null); g.fillStyle = '#2b2f6e'; g.fillRect(l, t, r - l, yb - t);
 }
 /* the plate with its slit and the holes for the jars */
-function plate(x, V) { const { X, y0, p, W, fr, n, cups } = V, l = X(-HALF) - fr, r = X(HALF) + fr; const cut = [...cups.map(c => [X(c) - n, X(c) + n]), [X(0) - V.slit, X(0) + V.slit]].sort((a, b) => a[0] - b[0]); let a = l; for (const [u, v] of [...cut, [r, r]]) { box(x, a, y0 - p, u - a, p, 1.5, '#c5d0da', INK, 1.6); x.fillStyle = '#e9eff4'; x.fillRect(a + 2, y0 - p + 1.8, Math.max(0, u - a - 4), 2.2); a = v; } }
+function plate(x, V) { const { X, y0, p, W, fr, n, cups } = V, l = X(-HALF) - fr, r = X(HALF) + fr; const cut = [...cups.map(c => [X(c) - n, X(c) + n]), [X(0) - V.slit, X(0) + V.slit]].sort((a, b) => a[0] - b[0]); let a = l; for (const [u, v] of [...cut, [r, r]]) { box(x, a, y0 - p, u - a, p, 1.5, '#b3c1cd', INK, 1.6); a = v; } }
 /* the ion source: a tank with a porthole, then the rings that speed the ion up, then the nozzle at the slit */
 function source(x, V, now, hum) {
   const { X, y0, p, strip, w, nar } = V, a = X(0), top = strip + (nar ? 7 : 9), por = V.por, pr = V.pr, tb = por + pr + (nar ? 9 : 12), bot = y0 - p;
   /* cable */ { const z = tb + (bot - tb) * 0.16, c = a + w * 0.63, h = [[a + w * 0.45, top + 16], [c, top + 16], [c, z], [a + w * 0.3, z]]; line(x, h, INK, 7, []); line(x, h, '#4ba36b', 4, []); }
   box(x, a - 5, tb - 3, 10, bot - tb + 3, 0, '#22385a'); const m = 3, gap = (bot - tb - 5) / m; for (let i = 0; i < m; i++) { const y = tb + 4 + gap * i, q = w * (0.36 - 0.055 * i), lit = hum > 0 && (hum * 3 | 0) >= i; box(x, a - q, y, q - 6, gap * 0.56, 2, lit ? '#ffcf3f' : '#8fa5b8', INK, 1.5); box(x, a + 6, y, q - 6, gap * 0.56, 2, lit ? '#ffcf3f' : '#8fa5b8', INK, 1.5); }
-  box(x, a - w / 2, top, w, tb - top, 11, '#e8872e', INK, 2); x.fillStyle = '#ffb15e'; x.beginPath(); x.roundRect(a - w / 2 + 4, top + 4, w - 8, 5, 2.5); x.fill(); for (const [u, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) disc(x, a + u * (w / 2 - 8), v > 0 ? top + 16 : tb - 8, 2.4, '#8d4a20', null);
+  box(x, a - w / 2, top, w, tb - top, 11, '#d9853a', INK, 2); for (const [u, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) disc(x, a + u * (w / 2 - 8), v > 0 ? top + 16 : tb - 8, 2.4, '#8d4a20', null);
   disc(x, a, por, pr + 4, '#c5d0da', INK, 1.8); disc(x, a, por, pr, '#1c2d55', INK, 1.5); if (!Kit.reduce) for (let i = 0; i < 5; i++) { const g = now * 1.3 + i * 1.3; disc(x, a + Math.cos(g) * pr * 0.78, por + Math.sin(g * 1.4) * pr * 0.72, 1.3, '#7fd3ff', null); }
 }
 /* the paper file on the ion */
 function file(x, V, r) {
   const s = V.small ? 12.5 : 14, lh = s + (V.small ? 4 : 5), a = V.fx, b = V.fy, w = V.fw, h = V.fh, kn = K.mode === 'known' || (K.st === 'done' && K.won), n = Math.abs(r.q); x.save(); x.translate(a, b);
-  x.fillStyle = 'rgba(8,24,34,.35)'; x.fillRect(4, 5, w, h); box(x, 0, 0, w, h, 3, '#fbf3df', INK, 1.7); x.fillStyle = '#c33b4a'; x.fillRect(1, 1, w - 2, lh + 3); txt(x, 'Mystery ion', 9, lh / 2 + 3, { s, w: 800, c: '#fff' });
+  box(x, 0, 0, w, h, 3, '#fbf3df', INK, 1.7); x.fillStyle = '#c33b4a'; x.fillRect(1, 1, w - 2, lh + 3); txt(x, 'Mystery ion', 9, lh / 2 + 3, { s, w: 800, c: '#fff' });
   const t0 = lh * 1.5 + 6, row = i => t0 + i * lh, k = '#1c2740'; txt(x, 'Found ' + r.found, 9, row(0), { s: s - (V.small ? 0.5 : 1), w: 600, c: '#6a5a3e' });
   txt(x, 'q = ' + (kn ? (r.q > 0 ? '+' : '−') : '±') + (n > 1 ? n : '') + 'e' + (kn ? '' : ', sign hidden'), 9, row(1), { s, w: 800, c: k }); txt(x, kn ? 'm = ' + r.m + ' u' : 'm = ?', 9, row(2), { s, w: 800, c: k }); txt(x, 'v = ' + f(r.v, 1) + ' × 10⁵ m/s', 9, row(3), { s, w: 800, c: k });
   disc(x, w - 12, lh / 2 + 2, 3.6, '#ffcf3f', INK, 1.2); x.restore();
 }
 /* Mr. Li in the control room */
 function control(x, V, now) {
-  const { nar } = V, a = V.wx, b = V.wy, w = V.ww, h = V.wh, won = K.st === 'done' && K.won, sad = K.st === 'done' && !K.won; box(x, a - 5, b - 5, w + 10, h + 10, 7, '#c5d0da', INK, 1.8); x.save(); x.beginPath(); x.roundRect(a, b, w, h, 3); x.fillStyle = '#17324a'; x.fill(); x.clip();
+  const { nar } = V, a = V.wx, b = V.wy, w = V.ww, h = V.wh, won = K.st === 'done' && K.won, sad = K.st === 'done' && !K.won; box(x, a - 5, b - 5, w + 10, h + 10, 7, '#b3c1cd', INK, 1.8); x.save(); x.beginPath(); x.roundRect(a, b, w, h, 3); x.fillStyle = '#17324a'; x.fill(); x.clip();
   for (let i = 0; i < 6; i++) { x.fillStyle = ['#3ddc84', '#ffcf3f', '#ff7a6b'][(i * 2 + (Kit.reduce ? 0 : Math.floor(now * 1.2 + i * 0.7))) % 3]; x.beginPath(); x.arc(a + w - 13 - (i % 3) * 11, b + 13 + (i / 3 | 0) * 11, 3, 0, TAU); x.fill(); } line(x, [[a, b + h * 0.36], [a + w * 0.2, b + h * 0.36]], '#29567a', 9, []);
   const mh = h * 1.72, hop = won && !Kit.reduce ? Math.abs(Math.sin(now * 7)) * h * 0.05 : 0; People.stand(x, a + w * 0.44, b + h * 0.13 + mh - hop, mh, -1, { li: 1, top: '#e6ecf2', mood: won ? 'smile' : sad ? 'wow' : 'flat', near: won ? [[0.12, 0.8], [0.15, 0.95]] : sad ? [[0.1, 0.66], [0.09, 0.79]] : [[0.05, 0.6], [0.16, 0.6]], far: won ? [[-0.12, 0.8], [-0.17, 0.95]] : [[0.1, 0.62], [0.2, 0.61]] });
   /* the desk */ x.fillStyle = '#5d7487'; x.fillRect(a, b + h * 0.86, w, h); line(x, [[a, b + h * 0.86], [a + w, b + h * 0.86]], INK, 1.8, []); for (let i = 0; i < 4; i++) disc(x, a + w * (0.14 + 0.24 * i), b + h * 0.94, 2.4, ['#ff7a6b', '#ffcf3f', '#7fd3ff', '#3ddc84'][i], INK, 0.9); x.restore(); box(x, a, b, w, h, 3, null, INK, 1.6);
 }
 /* a safety sign that keeps count */
-function signpost(x, a, b, w, h) { box(x, a, b, w, h, 5, '#ffd93b', INK, 2); box(x, a + 4, b + 4, w - 8, h - 8, 3, null, INK, 1.2); txt(x, 'Shots since', a + w / 2, b + 17, { a: 'center', s: 12.5, w: 700, c: INK }); txt(x, 'the last splat', a + w / 2, b + 32, { a: 'center', s: 12.5, w: 700, c: INK }); txt(x, String(K.safe), a + w / 2, b + h - 21, { a: 'center', s: 26, w: 800, c: '#b3202f' }); }
+function signpost(x, a, b, w, h) { box(x, a, b, w, h, 5, '#e9c24d', INK, 2); box(x, a + 4, b + 4, w - 8, h - 8, 3, null, INK, 1.2); txt(x, 'Shots since', a + w / 2, b + 17, { a: 'center', s: 12.5, w: 700, c: INK }); txt(x, 'the last splat', a + w / 2, b + 32, { a: 'center', s: 12.5, w: 700, c: INK }); txt(x, String(K.safe), a + w / 2, b + h - 21, { a: 'center', s: 26, w: 800, c: '#b3202f' }); }
 /* a measured distance under the plate, from px a to px b at height y, with its label (skipped where there is no room) */
 function measure(x, a, b, y, t, col, g, tick = 6) { const l = Math.min(a, b), r = Math.max(a, b); for (const [c, w] of [[INK, 4.6], [col, 2.1]]) { line(x, [[a, y - tick], [a, y + tick]], c, w, []); line(x, [[b, y - tick], [b, y + tick]], c, w, []); line(x, [[a, y], [b, y]], c, w, []); } if (t) Game.label(x, t, (l + r) / 2, y + g * 0.5 + 8, { s: g, c: col, e: '#1c1f50' }); }
 function draw(dt, now) {
@@ -345,7 +346,7 @@ function draw(dt, now) {
   r.cups.forEach((c, i) => jar(x, X(c), y0, n, q, p, i === 0, 1));
   { const cy = jarY(y0, p, q) - q - 9, c = X(r.cups[0]); if (done && K.won) { if (kick > 0.55) Game.label(x, r.sign, c, cy - (nar ? 6 : 8), { s: nar ? 16 : 19, c: '#fff', e: INK }); } else if (aimed) { const b = Kit.reduce ? 0 : Math.abs(Math.sin(now * 3)) * 3; poly(x, [[c - 4, cy - 12 - b], [c + 4, cy - 12 - b], [c + 4, cy - 7 - b], [c + 8, cy - 7 - b], [c, cy - b], [c - 8, cy - 7 - b], [c - 4, cy - 7 - b]], YE, INK, 1.5); } }
   /* the panel under the chamber: the field that is set, and the two constants */
-  { const b = yb + fr + 1, h = base - 2, l = pad + 6, e = W - pad - 6; box(x, l, b, e - l, h, 5, '#c5d0da', INK, 1.8); const lw = nar ? 142 : 176; box(x, l + 6, b + 5, lw, h - 10, 4, '#1c1f50', INK, 1.4); sym(x, 'B', '', l + 6 + lw / 2, b + h / 2 + 2.5, { a: 'center', s: nar ? 14.5 : 16.5, w: 800, c: '#cfc4ff', tail: ` = ${f(B, 2)} T [${dir}]` });
+  { const b = yb + fr + 1, h = base - 2, l = pad + 6, e = W - pad - 6; box(x, l, b, e - l, h, 5, '#c5d0da', INK, 1.8); const lw = nar ? 142 : 176; box(x, l + 6, b + 5, lw, h - 10, 4, '#1c1f50', INK, 1.4); sym(x, 'B', '', l + 6 + lw / 2, b + h / 2 + 2.5, { a: 'center', s: nar ? 14.5 : 16.5, w: 800, c: '#cfc4ff', tail: ` = ${fine(B, 2)} T [${dir}]` });
     const c = '#24324c'; if (nar) { txt(x, 'e = 1.60 × 10⁻¹⁹ C', e - 9, b + h / 2 - 7.5, { a: 'right', s: 12, w: 700, c }); txt(x, '1 u = 1.66 × 10⁻²⁷ kg', e - 9, b + h / 2 + 8, { a: 'right', s: 12, w: 700, c }); } else txt(x, 'e = 1.60 × 10⁻¹⁹ C      1 u = 1.66 × 10⁻²⁷ kg', e - 14, b + h / 2 + 1, { a: 'right', s: 14, w: 700, c }); }
   Game.banner(x, W, nar, strip);
   const kn = !my || (done && K.won), sz = Math.abs(r.q) > 1 ? Math.abs(r.q) + 'e' : 'e', out = [['Charge q', kn ? (r.q > 0 ? '+' : '−') + sz : '±' + sz], ['Mass m', kn ? unit(r.m, 'u') : 'hidden'], ['Speed v', unit(f(r.v, 1) + ' × 10⁵', 'm/s')], ['Yellow jar', `${f(r.d, 1)} cm ${r.sd > 0 ? 'right' : 'left'}`]]; if (my) out.push(['Test shot of the same ion', `B = ${f(T.B, 2)} T [${T.dir}], v = ${f(T.v, 1)} × 10⁵ m/s, landed ${f(T.far, 1)} cm to the ${T.sd > 0 ? 'right' : 'left'}`, 1]); if (done && S.end === 'plate') out.push(['Your shot’s radius r', unit(f(S.r, 1), 'cm')], ['It landed', `${f(S.far, 1)} cm ${S.sd > 0 ? 'right' : 'left'}`]); tiles($('gout'), out, 'qvB = mv² / r, so r = mv / qB.');

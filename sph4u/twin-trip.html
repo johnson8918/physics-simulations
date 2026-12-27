@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim" id="p-twins">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Earth, a star and a ship, with the ages of the twin on Earth and the twin in the ship."></canvas></div>
@@ -134,6 +134,8 @@ const hits=(m,d,v)=>{const q=trips(d,v);return near(q.gap,m.gap)&&(!m.own||near(
 const close=(m,d,v)=>{const q=trips(d,v);return Math.abs(q.gap-m.gap)<=0.4&&(!m.own||Math.abs(q.Ts-m.own)<=0.4);};
 /* real stars, with their distances in light-years */
 const SUNS=[['61 Cygni',11.4,'#ffa040','#e0662a'],['Procyon',11.5,'#ffefb0','#e8c25a'],['Tau Ceti',11.9,'#ffd23f','#f59a2e'],['Altair',16.7,'#eef4ff','#a9bfe6'],['82 Eridani',19.7,'#ffd95e','#eda23a'],['Vega',25,'#bcd6ff','#7c9fe0']];
+/* a typed number is shown as it was typed */
+const fine=(v,d)=>{let k=d;while(k<4&&Math.abs(+(+v).toFixed(k)-v)>1e-9)k++;return (+v).toFixed(k);};
 const START={d:8,v:0.7},J={n:0,st:'aim',p:0,home:0,m:null};
 /* the settings a student would land on by rounding the exact answer to the slider's steps, and how many settings win */
 function solved(m){const g=m.gap;let d=m.d,v=m.v;if(m.kind==='d')d=g*v/(2*(1-1/G(v)));if(m.kind==='v'){const q=g/(2*d);v=2*q/(1+q*q);}if(m.kind==='both'){const T=g+m.own;v=Math.sqrt(1-(m.own/T)**2);d=v*T/2;}return{d,v};}
@@ -280,11 +282,11 @@ function drawGame(dt,t){
   const p=J.p,f=p<0.5?p*2:2-p*2,shx=a+f*(z-a),dir=p<0.5?1:-1,home=J.home>0,lab={a:'center',w:700,s:nar?13.5:15.5,h:1};
   x.setLineDash([3,8]);x.strokeStyle='rgba(214,228,255,.55)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(ex+er+9,ly);x.lineTo(sx-sr*1.72-8,ly);x.stroke();x.setLineDash([]);
   Scenery.Globe.draw(x,ex,ly,er);const ty=ly+sr*1.72+(nar?11:14);txt(x,'Earth',ex,ty,lab);sun(x,sx,ly,sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t);txt(x,m.sun?m.sun[0]:'Star',sx,ty,lab);
-  txt(x,'d = '+f1(d)+' ly',(ex+er+sx-sr*1.72)/2,ly-(nar?28:42),{...lab,s:nar?14:16.5});
+  txt(x,'d = '+fine(d,1)+' ly',(ex+er+sx-sr*1.72)/2,ly-(nar?28:42),{...lab,s:nar?14:16.5});
   if(!home){/* the engine burns to leave and to turn around, and is off in between */const n=p<0.5?p:p-0.5,burn=p>0&&n<0.09?1-n/0.09*0.6:0;
     rocket(x,shx,ly,hl*2,dir,burn,ms);
     const l=b*(nar?46:78),y=ly+(nar?20:31),s0=shx-dir*l/2,s1=shx+dir*l/2;for(const [c,w] of [['rgba(5,9,18,.85)',6.5],['#3ddc84',3.2]]){x.strokeStyle=x.fillStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(s0,y);x.lineTo(s1-7*dir,y);x.stroke();x.beginPath();x.moveTo(s1+2*dir,y);x.lineTo(s1-9*dir,y-5.5);x.lineTo(s1-9*dir,y+5.5);x.closePath();if(w>4){x.lineWidth=3.5;x.stroke();}x.fill();}
-    txt(x,f2(b)+'c',shx,y+(nar?14:17),{...lab,w:800,s:nar?14:16.5,c:'#3ddc84'});}
+    txt(x,fine(b,2)+'c',shx,y+(nar?14:17),{...lab,w:800,s:nar?14:16.5,c:'#3ddc84'});}
   /* ---- the twins: apart during the trip, together in the yard once the ship is back ---- */
   const pw=(W-2*mg-gap)/2,l2=mg+pw+gap,wT=J.home*J.home*(3-2*J.home),yw=pw+(gap+pw)*wT,st=pt+hd,sh=ph-hd,k=sh/(nar?140:160),g=sh*0.87,gy=st+g,th=sh*(nar?0.68:0.71),ae=16+q.T*p,as=16+q.Ts*p,done=J.st==='won'?'win':J.st==='lost'?'miss':'',x1=mg+pw*(nar?0.77:0.74),x2=l2+pw*0.18,foot=gy+7*k;
   const clip=(l,w,fn)=>{x.save();rr(x,l,pt,w,ph,nar?12:16);x.clip();fn();x.restore();};

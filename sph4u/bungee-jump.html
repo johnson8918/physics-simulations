@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}.nudge{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.nudge .btn{min-height:40px;padding:0;font-size:20px;line-height:1}html.full.bare .panel>.forG>.ctl{min-width:250px}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform on a bridge over the Rideau River, with a close-up of him and bars for each kind of energy."></canvas></div>
@@ -59,7 +59,7 @@
 </section>
 <footer><p>Uses g = 9.81 m/s². The cord has no mass and obeys Hooke’s law. In the picture of the bridge, Mr. Li is drawn larger than the heights around him.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/sound.js?v=15"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/bungee.js?v=3"></script>
 <script>
@@ -230,6 +230,7 @@ const NOTE = [
   'Last jump: choose both. His toes should touch the water, and at that moment the cord should pull with the force on the card, within 5%.'];
 const ASK = ['Jump 1 of 5: choose the length of the cord', 'Jump 2 of 5: choose how stiff the cord is', 'Jump 3 of 5: off a trampoline', 'Jump 4 of 5: with an umbrella', 'Jump 5 of 5: choose both L and k'];
 const usesL = n => n === 0 || n === 2 || n === 4, usesK = n => n === 1 || n >= 3, round1 = (v, p) => Math.round(v * p) / p;
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
 const chosen = () => ({ ...J.g, L: usesL(J.n) ? val('gl') : J.g.L, k: usesK(J.n) ? val('gk') : J.g.k });
 function ready() { J.st = 'set'; J.t = 0; J.q = body(chosen()); J.since = -1; J.wet = false; J.spit = -1; J.log = []; J.leap = 0; J.shock = 0; J.won = false; J.sank = false; J.bob = 0; }
 function round(n) { J.n = n; J.g = deal(n); $('k1').hidden = !usesL(n); $('k2').hidden = !usesK(n); set($('gnote'), NOTE[n]); J.q = null; Game.set('gl', 5); Game.set('gk', 50); ready(); Game.say(ASK[n]); }
@@ -261,7 +262,7 @@ function draw(dt) {
   bridge(x, L, st);
   const { x0, yd, yw, strip, pw, m } = L; B.span(x, L.pier + (nar ? 27 : 38), yd, yw, f(g.h, 1) + ' m', nar ? 14 : 17, '#fff', 6, 0.27);
   Game.banner(x, W, nar, strip);
-  const px = W - pw - m, py = strip + (nar ? 6 : 12), rows = [['m', '', f(g.m, 0) + ' kg'], ['h', '', f(g.h, 1) + ' m']], me = 1; if (g.vi) rows.push(['v', 'i', f(g.vi, 1) + ' m/s up']); if (g.F) rows.push(['F', 'air', f(g.F, 0) + ' N']); if (g.Fx) rows.push(['F', 'x', f(g.Fx, 0) + ' N']); if (!usesL(n)) rows.push(['L', '', f(g.L, 1) + ' m']); if (!usesK(n)) rows.push(['k', '', f(g.k, 0) + ' N/m']); if (usesL(n)) rows.push(['L', '', f(val('gl'), 1) + ' m', me]); if (usesK(n)) rows.push(['k', '', f(val('gk'), 0) + ' N/m', me]);
+  const px = W - pw - m, py = strip + (nar ? 6 : 12), rows = [['m', '', f(g.m, 0) + ' kg'], ['h', '', f(g.h, 1) + ' m']], me = 1; if (g.vi) rows.push(['v', 'i', f(g.vi, 1) + ' m/s up']); if (g.F) rows.push(['F', 'air', f(g.F, 0) + ' N']); if (g.Fx) rows.push(['F', 'x', f(g.Fx, 0) + ' N']); if (!usesL(n)) rows.push(['L', '', f(g.L, 1) + ' m']); if (!usesK(n)) rows.push(['k', '', f(g.k, 0) + ' N/m']); if (usesL(n)) rows.push(['L', '', fine(val('gl'), 1) + ' m', me]); if (usesK(n)) rows.push(['k', '', fine(val('gk'), 0) + ' N/m', me]);
   const rh = nar ? 21 : 27, two = !nar && pw > 300, lines = two ? Math.ceil(rows.length / 2) : rows.length, gh = rh * lines + (nar ? 12 : 20), ch = H - py - m - gh - (nar ? 6 : 10), ey = py + ch + (nar ? 6 : 10); closeup(x, px, py, pw, ch, st, nar, 'Close-up'); card(x, px, ey, pw, gh, nar);
   rows.forEach(([a, b, v, hot], i) => { const col = two && i >= lines ? 1 : 0, y = ey + (nar ? 6 : 10) + rh * ((i - col * lines) + 0.5), l = px + (nar ? 11 : 18) + col * (pw / 2 - 4), s = nar ? 14.5 : 17, z = B.sub(x, a, b, l, y, s, hot ? C.YE : '#b9c7da'); txt(x, ' = ' + v, z, y, { s, w: 800, c: hot ? C.YE : '#fff' }); });
   $('glo').textContent = f(val('gl'), 1) + ' m'; $('gko').textContent = f(val('gk'), 0) + ' N/m';

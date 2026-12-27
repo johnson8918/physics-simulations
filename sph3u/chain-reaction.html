@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A reactor core with uranium nuclei, moving neutrons and four control rods above a graph of the number of neutrons."></canvas></div>
@@ -177,6 +177,7 @@ function tick(dt) {
     if (Math.abs(A.P / d - 1) <= A.b) A.inn += dt; else A.why[q.ev ? over === q.v < q.u ? 'late' : 'early' : A.k > 1.01 ? over ? 'up' : 'late' : A.k < 0.99 ? over ? 'late' : 'down' : 'stuck'] += dt; /* what the time outside the lane was like, for the last message */
     A.hist.push([A.t, A.P]); while (A.hist.length > 2 && A.hist[1][0] < A.t - 8) A.hist.shift();
     const nx = A.seg.find(q => q.ev && A.t > q.a - 3.2 && A.t < q.b + 0.4); if (nx) Game.say(nx.ev[0]); else Game.say(A.P > d * (1 + A.b) ? 'Too much power: the station lets steam out' : A.P < d * (1 - A.b) ? 'Too little power: parts of the city are dark' : '');
+    if (window.Countdown) Countdown(A.T - A.t, { end: true });
     if (A.P >= LIMIT) { A.trip = 1; finish(); } else if (A.t >= A.T) finish();
   } else if (A.trip) { A.k = kOf(A.fuel, A.rod); A.P = Math.max(4, A.P * Math.exp(-1.7 * dt)); A.t += dt; A.hist.push([A.t, A.P]); }
   const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) move(dt / n); fill(Math.min(1, dt * 7));

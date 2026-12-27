@@ -222,8 +222,12 @@ const Sfx = (() => {
     cloth: { s: 1.2, top: 0.17, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 3800, d: 99, a: 0.45 }, n); for (let i = 0; i < 26; i++) hiss(o, R, { at: 0.046 * i, lo: 500, hi: 3000, d: 0.012, a: 0.4 + 0.2 * n() }, n); } },
     /* a recording: a train rolling, heard from inside */
     roll: { s: 4.04, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'roll'); } },
-    /* small wheels on a table: real wheels on rails, light and quick when played fast */
-    cart: { s: 4.04, top: 0.13, file: 1, loop: 1, of: 'roll', make(o, R, k) { take(o, 'roll'); } },
+    /* a kick scooter's small soft wheels on a smooth floor: an even hiss with a light hum. No rumble, and nothing in it repeats */
+    scooter: { s: 4.2, top: 0.15, file: 1, loop: 1, make(o, R, k) { take(o, 'scooter'); } },
+    /* a rubber sole that comes down on the floor and pushes off it */
+    push: { s: 0.3, top: 0.12, soft: 0.4, make(o, R, k, n) { hiss(o, R, { lo: 180, hi: 700, up: 0.009, d: 0.018, a: 0.9 }, n); hiss(o, R, { at: 0.012, lo: 700, hi: 1500 + 900 * k, up: 0.05, d: 0.035, a: 0.55 }, n); dull(o, R, 2200); dull(o, R, 3000); } },
+    /* a lab cart's small hard wheels on a wooden table: a light, even whirr */
+    cart: { s: 4.2, top: 0.13, file: 1, loop: 1, make(o, R, k) { take(o, 'cart'); } },
     /* a wooden box dragged over a wooden floor: strokes of a wood plane, slowed and laid over one another, heard through a hollow box that catches and slips */
     drag: { s: 4.2, top: 0.36, file: 1, loop: 1, make(o, R, k) { take(o, 'drag'); } },
     /* the same on asphalt with a rubber sole: it judders, over grit */

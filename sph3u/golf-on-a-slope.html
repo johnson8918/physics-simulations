@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A golfer hits a ball on a hillside. In the game, a hole with a flag stands farther along the slope. Where the ball lands, its horizontal, vertical and along-the-slope distances are marked."></canvas></div>
@@ -44,7 +44,7 @@
 </section>
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance and spin are ignored, so speeds stay at those of a chip or a pitch shot. At the top speed, air would make a real ball land roughly 15% shorter, and spin makes real golf balls lift and curve. The golfer is drawn larger than life, and the ball beside the golfer is about three times its true size. The hole is drawn 0.6 m wide, to show how close counts. A real one is about 0.11 m wide.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/sound.js?v=15"></script>
 <script>
 {
 Sfx.use('swing', 'strike', 'turf', 'knock');
@@ -144,6 +144,7 @@ function dotted(x, at, T, col, r = 1.5, gap = 8, skip) {
 }
 /* true where a dot would sit on an arrow ([[a, b], ...]) or a word ([[left, top, right, bottom], ...]) */
 const covers = (arrows, words) => q => words.some(w => q[0] > w[0] && q[0] < w[2] && q[1] > w[1] && q[1] < w[3]) || arrows.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy) < 6; });
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
 /* the game's round: the slope b in degrees and the distance d it picked, the balls left, and how the round ended */
 const BALLS = 3, RD = { b: 0, d: 0, left: BALLS, over: '' };
 let t = 0, on = false, done = false, past = [], pre = 0, since = 0, zoom = 0, pull = 0, wide = 0;
@@ -329,7 +330,7 @@ loop(dt => {
     if (Math.abs(deg) > 1) { x.strokeStyle = C.CY; x.lineWidth = 2.4; x.beginPath(); x.arc(x0, y0, rb, Math.min(-p.b, 0), Math.max(-p.b, 0)); x.stroke(); line(x, [[x0, y0], [x0 + rb * 1.25 * Math.cos(p.b), y0 - rb * 1.25 * Math.sin(p.b)]], C.CY, 1.8); }
     arrow(x, x0, y0, ...tip, '#fff', 3.4);
     /* the words sit above the arrow, the golfer and the hill */
-    const w = Math.max(Kit.width(x, 'θ = 88° above the horizontal', S, 700), 60), l0 = nar ? 14 : 26, ly = Math.min(tip[1] - 24, g0 - ph * 1.02 - 20, G(l0 + w) - 30, G(l0) - 30, hx < l0 + w + 12 ? pinTop - 14 : 999), lx = ly < 46 && !up ? Math.max(x0 + 0.62 * ph, tip[1] < 62 ? tip[0] + 16 : 0) : l0; sym(x, 'v', 'i', lx, Math.max(ly - 24, 22), { s: S + 1, tail: ' = ' + f(p.v) + ' m/s' }); txt(x, `θ = ${th}° above the horizontal`, lx, Math.max(ly, 46), { s: S, w: 700, c: C.YE });
+    const w = Math.max(Kit.width(x, 'θ = 88° above the horizontal', S, 700), 60), l0 = nar ? 14 : 26, ly = Math.min(tip[1] - 24, g0 - ph * 1.02 - 20, G(l0 + w) - 30, G(l0) - 30, hx < l0 + w + 12 ? pinTop - 14 : 999), lx = ly < 46 && !up ? Math.max(x0 + 0.62 * ph, tip[1] < 62 ? tip[0] + 16 : 0) : l0; sym(x, 'v', 'i', lx, Math.max(ly - 24, 22), { s: S + 1, tail: ' = ' + (game ? fine(p.v, 1) : f(p.v)) + ' m/s' }); txt(x, `θ = ${game ? fine(p.a / D, 0) : th}° above the horizontal`, lx, Math.max(ly, 46), { s: S, w: 700, c: C.YE });
     if (deg && LS('sl')) { const qx = up ? x0 + rb * 0.55 : Math.max(x0 + rb * 0.8, Kit.width(x, 'φ = 88° downhill', S, 700) + 12), qy = Math.max(y0, G(qx)) + (up ? 22 : 18); txt(x, `φ = ${Math.abs(deg)}° ${up ? 'uphill' : 'downhill'}`, qx, qy, { a: up ? 'left' : 'right', s: S, w: 700, c: '#7fd8fa' }); }
     const best = 400 / (g * (1 + Math.sin(p.b))); if (game && !p.into && p.hole - NEAR > best && LS('sl')) txt(x, 'This hole is out of reach on this slope, even at 20 m/s', W / 2, H - 22, { a: 'center', s: nar ? 13 : S, w: 700, c: '#fff' });
     if (p.into) txt(x, LS('sl') ? `Aimed into the hill: raise θ above ${deg}°` : 'Aimed into the hill: raise θ', W / 2, H - 22, { a: 'center', s: S, w: 700, c: '#fff' });

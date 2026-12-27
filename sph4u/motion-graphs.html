@@ -14,8 +14,8 @@
 <style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -40,7 +40,6 @@
     <p class="note" id="gnote"></p>
     <div class="ctl"><label>Graph to match</label><div class="seg" role="group" aria-label="Graph to match" id="gk"><button data-v="d" aria-pressed="true">Position</button><button data-v="v" aria-pressed="false">Velocity</button><button data-v="a" aria-pressed="false">Acceleration</button></div></div>
     <style>#gk{grid-auto-columns:auto}#gk button{padding:4px 7px}.panel:not(.gm) .sfx{display:flex}#glev{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}#gsol{display:grid;gap:4px;font-size:15px}#gsol p{text-wrap:pretty}html.full.bare .panel #gsol{display:none}</style>
-    <div class="ctl"><label for="gst"><span id="gstl"></span> <output id="gsto"></output></label><input type="range" id="gst" min="-9" max="9" step="0.5" value="0"></div>
     <div class="row"><button class="btn acc" id="ggo">Start</button><button class="btn" id="gnew">New graph</button></div>
     <label class="sw">Slow motion <input type="checkbox" id="gslow"></label>
     <p id="score">Score: 0 of 0</p>
@@ -64,13 +63,13 @@
     </div>
   </div>
 </section>
-<footer><div class="forG" hidden><p>Forwards is positive. Mr. Li and the scooter are drawn larger than life, and his position is the middle of the scooter. On the position graphs the scooter needs a moment to reach a new velocity (4 m/s² at most), so the corners of those graphs are slightly rounded.</p></div></footer>
-<input type="range" id="glev" class="forG" aria-label="Lever" min="-3" max="3" step="0.5" value="0" hidden>
+<footer><div class="forG" hidden><p>Forwards is positive. Mr. Li and the scooter are drawn larger than life, and his position is the middle of the scooter. His velocity and acceleration are measured the way a motion sensor does it, from where he is just before and just after each moment (0.15 s for velocity, 0.5 s for acceleration), so those two lines are drawn a little behind the clock. The corners of the position graphs are slightly rounded, because a scooter can’t change its velocity in an instant. The arrow keys work too: left and right change his velocity on a position graph and his acceleration on the others, and down sets it to zero.</p></div></footer>
+<input type="range" id="glev" class="forG" aria-label="Initial position" min="-3" max="3" step="0.5" value="0" hidden>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/scenery.js?v=5"></script>
-<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/sound.js?v=15"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/scooter.js?v=3"></script>
+<script src="../assets/scooter.js?v=4"></script>
 <script>
 {
 Sfx.use('car');
@@ -186,7 +185,7 @@ loop((dt, now) => {
 const Rides = (() => {
   const T = 10, GRIP = 4, EDGE = 10.6, VMAX = 5;
   /* how far off still counts as on the graph: half the width and half the height of the band */
-  const BAND = { d: [0.45, 0.8], v: [0.45, 0.45], a: [0.45, 0.3] }, NEAR = { v: 2, a: 1 }, PASS = 80;
+  const BAND = { d: [0.45, 0.8], v: [0.5, 0.55], a: [0.55, 0.6] }, NEAR = 3, PASS = { d: 80, v: 80, a: 70 }, PART = 0.4;
   /* stretches of [seconds, acceleration] from d and v */
   const build = (d, v, list) => { let t = 0; const S = []; for (const [dt, a] of list) { if (dt < 1e-9) continue; S.push({ t, dt, d, v, a }); d += v * dt + a * dt * dt / 2; v += a * dt; t += dt; } return S; };
   const seg = (S, t) => { let k = S[0]; for (const s of S) if (t >= s.t - 1e-9) k = s; return k; };
@@ -206,21 +205,22 @@ const Rides = (() => {
       R => { const s = R.pick([1, -1]), a = R.rnd(3, 4, 1); return { c: [0, [[a, 0.5 * s], [T - 2 * a, 0], [a, -0.5 * s]]] }; },
       R => { const s = R.pick([1, 1, -1]), v = R.pick([1.5, 2]); return { c: [s * v, [[4 * v, -0.5 * s], [T - 4 * v, 0]]] }; },
     ],
+    /* a hand starts from rest, so the velocity and acceleration graphs do too */
     v: [
-      R => { const v = R.pick([1.5, 2]), a = R.rnd(3, 5, 1), b = R.pick(v === 2 ? [2, 4] : [3]); return { c: [v, [[a, 0], [b, -v / b], [T - a - b, 0]]] }; },
-      R => { const a = R.rnd(2, 4, 1), v = R.pick([1, 1.5, 2, 3].filter(q => (q / a) % 0.5 === 0)), w = R.pick([0, 1]), b = R.pick([2, 3, 4].filter(q => ((v - w) / q) % 0.5 === 0 && v > w)); return b ? { c: [0, [[a, v / a], [T - a - b, 0], [b, -(v - w) / b]]] } : null; },
-      R => { const v = R.pick([1, 2, 3]), a = R.pick([0.5, 1, 1.5]), w = R.pick([1, 1.5, 2, 3]), b = (v + w) / a, p = R.rnd(1, 3, 1); return b % 1 || b + p > 9 ? null : { c: [-v, [[p, 0], [b, a], [T - p - b, 0]]], both: 1 }; },
-      R => { const v = R.pick([2, 3]), a = R.pick([1, 1.5, 2]), w = R.pick([2, 3]), b = R.pick([1, 1.5, 2]), c = R.pick([1, 1.5]), t1 = v / a, t2 = (v + w) / b, t3 = w / c, z = T - t1 - t2 - t3; return [t1, t2, t3].some(q => q % 1) || z < 1 ? null : { c: [0, [[t1, a], [t2, -b], [z - Math.floor(z / 2), 0], [t3, c], [Math.floor(z / 2), 0]]], both: 1 }; },
+      R => { const v = R.pick([1.5, 2, 3]), a = R.pick([2, 3, 4]), b = R.pick([2, 3, 4]), z = R.pick([0, 1, 2]); return (v / a) % 0.5 || (v / b) % 0.5 ? null : { c: [0, [[a, v / a], [T - a - b - z, 0], [b, -v / b], [z, 0]]] }; },
+      R => { const s = R.pick([1, 1, -1]), v = R.pick([0.5, 1]), w = R.pick([2, 2.5, 3]), a = R.pick([1, 2]), b = R.pick([1, 2, 3, 4]), h = R.pick([2, 3]); return (v / a) % 0.5 || ((w - v) / b) % 0.5 || a + b + h > 8 ? null : { c: [0, [[a, s * v / a], [h, 0], [b, s * (w - v) / b], [T - a - b - h, 0]]] }; },
+      R => { const v = R.pick([1.5, 2, 3]), w = R.pick([1.5, 2, 3]), a = R.pick([2, 3]), b = R.pick([2, 3, 4]), p = R.pick([1, 2]); return (v / a) % 0.5 || ((v + w) / b) % 0.5 || a + b + p > 8 ? null : { c: [0, [[a, -v / a], [p, 0], [b, (v + w) / b], [T - a - b - p, 0]]], both: 1 }; },
+      R => { const v = R.pick([2, 3]), w = R.pick([2, 3]), a = R.pick([2, 3]), b = R.pick([3, 4]), c = R.pick([2, 3]), z = T - a - b - c; return (v / a) % 0.5 || ((v + w) / b) % 0.5 || (w / c) % 0.5 || z < 1 || z > 2 ? null : { c: [0, [[a, v / a], [b, -(v + w) / b], [z, 0], [c, w / c]]], both: 1 }; },
     ],
     a: [
-      R => { const p = R.rnd(2, 3, 1), b = R.rnd(3, 4, 1), a = R.pick([0.5, 1, 1.5, -0.5, -1, -1.5]); return { c: [near(R.rnd(-4, 4, 0.5)), [[p, 0], [b, a], [T - p - b, 0]]] }; },
-      R => { const a = R.rnd(2, 3, 1), b = R.rnd(2, 3, 1), c = R.rnd(2, 3, 1), s = R.pick([1, -1]); return { c: [near(R.rnd(-4, 4, 0.5)), [[a, s * R.pick([0.5, 1, 1.5])], [b, 0], [c, -s * R.pick([0.5, 1, 1.5, 2])], [T - a - b - c, 0]]] }; },
-      R => { const a = R.rnd(2, 3, 1), b = R.rnd(2, 3, 1), c = R.rnd(2, 3, 1), s = R.pick([1, -1]); return { c: [near(R.rnd(-4, 4, 0.5)), [[1, 0], [a, s * R.pick([1, 1.5])], [b, -s * R.pick([1, 1.5, 2])], [c, s * R.pick([0.5, 1])], [T - 1 - a - b - c, 0]]], both: 1 }; },
+      R => { const s = R.pick([1, 1, -1]); return { c: [0, R.pick([[[1, 0], [3, s], [2, 0], [3, -s], [1, 0]], [[1, 0], [3, s], [2, 0], [2, -1.5 * s], [2, 0]], [[1, 0], [2, 1.5 * s], [2, 0], [3, -s], [2, 0]]])] }; },
+      R => { const a = R.pick([1.5, 1.5, -1.5]), z = R.pick([0, 1, 2]); return { c: [0, [[z, 0], [2, a], [4, -a], [2, a], [2 - z, 0]]], both: 1 }; },
+      R => { const a = R.pick([1.5, -1.5]), z = R.pick([0, 1, 2]); return { c: [0, [[2, a], [z, 0], [4, -a], [2 - z, 0], [2, a]]], both: 1 }; },
     ],
   };
   function ride(kind, n, R) {
     for (let k = 0; k < 4000; k++) {
-      const m = MAKE[kind][n](R); if (!m) continue; const from = d => m.q ? lines(d, m.q) : build(d, ...m.c); let S = from(0); const [lo, hi] = span(S); if (hi - lo > 17 || top(S) > 4) continue;
+      const m = MAKE[kind][n](R); if (!m) continue; const from = d => m.q ? lines(d, m.q) : build(d, ...m.c); let S = from(0); const [lo, hi] = span(S); if (hi - lo > 16 || top(S) > 4) continue;
       /* a place to start that keeps the whole ride on the ruler */
       const room = []; for (let d = Math.ceil(-9 - lo); d <= Math.floor(9 - hi); d++) room.push(d); if (!room.length) continue;
       const di = kind === 'a' ? Math.round(-(lo + hi) / 2) : R.pick(room); S = from(di); const z = at(S, T), x = { kind, n, T, di, vi: S[0].v, segs: S, df: +z.d.toFixed(6), vf: +z.v.toFixed(6) };
@@ -230,8 +230,7 @@ const Rides = (() => {
       if (kind !== 'd' && S.some(q => q.v * (q.v + q.a * q.dt) < -1e-9 && Math.abs(q.v / q.a * 2 % 1) > 1e-6)) continue;
       if (kind === 'v') { /* the ways to get the start wrong must miss the photocopier: starting at 0, or counting every area as forwards */
         if (Math.abs(di) < 2 || Math.abs(x.df) > 8 || Math.abs(x.df * 2 % 1) > 1e-6 || Math.abs(x.df - di) < 2) continue; if (m.both) { let all = 0; for (let t = 0.005; t < T; t += 0.01) all += Math.abs(at(S, t).v) * 0.01; if (Math.abs(all - (x.df - di)) < 3) continue; } }
-      if (kind === 'a') { if (Math.abs(x.vi) < 1 || Math.abs(x.vf - x.vi) < 1 || Math.abs(x.vf) > 3) continue; }
-      let t = 0; x.parts = (m.q || m.c[1]).filter(q => q[0] > 0).map(([dt, v]) => { const p = [t, t + dt, v]; t += dt; return p; }); x.curve = kind === 'd' && !m.q; return x;
+            let t = 0; x.parts = (m.q || m.c[1]).filter(q => q[0] > 0).map(([dt, v]) => { const p = [t, t + dt, v]; t += dt; return p; }); x.curve = kind === 'd' && !m.q; return x;
     }
     throw new Error('no ride ' + kind + n);
   }
@@ -244,78 +243,91 @@ const Rides = (() => {
     let left = h; while (left > 1e-9) { const q = Math.min(left, 1 / 240); left -= q; if (kind === 'd') { const dv = lever - z.v, a = Math.abs(dv) <= GRIP * q ? dv / q : Math.sign(dv) * GRIP; z.d += z.v * q + a * q * q / 2; z.v += a * q; z.a = a; } else { let a = lever; if (Math.abs(z.v + a * q) > VMAX) a = (Math.sign(z.v) * VMAX - z.v) / q; z.d += z.v * q + a * q * q / 2; z.v += a * q; z.a = a; } }
     if (Math.abs(z.d) > EDGE) { z.d = Math.sign(z.d) * EDGE; z.bump = true; } return z;
   }
-  /* the start is part of the answer: it has to be the right one, and then he may end this far off (m, m/s), because nobody drives perfectly */
-  const startOk = (r, first) => r.kind === 'd' || Math.abs(r.kind === 'v' ? first.d - r.di : first.v - r.vi) < 0.26;
-  return { T, GRIP, EDGE, BAND, NEAR, PASS, MAKE, ride, at, seg, path, off, step, startOk, count: k => MAKE[k].length };
+  /* the scooter for h seconds when a hand drags him to the place `to`: he follows it closely but smoothly, and the shake of a hand stays in the hand */
+  const SOFT = 20, PULL = 13, FAST = 7;
+  function follow(z, to, h, rate = 1) { const n = Math.ceil(h * 240 - 1e-9), q = h / n, w = PULL / rate, g = clamp(to, -EDGE, EDGE); if (z.s === undefined) z.s = z.d; for (let i = 0; i < n; i++) { z.s += (g - z.s) * Math.min(1, q * SOFT / rate); z.a = w * w * (z.s - z.d) - 2 * w * z.v; z.v = clamp(z.v + z.a * q, -FAST, FAST); z.d += z.v * q; } if (Math.abs(z.d) >= EDGE - 0.02) { if (Math.abs(to) > EDGE) z.bump = true; z.d = clamp(z.d, -EDGE, EDGE); } return z; }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* what a motion sensor reads: v and a from the parabola that fits his places best, over n samples of h seconds on each side of sample i */
+  const HZ = 120, WIN = { d: 0, v: 0.15, a: 0.5 }, side = k => Math.round(WIN[k] * HZ);
+  function sense(D, i, k) { const n = side(k), h = 1 / HZ; if (!n) return D[i]; let s0 = 0, s2 = 0, s4 = 0, y0 = 0, y1 = 0, y2 = 0; for (let j = -n; j <= n; j++) { const x = j * h, y = D[clamp(i + j, 0, D.length - 1)], q = x * x; s0++; s2 += q; s4 += q * q; y0 += y; y1 += x * y; y2 += q * y; } return k === 'v' ? y1 / s2 : 2 * (s0 * y2 - s2 * y0) / (s0 * s4 - s2 * s2); }
+  /* on a velocity graph the start is part of the answer */
+  const startOk = (r, d) => r.kind !== 'v' || Math.abs(d - r.di) < 0.51;
+  /* won: enough of the time inside the band, some of it in every part, and at the photocopier on a velocity graph. off: [seconds outside, seconds] for each part */
+  const won = (r, m, off, d0, d) => m >= PASS[r.kind] && off.every(q => !q[1] || 1 - q[0] / q[1] >= PART) && startOk(r, d0) && (r.kind !== 'v' || Math.abs(d - r.df) <= NEAR);
+  return { T, GRIP, EDGE, BAND, NEAR, PASS, PART, HZ, MAKE, ride, at, seg, path, off, step, follow, sense, side, startOk, won, count: k => MAKE[k].length };
 })();
 /* ===== Physics game: match the graph =====
-   The student always drives one step below the graph: the velocity lever for a position graph (slope), the push for a velocity graph (slope),
-   and for an acceleration graph the push again, with v_i chosen first (area). The rides and the scooter's motion are in Rides, the drawings in Scooter. */
+   The student drags Mr. Li along the hallway. His position graph is where he is; his velocity and acceleration are measured from where he has been, as a motion sensor does it.
+   The arrow keys drive him too, in steps, for anyone who can't drag. The rides, the way he follows a hand and the measuring are in Rides, the drawings in Scooter. */
 {
 const { $, C, f, clamp, mix, txt, line, axes, sym, unit, reduce } = Kit, S = Scooter, INK = S.INK;
-const COL = { d: C.YE, v: C.CY, a: C.OR }, U = { d: 'm', v: 'm/s', a: 'm/s²' }, NAME = { d: 'position', v: 'velocity', a: 'acceleration' }, MAX = { d: 10, v: 5, a: 2.5 }, LEV = { d: 3, v: 2, a: 2 }, H = 0.5;
-const R = { rnd: Game.rnd, pick: Game.pick }, J = { k: 'd', n: { d: 0, v: 0, a: 0 }, st: 'aim', lev: 0, face: 1, turn: 1, lean: 0, fist: 0, roll: 0, hit: 0, tries: 0 };
+const COL = { d: C.YE, v: C.CY, a: C.OR }, U = { d: 'm', v: 'm/s', a: 'm/s²' }, NAME = { d: 'position', v: 'velocity', a: 'acceleration' }, MAX = { d: 10, v: 5, a: 2.5 }, LEV = { d: 3, v: 2, a: 2 }, H = 0.5, STEP = 1 / Rides.HZ;
+const R = { rnd: Game.rnd, pick: Game.pick }, J = { k: 'd', n: { d: 0, v: 0, a: 0 }, st: 'aim', lev: 0, d0: 0, to: 0, hold: false, keys: false, fv: 0, fa: 0, face: 1, turn: 1, lean: 0, fist: 0, hit: 0, tries: 0 };
 const way = v => Math.abs(v) < 0.005 ? '' : v > 0 ? ' [forwards]' : ' [backwards]', num = (v, u, n = 1) => (Math.abs(v) < 0.005 ? '0' : f(Math.abs(v), n)) + ' ' + u + way(v), vec = c => `<span class="v">${c}</span>`, sub = (c, s) => `<span class="nb">${vec(c)}<sub>${s}</sub></span>`;
-const start = () => +$('gst').value, goal = r => r.kind === 'd' ? 'Drive Mr. Li to match the position graph' : r.kind === 'v' ? 'Match the velocity graph and end at the photocopier' : 'Match the acceleration graph and end ' + (Math.abs(r.vf) < 0.005 ? 'at rest' : 'at ' + num(r.vf, 'm/s'));
+const start = () => J.k === 'a' ? J.r.di : J.d0, goal = r => r.kind === 'd' ? 'Drag Mr. Li to match the position graph' : r.kind === 'v' ? 'Match the velocity graph and end at the photocopier' : 'Drag Mr. Li to match the acceleration graph';
 /* what the graph gives, and what is asked */
 const NOTE = {
-  d: 'The lever sets Mr. Li’s velocity. Choose where he starts, set the lever for the first part, then press Start and keep his line inside the band.',
-  v: 'The lever sets his acceleration now. His velocity starts where the graph starts. Choose where he starts, so that the ride ends at the photocopier.',
-  a: 'The lever sets his acceleration. Choose his initial velocity, so that he has the right final velocity at 10 s.' };
+  d: 'Drag Mr. Li to where the graph starts. Press Start, hold him, and drag him so that his line stays inside the band.',
+  v: 'The graph gives his velocity. Drag him to where he should start, so that he ends at the photocopier. Then press Start and drag him as fast as the graph says.',
+  a: 'The graph gives his acceleration, and he starts at rest. Press Start, hold him, then drag him so that he speeds up and slows down the way the graph says.' };
 
-function ready(say) { const r = J.r; J.st = 'aim'; J.t = 0; J.rec = []; J.in = J.all = 0; J.off = r.parts.map(() => [0, 0]); J.z = null; J.fist = 0; J.hit = 0; J.bad = null; Sfx.cut(); put(); if (say) Game.say(say); }
-function fresh(keep) { const k = J.k; if (!keep) { J.r = Rides.ride(k, J.n[k], R); J.P = Rides.path(J.r); J.tries = 0; } lever(0); $('gsol').hidden = true; const e = $('gst'); if (!keep) { e.min = k === 'a' ? -4 : -9; e.max = -e.min; e.step = k === 'a' ? 0.5 : 1; e.value = 0; } J.face = J.turn = 1; ready(goal(J.r)); }
-/* the scooter's state at the start of the ride: what the student set, and what the graph gives */
-const first = () => { const r = J.r; return { d: r.kind === 'a' ? r.di : start(), v: r.kind === 'd' ? J.lev : r.kind === 'v' ? r.vi : start(), a: r.kind === 'd' ? 0 : J.lev, bump: false }; };
-const value = z => z[J.k];
-function lever(v) { const m = LEV[J.k]; J.lev = clamp(Math.round(v / H) * H, -m, m) || 0; const e = $('glev'); e.min = -m; e.max = m; e.value = J.lev; e.setAttribute('aria-valuetext', num(J.lev, J.k === 'd' ? 'm/s' : 'm/s²')); if (J.st === 'aim') tell(); }
+function ready(say) { const r = J.r; J.st = 'aim'; J.t = 0; J.rec = []; J.in = J.all = 0; J.off = r.parts.map(() => [0, 0]); J.fist = 0; J.hit = 0; J.bump = J.keys = false; J.lev = 0; J.z = { d: start(), v: 0, a: 0 }; J.to = J.z.d; J.old = null; Sfx.cut(); put(); if (say) Game.say(say); }
+function fresh(keep) { const k = J.k; if (!keep) { J.r = Rides.ride(k, J.n[k], R); J.P = Rides.path(J.r); J.tries = 0; J.d0 = 0; } $('gsol').hidden = true; J.face = J.turn = 1; ready(goal(J.r)); }
+/* the arrow keys: his place before the start, then his velocity (position graph) or his acceleration (the others), a notch at a time */
+function lever(v) { const m = LEV[J.k]; J.lev = clamp(Math.round(v / H) * H, -m, m) || 0; J.keys = true; J.hold = false; reader(); }
+function place(d) { if (J.k === 'a') return Game.say('Press Start, then drag him'); if (J.st !== 'aim') ready(goal(J.r)); J.d0 = clamp(Math.round(d * 2) / 2, -Rides.T, Rides.T) || 0; J.to = J.d0; tell(); reader(); }
+/* the same for a screen reader, on a control that is not drawn */
+function reader() { const e = $('glev'), aim = J.st === 'aim', m = aim ? Rides.T : LEV[J.k]; e.min = -m; e.max = m; e.step = H; e.value = aim ? start() : J.lev; e.setAttribute('aria-label', aim ? 'Initial position' : J.k === 'd' ? 'Velocity' : 'Acceleration'); e.setAttribute('aria-valuetext', aim ? f(start()) + ' m' : num(J.lev, J.k === 'd' ? 'm/s' : 'm/s²')); }
 function put() {
-  const k = J.k, r = J.r, busy = J.st === 'run' || J.st === 'count'; $('gstl').innerHTML = k === 'a' ? 'Initial velocity ' + sub('v', 'i') : 'Initial position ' + sub('d', 'i'); $('gst').setAttribute('aria-label', k === 'a' ? 'Initial velocity' : 'Initial position');
-  $('gnote').textContent = NOTE[k]; $('gst').disabled = busy; $('ggo').textContent = busy ? 'Stop' : J.st === 'won' ? 'Next graph' : J.st === 'lost' ? 'Try again' : 'Start'; $('ggo').classList.toggle('acc', !busy); $('gnew').disabled = busy; $('gnew').style.display = J.st === 'won' ? 'none' : ''; $('gk').querySelectorAll('button').forEach(b => { b.disabled = busy; }); Kit.refill(); tell();
+  const k = J.k, busy = J.st === 'run' || J.st === 'count';
+  $('gnote').textContent = NOTE[k]; $('ggo').textContent = busy ? 'Stop' : J.st === 'won' ? 'Next graph' : J.st === 'lost' ? 'Try again' : 'Start'; $('ggo').classList.toggle('acc', !busy); $('gnew').disabled = busy; $('gnew').style.display = J.st === 'won' ? 'none' : ''; $('gk').querySelectorAll('button').forEach(b => { b.disabled = busy; }); Kit.refill(); tell(); reader();
 }
 const tile = q => '<div class="tiles">' + q.map(([a, b, w]) => `<div class="tile${w ? ' wide' : ''}"><span>${a}</span><b>${b}</b></div>`).join('') + '</div>';
 function tell() {
-  const r = J.r, k = J.k, z = J.z || first(), q = [], live = J.st !== 'aim'; $('gsto').textContent = k === 'a' ? num(start(), 'm/s') : f(start()) + ' m';
-  if (k === 'v') q.push(['Photocopier at ' + sub('d', 'f'), unit(f(r.df, r.df % 0.5 ? 2 : 1), 'm')], [sub('v', 'i') + ' (from the graph)', num(r.vi, 'm/s')]);
-  if (k === 'a') q.push(['At 10 s he needs ' + sub('v', 'f'), num(r.vf, 'm/s') + (r.vf ? '' : ' (at rest)'), 1]);
-  if (live) { const s = Math.abs(z.v) < 0.1, a = k === 'd' ? 0 : z.a; q.push(['Right now', s ? Math.abs(a) > 0.1 ? 'stopped for an instant' : 'at rest' : (z.v > 0 ? 'moving forwards' : 'moving backwards') + (k === 'd' && Math.abs(z.a) < 0.1 || Math.abs(a) < 0.1 && k !== 'd' ? ' at constant velocity' : z.a * z.v > 0 ? ', speeding up' : ', slowing down'), 1]); }
+  const r = J.r, k = J.k, q = [], v = J.fv, a = J.fa;
+  if (k !== 'a') q.push(['Initial position ' + sub('d', 'i'), unit(f(start()), 'm'), k === 'd']); if (k === 'v') q.push(['Photocopier at ' + sub('d', 'f'), unit(f(r.df, r.df % 0.5 ? 2 : 1), 'm')]);
+  if (k === 'a') q.push([sub('v', 'i'), '0 (at rest)', 1]);
+  if (J.st === 'run') { const s = Math.abs(v) < 0.2, w = Math.abs(a) < 0.35; q.push(['Right now', s ? w ? 'at rest' : 'starting or stopping' : (v > 0 ? 'moving forwards' : 'moving backwards') + (w ? ' at constant velocity' : a * v > 0 ? ', speeding up' : ', slowing down'), 1]); if (J.keys) q.push(['Arrow keys', vec(k === 'd' ? 'v' : 'a') + ' = ' + num(J.lev, k === 'd' ? 'm/s' : 'm/s²'), 1]); }
   Kit.set($('gout'), q.length ? tile(q) : '');
 }
-function go() { const r = J.r; ready(); J.st = 'count'; J.c = 3; J.z = first(); if (Math.abs(J.z.v) > 0.05) J.face = Math.sign(J.z.v); note(); put(); }
-/* one point of his own graph. An acceleration that jumps is drawn as a jump, so both ends are kept */
-function note() { const y = value(J.z), o = Rides.off(J.P, J.k, J.t, y); J.rec.push([J.t, y, o <= 1]); return o <= 1; }
+function go() { ready(); J.st = 'count'; J.c = 3; J.face = 1; put(); }
+/* one point of his own graph, for sample i of where he has been */
+function note(i) { const t = i * STEP, y = Rides.sense(J.D, i, J.k), o = Rides.off(J.P, J.k, t, y) <= 1; if (i % 2 === 0) J.rec.push([t, y, o]); if (!i) return; J.all++; if (o) J.in++; const p = J.r.parts.findIndex(q => t <= q[1] + 1e-9), g = J.off[p < 0 ? J.off.length - 1 : p]; g[1]++; if (!o) g[0]++; }
 const pct = () => J.all ? Math.floor(100 * J.in / J.all + 1e-6) : 100;
-function drive(dt) {
-  let left = Math.min(dt, Rides.T - J.t); const y0 = J.z.v; while (left > 1e-9 && !J.z.bump) { const h = Math.min(left, 1 / 60); left -= h; Rides.step(J.k, J.z, J.lev, h); J.t += h; const ok = note(); J.all += h; if (ok) J.in += h; const p = J.r.parts.findIndex(q => J.t <= q[1] + 1e-9); if (p >= 0) { J.off[p][1] += h; if (!ok) J.off[p][0] += h; } J.roll += J.z.v * h; }
-  if (J.z.bump) return end(true); if (J.t >= Rides.T - 1e-9) { J.t = Rides.T; end(); }
+/* the only place that shows the numbers 3, 2, 1, and the only place that makes the sound of the wheels (speed in m/s, called once a frame on the ride) */
+const countdown = n => Game.say('Get ready'), 
+  /* the scooter's wheels follow how fast he really goes, evened out over a few hundredths of a second, so a jerky drag doesn't crackle. A foot that comes down on the floor is heard too */
+  rolling = (go, dt) => { const s = J.hum = (J.hum || 0) + (go - (J.hum || 0)) * Math.min(1, dt * 16), leg = S.auto.legs.pose, on = leg ? leg.on : ''; if (s > 0.05) Sfx.hold('scooter', Math.min(1, 0.3 + s * 0.17) * Math.min(1, (s - 0.05) / 0.5), 0.74 + Math.min(s, 6) * 0.15); if (go > 0.25 && on === 'floor' && J.was === 'step') Sfx.play('push', { k: clamp(go / 3.5, 0, 1) }); J.was = on; };
+function begin() { J.st = 'run'; J.t = 0; J.i = 0; J.acc = 0; J.z.s = undefined; J.D = [J.z.d]; J.rec = []; J.to = J.z.d; rebase(); if (!Rides.side(J.k)) note(0); put(); Game.say(goal(J.r)); }
+/* rate: game seconds in a real one. He keeps going until the last sample can be measured, a moment after 10 s */
+function drive(dt, rate) {
+  const z = J.z, n = Rides.side(J.k); J.acc += dt * rate;
+  while (J.acc >= STEP - 1e-9 && J.st === 'run') { J.acc -= STEP; z.bump = false; if (J.keys) { Rides.step(J.k, z, J.lev, STEP); z.s = undefined; J.to = z.d; if (z.bump) { z.v = z.a = 0; if (J.k !== 'd') J.lev = 0; } } else Rides.follow(z, J.to, STEP, rate); if (z.bump && !J.bump) { J.hit = 1; Sfx.play('thud', { k: clamp(Math.abs(J.fv) / 5, 0.15, 0.7) }); } J.bump = z.bump; if (z.bump) J.wall = true;
+    J.D.push(z.d); J.i++; J.t = Math.min(Rides.T, J.i * STEP); const c = J.i - n; if (c >= 0) note(c); if (c >= Rides.T / STEP - 1e-6) end(); }
 }
 /* what went wrong, by where it went wrong. It never gives a slope, an area or a starting value */
-function why(bump) {
-  const r = J.r, k = J.k, z = J.z, m = pct(), at = J.off.map((q, i) => [q[1] ? q[0] / q[1] : 0, i]).sort((a, b) => b[0] - a[0])[0], p = r.parts[at[1]], from = Math.round(p[0]) + ' s to ' + Math.round(p[1]) + ' s';
-  if (bump) return k === 'a' || k === 'v' && m >= Rides.PASS ? 'He ran out of hallway: check his initial ' + (k === 'a' ? 'velocity' : 'position') : 'He ran out of hallway at ' + f(J.t) + ' s';
-  if (k === 'd' && Math.abs(J.rec[0][1] - r.di) > 0.6) return 'Matched ' + m + '%: check his initial position';
-  if (m < Rides.PASS && k !== 'a') { /* the right slope in the wrong place: the lever was moved at the wrong moment */
-    const c = (p[0] + p[1]) / 2, e = Math.min(p[1], J.t) - 0.1, y = t => J.rec.reduce((a, q) => Math.abs(q[0] - t) < Math.abs(a[0] - t) ? q : a)[1], g = t => value(Rides.at(r.segs, t)); if (at[1] && e > c + 0.3 && Math.abs((y(e) - y(c) - g(e) + g(c)) / (e - c)) < 0.2) return 'Matched ' + m + '%: the slope was right from ' + from + ', but he changed too early or too late'; }
-  if (m < Rides.PASS) return 'Matched ' + m + '%: check the ' + (k === 'a' ? 'height' : 'slope') + ' from ' + from;
-  const good = Rides.startOk(r, J.from);
-  if (k === 'v') return 'Matched ' + m + '%, but he ended ' + f(Math.abs(z.d - r.df)) + ' m from the photocopier: ' + (good ? 'follow the graph more closely' : 'check his initial position');
-  return 'Matched ' + m + '%, but he ended ' + (Math.abs(z.v) < 0.05 ? 'at rest' : 'at ' + num(z.v, 'm/s')) + ': ' + (good ? 'follow the graph more closely' : 'check his initial velocity');
+function why() {
+  const r = J.r, k = J.k, z = J.z, m = pct(), at = J.off.map((q, i) => [q[1] ? q[0] / q[1] : 0, i]).sort((a, b) => b[0] - a[0])[0], p = r.parts[at[1]], from = Math.round(p[0]) + ' s to ' + Math.round(p[1]) + ' s', low = m < Rides.PASS[k] || at[0] > 1 - Rides.PART, good = Rides.startOk(r, J.d0);
+  if (J.wall && k !== 'd') return 'He ran out of hallway' + (k === 'v' && !good ? ': check his initial position' : ', so he was moving too fast');
+  if (k === 'd' && Math.abs(J.d0 - r.di) > 0.6) return 'Matched ' + m + '%: check his initial position';
+  if (low) return 'Matched ' + m + '%: check ' + (k === 'd' ? 'the slope' : k === 'v' ? 'his velocity' : 'his acceleration') + ' from ' + from;
+  return 'Matched ' + m + '%, but he ended ' + f(Math.abs(z.d - r.df)) + ' m from the photocopier: ' + (good ? 'follow the graph more closely' : 'check his initial position');
 }
-function end(bump) {
-  const r = J.r, k = J.k, z = J.z, fine = !bump && pct() >= Rides.PASS && Rides.startOk(r, J.from) && (k === 'd' || (k === 'v' ? Math.abs(z.d - r.df) <= Rides.NEAR.v : Math.abs(z.v - r.vf) <= Rides.NEAR.a)); J.after = 0; J.endv = z.v;
-  if (bump) { J.hit = 1; J.face = Math.sign(z.d); Sfx.play('thud', { k: clamp(Math.abs(z.v) / 5, 0.15, 0.7) }); z.v = z.a = 0; } J.st = fine ? 'won' : 'lost'; J.tries++; J.score = pct(); Game.done(fine);
-  if (fine) { const w = J.score >= 97 ? 'Perfect ride' : J.score >= 90 ? 'Great ride' : 'Well ridden'; Game.say(w + ': matched ' + J.score + '%' + (k === 'v' ? ', and the photocopies are ready' : k === 'a' ? ', with the right final velocity' : ''), 'win'); Sfx.play('claps', { gain: 0.8 }); solve(); } else Game.say(why(bump), 'miss');
+function end() {
+  const r = J.r, k = J.k, fine = Rides.won(r, pct(), J.off, J.d0, J.z.d); J.after = 0; J.st = fine ? 'won' : 'lost'; J.hold = false; J.tries++; J.score = pct(); Game.done(fine);
+  if (fine) { const w = J.score >= 97 ? 'Perfect ride' : J.score >= 90 ? 'Great ride' : 'Well ridden'; Game.say(w + ': matched ' + J.score + '%' + (k === 'v' ? ', and the photocopies are ready' : ''), 'win'); Sfx.play('claps', { gain: 0.8 }); solve(); } else Game.say(why(), 'miss');
   put(); if (!fine && J.tries >= 2) hint();
 }
 /* after two misses: a question to think about, not an answer */
-function hint() { const k = J.k, r = J.r, low = J.off.some(q => q[1] && q[0] / q[1] > 0.25), t = k === 'd' ? 'Rise over run: how many metres does the line go up or down in each second? What does it mean when it goes down?' : low ? k === 'v' ? 'How much does the velocity change in each second? Which way must the change be?' : 'Read the height of each step. Which side of zero is it on?' : k === 'v' ? 'What does the area between the line and the time axis tell you? What about the area below the axis?' : 'What does the area under an acceleration graph tell you? How is it linked to the change in his velocity?'; const e = $('gsol'); e.innerHTML = '<p><b>Think about it.</b> ' + t + '</p>'; e.hidden = false; }
+function hint() { const k = J.k, low = J.off.some(q => q[1] && q[0] / q[1] > 0.25), t = k === 'd' ? 'Rise over run: how many metres does the line go up or down in each second? What does it mean when it goes down?' : k === 'a' ? 'When the acceleration is zero, does he have to be at rest? If he is moving forwards and the acceleration is negative, what should happen to his speed?' : low ? 'How fast should he be going at the start of that part, and at its end? What does a line below zero mean?' : 'What does the area between the line and the time axis tell you? What about the area below the axis?'; const e = $('gsol'); e.innerHTML = '<p><b>Think about it.</b> ' + t + '</p>'; e.hidden = false; }
 /* after a win: how the graph gives the numbers */
 function solve() {
   const r = J.r, k = J.k, e = $('gsol'), q = [], from = p => `${Math.round(p[0])} s to ${Math.round(p[1])} s`, sgn = v => (v < 0 ? '−' : '+') + f(Math.abs(v), v % 0.5 ? 2 : 1), sum = areas().reduce((a, b) => a + b.A, 0);
   if (k === 'd') { if (r.curve) q.push('A curve means that the slope, his velocity, is changing.'); for (const p of r.parts) if (r.curve) q.push(from(p) + ': ' + (p[2] ? `slope goes from ${num(Rides.at(r.segs, p[0]).v, 'm/s')} to ${num(Rides.at(r.segs, p[1] - 1e-6).v, 'm/s')}` : 'slope = ' + num(Rides.at(r.segs, p[0]).v, 'm/s'))); else q.push(from(p) + ': slope = ' + num(p[2], 'm/s') + (p[2] ? '' : ', so he is at rest'));
     if (r.n === 1) q.push('The graph looks like a hill, but the hallway is flat: he rode forwards, stopped and rode back.'); }
   else { for (const p of r.parts) if (k === 'v') { const v = Rides.at(r.segs, p[0]).v, w = Rides.at(r.segs, p[1] - 1e-6).v; q.push(from(p) + ': slope = ' + num(p[2], 'm/s²')); if (p[2] > 0 && v < -0.05 && Math.abs(w) < Math.abs(v)) J.back = p; }
-    q.push(k === 'v' ? `Area = ${sgn(sum)} m. ${sub('d', 'f')} = ${sub('d', 'i')} + area, so ${sub('d', 'i')} = ${f(r.df, r.df % 0.5 ? 2 : 1)} m − (${sgn(sum)} m) = ${f(r.di)} m` : `Area = ${sgn(sum)} m/s. ${sub('v', 'f')} = ${sub('v', 'i')} + area, so ${sub('v', 'i')} = ${f(r.vf)} m/s − (${sgn(sum)} m/s) = ${f(r.vi)} m/s`);
+    if (k === 'v') q.push(`Area = ${sgn(sum)} m. ${sub('d', 'f')} = ${sub('d', 'i')} + area, so ${sub('d', 'i')} = ${f(r.df, r.df % 0.5 ? 2 : 1)} m − (${sgn(sum)} m) = ${f(r.di)} m`);
+    else { const w = r.parts.filter(p => p[2]).map(p => [p[1], Rides.at(r.segs, p[1] - 1e-6).v]); q.push('He started from rest, so the area up to any time is his velocity then: ' + w.map(([t, v]) => `${num(v, 'm/s')} at ${Math.round(t)} s`).join(', ') + '.'); if (r.parts.some((p, i) => i && !p[2] && Math.abs(Rides.at(r.segs, p[0] + 0.01).v) > 0.1)) q.push('Zero acceleration in the middle is not a stop: he kept a constant velocity.'); }
     const b = r.segs.find(s => s.a > 0 && s.v < -0.05); if (b) { const stop = Math.min(b.dt, -b.v / b.a); q.push(`From ${f(b.t, 0)} s to ${f(b.t + stop, (b.t + stop) % 1 > 0.01 && (b.t + stop) % 1 < 0.99 ? 1 : 0)} s he was slowing down with a positive acceleration, because he was moving backwards.`); } }
   e.innerHTML = q.map(p => '<p>' + p + '</p>').join(''); e.hidden = false;
 }
@@ -325,74 +337,76 @@ function next() { const k = J.k; if (J.n[k] < Rides.count(k) - 1) J.n[k]++; else
 
 $('ggo').onclick = () => { if (J.st === 'aim') go(); else if (J.st === 'count' || J.st === 'run') ready(goal(J.r)); else if (J.st === 'won') next(); else fresh(true); };
 $('gnew').onclick = () => fresh();
-$('gst').oninput = () => { if (J.st === 'lost' || J.st === 'won') ready(goal(J.r)); J.face = 1; tell(); };
-$('glev').oninput = () => lever(+$('glev').value);
+$('glev').oninput = () => J.st === 'aim' ? place(+$('glev').value) : lever(+$('glev').value);
 const kind = Kit.seg($('gk'), v => { J.k = v; Sfx.cut(); fresh(); }), pick = v => kind(v);
 
-/* ---------- the lever: on the picture, with the arrow keys, or as a slider for screen readers ---------- */
-const cv = $('view'); let hold = false, key = null; const L = { x0: 0, x1: 1, y: 0 };
-const to = e => lever(((Kit.at(cv, e)[0] - L.x0) / (L.x1 - L.x0) * 2 - 1) * LEV[J.k]), on = e => Game.on && Kit.at(cv, e)[1] > L.y - 8;
+/* ---------- dragging him, with a mouse or a finger ---------- */
+const cv = $('view'), L = { y0: 0, y1: 1, u: 50, px: q => q, inv: q => q }; let at0 = 0, last = 0;
+/* before Start he is held by his picture or the floor just under it; on the ride anywhere in the hallway will do, so that nobody loses him */
+const on = e => { if (!Game.on || J.st === 'won' || J.st === 'lost') return false; const [a, b] = Kit.at(cv, e); return b > L.y0 && b < L.y1 && (J.st !== 'aim' || Math.abs(a - L.px(J.z.d)) < Math.max(34, 1.05 * L.u)); };
+const rebase = () => { at0 = J.z.d - last; }, drag = e => { last = L.inv(Kit.at(cv, e)[0]); if (J.st === 'aim') { J.to = clamp(last + at0, -Rides.T, Rides.T); J.d0 = Math.round(J.to * 2) / 2 || 0; tell(); } else if (J.st === 'run') J.to = last + at0; else rebase(); };
 if (window.dragOn) dragOn(cv, on);
-cv.addEventListener('pointerdown', e => { if (!Game.on) return; e.stopImmediatePropagation(); if (!on(e)) return; hold = true; cv.setPointerCapture(e.pointerId); to(e); e.preventDefault(); }, true);
-cv.addEventListener('pointermove', e => { if (!Game.on) return; e.stopImmediatePropagation(); cv.style.cursor = on(e) ? hold ? 'grabbing' : 'grab' : ''; if (hold) to(e); }, true);
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { hold = false; }, true);
-const DIR = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: 0 };
-addEventListener('keydown', e => { if (!Game.on || !(e.key in DIR) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || e.target.matches('input:not(#glev):not([type=checkbox]),select') && !e.target.disabled) return; e.preventDefault(); if (e.repeat) return; if (!DIR[e.key]) return lever(0); lever(J.lev + DIR[e.key] * H); key = { k: e.key, t: 0.22 }; });
+cv.addEventListener('pointerdown', e => { if (!Game.on) return; e.stopImmediatePropagation(); if (!on(e) || J.hold) return; if (J.st === 'aim' && J.k === 'a') { Game.say('Press Start, then drag him'); return; } J.hold = e.pointerId + 1; J.keys = false; try { cv.setPointerCapture(e.pointerId); } catch (_) { } last = L.inv(Kit.at(cv, e)[0]); rebase(); drag(e); cv.style.cursor = 'grabbing'; e.preventDefault(); }, true);
+cv.addEventListener('pointermove', e => { if (!Game.on) return; e.stopImmediatePropagation(); if (J.hold === e.pointerId + 1) drag(e); else cv.style.cursor = on(e) ? 'grab' : ''; }, true);
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (J.hold !== e.pointerId + 1) return; J.hold = false; cv.style.cursor = ''; if (J.st === 'aim') { J.to = J.d0; reader(); } }, true);
+/* ---------- the arrow keys ---------- */
+const DIR = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: 0 }; let key = null; const press = q => J.st === 'aim' || J.st === 'won' || J.st === 'lost' ? q && place(J.d0 + q * H) : lever(q ? J.lev + q * H : 0);
+addEventListener('keydown', e => { if (!Game.on || !(e.key in DIR) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || e.target.matches('input:not(#glev):not([type=checkbox]),select') && !e.target.disabled) return; e.preventDefault(); if (e.repeat) return; press(DIR[e.key]); if (DIR[e.key]) key = { k: e.key, t: 0.22 }; });
 addEventListener('keyup', e => { if (key && key.k === e.key) key = null; }); addEventListener('blur', () => { key = null; });
 
 /* ---------- the picture ---------- */
 function draw(dt, now) {
   const c = cv, small = c.parentElement.clientWidth < 599, m = simFit(c, 0.72, small ? 1.5 : 1, 1e4), { x, W, H: HH } = m, nar = W < 599; c.W = W; const r = J.r, k = J.k; x.lineJoin = x.lineCap = 'round';
-  if (key && (key.t -= dt) <= 0) { key.t = 0.075; lever(J.lev + DIR[key.k] * H); }
-  if (J.st === 'count') { J.c -= dt; const n = Math.ceil(J.c); if (J.c <= 0) { J.st = 'run'; J.t = 0; J.z = first(); J.from = first(); J.rec = []; note(); put(); Game.say(goal(r)); } else { Game.say('Set the lever. Go in ' + n); J.z = first(); J.rec = []; note(); } } else if (J.st === 'run') drive(dt * ($('gslow').checked ? 0.5 : 1));
-  if (J.st === 'run') tell(); if (J.after !== undefined) J.after += dt;
-  const z = J.z && J.st !== 'aim' ? J.z : first(), ended = J.st === 'won' || J.st === 'lost', moving = J.st === 'run', v = z.v;
-
-  /* sizes: the line of words, the hallway, the graph, the lever */
-  const top = nar ? 36 : 36, lh = nar ? 70 : 68, hh = nar ? Math.min(150, HH * 0.335) : clamp(HH * 0.35, 176, 200), u = nar ? 38 : 53, fh = nar ? 45 : 54, floor = top + hh - fh, ry = floor + (nar ? 14 : 18), pad = nar ? 38 : 58, px = q => W / 2 + q * (W / 2 - pad) / 10;
-  const wall = Game.sheet(x, 'hall', 'h' + u, W, hh, g => { S.hall(g, W, 0, hh - fh, hh, u, nar); S.ruler(g, px, hh - (nar ? 21 : 25), nar ? 17 : 20, nar); }); Game.put(x, wall, 0, top);
-  S.clock(x, W / 2, top + (nar ? 21 : 27), nar ? 8.5 : 11.5, (ended ? J.t : moving ? J.t : 0) / Rides.T);
-  for (const s of [-1, 1]) S.mats(x, px(s * 10.6) + s * (0.62 * u), ry, u, s, J.hit && Math.sign(z.d) === s && !reduce ? Math.max(0, 1 - J.after * 2) : 0);
+  if (key && (key.t -= dt) <= 0) { key.t = 0.075; press(DIR[key.k]); }
+  const rate = $('gslow').checked ? 0.5 : 1, ended = J.st === 'won' || J.st === 'lost';
+  if (J.st === 'count') { if (J.hold || J.keys) { J.c -= dt; if (J.c <= 0) begin(); else countdown(Math.ceil(J.c)); } else { J.c = 3; Game.say('Hold Mr. Li to begin'); } } else if (J.st === 'run') { drive(dt, rate); if (J.st === 'run') Game.say(J.hold || J.keys ? goal(r) : 'Hold him again'); } else if (J.st === 'aim') { J.z.d += (J.to - J.z.d) * Math.min(1, dt * 16); if (Math.abs(J.to - J.z.d) < 0.004) J.z.d = J.to; }
+  if (window.Countdown && (J.hold || J.keys)) { if (J.st === 'count') Countdown(J.c); else if (J.st === 'run') Countdown(-J.t / rate); }
+  if (J.st === 'run') tell(); if (J.after !== undefined) J.after += dt; J.hit = Math.max(0, J.hit - dt * 1.6);
+  /* how fast he moves, for the arrows, the legs and the way he leans */
+  const z = J.z, moving = J.st === 'run'; { const v = J.old === null || dt <= 0 ? 0 : (z.d - J.old) / (dt * (moving ? rate : 1)), w = J.fv; J.old = z.d; if (dt > 0) { J.fv += (clamp(v, -8, 8) - J.fv) * Math.min(1, dt * 11); J.fa += (clamp((J.fv - w) / dt, -8, 8) - J.fa) * Math.min(1, dt * 6); } } const v = J.fv;
+  /* sizes: the line of words, the hallway, the graph */
+  const top = 36, hh = nar ? clamp(HH * 0.39, 165, 205) : clamp(HH * 0.4, 196, 240), fh = nar ? 50 : 58, floor = top + hh - fh, ry = floor + (nar ? 14 : 18), y1 = top + (nar ? 45 : 50), y2 = top + (nar ? 16 : 19), u = Math.min(nar ? 50 : 66, (ry - y1 - 10) / 1.95), pad = nar ? 38 : 58, px = q => W / 2 + q * (W / 2 - pad) / 10;
+  L.y0 = top; L.y1 = top + hh + 3; L.u = u; L.px = px; L.inv = a => (a - W / 2) * 10 / (W / 2 - pad);
+  const wall = Game.sheet(x, 'hall', 'h' + u.toFixed(1), W, hh, g => { S.hall(g, W, 0, hh - fh, hh, u, nar); S.ruler(g, px, hh - (nar ? 21 : 25), nar ? 17 : 20, nar); }); Game.put(x, wall, 0, top);
+  { /* the clock gives way to an arrow that passes in front of it */ const X = px(z.d), s = Math.sign(J.fa), far = X + s * (Math.min(4, Math.abs(J.fa)) * (nar ? 21 : 38) + 30), near = moving && k !== 'd' && Math.abs(J.fa) > 0.3 && Math.min(X, far) < W / 2 + 20 && Math.max(X, far) > W / 2 - 20; J.clk = clamp((J.clk ?? 1) + (near ? -1 : 1) * dt * 6, 0, 1); x.globalAlpha = J.clk; S.clock(x, W / 2, top + (nar ? 21 : 27), nar ? 8.5 : 11.5, (ended || moving ? J.t : 0) / Rides.T); x.globalAlpha = 1; }
+  for (const s of [-1, 1]) S.mats(x, px(s * 10.6) + s * (0.62 * u), ry, u, s, Math.sign(z.d) === s && !reduce ? J.hit : 0);
   if (k === 'v') S.copier(x, px(r.df), ry - (nar ? 4 : 6), u, now, J.st === 'won' && !reduce);
 
   /* Mr. Li turns the scooter round when he changes direction */
-  if (Math.abs(v) > 0.06) J.face = Math.sign(v); J.turn = reduce ? J.face : clamp(J.turn + (J.face - J.turn > 0 ? 1 : -1) * Math.min(dt * 9, Math.abs(J.face - J.turn)), -1, 1);
-  const push = ended || J.st === 'aim' || J.st === 'count' ? 0 : clamp(z.a * J.face / 2.5, -1, 1); J.lean += (push - J.lean) * Math.min(1, dt * 9); J.fist += ((J.st === 'won' ? 1 : 0) - J.fist) * Math.min(1, dt * 7);
+  if (J.st === 'count') J.face = 1; else if (!ended && Math.abs(v) > 0.3) J.face = Math.sign(v); else if (J.st === 'aim' && !J.hold && Math.abs(v) < 0.05) J.face = 1; J.turn = reduce ? J.face : clamp(J.turn + (J.face - J.turn > 0 ? 1 : -1) * Math.min(dt * 9, Math.abs(J.face - J.turn)), -1, 1);
+  const push = !moving || Math.abs(J.fa) < 0.4 ? 0 : clamp(J.fa * J.face / 2.5, -1, 1); J.lean += (push - J.lean) * Math.min(1, dt * 9); J.fist += ((J.st === 'won' ? 1 : 0) - J.fist) * Math.min(1, dt * 7);
   const speed = moving ? Math.abs(v) : 0, mood = J.hit ? 'wow' : J.st === 'won' ? 'smile' : J.st === 'lost' ? 'sad' : J.lean < -0.55 && speed > 1 ? 'strain' : speed > 3.4 ? 'wow' : 'smile', X = px(z.d);
   if (speed > 1.6 && !reduce) for (let i = 0; i < 3; i++) { const l = (speed - 1) * u * 0.16 * (1 + 0.3 * Math.sin(now * 13 + i * 2)), a = X - J.face * (0.72 * u + i * 3), b = ry - (0.35 + i * 0.42) * u; line(x, [[a, b], [a - J.face * l, b]], 'rgba(255,255,255,.85)', nar ? 1.8 : 2.4); }
-  S.rider(x, X, ry, u, J.turn, { lean: J.lean, roll: J.roll * J.face, mood, fist: J.fist, t: now, wind: clamp(speed / 4, 0, 1) });
-  if (moving || J.st === 'count') { const y1 = top + hh * (nar ? 0.245 : 0.235), y2 = top + hh * 0.085, k1 = nar ? 11 : 20, arr = (val, y, ch, col, q) => { if (Math.abs(val) < 0.05) return; const s = Math.sign(val), len = clamp(Math.abs(val) * q, 14, (s > 0 ? W - X : X) - 28); S.arrow(x, X, y, s * Math.max(12, len), ch, col, W, nar); }; arr(v, y1, 'v', COL.v, k1); if (k !== 'd') arr(z.a, y2 + (nar ? 1 : 0), 'a', COL.a, k1 * 1.9); }
+  S.rider(x, X, ry, u, J.turn, { lean: J.lean, mood, fist: J.fist, t: now, wind: clamp(speed / 4, 0, 1) });
+  if (moving) { const k1 = nar ? 11 : 20, arr = (val, y, ch, col, q, low) => { if (Math.abs(val) < low) return; const s = Math.sign(val), len = clamp(Math.abs(val) * q, 14, (s > 0 ? W - X : X) - 28); S.arrow(x, X, y, s * Math.max(12, len), ch, col, W, nar); }; arr(v, y1 - 6, 'v', COL.v, k1, 0.12); if (k !== 'd') arr(clamp(J.fa, -4, 4), y2, 'a', COL.a, k1 * 1.9, 0.3); }
+  /* what to take hold of: two yellow arrows beside him, until he is held */
+  if (J.st === 'aim' && k !== 'a') Game.label(x, 'Start: ' + f(J.d0) + ' m', clamp(X, 52, W - 52), y1 - 4, { s: nar ? 14 : 15 });
+  if (!ended && !J.hold && !(J.keys && J.st !== 'aim') && !(J.st === 'aim' && k === 'a')) { const h = 0.2 * u, bob = reduce ? 0 : 3 * Math.sin(now * 5), b = ry - 0.72 * u; for (const s of [-1, 1]) { const a = X + s * (0.86 * u + bob); if (a + s * h * 1.7 < 6 || a + s * h * 1.7 > W - 6) continue; S.poly(x, [[a, b - h * 0.42], [a + s * h * 0.75, b - h * 0.42], [a + s * h * 0.75, b - h], [a + s * h * 1.75, b], [a + s * h * 0.75, b + h], [a + s * h * 0.75, b + h * 0.42], [a, b + h * 0.42]], '#ffd84d', INK, 2); } }
+  if (document.activeElement === $('glev')) S.box(x, X - 0.8 * u, ry - 1.95 * u, 1.6 * u, 2 * u, 10, 0, '#22b8f0', 3);
   x.fillStyle = INK; x.fillRect(0, top + hh, W, 3);
 
   /* the graph */
-  const gy = top + hh + 3, bottom = HH - lh; x.fillStyle = '#0c1424'; x.fillRect(0, gy, W, bottom - gy);
+  const gy = top + hh + 3, bottom = HH; x.fillStyle = '#0c1424'; x.fillRect(0, gy, W, bottom - gy);
   const M = MAX[k], A = { x: nar ? 38 : 54, y: gy + (nar ? 27 : 32), w: W - (nar ? 38 + 34 : 54 + 44), h: bottom - gy - (nar ? 27 + 21 : 32 + 24), x0: 0, x1: Rides.T, y0: -M, y1: M, xt: 1, yt: k === 'd' ? 2 : k === 'v' ? 1 : 0.5, s: nar ? 11 : 12.5, fy: q => Math.abs(q % 1) > 0.01 ? '' : f(q, 0) }, g = axes(x, A), { px: gx, py } = g;
   sym(x, k, '', A.x + 2, gy + (nar ? 15 : 17), { c: COL[k], s: nar ? 15 : 17, tail: ' (' + U[k] + ')' }); txt(x, 't (s)', A.x + A.w + (nar ? 7 : 11), py(0), { s: nar ? 11.5 : 13, c: C.TM });
-  const status = J.st === 'aim' ? 'Ride ' + (r.n + 1) + ' of ' + Rides.count(k) : 'Match ' + (ended ? J.score : pct()) + '%', sc = J.st === 'aim' ? C.TM : (ended ? J.score : pct()) >= Rides.PASS ? '#7df0a5' : '#ff9d8c'; txt(x, status, A.x + A.w, gy + (nar ? 15 : 17), { a: 'right', s: nar ? 14 : 16, w: 800, c: sc });
+  const status = J.st === 'aim' || J.st === 'count' ? 'Ride ' + (r.n + 1) + ' of ' + Rides.count(k) : 'Match ' + (ended ? J.score : pct()) + '%', sc = J.st === 'aim' || J.st === 'count' ? C.TM : (ended ? J.score : pct()) >= Rides.PASS[k] ? '#7df0a5' : '#ff9d8c'; txt(x, status, A.x + A.w, gy + (nar ? 15 : 17), { a: 'right', s: nar ? 14 : 16, w: 800, c: sc });
   x.save(); x.beginPath(); x.rect(A.x - 5, A.y - 4, A.w + 10, A.h + 8); x.clip();
   if (J.st === 'won' && k !== 'd') for (const a of areas()) { const q = a.q.map(p => [gx(p[0]), py(p[1])]); S.poly(x, q, a.A > 0 ? 'rgba(61,220,132,.32)' : 'rgba(255,122,107,.34)', 0); if (a.A < 0) { x.save(); x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.clip(); x.strokeStyle = 'rgba(255,200,190,.4)'; x.lineWidth = 1.2; for (let i = A.x - A.h; i < A.x + A.w; i += 9) { x.beginPath(); x.moveTo(i, A.y + A.h); x.lineTo(i + A.h, A.y); x.stroke(); } x.restore(); } }
   /* the band is exactly the rule: a point inside it counts */
   { const [bt, bv] = Rides.BAND[k]; x.save(); x.translate(gx(0), py(0)); x.scale(A.w / Rides.T * bt, -A.h / (2 * M) * bv); x.beginPath(); J.P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineWidth = 2; x.strokeStyle = 'rgba(214,226,246,.24)'; x.stroke(); x.restore(); const [t0, y0] = [bt, bv]; line(x, J.P.map(p => [gx(p[0] * t0), py(p[1] * y0)]), '#f4f7fb', nar ? 2 : 2.4, [7, 5]); }
   /* his own line: solid inside the band, dotted red outside it */
-  { const q = J.rec; let i = 0; while (i < q.length - 1) { const ok = q[i + 1][2]; let j = i + 1; const p = [[gx(q[i][0]), py(q[i][1])]]; while (j < q.length && q[j][2] === ok) { if (k === 'a' && Math.abs(q[j][1] - q[j - 1][1]) > 1e-6) p.push([gx(q[j - 1][0]), py(q[j][1])]); p.push([gx(q[j][0]), py(q[j][1])]); j++; } line(x, p, INK, nar ? 5.4 : 6.4); line(x, p, ok ? COL[k] : '#ff6f61', nar ? 3 : 3.6, ok ? 0 : [3, 5]); i = j - 1; } }
+  { const q = J.rec; let i = 0; while (i < q.length - 1) { const ok = q[i + 1][2]; let j = i + 1; const p = [[gx(q[i][0]), py(q[i][1])]]; while (j < q.length && q[j][2] === ok) { p.push([gx(q[j][0]), py(q[j][1])]); j++; } line(x, p, INK, nar ? 5.4 : 6.4); line(x, p, ok ? COL[k] : '#ff6f61', nar ? 3 : 3.6, ok ? 0 : [3, 5]); i = j - 1; } }
   x.restore();
-  { const y = value(z), Y = clamp(py(y), A.y, A.y + A.h); if (moving) line(x, [[gx(J.t), A.y], [gx(J.t), A.y + A.h]], 'rgba(233,238,246,.4)', 1.2, [4, 4]); Kit.disc(x, gx(ended || moving ? J.t : 0), Y, nar ? 4.5 : 5, COL[k], '#fff', 2); }
+  { const e = J.rec[J.rec.length - 1], y = e ? e[1] : k === 'd' ? z.d : 0, Y = clamp(py(y), A.y, A.y + A.h); if (moving) line(x, [[gx(J.t), A.y], [gx(J.t), A.y + A.h]], 'rgba(233,238,246,.4)', 1.2, [4, 4]); Kit.disc(x, gx(e ? e[0] : 0), Y, nar ? 4.5 : 5, COL[k], '#fff', 2); }
   if (J.st === 'won' && k !== 'd') for (const a of areas()) { const t0 = a.q[0][0], t1 = a.q[a.q.length - 1][0], h = Math.abs(a.A) / (t1 - t0), y = a.q.reduce((m, p) => Math.max(m, Math.abs(p[1])), 0), s = (a.A > 0 ? '+' : '−') + f(Math.abs(a.A), a.A % 0.5 ? 2 : 1) + (k === 'v' ? ' m' : ' m/s'), fs = nar ? 12 : 14, w = Kit.width(x, s, fs, 800); if (gx(t1) - gx(t0) > w + 14 && h * A.h / (2 * M) > fs + 8) Game.label(x, s, gx(a.t), py(Math.sign(a.A) * Math.min(h, y) * 0.5), { s: fs }); }
 
-  /* the lever */
-  L.y = bottom; L.x0 = nar ? 30 : W * 0.16; L.x1 = W - L.x0; const top2 = bottom, n = LEV[k], lx = q => mix(L.x0, L.x1, (q + n) / (2 * n)), ty = top2 + (nar ? 39 : 38), what = k === 'd' ? 'v' : 'a'; x.fillStyle = '#1a2740'; x.fillRect(0, top2, W, lh); x.fillStyle = '#2b3b5a'; x.fillRect(0, top2, W, 2);
-  { const s = (J.lev ? ' = ' + num(J.lev, U[what]) : ' = 0'); sym(x, what, '', W / 2, top2 + 16, { a: 'center', c: COL[what], s: nar ? 15 : 16.5, tail: s }); }
-  S.box(x, L.x0 - 9, ty - 5, L.x1 - L.x0 + 18, 10, 5, '#0b1322', '#5a6c8e', 1.4); if (J.lev) { x.fillStyle = COL[what]; const a = Math.min(lx(0), lx(J.lev)); x.fillRect(a, ty - 3, Math.abs(lx(J.lev) - lx(0)), 6); }
-  for (let q = -n; q <= n + 1e-9; q += H) { const whole = q % 1 === 0; line(x, [[lx(q), ty + 7], [lx(q), ty + (whole ? 12 : 10)]], q ? '#8fa0bd' : '#fff', q ? 1.4 : 2.4); if (whole) txt(x, f(q, 0), lx(q), ty + 20, { a: 'center', s: nar ? 11.5 : 12.5, w: q ? 600 : 800, c: q ? '#b9c5da' : '#fff' }); }
-  if (nar || W < 640) { txt(x, '◀', 14, ty, { a: 'center', s: 13, c: '#b9c5da' }); txt(x, '▶', W - 14, ty, { a: 'center', s: 13, c: '#b9c5da' }); } else { txt(x, '◀ backwards', L.x0 - 22, ty, { a: 'right', s: 14, w: 700, c: '#dbe4f3' }); txt(x, 'forwards ▶', L.x1 + 22, ty, { s: 14, w: 700, c: '#dbe4f3' }); }
-  { const a = lx(J.lev); S.box(x, a - 10, ty - 13, 20, 26, 7, '#e8503a', INK, 2); for (const q of [-4, 0, 4]) line(x, [[a + q, ty - 6], [a + q, ty + 6]], '#ffc3b5', 1.8); if (document.activeElement === $('glev')) S.box(x, a - 14, ty - 17, 28, 34, 9, 0, '#22b8f0', 3); }
   Game.banner(x, W, nar, top);
 
   /* wheels on the floor, and the bell at 10 s */
-  if (moving && dt) { if (speed > 0.05) Sfx.hold('cart', clamp(0.25 + speed / 5, 0, 1) * Math.min(1, speed / 0.4), 0.8 + speed * 0.14); const left = (Rides.T - J.t) / ($('gslow').checked ? 0.5 : 1); if (left < 0.6) Sfx.soon('bell', 'ding', left, { gain: 0.7 }); }
+  if (dt) rolling(moving || J.st === 'aim' && J.hold ? Math.abs(v) : 0, dt); if (moving && dt) { const left = (Rides.T - J.t) / rate; if (left > 0 && left < 0.6) Sfx.soon('bell', 'ding', left, { gain: 0.7 }); }
 }
-Sfx.use('cart', 'ding', 'claps', 'thud');
-fresh(); Game.ride = J; Game.setup({ canvas: 'view', aria: 'A school hallway where Mr. Li rides a scooter above a graph to match, with a lever under it. The left and right arrow keys move the lever.', draw, leave() { ready(goal(J.r)); } });
+Sfx.use('scooter', 'push', 'ding', 'claps', 'thud');
+fresh(); Game.ride = J; Game.setup({ canvas: 'view', aria: 'A school hallway where Mr. Li rides a scooter above a graph to match. Drag him along the hallway, or drive him with the left and right arrow keys.', draw, leave() { ready(goal(J.r)); } });
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>

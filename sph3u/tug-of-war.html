@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two teams pull on one rope in a gym, with an inflatable pool of poutine between them. Arrows show the pull of the rope and the friction on each team."></canvas></div>
@@ -58,7 +58,7 @@
 </section>
 <footer><p>Uses g = 9.81 m/s². The rope is light and doesn’t stretch, so it pulls equally hard on both teams, and they move together.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/sound.js?v=15"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/tug.js?v=4"></script>
 <script>
@@ -160,6 +160,7 @@ function drawSim(dt) {
 }
 
 /* ---- the game ---- */
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
 const { rnd, pick } = Game, J = { n: 0, st: 'set', t: 0, fall: -1, who: 0, w: null, A: null, B: null, q: null };
 const shoeFor = u => u < 0.36 ? 'sock' : u < 0.53 ? 'dress' : 'run', r2 = v => Math.round(v * 100) / 100;
 /* a dead heat between the two limits can't come up: no slider value lies that close to one */
@@ -212,8 +213,8 @@ function draw(dt) {
   scene(x, L, J.pic = { game: 1, w, d: q.d, fall: J.fall, who: J.who, effort: eff, arrows: go, big: Math.max(A.max, B.max, +$('gp').value * (n > 1)), cheer: J.st === 'end' && J.won, board }, dt);
   if (n === 3 && J.fall < 0) T.span(x, L, q.d, f(q.d, 1) + ' m', go);
   Game.banner(x, W, nar, L.strip);
-  const mine = f(q.m, 0) + ' kg', books = f(+$('gb').value, 0) + ' kg';
-  card(x, L, 0, 'Your team', n === 0 ? [[['m', '', mine]], [['µ', 's', f(A.us, 2), 1]]] : n === 1 ? [[['m', '', mine]], [['', '', '+ ' + books + (nar ? '' : ' of books'), 1]], [['µ', 's', f(A.us, 2)]]] : [[['m', '', mine]], [['µ', 's', f(A.us, 2)]], [['', '', 'push ' + f(+$('gp').value, 0) + ' N', 1]]], A);
+  const mine = f(q.m, 0) + ' kg', books = fine($('gb').value, 0) + ' kg';
+  card(x, L, 0, 'Your team', n === 0 ? [[['m', '', mine]], [['µ', 's', fine(A.us, 2), 1]]] : n === 1 ? [[['m', '', mine]], [['', '', '+ ' + books + (nar ? '' : ' of books'), 1]], [['µ', 's', f(A.us, 2)]]] : [[['m', '', mine]], [['µ', 's', f(A.us, 2)]], [['', '', 'push ' + fine($('gp').value, 0) + ' N', 1]]], A);
   card(x, L, 1, 'Mr. Li’s team', [[['m', '', f(B.m, 0) + ' kg']], [['µ', 's', f(B.us, 2)]], [['µ', 'k', f(B.uk, 2)]]], B);
   $('gmo').textContent = f(+$('gm').value, 2); $('gbo').textContent = f(+$('gb').value, 0) + ' kg'; $('gpo').textContent = f(+$('gp').value, 0) + ' N';
   const lock = go || J.st === 'end' && J.won; for (const i of ['gm', 'gb', 'gp']) $(i).disabled = lock; $('ggo').disabled = go; set($('ggo'), J.st === 'end' ? J.won ? n === 3 ? 'New match' : 'Next round' : 'Try again' : 'Heave!'); $('gnew').hidden = J.st === 'end' && J.won && n === 3;

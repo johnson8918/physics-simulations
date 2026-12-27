@@ -1,6 +1,6 @@
 /* The start screen of every game: what to do in a few short steps and a Start button, over the game's own picture.
-   The game waits until Start: its clock, its motion and its sound. A round question mark (Instructions) at the top right corner
-   of the picture brings the steps back at any time and nothing in the game is lost.
+   The game waits until Start: its clock, its motion and its sound. The How to play button, in the bar on the picture's top edge
+   (made by site.js), brings the steps back at any time and nothing in the game is lost.
 
    site.js loads this file on pages that have the Simulation and Physics game tabs. Nothing changes in the pages.
 
@@ -61,24 +61,24 @@
   const BOOK = {
     /* ---- Grade 11 */
     'coffee-for-mr-li': { t: 'Coffee for Mr. Li', c: '#5fd0c0', e: 'mug', goal: 'Mix the coffee to exactly the temperature Mr. Li ordered.',
-      steps: ['Read his order on the chalkboard. One number is missing.', 'Work it out, then set it with the slider.', 'Press <b>Pour and serve</b> and brace for his review.'] },
+      steps: ['Read his order on the chalkboard. One number is missing.', 'Work it out, then type it in.', 'Press <b>Pour and serve</b> and brace for his review.'] },
     'elevator': { t: 'Guess the Scale', c: '#7cc8ff', e: 'scale', goal: 'Work out what the scale will read before you ride.',
       steps: ['Read what the next ride will do.', 'Set <b>Your guess</b>. The pink line moves with it.', 'Press <b>Ride</b>. Within 20 N counts as right.'] },
     'roller-coaster': { t: 'Theme Park Designer', c: '#ffa26b', e: 'loop', goal: 'Design five rides that clear everything, stop at the mark and stay on budget.',
       steps: ['Read the numbers for the ride.', 'Set the <b>Starting height</b>. From ride 2 on, set the <b>Braking force</b> too.', 'Press <b>Test the ride</b>. Stop within 1.5 m of the mark and it opens.'] },
     'tug-of-war': { t: 'Tug-of-War', c: '#ffb35c', e: 'poutine', goal: 'Beat Mr. Li’s team in four rounds. The loser gets a poutine bath.',
-      steps: ['Read both team cards.', 'Each round gives you one thing to choose. Set it with the slider.', 'Press <b>Heave!</b> and hold on to your socks.'] },
+      steps: ['Read both team cards.', 'Each round gives you one thing to choose. Type it in.', 'Press <b>Heave!</b> and hold on to your socks.'] },
     'chain-reaction': { t: 'Reactor Night Shift', c: '#8be38f', e: 'tower', goal: 'Give the city the power it needs, all night long.',
       steps: ['Press <b>Start the shift</b>.', 'Slide the <b>Control rods</b> to keep the white line in the green lane.', 'Stay in the lane for 75% of the night. At 1000 MW, it’s lights out.'] },
     'friction-up-close': { t: 'Curling', c: '#9fd8ff', e: 'stone', goal: 'Make your stone stop on the button.',
-      steps: ['Read the ice and the distance to the button.', 'Set the slider you get. Each stone gives you something different to choose.', 'Press <b>Throw</b>. A stone that touches the button counts. Yelling “HURRY HARD” is optional.'] },
+      steps: ['Read the ice and the distance to the button.', 'Type in the number you’re asked for. Each stone gives you something different to choose.', 'Press <b>Throw</b>. A stone that touches the button counts. Yelling “HURRY HARD” is optional.'] },
     'guitar-strings': { t: 'Tune It Up', c: '#ffb35c', e: 'note', goal: 'The band goes on soon and Mr. Li’s guitar sounds terrible. Tune all six strings.',
-      steps: ['Read the string’s numbers and its target note.', 'Work out the tension that gives that note, and set the slider.', 'Press <b>Pluck</b> and watch the tuner. Tune all six to start the show.'] },
+      steps: ['Read the string’s numbers and its target note.', 'Work out the tension that gives that note, and type it in.', 'Press <b>Pluck</b> and watch the tuner. Tune all six to start the show.'] },
     'resonance': { t: 'Swing Time', c: '#8be38f', e: 'swing', goal: 'Get Mr. Li swinging high enough to ring the bell with his shoes, on four swing sets.',
       steps: ['On the first swing, you push. Press <b>Push</b> each time you want to push him.', 'On the next three, a pusher keeps to your beat. Use <b>Start timing</b> to time his swing.', 'Set the <b>Push frequency</b> and press <b>Start pushing</b>. Ring the bell before the pushes run out.'] },
     /* ---- both courses */
     'motion-graphs': { t: 'Match the Graph', c: '#7cc8ff', e: 'graph', goal: 'Get Mr. Li’s scooter to ride exactly like the graph says.',
-      steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph, then choose how he starts.', 'Set the lever under the graph and press <b>Start</b>.', 'Move the lever, or press the arrow keys, to keep his line inside the band.'] },
+      steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph, then drag Mr. Li to where he should start.', 'Press <b>Start</b> and hold him. After the countdown, drag him so that his line stays inside the band.'] },
     'projectile-motion': [
       { when: 'commander', t: 'Defend the Castle!', c: '#8fa8ff', e: 'ball', goal: 'Knock the enemy commander off the horse. You get three cannonballs.',
         steps: ['Aim for the ring on the commander’s chest. Read how far away it is, and how far up or down.', 'Work out a <b>Launch speed</b> and a <b>Launch angle</b>, and set them.', 'Press <b>Fire</b>. Hitting the commander or the horse counts.'] },
@@ -94,7 +94,7 @@
     'electric-field-lines': { t: 'Electric Field Hockey', c: '#a9dcff', e: 'puck', goal: 'Score without touching the puck. Your charges do all the pushing.',
       steps: ['Look at the puck’s charge and find the net.', 'Drag the charges from the bench onto the ice, or use the sliders.', 'Press the yellow button to send the puck off. If it touches a wall first, no goal.'] },
     'bungee-jump': { t: 'Bungee Jump', c: '#ffc27a', e: 'bungee', goal: 'Dip Mr. Li’s toes in the river. Just his toes, please.',
-      steps: ['Read the numbers for the jump.', 'Set the sliders you get. Each jump gives you something different to choose.', 'Press <b>Jump!</b> Stopping within 30 cm of the calm water line counts.'] },
+      steps: ['Read the numbers for the jump.', 'Type in what you’re asked for. Each jump gives you something different to choose.', 'Press <b>Jump!</b> Stopping within 30 cm of the calm water line counts.'] },
     'banked-curve': { t: 'Pizza Delivery', c: '#7fb4ff', e: 'pizza', goal: 'Get around four banked curves and deliver the pizza before it goes cold.',
       steps: ['Pick a road: <b>Wet road</b>, <b>Snow</b> or <b>Black ice</b>.', 'Read the sign for the curve and set your <b>Speed</b>.', 'Press <b>Drive</b>. Slide off the road and you lose 10 s.', 'The clock stops while you think.'] },
     'collisions-2d': { t: 'Pool Shark', c: '#5fd89a', e: 'pool', goal: 'Hit ball A into ball B so that B stops right at the ringed pocket.',
@@ -121,7 +121,7 @@
     'rotating-frames': { t: 'Merry-Go-Round Catch', c: '#8be38f', e: 'ride', goal: 'Get all six throws caught while everybody goes in circles.',
       steps: ['See who throws, who catches and which way the platform turns.', 'Set the <b>Aim</b>: how many degrees to the left or right of the catcher.', 'Press <b>Throw</b>. Then <b>Watch again</b> from the other view.'] },
     'twin-trip': { t: 'The Younger Twin', c: '#9fb8ff', e: 'rocket', goal: 'Fly to a star and come home the right number of years younger than your twin.',
-      steps: ['Read your mission. Each one gives you something different to choose.', 'Work it out, then set the sliders you get.', 'Press <b>Launch</b>. Half a year off still counts.'] },
+      steps: ['Read your mission. Each one gives you something different to choose.', 'Work it out, then type it in.', 'Press <b>Launch</b>. Half a year off still counts.'] },
     'two-point-sources': { t: 'Duck Crossing', c: '#7fe0b0', e: 'duck', goal: 'Two frogs are making waves. Get the duck home to the dock along calm water.',
       steps: ['Set the <b>Wavelength</b> of the frogs’ waves.', 'Pick the nodal line that the duck follows.', 'Press <b>Paddle</b>. Within 40 cm of P is home, and anywhere else is a bath.'] },
     'water-waves': { t: 'Surf’s Up', c: '#6fd3ff', e: 'surf', goal: 'Send the surfer the perfect wave.',
@@ -159,23 +159,16 @@
 .gi-s:hover{background:#5fe89c}.gi-s:active{transform:translateY(3px);box-shadow:0 1px 0 ${INK}}
 .gi-s:focus-visible{outline:4px solid #22b8f0;outline-offset:3px}
 .gi.flat .gi-c{width:min(100%,50em);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.4em;align-items:center}
-.gi.flat .gi-h,.gi.flat p{grid-column:1/-1}.gi.flat .gi-s{margin-top:0}
+.gi.flat .gi-w{display:none}.gi.flat .gi-h,.gi.flat p{grid-column:1/-1}.gi.flat .gi-s{margin-top:0}
 .gi-off{opacity:.38;pointer-events:none;user-select:none}
-/* the question mark: round, at the top right corner of the picture and never on it. On a computer it stands over the
-   Expand button, on a phone the two tabs leave it a corner of their row */
-.gt{position:relative}.gt.gi-in{padding-right:50px}
-.gt .gi-b.gi-b.gi-b.gi-b.gi-b{position:absolute;right:2px;top:calc(50% - 20px);flex:none;width:40px;height:40px;min-height:0;padding:0;border:0;border-radius:50%;background:#ffd60a;color:${INK};box-shadow:0 2px 7px rgba(5,10,20,.35);font:900 25px/1 "Hanken Grotesk",system-ui,sans-serif}
-.gt .gi-b.gi-b.gi-b.gi-b.gi-b::after{content:"";position:absolute;inset:-4px;border-radius:50%}
-.gt .gi-b.gi-b.gi-b.gi-b.gi-b.gi-b.gi-b:hover{background:#ffe98a;color:${INK}}.gt .gi-b.gi-b.gi-b.gi-b.gi-b:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
-.gt.gi-slim button:not(.gi-b){flex:1 1 auto;padding:0 5px;gap:5px;font-size:14.5px;white-space:normal}.gi-slim button:not(.gi-b) svg{width:18px;height:18px}
-@media(min-width:961px),(min-width:881px) and (min-height:501px){html:not(.full) .gt.gi-in{padding-right:0}html:not(.full) .gt .gi-b.gi-b.gi-b.gi-b.gi-b{right:-59px;top:3px;width:44px;height:44px}}
-.tw>.vw{pointer-events:none}.tw>.vw button{pointer-events:auto}
+/* the button: at the left end of the window's own bar */
+.vw .gi-b.gi-b{background:#ffd60a;color:${INK};font-weight:800;margin-right:auto}.vw .gi-b.gi-b:hover{background:#ffe98a;color:${INK}}
+.gi-w{margin:0 0 .5em;font-size:.95em;line-height:1.2;font-weight:900}
 @media(prefers-reduced-motion:no-preference){.gi{animation:gi-in .18s ease-out}.gi-c{animation:gi-up .34s cubic-bezier(.2,1.5,.4,1)}}
 @keyframes gi-in{from{opacity:0}}@keyframes gi-up{from{transform:translateY(26px) scale(.94)}}
-html.full .tw .gt.gi-in{width:min(100%,max(var(--gw,100%),480px));justify-content:center;padding:0 54px}html.full .gt.gi-in button:not(.gi-b){flex:0 1 227px}
 /* a phone: room for the steps, for as long as they show. Turned sideways, they take the whole screen */
-@media(max-width:880px) and (orientation:portrait),(max-width:600px){.stage.gi-on{min-height:min(440px,80vh);min-height:min(440px,80svh)}html.full .stage.gi-on{min-height:min(420px,64vh);min-height:min(420px,64svh)}html.full .tw .gt.gi-in{width:auto;padding:0 50px 0 0}html.full .gt.gi-in button:not(.gi-b){flex:1 1 auto}}
-@media(max-height:500px) and (orientation:landscape){.stage.gi-on .gi{position:fixed}}
+@media(max-width:880px) and (orientation:portrait),(max-width:600px){.stage.gi-on{min-height:min(440px,80vh);min-height:min(440px,80svh)}html.full .stage.gi-on{min-height:min(420px,64vh);min-height:min(420px,64svh)}}
+@media(max-height:500px) and (orientation:landscape){.stage.gi-on .gi{position:fixed}.win:has(.gi){z-index:20}}
 @media print{.gi{display:none}}`;
   document.head.append(css);
 
@@ -198,8 +191,8 @@ html.full .tw .gt.gi-in{width:min(100%,max(var(--gw,100%),480px));justify-conten
   }
 
   const help = document.createElement('button');
-  help.type = 'button'; help.className = 'gi-b'; help.hidden = true; help.title = 'Instructions'; help.setAttribute('aria-label', 'Instructions'); help.textContent = '?'; help.setAttribute('aria-expanded', 'false');
-  box.append(help);
+  help.type = 'button'; help.className = 'gi-b'; help.hidden = true; help.textContent = 'How to play'; help.setAttribute('aria-expanded', 'false');
+  (document.querySelector('.vw') || box).prepend(help);
 
   let el = null, started = false, returnTo = null;
   const rays = () => { let d = ''; for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, b = a + Math.PI / 18; d += `M50 42L${(50 + 130 * Math.cos(a)).toFixed(1)} ${(42 + 130 * Math.sin(a)).toFixed(1)} ${(50 + 130 * Math.cos(b)).toFixed(1)} ${(42 + 130 * Math.sin(b)).toFixed(1)}z`; } return `<svg class="gi-r" viewBox="0 0 100 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="${entry.c || '#ffd60a'}" d="${d}"/></svg>`; };
@@ -212,7 +205,7 @@ html.full .tw .gt.gi-in{width:min(100%,max(var(--gw,100%),480px));justify-conten
   function open() {
     if (el) return; hold(true);
     el = document.createElement('div'); el.className = 'gi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'gi-t'); el.setAttribute('aria-describedby', 'gi-g'); el.style.setProperty('--gc', entry.c || '#ffd60a');
-    el.innerHTML = `${rays()}<div class="gi-c"><div class="gi-h"><div class="gi-e" style="background:${entry.c || '#7cc8ff'}"><svg viewBox="-1.500 -1.500 67 67" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${ART[entry.e] || entry.e || ART[dare ? 'test' : 'star']}</svg></div><h2 class="gi-t" id="gi-t">${entry.t}</h2></div><p id="gi-g">${tie(entry.goal)}</p><ol>${entry.steps.map(s => `<li><span>${tie(s)}</span></li>`).join('')}</ol><button type="button" class="gi-s"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 2l13 7-13 7z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg><span>${started ? 'Keep going' : 'Start'}</span></button></div>`;
+    el.innerHTML = `${rays()}<div class="gi-c"><div class="gi-h"><div class="gi-e" style="background:${entry.c || '#7cc8ff'}"><svg viewBox="-1.500 -1.500 67 67" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${ART[entry.e] || entry.e || ART[dare ? 'test' : 'star']}</svg></div><h2 class="gi-t" id="gi-t">${started ? help.textContent : entry.t}</h2></div><p id="gi-g">${tie(entry.goal)}</p>${started ? '' : `<h3 class="gi-w">${help.textContent}</h3>`}<ol>${entry.steps.map(s => `<li><span>${tie(s)}</span></li>`).join('')}</ol><button type="button" class="gi-s"><svg width="17" height="18" viewBox="0 0 17 18" aria-hidden="true"><path d="M2 2l13 7-13 7z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/></svg><span>${started ? 'Keep going' : 'Start'}</span></button></div>`;
     stage.classList.add('gi-on'); stage.append(el); help.setAttribute('aria-expanded', 'true');
     const go = el.querySelector('.gi-s'); go.onclick = () => { started = true; close(true); };
     /* a press on the start screen is not a press on the picture under it */
@@ -234,13 +227,11 @@ html.full .tw .gt.gi-in{width:min(100%,max(var(--gw,100%),480px));justify-conten
   /* the tabs decide: the start screen comes with the game, once each visit, and goes with it */
   function sync() {
     const on = bg.getAttribute('aria-pressed') === 'true';
-    if (help.hasAttribute('aria-pressed')) help.removeAttribute('aria-pressed'); /* the pages mark every button here */
-    help.hidden = !on; box.classList.toggle('gi-in', on);
-    if (!on) close(false); else if (!started) open(); slim();
+    help.hidden = !on;
+    if (!on) close(false); else if (!started) open();
   }
-  const slim = () => { box.style.setProperty('--gw', stage.clientWidth + 'px'); const s = !help.hidden && box.clientWidth < 440; if (box.classList.contains('gi-slim') !== s) box.classList.toggle('gi-slim', s); };
   new MutationObserver(sync).observe(box, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] });
-  if (window.ResizeObserver) { const o = new ResizeObserver(() => { fit(); slim(); }); o.observe(stage); o.observe(box); }
+  if (window.ResizeObserver) { const o = new ResizeObserver(fit); o.observe(stage); }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   sync();
 })();

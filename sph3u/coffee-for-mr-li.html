@@ -17,8 +17,8 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A mug of hot coffee and a jug of cold milk on a café counter, each with a thermometer. A chalkboard shows both temperatures against time and the heat released and absorbed."></canvas></div>
@@ -297,6 +297,7 @@ const KINDS = {
   first: { note: 'Someone poured the milk first. Unforgivable, but fixable. Set the mass of hot coffee to add.', label: 'Mass of coffee', min: 40, max: 400, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Milk', Game.rnd(60, 100, 5), CM, Game.rnd(3, 8, 1)], b: ['Coffee', 0, CC, Game.rnd(82, 94, 1)] }) },
   old: { note: 'He forgot his coffee while marking your lab reports. Set the mass of fresh coffee to top it up.', label: 'Mass of fresh coffee', min: 40, max: 350, step: 1, u: 'g', ask: 'mb', make: () => ({ a: ['Old coffee', Game.rnd(90, 150, 10), CC, Game.rnd(26, 42, 1)], b: ['Fresh coffee', 0, CC, Game.rnd(82, 94, 1)] }) },
 };
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
 const START = { milk: 20, heat: 60, first: 40, old: 40 };
 /* the number that lands exactly on the target: the coursebook’s equation, rearranged */
 function answer(q) { const { a, b, Tf } = q; return q.kind === 'heat' ? Tf + b[1] * b[2] * (Tf - b[3]) / (a[1] * a[2]) : -a[1] * a[2] * (Tf - a[3]) / (b[2] * (Tf - b[3])); }
@@ -365,7 +366,7 @@ function drawGame(dt, clock) {
   /* the near arm is in front of the counter and the mug */
   { const c = end(N); fist(x, near, size, g * k, c); sleeve(x, P1(N[0]), P1(N[1]), c, lh, People.LI.top, e); }
   vessel(x, b, clk); if (t <= 0) tag(x, b, b0[3] + ' °C', fs);
-  const yy = cy + (H - cy) * (nar ? 0.68 : 0.66), say = (n, g) => n + ': ' + f(g, 0) + ' g'; if (t < MOVE + POUR) { { const n = say(b0[0], b0[1]); Game.label(x, n, Math.max(tb, width(x, n, fs, 800) / 2 + 9), yy, { s: fs }); } Game.label(x, say(a0[0], a0[1]), a.x, yy, { s: fs }); }
+  const yy = cy + (H - cy) * (nar ? 0.68 : 0.66), say = (n, g) => n + ': ' + fine(g, 0) + ' g'; if (t < MOVE + POUR) { { const n = say(b0[0], b0[1]); Game.label(x, n, Math.max(tb, width(x, n, fs, 800) / 2 + 9), yy, { s: fs }); } Game.label(x, say(a0[0], a0[1]), a.x, yy, { s: fs }); }
   if (over) bubble(x, J.quip, lx - lh * 0.185, bd.y + bd.h + (nar ? 9 : 16), nar ? 150 : 215, [lx - lh * 0.105, ly - lh * 0.815], nar ? 13.5 : 17, smooth(J.after * 5 + (reduce ? 1 : 0)));
   Game.banner(x, W, nar, strip);
 }

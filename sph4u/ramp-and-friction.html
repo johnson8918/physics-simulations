@@ -14,8 +14,8 @@
 </head>
 <body>
 <script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop at the coffee stand. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping within 0.5 m of the yellow mark counts.'] };</script>
-<script src="../catalogue.js?v=46"></script>
-<script src="../assets/site.js?v=40"></script>
+<script src="../catalogue.js?v=47"></script>
+<script src="../assets/site.js?v=41"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -64,7 +64,7 @@
 <footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.<span class="forG" hidden> In the game, distances are measured along the snow, and Mr. Li is drawn larger than life. It leaves out air resistance. The bend at the bottom is short and smooth, so it doesn’t change his speed. If friction can hold him at the gate, he stays there. After he stops, he digs in his edges so that he doesn’t slide again.</span></p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
-<script src="../assets/sound.js?v=13"></script>
+<script src="../assets/sound.js?v=15"></script>
 <script src="../assets/game.js?v=7"></script>
 <script>
 {
@@ -122,6 +122,7 @@ function crate(x, b, m, k) {
    s is his place along the snow in metres: -L at the gate, 0 at the bottom of the hill, D at the stand */
 const Ski = (() => {
   const { clamp, rr, width } = Kit, INK = '#14202e', NEAR = 0.5, VNEAR = 0.2, OVER = 6, g = g0, S = {}, YEL = '#ffd23a', ORG = '#ffb52e', RED = '#ff7a6b', CYA = '#6fd3ff', GRN = '#46e08b';
+  const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
   const G = { n: 0, r: null, state: 'set', t: 0, end: 0, plan: null, won: false, crash: false, laps: 0, rate: 1 };
   const sin = d => Math.sin(d * D), cos = d => Math.cos(d * D), r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
   /* the whole run from its forces. a = ΣF/m on each part, and each part has a constant acceleration */
@@ -324,7 +325,7 @@ const Ski = (() => {
     if (G.state !== 'set') { /* the point that is measured */ const l = (nar ? 7 : 10) * u, a = mx - Math.sin(A) * 2, b = my + 3; if (!G.crash) shape(x, [[a, b], [a + l * 0.62, b + l], [a - l * 0.62, b + l]], YEL, 1.6); }
 
     /* cards: the skis, his speed, and the forces on him */
-    { const h = (nar ? 58 : 86) * u, w = (nar ? 158 : 216) * u, a = (nar ? 8 : 12) * u, b = H - h - (nar ? 8 : 11) * u, z = (nar ? 12.5 : 15) * u, iw = (nar ? 62 : 84) * u; card(x, a, b, w, h, ORG); base(x, a + w - iw - 7 * u, b + 7 * u, iw, h - 14 * u, M); const q = a + 14 * u; txt(x, 'Mr. Li’s skis', q, b + h * 0.21, { s: z * (nar ? 0.98 : 1), w: 800, c: ORG }); { let c = q + txt(x, 'μ', q, b + h * 0.53, { s: z, w: 800, c: '#c9d6e6' }); c += txt(x, 'K', c + 1, b + h * 0.53 + z * 0.3, { s: z * 0.72, w: 800, c: '#c9d6e6' }) + 1; txt(x, ' = ' + f(M, 2), c, b + h * 0.53, { s: z, w: 800, c: pickW() ? YEL : '#fff' }); } { const c = q + txt(x, 'm', q, b + h * 0.82, { s: z, w: 800, c: '#c9d6e6' }); txt(x, ' = ' + r.m + ' kg', c, b + h * 0.82, { s: z, w: 800, c: '#fff' }); } }
+    { const h = (nar ? 58 : 86) * u, w = (nar ? 158 : 216) * u, a = (nar ? 8 : 12) * u, b = H - h - (nar ? 8 : 11) * u, z = (nar ? 12.5 : 15) * u, iw = (nar ? 62 : 84) * u; card(x, a, b, w, h, ORG); base(x, a + w - iw - 7 * u, b + 7 * u, iw, h - 14 * u, M); const q = a + 14 * u; txt(x, 'Mr. Li’s skis', q, b + h * 0.21, { s: z * (nar ? 0.98 : 1), w: 800, c: ORG }); { let c = q + txt(x, 'μ', q, b + h * 0.53, { s: z, w: 800, c: '#c9d6e6' }); c += txt(x, 'K', c + 1, b + h * 0.53 + z * 0.3, { s: z * 0.72, w: 800, c: '#c9d6e6' }) + 1; txt(x, ' = ' + fine(M, 2), c, b + h * 0.53, { s: z, w: 800, c: pickW() ? YEL : '#fff' }); } { const c = q + txt(x, 'm', q, b + h * 0.82, { s: z, w: 800, c: '#c9d6e6' }); txt(x, ' = ' + r.m + ' kg', c, b + h * 0.82, { s: z, w: 800, c: '#fff' }); } }
     { const h = (nar ? 42 : 58) * u, w = (nar ? 104 : 150) * u, a = W - w - (nar ? 8 : 12) * u, b = H - h - (nar ? 8 : 11) * u, z = (nar ? 12 : 14.5) * u; card(x, a, b, w, h, CYA); txt(x, 'His speed', a + 14 * u, b + h * 0.3, { s: z, w: 800, c: CYA }); txt(x, f(G.state === 'over' ? 0 : here.v) + ' m/s', a + 14 * u, b + h * 0.7, { s: z * 1.12, w: 800, c: '#fff' }); }
     { /* free-body diagram, tilted with the snow he is on */
       const roof = Math.min(dy - 126 * ks - 22 * ks, r.n === 3 && nar ? 1e9 : 1e9), w = (nar ? 124 : 184) * u, h = Math.min((nar ? 122 : 200) * u, roof - bar - (nar ? 10 : 18) * u), a = W - w - (nar ? 8 : 12) * u, b = bar + (nar ? 7 : 11) * u; if (h > 60) {
