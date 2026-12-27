@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=64"></script>
-<script src="../assets/site.js?v=55"></script>
+<script src="../assets/site.js?v=53"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
@@ -294,7 +294,6 @@ function arrowOf(n, T = drag.T) {
   for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { drag.on = ''; cursor(); }); cv.addEventListener('pointerleave', () => { if (!drag.on) { drag.hover = ''; cursor(); } });
 }
 
-window.POINT = [() => { if (!pool || K.st !== 'ready' || !drag.T || drag.on) return null; const w = arrowOf('A'); return { x: w.a, y: w.b, turn: w.r + w.len + 14, from: -w.d * D }; }, 'go']; /* the first-time hand, pointer.js */
 /* pool balls, flat: A is the ivory cue ball, B is orange with its letter in a white circle, like a numbered ball */
 function puck(x, px, py, r, col, name, ghost) {
   if (pool) { const a = name === 'A', o = { a: 'center', w: 800, s: a ? Math.max(11, Math.min(18, r * 1.2)) : Math.max(9, Math.min(15, r * 0.95)), c: a ? '#1257a0' : '#1b2230' }; x.save(); if (ghost) x.globalAlpha = 0.3; disc(x, px, py, r, a ? '#fffaf0' : '#ff7f11', '#10161f', 2); if (!a) disc(x, px, py, r * 0.62, '#fffdf6', null); txt(x, name, px, py + 0.5, o); x.restore(); return; }

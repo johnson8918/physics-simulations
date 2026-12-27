@@ -362,8 +362,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=14'; document.head.append(s); } /* the start screen and the How to play button */
-    { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=4'; document.head.append(s); } /* the game's buttons on the picture */
-    { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=1'; document.head.append(s); } /* the hand that shows the first steps in a game */
+    { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=3'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=8'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
@@ -401,14 +400,13 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
   const side = matchMedia('(max-width:960px) and (max-height:500px) and (orientation:landscape)');
   /* Expanded or full screen: the room there is for the picture, and the picture's box set to it. The drawing
      keeps close to its usual shape (down to 0.85 of its height) and is at most 860 wide, then made bigger. */
-  const big = () => document.documentElement.classList.contains('full') ? 'full' : document.documentElement.classList.contains('wide') ? 'wide' : document.documentElement.classList.contains('solo') ? 'solo' : '';
+  const big = () => document.documentElement.classList.contains('full') ? 'full' : document.documentElement.classList.contains('wide') ? 'wide' : '';
   const foot = () => window.footH || 0; /* the strip with the game's buttons, from buttons.js */
   const bigBox = m => {
     const vw = document.documentElement.clientWidth, q = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; };
-    if (m === 'solo') return [Math.min(1240, document.querySelector('.sim').clientWidth - 40), Math.max(innerHeight - 156 - q('.gt') - q('.vw') - foot(), 360)]; /* 156: the site's bar and the first line of the strip under the picture */
     if (m === 'wide') return [vw - 24, (probe.offsetHeight || innerHeight) - 24 - q('.gt') - q('.vw') - foot()];
     const vh = innerHeight, bare = document.documentElement.classList.contains('bare'), tall = vw <= 600 || vw <= 880 && vh > vw;
-    if (tall) return [vw, Math.round(Math.max(vh * .56 - (q('.gt') && 20) - foot() * .6, bare ? window.footSet ? vh - 44 - q('.gt') - q('.vw') - foot() - q('.panel') : vh - 215 - (q('.gt') && 62) + (foot() && 50 - foot()) : 0))]; /* 215: Exit, the main buttons and one slider */
+    if (tall) return [vw, Math.round(Math.max(vh * .56 - (q('.gt') && 20) - foot() * .6, bare ? vh - 215 - (q('.gt') && 62) + (foot() && 50 - foot()) : 0))]; /* 215: Exit, the main buttons and one slider */
     const p = side.matches ? 6 : 10, top = Math.max(q('.gt'), q('.vw')) + p + foot();
     return bare ? [vw - 2 * p, vh - 3 * p - q('.panel') - top] : [vw - 3 * p - (side.matches ? 270 : 330), vh - 2 * p - top];
   };
@@ -437,7 +435,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     /* a computer: a little shorter where the window's lower edge would fall off a small screen. 136: the site's bar on top and the window's own */
     if (innerWidth > 880 && !side.matches) return { k: 1, h: Math.min(free, Math.round(Math.max(free * (foot() ? .85 : .9), innerHeight - 136 - (document.querySelector('.tw') ? 32 : 0) - foot()))) };
     const screen = probe.offsetHeight || innerHeight;
-    const cap = Math.round(side.matches ? screen - 16 - foot() : window.footSet ? Math.max(screen - 54 - foot(), 250) : Math.max(screen * .55 - 20 - foot() * .4, foot() ? 250 : 270));
+    const cap = Math.round(side.matches ? screen - 16 - foot() : Math.max(screen * .55 - 20 - foot() * .4, foot() ? 250 : 270));
     if (free <= cap) return { k: 1, h: free };
     if (w >= 600) return { k: 1, h: Math.max(cap, Math.round(w * rDesk * .85)) };
     return { k: side.matches ? Math.min(1.3, Math.max(1, 600 / w)) : Math.max(Math.min(1.2, Math.sqrt(free / cap)), Math.min(1.37, 370 / cap)), h: cap };
