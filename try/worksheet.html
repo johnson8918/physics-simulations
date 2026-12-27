@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=860">
+<meta name="robots" content="noindex">
+<title>Worksheet</title>
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url("assets/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:block}
+html{background:#dfe4ec;color-scheme:light}
+body{margin:0;font-family:"Hanken Grotesk",system-ui,sans-serif}
+.bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px}
+.bar a,.bar button{box-sizing:border-box;min-height:48px;padding:0 22px;display:inline-flex;align-items:center;border:2px solid #0f1520;border-radius:12px;background:#fff;color:#0f1520;font:700 18px/1 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.bar button{background:#ffd60a}.bar :focus-visible{outline:3px solid #1f7fd1;outline-offset:2px}
+#none{max-width:600px;margin:40px auto;padding:0 20px;font-size:20px;text-align:center}
+@media screen{.paper{box-shadow:0 2px 16px rgba(15,21,32,.25);margin-bottom:30px!important}}
+@media print{html{background:none}.bar{display:none}}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" id="print">Print</button><a id="back" href="index.html">Back to the game</a></div>
+<main id="sheet"></main>
+<script src="catalogue.js"></script>
+<script src="assets/stars.js?v=5"></script>
+<script src="assets/worksheets.js?v=5"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), name = q.get('game') || '', all = SIMULATIONS.filter(s => s.page.split('/').pop() === name + '.html'), s = all.find(z => z.course === q.get('course')) || all[0], box = document.getElementById('sheet'), back = document.getElementById('back');
+  const css = document.createElement('style'); css.textContent = Worksheets.CSS; document.head.append(css);
+  document.getElementById('print').onclick = () => print();
+  if (!s || !Worksheets.S[name]) { document.getElementById('print').remove(); back.textContent = 'All games'; box.innerHTML = '<p id="none">There is no worksheet here. Open a game and press Print a worksheet.</p>'; return; }
+  back.href = simLink(s) + '#game'; document.title = Worksheets.S[name].t + ', worksheet';
+  box.innerHTML = Worksheets.html(name, s.course, simTag(s));
+})();
+</script>
+</body>
+</html>

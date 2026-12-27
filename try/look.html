@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Stars look</title><style>body{font:14px monospace;margin:6px}iframe{border:1px solid #888}pre{white-space:pre-wrap;margin:4px 0}</style></head><body>
+<button id="b">Show saved</button> <button id="old">Set old stars</button> <pre id="o"></pre><div id="f"></div>
+<script>
+const q=new URLSearchParams(location.search),o=document.getElementById('o');
+const show=()=>{o.textContent=Object.keys(localStorage).map(k=>k+' = '+localStorage[k]).join('\n')};show();
+b.onclick=show;
+/* stars as the version before the update saves them: 1 beaten, 2 beaten on the first try */
+old.onclick=()=>{localStorage.stars=JSON.stringify({'motion-graphs':{d:3,g:4,l:{1:2,2:1}},'tug-of-war':{d:1,g:1,w:2,r:2}});show()};
+for(const p of (q.get('p')||'').split(',').filter(Boolean)){const i=document.createElement('iframe');i.src=p;i.width=q.get('w')||600;i.height=q.get('h')||700;f.append(i)}
+</script></body></html>

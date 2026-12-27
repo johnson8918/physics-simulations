@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot objects and colour · SPH4U</title>
+<meta name="description" content="Heat an object from dull red to blue-white and watch its spectrum grow and shift.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=69"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A glowing object beside a graph of intensity against wavelength, with the visible colours marked."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A stove element glows red. If it could get much hotter without melting, what colour would it turn?</span></p>
+      <p><b>Try</b> <span>Heat the object slowly and stop when it first glows. Keep that curve, then heat it more and compare the two.</span></p>
+      <p><b>Explain</b> <span>When the peak moves to a shorter wavelength, does the object give off less red light than before? Why don’t objects at room temperature glow?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Hot objects and colour</h1>
+    <p class="note">The object is treated as a blackbody. The coloured strip on the graph is the light we can see.</p>
+    <style>#pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}#pre .btn{padding:4px 6px;line-height:1.2;font-size:14.5px}.row .btn{flex:1 1 130px}</style>
+    <div class="ctl"><label for="tt">Temperature T <output id="tto"></output></label><input type="range" id="tt" min="0" max="1000" step="1" value="0"></div>
+    <div class="ctl" style="display:none"><label for="tk">Temperature T <output id="tko"></output></label><input type="range" id="tk" min="1000" max="12000" step="50" value="3000"></div>
+    <div class="row"><button class="btn acc" id="heat">Heat it up</button><button class="btn" id="keep">Keep this curve</button></div>
+    <div id="pre" role="group" aria-label="Examples"><button class="btn" data-t="1000">Stove element</button><button class="btn" data-t="2800">Lamp filament</button><button class="btn" data-t="3500">Betelgeuse</button><button class="btn" data-t="5800">The Sun</button><button class="btn" data-t="12000">Rigel</button></div>
+    <div>
+      <label class="sw">Show the peak <input type="checkbox" id="pk" checked></label>
+      <label class="sw">Show the classical prediction <input type="checkbox" id="cl"></label>
+    </div>
+    <div id="out"></div>
+    <p class="formula">λ<sub>max</sub> = 2.90 × 10⁻³ m·K / T</p>
+  </div>
+</section>
+<footer><p>Colours are worked out from the whole visible part of the curve. The brightness of the picture is compressed, because a real object at 6000 K is far too bright to show beside one at 1000 K. The vertical scale jumps by ten times when the curve outgrows it.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script>
+{
+const { $, C, TAU, f, clamp, mix, fit, back, width, txt, rr, line, disc, axes, tiles, unit, set, loop, nm, srgb, pure, LS, LR, LP } = Kit, T0 = 700, T1 = 12000, X1 = 3000;
+const h = 6.626e-34, c0 = 2.998e8, kB = 1.381e-23, sB = 5.67e-8;
+/* power given off per square metre per nanometre, in kW, at wavelength l (nm) */
+const planck = (l, T) => { const m = l * 1e-9, e = h * c0 / (m * kB * T); return l < 1 || e > 600 ? 0 : 2 * Math.PI * h * c0 * c0 / m ** 5 / Math.expm1(e) * 1e-12; }, classic = (l, T) => { const m = l * 1e-9; return 2 * Math.PI * c0 * kB * T / m ** 4 * 1e-12; };
+const VIS = []; for (let l = 380; l <= 740; l += 5) VIS.push([l, nm(l)]); const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/* the light an eye would get, as linear red, green and blue */
+const seen = T => VIS.reduce((a, [l, c]) => { const p = planck(l, T) * 5; return a.map((v, i) => v + p * c[i]); }, [0, 0, 0]), dim = Math.log10(lum(seen(800))), lit = Math.log10(lum(seen(2000)));
+const look = T => { const s = seen(T).map(v => Math.max(0, v)), m = Math.max(...s), k = clamp((Math.log10(Math.max(1e-30, lum(seen(T)))) - dim) / (lit - dim), 0, 1); return { hue: s.map(v => v / m), k }; };
+const val = p => T0 * (T1 / T0) ** (p / 1000), pos = T => 1000 * Math.log(T / T0) / Math.log(T1 / T0), near = v => v < 3000 ? Math.round(v / 10) * 10 : Math.round(v / 50) * 50;
+let T = near(val(0)), want = null, heat = false, kept = [], top = 0.01, ax = -2, jump = 0;
+const KC = [C.CY, C.PU, C.GN]; const put = v => { $('tt').value = Math.round(pos(v)); Kit.refill(); };
+$('tt').addEventListener('input', () => { heat = false; want = null; T = near(val(+$('tt').value)); }); $('heat').onclick = () => { heat = !heat; want = null; if (heat && T >= T1 * 0.999) T = T0; };
+document.querySelectorAll('#pre .btn').forEach(b => b.onclick = () => { heat = false; want = +b.dataset.t; }); $('keep').onclick = () => { if (kept.length === 3) kept = []; else if (!kept.includes(T)) kept.push(near(T)); };
+const rgb = a => 'rgb(' + srgb(a) + ')', deg = v => v < 10000 ? String(v) : String(v).replace(/(\d{3})$/, '\u202f$1'), num = v => v >= 9.95 || v === 0 ? f(v, 0) : String(+v.toPrecision(1));
+
+loop(dt => {
+  if (heat) { T = Math.min(T1, T * Math.exp(dt * 0.19)); if (T >= T1) heat = false; put(T); } else if (want) { T *= Math.exp(clamp(Math.log(want / T), -dt * 1.6, dt * 1.6)); if (Math.abs(T - want) < 1) { T = want; want = null; } put(T); }
+  const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), S = near(T), L = look(T), glow = L.k > 0.01; $('tto').textContent = deg(S) + ' K (' + deg(S - 273) + ' °C)'; set($('heat'), heat ? 'Stop heating' : 'Heat it up'); set($('keep'), kept.length === 3 ? 'Clear the kept curves' : 'Keep this curve');
+  back(x, W, H, false);
+
+  /* the object */
+  const ow = nar ? W : W * 0.32, oh = nar ? 88 : H, cx = nar ? 70 : ow * 0.54, cy = nar ? 44 : H * 0.44, R = nar ? 32 : Math.min(74, ow * 0.28), k = L.k, body = [0.045, 0.055, 0.08].map((v, i) => v * (1 - k) ** 2 + L.hue[i] * k ** 1.3), col = rgb(body), kind = T < 1750 ? 0 : T < 3400 ? 1 : 2;
+  x.save(); x.beginPath(); x.rect(0, 0, ow, oh); x.clip(); if (glow) { const r = R * (1.2 + 0.4 * k), g = x.createRadialGradient(cx, cy, R * 0.5, cx, cy, r), q = srgb(L.hue); g.addColorStop(0, `rgba(${q},${0.75 * k})`); g.addColorStop(0.5, `rgba(${q},${0.32 * k})`); g.addColorStop(1, `rgba(${q},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); } x.restore();
+  if (kind === 2) { disc(x, cx, cy, R * 0.86, col, '#fff', 2.2); }
+  else if (kind === 0) { const p = []; for (let a = 0.6; a <= TAU * 3.05; a += 0.08) p.push([cx + a / (TAU * 3.05) * R * Math.cos(a), cy + a / (TAU * 3.05) * R * Math.sin(a)]); const tail = p[p.length - 1]; p.push([tail[0] + R * 0.42, tail[1] + 2]); const lw = R * 0.19; line(x, p, '#fff', lw + 3.4); line(x, p, col, lw); }
+  else { const b = R * 0.8; x.beginPath(); x.arc(cx, cy - R * 0.12, b, Math.PI * 0.78, Math.PI * 2.22); x.lineTo(cx + R * 0.32, cy + R * 0.86); x.lineTo(cx - R * 0.32, cy + R * 0.86); x.closePath(); x.strokeStyle = '#fff'; x.lineWidth = 2.2; x.stroke(); x.fillStyle = '#8a9ab5'; rr(x, cx - R * 0.32, cy + R * 0.86, R * 0.64, R * 0.3, 4); x.fill(); x.stroke(); line(x, [[cx - R * 0.2, cy + R * 0.86], [cx - R * 0.42, cy - R * 0.08]], '#aeb9cc', 2); line(x, [[cx + R * 0.2, cy + R * 0.86], [cx + R * 0.42, cy - R * 0.08]], '#aeb9cc', 2); const p = []; for (let i = 0; i <= 90; i++) p.push([cx + (i / 90 - 0.5) * R * 0.84, cy - R * 0.08 - Math.abs(Math.sin(i / 90 * Math.PI * 7)) * R * 0.24]); line(x, p, col, nar ? 3.4 : 6); }
+  const ex = { 1000: 'Stove element', 2800: 'Lamp filament', 3500: 'Betelgeuse', 5800: 'The Sun', 12000: 'Rigel' }[S], name = ex || ['Stove element', 'Lamp filament', 'A star'][kind]; txt(x, LS('tk') ? name : ['Stove element', 'Lamp filament', 'A star'][kind], nar ? 136 : cx, nar ? 32 : cy + R * 1.85, { a: nar ? 'left' : 'center', s: nar ? 17 : 18, w: 800 }); if (!nar) txt(x, (LS('tk') ? deg(S) : '?') + ' K', cx, cy + R * 1.85 + 27, { a: 'center', s: 17, w: 700, c: C.TM }); else txt(x, (LS('tk') ? deg(S) : '?') + ' K', 136, 56, { s: 15, w: 700, c: C.TM }); if (!glow) txt(x, 'no visible glow', nar ? W - 12 : cx, nar ? 56 : cy - R * 1.5, { a: nar ? 'right' : 'center', s: nar ? 13.5 : 15, w: 700, c: C.TM });
+
+  /* the graph; its scale holds still until the curve outgrows it, then jumps by ten */
+  const lm = 2.898e6 / T, big = Math.max(...[T, ...kept].map(t => planck(Math.min(X1, 2.898e6 / t), t))); while (big > 10 ** ax) { ax++; jump = 1.4; } while (big < 10 ** ax * 0.085) { ax--; jump = 1.4; } const goal = 10 ** ax; top = Math.abs(Math.log(goal / top)) < 0.01 || dt === 0 ? goal : top * Math.exp(Math.log(goal / top) * Math.min(1, dt * 7)); jump = dt ? Math.max(0, jump - dt) : 0;
+  const G = nar ? { x: 50, y: oh + 56, w: W - 66 } : { x: ow + 62, y: 92, w: W - ow - 88 }; G.h = H - G.y - (nar ? 36 : 52); const Px = l => G.x + l / X1 * G.w, step = goal / (nar || H < 480 ? 2 : 5);
+  const cols = x.createLinearGradient(Px(380), 0, Px(740), 0); for (let i = 0; i <= 24; i++) cols.addColorStop(i / 24, pure(clamp(380 + 15 * i, 425, 680))); x.save(); x.globalAlpha = 0.16; x.fillStyle = cols; x.fillRect(Px(380), G.y, Px(740) - Px(380), G.h); x.restore();
+  const g = axes(x, { ...G, x0: 0, x1: X1, y0: 0, y1: top, xt: nar ? 1000 : 500, yt: Math.abs(top - goal) < goal * 0.02 ? step : 0, fy: num, s: nar ? 12 : 13 }), curve = (t, fn = planck) => { const p = []; for (let i = 0; i <= G.w; i += 1) { const v = fn(Math.max(1, i / G.w * X1), t); p.push([G.x + i, g.py(Math.min(v, top * 1.2))]); } return p; };
+  x.save(); x.beginPath(); x.rect(G.x, G.y - 1, G.w + 2, G.h + 2); x.clip();
+  const now = curve(T), area = (a, b, fill, al) => { x.save(); x.globalAlpha = al; x.fillStyle = fill; x.beginPath(); x.moveTo(Px(a), g.py(0)); now.forEach(q => { if (q[0] >= Px(a) && q[0] <= Px(b)) x.lineTo(...q); }); x.lineTo(Px(b), g.py(0)); x.closePath(); x.fill(); x.restore(); }; area(0, X1, '#8a9ab5', 0.16); area(380, 740, cols, 0.9);
+  kept.forEach((t, i) => line(x, curve(t), KC[i], 2.2, [8, 4])); if ($('cl').checked) line(x, curve(T, classic), C.RD, 2.4, [3, 4]); line(x, now, '#fff', 2.8);
+  if ($('pk').checked && lm < X1) line(x, [[Px(lm), g.py(planck(lm, T))], [Px(lm), g.py(0)]], C.YE, 2, [5, 4]); x.restore(); if ($('pk').checked && lm < X1 - 5) disc(x, Px(lm), g.py(planck(lm, T)), nar ? 4.5 : 5.5, C.YE, '#fff', 1.6);
+  const fs = nar ? 12.5 : 14, ty = G.y - (nar ? 45 : 58); txt(x, 'Intensity (kW/m² per nm)', G.x - (nar ? 38 : 48), ty, { s: nar ? 13.5 : 15, w: 700 }); if (jump > 0 && dt) txt(x, 'scale changed', G.x + G.w, ty, { a: 'right', s: fs, w: 700, c: C.YE });
+  txt(x, 'visible', Px(560), G.y - (nar ? 11 : 13), { a: 'center', s: fs, w: 700 }); txt(x, 'UV', Px(190), G.y - (nar ? 11 : 13), { a: 'center', s: fs, w: 700, c: C.TM }); txt(x, 'infrared', Px(nar ? 1150 : 1000), G.y - (nar ? 11 : 13), { a: 'left', s: fs, w: 700, c: C.TM });
+  if (kept.length || $('cl').checked) { let q = G.x + G.w; const row = G.y - (nar ? 28 : 36); [...($('cl').checked ? [['classical', C.RD]] : []), ...kept.map((t, i) => [deg(t) + ' K', KC[i]]).reverse()].forEach(([s, c]) => { q -= width(x, s, fs, 700); txt(x, s, q, row, { s: fs, w: 700, c }); q -= nar ? 11 : 16; }); }
+  if ($('pk').checked && lm >= X1 - 5) txt(x, 'peak: ' + f(LR('Peak wavelength λ', lm / 1000, 0.01)) + ' µm, off the graph', G.x + G.w - 6, G.y + 16, { a: 'right', s: fs, w: 700, c: C.YE });
+  txt(x, 'Wavelength λ (nm)', G.x + G.w, H - (nar ? 9 : 13), { a: 'right', s: nar ? 13 : 14.5, w: 700, c: C.TM });
+
+  loop.k = (loop.k || 0) + dt; if (loop.k > 0.12 || !loop.o) { loop.k = 0; loop.o = 1; let e = 0; for (let l = 380; l < 740; l += 2) e += planck(l + 1, S) * 2e3; const w = 2.9e6 / S; LP('Temperature T', S + ' K'); LP('Peak wavelength times temperature', '2.90 × 10⁻³ m·K'); const pc = e / (sB * S ** 4) * 100; tiles($('out'), [['Peak wavelength λ<sub>max</sub>', w >= 1000 ? unit(f(w / 1000, 2), 'µm') : unit(f(w, 0), 'nm')], ['The peak is in the', w > 740 ? 'infrared' : w < 380 ? 'ultraviolet' : 'visible'], ['Share of its energy given off as visible light', pc < 0.1 ? 'less than 0.1%' : f(pc) + '%', 1]]); }
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'tt', from: 512, to: 756, read: 'Peak wavelength', name: 'the peak wavelength', say: 'The object heats up from 3000 K to 6000 K.' },
+    { control: 'tt', from: 512, to: 756, read: 'Share', name: 'the share of its energy given off as visible light', say: 'The object heats up from 3000 K to 6000 K.' },
+    { control: 'tt', from: 512, to: 756, read: 'Peak wavelength times', name: 'the peak wavelength times the temperature', say: 'The object heats up from 3000 K to 6000 K.' },
+  ],
+  mystery: { control: 'tk', also: { tt: v => 1000 * Math.log(v / 700) / Math.log(12000 / 700) }, name: 'the temperature T', unit: 'K', hide: ['Temperature'], lock: ['#pre', '#heat', '#keep'], how: 'Use the peak wavelength to work it out.' },
+  real: { 'Peak wavelength λ': 0.02 }, calc: ['Share'],
+  table: { skip: ['tt', 'tk'], read: ['Temperature', 'Peak wavelength λ', 'Share'], names: { Share: 'Given off as visible light' } },
+});
+</script>
+</body>
+</html>
