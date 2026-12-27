@@ -81,7 +81,7 @@
       steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph, then choose how he starts.', 'Set the lever under the graph and press <b>Start</b>.', 'Move the lever, or press the arrow keys, to keep his line inside the band.'] },
     'projectile-motion': [
       { when: 'commander', t: 'Defend the Castle!', c: '#8fa8ff', e: 'ball', goal: 'Knock the enemy commander off the horse. You get three cannonballs.',
-        steps: ['Read where the commander is: how far away, and how far up or down.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Fire</b>. Miss three times and the army keeps coming.'] },
+        steps: ['Aim for the ring on the commander’s chest. Read how far away it is, and how far up or down.', 'Work out a <b>Launch speed</b> and a <b>Launch angle</b>, and set them.', 'Press <b>Fire</b>. Hitting the commander or the horse counts.'] },
       { t: 'Cannon Challenge', c: '#8fa8ff', e: 'ball', goal: 'Hit the target. You get three cannonballs.',
         steps: ['Read where the target is: how far away, and how far up or down.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Fire</b>. Landing within 1 m of the centre is a hit.'] }],
     'golf-on-a-slope': { t: 'Hole in One', c: '#8be38f', e: 'golf', goal: 'Drop the ball in the hole, up the hill or down it. You get three balls.',
