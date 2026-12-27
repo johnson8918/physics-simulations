@@ -384,7 +384,8 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       gameTabs(panel);
       views(panel);
     }
-    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=5'; document.head.append(s); } /* achievement stars, best scores and worksheets */
+    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=5&p=2'; document.head.append(s); } /* achievement stars, best scores and worksheets */
+    for (const f of ['predict-list', ...(window.Lab ? [] : ['lab']), 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=2'; document.head.append(s); } /* Predict first, in Lab tools */
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
@@ -510,6 +511,7 @@ input[type=range].z::-webkit-slider-runnable-track{background:linear-gradient(to
 input[type=range].z::-moz-range-track{background:linear-gradient(to right,var(--line) min(var(--p),var(--zx)),var(--cy) min(var(--p),var(--zx)),var(--cy) max(var(--p),var(--zx)),var(--line) max(var(--p),var(--zx)))}
 input[type=range].z::-moz-range-progress{background:none}
 .z0{display:block;position:relative;width:100%;height:13px;margin:-2px 2px 0;font-size:12px;line-height:13px;font-weight:700;color:var(--mute);pointer-events:none;user-select:none;-webkit-user-select:none}
+input.z[hidden]+.z0{display:none}
 .z0 i{position:absolute;left:var(--zx);transform:translateX(-50%);font-style:normal}
 @media(pointer:coarse){input[type=range].z,.z0{--tw:28px}}`;
   document.head.append(css);

@@ -261,7 +261,7 @@ window.Stars = (() => {
 
     /* ---- the simulation: three small things to try. They count only after someone has touched the page, and once the hand is still */
     if (HAS.demo.includes(name)) {
-      const s = document.createElement('script'); s.src = root + 'assets/stars-goals.js?v=' + V; s.onload = () => { goals = (window.StarGoals || {})[name] || null; if (goals) { goals = goals.map(g => g === 'mystery' ? ['Solve the Mystery in Lab tools'] : g === 'predict' ? ['Get a Predict first question right in Lab tools'] : g); watch(); } draw(); }; document.head.append(s);
+      const s = document.createElement('script'); s.src = root + 'assets/stars-goals.js?v=' + V; s.onload = () => { goals = (window.StarGoals || {})[name] || null; if (goals) { goals = goals.map(g => g === 'mystery' ? ['Answer Predict first or solve the Mystery in Lab tools'] : g === 'predict' ? ['Answer a Predict first question in Lab tools'] : g); watch(); } draw(); }; document.head.append(s);
     }
     function watch() {
       const flat = e => text(e).replace(/\u00a0/g, ' '), plain = v => String(v).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
@@ -286,8 +286,9 @@ window.Stars = (() => {
       };
       const win = i => { const s = me(), was = bits(s.d); if ((s.d | 0) & 1 << i) return; s.d = (s.d | 0) | 1 << i; earned(was); };
       const lab = panel.querySelector('.lab-card');
+      document.addEventListener('predicted', () => goals.forEach((g, i) => { if (!g[1]) win(i); })); /* an answer in Lab tools, from predict.js */
       if (lab) new MutationObserver(() => { if (!lab.classList.contains('hit')) return; goals.forEach((g, i) => { if (!g[1] && (/Mystery/.test(g[0]) ? lab.querySelector('.lab-ans') : lab.querySelector('.lab-pick'))) win(i); }); }).observe(lab, { attributes: true, attributeFilter: ['class'] });
-      const check = () => { if (!touched || document.hidden || inGame() || now() - since < 450 || lab && !lab.hidden && lab.querySelector('.lab-pick')) return; goals.forEach((g, i) => { if (!g[1] || (get(name).d | 0) & 1 << i) return; let ok = false; try { ok = g[1](h, mem[i]); } catch (e) {} if (ok) win(i); }); };
+      const check = () => { if (!touched || window.Lab && Lab.predicting || document.hidden || inGame() || now() - since < 450 || lab && !lab.hidden && lab.querySelector('.lab-pick')) return; goals.forEach((g, i) => { if (!g[1] || (get(name).d | 0) & 1 << i) return; let ok = false; try { ok = g[1](h, mem[i]); } catch (e) {} if (ok) win(i); }); };
       setInterval(check, 300); api.check = check; api.h = h;
     }
 

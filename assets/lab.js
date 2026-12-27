@@ -57,28 +57,45 @@ window.Lab = (() => {
 
   /* ---------- predict first ---------- */
   const WORDS = { up: 'It goes up', down: 'It goes down', same: 'It stays the same' };
-  let run = 0;
+  let run = 0, first = null, wasReal = false;
   async function ask(i) {
-    const me = ++run; qi = i % cfg.predict.length; Q = cfg.predict[qi]; lock(false);
+    const n = cfg.predict.length + (first ? 1 : 0), me = ++run; qi = i % n; lock(false); ui.card.classList.remove('hit', 'miss', 'pf');
+    /* the question from predict.js comes first. fresh() starts each question from the settings that the page opened with */
+    if (first) { await first.fresh(); if (me !== run) return; if (!qi) { Q = null; first.ask(ui.card, n > 1 ? () => ask(1) : null, close); return; } }
+    Q = cfg.predict[first ? qi - 1 : qi];
     for (const k in cfg.predict.base || {}) setCtl(k, cfg.predict.base[k]); for (const k in Q.base || {}) setCtl(k, Q.base[k]); if (Q.click) press(Q.click); setCtl(Q.control, Q.from); lock(true);
-    ui.card.innerHTML = `<p class="lab-q"><b>${Q.say}</b> Nothing else changes.</p><p>What happens to ${Q.name}?</p><p class="lab-small">The controls are locked until you guess and watch.</p><div class="lab-pick"></div><p class="lab-say" hidden></p><div class="row" hidden><button class="btn acc" data-a="next">Next question</button><button class="btn" data-a="try">Try it yourself</button></div>`;
+    ui.card.innerHTML = `<p class="lab-q"><b>${Q.say}</b> Nothing else changes.</p><p>What happens to ${Q.name}?</p><p class="lab-small">The controls are locked until you guess and watch.</p><div class="lab-pick"></div><p class="lab-say" hidden></p><div class="row" hidden><button class="btn acc" data-a="next">Next question</button><button class="btn" data-a="try">Close</button></div>`;
     const pick = ui.card.querySelector('.lab-pick'), say = ui.card.querySelector('.lab-say'), small = ui.card.querySelector('.lab-small'), end = ui.card.querySelector('.row');
     pick.innerHTML = Object.keys(WORDS).map(k => `<button class="btn" data-g="${k}">${WORDS[k]}</button>`).join(''); pick.querySelectorAll('button').forEach(b => { b.disabled = true; });
     if (Q.run) press(cfg.run);
-    const a = await waitFor(() => exact(Q.read), 15000); if (me !== run) return;
+    const a = await waitFor(() => Q && exact(Q.read), 15000); if (me !== run) return;
     pick.querySelectorAll('button').forEach(b => { b.disabled = false; b.onclick = () => play(b.dataset.g); });
     async function play(g) {
       pick.querySelectorAll('button').forEach(b => { b.disabled = true; b.setAttribute('aria-pressed', b.dataset.g === g); }); small.hidden = true; say.hidden = false; say.textContent = 'Watch the demo.';
       const r = $(Q.control), n = r.tagName === 'SELECT' ? 1 : 40;
       for (let k = 1; k <= n; k++) { const q = k / n, s = q * q * (3 - 2 * q); setCtl(Q.control, n === 1 ? Q.to : +Q.from + (Q.to - Q.from) * s); await new Promise(z => setTimeout(z, 40)); if (me !== run) return; }
       setCtl(Q.control, Q.to); if (cfg.run && Q.run !== false) press(cfg.run);
-      const b = await waitFor(() => exact(Q.read), 15000); if (me !== run) return; if (Q.run) await new Promise(z => setTimeout(z, 500));
+      const b = await waitFor(() => Q && exact(Q.read), 15000); if (me !== run) return; if (Q.run) await new Promise(z => setTimeout(z, 500));
       const got = !a || !b || Math.abs(b.n - a.n) <= Math.max(0.01 * Math.abs(a.n), 0.51 * 10 ** (a.p - a.dec)) ? 'same' : b.n > a.n ? 'up' : 'down', U = v => show(v, v.n) + join(v.unit);
       say.innerHTML = `<b>You said:</b> ${WORDS[g].replace('It ', 'it ')}.<br><b>The demo:</b> ${got === 'same' ? 'it stays the same, ' + U(b) : `it goes ${got}, from ${U(a)} to ${U(b)}`}.`;
       ui.card.classList.toggle('hit', g === got); ui.card.classList.toggle('miss', g !== got); end.hidden = false;
-      end.querySelector('[data-a=next]').onclick = () => ask(qi + 1); end.querySelector('[data-a=try]').onclick = e => { lock(false); e.target.disabled = true; };
+      end.querySelector('[data-a=next]').onclick = () => ask(qi + 1); end.querySelector('[data-a=try]').onclick = close;
     }
     ui.card.classList.remove('hit', 'miss');
+  }
+
+  /* Close, on a question: the box goes back to Off, and the page to how the student left it */
+  const close = () => { setMode('off'); const b = ui.seg && ui.seg.querySelector('[data-m=predict]'); if (b) b.focus({ preventScroll: true }); };
+  /* predict.js hands over the first question of the page: { same, enter, fresh, ask, leave }. A page without Predict first, or without this box, gets it here */
+  function setFirst(o) {
+    if (!box) setup({ predict: [] }); if (!cfg) return;
+    if (!cfg.predict) {
+      cfg.predict = []; const b = document.createElement('button'); b.type = 'button'; b.dataset.m = 'predict'; b.textContent = 'Predict first'; b.setAttribute('aria-pressed', 'false'); b.onclick = () => setMode('predict');
+      if (!ui.seg) { ui.seg = document.createElement('div'); ui.seg.className = 'seg'; ui.seg.setAttribute('role', 'group'); ui.seg.setAttribute('aria-label', 'Investigation'); ui.seg.innerHTML = '<button type="button" data-m="off" aria-pressed="true">Off</button>'; ui.seg.firstChild.onclick = () => setMode('off'); ui.card.before(ui.seg); }
+      ui.seg.firstElementChild.after(b); box.querySelector('summary small').insertAdjacentHTML('afterbegin', '<span class="nb">Predict first ·</span> ');
+    }
+    first = o; const old = cfg.predict, twice = q => o.same.some(s => { const m = /^(\S+) (.*?)(?: @([\d.]+))?$/.exec(s); return q.control === m[1] && q.read.startsWith(m[2]) && (m[3] === undefined || +q.from === +m[3]); });
+    cfg.predict = old.filter(q => !twice(q)); if (old.base) cfg.predict.base = old.base;
   }
 
   /* ---------- mystery ---------- */
@@ -111,7 +128,8 @@ window.Lab = (() => {
 
   /* ---------- turning things on and off ---------- */
   function setMode(m) {
-    run++; lock(false); if (mode === 'mystery') unhide(); mode = m; M = Q = null;
+    run++; lock(false); if (mode === 'mystery') unhide(); const was = mode; if (first && m === 'predict' && was !== m) { wasReal = real; first.enter(); }
+    mode = m; M = Q = null; if (first && was === 'predict' && m !== was) { first.leave(); if (wasReal) setReal(true); }
     ui.card.hidden = m === 'off'; ui.card.innerHTML = ''; ui.card.className = 'lab-card';
     if (ui.seg) ui.seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
     if (ui.real) { if (m === 'predict' && real) setReal(false); ui.real.disabled = m === 'predict'; }
@@ -231,5 +249,5 @@ window.Lab = (() => {
   /* the text of the pressed button beside (or at) the button with this id */
   const picked = id => { const b = $(id), p = b && b.parentElement.querySelector('[aria-pressed=true]'); return p ? plain(p.innerHTML) : ''; };
 
-  return { setup, tiles, picked, put, read, show: canShow, real: isReal, _: { parse, csv, tsv, exact, get M() { return M; }, get T() { return T; } } };
+  return { setup, tiles, picked, put, read, show: canShow, real: isReal, first: setFirst, get predicting() { return mode === 'predict'; }, _: { parse, csv, tsv, exact, get M() { return M; }, get T() { return T; } } };
 })();

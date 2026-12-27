@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Particles fired one at a time at two openings, landing as dots on a screen above a graph of where they land."></canvas></div>
@@ -54,6 +54,7 @@ let kind = 'e', hits = [], queue = 0, credit = 0, fly = null, flash = [], drawn 
 const cv = document.createElement('canvas'), cx2 = cv.getContext('2d');
 const wipe = () => { hits = []; queue = 0; credit = 0; fly = null; flash = []; reset = true; };
 seg($('kind'), v => { if (v !== kind) { kind = v; wipe(); } }); $('cl').onclick = wipe; ['ve', 'dd', 'vb', 'db', 'cv'].forEach(i => $(i).addEventListener('input', wipe));
+window.PageState = () => { const h = hits.slice(), q = queue; return () => { hits = h.slice(); queue = q; credit = 0; fly = null; flash = []; reset = true; }; };
 [['f1', 1], ['f2', 100], ['f3', 5000]].forEach(([i, n]) => $(i).onclick = () => { queue = Math.min(MAX - hits.length, queue + n); });
 /* chance of landing at u, where u runs from −1 to 1 across the screen; the largest value is 1 */
 const sinc2 = q => Math.abs(q) < 1e-9 ? 1 : (Math.sin(q) / q) ** 2;
@@ -123,7 +124,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [

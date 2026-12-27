@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -413,7 +413,7 @@ window.INTRO = { t: 'Pizza Delivery', c: '#7fb4ff', e: 'pizza', goal: 'Drive fou
 /* the first-time hand, pointer.js: plan a speed, set it, and once the car is about to go, the lever: up and down until it has been moved */
 window.POINT = ['answer', 'go', () => { const { J, gas } = window.GameTest; if (J.used) return false; if (J.lev && J.st === 'drive') { J.used = 1; return false; } if (gas.hidden) return null; const c = document.getElementById('view'), b = c.getBoundingClientRect(), g = gas.children[1].getBoundingClientRect(), z = b.width / (c.W || b.width); return g.height ? { x: (g.left + g.width / 2 - b.left) / z, y: (g.top + g.height / 2 - b.top) / z, drag: [0, -g.height * 0.36 / z], gap: 20 / z, stay: true } : null; }];
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [

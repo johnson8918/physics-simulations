@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim" id="p-energy">
   <div class="left">
     <div class="stage"><canvas id="c5"></canvas></div>
@@ -86,6 +86,7 @@ const C=3e8;
 let Ek=0,ang=0,angN=0;const MC2=0.511,ME=9.11e-31;
 const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sci=v=>{if(!v)return '0';const [m,e]=v.toExponential(2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
+window.PageState=()=>{const e=Ek;return ()=>{Ek=e;};};
 $('p01').onclick=()=>{Ek=+(Ek+0.1).toFixed(3);};$('p1').onclick=()=>{Ek=+(Ek+1).toFixed(3);};$('z5').onclick=()=>{Ek=0;};
 function tunnel(x,W,H){x.fillStyle='#0c1424';x.fillRect(0,0,W,H);x.strokeStyle='rgba(150,175,210,.06)';x.lineWidth=1;for(let p=.5;p<W;p+=48){x.beginPath();x.moveTo(p,0);x.lineTo(p,H);x.stroke();}for(let p=.5;p<H;p+=48){x.beginPath();x.moveTo(0,p);x.lineTo(W,p);x.stroke();}}
 function drawEnergy(dt,t){
@@ -130,7 +131,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   table: { read: ['Work done', 'γ', 'Real speed', 'Newton predicts', 'p =', 'Etotal'] },

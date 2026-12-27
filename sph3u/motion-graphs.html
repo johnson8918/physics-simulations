@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car on a straight road above its position, velocity and acceleration graphs, which share one time axis."></canvas></div>
@@ -101,6 +101,7 @@ const wipe = () => { const i = +$('ex').value, d = i >= 0 ? match(i).d0 : 0; rec
 fill();
 Kit.seg($('way'), v => { way = v; $('kv').style.display = $('ka').style.display = v === 's' ? '' : 'none'; $('kx').style.display = v === 's' ? 'none' : ''; fill(); T = v === 'g' ? DRAG : 8; $('tm').max = T; if (v === 'g') wipe(); else { t = 0; on = true; } });
 $('ex').onchange = () => { if (way === 'g') wipe(); else { t = 0; on = true; } };
+window.PageState = () => { const a = [way, rec, t, on, aim, soft]; return () => { if (way === a[0]) { [, rec, t, on, aim, soft] = a; live = held = false; } }; };
 $('go').onclick = () => { if (t >= T) t = 0; on = !on; };
 $('re').onclick = () => { if (way === 'g') wipe(); t = 0; on = false; };
 $('tm').oninput = () => { if (live) return; t = +$('tm').value; on = false; };
@@ -416,7 +417,7 @@ window.POINT = [() => J.st === 'aim' && J.k !== 'a' && !J.hold ? { x: L.px(J.z.d
 fresh(); Game.ride = J; Game.setup({ canvas: 'view', aria: 'A school hallway where Mr. Li rides a scooter above a graph to match. Drag him along the hallway, or drive him with the left and right arrow keys.', draw, leave() { ready(goal(J.r)); } });
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [

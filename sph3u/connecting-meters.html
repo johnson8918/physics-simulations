@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A working circuit beside a meter with a display, ready to be dragged into place. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -39,7 +39,7 @@
 </section>
 <footer><p>OL means “over the limit”: the value is too big for the meter to show. Meters here can’t be damaged, but real ones can.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/circuit.js?v=4"></script>
+<script src="../assets/circuit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script>
 {
@@ -123,6 +123,7 @@ function draw() {
   if (B.sol && !(B.drag && B.drag.moved)) set($('see'), T[kind].see().replace(/(\d) (Ω|V)/g, '$1&nbsp;$2'));
   $('show').disabled = step > 2; const n = { A: 'V', V: 'O' }[kind]; $('next').hidden = step < 3 || !n; if (n) $('next').textContent = 'Next: the ' + NAME[n].toLowerCase();
 }
+window.PageState = () => { const a = [kind, step, first, { ...seen }], b = B.keep(); return () => { [kind, step, first] = a; seen = { ...a[3] }; b(); draw(); }; };
 const pick = seg($('meter'), begin); $('next').onclick = () => pick({ A: 'V', V: 'O' }[kind]); $('again').onclick = () => begin(kind);
 $('show').onclick = () => { if (step > 2) return; if (kind === 'O' && step && !over('res', 1)) { if (meter()) B.remove(meter().id); B.place('O', 'v,2,1', {}, 1); } const g = T[kind].show[step](); if (g) { if (meter()) B.remove(meter().id); B.place(kind, g[0], {}, g[1]); } else B.edit(meter().id, () => {}); };
 seg($('flow'), v => { flow = v; say(); });

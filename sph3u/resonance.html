@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three buildings of different heights on a city street in an earthquake, above a graph of sway against frequency."></canvas></div>
@@ -63,6 +63,7 @@ Sfx.use('quake');
 const { $, C, TAU, f, clamp, fit, back, txt, rr, line, disc, axes, tiles, unit, set, loop , LS, LR, LP } = Kit, { City } = Scenery;
 const B = [{ n: 5, c: C.CY, h: 0.34, w: 84, nm: 'A' }, { n: 10, c: C.YE, h: 0.6, w: 80, nm: 'B' }, { n: 20, c: C.OR, h: 1, w: 76, nm: 'C' }].map(b => ({ ...b, f0: 10 / b.n, y: 0, v: 0, pk: 0, pt: 0 }));
 let ph = 0, on = true, env = 1, nud = -1, clock = 0;
+window.PageState = () => { const q = B.map(b => ({ ...b })), a = [on, env, nud]; return () => { B.forEach((b, i) => Object.assign(b, q[i])); [on, env, nud] = a; }; };
 $('go').onclick = () => { on = !on; nud = -1; };
 $('nu').onclick = () => { on = false; env = 0; nud = 0; B.forEach(b => { b.y = 22; b.v = 0; b.pk = b.pt = 0; }); };
 loop((dt, t) => {
@@ -388,7 +389,7 @@ match(); Game.setup({ canvas: 'view', aria: 'A playground swing from the side. M
 if (window.__test) window.GameTest = { K, get q() { return q; }, get M() { return M; }, set M(v) { M = v; }, ready, press, clock, again, move };
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   predict: [

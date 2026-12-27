@@ -142,6 +142,7 @@ const Circuit = (() => {
     B.load = (list, keep) => { if (!keep) { past = []; future = []; } else save(); B.parts = []; for (const [k, e, o] of list) B.parts.push(make(k, e, o)); B.sel = null; B.drag = null; changed(); };
     const restore = s => { B.parts = JSON.parse(s); id = Math.max(id, ...B.parts.map(p => p.id + 1)); changed(); };
     B.undo = () => { if (past.length) { future.push(snap()); restore(past.pop()); } }; B.redo = () => { if (future.length) { past.push(snap()); restore(future.pop()); } };
+    B.keep = () => { const s = snap(), p = past.slice(), f = future.slice(); return () => { past = p.slice(); future = f.slice(); B.sel = null; restore(s); }; }; /* for Predict first in Lab tools */
     B.canUndo = () => past.length > 0; B.canRedo = () => future.length > 0;
     B.edit = (i, fn, quiet) => { const p = byId(i); if (!p) return; if (!quiet) save(); fn(p); const ph = phase; changed(); phase = ph; };
     B.save = save; B.byId = byId;

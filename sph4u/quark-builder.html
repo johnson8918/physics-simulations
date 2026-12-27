@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three quarks joined by the strong force inside a particle, with their electric charges added below."></canvas></div>
@@ -51,6 +51,7 @@ parts = [mk('u', false, -1, 0.5), mk('u', false, 1, 0.5), mk('d', false, 0, -1)]
 $('pal').innerHTML = ['u', 'd', 's'].map(q => `<button data-q="${q}" aria-label="Add ${Q[q][0]} quark">${q}<small>${Q[q][0]}</small></button>`).join('') + ['u', 'd', 's'].map(q => `<button data-q="${q}" data-a="1" aria-label="Add ${Q[q][0]} antiquark"><span class="ov">${q}</span><small>anti${Q[q][0]}</small></button>`).join('');
 $('pal').onclick = e => { const b = e.target.closest('button'); if (!b || fx) return; if (extra.length || parts.length >= 3) parts = []; extra = []; parts.push(mk(b.dataset.q, !!b.dataset.a, 0, 2.6)); Sfx.cut(); if (parts.length > 1) Sfx.play('stick', { k: 0.4, gain: 0.7, after: 0.25 }); if (bound(parts)) Sfx.play('ding', { after: 0.35 }); };
 $('un').onclick = () => { if (fx) return; Sfx.cut(); if (extra.length) extra = []; else parts.pop(); }; $('cl').onclick = () => { Sfx.cut(); fx = null; extra = []; parts = []; };
+window.PageState = () => { const p = parts.map(q => ({ ...q })), e = extra; return () => { fx = null; parts = p.map(q => ({ ...q })); extra = e; }; };
 $('bd').onclick = () => { if (kind(parts).name === 'neutron' && !fx) { extra = []; fx = { k: 'beta', t: 0, i: parts.findIndex(p => p.q === 'd') }; } };
 $('pl').onclick = () => { if (!fx && bound(parts)) { extra = []; fx = { k: 'pull', t: 0, i: parts.length - 1 }; } };
 const charge = p => p.reduce((a, q) => a + Q[q.q][1] * (q.anti ? -1 : 1), 0);

@@ -34,7 +34,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Pull the yellow arrow out of the plane: it points along the <b>heading</b>, and its length is the <b>airspeed</b>. Typing works too.', 'Type the <b>time in the air</b>, press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A world map with the westerly and easterly winds and fifteen cities to pick. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"></div></div>
@@ -132,6 +132,7 @@ const tap = n => { if (!picking || picked) return; if (!start) start = n; else i
 const PK = {}; for (const n in CITY) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = n; b.onclick = () => tap(n); b.onpointerenter = b.onfocus = () => { hover = n; }; b.onpointerleave = b.onblur = () => { if (hover === n) hover = ''; }; $('pk').append(b); PK[n] = b; }
 $('sch').onclick = $('gch').onclick = choose; $('solve').onclick = () => $('gview').querySelector('[data-v=game]').click(); $('gnew').onclick = () => { problem(); restart(); };
 /* the Lab tools and the tests set a route by its two letters */
+window.PageState = () => { const a = [start, id, picking, picked]; return () => { if ([start, id, picking, picked].join() !== a.join()) { [start, id, picking, picked] = a; if (!picking) plan(); restart(); } }; };
 $('rt').addEventListener('change', () => { const r = $('rt').value; if (r === 'any' && id) return; const q = r === 'any' ? 'OL' : r; start = q[0]; id = q[1]; picking = false; picked = 0; plan(); });
 /* the game: the heading is flown as typed. The time is judged on landing, and a wrong try shows no number that gives the answer away */
 $('ggo').onclick = () => { if (on || solved) return; const { h, v } = mean(), T = parseFloat($('gh2').value), ask = h === null && v === null ? 'Pull the yellow arrow out of the plane first, or type the heading and the airspeed.' : h === null ? 'Type an angle from 0 to 90 for the heading.' : v === null ? 'Type the airspeed in km/h, or pull the arrow.' : !(T > 0) ? 'Type the time in hours.' : ''; if (ask) { say(ask); return; } restart(); typed = { h, v, T }; say(''); on = true; };
@@ -345,7 +346,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   run: 'go',

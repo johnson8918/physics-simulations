@@ -97,7 +97,7 @@ The 3D page uses [three.js](https://threejs.org) (MIT licence). The typeface is 
 
 | Tool | What the student does |
 |---|---|
-| Predict first | Reads "one thing changes", picks up, down or the same, then the demo plays and shows both answers. It never explains why. |
+| Predict first | The page's own question from `predict-list.js` comes first: a guess, the demo, then three reasons to choose from and the explanation. "Next question" goes on to the ones where one thing changes and the student picks up, down or the same. Close puts every setting back. |
 | Mystery | One control gets a hidden value. Takes readings, types an answer, checks it (within 5%, or 10% with realistic readings on). |
 | Realistic measurements | Readings vary a little each time, so they repeat and average. Values the page only calculates are left out while it is on. |
 | Data table | Records the settings and readings on the screen, with an optional label. Remove a row, clear, download CSV, copy. |
@@ -108,7 +108,7 @@ The 3D page uses [three.js](https://threejs.org) (MIT licence). The typeface is 
 2. After the page's own script, before `</body>`:
 
 ```html
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   run: 'go',                         // button that starts the demo, if there is one

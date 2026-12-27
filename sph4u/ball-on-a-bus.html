@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A ball on a moving bus, as seen by an observer on the platform and an observer on the bus, with a free-body diagram of the ball for each observer"></canvas></div>
@@ -59,6 +59,7 @@ const FIC = '#e2b8ff', ACC = '#ff8fc0', BUS = C.CY, BALL = C.YE, INK = '#0b1220'
 const S = { kind: 'F', side: 'B', run: true, go: 0, out: 0 };
 const setA = v => { const e = $('acc'); if (+e.value === v) return; S.own = true; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); S.own = false; };
 /* every run brings the bus in at the left, cruising; just after that it takes the acceleration go. To speed up, it starts from rest: it stands for a moment, and then the ball stays put on the road until the back wall reaches it. The road is ROAD metres long in the picture */
+window.PageState = () => { const s = { ...S }, copy = () => ({ marks: s.marks.slice(), trail: s.trail.slice() }); Object.assign(s, copy()); return () => Object.assign(S, s, copy()); };
 const start = () => { Object.assign(S, { t: 0, x: S.go > 0 ? REST : FROM, v: S.go > 0 ? 0 : 7, a: 0, q: 0, u: 0, th: 0, w: 0, crush: 0, wall: 0, marks: [], trail: [], tick: 0, hold: false, run: true, lead: S.go > 0 ? 0.5 : S.go ? 0.15 : 0 }); setA(0); };
 Kit.seg($('side'), v => { S.side = v; }); Kit.seg($('kind'), v => { S.kind = v; start(); });
 $('drive').querySelectorAll('button').forEach(b => { b.onclick = () => { S.go = +b.dataset.v; start(); }; });
@@ -281,7 +282,7 @@ Kit.loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({ table: { read: ['String angle', 'Bus', 'Ball, seen from the platform', 'Ball, seen from the bus'], first: [{ name: 'Object', get: () => Lab.picked('#kind') }] } });
 </script>

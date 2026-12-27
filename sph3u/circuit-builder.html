@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A circuit board with a battery, bulbs and wires, moving charges and a tray of parts to drag. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -44,7 +44,7 @@
 </section>
 <footer><p>Here the battery, the wires and the ammeter have almost no resistance, and the voltmeter has 10&nbsp;MΩ. A real bulb’s resistance goes up as it heats, but these bulbs keep the same resistance.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/circuit.js?v=4"></script>
+<script src="../assets/circuit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script>
 {
@@ -84,6 +84,7 @@ function note() {
 }
 let sliding = false; $('vl').addEventListener('input', () => { if (!sliding) { B.save(); sliding = true; } B.edit(B.sel, p => { p.val = +$('vl').value; }, true); }); $('vl').addEventListener('change', () => { sliding = false; });
 $('act').onclick = () => B.edit(B.sel, p => { if (p.k === 'bat') p.flip = !p.flip; else p.open = !p.open; }); $('rm').onclick = () => B.remove(B.sel);
+window.PageState = B.keep;
 $('un').onclick = B.undo; $('re').onclick = B.redo; $('cl').onclick = B.clear; $('tb').onchange = panel;
 seg($('flow'), v => { flow = v; say(); });
 const say = () => set($('say'), FLOW[flow].say + (flow === 'e' ? ' They are negative, so they lose energy going from blue to yellow.' : '')); say();
@@ -103,7 +104,7 @@ function clicks() {
 loop((...q) => { B.draw(...q); clicks(); if (window.Lab) Lab.tiles([]); });
 }
 </script>
-<script src="../assets/lab.js?v=1"></script>
+<script src="../assets/lab.js?v=2"></script>
 <script>
 Lab.setup({
   table: { skip: ['vl'], read: ['Battery 1', 'Battery 2', 'R1', 'R2', 'R3', 'R4', 'Bulb 1', 'Bulb 2', 'Bulb 3', 'Bulb 4', 'Ammeter 1', 'Ammeter 2', 'Ammeter 3', 'Voltmeter 1', 'Voltmeter 2', 'Voltmeter 3', 'Ohmmeter 1'] },

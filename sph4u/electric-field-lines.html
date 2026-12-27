@@ -19,7 +19,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=67"></script>
-<script src="../assets/site.js?v=69"></script>
+<script src="../assets/site.js?v=71"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
@@ -206,6 +206,7 @@ $('eQ').addEventListener('input',()=>{if(EF.sel){EF.sel.s=+$('eQ').value;EF.dirt
 ['eA','eB'].forEach((id,i)=>$(id).addEventListener('input',()=>{if(two()){EF.q[i].s=+$(id).value;EF.dirty=true;}}));
 const sgn=v=>v>0?'+'+v:v<0?'−'+-v:'0';
 $('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];pick(null);tabs();EF.dirty=true;};
+window.PageState=()=>{const q=EF.q.map(c=>({...c})),p={...EF.probe},s=EF.q.indexOf(EF.sel),t=['D','L','F'].find(k=>$('e'+k).getAttribute('aria-pressed')==='true');return ()=>{EF.q=q.map(c=>({...c}));EF.probe={...p};pick(EF.q[s]||null);tabs(t);EF.dirty=true;};};
 const gap=(x,y,me)=>EF.q.reduce((m,d)=>d===me?m:Math.min(m,Math.hypot(d.x-x,d.y-y)),9);
 /* a new charge goes to the emptiest of a few spots near the middle */
 const efAdd=s=>{if(EF.q.length>=20)return;const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);tabs();EF.dirty=true;};
