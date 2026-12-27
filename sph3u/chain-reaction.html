@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=51"></script>
+<script src="../catalogue.js?v=52"></script>
 <script src="../assets/site.js?v=43"></script>
 <section class="sim">
   <div class="left">
@@ -218,8 +218,8 @@ function scenery(x, g, dawn) {
     const sag = (a, b, c, d, z) => { seq(x, [[a, b], [(a + c) / 2, (b + d) / 2 + z, c, d]]); x.strokeStyle = '#aab6c9'; x.lineWidth = 1.2; x.stroke(); }, q = block(g, CITY[0]); sag(hall + hw - 6, gy - hh - 8, p - 17, t + 16, 14); sag(hall + hw - 2, gy - hh - 4, p - 21, t + 32, 10); sag(p + 17, t + 16, q.x + q.w * 0.3, q.y, 9); sag(p + 21, t + 32, q.x + 2, q.y + q.h * 0.3, 7);
   }
   /* the turbine hall */
-  { const b = gy - hh, bh = nar ? 4 : 6; slab(x, hall, b, hw, hh, 2, '#5c7286', e); x.save(); x.beginPath(); x.rect(hall, b, hw, hh); x.clip(); x.strokeStyle = 'rgba(11,17,29,.26)'; x.lineWidth = 1; x.beginPath(); for (let r = b + bh, i = 0; r < gy; r += bh, i++) { x.moveTo(hall, r); x.lineTo(hall + hw, r); for (let q = hall + (i % 2) * bh; q < hall + hw; q += bh * 2) { x.moveTo(q, r); x.lineTo(q, r + bh); } } x.stroke(); x.restore(); slab(x, hall, b, hw, hh, 2, null, e); slab(x, hall - (nar ? 2 : 5), b - (nar ? 4 : 7), hw + (nar ? 4 : 10), nar ? 5 : 8, 2, '#3b4a5c', e); }
-  { const a = wr - 3, b = gy - hh * 0.62, c = nar ? 7 : 13; slab(x, a, b, hall - wr + 6, c, 0, '#e4572e', e); x.fillStyle = '#ff9a76'; x.fillRect(a, b + c * 0.2, hall - wr + 6, c * 0.22); if (!nar) for (const q of [wr + 1.5, hall - 5.5]) slab(x, q, b - 3, 4, c + 6, 1, '#8794a8', 1.3); } /* the hot pipe */
+  { const b = gy - hh, bh = nar ? 4 : 6; slab(x, hall, b, hw, hh, 2, '#5c7286', e); x.save(); x.beginPath(); x.rect(hall, b, hw, hh); x.clip(); x.strokeStyle = '#4e6274'; x.lineWidth = 1.2; x.beginPath(); for (let r = b + bh * 2, i = 0; r < gy; r += bh * 2, i++) for (let q = hall + (i * 0.618 % 1) * 30; q < hall + hw; q += 34 + (i * 13) % 17) { x.moveTo(q, r); x.lineTo(q + bh * 1.8, r); } x.stroke(); x.restore(); slab(x, hall, b, hw, hh, 2, null, e); slab(x, hall - (nar ? 2 : 5), b - (nar ? 4 : 7), hw + (nar ? 4 : 10), nar ? 5 : 8, 2, '#3b4a5c', e); }
+  { const a = wr - 3, b = gy - hh * 0.62, c = nar ? 7 : 13; slab(x, a, b, hall - wr + 6, c, 0, '#e4572e', e); if (!nar) for (const q of [wr + 1.5, hall - 5.5]) slab(x, q, b - 3, 4, c + 6, 1, '#8794a8', 1.3); } /* the hot pipe */
   /* the reactor building, cut open */
   const bl = X - wall, bt = Y - deck, conc = '#b9b4a8', dark = '#8f8a80', arch = [[bl, bt], [bl + (wr - bl) * 0.12, bt - dome, bl + (wr - bl) * 0.5, bt - dome], [bl + (wr - bl) * 0.88, bt - dome, wr, bt]];
   shape(x, [[bl, gy], ...arch, [wr, gy]], conc, e * 1.3); shape(x, [[X, Y], [X, bt + 3], [X + (wr - bl) * 0.09, bt - dome + wall, (bl + wr) / 2, bt - dome + wall], [wr - wall - (wr - bl) * 0.09, bt - dome + wall, wr - wall, bt + 3], [wr - wall, Y]], '#28364f', e);
@@ -240,7 +240,7 @@ function house(x, g, b, e) {
   if (b.roof === 'step') slab(x, q.x + q.w * 0.2, q.y - 10 * s, q.w * 0.6, 11 * s, 1, '#2f5a5c', e);
   if (b.roof === 'garden') { for (const k of [0.2, 0.42, 0.66, 0.84]) disc(x, q.x + q.w * k, q.y - 3 * s, 7 * s, k > 0.5 ? '#4d8a4f' : '#3f7546', INK, e * 0.8); }
   if (b.roof === 'peak') { shape(x, [[q.x - 3 * s, q.y + 1], [q.x + q.w * 0.12, q.y - 17 * s], [q.x + q.w * 0.88, q.y - 17 * s], [q.x + q.w + 3 * s, q.y + 1]], grn, e); for (const k of [0.3, 0.5, 0.7]) shape(x, [[q.x + q.w * k - 5 * s, q.y - 3 * s], [q.x + q.w * k, q.y - 12 * s], [q.x + q.w * k + 5 * s, q.y - 3 * s]], '#4a9079', e * 0.7); }
-  slab(x, q.x, q.y, q.w, q.h, 1, b.c, e); x.fillStyle = 'rgba(11,17,29,.2)'; x.fillRect(q.x + q.w * 0.86, q.y + 1, q.w * 0.14 - 1, q.h - 1);
+  slab(x, q.x, q.y, q.w, q.h, 1, b.c, e);
   if (b.roof === 'clock') { shape(x, [[q.x - 2 * s, q.y], [q.x + q.w * 0.18, q.y - q.w * 0.75], [mid, q.y - q.w * 1.75], [q.x + q.w * 0.82, q.y - q.w * 0.75], [q.x + q.w + 2 * s, q.y]], grn, e); line(x, [[mid, q.y - q.w * 1.75], [mid, q.y - q.w * 1.75 - 12 * s]], INK, 2); shape(x, [[mid, q.y - q.w * 1.75 - 12 * s], [mid + 10 * s, q.y - q.w * 1.75 - 9 * s], [mid, q.y - q.w * 1.75 - 5 * s]], '#e5484d', 1); }
 }
 /* the windows, lit or not, and their light on the river */
@@ -251,7 +251,7 @@ function windows(x, g, share, want, t) {
     if (!on) { x.fillStyle = 'rgba(9,12,26,.62)'; x.fillRect(q.x, q.y, q.w, q.h); }
     for (let r = 0; r < m; r++) for (let c = 0; c < n; c++) { const h = (Math.sin((i * 31 + r * 7.3 + c * 3.1) * 12.9898) * 43758.5453) % 1, lit = on && Math.abs(h) < want; x.fillStyle = lit ? (r * 3 + c + i) % 5 === 0 ? '#ffb45c' : '#ffe27a' : on ? '#1d2740' : '#10162a'; x.fillRect(q.x + q.w * 0.02 + px * (c + 0.5) - cx / 2, y0 + r * py, cx, cy); }
     if (clock) { const a = q.x + q.w / 2, d = q.y + q.w * 0.5, z = q.w * 0.34; disc(x, a, d, z, on ? '#fff6d6' : '#39415a', INK, nar ? 1 : 1.6); line(x, [[a, d - z * 0.65], [a, d], [a + z * 0.45, d + z * 0.2]], on ? INK : '#8a93ab', nar ? 1 : 1.8); }
-    if (on) { x.fillStyle = 'rgba(255,214,110,' + (0.16 + 0.34 * want) + ')'; const k = Math.max(2, Math.round(q.w / (nar ? 6 : 11))); for (let j = 0; j < k; j++) { const a = q.x + (j + 0.5) * q.w / k, l = (gy - shore) * (0.55 + 0.35 * Math.sin(j * 2.1 + i)), w = nar ? 1.6 : 3; for (let z = 0; z < 4; z++) x.fillRect(a - w / 2 + 1.6 * Math.sin(t * 1.4 + z * 1.9 + j + i), shore + (nar ? 4 : 6) + z * l / 4, w, l / 4 - 1.2); } }
+    if (on) { x.fillStyle = 'rgba(255,214,110,' + (0.16 + 0.34 * want) + ')'; const k = Math.max(2, Math.round(q.w / (nar ? 6 : 11))); for (let j = 0; j < k; j++) { const a = q.x + (j + 0.5) * q.w / k, l = (gy - shore) * (0.55 + 0.35 * Math.sin(j * 2.1 + i)), w = nar ? 1.6 : 3; if (j % 2 === 0) x.fillRect(a - w * 1.6 + 1.6 * Math.sin(t * 1.4 + j + i), shore + (nar ? 5 : 9) + (j % 4) * (nar ? 1.6 : 4), w * 3.2, nar ? 1.4 : 2); } }
   });
 }
 /* small pictures for what changes the city's needs, 24 by 24 */
@@ -295,7 +295,7 @@ function steam(x, g, dt) {
 /* the turbine, behind a window in the hall */
 function turbine(x, g) {
   const { hall, hw, hh, gy, nar } = g, a = hall + (nar ? 6 : 14), w = hw - (nar ? 12 : 28), h = nar ? 26 : 50, b = gy - h - (nar ? 8 : 15), my = b + h / 2, split = a + w * 0.62, on = A.P > 60;
-  slab(x, a, b, w, h, nar ? 3 : 6, on ? '#f6d98a' : '#2a3348', nar ? 1.2 : 1.8); x.save(); rr(x, a, b, w, h, nar ? 3 : 6); x.clip(); x.fillStyle = 'rgba(11,17,29,.18)'; x.fillRect(a, b + h * 0.84, w, h);
+  slab(x, a, b, w, h, nar ? 3 : 6, on ? '#f6d98a' : '#2a3348', nar ? 1.2 : 1.8); x.save(); rr(x, a, b, w, h, nar ? 3 : 6); x.clip(); 
   line(x, [[a + 2, my], [a + w - 4, my]], INK, nar ? 4 : 6); line(x, [[a + 2, my], [a + w - 4, my]], '#c9d2e0', nar ? 2 : 3.4);
   const n = nar ? 4 : 6; for (let i = 0; i < n; i++) { const c = a + w * 0.07 + (split - a - w * 0.12) * i / (n - 1), r = h * (0.17 + 0.23 * i / (n - 1)), z = nar ? 3.4 : 6; slab(x, c - z / 2, my - r, z, 2 * r, 1, '#8fa0b8', nar ? 1 : 1.4); for (let q = 0; q < 4; q++) { const s = Math.sin((A.spin + q / 4 + i * 0.13) % 1 * Math.PI - Math.PI / 2); line(x, [[c - z / 2 + 0.8, my + s * r * 0.93], [c + z / 2 - 0.8, my + s * r * 0.93]], '#3f4c62', nar ? 0.8 : 1.3); } }
   slab(x, split, my - h * 0.3, a + w * 0.95 - split, h * 0.6, 3, '#d9652b', nar ? 1 : 1.6); for (let i = 1; i < 4; i++) line(x, [[split + (a + w * 0.95 - split) * i / 4, my - h * 0.24], [split + (a + w * 0.95 - split) * i / 4, my + h * 0.24]], '#8f3b12', nar ? 1 : 1.8);
