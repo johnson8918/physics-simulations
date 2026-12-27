@@ -14,6 +14,8 @@
 <style>
 #ct{grid-auto-flow:row;grid-template-columns:1fr 1fr}
 .rim{display:flex;justify-content:space-between;padding:0 6px;margin-top:-3px;font-size:12px;line-height:13px;font-weight:700;color:var(--mute)}
+.rim i{font-style:normal}
+html.full.bare .panel>.ctl.lg{flex:1 1 292px;max-width:360px}
 .map summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center;gap:8px}
 .map summary::before{content:"";border:5px solid transparent;border-left:7px solid var(--mute);border-right:0;transition:transform .2s}
 .map[open] summary::before{transform:rotate(90deg)}
@@ -37,11 +39,11 @@
     <h1>Flying in the wind</h1>
     <p class="note">Fly from Ottawa to the city. The plane (P) moves through the air (A), and the air moves over the ground (G).</p>
     <div class="ctl"><label>Fly to</label><div class="seg" role="group" aria-label="Fly to" id="ct"><button data-v="L" aria-pressed="true">London, UK</button><button data-v="S" aria-pressed="false">Sydney</button><button data-v="H" aria-pressed="false">Shanghai</button><button data-v="A" aria-pressed="false">Los Angeles</button></div></div>
-    <div class="ctl"><label for="hd"><span>Heading (0 points at the city)</span> <output id="hdo"></output></label><input type="range" id="hd" min="-90" max="90" step="0.5" value="0"></div>
+    <div class="ctl lg"><label for="hd"><span>Heading (0 points at the city)</span> <output id="hdo"></output></label><input type="range" id="hd" min="-90" max="90" step="0.5" value="0"></div>
     <div class="row"><button class="btn acc" id="go">Take off</button><button class="btn" id="re">Reset</button><button class="btn" id="nw">New wind</button></div>
     <div class="ctl"><label for="va"><span>Airspeed v<sub>PA</sub></span> <output id="vao"></output></label><input type="range" id="va" min="200" max="900" step="10" value="800"></div>
     <div class="ctl"><label for="vw"><span>Wind speed v<sub>AG</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="300" step="5" value="150"></div>
-    <div class="ctl"><label for="wf"><span>Wind blows <u>from</u></span> <output id="wfo"></output></label><input type="range" id="wf" min="0" max="360" step="5" value="315"><div class="rim" aria-hidden="true"><i>N</i><i>E</i><i>S</i><i>W</i><i>N</i></div></div>
+    <div class="ctl lg"><label for="wf"><span>Wind blows <u>from</u></span> <output id="wfo"></output></label><input type="range" id="wf" min="0" max="360" step="5" value="315"><div class="rim" aria-hidden="true"><i>N</i><i>E</i><i>S</i><i>W</i><i>N</i></div></div>
     <div class="ctl"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="G" aria-pressed="true">The ground</button><button data-v="A" aria-pressed="false">The air</button></div></div>
     <label class="sw">Show the path before takeoff <input type="checkbox" id="pa"></label>
     <label class="sw">Add a plane in still air <input type="checkbox" id="gh"></label>
