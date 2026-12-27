@@ -261,13 +261,15 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     /* the row stays where it was in this chapter, and moves only when this simulation is out of sight */
     const key = 'row ' + course + chapter, was = keep(key);
     if (was) row.scrollLeft = +was;
-    if (a) { const x = a.offsetLeft - row.offsetLeft, end = x + a.offsetWidth; if (x - 10 < row.scrollLeft) row.scrollLeft = x - 10; else if (end + 50 > row.scrollLeft + row.clientWidth) row.scrollLeft = end + 50 - row.clientWidth; }
+    const see = () => { if (a) { const x = a.offsetLeft - row.offsetLeft, end = x + a.offsetWidth; if (x - 10 < row.scrollLeft) row.scrollLeft = x - 10; else if (end + 50 > row.scrollLeft + row.clientWidth) row.scrollLeft = end + 50 - row.clientWidth; } };
+    see();
     row.addEventListener('scroll', () => keep(key, row.scrollLeft), { passive: true });
     /* fade the right edge while there is more to scroll to */
     const fade = () => row.classList.toggle('more', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
     row.addEventListener('scroll', fade, { passive: true });
     addEventListener('resize', fade);
     fade();
+    if (a && window.ResizeObserver) new ResizeObserver(() => { see(); fade(); }).observe(a); /* the tab changes the name here, and a longer one must stay in sight */
   }
 
   /* the list of chapters: a chapter opens and closes its own list of simulations, just under its number */
