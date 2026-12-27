@@ -107,9 +107,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero p a:hover{color:var(--t3);text-decoration-color:currentColor}
 .hero :focus-visible{outline-color:var(--t3);border-radius:4px}
 .a-orbit:not(:empty)+.sat{display:none}
-.hero .hail{position:relative;width:fit-content;margin-top:14px;padding:6px 12px 7px;border-radius:10px;background:#ffd60a;color:#14202e;font-size:15.5px;font-weight:700;line-height:1.35;text-wrap:balance}.hero .hail:is(.christmas,.lunar-new-year,.canada-day){background:#c4282d;color:#fff}.hero .hail.valentines{background:#c92a5e;color:#fff}.hero .hail.halloween{background:#ff9d3d}
-.hero .hail.new-year{padding:0;border-radius:0;background:none;color:var(--t1);font-weight:500}.hail.new-year b{display:block;color:var(--t3);font-size:27px;font-weight:800;line-height:1.15;letter-spacing:-.015em}
-.hail.new-year b[role]{display:flex;align-items:center;gap:6px;letter-spacing:0}.hail i{margin-right:3px;font-style:normal;font-size:18px;white-space:nowrap}.hail span{width:56px;padding:4px 0 6px;border-radius:7px;background:linear-gradient(#26375c 0 49%,#0b1326 0 52%,#1d2b4b 0);color:#c5d3ea;font-size:12px;font-weight:600;line-height:13px;text-align:center;box-shadow:0 0 0 1px #3d5180}.hail u{display:block;color:#fff;text-decoration:none;font-size:25px;font-weight:800;line-height:27px;font-variant-numeric:tabular-nums}
+/* New Year's: the countdown in one plain line */
+.hero .hail{margin-top:14px}.hail b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;color:var(--t3);font-size:18px;font-weight:700;line-height:1.25}.hail i{font-style:normal}.hail span{color:var(--t1);font-size:14.5px;font-weight:600}.hail u{margin-right:2px;text-decoration:none;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
 [data-eve] .nye,html:not([data-eve]) .eve{display:none}
 #line{text-wrap:pretty}
 @media(prefers-reduced-motion:no-preference){.rays{animation:orbit 120s linear infinite}[data-season=spring] .orbit{animation:cross 44s linear infinite}.fall{animation:fall 38s linear infinite}}
@@ -154,8 +153,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero h1{font-size:60px}
 .hero p{max-width:25em}}
 /* room for the holiday message, clear of the trees under it */
-@container hero (min-width:960px){.hero .hail{margin-top:10px;max-width:26em}}
-@container hero (min-width:1200px){.hero .hail{max-width:25em}}
 .rest *,[data-side=demos]:not([data-fade]) .scene *{animation-play-state:paused!important}
 /* two banners in one place, as high as the higher one, so the list below never moves. The calm one lies on top and fades */
 .tops{display:grid}.tops>*{grid-area:1/1}
@@ -174,12 +171,10 @@ html:not([data-side=games]):not([data-fade]) .hero:not(.sci){visibility:hidden}
 .sci .fact span{display:block;color:#fff;font-size:16.5px;line-height:1.4;text-wrap:pretty}
 .sci .fact:empty{display:none}
 /* the joke of the day: room is kept for it, so nothing moves when it arrives */
-.hero .fun{margin-top:14px;max-width:25em;font-size:16px;line-height:1.4;text-wrap:balance}.fun b{display:block;color:var(--t3);font-size:14.5px;font-weight:700}.fun span{display:block;min-height:4.2em;color:var(--t1)}.hail em{display:block;font-style:normal;font-weight:600}
-.hail em:not(.in){min-height:2.7em}
+.hero .fun{margin-top:16px;max-width:24em;font-size:16.5px;line-height:1.4;text-wrap:balance}.fun b{display:block;margin-bottom:2px;color:var(--t3);font-size:14.5px;font-weight:700}.fun i:not(:empty){margin-right:.3em;color:var(--t1);font-style:normal}.fun span{display:block;min-height:4.2em;color:var(--t1)}
 #joke{opacity:0;transition:opacity .4s}#joke.in{opacity:1}
 @container hero (min-width:560px){.fun span{min-height:2.8em}}
-.hail.new-year~.fun{margin-top:8px;max-width:21em}.hail.new-year~.fun b{display:none}
-@container hero (min-width:960px){.hero .fun{max-width:22em}}
+.hail:not([hidden])~.fun{margin-top:8px}.hail:not([hidden])~.fun b{display:none}
 @media (prefers-reduced-motion:reduce){#joke{transition:none}}
 @container hero (min-width:560px){.sci::before{background:linear-gradient(90deg,#0a1a33 0,#0a1a33 34%,rgba(10,26,51,.6) 62%,rgba(10,26,51,0) 82%)}.sci .fact{max-width:25em}}
 @container hero (min-width:960px){.sci .fact{padding-bottom:30px}.sci .fact span{font-size:17.5px}}
@@ -364,9 +359,9 @@ footer :focus-visible{outline-color:#22b8f0}
     if (say) document.getElementById('line').innerHTML = say.replace('YEAR', LOOK.year).replace(/\[(.*?)\]/g, (m, t) => '<a href="' + to.shift() + '.html#game">' + t + '</a>'); }
     </script>
     <p class="hail" id="hail" hidden></p>
-    <p class="fact fun" id="fun" hidden><b>Physics joke of the day</b><span></span></p>
+    <p class="fact fun" id="fun"><b><i id="hello"></i>Physics joke of the day</b><span id="joke"></span></p>
     <script>
-    /* the holiday's greeting. The physics joke of the day follows it, from assets/jokes.js; on any other day the joke has a line of its own */
+    /* the holiday's greeting, in front of the label of the joke. The joke itself comes from assets/jokes.js */
     { const HAIL = {
       'christmas': 'Merry Christmas!',
       'lunar-new-year': 'Happy Lunar New Year!',
@@ -377,20 +372,19 @@ footer :focus-visible{outline-color:#22b8f0}
       'back-to-school': 'Welcome back!',
       'thanksgiving': 'Happy Thanksgiving!',
       'halloween': 'Happy Halloween!',
-    }[LOOK.day], e = document.getElementById('hail'); if (HAIL || LOOK.day === 'new-year') { if (HAIL) e.innerHTML = HAIL + ' <em id="joke"></em>'; e.className += ' ' + LOOK.day; e.hidden = false; }
+    }[LOOK.day], e = document.getElementById('hail'), hello = document.getElementById('hello'); if (HAIL) hello.textContent = HAIL;
     /* New Year's: days, hours, minutes and seconds to midnight in Toronto, then Happy and the year. To try midnight itself: ?season=new-year&countdown=10 */
     if (LOOK.day === 'new-year') {
       const q = new URLSearchParams(location.search).get('countdown'), at = Date.UTC(LOOK.year, 0, 1, 5), hour = +new Date(at).toLocaleString('en-US', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' });
       const end = /^\d{1,8}$/.test(q || '') ? Date.now() + q * 1000 : LOOK.eve ? at - hour * 36e5 : 0, root = document.documentElement.dataset;
-      const happy = () => { delete root.eve; e.innerHTML = '<b>Happy ' + LOOK.year + '!</b>'; };
+      const happy = () => { delete root.eve; e.hidden = true; hello.textContent = 'Happy ' + LOOK.year + '!'; };
       if (end > Date.now()) {
-        root.eve = ''; e.innerHTML = '<b role="timer"><i>' + LOOK.year + ' in</i> ' + ['days', 'hours', 'min', 'sec'].map(k => '<span><u></u> ' + k + '</span> ').join('') + '</b>';
+        root.eve = ''; e.hidden = false; e.innerHTML = '<b role="timer"><i>' + LOOK.year + ' in</i> ' + ['days', 'hours', 'min', 'sec'].map(k => '<span><u></u> ' + k + '</span> ').join('') + '</b>';
         const box = e.querySelectorAll('u'), tick = () => { const left = end - Date.now(); if (left <= 0) return happy(); const s = Math.ceil(left / 1000); [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach((v, i) => { v = i ? String(v).padStart(2, '0') : String(v); if (box[i].textContent !== v) box[i].textContent = v; if (!i) box[0].nextSibling.data = v === '1' ? ' day' : ' days'; }); setTimeout(tick, left % 1000 || 1000); };
         tick();
       } else happy();
     }
     }
-    if (!document.getElementById('joke')) { const f = document.getElementById('fun'); f.hidden = false; f.lastChild.id = 'joke'; }
     </script>
   </div>
   <div class="land"></div>
