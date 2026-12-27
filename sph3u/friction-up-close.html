@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Friction up close · SPH3U</title>
-<meta name="description" content="Pull a box harder and harder until it slips, then ease off and watch it slow down, stop and grip again.">
+<meta name="description" content="Pull a box harder and harder until it slips, then ease off and watch it slow down, stop and grip again. Or release a curling stone so that friction stops it on the button.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,20 +13,39 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=23"></script>
-<script src="../assets/site.js?v=23"></script>
+<script src="../catalogue.js?v=24"></script>
+<script src="../assets/site.js?v=24"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of the applied force and friction over time."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Mr. Li lets go, and the stone glides for more than 36 m. Which horizontal forces act on it while it glides?</span></p>
+      <p><b>Try</b> <span>Draw the free-body diagram and find the acceleration first. Then work back from <span class="v">v</span><sub>f</sub> = 0 at the button.</span></p>
+      <p><b>Explain</b> <span>Would a heavier stone need a larger release speed to stop at the same place? Would it need a larger push?</span></p>
+      </div>
+      <div class="forS">
       <p><b>Predict</b> <span>A box won’t budge. You pull twice as hard and it still won’t budge. What happened to the friction?</span></p>
       <p><b>Try</b> <span>Pull harder until the box slips, then ease off until it stops. Add books or change the surfaces and compare the graphs.</span></p>
       <p><b>Explain</b> <span>While the box is at rest, how does friction compare with the applied force? What changes when it slips, while it slows down, and once it stops?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Friction up close</h1>
+    <style>[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}.fine .row{flex-wrap:nowrap;align-items:center}.fine input{flex:1;min-width:0}.fine .row .btn{flex:0 0 46px;min-height:42px;padding:0;font-size:20px}</style>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">The ice is level. Stop the stone on the button, the small white circle in the middle of the rings. A stone that touches it counts. Mr. Li lets go at the end of the purple strip. The gold strip is the ice that gets swept.</p>
+    <div class="ctl fine" id="fv"><label for="gv">Release speed <output id="gvo"></output></label><div class="row"><button class="btn" data-for="gv" data-d="-1" aria-label="A little slower">−</button><input type="range" id="gv" min="1.5" max="4" step="0.01" value="1.6"><button class="btn" data-for="gv" data-d="1" aria-label="A little faster">+</button></div></div>
+    <div class="ctl fine" id="fp" hidden><label for="gp"><span>Push <span class="v">F</span><sub>a</sub></span> <output id="gpo"></output></label><div class="row"><button class="btn" data-for="gp" data-d="-1" aria-label="A little less push">−</button><input type="range" id="gp" min="20" max="90" step="0.2" value="22"><button class="btn" data-for="gp" data-d="1" aria-label="A little more push">+</button></div></div>
+    <div class="ctl fine" id="fw" hidden><label for="gw">Sweep <output id="gwo"></output></label><div class="row"><button class="btn" data-for="gw" data-d="-1" aria-label="Sweep a little less">−</button><input type="range" id="gw" min="0" max="28" step="0.5" value="0"><button class="btn" data-for="gw" data-d="1" aria-label="Sweep a little more">+</button></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Throw</button><button class="btn" id="gnew">New stone</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
     <p class="note">The box starts at rest and each book on top adds 1.0 kg. The graph waits while nothing changes.</p>
     <style>#sur button{font-size:14px;line-height:1.15;padding:5px 4px}.row .btn{flex:1 1 130px}</style>
     <p class="dr-hint">Pull the ring to the right to pull harder.</p>
@@ -36,15 +55,18 @@
     <div class="ctl"><label>Surfaces</label><div class="seg" role="group" aria-label="Surfaces" id="sur"><button data-v="wood" aria-pressed="true">Wood on wood</button><button data-v="rub" aria-pressed="false">Rubber on asphalt</button><button data-v="ice" aria-pressed="false">Steel on ice</button></div></div>
     <div id="out"></div>
     <p class="formula">F<sub>s,max</sub> = µ<sub>s</sub>F<sub>N</sub> and F<sub>k</sub> = µ<sub>k</sub>F<sub>N</sub></p>
+    </div>
   </div>
 </section>
-<footer><p>The magnified view is a model and isn’t to scale. The yellow patches are the spots where the two surfaces stick together. Real ones are microscopic. The surfaces slide past far more slowly than the box really moves. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
+<footer><div class="forG" hidden><p>Shown at 3 times real speed. The sheet and the stones follow World Curling’s rules. Measured friction on pebbled ice runs from 0.006 to 0.016 (Li and others, 2022). Sweeping lowers it by about 9% here, from Marmo and others (2006). The stone’s curl is left out, so it travels in a straight line. Friction is constant on each part of the ice, although on real ice it grows as the stone slows. A real thrower holds on for longer than 1.5 m. Uses g = 9.81 m/s².</p></div><p class="forS">The magnified view is a model and isn’t to scale. The yellow patches are the spots where the two surfaces stick together. Real ones are microscopic. The surfaces slide past far more slowly than the box really moves. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=12"></script>
+<script src="../assets/game.js?v=7"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script>
 {
-Sfx.use('drag', 'rubber', 'glide');
+Sfx.use('drag', 'rubber', 'glide', 'knock');
 const { $, C, TAU, f, clamp, mix, fit, back, width, txt, rr, line, disc, arrow, sym, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit, g = 9.81;
 const SUR = { wood: { us: 0.5, uk: 0.3, max: 120, step: 0.5, y: [80, 20], stop: 8, up: 4, ease: 0.85, left: 0.35, top: '#b9824f', bot: '#8a5a32', h: 1 }, rub: { us: 1, uk: 0.8, max: 120, step: 0.5, y: [120, 20], stop: 8, up: 3, ease: 0.85, left: 0.35, top: '#4a5264', bot: '#7c8594', h: 1.25 }, ice: { us: 0.1, uk: 0.01, max: 12, step: 0.1, y: [12, 2], stop: 1.5, up: 0.6, ease: 3, left: 0, top: '#a9b4c6', bot: '#4f9fc4', h: 0.4 } };
 let sur = 'wood', v = 0, d = 0, micro = 0, sits = 1, slid = false, ramp = 0, pull = 0, over = false, trail = [], ghost = [], marks = null, snap = null, clock = 0, calm = 9, grip = 1, still = 0, span = 12, tall = 0, was = 0;
@@ -67,7 +89,145 @@ function drop(x, px, py, turn, w, h, dx, strain, half) {
   x.closePath(); x.fillStyle = `rgb(255,${Math.round(mix(218, 132, q ** 1.5))},${Math.round(mix(66, 48, q))})`; x.fill(); x.strokeStyle = '#4a2600'; x.lineWidth = 1.5; x.lineJoin = 'round'; x.stroke(); x.restore();
 }
 
+let play; {
+/* ---------- the game: curling ----------
+   A level sheet of ice. s is the distance the middle of the stone has gone from where the push starts, 0.6 m in front of the hack.
+   The push lasts PUSH metres, then the stone is released and glides GLIDE metres to the button.
+   Sheet and stones: World Curling's Rules of Curling. Friction: 0.006 to 0.016 measured on pebbled ice (Li and others, Lubricants 10, 265, 2022).
+   Sweeping: a stone that slides 5.84 m unswept slides 6.40 m swept, so about 9% less friction (Marmo and others, Proc. IMechE Part L 220, 2006) */
+const clamp01 = q => clamp(q, 0, 1), R = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+const TEE = 37.8, HOGS = [TEE - 6.401 - 21.945, TEE - 6.401], HACK = -0.605, ENDS = [TEE - 34.747 - 5.486, TEE + 5.486], BACK = TEE + 1.829, RINGS = [[1.829, '#2f6fb8'], [1.219, '#f3f8fc'], [0.61, '#d23b40'], [0.152, '#f3f8fc']], RAD = 0.145, HALF = 2.375, PUSH = 1.5, GLIDE = TEE - PUSH, NEAR = 0.297, MOST = 28, RATE = 3;
+const { limb, head } = People, INK = '#0e1526', GOLD = '#ffd45a', G = { r: null, d: 0, v: 0, state: 'set', won: false, gone: false, end: false, cam: 0, walk: 0, tx: 0, tv: 0, last: -1 };
+const poly = (x, p, fill, edge, w = 1.6) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+const slab = (x, a, b, w, h, fill, edge, lw = 1.6, r = 0) => { rr(x, a, b, w, h, r); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const disc = (x, a, b, q, fill, edge, w = 1.6) => { if (q <= 0) return; x.beginPath(); x.arc(a, b, q, 0, TAU); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(); } };
+/* the round: kind 0 choose the release speed, 1 choose the push, 2 choose the release speed for ice that will be swept, 3 choose how far to sweep a stone that is too slow */
+const sweepNow = () => G.r.kind === 3 ? +$('gw').value : G.r.sweep, speedNow = () => G.r.kind === 3 ? G.r.v : +$('gv').value;
+/* the push that gives the chosen release speed, from rest */
+const pushNow = () => G.r.kind === 1 ? +$('gp').value : G.r.m * (speedNow() ** 2 / (2 * PUSH) + G.r.mu * g);
+function deal() {
+  const kind = G.last < 0 ? 0 : Game.pick([0, 1, 1, 2, 2, 3, 3].filter(k => k !== G.last)); G.last = kind; const first = !G.dealt; G.dealt = true;
+  const mu = first ? 0.01 : Game.rnd(0.008, 0.014, 0.001), ms = +(mu * 5.84 / 6.4).toFixed(4), m = first ? 19 : Game.rnd(17.6, 19.8, 0.2), r = G.r = { kind, mu, ms, m, sweep: 0, v: 0 };
+  if (kind === 2) r.sweep = Game.rnd(8, 26, 2); if (kind === 3) { const need = Game.rnd(10, 24, 0.5); r.v = +Math.sqrt(2 * g * (mu * (GLIDE - need) + ms * need)).toFixed(2); $('gw').value = 0; }
+  if (kind === 1) $('gp').value = Game.pick([20, 22, 24]); else if (kind < 3) $('gv').value = Game.pick([1.5, 1.6, 1.7]); ready();
+}
+const ready = () => { const r = G.r; Object.assign(G, { d: 0, v: 0, state: 'set', won: false, gone: false, end: false, hit: 9, tx: 0, tv: 0, walk: 0 }); Sfx.cut(); Game.say(r.kind === 0 ? `Release the stone so that it stops on the button, ${f(GLIDE)}\u00a0m away.` : r.kind === 1 ? `Push from rest for ${f(PUSH)}\u00a0m. The stone must stop on the button, ${f(GLIDE)}\u00a0m after that.` : r.kind === 2 ? `Your team will sweep ${f(r.sweep, 0)}\u00a0m of ice. Choose the release speed that reaches the button.` : `The release speed is only ${f(r.v, 2)}\u00a0m/s. How far must your team sweep?`); };
+const WHERE = off => { const q = Math.abs(off); return q < RINGS[2][0] + RAD ? 'in the 4-foot ring' : q < RINGS[1][0] + RAD ? 'in the 8-foot ring' : q < RINGS[0][0] + RAD ? 'in the house' : ''; };
+const HINT = ['Which force slows it, and what acceleration does that give?', 'Work back from the button: the glide first, then the push.', 'Swept ice slows it less. Take each part by itself.', 'Sweeping changes the acceleration on that part only.'];
+/* called when the stone stops, or when it is all the way over the back line */
+function judge(out) { const off = G.d - TEE, won = !out && Math.abs(off) <= NEAR + 1e-9, w = WHERE(off); G.won = won; G.state = 'over'; Game.done(won); Game.say(won ? 'On the button! ' + ['Friction alone brought it to rest there.', 'Your push gave it the right release speed.', 'You allowed for both kinds of ice.', 'Sweeping carried it the rest of the way.'][G.r.kind] : (out ? 'Over the back line. ' : off < 0 ? w ? 'Short, but ' + w + '. ' : 'Too short. ' : 'Too far, but ' + w + '. ') + HINT[G.r.kind], won ? 'win' : 'miss'); }
+/* one frame of motion, in pieces of constant acceleration, so the stopping place is exact */
+function move(dt) {
+  for (let i = 0; i < 12 && dt > 1e-9 && !G.end; i++) {
+    const r = G.r, stops = [PUSH, HOGS[0], HOGS[0] + sweepNow(), BACK + RAD, ENDS[1] - RAD].filter(q => q > G.d + 1e-9), goal = Math.min(...stops), on = G.d >= HOGS[0] - 1e-9 && G.d < HOGS[0] + sweepNow() - 1e-9, a = ((G.d < PUSH - 1e-9 ? pushNow() : 0) / r.m) - (on ? r.ms : r.mu) * g, z = G.v * G.v + 2 * a * (goal - G.d), tg = z < 0 ? Infinity : (Math.sqrt(z) - G.v) / a, ts = a < 0 ? -G.v / a : Infinity, h = Math.min(dt, tg, ts);
+    { const w = z < 0 ? 9 : G.v * G.v + 2 * a * (ENDS[1] - RAD - G.d); G.hit = goal === ENDS[1] - RAD && w > 0 && tg < Infinity ? tg / RATE : 9; }
+    G.d += G.v * h + a * h * h / 2; G.v += a * h; dt -= h;
+    if (h === tg) { G.d = goal; if (goal === PUSH) G.gone = true; if (goal === BACK + RAD && G.state === 'go') judge(true); if (goal === ENDS[1] - RAD) { G.v = 0; G.hit = 0; G.end = true; } } else if (h === ts) { G.v = 0; G.end = true; if (G.state === 'go') judge(false); }
+  }
+}
+$('ggo').onclick = () => { if (!G.r || G.state === 'go') return; if (G.state === 'over') { if (G.won) deal(); else ready(); return; } G.state = 'go'; };
+$('gnew').onclick = deal; document.querySelectorAll('.fine button').forEach(b => { b.onclick = () => { const e = $(b.dataset.for); if (!e.disabled) Game.set(e.id, +e.value + b.dataset.d * e.step); }; });
+Game.setup({ canvas: 'view', aria: 'A curling stone sliding along a sheet of ice towards the house, with sweepers beside it, its free-body diagram and the whole sheet seen from above.', leave() { G.r = null; Sfx.cut(); } });
+
+/* ---------- the rink ---------- */
+/* half of a maple leaf, from the tip down; the other half is its mirror image */
+const LEAF = [[0, 1], [0.15, 0.7], [0.31, 0.78], [0.24, 0.32], [0.47, 0.56], [0.53, 0.42], [0.82, 0.48], [0.72, 0.2], [0.86, 0.1], [0.42, -0.26], [0.48, -0.44], [0.05, -0.37], [0.06, -0.86]];
+const leaf = (x, a, b, s, c) => poly(x, [...LEAF, ...LEAF.slice(1).reverse().map(([p, q]) => [-p, q])].map(([p, q]) => [a + p * s, b - q * s]), c);
+/* a granite stone from the side: w wide, standing on (a, b) */
+function stoneSide(x, a, b, w, col) {
+  const h = w * 0.42, e = Math.max(1, w * 0.045); x.lineJoin = 'round'; x.beginPath(); x.moveTo(a - w * 0.3, b); x.quadraticCurveTo(a - w * 0.5, b - h * 0.12, a - w * 0.5, b - h * 0.5); x.quadraticCurveTo(a - w * 0.5, b - h * 0.92, a - w * 0.33, b - h); x.lineTo(a + w * 0.33, b - h); x.quadraticCurveTo(a + w * 0.5, b - h * 0.92, a + w * 0.5, b - h * 0.5); x.quadraticCurveTo(a + w * 0.5, b - h * 0.12, a + w * 0.3, b); x.closePath(); x.fillStyle = '#7d8896'; x.fill(); x.save(); x.clip();
+  x.fillStyle = '#a4aebb'; x.fillRect(a - w, b - h, 2 * w, h * 0.3); x.fillStyle = '#5b6573'; x.fillRect(a - w, b - h * 0.6, 2 * w, h * 0.24); x.fillStyle = '#4c5563'; x.fillRect(a - w, b - h * 0.1, 2 * w, h * 0.1); for (let i = 0; i < 26; i++) { x.fillStyle = i % 2 ? '#c6ced8' : '#46505e'; x.fillRect(a - w / 2 + w * R(i + 11), b - h * R(i + 61), w * 0.03, w * 0.022); } x.restore(); x.strokeStyle = INK; x.lineWidth = e; x.stroke();
+  /* the handle */
+  const y = b - h; slab(x, a - w * 0.2, y - h * 0.13, w * 0.4, h * 0.15, col, INK, e * 0.8, h * 0.06); for (const [c, t] of [[INK, 0.15], [col, 0.085]]) { x.strokeStyle = c; x.lineWidth = w * t; x.lineCap = 'round'; x.beginPath(); x.moveTo(a - w * 0.08, y - h * 0.12); x.quadraticCurveTo(a - w * 0.12, y - h * 0.62, a + w * 0.06, y - h * 0.62); x.lineTo(a + w * 0.32, y - h * 0.6); x.stroke(); } x.lineCap = 'butt';
+}
+/* the stands and the wall behind the ice, W wide, repeated side by side: k is pixels for one metre */
+function hall(x, W, h, k) {
+  const s = k / 120; x.fillStyle = '#1b2742'; x.fillRect(0, 0, W, h); x.fillStyle = '#223150'; for (let a = 0; a < W; a += W / 24) x.fillRect(a, 0, W / 48, h * 0.62);
+  /* roof beams and lamps */
+  { const y = 9 * s + 2, t = 22 * s; for (const [c, w] of [[INK, 6.5 * s], ['#5f7096', 3.6 * s]]) { x.strokeStyle = c; x.lineWidth = w; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-9, y); x.lineTo(W + 9, y); x.moveTo(-9, y + t); x.lineTo(W + 9, y + t); for (let i = -1; i <= 30; i++) x[i < 0 ? 'moveTo' : 'lineTo'](W * i / 28, i % 2 ? y + t : y); x.stroke(); } for (let i = 0; i < 4; i++) { const a = W * (i + 0.5) / 4; poly(x, [[a - 26 * s, y + t + 9 * s], [a + 26 * s, y + t + 9 * s], [a + 110 * s, h], [a - 110 * s, h]], 'rgba(205,226,255,.05)'); slab(x, a - 26 * s, y + t + 2 * s, 52 * s, 8 * s, '#eaf4ff', INK, 1.4); } }
+  /* flags: Canada's, and plain pennants */
+  for (let i = 0; i < 4; i++) { const a = W * (i + 0.02) / 4 + 10 * s, b = 44 * s, w = 64 * s, q = 36 * s; line(x, [[a - 3 * s, 32 * s], [a - 3 * s, b]], INK, 1.4); line(x, [[a + w + 3 * s, 32 * s], [a + w + 3 * s, b]], INK, 1.4); line(x, [[a - 6 * s, b], [a + w + 6 * s, b]], '#c9d3e4', 3 * s); if (i % 2 === 0) { x.fillStyle = '#f6f8fb'; x.fillRect(a, b, w, q); x.fillStyle = '#d5333b'; x.fillRect(a, b, w / 4, q); x.fillRect(a + w * 0.75, b, w / 4, q); leaf(x, a + w / 2, b + q * 0.53, q * 0.37, '#d5333b'); x.strokeStyle = INK; x.lineWidth = 1.5; x.strokeRect(a, b, w, q); } else for (let j = 0; j < 4; j++) poly(x, [[a + w * j / 4, b], [a + w * (j + 1) / 4, b], [a + w * (j + 0.5) / 4, b + q * 0.8]], ['#e0a02f', '#3f86c4', '#3f9b6b', '#c65a8a'][j], INK, 1.2); }
+  /* three rows of people */
+  const caps = ['#d5333b', '#2f7fb8', '#e8b23c', '#3f9b6b', '#e7edf5', '#7b5aa6', '#d9772f'], tops = ['#51617f', '#8a3b44', '#38617a', '#6b5a88', '#7a6a45', '#3e6a58'], skins = ['#e8b98f', '#c98f63', '#8d5a3b', '#f0cba6']; for (let r = 0; r < 3; r++) { const y = h * 0.62 + (h * 0.38 + 2 * s) * (r + 1) / 3, n = Math.round(W / (39 * s)), q = 8.2 * s; x.fillStyle = ['#2b3b5e', '#314368', '#374b73'][r]; x.fillRect(0, y - h * 0.127, W, h * 0.14); for (let i = 0; i < n; i++) { const z = r * 60 + i, a = W * (i + 0.5 + (r % 2 ? 0.25 : -0.2)) / n + 6 * s * (R(z) - 0.5), b = y - 19 * s; if (R(z + 7) < 0.12) continue; x.beginPath(); x.moveTo(a - 13 * s, y + 3 * s); x.quadraticCurveTo(a - 13 * s, b + q * 0.8, a, b + q * 0.75); x.quadraticCurveTo(a + 13 * s, b + q * 0.8, a + 13 * s, y + 3 * s); x.closePath(); x.fillStyle = tops[Math.floor(R(z + 1) * 6)]; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.3 * Math.sqrt(s); x.stroke(); disc(x, a, b, q, skins[Math.floor(R(z + 2) * 4)], INK, 1.3 * Math.sqrt(s)); x.fillStyle = INK; for (const e of [-0.36, 0.36]) x.fillRect(a + q * e - 0.8 * s, b - 0.6 * s, 1.7 * s, 2 * s); x.beginPath(); x.arc(a, b - q * 0.18, q * 1.04, Math.PI, TAU); x.closePath(); x.fillStyle = R(z + 3) < 0.7 ? caps[Math.floor(R(z + 4) * 7)] : ['#2a2320', '#6b4526', '#b98a4e'][z % 3]; x.fill(); x.stroke(); if (R(z + 3) < 0.45) disc(x, a, b - q * 1.24, q * 0.26, '#f3f6fa', INK, 1); } }
+}
+/* the thrower: u from 0, crouched at the hack, to 1, stretched out behind the stone. X, Y turn metres into the picture */
+function thrower(x, sx, u, P, B, h, toe) {
+  const { EDGE, LI } = People, e = Math.min(1.8, Math.max(1.1, h * 0.012)), M = (a, b) => mix(a, b, u), pt = (a, b) => P(sx + a, b), joint = (a, b, l, w) => { const dx = b[0] - a[0], dy = b[1] - a[1], q = Math.min(Math.hypot(dx, dy), l * 1.99) || 1, z = Math.sqrt(l * l - q * q / 4); return [a[0] + dx / 2 + w * dy / q * z, a[1] + dy / 2 - w * dx / q * z]; }, L = (p, w0, w1, c) => limb(x, p, w0 * h, w1 * h, c, EDGE, e);
+  const hip = pt(M(-0.66, -0.98), M(0.56, 0.36)), sh = pt(M(-0.4, -0.5), M(0.82, 0.62)), hand = pt(-0.03, 0.225), shoe = (p, c, flat) => { const [a, b] = p; x.beginPath(); x.ellipse(a + (flat ? 0.035 : -0.02) * h, b - 0.028 * h, 0.085 * h, 0.034 * h, flat ? 0 : 0.5, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.stroke(); };
+  const back = P(toe, 0.07), knee = joint(hip, back, 0.27 * h, -1), front = pt(M(-0.52, -0.7), 0.05), kf = joint(hip, front, 0.265 * h, 1);
+  /* the far arm steadies itself on a broom laid on the ice */
+  { const q = (a, b) => B(sx + a, b), g = q(M(-0.3, -0.2), 0.13), w = joint(sh, g, 0.2 * h, -1), l = [q(M(-0.95, -0.75), 0.24), q(M(0.1, 0.2), 0.05)]; line(x, l, INK, 0.034 * h); line(x, l, '#e3b04a', 0.019 * h); const b = q(M(0.16, 0.26), 0.05); slab(x, b[0] - 0.07 * h, b[1] - 0.02 * h, 0.14 * h, 0.045 * h, '#2f7fb8', INK, 1.1, 2); disc(x, ...g, 0.028 * h, People.SKIN, EDGE, e); L([sh, w, g], 0.062, 0.046, LI.far); }
+  shoe(back, LI.shoe); L([hip, knee, back], 0.092, 0.058, LI.pants); shoe(front, LI.shoe, true); L([hip, kf, [front[0], front[1] - 0.02 * h]], 0.092, 0.062, LI.pants);
+  L([sh, [sh[0] + 0.03 * h, sh[1] - 0.05 * h]], 0.07, 0.066, People.SKIN); L([hip, [mix(hip[0], sh[0], 0.5), mix(hip[1], sh[1], 0.5) - 0.02 * h], sh], 0.13, 0.155, LI.top); head(x, sh[0] + 0.055 * h, sh[1] - 0.115 * h, 0.072 * h, 1, { li: true, mood: 'flat' });
+  disc(x, ...hand, 0.03 * h, People.SKIN, EDGE, e); const w = joint(sh, hand, 0.185 * h, -1); L([sh, w, [mix(w[0], hand[0], 0.84), mix(w[1], hand[1], 0.84)]], 0.068, 0.048, LI.top);
+}
+/* a sweeper walking along behind the stone's path, broom head at (bx, by). step: metres walked; hard: is sweeping */
+function sweeper(x, fx, fy, bx, by, h, step, look, hard) {
+  const { EDGE } = People, e = Math.min(1.8, Math.max(1.1, h * 0.012)), L = (p, w0, w1, c) => limb(x, p, w0 * h, w1 * h, c, EDGE, e), hip = [fx, fy - 0.47 * h], sh = [fx - (hard ? 0.2 : 0.09) * h, fy - (hard ? 0.7 : 0.745) * h];
+  const leg = (i, c, k) => { const q = ((step / 1.25 + i / 2) % 1 + 1) % 1, off = q < 0.5 ? 0.17 - q * 0.68 : -0.17 + (q - 0.5) * 0.68, up = q < 0.5 ? 0 : 0.05 * h * Math.sin((q - 0.5) * TAU), a = [fx + off * h, fy - up - 0.05 * h], n = [(hip[0] + a[0]) / 2 + 0.035 * h, (hip[1] + a[1]) / 2]; x.beginPath(); x.ellipse(a[0] + 0.03 * h, a[1] + 0.028 * h, 0.075 * h, 0.03 * h, 0, 0, TAU); x.fillStyle = k; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.stroke(); L([hip, n, a], 0.092, 0.062, c); };
+  leg(1, '#1c2436', '#c3ccd9'); leg(0, '#2a3450', '#e9eef6');
+  const top = [sh[0] + 0.02 * h, sh[1] + 0.05 * h], bar = t => [mix(bx, top[0], t), mix(by - 0.02 * h, top[1], t)], g1 = bar(0.86), g2 = bar(0.52), arm = (g, c, s) => { disc(x, ...g, 0.03 * h, People.SKIN, EDGE, e); const m = [(sh[0] + g[0]) / 2 + s * 0.05 * h, (sh[1] + g[1]) / 2 + 0.045 * h]; L([sh, m, [mix(m[0], g[0], 0.8), mix(m[1], g[1], 0.8)]], 0.066, 0.048, c); };
+  arm(g2, look.far, -1); L([sh, [sh[0] - 0.02 * h, sh[1] - 0.055 * h]], 0.068, 0.064, People.SKIN); L([hip, sh], 0.125, 0.155, look.top); line(x, [[mix(hip[0], sh[0], 0.2), mix(hip[1], sh[1], 0.2)], [mix(hip[0], sh[0], 0.94), mix(hip[1], sh[1], 0.94)]], '#f3f6fa', Math.max(1.4, 0.02 * h));
+  head(x, sh[0] - 0.035 * h, sh[1] - 0.125 * h, 0.07 * h, -1, look.head);
+  line(x, [bar(1.12), [bx, by - 0.02 * h]], INK, 0.034 * h); line(x, [bar(1.12), [bx, by - 0.02 * h]], look.broom, 0.019 * h); slab(x, bx - 0.085 * h, by - 0.03 * h, 0.17 * h, 0.042 * h, look.pad, INK, 1.2, 2); arm(g1, look.top, 1);
+}
+const TEAM = [{ top: '#c9343c', far: '#8d2229', broom: '#e3b04a', pad: '#2f7fb8', head: { toque: '#c9343c', band: '#f3f6fa', hair: '#6b4526' } }, { top: '#c9343c', far: '#8d2229', broom: '#d7dfea', pad: '#d9772f', head: { hair: '#c98a3f' } }];
+
+play = dt => {
+  if (!G.r) deal(); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 54 : 40, { x, W, H: H0, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 620 + bar), H = H0 - bar; Kit.back(x, W, H0, false);
+  const r = G.r, F = pushNow(), sw = sweepNow(), go = G.state !== 'set'; if (go) { move(Math.min(dt, 0.05) * RATE); G.walk = G.d; if (!G.gone) { G.tx = G.d; G.tv = G.v; } else if (G.tv > 0) { const h = Math.min(dt, 0.05) * RATE; G.tv = Math.max(0, G.tv - 0.75 * h); G.tx = Math.min(G.d, G.tx + G.tv * h); } }
+  $('gpo').textContent = f(F) + ' N'; $('gvo').textContent = f($('gv').value, 2) + ' m/s'; $('gwo').textContent = f(sw) + ' m'; $('fp').hidden = r.kind !== 1; $('fv').hidden = r.kind !== 0 && r.kind !== 2; $('fw').hidden = r.kind !== 3; for (const e of document.querySelectorAll('.fine input,.fine button')) e.disabled = go; $('ggo').disabled = G.state === 'go'; Kit.set($('ggo'), G.state === 'over' ? G.won ? 'Next stone' : 'Try again' : go ? 'Gliding…' : 'Throw'); $('gnew').hidden = G.state === 'over' && G.won;
+  const moving = G.v > 0, onSwept = G.d >= HOGS[0] - 1e-9 && G.d < HOGS[0] + sw - 1e-9, rough = Sfx.bank.stone ? 'stone' : 'glide'; if (go) { if (moving) { Sfx.hold(rough, Math.min(1, 0.25 + G.v / 3.2), 0.8 + G.v / 9); if (onSwept && Sfx.bank.sweep) Sfx.hold('sweep', 0.8, 1); } Sfx.soon('end', 'knock', G.hit, { k: 0.8 }); }
+  Game.banner(x, W, nar, bar); x.save(); x.translate(0, bar);
+
+  /* the picture: stands, boards and ice, moving past with the stone. The sheet from above is at the bottom */
+  const mp = Math.min((W - (nar ? 16 : 32)) / (ENDS[1] - ENDS[0]), H * 0.2 / (HALF * 2)), mh = mp * HALF * 2, low = mh + (nar ? 34 : 40), SH = H - low, k = Math.min(W * (nar ? 0.185 : 0.135), SH * 0.34), DZ = 0.3, iceH = (HALF * 2 + 0.75) * DZ * k, hz = SH - iceH, bd = 0.42 * k, ax = W * (nar ? 0.38 : 0.43); G.cam += (Math.min(G.d, ENDS[1] - 1.2) - G.cam) * (go ? 1 : Math.min(1, dt * 9)); const cam = G.cam, X = s => ax + (s - cam) * k, Y = z => hz + (z + HALF + 0.35) * DZ * k, at = z => (s, h) => [X(s), Y(z) - h * k], vis = (a, b) => X(b) > -4 && X(a) < W + 4;
+  x.save(); x.beginPath(); x.rect(0, 0, W, SH); x.clip();
+  { const w = Math.round(9.5 * k), top = hz - bd, sheet = Game.sheet(x, 'hall', [nar, Math.round(k)].join(), w, top + 2, g => hall(g, w, top + 2, k)); let a = -(((cam * k * 0.45) % w) + w) % w; for (; a < W; a += w) Game.put(x, sheet, a, 0); }
+  { const n = 1.9, c = ['#b3292f', '#eef3f8', '#24477a', '#eef3f8']; for (let i = Math.floor((cam - ax / k) / n) - 1; i * n < cam + (W - ax) / k; i++) { const j = ((i % 4) + 4) % 4, a = X(i * n), w = n * k, b = hz - bd; x.fillStyle = c[j]; x.fillRect(a, b, w + 1, bd); if (j % 2 === 0) leaf(x, a + w / 2, b + bd * 0.52, bd * 0.32, '#f6f9fc'); else if (j === 1) stoneSide(x, a + w / 2, b + bd * 0.78, bd * 0.82, '#c9343c'); else { x.strokeStyle = '#24477a'; x.lineWidth = Math.max(1.4, bd * 0.06); x.lineCap = 'round'; for (let q = 0; q < 6; q++) { const u = q * Math.PI / 3, z = bd * 0.33, m = [a + w / 2, b + bd / 2]; line(x, [m, [m[0] + z * Math.cos(u), m[1] + z * Math.sin(u)]], '#24477a', Math.max(1.4, bd * 0.06)); for (const t of [-0.5, 0.5]) line(x, [[m[0] + z * 0.6 * Math.cos(u), m[1] + z * 0.6 * Math.sin(u)], [m[0] + z * 0.95 * Math.cos(u + t * 0.7), m[1] + z * 0.95 * Math.sin(u + t * 0.7)]], '#24477a', Math.max(1.1, bd * 0.045)); } } line(x, [[a, b], [a, hz]], INK, 1.8); } x.fillStyle = '#c9d3e4'; x.fillRect(0, hz - bd - 0.05 * k, W, 0.06 * k); line(x, [[0, hz - bd - 0.05 * k], [W, hz - bd - 0.05 * k]], INK, 1.8); line(x, [[0, hz - bd + 0.01 * k], [W, hz - bd + 0.01 * k]], INK, 1.4); x.fillStyle = '#e0a02f'; x.fillRect(0, hz - 0.06 * k, W, 0.06 * k); line(x, [[0, hz], [W, hz]], INK, 1.8); }
+  /* ice: the carpet beside it, the sheet, pebbles that move past */
+  x.fillStyle = '#b9d2e4'; x.fillRect(0, hz, W, iceH + 2); x.fillStyle = '#d3e6f2'; x.fillRect(0, Y(-HALF), W, HALF * 2 * DZ * k); x.fillStyle = '#dfeef7'; x.fillRect(0, Y(-HALF * 0.4), W, HALF * 1.1 * DZ * k);
+  { const c = 0.42; for (let i = Math.floor((cam - ax / k) / c) - 1; i * c < cam + (W - ax) / k; i++) for (let j = 0; j < 11; j++) { const z = i * 13 + j * 7.3, a = X((i + R(z)) * c), b = Y(-HALF + (j + R(z + 3)) * HALF * 2 / 11); x.fillStyle = R(z + 9) > 0.45 ? '#f7fcff' : '#b4cfe0'; x.fillRect(a, b, k * 0.028, Math.max(1, k * 0.011)); } }
+  /* houses, lines, hacks */
+  for (const c of [TEE - 34.747, TEE]) if (vis(c - 1.9, c + 1.9)) for (const [q, col] of RINGS) { x.beginPath(); x.ellipse(X(c), Y(0), q * k, q * DZ * k, 0, 0, TAU); x.fillStyle = col; x.fill(); x.strokeStyle = INK; x.lineWidth = q < 0.2 ? 1.2 : 1.6; x.stroke(); }
+  const across = (s, w, col) => { if (!vis(s - w, s + w)) return; x.fillStyle = col; x.fillRect(X(s) - w * k / 2, Y(-HALF), w * k, HALF * 2 * DZ * k); }; for (const s of HOGS) across(s, 0.102, '#c9343c'); for (const s of [TEE - 34.747, TEE, TEE - 34.747 - 1.829, BACK]) across(s, 0.016, '#37547a'); line(x, [[X(Math.max(HACK, cam - ax / k - 1)), Y(0)], [Math.min(W, X(TEE + 3.658)), Y(0)]], '#6f8fae', 1.2); for (const z of [-HALF, HALF]) line(x, [[0, Y(z)], [W, Y(z)]], '#37547a', 2);
+  for (const s of [HACK, TEE + 3.658]) if (vis(s - 0.3, s + 0.3)) for (const z of [-0.14, 0.14]) slab(x, X(s) - 0.12 * k, Y(z) - 0.05 * k, 0.2 * k, 0.07 * k, '#28303f', INK, 1.2, 2);
+  /* the push zone, and the ice that gets swept: polished as the stone reaches it */
+  { const z = 0.24, zone = (a, b, col, edge) => { if (b <= a || !vis(a, b)) return; const l = Math.max(-6, X(a)), q = Math.min(W + 6, X(b)); x.fillStyle = col; x.fillRect(l, Y(-z), q - l, z * 2 * DZ * k); x.strokeStyle = edge; x.lineWidth = 1.4; x.strokeRect(l, Y(-z), q - l, z * 2 * DZ * k); }; zone(0, PUSH, 'rgba(192,132,252,.6)', '#6b3fa8'); zone(HOGS[0], HOGS[0] + sw, 'rgba(255,212,90,.42)', '#a97a17'); if (go) zone(HOGS[0], Math.min(HOGS[0] + sw, G.d + (onSwept ? 0.9 : 0)), 'rgba(255,212,90,.5)', '#a97a17'); }
+  /* the bumpers at the two ends */
+  for (const [s, d] of [[ENDS[0], -1], [ENDS[1], 1]]) if (vis(s - 0.5, s + 0.5) || d < 0 && X(s) > 0) { const a = X(s), w = 0.24 * k, l = d > 0 ? a : a - w; x.fillStyle = '#34405a'; if (d > 0) x.fillRect(a + w, hz, W, iceH + 4); else x.fillRect(0, hz, Math.max(0, a - w), iceH + 4); x.fillStyle = '#28324a'; x.fillRect(l, Y(-HALF) - 0.16 * k, w, HALF * 2 * DZ * k + 0.16 * k); x.fillStyle = '#d9772f'; for (let i = 0; i < 6; i++) x.fillRect(l, Y(-HALF + (i + 0.15) * HALF / 3) - 0.16 * k, w, HALF * DZ * k / 6); x.strokeStyle = INK; x.lineWidth = 1.8; x.strokeRect(l, Y(-HALF) - 0.16 * k, w, HALF * 2 * DZ * k + 0.16 * k); }
+  /* people and the stone. A soft shadow holds each one to the ice */
+  const shade = (a, b, w) => { x.fillStyle = 'rgba(40,78,112,.28)'; x.beginPath(); x.ellipse(a, b, w, w * 0.2, 0, 0, TAU); x.fill(); }, hp = 1.62 * k, u = clamp01(G.gone ? 1 : G.d / PUSH), busy = go && moving && onSwept, past = Math.min(G.d, ENDS[1] - 3.1);
+  { const ph = G.d * 9; for (const [i, dx] of [[1, 1.62], [0, 0.82]]) { const w = TEAM[i], z = -0.62 - 0.05 * i, sway = busy ? 0.13 * Math.sin(ph + i * 2) : 0, fx = X(past + dx + 0.5 + (i ? 0.12 : 0)), fy = Y(z), bx = X(past + dx - (i ? 0.2 : 0.22) + sway), by = busy ? Y(0.02 * i) : Y(-0.3) - 0.2 * k; shade(fx, fy, 0.3 * k); sweeper(x, fx, fy, bx, by, hp, past * 0.9, w, busy); } }
+  shade(X(G.tx) - 0.75 * k, Y(0.04), 0.62 * k); thrower(x, G.tx, u, at(0.03), at(-0.45), hp, G.gone ? G.tx - PUSH + HACK : HACK);
+  shade(X(G.d), Y(0.02), 0.19 * k); stoneSide(x, X(G.d), Y(0.03), RAD * 2 * k, '#c9343c');
+  /* the push where it is asked about; otherwise the velocity, green, drawn at the release point until the stone gets there */
+  { const push = r.kind === 1 && !G.gone, V = go ? G.v : speedNow(), L = push ? (nar ? 18 : 26) + (F - 20) / 70 * (nar ? 56 : 104) : V * (nar ? 21 : 40), a = push || G.gone ? X(G.d) + 0.26 * k : X(PUSH), b = Y(0.03) - 0.07 * k; if (L > 14 && G.d < ENDS[1] - 0.5) { line(x, [[a, b], [a + L - 9, b]], INK, nar ? 6.5 : 8); arrow(x, a, b, a + L, b, push ? C.PU : C.GN, nar ? 4 : 5); } }
+  x.restore();
+
+  /* what is happening, and how fast */
+  Game.label(x, G.state === 'set' ? 'At rest' : moving ? (G.gone ? busy ? 'Swept: ' : 'Gliding: ' : 'Pushing: ') + f(G.v, 2) + ' m/s' : 'Stopped', W - (nar ? 10 : 16), nar ? 16 : 20, { a: 'right', s: nar ? 13 : 15.5, c: moving ? C.GN : '#dfe7f3', e: '#0b1322' });
+
+  /* free-body diagram. The forces along the ice are small, so they are drawn on a longer scale, as the panel says */
+  { const P = nar ? { x: 8, y: 6, w: W * 0.41, h: Math.min(118, Y(0.03) - 1.13 * k - 8) } : { x: 14, y: 12, w: Math.min(W * 0.28, 320), h: Math.min(212, Y(0.03) - 1.0 * k - 18) }, tight = nar || P.h < 165, bb = nar ? 28 : tight ? 36 : 46, fx = P.x + P.w / 2, note = 5, y0 = P.y + (tight ? 4 : 20), fy = (y0 + P.y + P.h - note) / 2, W0 = r.m * g, up = Math.min((P.h - note - (tight ? 4 : 20)) / 2 - bb * 0.62 - 3, 64), mu = moving && onSwept ? r.ms : r.mu, Ff = moving ? mu * W0 : 0, Fa = go && !G.gone ? F : 0, sc = (P.w / 2 - bb * 0.62 - (nar ? 33 : 46)) / 90, fs = nar ? 12 : 14.5; Kit.panel(x, P.x, P.y, P.w, P.h, tight ? '' : 'Free-body diagram');
+    arrow(x, fx, fy - bb * 0.62, fx, fy - bb * 0.62 - up, C.CY, nar ? 2.5 : 3); arrow(x, fx, fy + bb * 0.62, fx, fy + bb * 0.62 + up, C.OR, nar ? 2.5 : 3); sym(x, 'F', 'N', fx + 7, fy - bb * 0.62 - up * 0.62, { c: C.CY, s: fs }); sym(x, 'F', 'g', fx + 7, fy + bb * 0.62 + up * (tight ? 0.45 : 0.62), { c: C.OR, s: fs });
+    if (Ff) { const L = (nar ? 9 : 12) + Ff * sc * 9; arrow(x, fx - bb * 0.62, fy, fx - bb * 0.62 - L, fy, C.RD, nar ? 2.5 : 3); sym(x, 'F', 'k', fx - bb * 0.62 - L - 5, fy, { c: C.RD, s: fs, a: 'right' }); } if (Fa) { const L = (nar ? 9 : 12) + Fa * sc; arrow(x, fx + bb * 0.62, fy, fx + bb * 0.62 + L, fy, C.PU, nar ? 2.5 : 3); sym(x, 'F', 'a', fx + bb * 0.62 + L + 5, fy, { c: C.PU, s: fs }); }
+    x.fillStyle = '#1b2333'; x.strokeStyle = C.TX; x.lineWidth = 2; x.fillRect(fx - bb / 2, fy - bb / 2, bb, bb); x.strokeRect(fx - bb / 2, fy - bb / 2, bb, bb); txt(x, f(r.m), fx, fy - (tight ? 5 : 7), { a: 'center', w: 800, s: nar ? 11 : tight ? 12.5 : 14 }); txt(x, 'kg', fx, fy + (tight ? 7 : 9), { a: 'center', w: 700, s: nar ? 10 : 11.5 }); txt(x, 'not to scale', P.x + (nar ? 8 : 14), P.y + P.h - (nar ? 9 : 13), { s: nar ? 10 : 12, w: 600, c: C.TM }); }
+
+  /* the whole sheet from above */
+  { const l = (W - mp * (ENDS[1] - ENDS[0])) / 2, t = SH + (nar ? 7 : 9), M = s => l + (s - ENDS[0]) * mp, mid = t + mh / 2, cut = (a, b, col, h) => { x.fillStyle = col; x.fillRect(M(a), mid - h / 2, Math.max(0, (b - a) * mp), h); }; x.fillStyle = '#0b1322'; x.fillRect(0, SH, W, H - SH + 1); x.fillStyle = INK; x.fillRect(0, SH - 1, W, 2); x.fillStyle = '#d3e6f2'; x.fillRect(l, t, W - 2 * l, mh); x.save(); x.beginPath(); x.rect(l, t, W - 2 * l, mh); x.clip();
+    for (const c of [TEE - 34.747, TEE]) for (const [q, col] of RINGS) disc(x, M(c), mid, Math.max(q * mp, q < 0.2 ? 1.6 : 0), col, INK, q < 0.2 ? 0.8 : 1.1); for (const s of HOGS) cut(s - 0.08, s + 0.08, '#c9343c', mh); for (const s of [TEE - 34.747, TEE, BACK, TEE - 34.747 - 1.829]) line(x, [[M(s), t], [M(s), t + mh]], '#37547a', 1); line(x, [[M(HACK), mid], [M(TEE + 3.658), mid]], '#6f8fae', 1);
+    const z = Math.max(5, 0.5 * mp); cut(0, PUSH, 'rgba(150,84,226,.75)', z); if (sw) { cut(HOGS[0], HOGS[0] + sw, 'rgba(255,196,40,.62)', z); x.strokeStyle = '#a97a17'; x.lineWidth = 1; x.strokeRect(M(HOGS[0]), mid - z / 2, sw * mp, z); } for (const s of [HACK, TEE + 3.658]) { x.fillStyle = '#28303f'; x.fillRect(M(s) - 2, mid - 4, 3, 3); x.fillRect(M(s) - 2, mid + 1, 3, 3); }
+    disc(x, M(G.d), mid, Math.max(nar ? 3.4 : 5, RAD * mp), '#c9343c', '#fff', 1.6); x.restore(); x.strokeStyle = '#5f7096'; x.lineWidth = 1.5; x.strokeRect(l, t, W - 2 * l, mh);
+    /* the ice conditions */
+    const row = t + mh + (H - t - mh) / 2 + 1, o = { s: nar ? 12.5 : 14.5, w: 700, c: '#c3cede' }, put = (a, parts) => { for (const [q, c, sub] of parts) a += txt(x, q, a, row + (sub ? 4 : 0), { ...o, c: c || o.c, s: sub ? o.s * 0.72 : o.s }); return a; }; let a = put(nar ? 8 : 16, [['Ice: μ'], ['k', 0, 1], [' = ' + f(r.mu, 3)]]); if (r.kind > 1) a = put(a + (nar ? 12 : 26), [['Swept: μ', GOLD], ['k', GOLD, 1], [' = ' + f(r.ms, 4), GOLD]]); if (!nar) { const say = (r.kind === 1 ? `Push ${f(PUSH)} m, then glide ${f(GLIDE)} m` : `Glide ${f(GLIDE)} m`) + (sw ? `, sweep ${f(sw)} m` : ''); txt(x, say, W - 16, row, { ...o, a: 'right' }); } }
+  x.restore();
+  tiles($('gout'), [['Mass of the stone', f(r.m) + ' kg'], ...(r.kind === 1 ? [['Push acts for', f(PUSH) + ' m']] : r.kind === 3 ? [['Release speed', f(r.v, 2) + ' m/s']] : []), ['Release to button', f(GLIDE) + ' m'], ['Ice, µ<sub>k</sub>', f(r.mu, 3)], ...(r.kind > 1 ? [['Swept ice, µ<sub>k</sub>', f(r.ms, 4)], ['Release to swept ice', f(HOGS[0] - PUSH) + ' m']] : []), ...(r.kind === 2 ? [['Your team sweeps', f(sw) + ' m']] : [])]);
+};
+}
+
 loop(dt => {
+  if (Game.on) return play(dt);
   const { x, W, H, nar } = fit($('view'), 0.76, 1, 600), s = S(), m = M(), FN = m * g, Fs = s.us * FN, Fk = s.uk * FN;
   if (ramp && !over) {
     if (ramp === 1) { pull += Fs / 3.2 * dt; if (pull >= s.max || v >= s.up) ramp = 2; }

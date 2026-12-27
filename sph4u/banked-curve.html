@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=23"></script>
-<script src="../assets/site.js?v=23"></script>
+<script src="../catalogue.js?v=24"></script>
+<script src="../assets/site.js?v=24"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -65,11 +65,11 @@
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/sound.js?v=12"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/bank.js?v=4"></script>
+<script src="../assets/bank.js?v=5"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script>
 {
-Sfx.use('tires', 'gravel', 'bang', 'crunch', 'clunk', 'whump', 'ding');
+Sfx.use('car', 'tires', 'gravel', 'bang', 'crunch', 'clunk', 'whump', 'ding');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, disc, arrow, sym, tiles, unit, set, refill, loop, LS, LR, LP } = Kit;
 const g = 9.81, VM = 90;
 let s = 0, w = 0, off = 0, lap = 1.1; /* s: place across the road, -1 at the inner edge to 1 at the outer; off: which edge the car left by */
@@ -146,17 +146,18 @@ loop((dt, t) => {
   tiles($('out'), T, q.holds ? `Toward the centre: <span class="nb">${hor} = mv²/r</span><br>Up and down: <span class="nb">${ver} = mg</span>` : fr && known ? `To hold the curve, friction would have to be <span class="nb">${f(Math.abs(q.need) / 1000)} kN.</span> The most it can be here is <span class="nb">${f(q.most / 1000)} kN.</span>` : 'At this speed, the forces don’t add up to <span class="nb">mv²/r</span> toward the centre.');
 });
 
-/* ---- The game: a pizza delivery around a loop of four banked curves. Whether a curve holds the car comes from forces(), the same as in the simulation ---- */
+/* ---- The game: a pizza delivery through four banked curves, some to the left and some to the right. Whether a curve holds the car comes from forces(), the same as in the simulation ---- */
 {
-const ROADS = [{ name: 'wet road', u: 0.3, th: [20, 35], o: { wet: 1 } }, { name: 'snow', u: 0.15, th: [12, 33], o: { snow: 1 } }, { name: 'black ice', u: 0, th: [8, 33], o: { ice: 1 } }], BW = 640, BH = 520, TOW = 10, SPARE = 12, MASS = 1200;
-const J = { lv: 0, st: 'set', i: 0, q: 0, clock: 0, was: 0, limit: 0, c: [], legs: [], run: 0, s: 0, w: 0, hit: null, off: 0 }, road = () => ROADS[J.lv];
+const ROADS = [{ name: 'wet road', u: 0.3, th: [20, 35], o: { wet: 1 } }, { name: 'snow', u: 0.15, th: [12, 33], o: { snow: 1 } }, { name: 'black ice', u: 0, th: [8, 33], o: { ice: 1 } }], TOW = 10, SPARE = 12, MASS = 1200;
+const J = { lv: 0, st: 'set', i: 0, q: 0, clock: 0, was: 0, limit: 0, c: [], legs: [], way: [], run: 0, rev: 0, s: 0, w: 0, hit: null, off: 0 }, road = () => ROADS[J.lv];
 const at = (i, v) => forces({ v, r: J.c[i].r, m: MASS, a: J.c[i].th * D, u: road().u, k: 0 });
 function start(say) { Object.assign(J, { st: 'set', i: 0, q: 0, clock: 0, was: 0, s: 0, w: 0, hit: null, off: 0 }); ready(say); }
 function ready() { J.st = 'set'; J.q = J.s = J.w = J.off = 0; J.hit = null; $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Drive'; Game.say('Curve ' + (J.i + 1) + ' of 4: set your speed'); }
 function route() {
   let bad = 1; for (let n = 0; n < 200 && bad; n++) { J.c = [0, 1, 2, 3].map(() => ({ r: Game.rnd(100, 250, 10), th: Game.rnd(...road().th, 1) })); const v = J.c.map((c, i) => at(i, 0).v0); bad = v.some((a, i) => v.some((b, k) => k < i && Math.abs(a - b) < 1.5)); }
-  const [a, b, c, d] = J.c.map(z => z.r); J.home = d + (BW - a - d) * 0.45; J.legs = [BH - a - b, BW - b - c, BH - c - d, J.home - d];
-  J.limit = Math.round(J.c.reduce((t, z, i) => t + (z.r * TAU / 4 + J.legs[i]) / at(i, 0).v0, SPARE)); start();
+  /* two or three of the curves go one way and the rest go the other, never three alike in a row, so the road doesn't cross itself */
+  const ways = ['LRLR', 'LRRL', 'LLRR', 'LLRL', 'LRLL'].flatMap(w => [w, w.replace(/./g, c => c === 'L' ? 'R' : 'L')]); let w; do w = ways[Game.rnd(0, ways.length - 1, 1)]; while (w === J.last); J.last = w; J.c.forEach((c, i) => c.dir = w[i] === 'L' ? 1 : -1); J.legs = [0, 1, 2, 3].map(() => Game.rnd(90, 160, 10));
+  J.limit = Math.round(J.c.reduce((t, z, i) => t + (z.r * TAU / 4 + J.legs[i]) / at(i, 0).v0, SPARE)); lay(0); start();
 }
 function drive() {
   if (J.st === 'crash') return ready(); if (J.st === 'end') { if (J.won && J.lv < 2) return level(J.lv + 1); return J.won ? route() : start(); } if (J.st !== 'set') return;
@@ -166,6 +167,8 @@ function finish() { J.st = 'end'; const left = J.limit - J.clock; J.won = left >
 /* how long a curve and the road after it take on the screen, in seconds, while the clock runs at the real rate for the distance: long enough for the road to tilt and level off gently */
 const curveT = (len, v) => clamp(len / v / 4, 3, 5), legT = (len, v) => clamp(len / v / 5, 5.2, 6.5);
 function step(dt) {
+  /* the engine: it climbs to the car's speed and drops off at the end of the straight. It is silent when the car is stopped or has crashed */
+  if (J.st === 'curve' || J.st === 'leg') { J.rev += ((J.st === 'leg' && J.q > 0.86 ? 0.3 : 1) * J.v - J.rev) * Math.min(1, dt * 2.6); Sfx.hold('car', 0.3 + 0.35 * J.rev / 65, 0.8 + 0.95 * J.rev / 65); } else J.rev = 0;
   if (J.hit) { J.hit.t += dt; J.run += J.v * dt * Math.max(0, 1 - J.hit.t / 0.7); }
   if (J.st === 'curve') {
     const c = J.c[J.i], len = c.r * TAU / 4, T = curveT(len, J.v), h = Math.min(dt * len / J.v / T, (1 - J.q) * len / J.v); J.q += J.v * h / len; J.clock += h; J.run += J.v * dt;
@@ -176,35 +179,47 @@ function step(dt) {
     else if (J.q >= 1 - 1e-9) { J.st = 'leg'; J.q = 0; Game.say('Made it around curve ' + (J.i + 1)); }
   } else if (J.st === 'leg') { const len = J.legs[J.i], h = Math.min(dt * len / J.v / legT(len, J.v), (1 - J.q) * len / J.v); J.q += J.v * h / len; J.clock += h; J.run += J.v * dt; if (J.q >= 1 - 1e-9) { if (J.i === 3) { J.q = 1; finish(); } else { J.i++; ready(); } } }
 }
-/* the loop seen from above, in metres: driven counterclockwise from the shop, along the bottom to the right */
-const corner = i => { const r = J.c[i].r; return [[BW - r, r], [BW - r, BH - r], [r, BH - r], [r, r]][i]; };
-function place() { const i = J.i, c = corner(i), r = J.c[i].r, a0 = (i - 1) * TAU / 4, straight = J.st === 'leg' || J.st === 'end', a = a0 + (straight ? 1 : J.q) * TAU / 4, rr = r + J.s * 13, p = [c[0] + rr * Math.cos(a), c[1] + rr * Math.sin(a)], h = a + TAU / 4; if (straight) { p[0] += Math.cos(h) * J.legs[i] * J.q; p[1] += Math.sin(h) * J.legs[i] * J.q; } return [p, h]; }
+/* the road seen from above, in metres, from the shop to the house: for each curve where it starts, its heading h, its centre, and where its curve and its straight end */
+function lay(h) {
+  let p = [0, 0]; J.way = J.c.map(({ r, dir }, i) => { const o = { p, h, c: [p[0] - dir * r * Math.sin(h), p[1] + dir * r * Math.cos(h)] }; h += dir * TAU / 4; o.q = [o.c[0] + dir * r * Math.sin(h), o.c[1] - dir * r * Math.cos(h)]; p = o.e = [o.q[0] + J.legs[i] * Math.cos(h), o.q[1] + J.legs[i] * Math.sin(h)]; o.h1 = h; return o; });
+  /* how much room it takes: the straights and the four sides of every curve */
+  const S = J.way.flatMap((o, i) => [0, 0.25, 0.5, 0.75, 1].map(q => spot(i, q, 0)[0]).concat([o.e])); J.box = [Math.min(...S.map(s => s[0])), Math.min(...S.map(s => s[1])), Math.max(...S.map(s => s[0])), Math.max(...S.map(s => s[1]))];
+}
+/* the car's place, a share q of the way round curve i and off metres out from the middle of the road */
+const spot = (i, q, off) => { const { c, h } = J.way[i], { r, dir } = J.c[i], z = h + dir * q * TAU / 4; return [[c[0] + dir * (r + off) * Math.sin(z), c[1] - dir * (r + off) * Math.cos(z)], z]; };
+function place() { const i = J.i, straight = J.st === 'leg' || J.st === 'end', [p, h] = spot(i, straight ? 1 : J.q, J.s * 13); if (straight) { p[0] += Math.cos(h) * J.legs[i] * J.q; p[1] += Math.sin(h) * J.legs[i] * J.q; } return [p, h]; }
 const secs = z => Math.floor(z + 1e-6) + ' s';
 function draw(dt) {
   step(dt); const { x, W, H, nar } = fit($('view'), 0.68, 1.16, 540), Rd = road(), i = J.i, leg = J.st === 'leg' || J.st === 'end', v = +$('gv').value; $('gvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; back(x, W, H);
   /* the bank and the bend ease off together after a curve and build up together before the next one: e goes from 0, flat and straight, to 1 */
-  const nx = J.c[Math.min(3, i + 1)], c = J.c[i], up = leg ? J.q < 0.5 || i === 3 ? clamp(1 - J.q / 0.47, 0, 1) : clamp((J.q - 0.53) / 0.47, 0, 1) : 1, cur = leg && J.q >= 0.5 && i < 3 ? nx : c, e = (1 - Math.cos(Math.PI * up)) / 2, a = cur.th * D * e;
+  const nx = J.c[Math.min(3, i + 1)], c = J.c[i], up = leg ? J.q < 0.5 || i === 3 ? clamp(1 - J.q / 0.47, 0, 1) : clamp((J.q - 0.53) / 0.47, 0, 1) : 1, cur = leg && J.q >= 0.5 && i < 3 ? nx : c, flip = cur.dir < 0, mx = X => flip ? S.w - X : X, e = (1 - Math.cos(Math.PI * up)) / 2, a = cur.th * D * e;
   const S = nar ? { w: W, h: H * 0.46 } : { w: W * 0.6, h: H - 84 }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), hw = 50 * cs, s = J.s;
-  const B0 = { w: S.w, h: S.h, x0: edge, floor, L, a, bend: (nar ? 11 : 20) / Math.max(1.7e-4, e / cur.r), run: J.run * (nar ? 12 : 20), cs, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, hit: J.hit, boxes: null, pizza: 1, ...Rd.o };
-  Bank.road(x, B0); Bank.cut(x, B0); Bank.car(x, B0); Bank.crash(x, B0);
-  if (e > 0.7) { x.save(); x.globalAlpha = Math.min(1, (e - 0.7) / 0.25); const z = nar ? 40 : 58; line(x, [[edge, floor], [edge + z + (nar ? 10 : 16), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.arc(edge, floor, z, -a, 0); x.stroke(); txt(x, 'θ = ' + cur.th + '°', edge + (nar ? 4 : 8), floor + (nar ? 12 : 19), { s: nar ? 13 : 16, w: 700 }); const ax = edge + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, ax + (nar ? 24 : 34), ay, ax, ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', ax + (nar ? 30 : 42), ay, { s: nar ? 12 : 14, w: 600 }); x.restore(); }
+  /* the guardrail runs along the outside of a curve and ends on the straight, where the next one starts: how far ahead the car is from each end, in pixels */
+  const px = nar ? 12 : 20, went = J.v || 25, len = c.r * TAU / 4, legPx = legT(J.legs[i], went) * went * px, lead = J.st === 'curve' ? (1 - J.q) * curveT(len, went) * went * px : 0, same = i < 3 && nx.dir === c.dir ? 1 : -1, side = leg && J.q >= 0.5 ? same : 1;
+  const rails = leg ? [...(J.q < 0.42 ? [[side, 0, (0.42 - J.q) * legPx]] : []), ...(i < 3 ? [[side * same, Math.max(0, (0.72 - J.q) * legPx), 1e9]] : [])] : J.st === 'curve' ? [[1, 0, lead + 0.42 * legPx]] : [[1, 0, 1e9]];
+  const B0 = { w: S.w, h: S.h, x0: mix((S.w - L) / 2, edge, e), floor, L, a, bend: (nar ? 11 : 20) / Math.max(1.7e-4, e / cur.r), run: J.run * px, cs, flip, vx: mix(S.w / 2, S.w * (nar ? 0.3 : 0.36), e), rails, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, hit: J.hit, boxes: null, pizza: 1, ...Rd.o };
+  x.save(); if (flip) { x.translate(S.w, 0); x.scale(-1, 1); } Bank.road(x, B0); Bank.cut(x, B0); Bank.car(x, B0); Bank.crash(x, B0); x.restore();
+  if (e > 0.7) { x.save(); x.globalAlpha = Math.min(1, (e - 0.7) / 0.25); const z = nar ? 40 : 58, w = flip ? -1 : 1, E = mx(B0.x0), side = { a: flip ? 'right' : 'left' }; line(x, [[E, floor], [E + w * (z + (nar ? 10 : 16)), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); flip ? x.arc(E, floor, z, Math.PI, Math.PI + a) : x.arc(E, floor, z, -a, 0); x.stroke();
+    txt(x, 'θ = ' + cur.th + '°', mx(edge + (nar ? 4 : 8)), floor + (nar ? 12 : 19), { ...side, s: nar ? 13 : 16, w: 700 }); const ax = edge + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, mx(ax + (nar ? 24 : 34)), ay, mx(ax), ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', mx(ax + (nar ? 30 : 42)), ay, { ...side, s: nar ? 12 : 14, w: 600 }); x.restore(); }
 
   /* the route */
-  const M = nar ? { x: 6, y: S.h + 5, w: W * 0.58, h: H - S.h - 66 } : { x: S.w + 10, y: 14, w: W - S.w - 24, h: H * (H < 460 ? 0.42 : 0.52) }, tp = nar ? 0 : 20; panel(x, M.x, M.y, M.w, M.h, nar ? '' : 'The route, from above');
-  const wd = nar ? 9 : 14, k = Math.min((M.w - wd - (nar ? 16 : 34)) / BW, (M.h - tp - wd - (nar ? 16 : 28)) / BH), ox = M.x + M.w / 2 - BW * k / 2, oy = M.y + tp + (M.h - tp) / 2 + BH * k / 2, X = p => [ox + p[0] * k, oy - p[1] * k];
-  const loopPath = () => { x.beginPath(); for (let n = 0; n < 4; n++) { const p = X(corner(n)); x.arc(p[0], p[1], J.c[n].r * k, -(n - 1) * TAU / 4, -n * TAU / 4, true); } x.closePath(); };
-  loopPath(); x.strokeStyle = '#dfe6f0'; x.lineWidth = wd + 2; x.stroke(); x.strokeStyle = ['#33445e', '#8c9db0', '#6fb4d6'][J.lv]; x.lineWidth = wd; x.stroke();
-  for (let n = 0; n < 4; n++) { const p = corner(n), r = J.c[n].r, on = n === i && J.st !== 'end' && !(leg), u = (n - 0.5) * TAU / 4, m = X([p[0] + (r - (nar ? 19 : 27) / k) * Math.cos(u), p[1] + (r - (nar ? 19 : 27) / k) * Math.sin(u)]); if (on) { x.beginPath(); const q = X(p); x.arc(q[0], q[1], r * k, -(n - 1) * TAU / 4, -n * TAU / 4, true); x.strokeStyle = C.YE; x.lineWidth = nar ? 2 : 3; x.stroke(); } disc(x, m[0], m[1], nar ? 8 : 12, on ? C.YE : '#33415c', null); txt(x, n + 1, m[0], m[1], { a: 'center', s: nar ? 11.5 : 15, w: 800, c: on ? '#1a1f2c' : '#fff' }); }
-  /* the pizza shop and the house, just inside the loop */
-  { const z = nar ? 0.62 : 1, ly = X([0, 0])[1] - wd / 2 - 3 * z, sh = X([BW - J.c[0].r - (BW - J.c[0].r - J.c[3].r) * 0.12, 0])[0], ho = X([J.home, 0])[0]; x.save(); x.lineJoin = 'round'; x.lineWidth = 1.2; x.strokeStyle = '#fff';
+  const M = nar ? { x: 6, y: S.h + 5, w: W * 0.58, h: H - S.h - 66 } : { x: S.w + 10, y: 14, w: W - S.w - 24, h: H * (H < 460 ? 0.42 : 0.52) }, tp = nar ? 0 : 22; panel(x, M.x, M.y, M.w, M.h, nar ? '' : 'The route, from above');
+  const wd = nar ? 9 : 14, pad = nar ? 27 : 42, fitK = () => Math.min((M.w - 2 * pad) / (J.box[2] - J.box[0]), (M.h - tp - 2 * pad) / (J.box[3] - J.box[1])); let k = fitK();
+  /* turn the whole route so that it fills the panel */
+  if (J.fit !== J.c || J.fitW !== W) { J.fit = J.c; J.fitW = W; let best = 0, at0 = 0; for (let n = 0; n < 4; n++) { lay(n * TAU / 4); const z = fitK(); if (z > best * 1.02) { best = z; at0 = n; } } lay(at0 * TAU / 4); k = fitK(); }
+  const mid = [(J.box[0] + J.box[2]) / 2, (J.box[1] + J.box[3]) / 2], X = p => [M.x + M.w / 2 + (p[0] - mid[0]) * k, M.y + tp + (M.h - tp) / 2 - (p[1] - mid[1]) * k], arcs = n => { const o = J.way[n], q = X(o.c), r = J.c[n].r * k, d = J.c[n].dir, a0 = o.h - d * TAU / 4; x.arc(q[0], q[1], r, -a0, -(a0 + d * TAU / 4), d > 0); }, out = nar ? 16 : 25, first = J.way[0], done = J.way[3], shopAt = X(first.p).map((q, n) => q - out * (n ? -Math.sin(first.h) : Math.cos(first.h))), homeAt = X(done.e).map((q, n) => q + out * (n ? -Math.sin(done.h1) : Math.cos(done.h1)));
+  x.lineCap = 'round'; x.lineJoin = 'round'; for (const [c0, w0] of [['#dfe6f0', wd + 2], [['#33445e', '#8c9db0', '#6fb4d6'][J.lv], wd]]) { x.beginPath(); x.moveTo(...shopAt); for (let n = 0; n < 4; n++) arcs(n); x.lineTo(...homeAt); x.strokeStyle = c0; x.lineWidth = w0; x.stroke(); }
+  for (let n = 0; n < 4; n++) { const [p, z] = spot(n, 0.5, 0), d = J.c[n].dir, on = n === i && J.st !== 'end' && !leg, q = X(p), g = (nar ? 17 : 25), m = [q[0] + g * Math.sin(z) * d, q[1] + g * Math.cos(z) * d]; if (on) { x.beginPath(); arcs(n); x.strokeStyle = C.YE; x.lineWidth = nar ? 2 : 3; x.stroke(); } disc(x, m[0], m[1], nar ? 8 : 12, on ? C.YE : '#33415c', null); txt(x, n + 1, m[0], m[1], { a: 'center', s: nar ? 11.5 : 15, w: 800, c: on ? '#1a1f2c' : '#fff' }); }
+  /* the pizza shop and the house, at the two ends of the road */
+  { const z = nar ? 0.72 : 1.1, sh = shopAt, ho = homeAt; x.save(); x.lineJoin = 'round'; x.lineWidth = 1.2; x.strokeStyle = '#fff';
     const P = (q, c0) => { x.beginPath(); q.forEach((p, n) => n ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = c0; x.fill(); x.stroke(); };
-    x.save(); x.translate(ho, ly); x.scale(z, z); P([[-9, 0], [-9, -11], [9, -11], [9, 0]], '#5b8ce6'); P([[-12, -11], [0, -21], [12, -11]], '#e8a03a'); x.fillStyle = '#16253f'; x.fillRect(-2.5, -7, 5, 7); x.restore();
-    x.save(); x.translate(sh, ly); x.scale(z, z); P([[-11, 0], [-11, -16], [11, -16], [11, 0]], '#d23c4d'); P([[-6, -13.5], [6, -13.5], [0, -3]], '#ffd23f'); x.restore(); x.restore(); }
-  { const [p, h] = place(), q = X(p), cl = nar ? 12 : 18, cw = nar ? 6.5 : 9; x.save(); x.translate(q[0], q[1]); x.rotate(-h + (J.hit ? J.off * (0.15 + 0.5 * J.hit.k) * Math.min(1, J.hit.t / 0.3) : 0)); x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.fillStyle = '#ff5a6a'; x.fillRect(-1.5, -cw / 2 + 1.5, 3, cw - 3); x.restore(); }
+    x.save(); x.translate(ho[0], ho[1] + 10 * z); x.scale(z, z); P([[-9, 0], [-9, -11], [9, -11], [9, 0]], '#5b8ce6'); P([[-12, -11], [0, -21], [12, -11]], '#e8a03a'); x.fillStyle = '#16253f'; x.fillRect(-2.5, -7, 5, 7); x.restore();
+    x.save(); x.translate(sh[0], sh[1] + 8 * z); x.scale(z, z); P([[-11, 0], [-11, -16], [11, -16], [11, 0]], '#d23c4d'); P([[-6, -13.5], [6, -13.5], [0, -3]], '#ffd23f'); x.restore(); x.restore(); }
+  { const [p, h] = place(), q = X(p), cl = nar ? 12 : 18, cw = nar ? 6.5 : 9; x.save(); x.translate(q[0], q[1]); x.rotate(-h + (J.hit ? c.dir * J.off * (0.15 + 0.5 * J.hit.k) * Math.min(1, J.hit.t / 0.3) : 0)); x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.fillStyle = '#ff5a6a'; x.fillRect(-1.5, -cw / 2 + 1.5, 3, cw - 3); x.restore(); }
 
   /* the sign for this curve */
   const N = nar ? { x: M.x + M.w + 5, y: M.y, w: W - M.x - M.w - 11, h: M.h } : { x: M.x, y: M.y + M.h + 8, w: M.w, h: S.h - M.y - M.h - 8 }; panel(x, N.x, N.y, N.w, N.h, '');
-  { const z = nar ? 13 : H < 460 ? 14 : 16, row = (N.h - (nar ? 34 : 42)) / 3, L0 = N.x + (nar ? 9 : 16), R0 = N.x + N.w - (nar ? 9 : 16), sh = leg && i < 3 ? i + 1 : i, d = J.c[sh]; txt(x, 'Curve ' + (sh + 1) + ' of 4', L0, N.y + (nar ? 16 : 22), { s: nar ? 14.5 : 18, w: 800, c: C.YE });
+  { const z = nar ? 13 : H < 460 ? 14 : 16, row = (N.h - (nar ? 34 : 42)) / 3, L0 = N.x + (nar ? 9 : 16), R0 = N.x + N.w - (nar ? 9 : 16), sh = leg && i < 3 ? i + 1 : i, d = J.c[sh]; txt(x, nar ? 'Curve ' + (sh + 1) + ', ' + (d.dir > 0 ? 'left' : 'right') : 'Curve ' + (sh + 1) + ' of 4, ' + (d.dir > 0 ? 'to the left' : 'to the right'), L0, N.y + (nar ? 16 : 22), { s: nar ? 14.5 : 18, w: 800, c: C.YE });
     [[nar ? 'Bank' : 'Bank angle', 'θ', '', d.th + '°'], [nar ? 'Radius' : 'Radius', 'r', '', d.r + ' m'], [nar ? 'Friction' : 'Static friction', 'μ', 'S', Rd.u ? f(Rd.u, 2) : 'none']].forEach(([t, a0, sub, val], n) => { const y = N.y + (nar ? 32 : 38) + row * (n + 0.5); { txt(x, t, L0, y, { s: z, w: 600, c: C.TM }); const tx = L0 + Kit.width(x, t, z, 600) + (nar ? 5 : 8); txt(x, a0, tx, y, { s: z, w: 700, c: C.TM }); if (sub) txt(x, sub, tx + Kit.width(x, a0, z, 700) + 2, y + (nar ? 4 : 5), { s: nar ? 9.5 : 11, w: 700, c: C.TM }); } txt(x, val, R0, y, { a: 'right', s: nar ? 14.5 : H < 460 ? 15 : 19, w: 800 }); }); }
 
   /* the clock */

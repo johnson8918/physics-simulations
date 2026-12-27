@@ -58,7 +58,7 @@ const SIMULATIONS = [
     about: "Aim a boat across a moving river and see how far the current carries it." },
   { course: 'SPH3U', chapters: [2], sections: ['2.3a to 2.3c'], title: "Projectile motion",
     page: 'sph3u/projectile-motion.html',
-    about: "Fire a cannon from a cliff or from level ground and watch both velocity components." },
+    about: "Defend a castle with a cannon, or fire from level ground, and watch both velocity components." },
   { course: 'SPH3U', chapters: [2], sections: ['2.3c'], title: "Golf shot on a slope",
     page: 'sph3u/golf-on-a-slope.html',
     about: "Hit a golf ball from a hillside and work out how far along the slope it lands." },
@@ -86,7 +86,7 @@ const SIMULATIONS = [
     about: "Ride an elevator on a springy scale and watch the normal force grow and shrink, or guess what the scale will read." },
   { course: 'SPH3U', chapters: [4], sections: ['4.2a'], title: "Friction up close",
     page: 'sph3u/friction-up-close.html',
-    about: "Pull a box harder and harder, watch friction keep up, then see what happens when it slips." },
+    about: "Pull a box until it slips and watch friction change, or release a curling stone so that friction stops it on the button." },
 
   // SPH3U, chapter 5
   { course: 'SPH3U', chapters: [5], sections: ['5.2', '5.3'], title: "Roller coaster energy",
@@ -181,7 +181,7 @@ const SIMULATIONS = [
   // SPH4U, chapter 1
   { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Projectile motion",
     page: 'sph4u/projectile-motion.html',
-    about: "Fire a cannon from a cliff or from level ground and watch both velocity components." },
+    about: "Defend a castle with a cannon, or fire from level ground, and watch both velocity components." },
   { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Golf shot on a slope",
     page: 'sph4u/golf-on-a-slope.html',
     about: "Hit a golf ball from a hillside and work out how far along the slope it lands." },
@@ -252,7 +252,7 @@ const SIMULATIONS = [
     about: "Turn a wire, a coil and a motor’s field around in 3D, then predict each direction with your hand." },
   { course: 'SPH4U', chapters: [8], sections: ['8.2', '8.4'], title: "Charges in a magnetic field",
     page: 'sph4u/charges-in-a-magnetic-field.html',
-    about: "Fire ions into a field and sort isotopes like a mass spectrometer." },
+    about: 'Bend a disguised ion into the right jar, or sort isotopes like a mass spectrometer.' },
   { course: 'SPH4U', chapters: [8], sections: ['8.4'], title: "Helical motion",
     page: 'sph4u/helical-motion.html',
     about: "Send a charge through parallel electric and magnetic fields and watch a helix form, or steer a charge that lights the aurora." },
@@ -341,3 +341,22 @@ const simLink = (s, c = s.chapters[0]) => {
   if (c !== s.chapters[0]) q.push('ch=' + c);
   return s.page + (q.length ? '?' + q.join('&') : '');
 };
+
+/* A browser can keep a copy of a page for ten minutes. Ask whether a newer one is up, and switch to it if nobody has started yet */
+if (typeof document !== 'undefined' && document.currentScript && window.fetch && location.protocol === 'https:') {
+  const mine = +(/v=(\d+)/.exec(document.currentScript.src) || [0, 0])[1], home = !/\/sph\du\//.test(location.pathname);
+  let busy = false, last = 0;
+  if (!home) for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { busy = true; }, { once: true, capture: true });
+  const look = () => {
+    if (busy || Date.now() - last < 5000) return;
+    last = Date.now();
+    fetch(location.pathname, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(h => {
+      const v = +(/catalogue\.js\?v=(\d+)/.exec(h) || [0, 0])[1], key = 'fresh ' + location.pathname;
+      if (busy || !mine || v <= mine || sessionStorage.getItem(key) === '' + v) return;
+      sessionStorage.setItem(key, v); location.reload();
+    }).catch(() => {});
+  };
+  look();
+  /* the home page also looks again when someone comes back to it */
+  if (home) { addEventListener('pageshow', e => { if (e.persisted) look(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }
+}

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=23"></script>
-<script src="../assets/site.js?v=23"></script>
+<script src="../catalogue.js?v=24"></script>
+<script src="../assets/site.js?v=24"></script>
 <section class="sim" id="p-water">
   <div class="left">
     <div class="stage"><canvas id="c0"></canvas></div>
@@ -36,7 +36,7 @@
     <h1>Water waves: deep to shallow</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
-    <p class="note">The wave machine sends waves over the step into shallow water. Set its angle and its frequency so that the middle of the waves passes within 50 cm of the surfer, with the wavelength λ₂ that the board needs.</p>
+    <p class="note">The wave machine sends waves over the step into shallow water. They are highest in the middle. Set its angle and its frequency so that the middle of the waves passes within 50 cm of the surfer, with the wavelength λ₂ that the board needs.</p>
     <div class="ctl"><label for="gq">Angle of incidence θ₁ <output id="gqo"></output></label><input type="range" id="gq" min="0" max="65" step="1" value="15"></div>
     <div class="ctl"><label for="gf">Frequency f <output id="gfo"></output></label><input type="range" id="gf" min="0.8" max="3" step="0.05" value="1"></div>
     <div class="row"><button class="btn acc" id="ggo">Make waves</button><button class="btn" id="gnew">New surfer</button></div>
@@ -54,7 +54,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG" hidden><p>Each depth has one wave speed here. In real water the speed also depends a little on the wavelength. The waves move at their true speed, and they spread slightly as they go, as real waves from a machine 8&nbsp;m wide would. The part that reflects at the step is left out. The surfer is drawn larger than life.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
+<footer><div class="forG" hidden><p>Each depth has one wave speed here. In real water the speed also depends a little on the wavelength. The waves move at their true speed. They are drawn taller than real ones, and they get smaller toward the sides faster than waves from a real machine 8&nbsp;m wide would. The part that reflects at the step is left out. The surfer is drawn larger than life.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
 <script src="../assets/drag.js?v=5"></script>
 <script>
@@ -173,7 +173,7 @@ function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut();
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
   K.a = +$('gq').value; K.f = +$('gf').value; Object.assign(K, { r: sent(R, K.a, K.f) }); K.hit = Math.abs(K.r.off) <= NEAR; K.fits = Math.abs(K.r.lam / R.need - 1) <= FIT; K.won = K.hit && K.fits; const s1 = Math.sin(K.a * D), c2 = Math.cos(K.r.b * D);
-  K.reach = FROM / R.v1 + R.x * s1 / R.v1 + R.y * c2 / R.v2 + 1.2 / K.f; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('slosh', { k: 0.6 }); $('ggo').disabled = true; Game.say('');
+  K.reach = FROM / R.v1 + R.x * s1 / R.v1 + R.y * c2 / R.v2 + 1.86 / K.f; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('slosh', { k: 0.6 }); $('ggo').disabled = true; Game.say('');
 }
 function over() {
   K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New surfer' : 'Try again'; const m = Math.abs(K.r.off); 
@@ -219,20 +219,31 @@ function machine(x, a, b, ang, m, th, arm) {
   for (let i = 0; i < 17; i++) { const u = (i - 8) / 8.4 * W2, g = 0.5 + 0.5 * Math.cos(th + i * 0.05), q = (0.1 + 0.13 * g * (0.6 + 0.4 * Math.sin(i * 5.3))) * m; x.beginPath(); x.arc(u, push * m + q * 0.5, q, 0, TAU); x.fillStyle = '#e9f9f8'; x.fill(); }
   x.restore();
 }
-/* the top of one wave: a white line of foam with a shadow in front of it, bent where the depth changes. Its middle breaks first, as the highest part does, and all of it breaks as it nears the shore */
+/* how high the waves are, off metres to the side of their middle: full where the game counts a hit, about half at 1.2 m, only ripples from 2.5 m on */
+const peak = off => 0.65 * Math.exp(-(Math.abs(off / 1.25) ** 2.2)) + 0.35 * Math.exp(-((off / 2.1) ** 2)), RIPPLE = 0.08;
+/* one wave coming toward us: its top stands h above the water, so we see its front. The front is lit near the top and dark at the foot, and foam spills down where it is highest.
+   The line of the wave is where it truly is; the height is only added upward, the same for every wave in the shallow water, so the spacing stays λ */
 function crest(x, V, o) {
-  const { X, Y, s } = V, { tau, n, r, s1, c1, s2, c2 } = o, P = []; let run = [];
-  for (let u = -23.5; u <= 23.5; u += 0.4) { let py = (tau - FROM / r.v1 - u * s1 / r.v1) * r.v2 / c2; if (py < 0) py = (r.v1 * tau - FROM - u * s1) / c1; const m = py < 0 ? FROM + u * s1 + py * c1 : 9, d = o.shore(u) - py; let h = m < 0 || d < 0 ? 0 : o.high(u, py); if (o.fade) h *= o.fade(tau); if (h > 0.2) run.push([u, py, Math.min(1, (h - 0.2) / 0.45), d, py < 0 ? 9 : u * c2 - py * s2]); else if (run.length) { P.push(run); run = []; } } if (run.length) P.push(run);
-  x.lineCap = 'round'; const w = clamp(0.19 * o.lam * s, 2.2, 7);
-  for (const q of P) { if (q.length < 3) continue; for (const [dy, k, c] of [[w * 0.8, 1.05, '#0a4f6d'], [0, 1, '#f4fdfa']]) { x.globalAlpha = dy ? 0.55 : 1; x.beginPath(); q.forEach((a, i) => x[i ? 'lineTo' : 'moveTo'](X(a[0]), Y(a[1]) + dy - w * k * 0.5 * Math.min(1, a[2] * 1.4))); for (let i = q.length - 1; i >= 0; i--) x.lineTo(X(q[i][0]), Y(q[i][1]) + dy + w * k * 0.5 * Math.min(1, q[i][2] * 1.4)); x.closePath(); x.fillStyle = c; x.fill(); }
-    /* white water */
-    x.globalAlpha = 1; q.forEach(([u, py, e, d, off], i) => { const near = clamp(1 - d / 2.2, 0, 1), mid = py > 0 ? clamp((1.5 - Math.abs(off)) / 0.5, 0, 1) * clamp(py / 2, 0, 1) : 0, b = Math.max(near * e, mid * 0.62); if (b < 0.08) return; const j = Math.abs(Math.sin(i * 12.9 + n * 7.3)), R = Math.min(0.26 * o.lam, 0.62) * s * b * (0.62 + 0.5 * j); x.fillStyle = '#bfe9e8'; x.beginPath(); x.arc(X(u), Y(py) + R * 0.35, R, 0, TAU); x.fill(); x.fillStyle = '#ffffff'; x.beginPath(); x.arc(X(u), Y(py) - R * 0.1, R * 0.86, 0, TAU); x.fill(); }); }
+  const { X, Y, s } = V, { tau, n, r, s1, c1, s2, c2 } = o, P = []; let run = []; const cut = () => { if (run.length > 2) P.push(run); run = []; };
+  for (let u = -23.5, was = 0; u <= 23.5; u += 0.25) { let py = (tau - FROM / r.v1 - u * s1 / r.v1) * r.v2 / c2; if (py < 0) py = (r.v1 * tau - FROM - u * s1) / c1; const deep = py < 0, m = deep ? FROM + u * s1 + py * c1 : 9, d = o.shore(u) - py; let e = m < 0 || d < 0 ? 0 : o.high(u, py); if (o.fade) e *= o.fade(tau); e = clamp((e - 0.16) / 0.4, 0, 1); if (!e) { cut(); was = deep; continue; }
+    const off = deep ? (u * c1 - py * s1) * c2 / c1 : u * c2 - py * s2, A = peak(off) * (deep ? clamp(m / 2.5, 0, 1) : 1), h = e * (RIPPLE + A) * o.tall * (deep ? mix(0.55, 0.8, clamp(1 + py / 3, 0, 1)) : mix(0.8, 1, clamp(py / 1.5, 0, 1))) * clamp(d / 0.8, 0, 1), y = Y(py), pt = [X(u), y, y - h, y + 0.3 * h, e, A, off, d, deep]; if (run.length && was !== deep) { run.push(pt); cut(); } run.push(pt); was = deep; } cut();
+  const w = clamp(0.17 * o.lam * s, 2, 5.5), near = q => clamp(1 - q[7] / 2.4, 0, 1), band = (q, a, b, c, g = 1) => { x.globalAlpha = g; x.beginPath(); q.forEach((v, i) => x[i ? 'lineTo' : 'moveTo'](v[0], a(v))); for (let i = q.length - 1; i >= 0; i--) x.lineTo(q[i][0], b(q[i])); x.closePath(); x.fillStyle = c; x.fill(); }, at = k => v => v[2] + k * (v[3] - v[2]);
+  for (const q of P) { const deep = q[1][8], C = deep ? ['#0a3f78', '#1f6fb4', '#4d9fdb', '#a9d6f5'] : ['#0b6480', '#138ba6', '#45bfcb', '#b4eee6'];
+    band(q, at(0.9), v => v[3] + 0.42 * (v[3] - v[2]) + 1, deep ? '#05274f' : '#07506d', 0.62); band(q, at(0), at(1), C[0]); band(q, at(0), v => at(0.74 + 0.07 * Math.sin(v[6] * 5 + n))(v), C[1]); band(q, at(0), v => at(0.46 + 0.06 * Math.sin(v[6] * 6 + n * 2))(v), C[2]); band(q, at(0), v => at(0.22)(v), C[3]);
+    /* the white line along the top: thin on the ripples, thick on the high part */
+    band(q, v => v[2] - w * 0.5 * v[4] * (0.5 + 0.5 * v[5]), v => v[2] + w * 0.5 * v[4] * (0.5 + 0.5 * v[5]), '#f8fffd'); x.globalAlpha = 1;
+    /* water drawn up the front of the wave, then the foam: along the top, and spilling down where the wave breaks */
+    if (o.tall > 11) { x.strokeStyle = '#e8fbf6'; x.lineCap = 'round'; x.lineWidth = Math.max(1, 0.07 * s); x.beginPath(); q.forEach((v, i) => { if (v[5] > 0.3 && i % 2) { const k = 0.3 + 0.38 * Math.abs(Math.sin(i * 7.7 + n)); x.moveTo(v[0], at(0.1)(v)); x.quadraticCurveTo(v[0] + 1.5 * Math.sign(v[6]), at(k * 0.6)(v), v[0] + 3 * v[6], at(k)(v)); } }); x.globalAlpha = 0.75; x.stroke(); x.globalAlpha = 1; }
+    const lumps = []; q.forEach((v, i) => { const a = clamp((v[5] - 0.3) / 0.6, 0, 1) * v[4] * (deep ? 0.6 : 1), b = Math.max(near(v) * v[4] * 0.7, a); if (b < 0.06) return; const j = Math.abs(Math.sin(i * 12.9 + n * 7.3)), j2 = Math.abs(Math.sin(i * 5.3 + n * 3.1)), R = (0.1 + 0.2 * b * (0.5 + 0.7 * j)) * s; lumps.push([v[0], v[2] - R * 0.15, R]); if (!deep && a > 0.55 && i % 2) lumps.push([v[0] + (j - 0.5) * 0.3 * s, at(0.12 + 0.3 * j2 * a)(v), R * 0.72]); });
+    for (const [dy, k, c] of [[0.3, 1, '#a5dfe2'], [0, 0.88, '#ffffff']]) { x.fillStyle = c; x.beginPath(); for (const [a, b, R] of lumps) { x.moveTo(a + R * k, b + R * dy); x.arc(a, b + R * dy, R * k, 0, TAU); } x.fill(); }
+    /* spray off the top */
+    if (!deep) q.forEach((v, i) => { if (v[5] < 0.72 || i % 2) return; const t = (o.now * 1.9 + Math.abs(Math.sin(i * 3.7 + n * 1.9))) % 1, y = v[2] - 0.2 * s - 1.5 * t * (1.25 - t) * o.tall; disc(x, v[0] + (Math.sin(i * 9.1 + n) * 0.6) * t * s, y, Math.max(0.9, 0.1 * s * (1.2 - t)), '#ffffff', null); }); }
   x.globalAlpha = 1;
 }
 /* the waves crash on the beach: water bursts up where each one lands, runs up the sand and slides back */
 function surge(x, V, o) {
   const { X, Y, s, by } = V, Q = [], idle = u => 0.1 + 0.07 * Math.sin(o.now * 1.3 + u * 0.5); let any = false;
-  for (let u = -24; u <= 24; u += 0.3) { const b = o.shore(u), h = o.clock < 0 ? 0 : clamp((o.high(u, b - 0.3) - 0.12) / 0.5, 0, 1.15), ph = (o.clock - o.when(u, b)) * o.fr, n = Math.floor(ph); let e = 0; if (h > 0) for (let k = 0; k < 6 && n - k >= 1; k++) { const t = (ph - n + k) / o.fr; e = Math.max(e, t < 0.3 ? Math.sin(t / 0.3 * Math.PI / 2) : Math.max(0, 1 - (t - 0.3) / 1.5)); } if (e * h > 0.05) any = true; Q.push([u, b, idle(u) + 1.25 * h * e, h, ph, n]); }
+  for (let u = -24; u <= 24; u += 0.3) { const b = o.shore(u), h = o.clock < 0 ? 0 : clamp((o.high(u, b - 0.3) - 0.12) / 0.5, 0, 1) * (0.35 + 0.95 * peak((u * o.c2 - b * o.s2) / 1.9)), ph = (o.clock - o.when(u, b)) * o.fr, n = Math.floor(ph); let e = 0; if (h > 0) for (let k = 0; k < 6 && n - k >= 1; k++) { const t = (ph - n + k) / o.fr; e = Math.max(e, t < 0.3 ? Math.sin(t / 0.3 * Math.PI / 2) : Math.max(0, 1 - (t - 0.3) / 1.5)); } if (e * h > 0.05) any = true; Q.push([u, b, idle(u) + 1.25 * h * e, h, ph, n]); }
   const edge = (k, d) => { x.beginPath(); Q.forEach(([u, b, e], i) => x[i ? 'lineTo' : 'moveTo'](X(u), Y(b + e * k + d + 0.05 * Math.sin(u * 5)))); };
   for (const [k, c] of [[1, '#ffffff'], [0.86, '#a9e2e2'], [0.5, '#d6f4f0'], [0.3, '#8fd6da']]) { edge(k, k === 1 ? 0.12 : 0); for (let i = Q.length - 1; i >= 0; i--) x.lineTo(X(Q[i][0]), Y(Q[i][1] - 0.32)); x.closePath(); x.fillStyle = c; x.globalAlpha = k === 1 ? 1 : 0.85; x.fill(); } x.globalAlpha = 1; if (!any) return;
   /* the burst: lumps of foam, then drops that fly up and fall back */
@@ -277,16 +288,17 @@ function draw(dt, now) {
   $('gqo').textContent = $('gq').value + '°'; $('gfo').textContent = f($('gf').value, 2) + ' Hz'; if (!aimed) K.t += dt * slow; const clock = aimed ? now * slow : K.t, om = TAU * fr;
   const s1 = Math.sin(a * D), c1 = Math.cos(a * D), s2 = Math.sin(o.b * D), c2 = Math.cos(o.b * D), z = nar ? 1.4 : 1.8, lw = Math.round(W / z), lh = Math.round((H - strip) / z), q = W / s / lw, key = [lw, lh, a, fr, r.v1, r.v2, s.toFixed(3)].join();
   if (grid.key !== key) { /* when a wave gets to each point, and how high it is there: a beam from an 8 m paddle that spreads as real waves do */
-    grid.key = key; grid.t = new Float32Array(lw * lh); grid.h = new Float32Array(lw * lh); const z1 = Math.PI * HALF * HALF / o.lam1, flat = q => Math.exp(-(Math.abs(q) ** 3)), We = HALF * Math.hypot(1, FROM / z1), W2 = We * c2 / c1, z2 = Math.PI * W2 * W2 / o.lam, gain = Math.sqrt(r.v1 * c1 / (r.v2 * c2)) * Math.sqrt(HALF / We);
-    for (let j = 0, k = 0; j < lh; j++) for (let i = 0; i < lw; i++, k++) { const px = (i + 0.5 - lw / 2) * q, py = (j + 0.5) * q - DEEP - 1; if (py < 0) { const m = FROM + px * s1 + py * c1, u = px * c1 - py * s1, w = HALF * Math.hypot(1, m / z1); grid.t[k] = m / r.v1; grid.h[k] = m < 0 ? 0 : Math.sqrt(HALF / w) * flat(u / w); } else { const m = Math.max(0, px * s2 + py * c2), u = px * c2 - py * s2, w = W2 * Math.hypot(1, m / z2); grid.t[k] = FROM / r.v1 + px * s1 / r.v1 + py * c2 / r.v2; grid.h[k] = gain * Math.sqrt(W2 / w) * flat(u / w); } }
+    grid.key = key; grid.a = new Float32Array(lw * lh); grid.t = new Float32Array(lw * lh); grid.h = new Float32Array(lw * lh); const z1 = Math.PI * HALF * HALF / o.lam1, flat = q => Math.exp(-(Math.abs(q) ** 3)), We = HALF * Math.hypot(1, FROM / z1), W2 = We * c2 / c1, z2 = Math.PI * W2 * W2 / o.lam, gain = Math.sqrt(r.v1 * c1 / (r.v2 * c2)) * Math.sqrt(HALF / We);
+    for (let j = 0, k = 0; j < lh; j++) for (let i = 0; i < lw; i++, k++) { const px = (i + 0.5 - lw / 2) * q, py = (j + 0.5) * q - DEEP - 1; if (py < 0) { const m = FROM + px * s1 + py * c1, u = px * c1 - py * s1, w = HALF * Math.hypot(1, m / z1); grid.t[k] = m / r.v1; grid.h[k] = m < 0 ? 0 : Math.sqrt(HALF / w) * flat(u / w); grid.a[k] = 0.4 + 0.75 * peak(u * c2 / c1 / 1.3); } else { const m = Math.max(0, px * s2 + py * c2), u = px * c2 - py * s2, w = W2 * Math.hypot(1, m / z2); grid.t[k] = FROM / r.v1 + px * s1 / r.v1 + py * c2 / r.v2; grid.h[k] = gain * Math.sqrt(W2 / w) * flat(u / w); grid.a[k] = 0.4 + 0.75 * peak(u / 1.3); } }
   }
-  const T = grid.t, G = grid.h, ramp = 0.8 / fr, reach = 6.2 / r.v1, level = (k) => { const t = T[k], g = G[k]; if (g < 0.02) return 0; const e = aimed ? clamp((reach - t) / (3 / r.v1), 0, 1) : clamp((clock - t) / ramp, 0, 1); if (e <= 0) return 0; const v = 0.5 + 0.5 * Math.cos(om * (clock - t)); return g * e * (1.55 * v * v - 0.58); };
+  const T = grid.t, G = grid.h, ramp = 0.8 / fr, reach = 6.2 / r.v1, level = (k) => { const t = T[k], g = G[k]; if (g < 0.02) return 0; const e = aimed ? clamp((reach - t) / (3 / r.v1), 0, 1) : clamp((clock - t) / ramp, 0, 1); if (e <= 0) return 0; const v = 0.5 + 0.5 * Math.cos(om * (clock - t)); return g * e * grid.a[k] * (1.55 * v * v - 0.62); };
   Game.water(x, 0, strip, W, H - strip, lw, lh, (i, j, k) => level(k), TONES); Game.put(x, Game.sheet(x, 'light', s.toFixed(3), W, H, g => light(g, W, H, s)), 0, 0);
   x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#7497cf'; x.fillRect(0, strip, W, Y(0) - strip); x.restore(); line(x, [[0, Y(0)], [W, Y(0)]], '#bfeef0', 2, []);
   const high = (px, py) => { const i = Math.round((px / q) + lw / 2 - 0.5), j = Math.round((py + DEEP + 1) / q - 0.5); return i < 0 || j < 0 || i >= lw || j >= lh ? 0 : G[j * lw + i]; }, shore = u => by - 0.35 + bay(u), when = (px, py) => py < 0 ? (FROM + px * s1 + py * c1) / r.v1 : FROM / r.v1 + px * s1 / r.v1 + py * c2 / r.v2;
-  { const first = aimed ? Math.ceil((clock - reach) * fr) : 1, last = Math.floor(clock * fr); for (let n = Math.max(first, last - 60); n <= last; n++) crest(x, V, { tau: clock - n / fr, n, high, shore, r, s1, c1, s2, c2, lam: o.lam, lam1: o.lam1, fade: aimed ? t => clamp((reach - t) / (3 / r.v1), 0, 1) : null }); }
+  const tall = clamp(0.95 * o.lam, 1.5, 2.15) * s * (nar ? 1.25 : 1), mine = K.st === 'done' && K.won ? Math.round((K.end - when(r.x, r.y)) * fr + 0.14) : -1, swell = K.st === 'done' ? clamp((K.t - K.end) / 0.6, 0, 1) : 0;
+  { const first = aimed ? Math.ceil((clock - reach) * fr) : 1, last = Math.floor(clock * fr); for (let n = last; n >= Math.max(first, last - 60); n--) crest(x, V, { tau: clock - n / fr, n, now: now * slow, tall: tall * (n === mine ? 1 + 0.75 * swell : 1), high, shore, r, s1, c1, s2, c2, lam: o.lam, lam1: o.lam1, fade: aimed ? t => clamp((reach - t) / (3 / r.v1), 0, 1) : null }); }
   Game.put(x, Game.sheet(x, 'resort', by.toFixed(2) + s.toFixed(3), W, H, g => resort(g, V)), 0, 0);
-  surge(x, V, { clock: aimed ? -1 : clock, now, fr, high, shore, when });
+  surge(x, V, { clock: aimed ? -1 : clock, now, fr, high, shore, when, s2, c2 });
   const SURF = (nar ? 60 : 86) * Math.min(1, s / (nar ? 7.6 : 14)), O = [X(0), Y(0)], M = [X(-FROM * s1), Y(-FROM * c1)]; machine(x, ...M, -a * D, s, om * clock, Math.min(0.5, 0.6 * r.v1 / om));
   /* the ray, the normal and the known distances */
   const g = nar ? 14 : 15.5, seg = (p, u, c, w) => { line(x, [p, u], INK, w + 2.6, []); line(x, [p, u], c, w, []); }, S = [X(r.x), Y(r.y)], dash = (p, u) => { line(x, [p, u], INK, 4, [7, 6]); line(x, [p, u], '#fff', 2.1, [7, 6]); }, YE = '#ffe04a';
@@ -297,12 +309,13 @@ function draw(dt, now) {
   }
   if (aimed) { dash([X(0), S[1]], [S[0] - SURF * 0.38, S[1]]); Game.label(x, f(r.y, 1) + ' m', X(0) - 9, (O[1] + S[1]) / 2, { a: 'right', s: g });
     /* how far to the right: measured under the board, to the middle of the surfer */
-    const yd = S[1] + SURF * 0.32; for (const [c, w] of [[INK, 4], ['#fff', 2]]) { line(x, [[X(0), yd - 5], [X(0), yd + 5]], c, w, []); line(x, [[S[0], yd - 5], [S[0], yd + 5]], c, w, []); line(x, [[X(0), yd], [S[0], yd]], c, w, []); } Game.label(x, f(r.x, 1) + ' m', (X(0) + S[0]) / 2, yd + (nar ? 13 : 15), { s: g }); }
+    const yd = Math.min(S[1] + SURF * 0.32, Math.max(S[1] + SURF * 0.25, Y(by - 1.15))); for (const [c, w] of [[INK, 4], ['#fff', 2]]) { line(x, [[X(0), yd - 5], [X(0), yd + 5]], c, w, []); line(x, [[S[0], yd - 5], [S[0], yd + 5]], c, w, []); line(x, [[X(0), yd], [S[0], yd]], c, w, []); } const low = yd + (nar ? 13 : 15); if (low + 12 < Y(by - 0.95)) Game.label(x, f(r.x, 1) + ' m', (X(0) + S[0]) / 2, low, { s: g }); else /* close to the shore: beside the line */ Game.label(x, f(r.x, 1) + ' m', X(0) - 9, yd, { a: 'right', s: g }); }
   if (bend) { const e = (by - 0.5) / c2, P = [X(e * s2), Y(e * c2)]; seg(O, P, YE, 2.6); arrow(x, ...O, mix(O[0], P[0], 0.4), mix(O[1], P[1], 0.4), YE, 2.6); }
   Game.label(x, `v₁ = ${f(r.v1, 1)} m/s`, X(20.6), Y(-9.7), { a: 'right', s: g }); Game.label(x, `v₂ = ${f(r.v2, 1)} m/s`, X(-20.6), Y(2.2), { a: 'left', s: g });
   /* the surfer: waits, rides in, or is left behind */
   const PH = SURF; let px = r.x, py = r.y, st = 'wait'; if (K.st === 'done') { const u = K.t - K.end; if (K.won) { const far = Math.max(0, (by + 0.9 - r.y) / c2), m = Math.min(far, u * r.v2); px += m * s2; py += m * c2; st = m >= far ? 'home' : 'ride'; } else if (K.hit) st = 'fall'; else st = 'left'; }
-  const cell = () => { const i = clamp(Math.round((px * s + W / 2) / W * lw), 0, lw - 1), j = clamp(Math.round((Y(py) - strip) / (H - strip) * lh), 0, lh - 1); return level(j * lw + i); }, lift = py > by - 0.5 ? 0 : cell() * (nar ? 4 : 7), sx = X(px), sy = Y(py) - lift;
+  /* he goes up and down with the water under him: far in the middle of the waves, a little on the ripples beside them */
+  const lift = (() => { if (aimed || py > by - 0.8) return 0; const t = when(px, py), e = clamp((clock - t) * fr + 0.4, 0, 1), v = 0.5 + 0.5 * Math.cos(om * (clock - t)); return e * (st === 'ride' ? tall * 0.55 : tall * (RIPPLE + peak(px * c2 - py * s2)) * v * v * 0.9); })(), sx = X(px), sy = Y(py) - lift;
   if (st === 'ride') { /* the wave that carries him: white water behind and spray off the board */
     for (let i = 0; i < 26; i++) { const u = ((i * 11) % 26) / 25 - 0.62, R = PH * (0.05 + 0.045 * (1 - Math.abs(u + 0.12))) * (0.8 + 0.3 * Math.sin(now * 9 + i * 2)); disc(x, sx + u * PH * 0.9, sy - PH * (0.03 + 0.1 * ((i * 7) % 10) / 10 * (1 - Math.abs(u))), R, i < 12 ? '#cfeeec' : '#ffffff', null); } x.save(); x.translate(sx, sy); x.rotate(0.05 * Math.sin(now * 5)); surfer(x, 0, 0, PH, 'ride'); x.restore(); for (let i = 0; i < 7; i++) { const u = (now * 1.7 + i / 7) % 1; disc(x, sx - PH * (0.3 + 0.32 * u) - i % 3 * 3, sy - PH * (0.02 + 0.34 * u * (1.35 - u)), PH * 0.026 * (1.3 - u), '#fff', null); } }
   else if (st === 'home') surfer(x, sx, sy - Math.abs(Math.sin(now * 5)) * 3, PH, 'home');

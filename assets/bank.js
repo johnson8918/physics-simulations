@@ -1,4 +1,4 @@
-/* The banked curve, seen from behind the car: a road in true perspective that bends to the left, cut open along the front.
+/* The banked curve, seen from behind the car: a road in true perspective that bends to the left, or to the right when it is drawn mirrored, cut open along the front.
    Everything on the front cut lies in the plane of the page, so the bank angle, the car and the forces keep their exact angles.
    Bank.road(x, o)   sky, land, the road and its rail or wall. It runs away from the front cut
    Bank.cut(x, o)    the earth and the layers of the road along the front cut
@@ -8,6 +8,9 @@
         bend        radius of the curve in pixels   run     distance driven in pixels
         cs          car scale (1 is 100 pixels wide)   u    the car's middle along the slope, in pixels from the inner edge
         wet, snow    the road's surface      pizza   a pizza sign on the family car's roof, and slices that fly in a crash
+        flip        the caller draws mirrored, for a curve to the right: road markings, scenery and words stay the right way round
+        vx          where the eye is, if not at its usual place
+        rails       [side, from, to] for each guardrail: side 1 on the outer edge, -1 on the inner, from and to in pixels along the road
         ice, race, nar      boxes   200 kg boxes on board (a part of one is drawn thinner; null hides them)   wing   0 to 1
         hit         { side, k, t }: the car went off the outer (1) or inner (-1) edge t seconds ago; k from 0 to 1 is how hard }
    Bank.crash(x, o)  dust and flying bits, over the car. The car's own place and dents come from o.hit too */
@@ -17,7 +20,7 @@ window.Bank = (() => {
   const line = (x, q, c, w) => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
   const box = (x, a, b, w, h, r, fill, edge = EDGE, lw = 2) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
   /* the eye: straight in front of (vx, vy) on the front cut, D pixels away from it */
-  const eye = o => ({ vx: o.w * (o.nar ? 0.3 : 0.36), vy: o.floor - (o.nar ? Math.min(116, o.floor - 42) : Math.min(262, o.floor - 78)), D: o.nar ? 250 : 470 });
+  const eye = o => ({ vx: o.vx ?? o.w * (o.nar ? 0.3 : 0.36), vy: o.floor - (o.nar ? Math.min(116, o.floor - 42) : Math.min(262, o.floor - 78)), D: o.nar ? 250 : 470 });
   /* a point `s` pixels along the curve, X to the right of the inner edge and Y above the ground */
   function lens(o) { const { vx, vy, D } = eye(o), R = o.bend; return (X, Y, s) => { const t = s / R, q = R + X, z = q * Math.sin(t), k = D / (D + z); return [vx + (o.x0 + q * Math.cos(t) - R - vx) * k, vy + (o.floor - Y - vy) * k, k]; }; }
 
@@ -27,28 +30,33 @@ window.Bank = (() => {
     const each = (gap, from, go) => { const s0 = -(run % gap), k0 = Math.floor(run / gap); for (let i = Math.min(38, Math.floor(far / gap)); i >= 0; i--) { const s = s0 + i * gap; if (s >= from && s < far) go(s, k0 + i); } };
     x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
     /* dusk sky, hills and, far away, a flyover or a grandstand: all dim */
+    const own = () => { if (o.flip) { x.translate(w, 0); x.scale(-1, 1); } }, U = d => o.flip ? L - d : d, strip = (d0, d1, c) => band(U(d0), U(d1), c); x.save(); own();
     const g = x.createLinearGradient(0, 0, 0, vy); g.addColorStop(0, '#0e1a33'); g.addColorStop(1, '#27456b'); x.fillStyle = g; x.fillRect(0, 0, w, vy + 1); const hill = (amp, c, f, ph) => { x.beginPath(); x.moveTo(0, vy + 1); for (let i = 0; i <= 40; i++) { const q = i / 40; x.lineTo(w * q, vy - amp * u * (0.55 + 0.3 * Math.sin(q * f + ph) + 0.15 * Math.sin(q * f * 2.7 + ph * 2))); } x.lineTo(w, vy + 1); x.closePath(); x.fillStyle = c; x.fill(); }; hill(34, '#213c5e', 7, 1); 
     if (race) { const q = w * 0.62, b = w * 0.34, t = 24 * u; x.fillStyle = '#2a4468'; poly(x, [[q, vy], [q, vy - t * 0.45], [q + b, vy - t], [q + b, vy]], '#2a4468'); for (let i = 1; i < 4; i++) line(x, [[q + 3, vy - t * 0.45 * i / 4], [q + b, vy - t * i / 4]], '#3b5a83', 1); poly(x, [[q - 4, vy - t * 1.35], [q + b, vy - t * 1.75], [q + b, vy - t * 1.6], [q - 4, vy - t * 1.2]], '#35527a'); for (const i of [0.2, 0.55, 0.9]) line(x, [[q + b * i, vy - t * 1.3], [q + b * i, vy - t * 0.6]], '#35527a', 1.2); }
     else { const y = vy - 17 * u; x.fillStyle = '#35527a'; x.fillRect(w * 0.5, y, w * 0.5, 5 * u); x.fillStyle = '#2e4a70'; for (let q = w * 0.56; q < w; q += 62 * u) x.fillRect(q, y, 5 * u, vy - y); }
     hill(12, '#1f3b45', 11, 3);
+    x.restore();
     const grass = x.createLinearGradient(0, vy, 0, floor); grass.addColorStop(0, snow ? '#6d879b' : '#1f3f3c'); grass.addColorStop(1, snow ? '#a9bccb' : '#2b5339'); x.fillStyle = grass; x.fillRect(0, vy, w, h - vy);
     /* mown stripes on the grass inside the curve keep its bend readable */
-    for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(p * u, 0, q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); side(-20 * u, 0, 0, 0, race ? '#8a7350' : snow ? '#dfe8f0' : '#6b6a63');
+    for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(p * u, 0, q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); if (o.pizza) for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(L - p * u, 0, L - q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); side(-20 * u, 0, 0, 0, race ? '#8a7350' : snow ? '#dfe8f0' : '#6b6a63');
     /* grass on top of the bank, then the road */
-    const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], snow ? '#dfe8f0' : '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : snow ? '#9aabbc' : wet ? '#2e3b50' : '#3c4452');
-    if (ice) { band(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); band(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else { if (wet) { band(L * 0.2, L * 0.25, 'rgba(150,195,235,.2)'); band(L * 0.47, L * 0.55, 'rgba(150,195,235,.16)'); band(L * 0.75, L * 0.78, 'rgba(150,195,235,.2)'); } for (const q of [0.36, 0.64]) band(L * (q - 0.035), L * (q + 0.035), snow ? 'rgba(52,64,82,.62)' : 'rgba(12,17,28,.22)'); }
+    const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], snow ? '#dfe8f0' : o.pizza ? '#6b6a63' : '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : snow ? '#9aabbc' : wet ? '#2e3b50' : '#3c4452');
+    if (ice) { strip(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); strip(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else { if (wet) { strip(L * 0.2, L * 0.25, 'rgba(150,195,235,.2)'); strip(L * 0.47, L * 0.55, 'rgba(150,195,235,.16)'); strip(L * 0.75, L * 0.78, 'rgba(150,195,235,.2)'); } for (const q of [0.36, 0.64]) strip(L * (q - 0.035), L * (q + 0.035), snow ? 'rgba(52,64,82,.62)' : 'rgba(12,17,28,.22)'); }
     /* puddles, or drifts of snow */
-    if (wet || snow) each(nar ? 110 : 190, 0, (s, i) => { const d = L * (0.2 + 0.6 * ((i * 0.618 + 1000) % 1)), l = (nar ? 30 : 52), wd = L * 0.045, q = []; if (s + l > far) return; for (let j = 0; j < 14; j++) q.push(on(d + wd * Math.cos(j * TAU / 14), s + l / 2 * (1 + Math.sin(j * TAU / 14)))); poly(x, q, snow ? 'rgba(240,246,252,.75)' : 'rgba(150,200,240,.42)'); });
-    if (ice) each(nar ? 60 : 105, 0, (s, i) => { const d = L * (0.16 + 0.66 * ((i * 0.618 + 1000) % 1)); if (s + 40 < far) line(x, [on(d, s), on(d, s + (nar ? 26 : 46))], 'rgba(240,250,255,.42)', Math.max(0.6, 2.4 * on(0, s)[2])); });
+    if (wet || snow) each(nar ? 110 : 190, 0, (s, i) => { const d = U(L * (0.2 + 0.6 * ((i * 0.618 + 1000) % 1))), l = (nar ? 30 : 52), wd = L * 0.045, q = []; if (s + l > far) return; for (let j = 0; j < 14; j++) q.push(on(d + wd * Math.cos(j * TAU / 14), s + l / 2 * (1 + Math.sin(j * TAU / 14)))); poly(x, q, snow ? 'rgba(240,246,252,.75)' : 'rgba(150,200,240,.42)'); });
+    if (ice) each(nar ? 60 : 105, 0, (s, i) => { const d = U(L * (0.16 + 0.66 * ((i * 0.618 + 1000) % 1))); if (s + 40 < far) line(x, [on(d, s), on(d, s + (nar ? 26 : 46))], 'rgba(240,250,255,.42)', Math.max(0.6, 2.4 * on(0, s)[2])); });
     else each(nar ? 170 : 300, 0, s => line(x, [on(L * 0.06, s), on(L * 0.94, s)], 'rgba(10,15,25,.4)', Math.max(0.6, 2 * on(0, s)[2])));
     if (race) { const gp = nar ? 38 : 64, kerb = (d0, d1) => { band(d0, d1, '#e9eef6'); each(gp * 2, -gp, s => { const p = Math.max(0, s), q = Math.min(far, s + gp); if (q > p) poly(x, [on(d0, p), on(d1, p), on(d1, q), on(d0, q)], '#d2485a'); }); }; kerb(0, L * 0.065); kerb(L * 0.935, L); band(L * 0.085, L * 0.1, '#e9eef6'); band(L * 0.9, L * 0.915, '#e9eef6'); }
-    else { band(L * 0.115, L * 0.14, '#ffcf3f'); band(L * 0.86, L * 0.885, '#f4f7fb'); }
+    else { strip(L * 0.115, L * 0.14, '#ffcf3f'); strip(L * 0.86, L * 0.885, '#f4f7fb'); }
     /* a steel guardrail with curve signs, or a concrete wall with a fence */
     const X = top[0] + cr * 0.5, Y = top[1], post = (s, y0, y1, c, wd) => { const p = P(X, Y + y0 * u, s), q = P(X, Y + y1 * u, s); line(x, [p, q], c, Math.max(0.8, wd * u * p[2])); }, bump = o.hit && o.hit.side > 0 ? o.hit.k * 9 * u * Math.min(1, o.hit.t / 0.06) : 0, out = s => race ? 0 : bump * Math.max(0, 1 - s / (170 * u)) ** 1.5, rail = (y0, y1, c) => poly(x, [...at.map(s => P(X + out(s), Y + y0 * u, s)), ...at.slice().reverse().map(s => P(X + out(s) * 1.25, Y + y1 * u, s))], c);
     if (race) { each(nar ? 90 : 160, 0, s => post(s, 26, 62, '#5d7090', 2.4)); for (const y of [38, 50, 62]) line(x, at.map(s => P(X, Y + y * u, s)), 'rgba(130,150,185,.55)', 1); rail(0, 26, '#8d99ac'); rail(20, 26, '#4f79c9'); if (bump) { const q = 60 + 260 * o.hit.k, z = [0, q * 0.5 * u, q * u]; for (const [y, d] of [[6, 1], [11, 0.75], [15.5, 0.5]]) line(x, z.map((s, i) => P(X, Y + (y + (i === 1 ? 1.4 : 0)) * u, s * d)), '#3f4a5e', nar ? 1.4 : 2.4); } each(nar ? 130 : 230, 0, s => post(s, 1, 19, '#6b778c', 1.6)); }
-    else {
-      each(nar ? 80 : 140, 0, s => post(s, 0, 22, '#6d7c94', 5)); rail(9, 22, '#a9b6c9'); rail(14, 16.5, '#75849d'); line(x, at.map(s => P(X + out(s) * 1.25, Y + 22 * u, s)), '#e3eaf4', 1);
-      each(nar ? 320 : 560, nar ? 40 : 70, s => { const p = P(X + cr * 0.4, Y, s), k = p[2] * u; if (k < 0.1) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(1, 3 * k)); const bw = 30 * k, bh = 36 * k, a0 = p[0] - bw / 2, b0 = p[1] - 72 * k; box(x, a0, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.8, 1.4 * k)); poly(x, [[a0 + bw * 0.62, b0 + bh * 0.14], [a0 + bw * 0.88, b0 + bh * 0.14], [a0 + bw * 0.42, b0 + bh * 0.5], [a0 + bw * 0.88, b0 + bh * 0.86], [a0 + bw * 0.62, b0 + bh * 0.86], [a0 + bw * 0.14, b0 + bh * 0.5]], '#1a1f2c'); });
+    else for (const [sd, from, to] of o.rails || [[1, 0, far]]) {
+      /* one guardrail, turned down into the ground at any end that shows, with curve signs behind it on the outer edge */
+      const end = Math.min(to, far), X1 = sd > 0 ? X : -cr * 0.5, Y1 = sd > 0 ? Y : 0, z = o.rails ? s => Math.max(0, Math.min(1, from > 0 ? (s - from) / (90 * u) : 1, to < far ? (to - s) / (90 * u) : 1)) : () => 1; if (end <= from) continue;
+      const list = o.rails ? [from, ...at.filter(s => s > from && s < end), ...(from > 0 ? [from + 90 * u] : []), ...(to < far ? [to - 90 * u] : []), end].filter(s => s >= from && s <= end).sort((p, q) => p - q) : at, pt = (s, y, m) => P(X1 + sd * out(s) * m, Y1 + y * u * z(s), s), strap = (y0, y1, c) => poly(x, [...list.map(s => pt(s, y0, 1)), ...list.slice().reverse().map(s => pt(s, y1, 1.25))], c), here = (gap, a0, go) => each(gap, a0, s => { if (s >= from && s <= end) go(s); });
+      here(nar ? 80 : 140, 0, s => { const p = P(X1, Y1, s), q = P(X1, Y1 + 22 * u * z(s), s); line(x, [p, q], '#6d7c94', Math.max(0.8, 5 * u * p[2])); }); strap(9, 22, '#a9b6c9'); strap(14, 16.5, '#75849d'); line(x, list.map(s => pt(s, 22, 1.25)), '#e3eaf4', 1);
+      if (sd > 0) here(nar ? 320 : 560, nar ? 40 : 70, s => { const p = P(X + cr * 0.4, Y, s), k = p[2] * u; if (k < 0.1) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(1, 3 * k)); const bw = 30 * k, bh = 36 * k, a0 = p[0] - bw / 2, b0 = p[1] - 72 * k; box(x, a0, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.8, 1.4 * k)); poly(x, [[a0 + bw * 0.62, b0 + bh * 0.14], [a0 + bw * 0.88, b0 + bh * 0.14], [a0 + bw * 0.42, b0 + bh * 0.5], [a0 + bw * 0.88, b0 + bh * 0.86], [a0 + bw * 0.62, b0 + bh * 0.86], [a0 + bw * 0.14, b0 + bh * 0.5]], '#1a1f2c'); });
     }
     x.restore();
   }
@@ -105,7 +113,7 @@ window.Bank = (() => {
       const rows = []; stack((i, h) => rows.push([i, h])); if (rows.length) { for (const z of [72, 100]) face([[-27, 62.5, z], [27, 62.5, z], [27, 60, z], [-27, 60, z]], '#5d6b82', null); for (const [i, h] of rows) i < 3 ? crate((i - 1) * 20, 62.5, h, 80) : crate((i - 3.5) * 20, 76.5, h, 80); }
       if (o.pizza) { /* the sign on the roof */
         face([[-22, 60.5, 88], [22, 60.5, 88], [22, 60.5, 106], [-22, 60.5, 106]], '#5d6b82', null); face([[-30, 82, 88], [30, 82, 88], [30, 82, 104], [-30, 82, 104]], '#e8505f', EDGE, 1.2); const s = Q(0, 60, 88)[0] > vx ? -1 : 1; face([[s * 30, 63, 88], [s * 30, 82, 88], [s * 30, 82, 104], [s * 30, 63, 104]], '#a52b3b', EDGE, 1.1);
-        slab(88, () => { x.rotate(lean); box(x, -30, -82, 60, 19, 3, '#d23c4d', EDGE, 1.6); if (o.nar) { poly(x, [[-13, -78], [13, -78], [0, -65]], '#ffd23f', '#7a3b12', 1.6); x.fillStyle = '#d23c4d'; for (const [q, r] of [[-5, -75], [4, -74.5], [0, -70]]) { x.beginPath(); x.arc(q, r, 1.9, 0, TAU); x.fill(); } } else { x.fillStyle = '#fff'; x.font = '800 15px "Hanken Grotesk",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PIZZA', 0, -72); } });
+        slab(88, () => { x.rotate(lean); box(x, -30, -82, 60, 19, 3, '#d23c4d', EDGE, 1.6); if (o.nar) { poly(x, [[-13, -78], [13, -78], [0, -65]], '#ffd23f', '#7a3b12', 1.6); x.fillStyle = '#d23c4d'; for (const [q, r] of [[-5, -75], [4, -74.5], [0, -70]]) { x.beginPath(); x.arc(q, r, 1.9, 0, TAU); x.fill(); } } else { x.fillStyle = '#fff'; x.font = '800 15px "Hanken Grotesk",system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; if (o.flip) x.scale(-1, 1); x.fillText('PIZZA', 0, -72); } });
       }
       slab(0, () => {
         for (const u of [-46, 28]) { { const flat = dk > 0.35 && u * sd > 0 ? 1 : 0; box(x, u - 1.5 * flat, -20 + 5 * flat, 18 + 3 * flat, 20 - 5 * flat, 4, INK, EDGE, 1.6); } x.strokeStyle = '#3c4a63'; x.lineWidth = 1.3; x.beginPath(); for (const q of [5, 9, 13]) { x.moveTo(u + q, -9); x.lineTo(u + q, -1.5); } x.stroke(); }
