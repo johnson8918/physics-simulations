@@ -210,6 +210,13 @@ html.full .tw .gt{grid-area:1/1;width:auto;justify-self:stretch;margin:8px 10px 
 html.full .tw .vw{grid-area:2/1;margin:0 10px}
 html.full .tw .win>.stage.stage{grid-area:3/1}
 html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
+/* frame: on a phone the tabs are as wide as the picture under them, so the open tab runs into the bar in one shape. How to play is a small
+   button with the same space at its left, top and bottom. Its tap area on a phone stays 44 px high */
+.vw button{font-size:13.5px}.vw .gi-b.gi-b{height:28px;margin-left:1px;padding:0 10px;border-radius:8px;font-size:13px}.vw .gi-b.gi-b::after{inset:-7px}
+@media(max-width:880px){.tw .gt{margin-left:-14px;margin-right:-14px}.vw button{font-size:14px}.vw .gi-b.gi-b{margin-left:0;font-size:13.5px}.vw .gi-b.gi-b::after{inset:-8px}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.tw .gt{margin-left:0;margin-right:0}.vw button{font-size:13.5px}.vw .gi-b.gi-b{margin-left:0;font-size:13px}}
+html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:9px;font-size:14px}html.full .vw .gi-b.gi-b::after{inset:-5px}
+/* frame ends */
 `;
   document.head.append(css);
 

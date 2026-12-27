@@ -62,43 +62,94 @@ const FuseArt = (() => {
   /* what a working (or failing) device gives off, drawn over the room it is in. w: half the room's width, top: height of its ceiling above the middle */
   function effect(x, k, px, py, s, u, t, w, top) {
     const good = u > 0.95 && u <= 1.05; x.save();
-    if (k === 'music' && good) for (let i = 0; i < 3; i++) { const v = (t * 0.450 + i / 3) % 1, a = px + (i - 1) * 24 * s + Math.sin(t * 3 + i * 2) * 5 * s, b = py - 52 * s - v * Math.max(8, top - 60 * s); x.globalAlpha = Math.min(1, (1 - v) * 3, v * 6); at(x, a, b, s * 1.1, () => art(x, [['M-1 0A4.500 3.600 0 1 0 -1 .1M3.500 0V-15L11 -18V-9', 0, INK, 6], ['M3.500 0V-15L11 -18V-9', 0, '#ffe04a', 2.600], ['M-5.500 0A4.500 3.600 0 1 0 3.500 0A4.500 3.600 0 1 0 -5.500 0Z', '#ffe04a']], 2)); }
+    if (k === 'music' && good) for (let i = 0; i < 3; i++) { const v = (t * 0.450 + i / 3) % 1, a = px + (i - 1) * 24 * s + Math.sin(t * 3 + i * 2) * 5 * s, b = py - 52 * s - v * Math.max(8, top - 60 * s); x.globalAlpha = Math.min(1, (1 - v) * 3, v * 6); at(x, a, b, s * 1.1, () => art(x, [['M-5.500 0A4.500 3.600 0 1 0 3.500 0A4.500 3.600 0 1 0 -5.500 0ZM3.500 0V-15L11 -18V-9', 0, INK, 5], ['M3.500 0V-15L11 -18V-9', 0, '#ffe04a', 2.600], ['M-5.500 0A4.500 3.600 0 1 0 3.500 0A4.500 3.600 0 1 0 -5.500 0Z', '#ffe04a']], 2)); }
     if (k === 'kettle' && u > 0.95) for (let i = 0; i < 4; i++) { const v = (t * 0.500 + i / 4) % 1; x.globalAlpha = 0.75 * Math.min(1, (1 - v) * 2, v * 6); dot(x, px - 48 * s - 9 * s * v + 5 * s * Math.sin(i * 2 + t * 2), py - 24 * s - v * Math.max(8, top - 34 * s), (3 + 7 * v) * s, '#e6eef6', null); }
     if (k === 'fog' && u > 0.05) { const n = u > 0.95 ? 9 : 2; for (let i = 0; i < n; i++) { const v = (t * 0.300 + i / n) % 1, a = px - 52 * s - v * Math.max(4, w - 62 * s) - 2, r = (3 + (n > 2 ? 13 : 4) * v) * s; if (a - r < px - w + 3) continue; x.globalAlpha = 0.7 * Math.min(1, (1 - v) * 2); dot(x, a, py + 12 * s - (n > 2 ? 26 : 8) * v * s * Math.sin(i * 1.700 + 1), r, '#dfe7f2', null); } }
     if (u > 1.05) for (let i = 0; i < 3; i++) { const v = (t * 0.700 + i / 3) % 1; x.globalAlpha = 0.8 * (1 - v); dot(x, px + (i - 1) * 16 * s + Math.sin(t * 2 + i) * 4 * s, py - 44 * s - v * Math.max(8, top - 56 * s), (4 + 8 * v) * s, '#39414f', null); }
     x.restore();
   }
 
-  /* ---------- the house. g: the layout from the page { W, H, strip, roof, up, slab, floor, x0, wall, slots: [middle of each room], cw, nar } ---------- */
-  const PAPER = [['#3d6670', '#456f79'], ['#5a5077', '#635981'], ['#6f5648', '#795f50'], ['#44618a', '#4d6a93'], ['#56684a', '#5f7152']];
+  /* ---------- the house, cut open. g: the layout from the page { W, H, strip, roof: [ridge, eave], rail: the wire under the labels, mid: middle of the devices,
+     floor, y2: the wire in the floor, wall: middle of the wall beside the closet, a, b: outer edges, t, tw: thickness of the outer and inner walls, slots: [middle of each room], s: size of the devices, u } ---------- */
+  const PAPER = [['#3f6973', '#477480', '#365c66'], ['#5d537b', '#675d86', '#51486c'], ['#735a4c', '#7d6456', '#644e42'], ['#476488', '#507092', '#3c5676'], ['#586a4d', '#637556', '#4b5b42']], WOOD = '#cdbb9b', SOFT = '#1f2a3a';
+  const roofPath = g => { const o = 9 * g.m, k = Math.min(70 * g.m, (g.b - g.a) * 0.14); return `M${g.a - o} ${g.roof[1]}L${g.a + k} ${g.roof[0]}H${g.b - k}L${g.b + o} ${g.roof[1]}Z`; };
+  const rooms = g => g.slots.map((c, i) => [i ? (g.slots[i - 1] + c) / 2 : g.wall, i < g.slots.length - 1 ? (c + g.slots[i + 1]) / 2 : g.b - g.t]);
   function house(x, g) {
-    const { W, H, strip, roof, up, slab, floor, wall, slots, cw, nar } = g, a = nar ? 6 : 14, b = W - a, e = nar ? 1.6 : 2;
-    /* the evening sky in bands, the lawn and the soil */
-    const S = ['#22345c', '#2b416c', '#36507b', '#43608a']; S.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, strip + (floor - strip) * i / 4, W, (floor - strip) / 4 + 1); });
-    x.fillStyle = '#33272180'; x.fillStyle = '#33291f'; x.fillRect(0, floor, W, H - floor); x.fillStyle = '#2a211a'; x.beginPath(); x.moveTo(0, H); x.lineTo(0, floor + (H - floor) * 0.62); for (let i = 0; i <= 12; i++) x.lineTo(W * i / 12, floor + (H - floor) * (0.62 + 0.05 * Math.sin(i * 1.700))); x.lineTo(W, H); x.fill();
-    /* the roof */
-    const o = nar ? 5 : 12; art(x, [[`M${a - o} ${roof[1]}L${a + (nar ? 26 : 62)} ${roof[0]}H${b - (nar ? 26 : 62)}L${b + o} ${roof[1]}Z`, '#7e4440', INK, e]], e); x.save(); x.clip(P(`M${a - o} ${roof[1]}L${a + (nar ? 26 : 62)} ${roof[0]}H${b - (nar ? 26 : 62)}L${b + o} ${roof[1]}Z`)); x.strokeStyle = '#6d3936'; x.lineWidth = 1.4; const rh = nar ? 8 : 13, rwid = nar ? 18 : 30; for (let j = 0, y = roof[0]; y < roof[1]; y += rh, j++) { x.beginPath(); x.moveTo(0, y + rh); x.lineTo(W, y + rh); for (let i = (j % 2) * rwid / 2; i < W; i += rwid) { x.moveTo(i, y); x.lineTo(i, y + rh); } x.stroke(); } x.restore(); art(x, [[`M${a - o} ${roof[1]}L${a + (nar ? 26 : 62)} ${roof[0]}H${b - (nar ? 26 : 62)}L${b + o} ${roof[1]}Z`, 0, INK, e]], e);
-    /* upstairs: one long attic with the main line */
-    x.fillStyle = '#5c4b3d'; x.fillRect(a, roof[1], b - a, up - roof[1]); x.fillStyle = '#655346'; const pl = nar ? 24 : 42; for (let i = a, j = 0; i < b; i += pl, j++) if (j % 2) x.fillRect(i, roof[1], Math.min(pl, b - i), up - roof[1]); x.fillStyle = '#4c3e33'; x.fillRect(a, up - (nar ? 4 : 6), b - a, nar ? 4 : 6);
-    /* the closet with the supply */
-    x.fillStyle = '#4a566b'; x.fillRect(a, slab, wall - a, floor - slab); x.strokeStyle = '#424d61'; x.lineWidth = 1.4; x.beginPath(); const bh = nar ? 13 : 20, bw = nar ? 26 : 42; for (let y = slab, j = 0; y < floor; y += bh, j++) { x.moveTo(a, y); x.lineTo(wall, y); for (let i = a + (j % 2 ? bw / 2 : bw); i < wall; i += bw) { x.moveTo(i, y); x.lineTo(i, Math.min(floor, y + bh)); } } x.stroke();
+    const { W, H, strip, roof, rail, floor, y2, wall, a, b, t, tw, m } = g, e = 1.8 * m, sky = floor + 6 * m, top = roof[1];
+    /* the evening: sky in bands, a moon, stars, the trees next door */
+    const S = ['#22345c', '#2b416c', '#36507b', '#43608a']; S.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, strip + (sky - strip) * i / 4, W, (sky - strip) / 4 + 1); });
+    for (let i = 0; i < 18; i++) dot(x, (i * 0.618 + 0.07) % 1 * W, strip + 5 + ((i * 0.377) % 1) * (top - strip - 8), (i % 3 ? 0.9 : 1.4) * m, '#b9c8e6');
+    dot(x, W * 0.045 + 6 * m, strip + 14 * m, 7.5 * m, '#f3e3a8');
+    /* lawn, soil, stones */
+    x.fillStyle = '#4b6b4a'; x.fillRect(0, sky - 5 * m, W, 9 * m); x.fillStyle = '#33291f'; x.fillRect(0, sky + 3 * m, W, H); x.fillStyle = '#2b221a'; x.beginPath(); x.moveTo(0, H); const sl = sky + (H - sky) * 0.72; for (let i = 0; i <= 12; i++) x.lineTo(W * i / 12, sl + 2.2 * m * Math.sin(i * 1.7)); x.lineTo(W, H); x.fill();
+    /* the chimney */
+    const cx = a + (b - a) * 0.76, ch = Math.min(24 * m, roof[0] - strip - 2); if (ch > 9) { const cw = 24 * m, cy = roof[0] - ch * 0.8; box(x, cx - cw / 2, cy, cw, ch * 0.8 + 6 * m, 0, '#8d5247', INK, e); x.strokeStyle = '#74423a'; x.lineWidth = 1.1 * m; x.beginPath(); for (let j = 1, y = cy + 5 * m; y < roof[0]; y += 5 * m, j++) { x.moveTo(cx - cw / 2, y); x.lineTo(cx + cw / 2, y); x.moveTo(cx + (j % 2 ? -4 : 5) * m, y); x.lineTo(cx + (j % 2 ? -4 : 5) * m, y - 5 * m); } x.stroke(); box(x, cx - cw / 2 - 3 * m, cy - 3 * m, cw + 6 * m, 5 * m, 1, '#b9a58a', INK, e * 0.8); }
+    /* the roof: rows of rounded shingles, a ridge, then the trim and the gutter */
+    const rp = roofPath(g); x.save(); x.clip(P(rp)); x.fillStyle = '#7e4440'; x.fillRect(0, roof[0], W, top - roof[0]);
+    const sh = 11 * m, sw = 20 * m, R = ['#7e4440', '#884b46', '#77403c', '#844743']; for (let y = roof[0] - sh, j = 0; y < top; y += sh, j++); for (let j = Math.ceil((top - roof[0]) / sh); j >= 0; j--) { const y = roof[0] + j * sh; for (let i = -1, q = (j % 2) * sw / 2; q + i * sw < W; i++) { x.fillStyle = R[(i * 3 + j * 5 + 40) % 4]; x.beginPath(); const l = q + i * sw; x.moveTo(l, y - 1); x.lineTo(l, y + sh * 0.72); x.quadraticCurveTo(l + 1, y + sh * 1.12, l + sw / 2, y + sh * 1.12); x.quadraticCurveTo(l + sw - 1, y + sh * 1.12, l + sw, y + sh * 0.72); x.lineTo(l + sw, y - 1); x.fill(); x.strokeStyle = '#63322f'; x.lineWidth = 1 * m; x.stroke(); } }
+    x.restore(); art(x, [[rp, 0, INK, e]], e);
+    const k0 = Math.min(70 * m, (b - a) * 0.14); box(x, a + k0 - 3 * m, roof[0] - 2.5 * m, b - a - 2 * k0 + 6 * m, 5 * m, 2, '#99564f', INK, e * 0.8);
+    /* a small attic window, where the roof is tall enough */
+    if (top - roof[0] > 54 * m) { const q = a + (b - a) * 0.3, r = Math.min(17 * m, (top - roof[0]) * 0.27), y = roof[0] + (top - roof[0]) * 0.55; dot(x, q, y, r + 3.5 * m, WOOD, INK, e); dot(x, q, y, r, '#f0c56a', INK, e * 0.7); x.strokeStyle = WOOD; x.lineWidth = 2.6 * m; x.beginPath(); x.moveTo(q - r, y); x.lineTo(q + r, y); x.moveTo(q, y - r); x.lineTo(q, y + r); x.stroke(); }
     /* the rooms */
-    const L = i => i ? (slots[i - 1] + slots[i]) / 2 : wall, R = i => i < slots.length - 1 ? (slots[i] + slots[i + 1]) / 2 : b;
-    slots.forEach((c, i) => {
-      const l = L(i), r = R(i), [p, q] = PAPER[i % 5], w = nar ? 9 : 16; x.fillStyle = p; x.fillRect(l, slab, r - l, floor - slab); x.fillStyle = q; for (let k = l + w; k < r; k += 2 * w) x.fillRect(k, slab, Math.min(w, r - k), floor - slab);
-      const bb = nar ? 10 : 18; x.fillStyle = '#8a6a4c'; x.fillRect(l, floor - bb, r - l, bb); x.fillStyle = '#c8b698'; x.fillRect(l, floor - bb - (nar ? 3 : 5), r - l, nar ? 3 : 5);
-      if (r - l > (nar ? 130 : 190)) furnish(x, i, l, r, slab, floor - bb, nar);
+    const bb = 11 * m;
+    rooms(g).forEach(([l, r], i) => {
+      const [p, q, d] = PAPER[i % 5], c = g.slots[i], w = 15 * m; x.save(); x.beginPath(); x.rect(l, top, r - l, floor - top); x.clip(); x.fillStyle = p; x.fillRect(l, top, r - l, floor - top);
+      if (i % 2 === 0) { x.fillStyle = q; for (let k = l + w / 2; k < r; k += 2 * w) x.fillRect(k, top, w, floor - top); } else { x.fillStyle = q; for (let y = top + 6 * m, j = 0; y < floor; y += 13 * m, j++) for (let k = l + (j % 2 ? 6 : 15) * m; k < r; k += 18 * m) { x.beginPath(); x.moveTo(k, y - 3.4 * m); x.lineTo(k + 2.8 * m, y); x.lineTo(k, y + 3.4 * m); x.lineTo(k - 2.8 * m, y); x.fill(); } }
+      /* the rail that carries the wire, the moulding at the ceiling, the skirting board */
+      x.fillStyle = d; x.fillRect(l, rail - 7 * m, r - l, 14 * m); x.fillStyle = WOOD; x.fillRect(l, top, r - l, 4 * m); x.fillStyle = d; x.fillRect(l, top + 4 * m, r - l, 1.6 * m);
+      x.fillStyle = '#b8a688'; x.fillRect(l, floor - bb, r - l, bb); x.fillStyle = '#d6c6a8'; x.fillRect(l, floor - bb, r - l, 2.4 * m); x.fillStyle = '#a08e72'; x.fillRect(l, floor - 2.6 * m, r - l, 2.6 * m);
+      /* small flags along the ceiling */
+      if (g.flags > 9 * m) { const n = Math.max(3, Math.round((r - l) / (15 * m))), f = (r - l - tw) / n; for (let j = 0; j < n; j++) { const s = l + tw / 2 + j * f, y = top + 5 * m; x.fillStyle = ['#d98aa6', '#d9b95a', '#74b5c9', '#8fbd7f'][j % 4]; x.beginPath(); x.moveTo(s + f * 0.12, y); x.lineTo(s + f * 0.88, y); x.lineTo(s + f / 2, y + Math.min(10 * m, g.flags - 2)); x.fill(); } }
+      furnish(x, i, l + tw / 2 + 4 * m, r - tw / 2 - 4 * m, c, g);
+      x.restore();
     });
-    /* floors and walls, then their outline */
-    const t = nar ? 5 : 8, wallC = '#cdbb9b'; for (const [p, q, w, h] of [[a, up, b - a, slab - up], [a, floor, b - a, nar ? 6 : 10], [a, roof[1], t, floor - roof[1]], [b - t, roof[1], t, floor - roof[1]], [wall - t / 2, slab, t, floor - slab], ...slots.slice(1).map((_, i) => [R(i) - t / 2, slab, t, floor - slab])]) { x.fillStyle = wallC; x.fillRect(p, q, w, h); x.strokeStyle = INK; x.lineWidth = e * 0.75; x.strokeRect(p, q, w, h); }
+    /* the closet: brick, and a painted board behind the fuse and the switch */
+    x.fillStyle = '#4d596e'; x.fillRect(a, top, wall - a, floor - top); x.lineWidth = 1.2 * m; const bh = 11 * m, bw = 25 * m; for (let y = top, j = 0; y < floor; y += bh, j++) for (let i = a - (j % 2) * bw / 2, n = 0; i < wall; i += bw, n++) { x.fillStyle = ['#4d596e', '#525f75', '#495569'][(n * 2 + j * 3) % 3]; const l = Math.max(a, i), r = Math.min(wall, i + bw), h = Math.min(bh, floor - y); x.fillRect(l + 0.6 * m, y + 0.6 * m, r - l - 1.2 * m, h - 1.2 * m); }
+    x.fillStyle = WOOD; x.fillRect(a, top, wall - a, 4 * m); x.fillStyle = '#3d485b'; x.fillRect(a, top + 4 * m, wall - a, 1.6 * m);
+    box(x, g.x0 - g.bw, rail + 9 * m, 2 * g.bw, g.by - rail - 9 * m, 4 * m, '#8f9bb0', SOFT, e * 0.8); for (const p of [-1, 1]) for (const q of [rail + 14 * m, g.by - 5 * m]) dot(x, g.x0 + p * (g.bw - 5 * m), q, 1.5 * m, '#5f6b80');
+    /* the walls: siding outside, plain inside */
+    const wal = (l, w) => { x.fillStyle = WOOD; x.fillRect(l, top, w, floor - top); x.strokeStyle = INK; x.lineWidth = e * 0.7; x.strokeRect(l, top, w, floor - top); };
+    rooms(g).forEach(([l]) => wal(l - tw / 2, tw)); for (const l of [a, b - t]) { wal(l, t); const o = l === a ? a : b - 4 * m; x.fillStyle = '#7f97ab'; x.fillRect(o, top, 4 * m, floor - top); x.strokeStyle = '#51677c'; x.lineWidth = m; x.beginPath(); for (let y = top + 7 * m; y < floor; y += 7 * m) { x.moveTo(o, y); x.lineTo(o + 4 * m, y); } x.stroke(); x.strokeStyle = INK; x.lineWidth = e * 0.7; x.strokeRect(o, top, 4 * m, floor - top); }
+    /* the floor, cut open: boards on top, the space the wire runs in, the foundation */
+    const fb = 4 * m, fc = 2 * (y2 - floor - fb); x.fillStyle = '#4a3b2f'; x.fillRect(a, floor + fb, b - a, fc); x.fillStyle = '#5b493a'; for (let k = a + 14 * m; k < b; k += 34 * m) x.fillRect(k, floor + fb, 5 * m, fc);
+    box(x, a, floor, b - a, fb, 0, '#b98350', INK, e * 0.7); x.strokeStyle = '#8f6238'; x.lineWidth = m; x.beginPath(); for (let k = a + 22 * m; k < b; k += 26 * m) { x.moveTo(k, floor + 0.8); x.lineTo(k, floor + fb - 0.8); } x.stroke(); box(x, a - 3 * m, floor + fb + fc, b - a + 6 * m, 5 * m, 0, '#8d949e', INK, e * 0.8);
+    /* the gutter */
+    box(x, a - 10 * m, top - 3 * m, b - a + 20 * m, 6 * m, 2, '#e3d9c4', INK, e * 0.8);
   }
-  /* a wide room gets a window and something to sit on, clear of the middle where the wire comes down */
-  function furnish(x, i, l, r, top, fl, nar) {
-    const k = nar ? 0.52 : 1, w = 44 * k, a = l + (r - l) * 0.16, b = top + 26 * k; box(x, a - w / 2, b, w, 48 * k, 2, '#22345c', INK, 1.6); dot(x, a + 8 * k, b + 14 * k, 6 * k, '#f3e3a8', null); x.strokeStyle = '#cdbb9b'; x.lineWidth = 3 * k; x.strokeRect(a - w / 2 + 1.5, b + 1.5, w - 3, 48 * k - 3); x.beginPath(); x.moveTo(a, b); x.lineTo(a, b + 48 * k); x.stroke();
-    const c = r - (r - l) * 0.23; at(x, c, fl, k, () => i % 2 ? art(x, [['M-34 0V-34Q-34 -44 -24 -44H24Q34 -44 34 -34V0Z', '#8f5a4e', INK], ['M-24 -22H24V-4H-24Z', '#a56a5c', INK, 1.4], ['M-42 0V-22Q-42 -30 -34 -30Q-26 -30 -26 -22V0ZM42 0V-22Q42 -30 34 -30Q26 -30 26 -22V0Z', '#8f5a4e', INK]], 1.8) : art(x, [['M-14 -30H14L10 0H-10Z', '#b98350', INK], ['M0 -30Q-4 -56 -24 -62Q-24 -40 0 -30M0 -30Q-2 -62 8 -76Q18 -56 0 -30M0 -30Q8 -50 28 -54Q24 -34 0 -30', '#4f8a5b', INK]], 1.8));
+  /* furniture stays clear of the three places a wire can run: the rail, the line through the devices and the drop in the middle */
+  function furnish(x, i, l, r, c, g) {
+    const { rail, mid, floor, m, s } = g, half = 56 * s + 4 * m, L = [l, c - half], Q = [c + half, r], up = [rail + 12 * m, mid - 12 * m], low = mid + 11 * m, fl = floor - 1, [A1, B1] = i % 2 ? [Q, L] : [L, Q], w = q => q[1] - q[0], cen = q => (q[0] + q[1]) / 2;
+    if (w(L) < 24 * m) return;
+    /* the side with the window and the couch, then the side with the plant */
+    if (w(A1) >= 26 * m && up[1] - up[0] > 34 * m) { const ww = Math.min(w(A1), 66 * m), h = Math.min(up[1] - up[0], 74 * m); pane(x, cen(A1), (up[0] + up[1]) / 2, ww, h, m); }
+    if (w(A1) >= 26 * m) { const cw = w(A1) + 44 * s, k = Math.min(cw / 100, (fl - low) / 62, 1.25 * m); rug(x, i % 2 ? r - 52 * k : l + 52 * k, fl, 50 * k, m); couch(x, i % 2 ? r - 50 * k : l + 50 * k, fl - m, k, i); } else lamp(x, cen(A1), fl, Math.min(m, (fl - low) / 72, w(A1) / 30), m);
+    const k = Math.min(w(B1) / 62, (fl - low) / 80, 1.2 * m); plant(x, i % 2 ? l + 31 * k : r - 31 * k, fl, k);
+    if (w(B1) >= 26 * m && up[1] - up[0] > 34 * m) { const y = (up[0] + up[1]) / 2, z = Math.min(w(B1) / 56, (up[1] - up[0]) / 46, m); i % 2 ? frame(x, cen(B1), y, z) : balloons(x, cen(B1), y, z); }
   }
-  /* the table under a device on its own branch */
-  const table = (x, px, y, fl, s) => { const w = 54 * s, h = 6 * s; for (const q of [-1, 1]) box(x, px + q * w * 0.78 - 2.5 * s, y, 5 * s, fl - y, 0.5, '#8a5f3a', INK, 1.3); box(x, px - w, y, 2 * w, h, 1.5, '#a87442', INK, 1.6); };
+  const T1 = '#22303f';
+  function pane(x, px, py, w, h, m) {
+    const l = px - w / 2, y = py - h / 2 + 4 * m, wi = w - 10 * m, hi = h - 12 * m, a = px - wi / 2; box(x, a, y, wi, hi, 0, '#22345c'); x.save(); x.beginPath(); x.rect(a, y, wi, hi); x.clip(); x.fillStyle = '#33497a'; x.fillRect(a, y + hi * 0.5, wi, hi); x.fillStyle = '#2f4a4a'; x.beginPath(); x.ellipse(px - wi * 0.2, y + hi + 2, wi * 0.6, hi * 0.27, 0, 0, TAU); x.fill(); x.fillStyle = '#27403f'; for (const [q, z] of [[0.24, 1], [0.38, 0.75]]) { x.beginPath(); x.moveTo(px + wi * q - 6 * m * z, y + hi); x.lineTo(px + wi * q, y + hi - 24 * m * z); x.lineTo(px + wi * q + 6 * m * z, y + hi); x.fill(); } dot(x, px + wi * 0.2, y + hi * 0.24, Math.min(5 * m, wi * 0.12), '#f3e3a8'); for (const [p, q] of [[-0.3, 0.2], [-0.1, 0.36], [0.36, 0.42], [-0.36, 0.5]]) dot(x, px + p * wi, y + q * hi, 0.9 * m, '#dfe8f8'); x.restore();
+    x.strokeStyle = T1; x.lineWidth = 5.4 * m; x.strokeRect(a, y, wi, hi); x.strokeStyle = '#e0d4bb'; x.lineWidth = 3.2 * m; x.strokeRect(a, y, wi, hi); x.lineWidth = 1.8 * m; x.beginPath(); x.moveTo(px, y); x.lineTo(px, y + hi); x.moveTo(a, y + hi * 0.5); x.lineTo(a + wi, y + hi * 0.5); x.stroke();
+    for (const d of [-1, 1]) { const o = px + d * w / 2, n = px + d * w * 0.27, p = px + d * w * 0.36; art(x, [[`M${o} ${y - 4 * m}L${n} ${y - 4 * m}Q${n} ${y + hi * 0.45} ${p} ${y + hi * 0.62}Q${p + d * 2 * m} ${y + hi * 0.8} ${p - d * 1.5 * m} ${y + hi + 2 * m}L${o} ${y + hi + 2 * m}Z`, '#b56a63', T1, 1.3 * m], [`M${(o + n) / 2} ${y - 3 * m}Q${(o + n) / 2} ${y + hi * 0.4} ${(o + p) / 2} ${y + hi * 0.6}`, 0, '#96524e', 1.2 * m], [`M${o} ${y + hi * 0.6}L${p} ${y + hi * 0.64}`, 0, '#e2c26a', 2 * m]], m); }
+    x.strokeStyle = T1; x.lineWidth = 3.8 * m; x.beginPath(); x.moveTo(l - 1.500 * m, y - 5 * m); x.lineTo(l + w + 1.500 * m, y - 5 * m); x.stroke(); x.strokeStyle = '#d9b36c'; x.lineWidth = 2 * m; x.stroke(); box(x, a - 3 * m, y + hi + 1.5 * m, wi + 6 * m, 4 * m, 1, '#e0d4bb', T1, 1.2 * m);
+  }
+  /* 100 wide and 58 high, standing on its feet at (0, 0) */
+  const couch = (x, px, py, k, i) => at(x, px, py, k, () => { const [A0, A1, A2, B] = i % 2 ? ['#96604f', '#a56d5b', '#b17a67', '#74463a'] : ['#7d6a9a', '#8b78a8', '#9885b4', '#5f4f7b'], e = 1.5 / Math.max(k, 0.5) * Math.min(1, k + 0.2);
+    art(x, [['M-38 0L-40 -9H-32L-34 0ZM38 0L40 -9H32L34 0Z', '#6b4a30', T1], ['M-41 -10V-46Q-41 -58 -29 -58H29Q41 -58 41 -46V-10Z', A0, T1], ['M-34 -28V-46Q-34 -53 -27 -53H-1V-28Z', A1, B], ['M34 -28V-46Q34 -53 27 -53H1V-28Z', A1, B], ['M-36 -8V-16H36V-8Z', A0, T1], ['M-35 -15V-25Q-35 -30 -30 -30H-4Q0 -30 0 -26V-15Z', A2, B], ['M35 -15V-25Q35 -30 30 -30H4Q0 -30 0 -26V-15Z', A2, B], ['M-31 -18.500H-4M4 -18.500H31', 0, B, 0.9],
+      ['M-34 -7H-48V-30Q-50 -40 -41 -40Q-32 -40 -34 -30ZM34 -7H48V-30Q50 -40 41 -40Q32 -40 34 -30Z', A1, T1], ['M-45 -31A4 4 0 1 0 -37 -31A4 4 0 1 0 -45 -31ZM45 -31A4 4 0 1 0 37 -31A4 4 0 1 0 45 -31Z', 0, B, 1.1],
+      ['M10 -47L26 -51L29 -34L14 -31Z', '#d9b95a', T1], ['M14 -44.500L25 -47.200M15.500 -36L26.500 -38.700', 0, '#b08f38', 1.2], ['M-28 -58.500H-13L-12 -33L-27 -31.500Z', '#d8dfe6', T1], ['M-28 -53H-13M-27.700 -46H-12.600M-27.500 -39H-12.300', 0, '#74a5b5', 2.2], ['M-26 -31V-28M-22 -31.500V-28.500M-18 -32V-29M-14 -32.500V-29.500', 0, '#d8dfe6', 1.3]], e); });
+  /* 62 wide and 80 high */
+  const LEAF = [[-68, 40, '#417a50'], [66, 40, '#417a50'], [-42, 50, '#4a875a'], [40, 51, '#4a875a'], [-15, 55, '#549565'], [17, 54, '#549565']];
+  const plant = (x, px, py, k) => at(x, px, py, k, () => { const e = 1.4 / Math.max(0.6, k);
+    for (const [d, n, c] of LEAF) { x.save(); x.translate(0, -27); x.rotate(d * RAD); const h = n, w = 7.5; art(x, [[`M0 0Q${-w * 0.4} ${-h * 0.2} ${-w} ${-h * 0.5}Q${-w * 0.8} ${-h * 0.82} 0 ${-h}Q${w * 0.8} ${-h * 0.82} ${w} ${-h * 0.5}Q${w * 0.4} ${-h * 0.2} 0 0Z`, c, T1], [`M0 -3V${-h * 0.9}M0 ${-h * 0.36}L${-w * 0.6} ${-h * 0.52}M0 ${-h * 0.36}L${w * 0.6} ${-h * 0.52}M0 ${-h * 0.56}L${-w * 0.55} ${-h * 0.7}M0 ${-h * 0.56}L${w * 0.55} ${-h * 0.7}`, 0, '#8cc08f', 1]], e); x.restore(); }
+    art(x, [['M-15 -2.500H15L13 0H-13Z', '#a8623c', T1], ['M-12.500 -27H12.500L9.500 -2.500H-9.500Z', '#c27a4c', T1], ['M5 -23H9.500L7.500 -4H4Z', '#a8623c'], ['M-11.300 -17Q0 -14.500 11.300 -17', 0, '#e3b184', 2], ['M-14 -31H14Q15.500 -31 15 -29L14 -25H-14L-15 -29Q-15.500 -31 -14 -31Z', '#d08a5a', T1], ['M-11.500 -31Q0 -34.500 11.500 -31Z', '#4a3527', T1]], e); });
+  const lamp = (x, px, py, k) => at(x, px, py, k, () => art(x, [['M-9 0Q-9 -4 0 -4Q9 -4 9 0Z', '#8a6a4c', T1], ['M0 -4V-50', 0, T1, 4], ['M0 -4V-50', 0, '#c9a56a', 2], ['M-8 -70H8L14 -48H-14Z', '#e9cf94', T1], ['M-12.700 -52H12.700', 0, '#c9a56a', 2]], 1.4));
+  const rug = (x, px, py, w, m) => { box(x, px - w, py - 3 * m, 2 * w, 3.5 * m, 1.5, '#9a5058', T1, m); x.fillStyle = '#d9b95a'; for (let i = -w + 5 * m; i < w - 6 * m; i += 9 * m) x.fillRect(px + i, py - 2 * m, 4 * m, 1.6 * m); };
+  const frame = (x, px, py, k) => at(x, px, py, k, () => art(x, [['M-6 -20L0 -26L6 -20', 0, '#c9a56a', 1.2], ['M-24 -20H24V20H-24Z', '#a87442', T1], ['M-19 -15H19V15H-19Z', '#a9c6d6', T1, 1], ['M-19 15V6L-8 -5L0 4L7 -2L19 9V15Z', '#5d8a6b'], ['M6 -8A3.500 3.500 0 1 0 13 -8A3.500 3.500 0 1 0 6 -8Z', '#f3e3a8']], 1.4));
+  const balloons = (x, px, py, k) => at(x, px, py, k, () => art(x, [['M-13 5Q-8 16 0 23M12 -2Q8 12 0 23M0 23V21', 0, '#dbe3ee', 1.1], ['M-13 5Q-23 -3 -23 -11A10 11 0 0 1 -3 -11Q-3 -3 -13 5Z', '#d98aa6', T1], ['M12 -2Q2 -10 2 -18A10 11 0 0 1 22 -18Q22 -10 12 -2Z', '#d9b95a', T1], ['M-18 -14Q-17 -17 -14.500 -18M7 -21Q8 -24 10.500 -25', 0, '#fff3da', 1.6]], 1.4));
+  /* the table under each device: a top, an apron and four legs seen from the side */
+  const table = (x, px, y, fl, s) => { const w = 53 * s, h = 6 * s, e = Math.max(1.3, 1.6 * s), q = Math.min(9 * s, (fl - y) * 0.3); for (const d of [-1, 1]) box(x, px + d * w * 0.82 - 3 * s, y + h * 0.5, 6 * s, fl - y - h * 0.5, 0.5, '#8a5f3a', INK, e * 0.8); box(x, px - w * 0.88, y + h * 0.5, w * 1.76, q + h * 0.5, 0.5, '#96683d', INK, e * 0.8); box(x, px - w, y, 2 * w, h, 1.5, '#b98350', INK, e); };
 
   /* the supply: a sealed battery with its two terminals at the top (+) and the bottom (−) of the drawing */
   function supply(x, px, py, s) { at(x, px, py, s, () => art(x, [['M-30 -30H30Q34 -30 34 -26V26Q34 30 30 30H-30Q-34 30 -34 26V-26Q-34 -30 -30 -30Z', '#3f7f5f', INK], ['M-34 -14H34V14H-34Z', '#fff3da', INK, 1.4 / s], ['M-7 -37H7V-30H-7Z', '#d9b36c', INK], ['M-7 37H7V30H-7Z', '#aab6c8', INK]], 1.9 / s)); }
@@ -141,12 +192,14 @@ const FuseArt = (() => {
     M([['M-.168 -.87L-.17 -.76Q-.1 -.7 0 -.7Q.1 -.7 .17 -.76L.168 -.87Z', JEANS], ['M-.066 -1.27L-.062 -1.36L.062 -1.36L.066 -1.27Z', '#d3a681', INK], [BODY, TOP, INK], ['M-.17 -.876Q0 -.846 .17 -.876', 0, '#3b4252', 0.014], ['M-.082 -1.31Q0 -1.236 .082 -1.31', 0, '#3b4252', 0.02]]); x.restore();
     for (const s of [-1, 1]) {
       const sh = turn([s * 0.194, 1.204 - d]), to = (s < 0 ? o.L : o.R) || [s * 0.25, 0.73 - d], el = joint(sh, to, UP, FORE, (s < 0 ? o.bL : o.bR) || -s), l = Math.hypot(to[0] - el[0], to[1] - el[1]) || 1, f = [(to[0] - el[0]) / l, (to[1] - el[1]) / l], w = [el[0] + f[0] * FORE, el[1] + f[1] * FORE], n = [f[1] * -s, -f[0] * -s], J = (a, c) => S([w[0] + f[0] * a + n[0] * c, w[1] + f[1] * a + n[1] * c]);
-      const hand = g => { run(x, [J(0.01, 0), J(0.05, 0), J(0.082, 0)], [0.08 * k, 0.112 * k, 0.09 * k], g); run(x, [J(0.022, 0.03), J(0.052, 0.066)], [0.046 * k, 0.04 * k], g); }; x.fillStyle = INK; hand(e); x.fillStyle = SKIN; hand(0);
+      /* a slim hand: palm, four fingers held together, the thumb apart, and lines between the fingers where it is large enough to show them */
+      const hand = g => { run(x, [J(0, 0), J(0.034, -0.002), J(0.066, -0.006), J(0.094, -0.010)], [0.062 * k, 0.078 * k, 0.074 * k, 0.052 * k], g); run(x, [J(0.018, 0.024), J(0.046, 0.05), J(0.066, 0.054)], [0.034 * k, 0.028 * k, 0.024 * k], g); }; x.fillStyle = INK; hand(e * 0.8); x.fillStyle = SKIN; hand(0);
+      if (k > 74) { x.strokeStyle = LINE; x.lineWidth = Math.max(0.8, 0.008 * k); x.beginPath(); for (const c of [-0.022, -0.004, 0.013]) { x.moveTo(...J(0.066, c)); x.lineTo(...J(0.108, c - 0.003)); } x.stroke(); }
       limb(x, [sh, el, w].map(S), [0.122 * k, 0.106 * k, 0.09 * k], TOP, e);
       /* the sleeve runs into the shirt without a line */
       x.save(); x.translate(0, -(0.86 - d) * k); x.rotate(lean); x.translate(0, 0.86 * k); x.scale(k, k); x.clip(P(BODY)); x.scale(1 / k, 1 / k); x.fillStyle = TOP; x.beginPath(); x.arc(s * 0.194 * k, -1.204 * k, 0.061 * k + e * 1.3, 0, TAU); x.fill(); x.restore();
     }
-    const h = turn([0, 1.495 - d]); x.translate(...S(h)); x.rotate(lean * 0.6); const r = 0.175 * k / 10; x.scale(r, r); face(x, o.mood, clamp(k * 0.02, 1.2, 3) / r, Math.max(1, 0.55 / r)); if (o.hat) art(x, [['M-6 -11L1 -28L7 -12.500Q0 -9.500 -6 -11Z', '#ff8fb8', INK], ['M-3.500 -17L4.500 -18.500M-1.200 -22.500L3.200 -23.300', 0, '#fff3da', 1.800], ['M-1.400 -28A2.400 2.400 0 1 0 3.400 -28A2.400 2.400 0 1 0 -1.400 -28Z', '#ffe04a', INK]], clamp(k * 0.02, 1.2, 3) / r);
+    const h = turn([0, 1.495 - d]); x.translate(...S(h)); x.rotate(lean * 0.6); const r = 0.175 * k / 10; x.scale(r, r); face(x, o.mood, clamp(k * 0.02, 1.2, 3) / r, Math.max(1, 0.55 / r)); if (o.hat) art(x, [['M-6 -11L1 -22L7 -12.500Q0 -9.500 -6 -11Z', '#ff8fb8', INK], ['M-3.300 -15.500L4.200 -16.800', 0, '#fff3da', 1.800], ['M-1 -22A2 2 0 1 0 3 -22A2 2 0 1 0 -1 -22Z', '#ffe04a', INK]], clamp(k * 0.02, 1.2, 3) / r);
     x.restore();
   }
   /* the neighbour's cat, asleep on the roof until something happens. s: size, awake 0 or 1 */
