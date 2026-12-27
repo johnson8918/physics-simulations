@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Demos, Simulations and Games</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=68">
+<link rel="preload" as="script" href="catalogue.js?v=69">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -249,8 +249,7 @@ body{display:grid;grid-template-columns:300px minmax(0,1fr)}
 @container tools (max-width:623px){.mode{padding-top:10px}.mode>div{height:54px;border-radius:17px}.mode>div::before,.mode button{border-radius:12px}.mode button{gap:5px;font-size:clamp(12.5px,4.3cqi,16px)}.mode span{font-size:.9em}}
 #list{transition:opacity .4s ease}#list.out{opacity:0;transition-duration:.22s}
 #list.demos .st-c,[data-stars][hidden]{display:none}
-@media(min-width:630px){.wrap[data-stars] .st-tip{left:20px;right:auto}}
-.st-g .st-t{margin:12px 0 0;animation:come .5s}@keyframes come{from{opacity:0}}
+.st-g .st-t{animation:come .5s}@keyframes come{from{opacity:0}}
 /* a chapter: short ones share a row, and every row is filled. --n cards, --cols to a row, --u the colour of its unit */
 main{min-height:100vh;--cols:1;padding-block:0 56px;display:flex;flex-wrap:wrap;column-gap:20px;align-content:start}
 @media(min-width:590px){main{--cols:2}}@media(min-width:860px) and (max-width:999px){main{--cols:3}}@media(min-width:1130px){main{--cols:3}}@media(min-width:1400px){main{--cols:4}}
@@ -399,13 +398,13 @@ footer :focus-visible{outline-color:#22b8f0}
 <div class="course"><div role="group" aria-label="Choose your course"><button type="button" data-c="SPH3U" aria-pressed="true">SPH3U<span>Grade 11 physics</span></button><button type="button" data-c="SPH4U" aria-pressed="false">SPH4U<span>Grade 12 physics</span></button></div></div>
 <div class="mode"><div role="group" aria-label="Education mode or Game mode"><button type="button" data-g="" aria-pressed="true"><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><path d="M1 7c1.700-7 3.300-7 5 0s3.300 7 5 0 3.300-7 5 0 3.300 7 5 0" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>Education mode <span></span></button><button type="button" data-g="1" aria-pressed="false"><svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M6 1h8c4 0 5 5 5 8.500 0 4-3.500 4.500-5 1H6c-1.500 3.500-5 3-5-1C1 6 2 1 6 1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 6h3M6.500 4.500v3M13.500 6h0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Game mode <span></span></button></div></div>
 </div>
-<!-- stars.js puts the star total here: above the list, on the games side only -->
+<!-- stars.js puts the star total here, on the games side only. It takes no height: the total stands at the end of the first chapter's heading -->
 <div class="wrap" data-stars></div>
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=68"></script>
+<script src="catalogue.js?v=69"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
@@ -567,6 +566,6 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
 }
 </script>
 <script src="assets/report.js?v=1" defer></script>
-<script src="assets/stars.js?v=8&p=2"></script>
+<script src="assets/stars.js?v=9&p=2"></script>
 </body>
 </html>

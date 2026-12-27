@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=68"></script>
-<script src="../assets/site.js?v=74"></script>
+<script src="../catalogue.js?v=69"></script>
+<script src="../assets/site.js?v=75"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -23,7 +23,7 @@
       <h2>Investigate</h2>
       <div class="forG" hidden>
       <p><b>Predict</b> <span>Two curves have the same radius. One is banked twice as steeply. Does its design speed double?</span></p>
-      <p><b>Try</b> <span>Plan a speed for each curve, then drive. When the car starts to slide up the bank, do you need the gas or the brake?</span></p>
+      <p><b>Try</b> <span>Work out your speeds, then drive. When the car starts to slide up the bank, do you need the gas or the brake?</span></p>
       <p><b>Explain</b> <span>On a wet road, several speeds get you around the same curve. Why does only one work on black ice?</span></p>
       </div>
       <div class="forS">
@@ -37,11 +37,9 @@
     <h1>Banked curves</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
-    <p class="note">Plan a speed for each banked curve. Take all the time you need. Then press Go and drive all the way to the house, with gas and brake.</p>
+    <p class="note">The route shows the bank angle and radius of every curve. Work out your speeds first, and take all the time you need. Then press Go and use the gas and brake to reach them.</p>
     <div class="seg" id="gseg" role="group" aria-label="Road"><button data-v="0" aria-pressed="true">Wet road</button><button data-v="1" aria-pressed="false">Snow</button><button data-v="2" aria-pressed="false">Black ice</button></div>
-    <div class="seg" id="gplan" role="group" aria-label="Curve to plan"><button data-v="0" aria-pressed="true">Curve 1</button><button data-v="1" aria-pressed="false">Curve 2</button><button data-v="2" aria-pressed="false">Curve 3</button><button data-v="3" aria-pressed="false">Curve 4</button></div>
-    <div class="ctl" id="gspeed"><label for="gv"><span id="gcn">Speed for curve 1</span> <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="5" max="50" step="0.1" value="20" data-unit="m/s"></div>
-    <div class="row"><button class="btn acc" id="ggo">Set curve 1</button><button class="btn" id="gnew">New route</button></div>
+    <div class="row"><button class="btn acc" id="ggo">Go</button><button class="btn" id="gnew">New route</button></div>
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
@@ -66,7 +64,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/bank.js?v=10"></script>
+<script src="../assets/bank.js?v=11"></script>
 <script src="../assets/drag.js?v=5"></script>
 <script>
 {
@@ -148,71 +146,79 @@ loop((dt, t) => {
   tiles($('out'), T, q.holds ? `Toward the centre: <span class="nb">${hor} = mv²/r</span><br>Up and down: <span class="nb">${ver} = mg</span>` : fr && known ? `To hold the curve, friction would have to be <span class="nb">${f(Math.abs(q.need) / 1000)} kN.</span> The most it can be here is <span class="nb">${f(q.most / 1000)} kN.</span>` : 'At this speed, the forces don’t add up to <span class="nb">mv²/r</span> toward the centre.');
 });
 
-/* ---- The game: one pizza delivery through four banked curves, driven in real time. First a plan, a speed for each curve, then one drive that never stops, with one lever for gas and brake.
+/* ---- The game: one pizza delivery through four banked curves, driven in real time. The numbers of all four curves are there from the start, with no clock running. After Go, the car sets off at a middle speed, and one lever for gas and brake does the rest.
    Whether a curve holds the car comes from forces(), the same as in the simulation, worked out again and again for the place and the speed the car has right then ---- */
 {
 const ROADS = [{ name: 'wet road', u: 0.3, th: [10, 35], mix: 1, o: { wet: 1 } }, { name: 'snow', u: 0.15, th: [12, 33], o: { snow: 1 } }, { name: 'black ice', u: 0, th: [8, 33], o: { ice: 1 } }], MASS = 1200, TOP = 50;
 /* the road in metres: a run-up from the shop, then curves and straights by turns. Each bank and bend build up over EASE metres, half of them on the straight, and ease off the same way. DOCK is where the car stops after the finish.
    HALF is how far the car can slide to either side, PX how many pixels a metre of road is, SPARE the seconds to spare for a driver who keeps to a right plan.
    GAS and BRAKE are the strongest speeding up and slowing down, in m/s² */
-const GAS = 7, BRAKE = 11, RUN = 220, EASE = 80, DOCK = 60, HALF = 3.6, PX = 20, SPARE = 16, BACK = 150; /* the car drives this many pixels ahead of the front cut, so the road behind it shows what its tires did */
-const J = { lv: 0, st: 'plan', cur: 0, plan: [0, 0, 0, 0], ok: [0, 0, 0, 0], res: [0, 0, 0, 0], q: null, limit: 0, c: [], legs: [], A: [], B: [], end: 0, way: [], base: 0, turn: 0, rev: 0, z: 0, fade: 0, rows: [], t: 0, key: 0, lev: 0, shown: 0, room: 0, marks: {}, spray: [0, 0] }, road = () => ROADS[J.lv];
+const GAS = 7, BRAKE = 11, RUN = 250, EASE = 80, DOCK = 60, HALF = 3.6, PX = 20, SPARE = 16, BACK = 150; /* the car drives this many pixels ahead of the front cut, so the road behind it shows what its tires did */
+/* on black ice only one speed holds a curve. Nobody keeps a lever at exactly that speed, so this many m/s to either side count as holding it */
+const NEAR = 0.6;
+const J = { lv: 0, st: 'plan', v0: 20, went: [0, 0, 0, 0], res: [0, 0, 0, 0], q: null, limit: 0, c: [], legs: [], A: [], B: [], end: 0, way: [], base: 0, turn: 0, rev: 0, z: 0, fade: 0, t: 0, key: 0, lev: 0, shown: 0, room: 0, marks: {}, spray: [0, 0, 0, 0] }, road = () => ROADS[J.lv];
 const at = (i, v) => forces({ v, r: J.c[i].r, m: MASS, a: J.c[i].th * D, u: road().u, k: 0 }), soft = z => (1 - Math.cos(Math.PI * clamp(z, 0, 1))) / 2;
 /* which curve a place on the road belongs to, and how much of its bend is there, from 0 (flat and straight) to 1. The bank follows the bend, so that one speed needs no friction all the way through */
 function lane(d) { for (let i = 0; i < 4; i++) if (d < J.B[i] + EASE / 2) return [i, soft((d - J.A[i]) / EASE + 0.5) * (1 - soft((d - J.B[i]) / EASE + 0.5))]; return [3, 0]; }
 const tilt = (i, e) => Math.atan(e * Math.tan(J.c[i].th * D)), coming = d => { const i = J.B.findIndex(b => d < b + 10); return i < 0 ? 4 : i; };
-const fresh = () => ({ d: 0, v: 0, push: 0, a: 0, plan: 0, stay: 0, lost: 0, y: 0, u: 0, slip: 0, use: 0, hit: null, clock: 0, br: 0, i: 0, e: 0 });
+const fresh = () => ({ d: 0, v: 0, push: 0, a: 0, off: 0, lost: 0, y: 0, u: 0, slip: 0, use: 0, hit: null, clock: 0, br: 0, i: 0, e: 0 });
 /* one short step of the drive. y is the car's place across the road in metres and u its speed across, both to the right. The tires steer it back to the middle with the friction they have left; when that isn't enough, it slides.
-   push is the lever, from -1 (brake) through 0 (the speed stays) to 1 (gas). plan is the speed planned for the coming curve: on its way past, the car stays there for a moment, and on a straight
-   with the lever in the middle it settles on it when it is close already */
+   push is the lever, from -1 (brake) through 0 (the speed stays) to 1 (gas). off is the speed the car sets off with: it gets there by itself, unless the driver brakes first */
 function tick(q, h, on = {}) {
-  const [i, e] = lane(q.d), c = J.c[i], H = q.hit; q.i = i; q.e = e; const v0 = q.v;
-  q.a += (q.push * (q.push > 0 ? GAS * Math.min(1, (TOP - q.v) * 2) : BRAKE) - q.a) * Math.min(1, h * 14); if (!q.push && Math.abs(q.a) < 0.1) q.a = 0;
+  const [i, e] = lane(q.d), c = J.c[i], H = q.hit; q.i = i; q.e = e; if (q.off && q.push < 0) q.off = 0; const set = q.off ? GAS * Math.min(1, (q.off - q.v) * 1.4 + 0.12) : 0;
+  q.a += ((set > 0 ? Math.max(set, q.push * GAS) : q.push * (q.push > 0 ? GAS * Math.min(1, (TOP - q.v) * 2) : BRAKE)) - q.a) * Math.min(1, h * 14); if (!q.push && Math.abs(q.a) < 0.1) q.a = 0;
   if (q.br) q.v = Math.max(0, q.v - q.br * h);
   else if (H && H.t < 4) { q.v += clamp((5 - q.v) * 2.5, -40, 6) * h; q.a = 0; }
-  else if (q.stay > 0 && q.push) q.stay -= h;
-  else { q.stay = 0; q.v = Math.max(H ? 5 : 0, q.v + q.a * h); if (q.plan) { if ((v0 - q.plan) * (q.v - q.plan) < 0) { q.v = q.plan; q.stay = 0.45; } else if (!q.push && (e < 0.3 || H) && Math.abs(q.v - q.plan) < 1.5) q.v += clamp((q.plan - q.v) * 4, -3, 3) * h; } }
+  else { q.v = Math.max(H ? 5 : 0, q.v + q.a * h); if (q.off && q.v >= q.off) { if (!q.push) { q.v = q.off; q.a = 0; } q.off = 0; } }
   /* after a crash the road holds the car until it is fast enough again to stay up, or for a while at most */
-  if (H) { H.t += h; if (H.t > 4 && (e < 0.02 || H.t > 14 || q.v >= (road().u ? at(i, 0).lo * 1.03 : at(i, 0).v0 - 0.12))) q.hit = null; }
+  if (H) { H.t += h; if (H.t > 4 && (e < 0.02 || H.t > 14 || q.v >= (road().u ? at(i, 0).lo * 1.03 : at(i, 0).v0 - NEAR))) q.hit = null; }
   q.slip = q.use = 0;
   if (H) { const b = soft((H.t - 1) / 2), s = H.side * H.dir * HALF; q.y = s * (1 - b); q.u = 0; H.back = b; }
   else {
-    let push = 0, grip = 3; if (e > 1e-4) { const f = forces({ v: q.v, r: c.r / e, m: MASS, a: tilt(i, e), u: road().u, k: 0 }); push = f.need / MASS; grip = mix(3, f.most / MASS, soft(e / 0.1)); q.use = Math.abs(push) / Math.max(grip, 0.01); if (Math.abs(push) > grip + 0.05) q.slip = Math.sign(push); }
+    let push = 0, grip = 3; if (e > 1e-4) { const f = forces({ v: q.v, r: c.r / e, m: MASS, a: tilt(i, e), u: road().u, k: 0 }); push = f.need / MASS; const near = road().u ? 0 : Math.cos(tilt(i, e)) * 2 * f.v0 * NEAR * e / c.r; grip = mix(3, f.most / MASS + near, soft(e / 0.1)); q.use = Math.abs(push) / Math.max(grip, 0.01); if (Math.abs(push) > grip + (near ? 0 : 0.05)) q.slip = Math.sign(push); }
     const out = c.dir * push, want = (clamp(-q.y * 1.1, -1.6, 1.6) - q.u) * 3, a = out + clamp(want - out, -grip, grip); q.u += a * h; q.y += q.u * h;
     if (Math.abs(q.y) >= HALF) { const w = Math.sign(q.y), side = w * c.dir, sp = Math.abs(q.u); q.y = w * HALF; q.u = 0; if (e > 0.02) { q.lost++; q.hit = { side, dir: c.dir, k: clamp((side > 0 ? 0.1 : 0.3) + 0.3 * sp / 3 + 0.4 * q.v / TOP, 0.12, 1), t: 0, back: 0, i }; on.crash && on.crash(q); } }
   }
   q.d += q.v * h; if (!q.br) { q.clock += h; if (q.d >= J.end) { q.br = Math.max(0.3, q.v * q.v / 2 / DOCK); on.home && on.home(q); } }
 }
 /* the time a driver takes who has every speed right */
-function ideal() { const q = fresh(); for (let n = 0; n < 2e4 && !q.br; n++) { const i = coming(q.d); if (i < 4) q.push = clamp((at(i, 0).v0 - q.v) * 0.8, -1, 1); tick(q, 0.02); } return q; }
+function ideal() { const q = fresh(); q.off = J.v0; for (let n = 0; n < 2e4 && !q.br; n++) { const i = coming(q.d); if (i < 4 && !q.off) q.push = clamp((at(i, 0).v0 - q.v) * 0.8, -1, 1); tick(q, 0.02); } return q; }
 
 /* a wet road holds a wide range of speeds, so its curves are two tight, flat ones and two wide, steep ones */
 const MIX = [[1, 2, 1, 2], [2, 1, 2, 1], [1, 2, 2, 1], [2, 1, 1, 2], [1, 1, 2, 2], [2, 2, 1, 1]];
+/* the speed the car sets off with: a whole number near the middle of the four speeds that need no friction. It is too fast for at least one curve, too slow for at least one other, and right for one at most */
+function middle() {
+  const F = J.c.map((c, i) => at(i, 0)), m = F.reduce((s, z) => s + z.v0, 0) / 4, gap = road().u ? 1 : 2; let best = 0;
+  for (let u = 12; u <= 40; u++) { const hot = F.filter(z => u > (road().u ? z.hi : z.v0) + gap).length, cold = F.filter(z => u < (road().u ? z.lo : z.v0) - gap).length; if (hot && cold && hot + cold > 2 && (road().u || hot + cold > 3) && (!best || Math.abs(u - m) < Math.abs(best - m))) best = u; }
+  return best;
+}
+/* does a car that keeps this speed all the way lose the pizza? */
+function loses(u) { const q = fresh(); q.off = u; for (let n = 0; n < 12000 && !q.br && q.lost < 2; n++) tick(q, 0.02); return q.lost > 1; }
 function route() {
-  let bad = 1; for (let n = 0; n < 3000 && bad; n++) { J.c = (road().mix ? Game.pick(MIX) : [0, 0, 0, 0]).map(k => k ? k > 1 ? { r: Game.rnd(230, 300, 10), th: Game.rnd(28, 35, 1) } : { r: Game.rnd(100, 140, 10), th: Game.rnd(10, 19, 1) } : { r: Game.rnd(100, 250, 10), th: Game.rnd(...road().th, 1) }); const v = J.c.map((c, i) => at(i, 0).v0); const F = J.c.map((c, i) => at(i, 0)); bad = v.some((a, i) => v.some((b, k) => k < i && Math.abs(a - b) < 1.5)) ; for (let u = 10; u <= TOP && !bad; u++) bad = F.filter(z => u > z.lo * 0.98 && u < z.hi * 1.02).length > 2; }
-  /* (no single speed gets the car around more than two of the four) */
+  for (let k = 0; k < 40; k++) { draft(); if (loses(J.v0)) break; }
+  J.limit = Math.round(ideal().clock + SPARE); J.base = Game.rnd(0, 90, 1) * 6300; J.turn = Game.rnd(0, 6, 0.1); J.res = [0, 0, 0, 0]; lay(0); start();
+}
+function draft() {
+  let bad = 1; for (let n = 0; n < 3000 && bad; n++) { J.c = (road().mix ? Game.pick(MIX) : [0, 0, 0, 0]).map(k => k ? k > 1 ? { r: Game.rnd(230, 300, 10), th: Game.rnd(28, 35, 1) } : { r: Game.rnd(100, 140, 10), th: Game.rnd(10, 19, 1) } : { r: Game.rnd(100, 250, 10), th: Game.rnd(...road().th, 1) }); const v = J.c.map((c, i) => at(i, 0).v0); J.v0 = middle(); bad = !J.v0 || v.some((a, i) => v.some((b, k) => k < i && Math.abs(a - b) < 1.5)); }
   /* two or three of the curves go one way and the rest go the other, never three alike in a row, so the road doesn't cross itself */
   const ways = ['LRLR', 'LRRL', 'LLRR', 'LLRL', 'LRLL'].flatMap(w => [w, w.replace(/./g, c => c === 'L' ? 'R' : 'L')]); let w; do w = ways[Game.rnd(0, ways.length - 1, 1)]; while (w === J.last); J.last = w; J.c.forEach((c, i) => c.dir = w[i] === 'L' ? 1 : -1); J.legs = [0, 1, 2, 3].map(() => Game.rnd(300, 360, 10));
-  let d = RUN; J.A = []; J.B = []; J.c.forEach((c, i) => { J.A.push(d); d += c.r * TAU / 4; J.B.push(d); d += J.legs[i]; }); J.end = d; J.limit = Math.round(ideal().clock + SPARE); J.base = Game.rnd(0, 90, 1) * 6300; J.turn = Game.rnd(0, 6, 0.1);
-  J.plan = [0, 0, 0, 0]; J.ok = [0, 0, 0, 0]; J.res = [0, 0, 0, 0]; lay(0); start(0);
+  let d = RUN; J.A = []; J.B = []; J.c.forEach((c, i) => { J.A.push(d); d += c.r * TAU / 4; J.B.push(d); d += J.legs[i]; }); J.end = d;
 }
-/* back to the shop, with the plan as it stands */
-function start(cur = J.cur) { Sfx.cut(); J.q = fresh(); J.marks = {}; J.st = 'plan'; J.fade = 1; J.key = J.lev = J.shown = 0; J.rev = 0; pick(cur); show(); Game.say(road().u ? 'Plan a speed for each curve' : 'Plan each speed to 3 digits'); }
-function pick(i) { J.cur = i; turn(String(i), 1); if (J.plan[i]) $('gv').value = J.plan[i]; refill(); $('gcn').textContent = 'Speed for curve ' + (i + 1); name(); }
-const name = () => { const t = { plan: J.ok.every(z => z) ? 'Go' : 'Set curve ' + (J.cur + 1), count: 'Back to the plan', drive: 'Back to the plan', end: J.won ? 'Next delivery' : 'Fix the plan' }[J.st]; if ($('ggo').textContent !== t) $('ggo').textContent = t; };
-/* the controls for the plan show while planning, and the gas pedal while driving */
-function show() { const p = J.st === 'plan'; $('gplan').hidden = $('gspeed').hidden = !p; gas.hidden = !(J.st === 'count' || J.st === 'drive'); name(); }
+/* back to the shop, with the same route and how the last drive went */
+function start() { Sfx.cut(); J.q = fresh(); J.marks = {}; J.st = 'plan'; J.fade = 1; J.key = J.lev = J.shown = 0; J.rev = 0; show(); Game.say(road().u ? 'Which speeds hold each curve?' : 'Which speed holds each curve?'); }
+const name = () => { const t = { plan: 'Go', count: 'Back to the start', drive: 'Back to the start', end: J.won ? 'Next delivery' : 'Try again' }[J.st]; if ($('ggo').textContent !== t) $('ggo').textContent = t; };
+/* the lever shows while driving */
+function show() { gas.hidden = !(J.st === 'count' || J.st === 'drive'); name(); }
 function press() {
-  if (J.st === 'end') { if (J.won) return J.lv < 2 ? level(J.lv + 1) : route(); return start(Math.max(0, J.res.findIndex(z => z < 0 || z > 1))); }
+  if (J.st === 'end') { if (J.won) return J.lv < 2 ? level(J.lv + 1) : route(); return start(); }
   if (J.st !== 'plan') return start();
-  if (!J.ok.every(z => z)) { J.plan[J.cur] = +$('gv').value; J.res[J.cur] = 0; J.ok[J.cur] = 1; const n = [1, 2, 3].map(k => (J.cur + k) % 4).find(k => !J.ok[k]); if (n !== undefined) pick(n); name(); const b = $('ty-gv'); if (b && document.activeElement === b) b.select(); return; }
-  J.st = 'count'; J.q = fresh(); J.marks = {}; J.lev = J.shown = 0; J.res = [0, 0, 0, 0]; show(); Game.say('Get ready on the gas'); gas.focus({ preventScroll: true }); if (window.Countdown && Countdown.start) Countdown.start(() => { if (J.st === 'count') setOff(); }, {}); else setOff();
+  J.st = 'count'; J.q = fresh(); J.marks = {}; J.lev = J.shown = 0; J.res = [0, 0, 0, 0]; J.went = [0, 0, 0, 0]; show(); Game.say('Setting off at ' + J.v0 + ' m/s'); gas.focus({ preventScroll: true }); if (window.Countdown && Countdown.start) Countdown.start(() => { if (J.st === 'count') setOff(); }, {}); else setOff();
 }
-function setOff() { J.st = 'drive'; Game.say('Off you go!'); }
+function setOff() { J.st = 'drive'; J.q.off = J.v0; Game.say('Off you go!'); }
 const EVENTS = {
-  crash(q) { const { side, k, i } = q.hit; J.res[i] = J.res[i] || side * 2; Game.say((side > 0 ? 'Into the rail! ' : 'Off the road! ') + (q.lost > 1 ? 'The pizza is ruined' : 'Half the pizza is gone'), 'miss'); if (side < 0) { Sfx.play('whump', { k, gain: 0.5 + 0.5 * k }); if (!J.lv) Sfx.play('gravel', { k: q.v / 60 }); } else if (k < 0.35) Sfx.play('clunk', { k, gain: 0.7 }); else { Sfx.play('bang', { k, gain: 0.5 + 0.5 * k }); Sfx.play('crunch', { k, gain: 0.6 * k }); } },
+  crash(q) { const { side, k, i } = q.hit; if (!J.res[i]) { J.res[i] = side * 2; J.went[i] = q.v; } Game.say((side > 0 ? 'Into the rail! ' : 'Off the road! ') + (q.lost > 1 ? 'The pizza is ruined' : 'Half the pizza is gone'), 'miss'); if (side < 0) { Sfx.play('whump', { k, gain: 0.5 + 0.5 * k }); if (!J.lv) Sfx.play('gravel', { k: q.v / 60 }); } else if (k < 0.35) Sfx.play('clunk', { k, gain: 0.7 }); else { Sfx.play('bang', { k, gain: 0.5 + 0.5 * k }); Sfx.play('crunch', { k, gain: 0.6 * k }); } },
   home(q) { done(J.limit - q.clock, q.lost > 1); } };
-function done(left, mess) { J.st = 'end'; J.won = left >= 0 && !mess; J.res = J.res.map(z => z || 1); Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : mess ? 'Two crashes: the pizza is ruined' : left < -40 ? 'The pizza froze solid on the way' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); show(); $('ggo').focus({ preventScroll: true }); }
+function done(left, mess) { J.st = 'end'; J.won = left >= 0 && !mess; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : mess ? 'Two crashes: the pizza is ruined' : left < -40 ? 'The pizza froze solid on the way' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); show(); $('ggo').focus({ preventScroll: true }); }
 
 /* ---- the lever, beside the road: up for gas, down for brake. It springs back to the middle, where the car keeps its speed. The road leaves its place free */
 const gas = document.createElement('div'); gas.className = 'gas'; gas.hidden = true; gas.tabIndex = 0; gas.setAttribute('role', 'slider'); gas.setAttribute('aria-label', 'Gas and brake'); gas.setAttribute('aria-orientation', 'vertical'); gas.setAttribute('aria-valuemin', -100); gas.setAttribute('aria-valuemax', 100);
@@ -223,7 +229,7 @@ gas.innerHTML = '<b class="gas-g">Gas</b><div class="gas-t"><i class="gas-f"></i
 .gas-f{position:absolute;left:50%;width:.92em;margin-left:-.46em;border-radius:.46em}.gas-m{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:#fff}
 .gas-k{position:absolute;left:50%;top:50%;width:3.08em;height:2.16em;margin:-1.08em 0 0 -1.54em;box-sizing:border-box;border:2.5px solid #0f1520;border-radius:.7em;background:#e9eef6;color:#0f1520;display:flex;align-items:center;justify-content:center;line-height:1}`; document.head.append(css); }
 document.querySelector('.stage').append(gas);
-const planned = () => { const i = coming(J.q.d); return i < 4 ? J.plan[i] : 0; }, REST = 0.16;
+const REST = 0.16;
 /* z is where the lever stands, from -1 to 1. It catches in the middle, and pushes harder the further out it is */
 function lever(z) { z = clamp(z, -1, 1); if (Math.abs(z) < REST) z = 0; J.lev = z; J.q.push = z ? Math.sign(z) * (0.06 + 0.94 * ((Math.abs(z) - REST) / (1 - REST)) ** 1.4) : 0; }
 { let grab = null; const track = gas.children[1], move = e => { const b = track.getBoundingClientRect(); lever((b.top + b.height / 2 - e.clientY) / Math.max(20, b.height / 2 - (J.half || 14))); }, drop = () => { if (grab !== null) { grab = null; lever(0); } };
@@ -248,9 +254,9 @@ function step(dt) {
   const q = J.q; J.t += dt; J.fade = Math.max(0, J.fade - dt / 0.55); J.z = Kit.reduce ? +(J.st !== 'plan') : clamp(J.z + (J.st === 'plan' ? -1 : 1) * dt / 0.65, 0, 1);
   /* the brake lights: on while the lever is below the middle, and while the car stops at the house */
   J.glow = clamp((J.glow || 0) + (!gas.hidden && J.lev < 0 || J.st === 'end' && q.br && q.v > 0.3 ? 1 : -1) * dt / 0.07, 0, 1);
-  if (J.key && !gas.hidden) lever(J.lev + J.key * dt * 1.3); J.room = clamp(J.room + (gas.hidden ? -1 : 1) * dt / 0.65, 0, 1); q.plan = gas.hidden ? 0 : planned();
+  if (J.key && !gas.hidden) lever(J.lev + J.key * dt * 1.3); J.room = clamp(J.room + (gas.hidden ? -1 : 1) * dt / 0.65, 0, 1);
   if (J.st === 'drive' || J.st === 'end') {
-    const n = Math.ceil(dt / 0.01), d0 = q.d; for (let k = 0; k < n; k++) { const p = q.d, a = q.i; tick(q, dt / n, EVENTS); J.turn += J.c[q.i].dir * q.e / J.c[q.i].r * (q.d - p); if (J.st === 'drive' && !J.res[a] && q.d > J.B[a] + 10) { J.res[a] = 1; } }
+    const n = Math.ceil(dt / 0.01), d0 = q.d; for (let k = 0; k < n; k++) { const p = q.d, a = q.i; tick(q, dt / n, EVENTS); { const i = q.i; if (!J.res[i] && p < (J.A[i] + J.B[i]) / 2 && q.d >= (J.A[i] + J.B[i]) / 2) J.went[i] = q.v; } J.turn += J.c[q.i].dir * q.e / J.c[q.i].r * (q.d - p); if (J.st === 'drive' && !J.res[a] && q.d > J.B[a] + 10) { J.res[a] = 1; } }
     if (J.st === 'drive') {
       const w = q.hit, i = coming(q.d), on = q.e > 0.03; if (w ? w.t > 2.2 : 1) Game.say(w ? 'Back on the road: press the gas' : q.slip > 0 ? 'Too fast: sliding up!' : q.slip < 0 ? 'Too slow: slipping down!' : on ? 'Curve ' + (q.i + 1) + ' of 4' : i < 4 ? 'Curve ' + (i + 1) + ' coming up' : 'Last stretch to the house!', w ? '' : q.slip ? 'miss' : '');
       if (q.clock > J.limit + 45) { q.br = 9; done(J.limit - q.clock); }
@@ -293,7 +299,7 @@ function map(x, M, nar, mini) {
     const at0 = p => [p[0] - land.x, p[1] - land.y], R = pts().map(at0), far = p => Math.min(...R.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))), D = J.deco = { of: J.c, key, trees: [], pond: null }; let s = Math.round(J.c.reduce((a, c) => a * 7 + c.r + c.th, 1)) % 99991 + 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; rnd();
     /* the numbers beside the road need room too */
     R.push(...nums.map(at0));
-    let best = 0; for (let n = 0; n < 160; n++) { const p = [land.w * (0.14 + 0.72 * rnd()), land.h * (0.16 + 0.68 * rnd())], z = far(p); if (z > best) { best = z; D.pond = [...p, Math.min(nar ? 22 : 36, z - (nar ? 16 : 24))]; } } if (D.pond[2] < 8) D.pond = null;
+    let best = 0; for (let n = 0; n < 160; n++) { const p = [land.w * (0.14 + 0.72 * rnd()), land.h * (0.16 + 0.68 * rnd())], z = far(p); if (z > best) { best = z; D.pond = [...p, Math.min(nar ? 22 : 36, z - (nar ? 16 : 24), (Math.min(p[0], land.w - p[0]) - 6) / 1.16)]; } } if (D.pond[2] < 8) D.pond = null;
     for (let n = 0; n < 500 && D.trees.length < (nar ? 13 : 22); n++) { const p = [12 + (land.w - 24) * rnd(), (nar ? 24 : 32) + (land.h - (nar ? 29 : 38)) * rnd()]; if (far([p[0], p[1] - 9]) < (nar ? 21 : 33) || far(p) < (nar ? 17 : 27) || D.pond && Math.hypot(p[0] - D.pond[0], (p[1] - (nar ? 7 : 12) - D.pond[1]) * 1.15) < D.pond[2] * 1.25 + (nar ? 7 : 12) || D.trees.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < (nar ? 12 : 19))) continue; D.trees.push([...p, rnd() > 0.45]); } D.trees.sort((a, b) => a[1] - b[1]);
   }
   x.save(); rr(x, land.x, land.y, land.w, land.h, 11); x.clip(); x.fillStyle = Lk[0]; x.fillRect(land.x, land.y, land.w, land.h); x.fillStyle = Lk[1]; for (let n = -4; n < 12; n += 2) { const a = land.x + n * land.w / 10; x.beginPath(); x.moveTo(a, land.y + land.h); x.lineTo(a + land.h * 0.7, land.y); x.lineTo(a + land.h * 0.7 + land.w / 10, land.y); x.lineTo(a + land.w / 10, land.y + land.h); x.closePath(); x.fill(); }
@@ -302,7 +308,7 @@ function map(x, M, nar, mini) {
   for (const [a, b, kind] of J.deco.trees) Bank.tree(x, [a, b], nar ? 0.17 : 0.27, kind, S); x.restore(); } x.restore();
   x.save(); if (mini) { rr(x, land.x, land.y, land.w, land.h, 11); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); }
   x.lineCap = 'round'; x.lineJoin = 'round'; for (const [c0, w0] of [['#0b1220', wd + (mini ? 3.5 : 5)], ['#eef3f9', wd + (mini ? 1.6 : 2)], [['#33445e', '#8c9db0', '#6fb4d6'][J.lv], wd]]) { x.beginPath(); x.moveTo(...shopAt); for (let n = 0; n < 4; n++) arcs(n); x.lineTo(...homeAt); x.strokeStyle = c0; x.lineWidth = w0; x.stroke(); }
-  if (!mini) for (let n = 0; n < 4; n++) { const on = n === J.cur, m = nums[n]; if (on) { x.beginPath(); arcs(n); x.strokeStyle = C.YE; x.lineWidth = tiny ? 2 : 3; x.stroke(); } disc(x, m[0], m[1], wee ? 6.8 : tiny ? 8 : 12, on ? C.YE : '#1c2740', '#fff', tiny ? 1.2 : 1.6); txt(x, n + 1, m[0], m[1], { a: 'center', s: wee ? 10 : tiny ? 11.5 : 15, w: 800, c: on ? '#1a1f2c' : '#fff' }); }
+  if (!mini) for (let n = 0; n < 4; n++) { const m = nums[n]; disc(x, m[0], m[1], wee ? 6.8 : tiny ? 8 : 12, '#1c2740', '#fff', tiny ? 1.2 : 1.6); txt(x, n + 1, m[0], m[1], { a: 'center', s: wee ? 10 : tiny ? 11.5 : 15, w: 800 }); }
   slice(x, shopAt, homeAt, mini ? (nar ? 0.42 : 0.56) : wee ? 0.55 : tiny ? 0.8 : 1.12);
   { const [p, h] = place(J.q.d), q = X(p), cl = wee ? 10 : tiny ? 12 : 18, cw = wee ? 5.5 : tiny ? 6.5 : 9; if (J.q.d > 0 || !mini) { x.save(); x.translate(q[0], q[1]); x.rotate(-h); x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.strokeStyle = '#0b1220'; x.lineWidth = 4; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); x.fill(); x.fillStyle = '#ff5a6a'; x.fillRect(-1.5, -cw / 2 + 1.5, 3, cw - 3); x.restore(); } }
   x.restore();
@@ -322,21 +328,20 @@ function slice(x, shopAt, homeAt, z) { const ink = '#0b1220', dot = (p, q, r, c0
 
 /* the yellow road sign for a curve to the left (1) or right (-1), r from its middle to a corner */
 function sign(x, a, b, r, d) { const m = r / 19; x.save(); x.translate(a, b); x.scale(d * m, m); x.beginPath(); x.moveTo(0, -19); x.lineTo(19, 0); x.lineTo(0, 19); x.lineTo(-19, 0); x.closePath(); x.lineJoin = 'round'; x.fillStyle = '#f5c63c'; x.fill(); x.strokeStyle = '#1a1f2c'; x.lineWidth = 5; x.stroke(); x.fill(); x.lineWidth = 3.6; x.lineCap = 'butt'; x.beginPath(); x.moveTo(4.5, 10); x.quadraticCurveTo(4.5, -3, -3.5, -3.6); x.stroke(); x.fillStyle = '#1a1f2c'; x.beginPath(); x.moveTo(-10.5, -3.6); x.lineTo(-3, -9.6); x.lineTo(-3, 2.4); x.closePath(); x.fill(); x.restore(); }
-const RES = z => z === 1 ? ['held', C.GN] : z > 1 ? ['too fast', C.RD] : ['too slow', C.RD];
+const RES = z => !z ? ['not reached', C.TM] : z === 1 ? ['held', C.GN] : z > 1 ? ['too fast', C.RD] : ['too slow', C.RD];
 
-/* the plan: every curve with its numbers and the speed planned for it. A press on a row picks that curve */
+/* the route: every curve with its numbers, and after a drive how fast the car went there and whether that held */
 function table(x, N, nar) {
-  panel(x, N.x, N.y, N.w, N.h, ''); const u = road().u, big = N.w > 290, z = nar ? 13 : big ? 16 : 14, L0 = N.x + (big ? 14 : 9), R0 = N.x + N.w - (big ? 14 : 9), hy = N.y + (big ? 21 : 17), fy = N.y + N.h - (big ? 18 : 14), top = N.y + (big ? 38 : 31), rh = (N.h - (big ? 38 + 34 : 31 + 27)) / 4;
-  { const t = big ? 'Static friction' : 'Friction'; txt(x, t, L0, hy, { s: z, w: 700, c: C.TM }); let a = L0 + Kit.width(x, t, z, 700) + 7; txt(x, 'μ', a, hy, { s: z + 1, w: 700, c: C.TM }); a += Kit.width(x, 'μ', z + 1, 700) + 1; txt(x, 'S', a, hy + 4, { s: z * 0.7, w: 700, c: C.TM }); txt(x, u ? f(u, 2) : 'none', R0, hy, { a: 'right', s: z + 1, w: 800 }); }
-  J.rows = J.c.map((c, n) => {
-    const y = top + rh * n, m = y + rh / 2, on = n === J.cur, d = J.res[n], v = J.plan[n], r = Math.min(big ? 11 : 9, rh / 2 - 3), sr = Math.min(big ? 17 : 13, rh / 2 - 2), marks = d && J.ok[n]; rr(x, N.x + 5, y + 1.5, N.w - 10, rh - 3, 9); x.fillStyle = on ? '#2b3a5c' : 'rgba(255,255,255,.04)'; x.fill(); if (on) { x.strokeStyle = C.YE; x.lineWidth = 2; x.stroke(); }
-    disc(x, L0 + r, m, r, on ? C.YE : '#1c2740', '#fff', 1.4); txt(x, n + 1, L0 + r, m + 0.5, { a: 'center', s: r * 1.3, w: 800, c: on ? '#1a1f2c' : '#fff' }); sign(x, L0 + 2 * r + 5 + sr, m, sr, c.dir); const a = L0 + 2 * r + 2 * sr + (big ? 15 : 10);
-    if (big && R0 - 2 - a - 72 > Kit.width(x, 'r = 300 m', 15.5, 700) + Kit.width(x, '44.4 m/s', 16, 800) + 12) { txt(x, 'θ = ' + c.th + '°', a, m, { s: 15.5, w: 700 }); txt(x, 'r = ' + c.r + ' m', a + 72, m, { s: 15.5, w: 700 }); } else { const s = Math.min(z, rh / 2.5); txt(x, 'θ = ' + c.th + '°', a, m - rh * 0.2, { s, w: 700 }); txt(x, 'r = ' + c.r + ' m', a, m + rh * 0.2, { s, w: 700 }); }
-    txt(x, v ? f(v) + ' m/s' : '? m/s', R0 - 2, marks ? m - rh * 0.19 : m, { a: 'right', s: big ? 16 : z, w: 800, c: C.YE }); if (marks) txt(x, RES(d)[0], R0 - 2, m + rh * 0.23, { a: 'right', s: big ? 13 : 12, w: 700, c: RES(d)[1] }); return [N.x, y, N.w, rh];
+  panel(x, N.x, N.y, N.w, N.h, ''); const u = road().u, big = N.w > 290, z = nar ? 13 : big ? 16 : 14, L0 = N.x + (big ? 14 : 9), R0 = N.x + N.w - (big ? 14 : 9), hy = N.y + (big ? 20 : 17), lh = big ? 23 : 20, fy = N.y + N.h - (big ? 16 : 14), top = N.y + (big ? 36 : 31), rh = (N.h - (big ? 36 + 53 : 31 + 47)) / 4, row = (t, v, y) => { txt(x, t, L0, y, { s: z, w: 700, c: C.TM }); txt(x, v, R0, y, { a: 'right', s: z + 1, w: 800 }); };
+  { const t = big ? 'Static friction' : 'Friction'; row(t, u ? f(u, 2) : 'none', hy); let a = L0 + Kit.width(x, t, z, 700) + 7; txt(x, 'μ', a, hy, { s: z + 1, w: 700, c: C.TM }); a += Kit.width(x, 'μ', z + 1, 700) + 1; txt(x, 'S', a, hy + 4, { s: z * 0.7, w: 700, c: C.TM }); }
+  J.c.forEach((c, n) => {
+    const y = top + rh * n, m = y + rh / 2, d = J.res[n], v = J.went[n], r = Math.min(big ? 11 : 9, rh / 2 - 3), sr = Math.min(big ? 17 : 13, rh / 2 - 2); rr(x, N.x + 5, y + 1.5, N.w - 10, rh - 3, 9); x.fillStyle = 'rgba(255,255,255,.05)'; x.fill();
+    disc(x, L0 + r, m, r, '#1c2740', '#fff', 1.4); txt(x, n + 1, L0 + r, m + 0.5, { a: 'center', s: r * 1.3, w: 800 }); sign(x, L0 + 2 * r + 5 + sr, m, sr, c.dir); const a = L0 + 2 * r + 2 * sr + (big ? 16 : 10), T = 'θ = ' + c.th + '°', Q = 'r = ' + c.r + ' m', s1 = big ? 16.5 : z, gap = big ? 16 : 10, wide = Kit.width(x, 'θ = 33°', s1, 700) + gap, held = d ? Math.max(Kit.width(x, 'too slow', big ? 13 : 12, 700), Kit.width(x, '44.4 m/s', big ? 16 : z, 800)) + 8 : 0;
+    if (R0 - 2 - held - a - wide > Kit.width(x, 'r = 300 m', s1, 700)) { txt(x, T, a, m, { s: s1, w: 700 }); txt(x, Q, a + wide, m, { s: s1, w: 700 }); } else { const s = Math.min(z, rh / 2.5); txt(x, T, a, m - rh * 0.2, { s, w: 700 }); txt(x, Q, a, m + rh * 0.2, { s, w: 700 }); }
+    if (d) { txt(x, f(v) + ' m/s', R0 - 2, m - rh * 0.2, { a: 'right', s: Math.min(big ? 16 : z, rh / 2.4), w: 800 }); txt(x, RES(d)[0], R0 - 2, m + rh * 0.22, { a: 'right', s: Math.min(big ? 13 : 12, rh / 2.6), w: 700, c: RES(d)[1] }); }
   });
-  txt(x, 'Pizza due in', L0, fy, { s: z, w: 700, c: C.TM }); txt(x, J.limit + ' s', R0, fy, { a: 'right', s: z + 1, w: 800, c: '#fff' });
+  row(big ? 'The car sets off at' : 'Sets off at', J.v0 + ' m/s', fy - lh); row('Pizza due in', J.limit + ' s', fy);
 }
-$('view').addEventListener('click', e => { if (!Game.on || J.st !== 'plan' || J.z > 0.2) return; const [a, b] = Kit.at($('view'), e), n = J.rows.findIndex(r => a > r[0] && a < r[0] + r[2] && b > r[1] && b < r[1] + r[3]); if (n >= 0) choose(n); });
 
 /* what is left of the pizza: all of it, half, or an empty tray */
 function pie(x, a, b, r, left) {
@@ -344,17 +349,15 @@ function pie(x, a, b, r, left) {
   for (const [p, q] of [[-0.42, -0.3], [-0.3, 0.38], [0.36, -0.34], [0.4, 0.3]]) if (!half || p < 0) { x.beginPath(); x.arc(a + p * r, b + q * r, r * 0.19, 0, TAU); x.fillStyle = '#e5384f'; x.fill(); } x.restore();
 }
 
-/* the speedometer: the needle is the car's speed and the yellow mark the speed planned for the coming curve */
-function dial(x, a, b, R, v, p, nar) {
+/* the speedometer, in m/s */
+function dial(x, a, b, R, v, nar) {
   const A = z => Math.PI * 0.8 + Math.PI * 1.4 * clamp(z / TOP, 0, 1), P = (z, r) => [a + r * Math.cos(A(z)), b + r * Math.sin(A(z))]; disc(x, a, b, R, 'rgba(15,21,32,.95)', '#fff', 2); x.lineCap = 'round'; x.beginPath(); x.arc(a, b, R * 0.83, A(0), A(TOP)); x.strokeStyle = '#33415c'; x.lineWidth = R * 0.12; x.stroke(); x.beginPath(); x.arc(a, b, R * 0.83, A(0), A(Math.max(0.01, v))); x.strokeStyle = '#22b8f0'; x.stroke();
-  for (let z = 0; z <= TOP; z += 10) { line(x, [P(z, R * 0.76), P(z, R * 0.68)], '#fff', 1.6); if (R > 57) { const q = P(z, R * 0.55); txt(x, z, q[0], q[1], { a: 'center', s: 11, w: 700, c: C.TM }); } }
-  if (p) { const g = A(p), q = [[0.9, 0], [1.16, -0.13], [1.16, 0.13]].map(([r, w]) => [a + R * r * Math.cos(g + w), b + R * r * Math.sin(g + w)]); x.beginPath(); q.forEach((z, i) => i ? x.lineTo(...z) : x.moveTo(...z)); x.closePath(); x.fillStyle = C.YE; x.strokeStyle = '#0b1220'; x.lineWidth = 2.4; x.lineJoin = 'round'; x.stroke(); x.fill(); line(x, [P(p, R * 0.9), P(p, R * 0.74)], C.YE, 3); }
-  line(x, [P(v, R * (nar ? 0.5 : 0.46)), P(v, R * 0.82)], '#ff5a6a', nar ? 2.6 : 3.4); txt(x, f(v), a, b + R * (nar ? 0.06 : 0.12), { a: 'center', s: R * (nar ? 0.38 : 0.32), w: 800, c: p && Math.abs(v - p) < 0.1 ? C.YE : '#fff' }); txt(x, 'm/s', a, b + R * (nar ? 0.42 : 0.42), { a: 'center', s: nar ? 11 : 12, w: 700, c: C.TM });
+  for (let z = 0; z <= TOP; z += 10) line(x, [P(z, R * 0.76), P(z, R * 0.68)], '#fff', 1.6);
+  line(x, [P(v, R * 0.62), P(v, R * 0.86)], '#ff5a6a', nar ? 3 : 4); txt(x, f(v), a, b + R * 0.02, { a: 'center', s: R * (nar ? 0.5 : 0.46), w: 800 }); txt(x, 'm/s', a, b + R * 0.45, { a: 'center', s: nar ? 12 : 14, w: 700 });
 }
 
 function draw(dt) {
   step(dt); const q = J.q; if (J.st === 'drive') { if (window.TimeBar) TimeBar(J.limit - q.clock, J.limit, { end: true }); if (window.Countdown) Countdown(J.limit - q.clock, { end: true }); }
-  if (J.st === 'plan') { const v = +$('gv').value; $('gvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; }
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 560), z = soft(J.z), Rd = road(), strip = nar ? 30 : 34; back(x, W, H);
   /* the drive fills the whole picture. While planning, the map and the plan stand in front of it: beside the road on a wide screen, over all of it on a phone */
   const Sw = nar ? W : mix(W * 0.6, W, z), k = W / ($('view').parentElement.clientWidth || W), mh = Math.round(nar ? Math.min(84, H * 0.23) : clamp(H * 0.25, 90, 130)), Y0 = strip + (nar ? 7 : 12), Z = Math.min(Math.max(nar ? W : W * 0.62, 1) / 560, H / 430), side = stand(k, H, strip, Y0 + mh, W, Z, nar);
@@ -362,10 +365,10 @@ function draw(dt) {
     const w = Sw / Z, h = H / Z, floor = h - 34, path = ahead(), path0 = path.tilt[0], there = soft(J.room), free = there * (w - side.left), hop = q.hit && q.hit.side < 0 ? there * Math.max(0, path0 < 0 ? 74 - side.left + side.rc : Math.min(40 - side.x0, side.gap - 3)) * soft(Math.min(1, q.hit.t / 0.5)) * (1 - soft(q.hit.back)) : 0, edge = hop + mix(48, path0 < 0 ? w - side.rc : side.x0, there), L = mix(Math.min(w - 110, 520, Math.max(430, (floor - 100) / Math.sin(35 * D))), side.L, there), CS = 1.18, hw = 50 * CS, a0 = path0, flip = a0 < 0, a = Math.abs(a0), e = lane(q.d - BACK / PX)[1], mx = X => flip ? w - X : X, flat = Math.max(8, (w - free - L) / 2), f0 = flip ? w - flat - L : flat, x0 = Math.min(flip ? 1e4 : w - free - 25 - L * (Math.cos(a) + 0.35 * Math.sin(a)), mix(f0, flip ? Math.min(edge, w - L * Math.cos(a) - 14) : Math.max(8, Math.min(edge, w - L * Math.cos(a) - Math.max(62, free + 16))), e)), cx = x0 + L / 2 * Math.cos(a), vx = mix(f0 + L / 2, w * 0.4 + (flip ? edge - 48 : 0), e), s = q.y / HALF * (flip ? -1 : 1), hit = q.hit && { ...q.hit, k: q.hit.k * (1 - q.hit.back) };
     const B0 = { w, h, x0, floor, L, a, bend: 1e6, run: 0, cs: CS, flip, vx, u: L / 2 + s * (L / 2 - hw + Math.max(0, s) * 14), nar: false, hit, boxes: null, pizza: 1, brake: J.glow, t: J.t, ...Rd.o };
     x.save(); x.beginPath(); x.rect(0, 0, Sw, H); x.clip(); x.scale(Z, Z);
-    const go = flip ? -1 : 1, ln = lane(q.d), ac = go * J.c[ln[0]].dir * tilt(ln[0], ln[1]), D1 = 470 + BACK, kc = 470 / D1, vy = floor - Math.min(262, floor - 78), Bc = { ...B0, a: ac, D: D1, calm: Kit.reduce, spray: go > 0 ? J.spray : J.spray.slice().reverse() };
+    const go = flip ? -1 : 1, ln = lane(q.d), ac = go * J.c[ln[0]].dir * tilt(ln[0], ln[1]), D1 = 470 + BACK, kc = 470 / D1, vy = floor - Math.min(262, floor - 78), Bc = { ...B0, a: ac, D: D1, calm: Kit.reduce, spray: go > 0 ? J.spray : [1, 0, 3, 2].map(i => J.spray[i]) };
     Bc.x0 = cx - L / 2 * Math.cos(ac);
     { /* where the car is across the road, for the marks of its tires */ const p = Bank.pose(Bc), z = J.base + q.d * PX, d = go * ((p.c[0] - Bc.x0) * Math.cos(ac) + (floor - p.c[1]) * Math.sin(ac) - L / 2), half = 37 * CS, F = 176 * CS; Bank.roll(J.marks, z, d, F, half, 8.5 * CS);
-      const wet = Rd.o.wet && q.v > 0.5 && J.st !== 'plan'; for (const j of [0, 1]) { const X = d + (j ? half : -half), at = wet && (Bank.under(Rd.o, X, z, 1, L) || Bank.under(Rd.o, X, z + F, 1, L)) ? clamp(0.15 + q.v / 28, 0, 1) : 0; J.spray[j] += clamp(at - J.spray[j], -dt / 0.28, dt / 0.07); } }
+      const wet = Rd.o.wet && q.v > 0.5 && J.st !== 'plan'; /* back left, back right, front left, front right: each wheel splashes only while it is in the water itself */ for (const j of [0, 1, 2, 3]) { const X = d + (j % 2 ? half : -half), at = wet && Bank.under(Rd.o, X, z + (j > 1 ? F : 0), 1, L) ? clamp(0.15 + q.v / 28, 0, 1) : 0; J.spray[j] += clamp(at - J.spray[j], -dt / 0.28, dt / 0.07); } }
     Bank.trip(x, { ...B0, path, run: J.base + q.d * PX - BACK, zc: BACK, marks: J.marks, cx: mx(cx), vx: mx(vx), top: strip / Z, turn: J.turn, /* in a right curve the road ahead bends away before it would run under the lever */ lim: mix(1.25, clamp(Math.atan((side.left - 12 - mx(vx)) / 470), 0.3, 1.25), there), veil: [side.left, 0, there], houses: [[(J.end + DOCK - q.d) * PX + 300 + BACK, J.st === 'end' ? J.won ? 1 : -1 : 0]], signs: J.c.map((c, i) => [(J.A[i] - EASE / 2 - 45 - q.d) * PX + BACK, c.dir, i + 1]) }); Bank.weather(x, B0);
     x.save(); if (flip) { x.translate(w, 0); x.scale(-1, 1); } Bank.cut(x, B0); x.translate(vx + go * Bank.trip.X * kc, vy); x.scale(kc, kc); x.translate(-vx, -vy - L / 2 * (Math.abs(Math.sin(ac)) - Math.sin(ac))); Bank.car(x, Bc); Bank.crash(x, Bc); x.restore(); x.restore();
     if (J.fade) { x.globalAlpha = Math.min(1, J.fade * 1.4); x.fillStyle = '#0b1322'; x.fillRect(0, 0, Sw, H); x.globalAlpha = 1; }
@@ -376,42 +379,44 @@ function draw(dt) {
     box(m, Y0, cw, ch); const L0 = m + (nar ? 9 : 14), R0 = m + cw - (nar ? 9 : 14), s = nar ? 13 : 15;
     if (on) J.res.forEach((d, n) => { const y = Y0 + ch * (n + 0.5) / 4 + (n - 1.5) * (nar ? -2 : -3); txt(x, 'Curve ' + (n + 1), L0, y, { s: s + 0.5, w: 700 }); txt(x, RES(d)[0], R0, y, { a: 'right', s: s + 0.5, w: 800, c: RES(d)[1] }); });
     else {
-      const c = J.c[Math.min(i, 3)], left = i < 4 ? J.A[i] - EASE / 2 - q.d : 0, r = nar ? 16 : 24, tx = L0 + 2 * r + (nar ? 5 : 12), y1 = Y0 + (nar ? 17 : 22), y2 = Y0 + (nar ? 36 : 46);
-      if (i < 4) { sign(x, L0 + r - 2, Y0 + (nar ? 27 : 35), r, c.dir); txt(x, 'Curve ' + (i + 1) + ', ' + (c.dir > 0 ? 'left' : 'right'), tx, y1, { s: nar ? 14 : 17, w: 800, c: C.YE }); txt(x, left > 0 ? 'in ' + Math.ceil(left / 10) * 10 + ' m' : 'θ = ' + c.th + '°, r = ' + c.r + ' m', tx, y2, { s: W < 350 ? 11 : nar ? 12 : s, w: 700 }); } else { txt(x, 'All four curves done', L0, y1, { s: nar ? 13.5 : 17, w: 800, c: C.YE }); txt(x, 'The house is in ' + Math.max(0, Math.ceil((J.end - q.d) / 10) * 10) + ' m', L0, y2, { s: nar ? 12 : s, w: 700 }); }
-      const t = J.limit - q.clock, y3 = Y0 + ch - (nar ? 15 : 19); pie(x, L0 + (nar ? 8 : 11), y3, nar ? 8.5 : 11, 2 - q.lost); txt(x, t >= 0 ? 'due in' : 'late by', L0 + (nar ? 23 : 30), y3, { s, w: 700, c: C.TM }); txt(x, Math.ceil(Math.abs(t)) + ' s', R0, y3, { a: 'right', s: s + 2, w: 800, c: t < 0 ? C.RD : '#fff' });
+      /* the coming curve's numbers stand here from the moment the last curve is over */
+      const c = J.c[Math.min(i, 3)], left = i < 4 ? J.A[i] - EASE / 2 - q.d : 0, r = nar ? 11 : 15, y1 = Y0 + (nar ? 16 : 22), y2 = Y0 + ch / 2 + (nar ? 1 : 3);
+      if (i < 4) {
+        sign(x, L0 + r - 2, y1, r, c.dir); txt(x, 'Curve ' + (i + 1), L0 + 2 * r + (nar ? 3 : 7), y1, { s: nar ? 14 : 17, w: 800, c: C.YE }); if (left > 0) txt(x, (nar ? '' : 'in ') + Math.ceil(left / 10) * 10 + ' m', R0, y1, { a: 'right', s, w: 700 });
+        const eq = nar ? ' ' : ' = ', T = ['θ' + eq + c.th + '°', 'r' + eq + c.r + ' m'], v2 = eq + (Rd.u ? f(Rd.u, 2) : '0'), s2 = nar ? W < 350 ? 11.5 : 12.5 : 14, w2 = t => Kit.width(x, t, s2, 700), W2 = [w2(T[0]), w2(T[1]), w2('μ') + w2('S') * 0.7 + w2(v2)], sp = (R0 - L0 - W2[0] - W2[1] - W2[2]) / 2; txt(x, T[0], L0, y2, { s: s2, w: 700 }); txt(x, T[1], L0 + W2[0] + sp, y2, { s: s2, w: 700 });
+        { let a = R0 - W2[2]; txt(x, 'μ', a, y2, { s: s2, w: 700 }); a += w2('μ'); txt(x, 'S', a, y2 + s2 * 0.24, { s: s2 * 0.7, w: 700 }); txt(x, v2, R0, y2, { a: 'right', s: s2, w: 700 }); }
+      } else { txt(x, 'All four curves done', L0, y1, { s: nar ? 13.5 : 17, w: 800, c: C.YE }); txt(x, 'The house is in ' + Math.max(0, Math.ceil((J.end - q.d) / 10) * 10) + ' m', L0, y2, { s: nar ? 12 : s, w: 700 }); }
+      const t = J.limit - q.clock, y3 = Y0 + ch - (nar ? 14 : 18); pie(x, L0 + (nar ? 8 : 11), y3, nar ? 8.5 : 11, 2 - q.lost); txt(x, t >= 0 ? 'due in' : 'late by', L0 + (nar ? 23 : 30), y3, { s, w: 700, c: C.TM }); txt(x, Math.ceil(Math.abs(t)) + ' s', R0, y3, { a: 'right', s: s + 2, w: 800, c: t < 0 ? C.RD : '#fff' });
     }
     if (gas.hidden || !side.hide) map(x, { x: W - m - mw, y: Y0, w: mw, h: mh }, nar, 1); /* on the shortest screens the lever needs the room */
-    if (!on) { const R = nar ? Math.min(41, (W - 2 * m - cw - mw) / 2 - 7) : Math.min(62, H * 0.107); dial(x, (m + cw + W - m - mw) / 2, Y0 + R + (nar ? 5 : 8), R, q.v, planned(), nar); }
+    if (!on) { const R = nar ? Math.min(41, (W - 2 * m - cw - mw) / 2 - 7) : Math.min(62, H * 0.107); dial(x, (m + cw + W - m - mw) / 2, Y0 + R + (nar ? 5 : 8), R, q.v, nar); }
     x.restore();
   }
   /* the plan. When the drive starts, it slides out of the way */
-  J.rows = []; if (z < 1) {
+  if (z < 1) {
     x.save(); if (nar) { x.translate(0, z * H); x.fillStyle = '#0b1322'; x.fillRect(0, strip, W, H - strip); const mw = Math.round(W * (W < 350 ? 0.33 : 0.42)); map(x, { x: 7, y: strip + 7, w: mw, h: H - strip - 14 }, nar); table(x, { x: mw + 13, y: strip + 7, w: W - mw - 20, h: H - strip - 14 }, nar); }
     else { const px = W * 0.6 + 10, pw = W * 0.4 - 22, mh = Math.round((H - 34) * (H < 430 ? 0.4 : 0.47)); x.translate(z * W * 0.42, 0); x.fillStyle = '#0b1322'; x.fillRect(W * 0.6, 0, W * 0.4 + 2, H); map(x, { x: px, y: 12, w: Math.round(pw), h: mh }, nar); table(x, { x: px, y: 22 + mh, w: pw, h: H - mh - 34 }, nar); }
     x.restore();
   }
   $('view').style.cursor = '';
   Drag.show(x, []); Game.banner(x, Sw, nar, strip);
-  { const c = J.c[J.st === 'plan' ? J.cur : Math.min(3, coming(q.d))]; tiles($('gout'), [['Bank angle θ', c.th + '°'], ['Radius r', unit(c.r, 'm')], ['Static friction μ<sub>S</sub>', Rd.u ? f(Rd.u, 2) : 'none'], ['Pizza due', unit(J.limit, 's')]]); }
+  { const c = J.c[Math.min(3, coming(q.d))]; tiles($('gout'), [...(J.st === 'plan' ? [['Road', Rd.name], ['Starting speed', unit(J.v0, 'm/s')]] : [['Bank angle θ', c.th + '°'], ['Radius r', unit(c.r, 'm')]]), ['Static friction μ<sub>S</sub>', Rd.u ? f(Rd.u, 2) : 'none'], ['Pizza due', unit(J.limit, 's')]]); }
 }
 const segs = Kit.seg($('gseg'), v => { J.lv = +v; route(); }), level = n => segs(String(n));
-/* choosing another curve keeps the speed that was set for this one */
-let quiet = 0; const curves = Kit.seg($('gplan'), v => { if (!quiet) choose(+v); }), turn = v => { quiet = 1; curves(v); quiet = 0; }; function choose(n) { pick(n); }
-$('gv').addEventListener('input', () => { if (J.st !== 'plan') return; J.plan[J.cur] = +$('gv').value; J.res[J.cur] = 0; });
 $('ggo').onclick = press; $('gnew').onclick = route;
 route(); Game.setup({ canvas: 'view', aria: 'A pizza delivery car seen from behind on a winding, banked road, with a map of the route, the bank angle, radius and friction of each curve, a speedometer and the time left.', draw, leave() { backOn(); start(); } });
-window.GameTest = { J, at, lane, tick, fresh, ideal, coming, route, level, start, press, pick, step, gas, EVENTS, planned, lever, HALF, forces };
+window.GameTest = { J, at, lane, tick, fresh, ideal, coming, route, level, start, press, step, gas, EVENTS, lever, HALF, NEAR, loses, forces };
 }
 }
 </script>
 <script>
 /* what the start screen says (assets/intro.js) */
 window.INTRO = { t: 'Pizza Delivery', c: '#7fb4ff', e: 'pizza', goal: 'Drive four banked curves in one go and deliver the pizza before it goes cold.',
-  steps: ['Work out a speed for each curve. Type it in or use the slider, then press <b>Set curve</b>. There’s no rush yet.', 'Press <b>Go</b>. After the countdown, the clock runs and the car doesn’t stop.', 'Push the lever up for <b>Gas</b>, down for <b>Brake</b>, or use the arrow keys. In the middle, the car keeps its speed.', 'Reach the yellow mark on the speedometer before each curve. Slide off the road twice and the pizza is ruined.'] };
+  steps: ['Read the bank angle and radius of each curve, and work out how fast to take it. There’s no rush yet.', 'Press <b>Go</b>. The car sets off at a middle speed that is too fast for some curves and too slow for others.', 'Push the lever up for <b>Gas</b>, down for <b>Brake</b>, or use the arrow keys. In the middle, the car keeps its speed.', 'Watch the speedometer, and be at the right speed before each curve. Slide off the road twice and the pizza is ruined.'] };
 </script>
 <script>
-/* the first-time hand, pointer.js: plan a speed, set it, and once the car is about to go, the lever: up and down until it has been moved */
-window.POINT = ['answer', 'go', () => { const { J, gas } = window.GameTest; if (J.used) return false; if (J.lev && J.st === 'drive') { J.used = 1; return false; } if (gas.hidden) return null; const c = document.getElementById('view'), b = c.getBoundingClientRect(), g = gas.children[1].getBoundingClientRect(), z = b.width / (c.W || b.width); return g.height ? { x: (g.left + g.width / 2 - b.left) / z, y: (g.top + g.height / 2 - b.top) / z, drag: [0, -g.height * 0.36 / z], gap: 20 / z, stay: true } : null; }];
+/* the first-time hand, pointer.js: the Go button, and once the car is about to go, the lever: up and down until it has been moved */
+window.POINT = ['go', () => { const { J, gas } = window.GameTest; if (J.used) return false; if (J.lev && J.st === 'drive') { J.used = 1; return false; } if (gas.hidden) return null; const c = document.getElementById('view'), b = c.getBoundingClientRect(), g = gas.children[1].getBoundingClientRect(), z = b.width / (c.W || b.width); return g.height ? { x: (g.left + g.width / 2 - b.left) / z, y: (g.top + g.height / 2 - b.top) / z, drag: [0, -g.height * 0.36 / z], gap: 20 / z, stay: true } : null; }];
 </script>
 <script src="../assets/lab.js?v=2"></script>
 <script>
@@ -423,7 +428,7 @@ Lab.setup({
     { control: 'mm', from: 1000, to: 2000, base: { fr: true, dn: false, mu: 0.6, th: 20, rr: 200, vv: 40 }, read: 'Highest', name: 'the highest speed that holds the curve', say: 'With friction on, the car’s mass goes from 1000 kg to 2000 kg.' },
   ],
   mystery: { control: 'mu', name: 'the coefficient of static friction μ<sub>S</sub>', unit: '', hide: ['Highest', 'Lowest', 'Friction'], base: { fr: true, dn: false, th: 15, rr: 150, mm: 1200, vv: 20 }, lock: ['#fr', '#dn'], how: 'Find the highest speed that still holds the curve. Use it to work out the answer.' },
-  table: { skip: ['mu', 'dk', 'gv'], read: ['μS', 'Downforce', 'Holds', 'Speed that needs', 'Lowest', 'Highest', 'Normal', 'Friction'] },
+  table: { skip: ['mu', 'dk'], read: ['μS', 'Downforce', 'Holds', 'Speed that needs', 'Lowest', 'Highest', 'Normal', 'Friction'] },
 });
 </script>
 </body>
