@@ -23,17 +23,21 @@ const Tug = (() => {
   /* a pose: ankles a1 (near) and a2 (far), toes up by t degrees, hip, lean backward in degrees, hands h1 (near) and h2. Measured forward and up from the near ankle's place */
   const pose = (a1, a2, t, hx, hy, lean, h1, h2, nod) => ({ a1x: a1[0], a1y: a1[1], a2x: a2[0], a2y: a2[1], t, hx, hy, lean, h1x: h1[0], h1y: h1[1], h2x: h2[0], h2y: h2[1], nod });
   const POSE = {
-    rest: pose([0, 0.09], [-0.27, 0.09], 0, -0.16, 0.85, 5, [0.2, 0.97], [0.0, 0.97], 0),
-    pull: pose([0.1, 0.09], [-0.3, 0.09], 0, -0.43, 0.7, 28, [-0.12, 0.97], [-0.32, 0.97], 14),
-    drag: pose([0.12, 0.1], [-0.2, 0.1], 24, -0.44, 0.63, 31, [-0.13, 0.97], [-0.25, 0.97], 20),
+    /* the hands stay on one spot of the rope in all three, however far the body leans */
+    rest: pose([0.1, 0.09], [-0.3, 0.09], 0, -0.16, 0.84, 6, [-0.08, 0.97], [-0.27, 0.97], 0),
+    pull: pose([0.1, 0.09], [-0.3, 0.09], 0, -0.39, 0.71, 27, [-0.08, 0.97], [-0.27, 0.97], 14),
+    drag: pose([0.12, 0.1], [-0.2, 0.1], 24, -0.4, 0.65, 29, [-0.08, 0.97], [-0.27, 0.97], 20),
     cheer: pose([0.03, 0.09], [-0.2, 0.09], 0, -0.1, 0.865, 0, [0.33, 1.7], [-0.33, 1.76], -8),
     brace: pose([0.06, 0.09], [-0.26, 0.09], 0, -0.28, 0.76, -6, [0.14, 1.02], [0.2, 0.86], 0),
     sit: pose([0.56, 0.36], [0.44, 0.4], 58, -0.12, 0.3, 9, [0.24, 0.46], [-0.42, 0.42], 0),
   };
   const blend = (a, b, u) => { const o = {}; for (const i in a) o[i] = mix(a[i], b[i] ?? a[i], u); return o; };
-  /* hand over hand: each hand pulls the rope back, lets go and reaches forward again */
-  const hauling = (P, ph, on) => { const at = u => { u = ((u % 1) + 1) % 1; return u < 0.6 ? [mix(-0.08, -0.42, u / 0.6), 0.97] : [mix(-0.42, -0.08, (u - 0.6) / 0.4), 0.97 + 0.1 * Math.sin((u - 0.6) / 0.4 * Math.PI)]; }, a = at(ph / 0.55), b = at(ph / 0.55 + 0.5); return { ...P, h1x: mix(P.h1x, a[0], on), h1y: mix(P.h1y, a[1], on), h2x: mix(P.h2x, b[0], on), h2y: mix(P.h2y, b[1], on) }; };
-  const hand = (c, s, floor, k) => [c.px + s * (c.P.h1x - 0.19) * k, floor - c.P.h1y * k];
+  /* walking backward with the rope: a foot on the floor stays where it is while the body goes back s metres, then it lifts and steps back */
+  const STRIDE = 0.4, foot = u => { u = ((u % 1) + 1) % 1; return u < 0.5 ? [-0.1 + STRIDE * (2 * u - 0.5), 0.09] : [-0.1 + STRIDE * (1.5 - 2 * u), 0.09 + 0.1 * Math.sin((u - 0.5) * TAU)]; };
+  const feet = (P, u) => { const a = foot(u + 0.5), b = foot(u); return { ...P, a1x: a[0], a1y: a[1], a2x: b[0], a2y: b[1] }; };
+  const stepping = (P, s) => feet(P, s / (2 * STRIDE));
+  /* feet that run on the spot because they can't grip */
+  const running = (P, u) => feet(P, u);
   const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = Math.min(Math.hypot(dx, dy), p + q - 1e-4), th = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r || 1), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
   function limb(x, p, w, col, e) { /* w: widths at each point */
     const go = g => { x.beginPath(); p.forEach(([a, b], i) => { x.moveTo(a + w[i] / 2 + g, b); x.arc(a, b, w[i] / 2 + g, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, r = w[i] / 2 + g, s = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * s, d - v * s); x.lineTo(c + u * s, d + v * s); x.closePath(); } }); x.fill('nonzero'); };
@@ -121,12 +125,11 @@ const Tug = (() => {
     const f = tests ? '#9a5f38' : '#e0b93a'; box(-0.36, -0.38, 0.35, 0.42, f, 0.07); box(-0.385, -0.17, 0.2, 0.18, dark(f, 0.88), 0.04); box(-0.36, -0.38, 0.35, 0.11, dark(f, 0.9), 0.05); x.strokeStyle = dark(f, 0.6); x.lineWidth = Math.max(1, e * 0.7); x.beginPath(); x.moveTo(M(-0.35), M(-0.11)); x.lineTo(M(-0.22), M(-0.11)); x.stroke(); x.restore();
   }
 
-  /* ---- the rope: braided, with a ribbon at its middle ---- */
-  function rope(x, x0, x1, y, k, slack, mid, over, floor, run) {
-    const w = clamp(0.045 * k, 2.6, 4.4), path = () => { x.beginPath(); if (over) { const g = floor + 0.02 * k; x.moveTo(x0, g); const n = 8; for (let i = 1; i <= n; i++) { const a = x0 + (x1 - x0) * (i - 0.5) / n, b = x0 + (x1 - x0) * i / n; x.quadraticCurveTo(a, g + (i % 2 ? -1 : 1) * 0.07 * k, b, g); } }
-      else { const c = (x0 + x1) / 2, q = 2.1 * k; x.moveTo(x0 - 0.1 * k, y + 0.5 * k); x.quadraticCurveTo(x0 - 0.16 * k, y + 0.02 * k, x0 + 0.08 * k, y); x.lineTo(c - q, y); x.quadraticCurveTo(c, y + 2 * slack * k, c + q, y); x.lineTo(x1 - 0.08 * k, y); x.quadraticCurveTo(x1 + 0.16 * k, y + 0.02 * k, x1 + 0.1 * k, y + 0.5 * k); } };
-    x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; path(); x.strokeStyle = INK; x.lineWidth = w + 3; x.stroke(); x.strokeStyle = '#e3c48d'; x.lineWidth = w; x.stroke(); x.lineCap = 'butt'; x.setLineDash([w * 0.55, w * 1.1]); x.lineDashOffset = -(mid - (x0 + x1) / 2) || 0; x.strokeStyle = '#a97c43'; x.lineWidth = w * 0.9; x.stroke(); x.restore();
-    if (!over) { const u = clamp(Math.abs(mid - (x0 + x1) / 2) / (2.1 * k), 0, 1), ry = y + slack * k * (1 - u * u), z = k * 0.2; x.beginPath(); x.moveTo(mid - z * 0.42, ry); x.lineTo(mid + z * 0.42, ry); x.lineTo(mid + z * 0.34, ry + z * 1.5); x.lineTo(mid, ry + z * 1.1); x.lineTo(mid - z * 0.34, ry + z * 1.5); x.closePath(); x.fillStyle = '#e23d3d'; x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = clamp(k * 0.03, 1.8, 3.2); x.stroke(); x.fill(); x.fillStyle = '#b52a2e'; x.fillRect(mid - z * 0.42, ry - w * 0.4, z * 0.84, z * 0.3); }
+  /* ---- the rope: braided, with a ribbon at its middle. A straight line from x0 to x1, with a short tail at each end. down: 0 in the hands, 1 on the floor ---- */
+  function rope(x, x0, x1, y, k, mid, down) {
+    const w = clamp(0.045 * k, 2.6, 4.4), tail = mix(0.5, 0.05, down) * k, path = () => { x.beginPath(); x.moveTo(x0 - 0.1 * k, y + tail); x.quadraticCurveTo(x0 - 0.16 * k, y + 0.02 * k, x0 + 0.08 * k, y); x.lineTo(x1 - 0.08 * k, y); x.quadraticCurveTo(x1 + 0.16 * k, y + 0.02 * k, x1 + 0.1 * k, y + tail); };
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; path(); x.strokeStyle = INK; x.lineWidth = w + 3; x.stroke(); x.strokeStyle = '#e3c48d'; x.lineWidth = w; x.stroke(); x.lineCap = 'butt'; x.setLineDash([w * 0.55, w * 1.1]); x.strokeStyle = '#a97c43'; x.lineWidth = w * 0.9; x.stroke(); x.restore();
+    const z = k * 0.2, h = mix(1, 0.3, down); x.beginPath(); x.moveTo(mid - z * 0.42, y); x.lineTo(mid + z * 0.42, y); x.lineTo(mid + z * 0.34, y + z * 1.5 * h); x.lineTo(mid, y + z * 1.1 * h); x.lineTo(mid - z * 0.34, y + z * 1.5 * h); x.closePath(); x.fillStyle = '#e23d3d'; x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = clamp(k * 0.03, 1.8, 3.2); x.stroke(); x.fill(); x.fillStyle = '#b52a2e'; x.fillRect(mid - z * 0.42, y - w * 0.4, z * 0.84, z * 0.3);
   }
 
   /* ---- the pool of poutine. part 0: the back rim, the gravy and what floats in it. part 1: the front of the pool ---- */
@@ -189,5 +192,5 @@ const Tug = (() => {
   function span(x, L, d, t, dim) {
     const { cx, k, floor, nar } = L, a = cx + 0.62 * k, b = a + d * k, y = floor + (nar ? 13 : 21), gp = nar ? 25 : 29; if (dim) return; for (const [c, w] of [[INK, 5.5], ['#fff', 2.2]]) { x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, y - 6); x.lineTo(a, y + 6); x.moveTo(b, y - 6); x.lineTo(b, y + 6); x.moveTo(a, y); x.lineTo((a + b) / 2 - gp, y); x.moveTo((a + b) / 2 + gp, y); x.lineTo(b, y); x.stroke(); } Game.label(x, t, (a + b) / 2, y, { s: nar ? 14 : 17, e: INK });
   }
-  return { INK, TEN, STA, KIN, POSE, CAST, blend, hauling, hand, person, shoe, rope, pool, splash, gym, crowd, board, skids, puff, span, arrow, vec, sub };
+  return { INK, TEN, STA, KIN, POSE, CAST, blend, stepping, running, person, shoe, rope, pool, splash, gym, crowd, board, skids, puff, span, arrow, vec, sub };
 })();
