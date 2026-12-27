@@ -166,8 +166,8 @@ function head(x, a, b, r, turn, mood, snow) {
 /* a brown shoe: the sole at y = 0, the ankle above x = 0, toes to the right, in metres */
 const SHOE = [['M-.088 -.03L-.088 -.002L-.024 -.002L-.02 -.02L.19 -.014L.19 -.03Z', '#2a2230', 1], ['M-.07 -.13Q-.1 -.07 -.088 -.028L.186 -.026Q.2 -.062 .14 -.074Q.07 -.084 .054 -.134Z', '#8a4f28', 1], ['M.05 -.11L.082 -.092M.066 -.092L.1 -.076', 0, 0, '#f2dcc0', 0.009], ['M.13 -.062Q.156 -.06 .17 -.048', 0, 0, '#c07c48', 0.009]];
 function foot(x, e, shade) { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, col, w] of SHOE) { const p = Game.path(d); if (fill) { x.fillStyle = shade ? dark(fill, 0.8) : fill; x.fill(p); } if (edge || col) { x.strokeStyle = col || INK; x.lineWidth = w || e; x.stroke(p); } } }
-const ARM = [0.27, 0.245], LEG = [0.42, 0.41], HIP = 0.875, STEP = 0.62; /* STEP: how far he gets with one step */
-/* q: { walk: metres walked (in his own size) or null, clap: 0 apart to 1 together or null, net: how far the pole has come down 0 to 1 or null, hand: where the near hand is when it holds something else, mood, lean, snow }
+const HANDS = 0.2, ARM = [0.27, 0.245], LEG = [0.42, 0.41], HIP = 0.875, STEP = 0.62; /* STEP: how far he gets with one step */
+/* q: { walk: metres walked (in his own size) or null, clap: 0 apart to 1 together or null, hold: { g: where his far hand is on the pole, a: which way the pole points } or null, hand: where the near hand is when it holds something else, mood, lean, snow }
    returns where his near hand is, in pixels */
 function man(x, px, py, k, q) {
   const e = clamp(k * 0.02, 1.1, 2.4), lean = (q.lean || 0) * D, go = q.walk !== null && q.walk !== undefined, ph = go ? q.walk / STEP / 2 : 0, bob = go ? 0.014 * Math.cos(ph * 2 * TAU) : 0, hip = [0, (go ? HIP : 0.907) + bob - (q.dip || 0)], up = [Math.sin(lean), Math.cos(lean)], fw = [up[1], -up[0]];
@@ -184,38 +184,45 @@ function man(x, px, py, k, q) {
   };
   let near, far; /* where the wrists are */
   if (q.clap !== null && q.clap !== undefined) { const o = 1 - q.clap; far = [[0.33 + 0.02 * o, 1.06 - 0.13 * o], -1, 0.35 - 0.35 * o, 1]; near = [[0.33 - 0.03 * o, 1.165 + 0.16 * o], -1, 0.25 + 0.35 * o, -1]; }
-  else if (q.net !== null && q.net !== undefined) { const u = q.net, h = [mix(0.2, 0.42, u), mix(1.02, 1.0, u)]; near = [h, -1, null, 1, 1]; far = [[h[0] - 0.02 + 0.1 * u, h[1] + mix(-0.2, 0.02, u)], -1, null, 1, 1]; }
+  else if (q.hold) { /* both hands round one straight pole: the far hand at hold.g, the near hand further down it */
+    const { g, a } = q.hold, grip = p => { const t = Math.atan2(p[1] - sh[1], p[0] - sh[0]); return [[p[0] - 0.05 * Math.cos(t), p[1] - 0.05 * Math.sin(t)], -1, t, 1, 1]; }; far = grip(g); near = grip([g[0] - HANDS * Math.cos(a), g[1] - HANDS * Math.sin(a)]);
+  }
   else if (q.hand) { near = [q.hand, q.hand[1] > 1.3 ? -1 : -1, null, 1, 1]; far = [[0.02, 0.86], -1, null, -1]; }
   else { const s = go ? Math.sin(ph * TAU) : 0; near = [[0.03 + 0.2 * s, 0.875 + 0.05 * Math.abs(s)], -1, null, 1]; far = [[0.05 - 0.2 * s, 0.875 + 0.05 * Math.abs(s)], -1, null, 1]; }
-  if (q.pole) q.pole(0, P(near[0]));
   arm(far[0], 1, far[1], far[2], far[3], far[4]); leg(1); leg(0);
   /* neck, sweater and head */
   form(x, [at(T - 0.02, -0.05), at(T + 0.13, -0.036), at(T + 0.13, 0.05), at(T - 0.02, 0.056)], dark(SKIN, 0.88), e);
   const B = [[-0.07, -0.092], [T * 0.4, -0.106], [T - 0.06, -0.118], [T + 0.036, -0.112, T + 0.048, -0.054], [T + 0.052, 0.046], [T + 0.03, 0.098, T - 0.05, 0.108], [T * 0.45, 0.116], [-0.07, 0.098]].map(p => p.length === 4 ? [...at(p[0], p[1]), ...at(p[2], p[3])] : at(...p));
   form(x, B, TOP, 0); form(x, [at(-0.07, -0.092), at(T * 0.4, -0.106), at(T - 0.06, -0.118), at(T + 0.04, -0.07), at(T * 0.75, -0.058), at(T * 0.35, -0.05), at(-0.07, -0.046)], dark(TOP, 0.86), 0); form(x, [at(-0.07, -0.092), at(-0.02, -0.096), at(-0.02, 0.102), at(-0.07, 0.098)], dark(TOP, 0.8), 0); form(x, [at(T + 0.005, -0.066), at(T + 0.082, -0.054), at(T + 0.082, 0.062), at(T + 0.005, 0.07)], dark(TOP, 0.88), e * 0.8); form(x, B, 0, e);
   head(x, ...at(T + 0.2, 0.026), HEAD * k, lean * 0.4 + (q.nod || 0), q.mood, q.snow);
-  if (q.pole) q.pole(1, P(near[0]));
+  if (q.pole) q.pole();
   return arm(near[0], 0, near[1], near[2], near[3], near[4]);
 }
-/* the landing net: a pole from the hand and a hoop. (hx, hy) the middle of the hoop, turn: the hoop seen from the side (0) or nearly from above (1) */
-function pole(x, a, b, k, back = 0.55) { const e = clamp(k * 0.02, 1.1, 2.4), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], s = [a[0] - u[0] * back * k, a[1] - u[1] * back * k]; pen(x, [s, b], INK, 0.045 * k + 2 * e * 0.8); pen(x, [s, b], '#c98242', 0.045 * k); pen(x, [s, [s[0] + u[0] * 0.16 * k, s[1] + u[1] * 0.16 * k]], '#2f6f8f', 0.05 * k); }
-const HOOP = 0.44; /* half the width of the hoop */
-/* the net at the end of the pole while he walks: the hoop edge-on and the bag hanging */
-function bag(x, h, k, dir, sway) { const e = clamp(k * 0.018, 1, 2.2), u = [Math.cos(dir), Math.sin(dir)], A = [h[0], h[1]], B = [h[0] + u[0] * 2 * HOOP * k * 0.8, h[1] + u[1] * 2 * HOOP * k * 0.8], m = [(A[0] + B[0]) / 2 + sway * k, Math.max(A[1], B[1]) + 0.42 * k]; const q = [A, [A[0], A[1] + 0.3 * k, ...m], [B[0], B[1] + 0.34 * k, ...B]]; form(x, q, 'rgba(236,246,250,.34)', 0); x.save(); trace(x, q); x.closePath(); x.clip(); mesh(x, Math.min(A[0], B[0]) - 0.1 * k, Math.min(A[1], B[1]), 0.95 * k, 0.8 * k, k); x.restore(); trace(x, q); x.strokeStyle = '#f4fafc'; x.lineWidth = e * 0.8; x.stroke(); pen(x, [A, B], INK, 0.04 * k + 2 * e * 0.7); pen(x, [A, B], '#e3e9ef', 0.04 * k); }
+/* the landing net, one stiff straight piece: pole and hoop on one line. g: where the upper hand holds it, a: which way it points (on the screen, in radians), slide: how far the
+   hands have moved up the pole. part 0: all that is behind something in the net, 1: all that is in front of it, 2: only the pole below that hand. up: how high the bag stands over what is in it, 0 when it hangs empty */
+const HOOP = 0.44, SHAFT = 0.75, BUTT = 0.3; /* half the length of the hoop; the pole above and below that hand */
+function net(x, g, a, k, part, up = 0, slide = 0, lag = 0) {
+  const e = clamp(k * 0.02, 1.1, 2.4), c = Math.cos(a), s = Math.sin(a), at = t => [g[0] + c * t * k, g[1] + s * t * k], n0 = SHAFT - slide, m = at(n0 + HOOP), A = at(n0), B = at(n0 + 2 * HOOP), w = 0.036 * k, thin = 0.075 * k;
+  const rim = front => { const lo = c < 0 !== front; for (const [col, l] of [[INK, w + 1.7 * e], [front ? '#e3e9ef' : '#c4ced8', w]]) { x.beginPath(); x.ellipse(...m, HOOP * k, thin, a, lo ? 0 : Math.PI, lo ? Math.PI : TAU); x.strokeStyle = col; x.lineWidth = l; x.lineCap = 'butt'; x.stroke(); } };
+  const shaft = to => { const z = at(-BUTT - slide), u = at(-BUTT - slide + 0.15); pen(x, [z, to], INK, 0.045 * k + 1.6 * e); pen(x, [z, to], '#c98242', 0.045 * k); pen(x, [z, u], '#2f6f8f', 0.05 * k); };
+  if (part === 2) shaft(at(0.06)); else if (!part) rim(false); else {
+    /* the bag: hanging down from the hoop, or standing over what has been caught */
+    const drop = [m[0] + lag * k, Math.max(A[1], B[1]) + 0.24 * k], hang = [A, [mix(A[0], drop[0], 0.2), mix(A[1], drop[1], 0.9), ...drop], [mix(B[0], drop[0], 0.2), mix(B[1], drop[1], 0.75), ...B]], top = m[1] - up * k, stood = [A, [A[0] - 0.02 * k, top + 0.02 * k, m[0], top], [B[0] + 0.02 * k, top + 0.02 * k, ...B]], q = up ? stood : hang;
+    const shape = () => { trace(x, q); if (up) x.ellipse(...m, HOOP * k, thin, a, 0, Math.PI); x.closePath(); }; shape(); x.fillStyle = up ? 'rgba(236,246,250,.08)' : 'rgba(236,246,250,.3)'; x.fill(); x.save(); shape(); x.clip(); const ys = [A[1], B[1], up ? top : drop[1]], xs = [A[0], B[0], drop[0]], l = Math.min(...xs) - 0.1 * k, t = Math.min(...ys) - 0.1 * k; mesh(x, l, t, Math.max(...xs) + 0.1 * k - l, Math.max(...ys) + 0.15 * k - t, k); x.restore(); trace(x, q); x.strokeStyle = '#f4fafc'; x.lineWidth = e * 0.8; x.lineCap = 'round'; x.stroke();
+    if (!up) rim(false); rim(true); shaft(A);
+  }
+}
 function mesh(x, l, t, w, h, k) { const s = Math.max(7, 0.12 * k); x.beginPath(); for (let i = -h; i < w + h; i += s) { x.moveTo(l + i, t); x.lineTo(l + i + h, t + h); x.moveTo(l + i, t); x.lineTo(l + i - h, t + h); } x.strokeStyle = 'rgba(244,250,252,.72)'; x.lineWidth = Math.max(0.8, 0.012 * k); x.stroke(); }
-/* the net over something on the floor at (a, b). tall: how high the bag is held up */
-function over(x, a, b, k, tall, front) { const e = clamp(k * 0.018, 1, 2.2), w = HOOP * k, r = 0.1 * k, t = b - tall * k; if (!front) { x.beginPath(); x.ellipse(a, b - r * 0.2, w, r, 0, Math.PI, TAU); x.strokeStyle = INK; x.lineWidth = 0.045 * k + 2 * e * 0.7; x.stroke(); x.strokeStyle = '#c4ced8'; x.lineWidth = 0.045 * k; x.stroke(); return; }
-  const q = [[a - w, b - r * 0.2], [a - w * 1.02, b - tall * 0.72 * k, a - w * 0.5, t + 0.06 * k], [a, t - 0.05 * k, a + w * 0.5, t + 0.06 * k], [a + w * 1.02, b - tall * 0.72 * k, a + w, b - r * 0.2], [a + w * 0.7, b + r, a, b + r], [a - w * 0.7, b + r, a - w, b - r * 0.2]];
-  form(x, q, 'rgba(236,246,250,.08)', 0); x.save(); trace(x, q); x.closePath(); x.clip(); mesh(x, a - w * 1.1, t, w * 2.2, tall * k + r, k); x.restore(); trace(x, q.slice(0, 4)); x.strokeStyle = '#f4fafc'; x.lineWidth = e * 0.9; x.stroke(); for (const [c, l] of [[INK, 0.045 * k + 2 * e * 0.7], ['#e3e9ef', 0.045 * k]]) { x.beginPath(); x.ellipse(a, b - r * 0.2, w, r, 0, 0, Math.PI); x.strokeStyle = c; x.lineWidth = l; x.stroke(); } }
 
-/* ---- the Canada goose, facing left, its feet at (a, b). o: { look: head turned up, open: beak open 0 to 1, flap: wings up 0 to 1, page: has the page in its beak, t } */
+/* ---- the Canada goose, facing left, its feet at (a, b). o: { look: head turned up, open: beak open 0 to 1, flap: wings up 0 to 1, page: has the page in its beak, rise: legs straight, chest and head up, 0 to 1, t } */
 function goose(x, a, b, k, o = {}) {
-  const e = clamp(k * 0.017, 1.1, 2.4), M = v => v * k, F = (q, c, w = e) => form(x, q.map(p => p.map(M)), c, w), f = o.flap || 0; x.save(); x.translate(a, b); x.scale(o.right ? 1 : -1, 1);
-  for (const s of [-0.03, 0.09]) { pen(x, [[M(s), M(-0.2)], [M(s + 0.01), M(-0.02)]], INK, M(0.03) + 1.4 * e); pen(x, [[M(s), M(-0.2)], [M(s + 0.01), M(-0.02)]], '#4a4038', M(0.03)); F([[s - 0.02, 0], [s + 0.02, -0.035], [s + 0.11, 0]], '#4a4038', e * 0.8); }
+  const e = clamp(k * 0.017, 1.1, 2.4), M = v => v * k, F = (q, c, w = e) => form(x, q.map(p => p.map(M)), c, w), f = o.flap || 0, h = 0.075 * (o.rise || 0); x.save(); x.translate(a, b); x.scale(o.right ? 1 : -1, 1);
+  for (const s of [-0.03, 0.09]) { pen(x, [[M(s), M(-0.2 - h)], [M(s + 0.01), M(-0.02)]], INK, M(0.03) + 1.4 * e); pen(x, [[M(s), M(-0.2 - h)], [M(s + 0.01), M(-0.02)]], '#4a4038', M(0.03)); F([[s - 0.02, 0], [s + 0.02, -0.035], [s + 0.11, 0]], '#4a4038', e * 0.8); }
+  x.translate(0, M(-0.3 - h)); x.rotate(-0.17 * (o.rise || 0)); x.translate(0, M(0.3)); /* the whole body goes up on its legs, and the chest tips up */
   F([[-0.36, -0.36], [-0.3, -0.42], [-0.16, -0.44], [0.02, -0.53, 0.17, -0.46], [0.27, -0.38, 0.22, -0.26], [0.12, -0.13, -0.04, -0.15], [-0.22, -0.17, -0.36, -0.36]], '#a98a68'); F([[0.2, -0.43], [0.27, -0.36, 0.22, -0.26], [0.13, -0.14, 0, -0.16], [0.13, -0.24, 0.2, -0.43]], '#e8d9c0', 0); F([[-0.36, -0.36], [-0.24, -0.27, -0.12, -0.2], [-0.22, -0.2, -0.36, -0.36]], '#fff', 0);
   { x.save(); x.translate(M(0.1), M(-0.4)); x.rotate(f * 1.15); x.translate(M(-0.1), M(0.4)); F([[-0.33 - 0.06 * f, -0.375], [-0.1, -0.46, 0.1, -0.4], [0.08, -0.24, -0.1, -0.27], [-0.24, -0.29, -0.33 - 0.06 * f, -0.375]], '#7d6247', e * 0.8); for (const j of [0, 0.045, 0.09]) pen(x, [[M(-0.2 + j), M(-0.355 + j * 0.5)], [M(-0.08 + j), M(-0.3 + j * 0.2), M(0.03 + j * 0.3), M(-0.33 + j * 0.4)]], '#a98a68', e * 0.8); x.restore(); }
   const n = Math.sin((o.t || 0) * 1.3) * 0.006, hx = 0.25 + n, hy = o.low ? -0.62 : -0.8; for (const [c, w] of [[INK, 0.085 * k + 2 * e], ['#1d222b', 0.085 * k]]) pen(x, [[M(0.17), M(-0.4)], [M(0.3), M(-0.56), M(hx), M(hy)]], c, w);
-  x.translate(M(hx), M(hy)); x.rotate(-(o.look || 0)); beak(x, k / 1, e, o); x.restore();
+  x.translate(M(hx), M(hy)); x.rotate(-(o.look || 0)); x.rotate(0.17 * (o.rise || 0)); beak(x, k, e, o); x.restore();
 }
 /* its head, facing right, at (0, 0), in metres times k */
 function beak(x, k, e, o) {
@@ -228,11 +235,6 @@ function beak(x, k, e, o) {
 }
 /* one page of the answer key, held at its top */
 function page(x, a, b, k, big = 1) { const w = 0.22 * k * big, h = 0.29 * k * big, e = clamp(k * 0.016, 1, 2); box(x, a - w / 2, b - 0.03 * k, w, h, '#fffdf4', e); for (let i = 0; i < 4; i++) { const y = b - 0.03 * k + h * (0.3 + 0.17 * i); pen(x, [[a - w * 0.18, y], [a + w * (0.34 - 0.1 * (i % 2)), y]], '#9aa7b6', Math.max(1, 0.014 * k)); pen(x, [[a - w * 0.38, y - h * 0.02], [a - w * 0.32, y + h * 0.035], [a - w * 0.24, y - h * 0.06]], '#e5384f', Math.max(1, 0.014 * k)); } pen(x, [[a - w * 0.3, b - 0.03 * k + h * 0.14], [a + w * 0.3, b - 0.03 * k + h * 0.14]], INK, Math.max(1.2, 0.022 * k)); }
-/* the goose's head comes up in front of the camera on a miss. u: 0 below the picture, 1 all the way up */
-function peek(x, a, b, k, u, open) {
-  const e = clamp(k * 0.017, 1.4, 3), y = b - u * 0.4 * k, M = v => v * k; x.save(); x.translate(a, y); for (const [c, w] of [[INK, 0.088 * k + 2 * e], ['#1d222b', 0.088 * k]]) pen(x, [[M(-0.02), M(0.5)], [M(0.035), M(0.2), 0, 0]], c, w); x.rotate(-0.12 - 0.1 * open); beak(x, k, e, { open }); x.restore();
-  return [a + 0.2 * k, y - 0.09 * k];
-}
 /* ---- what else can end up in the net, each standing at (a, b) and as tall as DECOY says */
 const DECOY = { hall: 0.95, field: 0.98, rink: 0.8 };
 function decoy(x, at, a, b, k) {
@@ -292,7 +294,7 @@ function outdoors(g, V, r) {
   }
 }
 /* ---------- the rounds ---------- */
-const SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.24; /* REACH: from his feet to the middle of the net, in his own metres */
+const SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.497; /* REACH: from his feet to the middle of the net, in his own metres */
 const K = { n: 0, st: 'aim', t: 0, u: 0, now: 0, tries: TRIES, back: 0, heard: false, fade: 0, all: 0, goal: 0, snow: false, him: 0, face: 1, walked: 0, end: '' }; let r = null, E = [];
 /* st: 'aim' waiting, 'clap' at real speed, 'slow' the same slowed down, 'walk', 'net' the net comes down, 'miss', 'win', 'home' on his way back */
 const WHERE = { hall: ['hallway', 'doors'], field: ['field', ''], rink: ['rink', 'boards'] }, THING = { hall: 'a mop', field: 'a snowman', rink: 'a pylon' };
@@ -325,7 +327,7 @@ function move(dt, V) {
 /* ---------- the picture ---------- */
 function view(W, H, nar) {
   const top = nar ? 38 : 38, rec = nar ? Math.min(126, H * 0.32) : clamp(H * 0.27, 128, 158), strip = nar ? 19 : 23, base = H - rec - strip, deep = r.know ? nar ? 40 : 52 : nar ? 24 : 36, fy = base - deep, k = Math.min((fy - top) / 3.02, nar ? 62 : 98), rink = r.at === 'rink', ml = rink ? nar ? 12 : 20 : nar ? 40 : 66, mr = rink ? ml : nar ? 30 : 54, range = rink ? 61 : r.at === 'hall' ? 92 : 106, kx = (W - ml - mr) / range, X = m => ml + m * kx, home = X(r.p);
-  return { W, H, nar, top, rec, strip, base, fy, k, kx, X, home, end: r.L, stop: K => K.end === 'bump' ? X(r.L) - 0.24 * k : K.end === 'off' ? W + 0.9 * k : Math.max(home - 0.2 * k, X(r.p + K.goal) - REACH * k) };
+  return { W, H, nar, top, rec, strip, base, fy, k, kx, X, home, end: r.L, stop: K => K.end === 'bump' ? X(r.L) - 0.41 * k : K.end === 'off' ? W + 0.9 * k : Math.max(home - 0.35 * k, X(r.p + K.goal) - REACH * k) };
 }
 function draw(dt, now) {
   if (K.st === 'clap' && K.last !== undefined) dt = clamp(now - K.last, dt, 0.25); K.last = now; /* the echoes stay on time even where the picture is drawn slowly */
@@ -337,28 +339,35 @@ function draw(dt, now) {
   if (st === 'aim' && K.heard || st === 'walk') aimAt(x, V);
   if (K.st !== 'win') floorMark(x, home, fy, k); if (r.know) spans(x, V);
   const tx = X(r.p + K.goal), netting = st === 'net' || (win || st === 'miss') && K.end === 'net', e = clamp(k * 0.02, 1.1, 2.4), shade = (a, w) => { x.fillStyle = 'rgba(16,28,46,.28)'; x.beginPath(); x.ellipse(a, fy + 1, w * k, 0.05 * k, 0, 0, TAU); x.fill(); };
-  /* what is under the net, then the net */
-  if (netting && st !== 'net') { shade(tx, 0.44); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; over(x, tx, fy, k, 1, 0); if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; goose(x, tx + 0.02 * k + j, fy, k * 0.98, { t: K.now, low: 1, open: g ? 0.9 : 0, look: 0.12, flap: 0.12 * Math.max(0, 1 - K.t) }); } else decoy(x, r.at, tx, fy, k); }
+  /* the net is one straight piece from start to finish. u: 0 over his shoulder, 1 down on the floor */
+  const u = st === 'net' ? soft(K.t / 0.3) : netting ? 1 : 0, short = netting ? clamp((REACH * k - (tx - him)) / k, 0, 0.62) * u : 0, down = netting && st !== 'net', hold = { g: [mix(0.22, 0.44, u), mix(1.12, 0.78, u) + 0.1 * Math.sin(Math.PI * u)], a: mix(120, -27.4, u) * D }, G = [him + hold.g[0] * k, fy - hold.g[1] * k], cx = down ? him + (REACH - short) * k : tx;
+  /* what is in the net */
+  if (down) { shade(cx, 0.44); net(x, G, -hold.a, k, 0, 0.8, short); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; goose(x, cx + 0.02 * k + j, fy, k * 0.96, { t: K.now, low: 1, open: g ? 0.9 : 0, look: 0.12, flap: 0.12 * Math.max(0, 1 - K.t) }); } else decoy(x, r.at, cx, fy, k); }
   /* Mr. Li */
   shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'slow'; if (idle) stand(x, him - 0.42 * k, fy, k);
   const q = { mood: 'smile' }, tw = K.st === 'clap' ? K.t : 9; if (st === 'clap') { q.clap = tw < 0 ? soft(1 - Math.abs(tw / LEAD + 0.36) / 0.64 > 0 && tw < -LEAD * 0.36 ? 0 : (tw + LEAD * 0.36) / (LEAD * 0.36)) : 1; if (tw < -LEAD * 0.36) q.clap = 0; q.mood = tw > 0.1 ? 'hush' : 'smile'; if (tw > 0.5) q.clap = null; } else if (st === 'slow') { q.clap = K.t < 0 ? soft(1 + K.t / 0.034) : K.t < 0.07 ? 1 : null; q.mood = 'hush'; }
-  if (st === 'walk' || st === 'home') { q.walk = K.walked; q.net = 0; q.lean = 4; q.mood = st === 'home' ? 'ouch' : 'smile'; } if (st === 'net') { q.net = soft(K.t / 0.3); q.lean = 16 * q.net; q.dip = 0.03 * q.net; } if (win) { q.net = 1; q.lean = 12; q.mood = 'glee'; q.dip = 0.02; } if (st === 'miss') { if (K.end === 'net') { q.net = 1; q.lean = 12; q.mood = K.t < 1 ? 'wow' : 'ouch'; q.dip = 0.02; } else { q.net = 0; q.lean = -9 * Math.exp(-K.t * 1.6); q.mood = 'ouch'; } } q.snow = K.snow;
-  if (q.net !== undefined) q.pole = (layer, h) => { if (layer !== (q.net > 0.25 ? 1 : 0)) return; const u = q.net, b = [him + (REACH - HOOP) * k, fy - 0.03 * k], g = [h[0] + 0.05 * k, h[1]], a0 = Math.atan2(-0.86, -0.42), a1 = Math.atan2(b[1] - g[1], b[0] - g[0]), an = mix(a0, a1, u), ln = mix(0.957 * k, Math.hypot(b[0] - g[0], b[1] - g[1]), u), end = [g[0] + ln * Math.cos(an), g[1] + ln * Math.sin(an)]; if (st === 'net') end[0] += (tx - him - REACH * k) * u; if (netting && st !== 'net') end[0] = tx - HOOP * k; pole(x, g, end, k, mix(0.5, 0.16, u)); if (!(netting && st !== 'net')) bag(x, end, k, mix(a0 - 0.75, a1 + 0.5, u), 0); };
-  x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } man(x, him, fy, k, q); x.restore();
-  if (netting && st !== 'net') over(x, tx, fy, k, 1, 1);
+  if (st === 'walk' || st === 'home') { q.walk = K.walked; q.hold = hold; q.lean = 4; q.mood = st === 'home' ? 'ouch' : 'smile'; } if (st === 'net' || down) { q.hold = hold; q.lean = mix(4, 24, u); q.dip = 0.12 * u; } if (win) q.mood = 'glee'; if (st === 'miss') { if (K.end === 'net') q.mood = K.t < 1 ? 'wow' : 'ouch'; else { q.hold = hold; q.lean = -9 * Math.exp(-K.t * 1.6); q.mood = 'ouch'; } } q.snow = K.snow;
+  /* over his shoulder it lies behind him, for the swing it comes round to the front. When he walks home the picture of him is turned round, net and all */
+  const carry = q.hold && !u; if (carry) q.pole = () => net(x, G, -hold.a, k, 2); else if (q.hold) q.pole = () => net(x, G, -hold.a, k, 1, down ? 0.8 : 0, short, down ? 0 : -0.12 * Math.sin(Math.PI * u));
+  x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } if (carry) net(x, G, -hold.a, k, 1); man(x, him, fy, k, q); x.restore();
   if (win) { trip(x, V, soft(K.t / 0.7)); }
   if (st === 'miss' && K.end === 'bump' && K.t < 1.3) stars(x, him + 0.16 * k, fy - 1.72 * k, k);
   waves(x, V, IN, OUT);
-  if (st === 'miss' && K.t > 0.55) { const u = soft((K.t - 0.55) / 0.3) * soft((2.85 - K.t) / 0.25), o = K.t > 0.92 && K.t < 1.3 || K.t > 1.5 && K.t < 1.85 ? 1 : 0, z = nar ? 150 : 215, a = r.p ? tx < W * 0.62 ? W * 0.74 : W * 0.31 : him > W * 0.5 ? W * 0.2 : W * 0.6, [hx, hy] = peek(x, a, base + 0.02 * z, z, u, o); if (o) Game.label(x, 'HONK!', hx + 8, hy - (nar ? 4 : 8), { a: 'left', s: nar ? 25 : 38, w: 900, c: '#ffe04a' }); }
+  if (st === 'miss' && K.t > 0.55) tease(x, V, him, K.end === 'net' ? cx + 0.55 * k : him + 0.3 * k);
   if (K.fade > 0) { x.fillStyle = `rgba(7,12,24,${soft(K.fade).toFixed(3)})`; x.fillRect(0, top, W, base - top); } x.restore();
   ruler(x, V); recorder(x, V); pages(x, V, win ? K.t > 1.25 ? K.back : K.back - 1 : K.back); if (win && K.t < 1.25) { const u = clamp((K.t - 0.35) / 0.9, 0, 1), [sx, sy] = slot(V, K.back - 1), s = soft(u); page(x, mix(tx - 0.24 * k, sx, s), mix(fy - 0.62 * k, sy, s) - 0.6 * k * Math.sin(Math.PI * u), mix(k * 1.1, (nar ? 12 : 17) / 0.22, s)); } Game.banner(x, W, nar, top); panel();
+}
+/* on a miss the goose itself pops up close to us, on the side with more room, and honks at him: up on its legs, chest out, wings half open */
+function tease(x, V, him, to) {
+  const { W, base, nar, k, top } = V, t = K.t, up = soft((t - 0.55) / 0.3) * soft((2.85 - t) / 0.25), hk = (a, b) => soft((t - a) / 0.1) * soft((b - t) / 0.14), o = Math.max(hk(0.9, 1.32), hk(1.48, 1.92)), z = Math.min(nar ? 150 : 215, (base - top) * 0.72), L = him - 0.6 * k, right = W - to > L, w = 0.44 * z, a = right ? clamp(to + (W - to) * 0.5, Math.min(to + w, W - w), W - w) : clamp(L * 0.5, w, Math.max(w, L - w)), b = base - 0.03 * z + (1 - up) * 1.02 * z;
+  goose(x, a, b, z, { right: !right, open: o, rise: o, look: 0.1 + 0.2 * o, flap: 0.5 * o, t: 0 }); if (o > 0.5) { const s = nar ? 25 : 38, h = width(x, 'HONK!', s, 900) / 2 + 6; Game.label(x, 'HONK!', clamp(a + (right ? -1 : 1) * 0.2 * z, h, W - h), b - 0.98 * z - s * 0.62, { s, w: 900, c: '#ffe04a' }); }
 }
 /* a cross of tape on the floor where he claps */
 function floorMark(x, a, b, k) { x.save(); x.translate(a, b + 0.07 * k); x.scale(1, 0.4); const s = 0.09 * k; for (const q of [-1, 1]) pen(x, [[-s, -s * q], [s, s * q]], '#ffe04a', Math.max(2, 0.05 * k)); x.restore(); }
 /* a ring on the ground where the net will come down, for the distance in the box. Past the edge of the picture: an arrow */
 function aimAt(x, V) { const { X, fy, k, W } = V, a = X(r.p + (K.st === 'walk' ? K.goal : +$('gd').value)), out = a > W - 0.2 * k, w = Math.max(1.8, 0.026 * k); for (const [c, l] of [[INK, w + 2.4], ['#ffe04a', w]]) { x.strokeStyle = c; x.lineWidth = l; x.lineCap = x.lineJoin = 'round'; x.beginPath(); if (out) { const q = W - 9, h = 0.09 * k; x.moveTo(q - 3 * h, fy); x.lineTo(q, fy); x.moveTo(q - h, fy - h); x.lineTo(q, fy); x.lineTo(q - h, fy + h); } else { x.ellipse(a, fy, 0.2 * k, 0.06 * k, 0, 0, TAU); x.moveTo(a + 1, fy); x.arc(a, fy, 0.8, 0, TAU); } x.stroke(); } }
 /* the net on its own, leaning beside him while he claps */
-function stand(x, a, b, k) { pole(x, [a, b - 0.6 * k], [a - 0.07 * k, b - 1.3 * k], k, 0.6); x.save(); x.translate(a - 0.07 * k, b - 1.3 * k); x.scale(0.8, 0.8); bag(x, [0, 0], k, -1.75, -0.12); x.restore(); }
+function stand(x, a, b, k) { net(x, [a, b - (BUTT + 0.03) * k], -94 * D, k, 1); }
 function stars(x, a, b, k) { for (let i = 0; i < 4; i++) { const t = K.t * 5 + i * TAU / 4, u = a + Math.cos(t) * 0.24 * k, v = b + Math.sin(t) * 0.06 * k, s = 0.055 * k; x.beginPath(); for (let j = 0; j < 10; j++) { const z = j % 2 ? s * 0.45 : s, w = j * Math.PI / 5 - Math.PI / 2; x.lineTo(u + z * Math.cos(w), v + z * Math.sin(w)); } x.closePath(); x.fillStyle = '#ffe04a'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); } }
 /* the pages won back, in the corner */
 const slot = (V, i) => [V.W * (V.nar ? 0.45 : 0.5) + (i - 2) * (V.nar ? 16 : 24), V.H - V.rec + (V.nar ? 5.5 : 6.5)];
