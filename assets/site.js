@@ -19,6 +19,19 @@
   const chapter = now && (now.chapters.includes(asked) ? asked : now.chapters[0]);
   const inChapter = c => mine.filter(s => s.chapters.includes(c));
   const link = (s, c) => root + simLink(s, c);
+  /* Every page has two names (catalogue.js): title is the simulation's, play is the game's. In Game mode the row, the list of chapters and the
+     links at the end say the game's, because that is what they open. This page's own name follows its open tab. A page without a game keeps its title */
+  const gameMode = () => { try { return localStorage.getItem('side') === 'games'; } catch (e) { return false; } };
+  let inGame = location.hash === '#game' || location.hash !== '#simulation' && gameMode();
+  const nameOf = (s, strip) => (s === now ? inGame : gameMode()) && s.play || strip && s.short || s.title;
+  const named = (s, strip) => ` data-name="${SIMULATIONS.indexOf(s)}"${strip ? ' data-strip' : ''}`;
+  const nameAll = () => {
+    for (const e of document.querySelectorAll('[data-name]')) { const s = SIMULATIONS[e.dataset.name], t = s && nameOf(s, 'strip' in e.dataset); if (t && e.textContent !== t) e.textContent = t; }
+    if (!now) return;
+    const t = nameOf(now), h = document.querySelector('.panel h1');
+    document.title = t + ' · ' + course; if (h && h.textContent !== t) h.textContent = t;
+  };
+  addEventListener('pageshow', e => { if (e.persisted) nameAll(); });
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* keeps an equation on one line: short ones never break, long ones only before "=" */
@@ -92,6 +105,7 @@
 .cr-in[hidden]{display:none}
 .cr-in a{display:flex;align-items:center;min-height:40px;padding:6px 10px;border-radius:9px;color:#dce4f2;font:600 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none}
 .cr-in a:hover{background:#1f2a44}
+.cr-in a,.panel h1{text-wrap:balance}
 .cr-in a[aria-current]{background:#e9eef6;color:#0f1520}
 .cl-x{display:none}
 html{scrollbar-gutter:stable}
@@ -235,7 +249,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
   ${chapter ? `<span class="sb-name">Chapter ${chapter}${(CHAPTERS[course] || {})[chapter] ? ' · ' + esc(CHAPTERS[course][chapter]) : ''}</span>` : ''}
   <button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button>
 </div>
-<div class="sb-list"><nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${chapter ? inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}>${esc(s.short || s.title)}</a>`).join('') : ''}</div></nav></div>
+<div class="sb-list"><nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${chapter ? inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}${named(s, 1)}>${esc(nameOf(s, 1))}</a>`).join('') : ''}</div></nav></div>
 <button class="sb-tab" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button>`;
   /* Hide tabs: puts away the yellow side tab and the row of simulations; Show tabs brings them back */
   const tabs = off => document.documentElement.classList.toggle('notabs', off);
@@ -269,7 +283,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     list.querySelector('nav').innerHTML = `<a class="cr" href="${root}index.html#${c.toLowerCase()}"><i></i><span>All chapters</span><b>${all.length}</b></a>` + [...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map(n => {
       const sims = all.filter(s => s.chapters.includes(n));
       return `<button type="button" class="cr${n === open ? ' on' : ''}" data-n="${n}" aria-expanded="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${sims.length}</b></button>
-      <div class="cr-in"${n === open ? '' : ' hidden'}>${sims.map(s => `<a href="${link(s, n)}"${s === now && n === chapter ? ' aria-current="page"' : ''}>${esc(s.title)}</a>`).join('')}</div>`;
+      <div class="cr-in"${n === open ? '' : ' hidden'}>${sims.map(s => `<a href="${link(s, n)}"${s === now && n === chapter ? ' aria-current="page"' : ''}${named(s)}>${esc(nameOf(s))}</a>`).join('')}</div>`;
     }).join('');
     list.querySelector('nav').scrollTop = 0;
     list.course = c;
@@ -367,7 +381,9 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
        A tap on the other tab counts for this page only */
     const kept = () => { try { return localStorage.getItem('side') === 'games'; } catch (e) { return false; } };
     if ((location.hash === '#game' || location.hash !== '#simulation' && kept()) && bg.getAttribute('aria-pressed') !== 'true') bg.click();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=18'; document.head.append(s); } /* the start screen and the How to play button */
+    /* the page's name goes with the open tab */
+    const see = () => { inGame = bg.getAttribute('aria-pressed') === 'true'; nameAll(); }; new MutationObserver(see).observe(bg, { attributes: true, attributeFilter: ['aria-pressed'] }); see();
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=19'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=5'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=3'; document.head.append(s); } /* the hand that shows the first steps in a game */
     { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=13'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
@@ -377,6 +393,8 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
   addEventListener('DOMContentLoaded', () => {
     const i = mine.indexOf(now);
     if (i < 0) return;
+    if (!document.querySelector('.panel .gt')) inGame = false;
+    nameAll();
     /* the coursebook sections, over the title; this course first when it is in both */
     const panel = document.querySelector('.panel');
     if (panel) {
@@ -394,7 +412,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     const end = document.createElement('nav');
     end.className = 'sb-end';
     end.setAttribute('aria-label', 'More simulations');
-    end.innerHTML = (mine[i - 1] ? `<a href="${link(mine[i - 1])}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a class="next" href="${link(mine[i + 1])}">${esc(mine[i + 1].title)} →</a>` : '');
+    end.innerHTML = (mine[i - 1] ? `<a href="${link(mine[i - 1])}">← <span${named(mine[i - 1])}>${esc(nameOf(mine[i - 1]))}</span></a>` : '') + (mine[i + 1] ? `<a class="next" href="${link(mine[i + 1])}"><span${named(mine[i + 1])}>${esc(nameOf(mine[i + 1]))}</span> →</a>` : '');
     if (end.innerHTML) document.body.append(end);
     { const s = document.createElement('script'); s.src = root + 'assets/report.js?v=1'; document.head.append(s); } /* Report a problem or share an idea */
   });

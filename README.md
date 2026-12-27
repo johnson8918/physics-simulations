@@ -179,9 +179,9 @@ Pages that load `kit.js` keep their Lab tools settings in the last script of the
 | Double slit | ✓ | λ, with the ruler | ✓ | ✓ |
 | Frames of reference | ✓ | no: only adding speeds | no | no |
 | Light clock | ✓ | ship speed | no: clocks are exact here | ✓ |
-| Muon race | ✓ | no | already random | ✓ |
+| Muons near light speed | ✓ | no | already random | ✓ |
 | Length contraction | ✓ | ship speed | no: a calculation | ✓ |
-| Twin trip | ✓ | ship speed | no: a calculation | ✓ |
+| The twin paradox | ✓ | ship speed | no: a calculation | ✓ |
 | Momentum and energy | no: every push is a fresh step | no | no | ✓ |
 | Photoelectric effect | ✓ | metal | ✓ | ✓ |
 

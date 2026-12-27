@@ -23,8 +23,8 @@ html.full #hear{width:auto;flex:none}
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=73"></script>
-<script src="../assets/site.js?v=79"></script>
+<script src="../catalogue.js?v=74"></script>
+<script src="../assets/site.js?v=80"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A guitar with six strings. A plucked string blurs, and a table gives each string’s tension, wave speed and frequency."></canvas></div>
@@ -131,17 +131,34 @@ seg($('vw'), v => { S.view = v; Strings.cut(); document.querySelectorAll('.v6').
 /* tap a string on the picture */
 let spots = null; $('view').addEventListener('click', e => { if (Game.on || !spots) return; const [a, b] = Kit.at($('view'), e); for (const p of spots) { let best = -1, d = p.gap; if (a > p.x0 && a < p.x1) p.y.forEach((y, i) => { const q = Math.abs(b - y); if (q < d) { d = q; best = i; } }); if (best >= 0) { pluck(best); return; } } });
 
+/* ---- the calm background of the simulation: plain and dark, with a faint grid. The guitar gets a thin pale edge so that it shows ---- */
+const Plain = {
+  edge: '#8296b8',
+  back(g, W, H) { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#0f192c'); s.addColorStop(1, '#1f3a60'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(140,170,220,.07)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, H); } for (let j = 32.5; j < H; j += 32) { g.moveTo(0, j); g.lineTo(W, j); } g.stroke(); },
+  /* the guitar without its strings, on a sheet of its own first, to find its outline */
+  guitar(g, W, H, o, ox, oy, e) {
+    const z = g.getTransform().a, c = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = Math.ceil(W * z); c.height = Math.ceil(H * z); return c; }), [a, b] = c.map(q => q.getContext('2d')); a.setTransform(z, 0, 0, z, ox * z, oy * z); a.lineJoin = a.lineCap = 'round'; Gt.still(a, o);
+    b.drawImage(c[0], 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#dfe8f5'; b.fillRect(0, 0, c[1].width, c[1].height); for (let i = 0; i < 16; i++) g.drawImage(c[1], e * Math.cos(i * TAU / 16), e * Math.sin(i * TAU / 16), c[1].width / z, c[1].height / z); g.drawImage(c[0], 0, 0, c[0].width / z, c[0].height / z);
+  },
+  card(x, a, b, w, h, r = 14) { Kit.rr(x, a, b, w, h, r); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = Plain.edge; x.lineWidth = 1.5; x.stroke(); },
+  /* a plain bench under the single string, and a ruler in cm lying on it */
+  bench(g, W, H, y) { g.fillStyle = '#263957'; g.fillRect(0, y, W, H - y); g.fillStyle = '#33476a'; g.fillRect(0, y, W, 7); g.fillStyle = '#dfe8f5'; g.fillRect(0, y - 1, W, 2); },
+  ruler(g, x0, y, ppm, h, nar) {
+    Kit.rr(g, x0 - 11, y, ppm + (nar ? 42 : 52), h, 3); g.fillStyle = '#16263f'; g.fill(); g.strokeStyle = '#a9bbd8'; g.lineWidth = 1.4; g.stroke(); g.strokeStyle = '#dfe8f5'; g.lineCap = 'butt';
+    for (let c = 0; c <= 100; c += nar ? 2 : 1) { const a = x0 + c / 100 * ppm, l = c % 10 === 0 ? 0.46 : c % 5 === 0 ? 0.34 : 0.2; g.beginPath(); g.moveTo(a, y + 1); g.lineTo(a, y + h * l); g.lineWidth = c % 10 ? 1 : 1.8; g.stroke(); }
+    const o = { a: 'center', s: nar ? 10.5 : 12, w: 700, c: '#e9eef6' }; for (let c = 0; c <= 100; c += nar ? 20 : 10) txt(g, String(c), x0 + c / 100 * ppm, y + h * 0.74, o); txt(g, 'cm', x0 + ppm + (nar ? 27 : 35), y + h * 0.74, { ...o, a: 'right' });
+  },
+};
 function six(x, W, H, nar, dt) {
   /* a real guitar's proportions: 0.648 m from saddle to nut, a 0.38 m body, strings 11 mm apart at the saddle and 7 mm at the nut */
   const u = nar ? 1 : Math.min(W / 816, H / 500), left = nar ? 0 : (W - 816 * u) / 2, low = nar ? H - 74 : H, t = nar ? 9 : 14 * u, cards = 74, S0 = nar ? (W - 18) / 1.61 : Math.min((W - 28 * u) / 1.61, 540 * u), real = (S1, lw, extra) => ({ S: S1, V: 0.293 * S1, sp: 0.0167 * S1, hole: 0.077 * S1, lw, ...extra }), o = real(S0, nar ? 1.8 : 2.6 * Math.sqrt(u)), ox = (W - 1.61 * S0) / 2 + 0.314 * S0, side = !nar && u < 0.85, qh = (side ? 205 : 127) * u, oy = nar ? t + 9 + o.V : Math.max((side ? 0 : 183) * u, (t + H - 14 * u - qh) / 2);
   /* the close-up: the same guitar enlarged about its 12th fret, the middle of the strings */
   const q = nar ? { x: 8, y: oy + o.V + 11, w: W - 16 } : { x: left + 412 * u, y: H - 14 * u - qh, w: 390 * u }; q.h = nar ? low - t - 4 - q.y : qh; const bar = nar ? 21 : Math.max(21, 23 * u), z = (q.h - bar) * 0.492 / Gt.half(o, 0.5), O = real(S0 * z, 3 * Math.sqrt(u)), tag = nar ? 24 : Math.max(24, 30 * u), cx = q.x + tag + (q.w - tag) / 2, cy = q.y + bar + (q.h - bar) / 2, Ox = cx - O.S / 2, seen = (q.w - tag) / 2 / z, mx = ox + o.S / 2, fh = Gt.half(o, 0.5) + (nar ? 4 : 7 * u);
   x.drawImage(Game.sheet(x, 'six', nar ? 1 : 0, W, H, g => {
-    g.save(); g.beginPath(); g.rect(0, 0, W, low); g.clip(); Gt.box(g, W, low, o, ox, oy);
+    g.save(); g.beginPath(); g.rect(0, 0, W, low); g.clip(); Plain.back(g, W, low); Plain.guitar(g, W, low, o, ox, oy, nar ? 1.4 : 2 * u);
     /* a beam from the part of the neck that is enlarged */
-    g.beginPath(); g.moveTo(mx - seen, oy); g.lineTo(mx + seen, oy + fh); g.lineTo(q.x + q.w - 6, q.y + 4); g.lineTo(q.x + 6, q.y + 4); g.closePath(); g.fillStyle = 'rgba(255,214,150,.22)'; g.fill();
-    g.translate(ox, oy); Gt.still(g, o); g.restore(); Gt.rim(g, W, low, t);
-    Gt.card(g, q.x, q.y, q.w, q.h, null, nar ? 9 : 13 * u); g.save(); Kit.rr(g, q.x + 1.5, q.y + 1.5, q.w - 3, q.h - 3, nar ? 8 : 12 * u); g.clip(); g.beginPath(); g.rect(q.x + tag, q.y + bar, q.w, q.h); g.clip(); g.fillStyle = '#5a1b3a'; g.fillRect(q.x, q.y, q.w, q.h); g.translate(Ox, cy); Gt.still(g, O); g.restore();
+    g.beginPath(); g.moveTo(mx - seen, oy); g.lineTo(mx + seen, oy + fh); g.lineTo(q.x + q.w - 6, q.y + 4); g.lineTo(q.x + 6, q.y + 4); g.closePath(); g.fillStyle = 'rgba(170,205,255,.13)'; g.fill(); g.restore();
+    Plain.card(g, q.x, q.y, q.w, q.h, nar ? 9 : 13 * u); g.save(); Kit.rr(g, q.x + 1.5, q.y + 1.5, q.w - 3, q.h - 3, nar ? 8 : 12 * u); g.clip(); g.beginPath(); g.rect(q.x + tag, q.y + bar, q.w, q.h); g.clip(); g.fillStyle = '#16263f'; g.fillRect(q.x, q.y, q.w, q.h); g.translate(Ox, cy); Gt.still(g, O); g.restore();
   }), 0, 0, W, H);
   for (let i = 0; i < 6; i++) S.sw[i].step(dt, freq(i), SLOW6);
   const order = [0, 1, 2, 3, 4, 5].filter(i => i !== S.pick).concat(S.pick), slow = $('slo').checked;
@@ -151,26 +168,26 @@ function six(x, W, H, nar, dt) {
   /* the letters beside the pegs */
   const hy = Gt.half(o, 1) * 1.62 * 1.05, h = Gt.headLen(o); for (let i = 0; i < 6; i++) { const [a] = Gt.post(o, i), s = i < 3 ? -1 : 1; Game.label(x, SET[i].n, a, s * (hy + h * 0.255 + (nar ? 8 : 12 * u)), { s: nar ? 12.5 : 17 * u, c: i === S.pick ? '#ffe04a' : '#fff' }); }
   x.restore(); Kit.rr(x, mx - seen, oy - fh, 2 * seen, 2 * fh, nar ? 3 : 5 * u); x.strokeStyle = INK; x.lineWidth = nar ? 3.6 : 5 * u; x.stroke(); x.strokeStyle = '#ffe04a'; x.lineWidth = nar ? 1.6 : 2.4 * u; x.stroke();
-  x.save(); x.beginPath(); x.rect(q.x + tag, q.y + bar, q.w - tag - 1.5, q.h - bar - 1.5); x.clip(); x.translate(Ox, cy); strings(O, 1); x.restore(); Kit.rr(x, q.x, q.y, q.w, q.h, nar ? 9 : 13 * u); x.strokeStyle = INK; x.lineWidth = 3; x.stroke();
+  x.save(); x.beginPath(); x.rect(q.x + tag, q.y + bar, q.w - tag - 1.5, q.h - bar - 1.5); x.clip(); x.translate(Ox, cy); strings(O, 1); x.restore(); Kit.rr(x, q.x, q.y, q.w, q.h, nar ? 9 : 13 * u); x.strokeStyle = Plain.edge; x.lineWidth = 1.5; x.stroke();
   const at = (o, y) => [0, 1, 2, 3, 4, 5].map(i => y + (i - 2.5) * o.sp * 0.84); at(O, cy).forEach((y, i) => txt(x, SET[i].n, q.x + tag / 2 + 1, y, { a: 'center', s: Math.max(12.5, 14 * u), w: 800, c: i === S.pick ? '#ffe04a' : '#fff' })); txt(x, nar || side ? 'Middle of the strings, close up' : 'The middle of the strings, close up', q.x + (nar ? 10 : 14 * u), q.y + bar / 2 + 1, { s: Math.max(12.5, 14 * u), w: 800, c: '#ffe04a' });
   spots = [{ x0: q.x, x1: q.x + q.w, gap: O.sp * 0.7, y: at(O, cy) }, { x0: ox, x1: ox + o.S, gap: Math.max(o.sp, 9), y: at(o, oy) }];
   const v = SET.map((s, i) => speed(S.T[i], s.mu));
-  if (nar) { const i = S.pick, s = SET[i], y = low; x.fillStyle = '#101b2c'; x.fillRect(0, y, W, cards); x.fillStyle = INK; x.fillRect(0, y - 1.5, W, 3); const c = '#fff', B = (r, a, b) => Gt.formula(x, r, a, b, 15, c); txt(x, s.say[0].toUpperCase() + s.say.slice(1) + ' string', 14, y + 20, { s: 16, w: 800, c: '#ffe04a' }); B(['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], 150, y + 20); if ($('slo').checked) txt(x, 'slow motion', W - 12, y + 20, { a: 'right', s: 13, w: 700, c: '#ffd45e' }); B(['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], 14, y + 51); B(['f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz'], 150, y + 51); txt(x, noteOf(freq(i)).replace(', a bit', ','), W - 12, y + 51, { a: 'right', s: 15, w: 800, c: '#8cf0a8' }); return; }
+  if (nar) { const i = S.pick, s = SET[i], y = low; x.fillStyle = '#0f192c'; x.fillRect(0, y, W, cards); x.fillStyle = Plain.edge; x.fillRect(0, y - 0.75, W, 1.5); const c = '#fff', B = (r, a, b) => Gt.formula(x, r, a, b, 15, c); txt(x, s.say[0].toUpperCase() + s.say.slice(1) + ' string', 14, y + 20, { s: 16, w: 800, c: '#ffe04a' }); B(['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], 150, y + 20); if ($('slo').checked) txt(x, 'slow motion', W - 12, y + 20, { a: 'right', s: 13, w: 700, c: '#ffd45e' }); B(['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], 14, y + 51); B(['f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz'], 150, y + 51); txt(x, noteOf(freq(i)).replace(', a bit', ','), W - 12, y + 51, { a: 'right', s: 15, w: 800, c: '#8cf0a8' }); return; }
   const a = left + 14 * u;
-  if (u < 0.85) { /* a phone turned sideways: one string at a time, in words large enough to read */ const i = S.pick, q = SET[i], w = 390 * u, h = 118 * u, y = H - 134 * u, z = 23 * u; Gt.card(x, a, y, w, h, '#ffb52e', 13 * u); txt(x, q.say[0].toUpperCase() + q.say.slice(1) + ' string', a + 22 * u, y + 24 * u, { s: z, w: 800, c: '#ffe04a' }); if ($('slo').checked) txt(x, 'slow motion', a + w - 16 * u, y + 24 * u, { a: 'right', s: 18 * u, w: 700, c: '#ffd45e' }); Gt.formula(x, ['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], a + 22 * u, y + 58 * u, z, '#fff'); txt(x, noteOf(freq(i)).replace(', a bit', ','), a + w - 16 * u, y + 58 * u, { a: 'right', s: z, w: 800, c: '#8cf0a8' }); Gt.formula(x, ['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], a + 22 * u, y + 93 * u, z, '#fff'); txt(x, 'f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz', a + w - 16 * u, y + 93 * u, { a: 'right', s: z, w: 800 }); return; }
+  if (u < 0.85) { /* a phone turned sideways: one string at a time, in words large enough to read */ const i = S.pick, q = SET[i], w = 390 * u, h = 118 * u, y = H - 134 * u, z = 23 * u; Plain.card(x, a, y, w, h, 13 * u); txt(x, q.say[0].toUpperCase() + q.say.slice(1) + ' string', a + 22 * u, y + 24 * u, { s: z, w: 800, c: '#ffe04a' }); if ($('slo').checked) txt(x, 'slow motion', a + w - 16 * u, y + 24 * u, { a: 'right', s: 18 * u, w: 700, c: '#ffd45e' }); Gt.formula(x, ['F', { s: 'T' }, ' = ' + f(S.T[i], 1) + ' N'], a + 22 * u, y + 58 * u, z, '#fff'); txt(x, noteOf(freq(i)).replace(', a bit', ','), a + w - 16 * u, y + 58 * u, { a: 'right', s: z, w: 800, c: '#8cf0a8' }); Gt.formula(x, ['v = ' + sig(LR('Wave speed', v[i], 1)) + ' m/s'], a + 22 * u, y + 93 * u, z, '#fff'); txt(x, 'f = ' + f(LR('Frequency', freq(i), 0.1), 1) + ' Hz', a + w - 16 * u, y + 93 * u, { a: 'right', s: z, w: 800 }); return; }
   /* the table under the neck, one row for each string in the same order */
-  const w = 390 * u, y0 = H - 141 * u, hh = 127 * u, rh = 16.6 * u, s = 14 * u, X = [18, 74, 176, 284, 372].map(q => a + q * u); Gt.card(x, a, y0, w, hh, '#ffb52e', 13 * u);
+  const w = 390 * u, y0 = H - 141 * u, hh = 127 * u, rh = 16.6 * u, s = 14 * u, X = [18, 74, 176, 284, 372].map(q => a + q * u); Plain.card(x, a, y0, w, hh, 13 * u);
   const hd = (r, px, al) => { const z = Gt.formula(x, r, 0, 0, s, '#9fb0c8', 1); Gt.formula(x, r, al ? px - z : px, y0 + 15 * u, s, '#9fb0c8'); }; hd(['µ (kg/m)'], X[1] + 74 * u, 1); hd(['F', { s: 'T' }, ' (N)'], X[2] + 46 * u, 1); hd(['v (m/s)'], X[3] + 30 * u, 1); hd(['f (Hz)'], X[4], 1);
   SET.forEach((q, i) => { const y = y0 + 34 * u + i * rh, c = i === S.pick ? '#ffe04a' : '#fff', R = (t, px) => txt(x, t, px, y, { a: 'right', s, w: 800, c }); txt(x, q.n, X[0] + 6 * u, y, { a: 'center', s, w: 800, c }); const [m, e] = Gt.sci(q.mu), r = [m + ' × 10', { p: f(e, 0) }], z = Gt.formula(x, r, 0, 0, s, c, 1); Gt.formula(x, r, X[1] + 74 * u - z, y, s, c); R(f(S.T[i], 1), X[2] + 46 * u); R(f(LR('Wave speed', v[i], 1), 0), X[3] + 30 * u); R(f(LR('Frequency', freq(i), 0.1), 1), X[4]); });
   /* the two equations, and how much the motion is slowed */
-  { const a = left + 412 * u; Gt.card(x, a, 20 * u, w, 61 * u, null, 13 * u); const eq = ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }], ew = Gt.formula(x, eq, a + 20 * u, 50 * u, 17 * u, '#fff'); Gt.formula(x, ['f = ', { over: [['v'], ['2L']] }], a + 20 * u + ew + 26 * u, 50 * u, 17 * u, '#fff'); { const slow = $('slo').checked, c = slow ? '#ffd45e' : '#9fb0c8'; txt(x, slow ? `Slow motion, ${SLOW6}×` : 'Real speed:', a + w - 16 * u, 41 * u, { a: 'right', s: 15 * u, w: 800, c }); txt(x, slow ? 'swing enlarged' : 'too fast to follow', a + w - 16 * u, 61 * u, { a: 'right', s: 15 * u, w: 800, c }); } }
+  { const a = left + 412 * u; Plain.card(x, a, 20 * u, w, 61 * u, 13 * u); const eq = ['v = ', { root: [{ over: [['F', { s: 'T' }], ['µ']] }] }], ew = Gt.formula(x, eq, a + 20 * u, 50 * u, 17 * u, '#fff'); Gt.formula(x, ['f = ', { over: [['v'], ['2L']] }], a + 20 * u + ew + 26 * u, 50 * u, 17 * u, '#fff'); { const slow = $('slo').checked, c = slow ? '#ffd45e' : '#9fb0c8'; txt(x, slow ? `Slow motion, ${SLOW6}×` : 'Real speed:', a + w - 16 * u, 41 * u, { a: 'right', s: 15 * u, w: 800, c }); txt(x, slow ? 'swing enlarged' : 'too fast to follow', a + w - 16 * u, 61 * u, { a: 'right', s: 15 * u, w: 800, c }); } }
 }
 
 /* a pulse on a string held at both ends: the sum of its mirror images, so it comes back upside down from each end */
 const WIDE = 0.03, bump = z => Math.exp(-((z / WIDE) ** 2)), pulseAt = (p, L) => px => { let y = 0; for (let k = -1; k <= 1; k++) { const z = ((p.s % (2 * L)) + 2 * L) % (2 * L); y += bump(px - z - 2 * k * L) - bump(-px - z - 2 * k * L); } return y; };
 function single(x, W, H, nar, dt) {
   const q = one(), u = nar ? 1 : Math.min(W / 816, H / 500), k = nar ? 0.72 : u, base = nar ? H - 106 : H * 0.69, y = nar ? base - 62 : H * 0.505, x0 = nar ? 34 : 60 * u, ppm = W - x0 - (nar ? 74 : 104 * u), x1 = x0 + q.L * ppm, A = nar ? Math.min(40, (y - 96) / 1.12) : 62 * u, p = S.pulse;
-  x.drawImage(Game.sheet(x, 'one', nar ? 1 : 0, W, H, g => { Gt.room(g, W, H, base, nar); Gt.chalkboard(g, nar ? 8 : W / 2 - 345 * u, nar ? 7 : 14 * u, nar ? W - 16 : 690 * u, nar ? 86 : 142 * u); Gt.ruler(g, x0, base + (nar ? 11 : 22 * u), ppm, 1, nar ? 25 : 31 * u, nar); }), 0, 0, W, H);
+  x.drawImage(Game.sheet(x, 'one', nar ? 1 : 0, W, H, g => { Plain.back(g, W, base); Plain.bench(g, W, H, base); Plain.card(g, nar ? 8 : W / 2 - 345 * u, nar ? 7 : 14 * u, nar ? W - 16 : 690 * u, nar ? 86 : 142 * u, nar ? 10 : 13); Plain.ruler(g, x0, base + (nar ? 11 : 22 * u), ppm, nar ? 25 : 31 * u, nar); }), 0, 0, W, H);
   /* the working, with the numbers of the sliders */
   { const wc = '#f3f7ef', s = nar ? (W < 370 ? 12.5 : 13.5) : 22 * u, l = nar ? 22 : W / 2 - 318 * u, r1 = nar ? 31 : 53 * u, r2 = nar ? 67 : 113 * u, show = LS('s1m') && LS('Linear density'), [m, e] = Gt.sci(q.mu);
     Gt.formula(x, show ? ['µ = ', { over: [['m'], ['L']] }, ' = ', { over: [[f(q.m * 1000, 1) + ' × 10', { p: '−3' }, ' kg'], [f(q.L, 2) + ' m']] }, ' = ', { c: '#ffe08a', row: [m + ' × 10', { p: f(e, 0) }, ' kg/m'] }] : ['µ = ', { over: [['m'], ['L']] }, ' = ?'], l, r1, s, wc);
@@ -186,7 +203,7 @@ function single(x, W, H, nar, dt) {
   /* an arrow that rides under the pulse */
   if (at !== null) { const px = x0 + at * ppm, py = y + A + (nar ? 9 : 16 * u), l = (nar ? 15 : 22 * u) * dir; x.lineCap = x.lineJoin = 'round'; for (const [c, lw] of [[INK, nar ? 7 : 9 * u], ['#7fe3ff', nar ? 3.6 : 5 * u]]) { x.beginPath(); x.moveTo(px - l, py); x.lineTo(px + l, py); x.moveTo(px + l - dir * 8 * k, py - 7 * k); x.lineTo(px + l, py); x.lineTo(px + l - dir * 8 * k, py + 7 * k); x.strokeStyle = c; x.lineWidth = lw; x.stroke(); } }
   /* the key, on the bench */
-  { const s = nar ? (W < 370 ? 13 : 14) : 17 * u, yy = nar ? H - 42 : H - 56 * u, gap = nar ? 22 : 0, xa = nar ? 24 : W / 2 - 326 * u, xb = nar ? 24 : W / 2 + 72 * u, yb = yy + gap; Gt.card(x, nar ? 6 : W / 2 - 352 * u, nar ? H - 58 : H - 78 * u, nar ? W - 12 : 704 * u, nar ? 53 : 70 * u, null, nar ? 10 : 13);
+  { const s = nar ? (W < 370 ? 13 : 14) : 17 * u, yy = nar ? H - 42 : H - 56 * u, gap = nar ? 22 : 0, xa = nar ? 24 : W / 2 - 326 * u, xb = nar ? 24 : W / 2 + 72 * u, yb = yy + gap; Plain.card(x, nar ? 6 : W / 2 - 352 * u, nar ? H - 58 : H - 78 * u, nar ? W - 12 : 704 * u, nar ? 53 : 70 * u, nar ? 10 : 13);
     x.beginPath(); x.arc(xa, yy, nar ? 6 : 8 * u, 0, TAU); x.fillStyle = '#ffe04a'; x.fill(); txt(x, 'one bit of the string: up and down only', xa + (nar ? 17 : 20 * u), yy, { s, w: 800, c: '#fff' }); x.beginPath(); x.moveTo(xb - 9 * k, yb); x.lineTo(xb + 10 * k, yb); x.moveTo(xb + 4 * k, yb - 6 * k); x.lineTo(xb + 10 * k, yb); x.lineTo(xb + 4 * k, yb + 6 * k); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#7fe3ff'; x.lineWidth = nar ? 3 : 4 * u; x.stroke();
     txt(x, 'the pulse: along the string at v', xb + (nar ? 17 : 22 * u), yb, { s, w: 800, c: '#fff' }); txt(x, nar ? 'slow motion' : `Slow motion, ${SLOW1}×, with the height enlarged`, nar ? W - 16 : W / 2, nar ? yb : H - 27 * u, { a: nar ? 'right' : 'center', s: nar ? 12.5 : 15.5 * u, w: 800, c: '#ffd45e' }); }
   spots = null;

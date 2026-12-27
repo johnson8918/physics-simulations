@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Demos, Simulations and Games</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=73">
+<link rel="preload" as="script" href="catalogue.js?v=74">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -218,6 +218,16 @@ html:not([data-side=games]):not([data-fade]) .hero:not(.sci){visibility:hidden}
 html{scrollbar-gutter:stable}
 .bar{position:sticky;top:0;z-index:6}
 @media(max-width:999px){.bar .tg{display:none}}
+/* the search box: assets/search.js fills both places. On a laptop it shares the row of All chapters, so no other row moves; on a phone, or with the tabs hidden, it is in the bar */
+.sr{position:relative;flex:none;border-radius:12px;background:#1a2338}
+.bar .sr{flex:0 1 132px;height:44px;margin-left:auto}.bar .sr~.tg{margin-left:0}
+.cl .sr,.cl:modal .sr{display:none}
+@media(max-width:999px){.bar .sr{height:44px}.bar .sr.on{position:absolute;z-index:1;inset:8px;height:auto}}
+@media(max-width:359px){.bar .sr:not(.on){flex-basis:44px}.bar .sr:not(.on) input::placeholder{color:transparent}}
+@media(min-width:1000px){html:not(.notabs) .bar .sr{display:none}.bar .sr.on{flex-basis:360px}
+.cl:not(:modal)>.navbar{position:relative;z-index:2}.cl:not(:modal) .sr{display:block;position:absolute;z-index:1;top:68px;right:12px;width:130px;height:42px;border-radius:10px}.cl:not(:modal) .sr.on{width:276px}
+.cl:not(:modal) .cr[data-n="0"]{width:140px;padding-left:12px}.cl:not(:modal) .cr[data-n="0"] i{display:none}}
+@media print{.sr{display:none}}
 @media(min-width:1000px){
 body{display:grid;grid-template-columns:300px minmax(0,1fr)}
 /* the bar holds only the Hide tabs button, over the picture; without the side panel it holds the course switch too */
@@ -335,10 +345,11 @@ footer :focus-visible{outline-color:#22b8f0}
 <body>
 <dialog class="cl" id="side" aria-label="Chapters">
   <div class="navbar"><button type="button" class="cb x" id="shut"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><div class="cs" role="group" aria-label="Course"></div></div>
+  <div class="sr"></div>
   <nav id="chapters" aria-label="Chapters"></nav>
 </dialog>
 <div>
-<div class="navbar bar"><button type="button" class="cb" id="tab" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button><div class="cs" role="group" aria-label="Course"></div><button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button></div>
+<div class="navbar bar"><button type="button" class="cb" id="tab" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button><div class="cs" role="group" aria-label="Course"></div><div class="sr"></div><button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button></div>
 <div class="tops">
 <header class="hero">
   <div class="wrap words">
@@ -413,10 +424,10 @@ footer :focus-visible{outline-color:#22b8f0}
 <!-- stars.js puts the star total here. It takes no height: the total stands on the line of the switches above, or at the end of the first chapter's heading where that line is too short -->
 <div class="wrap" data-stars></div>
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
-<footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
+<footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone. <a href="teachers.html" style="display:inline-block;margin:-10px -6px;padding:10px 6px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">For teachers</a></p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=73"></script>
+<script src="catalogue.js?v=74"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
@@ -466,7 +477,7 @@ function span(i, n, k) {
 function card(s, n, i, of) {
   const pic = s.page.split('/').pop().replace('.html', '.webp'), from = 'assets/previews/' + (only ? 'game/' : ''); /* previews/ has the simulations, previews/game/ the games */
   return `<a class="card" href="${simLink(s, n)}${only ? '#game' : ''}" style="--c2:${span(i, of, 2)};--c3:${span(i, of, 3)};--c4:${span(i, of, 4)}"><div class="in"><div class="pic"><img src="${from}${pic}" srcset="${from}small/${pic} 400w, ${from}${pic} 640w" sizes="auto, (max-width:491px) 40vw, (max-width:589px) 92vw, 320px" alt="" loading="lazy" width="640" height="400"></div>
-    <div class="txt"><span class="tags"><span class="tag">${esc(simTag(s))}</span>${only ? '' : quiz(s)}</span><b>${esc(only ? s.title : s.demo || s.title)}</b><p>${esc(only ? s.game || s.about : s.about)}</p></div></div></a>`;
+    <div class="txt"><span class="tags"><span class="tag">${esc(simTag(s))}</span>${only ? '' : quiz(s)}</span><b>${esc(only && s.play || s.title)}</b><p>${esc(only ? s.game || s.about : s.about)}</p></div></div></a>`;
 }
 function draw() {
   const from = $('chapters').scrollTop;
@@ -583,6 +594,7 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
   tell(); addEventListener('side', tell);
 }
 </script>
+<script src="assets/search.js?v=1" defer></script>
 <script src="assets/report.js?v=1" defer></script>
 <script src="assets/stars.js?v=13&p=2"></script>
 </body>

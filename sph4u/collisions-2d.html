@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Collisions on an air hockey table · SPH4U</title>
+<title>2D collisions · SPH4U</title>
 <meta name="description" content="Collide two pucks on an air hockey table in one or two dimensions, or aim a pool shot, and watch the momentum arrows add up to the same total.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
@@ -14,8 +14,8 @@
 <style>.panel.pool .lab{display:none}#score{font-weight:700;font-size:15px;margin:0}#said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=73"></script>
-<script src="../assets/site.js?v=79"></script>
+<script src="../catalogue.js?v=74"></script>
+<script src="../assets/site.js?v=80"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="An air hockey table or a pool table from above, with A, B and their velocity arrows, and a momentum diagram under it"></canvas></div>
@@ -30,7 +30,7 @@
     </div>
   </div>
   <div class="panel">
-    <h1>Collisions on <span class="forA">an air hockey table</span><span class="forP" hidden>a pool table</span></h1>
+    <h1>2D collisions</h1>
     <div class="gt" id="mode" role="group" aria-label="Simulation or game"><button data-v="air" aria-pressed="true">Simulation</button><button data-v="pool" aria-pressed="false">Physics game</button></div>
     <p class="note forP" hidden>Aim A and set its speed so that B stops right at the pocket with the yellow ring: inside the ring, or only just dropping in. Drag the tip of A’s arrow, or pull the cue. To aim more finely, drag the dotted line far from A.</p>
     <p class="note forA">Drag the pucks to where they start. Drag the tip of an arrow to set velocity: a longer arrow is faster. Puck B starts at rest, so pull its faint arrow to send it off. A heavier puck is wider.</p>
