@@ -4,7 +4,7 @@
    Coastlines, lakes and borders: Natural Earth (public domain), made by build/geo.js in units of 5 km.
 
    Flight.at(lat, lon)          a place on the map, in km
-   Flight.map(x, v, o)          sea, land, trees and mountains. v: { W, H, k, X(km), Y(km) }, k pixels per km. o: { calm }
+   Flight.map(x, v, o)          sea, land and the shading of the mountain ranges. v: { W, H, k, X(km), Y(km) }, k pixels per km. o.key: repaint when it changes
    Flight.rings(x, v, step)     circles at true distances from Ottawa; answers [distance, radius] of each for the labels
    Flight.mark(x, name, px, py, s)   a small drawn landmark that stands on (px, py)
    Flight.plane(x, px, py, a, s, o)   the plane, nose along bearing a. o: { jet, spin, ghost, shade }
@@ -31,12 +31,16 @@ window.Flight = (() => {
     lush: round([blob(-5, -63, 13, 9), blob(1, 21, 11, 5), blob(12, 104, 7, 9), blob(1, 114, 6, 5), blob(-5, 141, 7, 3), blob(15, -89, 5, 3)]),
     cap: round([[[83, -38], [82, -22], [76, -20], [70, -25], [66, -37], [61, -44], [64, -50], [70, -52], [76, -64], [80, -64]].map(q => at(...q))]) }; })());
 
-  /* where trees and mountains stand: [latitude, longitude]. On the screen they keep their size, and a new one waits for 21 pixels of room */
-  const PEAKS = [[60.5, -140], [57, -130], [53.5, -122], [51, -116.5], [47.5, -113.5], [43.5, -110], [39.5, -106.2], [37, -119], [27, -105], [63, -151], [36.5, -81.5], [54, -127], [68, -137], [46.4, 9.5], [42.6, 1], [62, 9], [65, 15], [43, 44], [60, 59.5], [66, 62], [30, 81], [28.5, 88], [33, 97], [37, 73], [49, 88], [52, 98], [58, 133], [64, 145], [67, 170], [62, 128], [36, 138], [-10, -76], [-17, -69], [-30, -70], [-40, -71.5], [4, -76], [32, -5], [9, 39], [-36.5, 148.3], [-28, 152], [-4, 138], [31, 103]];
-  const FIRS = [[48.5, -76], [50, -84], [52, -90], [54, -97], [56, -104], [57.5, -112], [59, -120], [50.5, -71], [53, -73], [54, -65], [47, -67], [61, -110], [45, -89], [46, -122.5], [41, -123], [55, -119], [63, -125], [60, 25], [62, 35], [60, 45], [58, 70], [60, 80], [58, 90], [62, 100], [57, 106], [60, 115], [55, 125], [51, 133], [66, 110], [64, 90], [63, 17], [46, 128], [52, 23], [44, 143]];
-  const peak = (x, a, b, s) => { x.fillStyle = '#6d7f86'; x.beginPath(); x.moveTo(a - 8 * s, b + 5 * s); x.lineTo(a - 1 * s, b - 8 * s); x.lineTo(a + 3 * s, b - 2 * s); x.lineTo(a + 5 * s, b - 5 * s); x.lineTo(a + 11 * s, b + 5 * s); x.closePath(); x.fill(); x.fillStyle = '#4d5f69'; x.beginPath(); x.moveTo(a - 1 * s, b - 8 * s); x.lineTo(a + 3 * s, b - 2 * s); x.lineTo(a + 6 * s, b + 5 * s); x.lineTo(a + 1 * s, b + 5 * s); x.lineTo(a + 1.4 * s, b - 1 * s); x.closePath(); x.fill(); x.fillStyle = '#eef4f8'; x.beginPath(); x.moveTo(a - 1 * s, b - 8 * s); x.lineTo(a - 3.4 * s, b - 3.6 * s); x.lineTo(a - 1.6 * s, b - 4.4 * s); x.lineTo(a - 0.4 * s, b - 3 * s); x.lineTo(a + 1.7 * s, b - 4 * s); x.closePath(); x.fill(); };
-  const fir = (x, a, b, s) => { x.fillStyle = '#4b3a29'; x.fillRect(a - 0.8 * s, b + 3 * s, 1.6 * s, 3 * s); for (const [y, w, c] of [[4, 4.6, '#1d5137'], [1, 3.9, '#236043'], [-2.2, 3, '#2b7050']]) { x.fillStyle = c; x.beginPath(); x.moveTo(a - w * s, b + y * s); x.lineTo(a, b + (y - 5.6) * s); x.lineTo(a + w * s, b + y * s); x.closePath(); x.fill(); } };
-  let spots = null;
+  /* mountain ranges as they lie on the ground: [half width in degrees, then latitude, longitude along the crest] */
+  const RANGES = [[2.6, 66, -141, 62.5, -137, 58, -129, 54, -123, 50.5, -116.5, 47, -113.5, 43.5, -110.5, 39.5, -106.3, 35.5, -105.8], [1.6, 60.5, -141, 56.5, -131, 51.5, -125.5, 47, -121.6, 42, -122, 37.5, -119, 34.5, -117.5], [1.7, 61, -153, 63.2, -150.5, 62.4, -143], [1.5, 68.3, -160, 68.6, -149, 68.6, -141], [1.3, 45.5, -69.5, 42, -74.5, 38.5, -79.3, 35.3, -83.4], [1.8, 30.5, -108.5, 26, -105.8, 21.5, -103.5], [1.2, 27, -101, 23, -99.8, 18.5, -97.5], [1.9, 9, -73, 3, -76.3, -3, -78.8, -9.5, -77, -15.5, -72, -22, -67.5, -30, -69.8, -38, -71, -47, -72.8], [1.6, 44.5, 7, 46.3, 9.8, 47.3, 13.5], [0.9, 43, -1, 42.4, 2.2], [1.7, 60, 7, 64.5, 13.5, 68.3, 18.5], [1.3, 48.8, 21, 46, 25.3], [1.4, 43.4, 41, 41.8, 47], [1.5, 51.5, 58.5, 57, 59, 62.5, 60, 67, 65], [1.8, 31, -8, 33.5, -3, 35.5, 5], [2.4, 14, 38.5, 9, 39, 5, 37.5], [2.2, 30, 50, 34, 47, 37, 44], [2.8, 36.3, 70.5, 34.5, 76.5, 30, 81.5, 28, 87.5, 28.6, 94.5], [2.6, 39, 72, 41.8, 78, 43.3, 86], [2.2, 36, 78, 36.6, 87, 35, 96, 33, 101], [2, 50, 86.5, 47, 92, 45.5, 97], [2, 52, 98, 54.5, 109, 56, 119, 54.5, 130], [2.1, 71, 127.5, 66, 128.5, 62.5, 135, 63.5, 144, 66.5, 151], [1.6, 61, 163, 56, 160, 52.5, 158], [1.6, 28, 102.5, 25, 99, 20.5, 97.5], [1.1, 35.5, 137.8, 39.5, 140.7], [1.5, -3.5, 135, -5, 141, -7.5, 146], [1.6, -18, 145.3, -25, 150.5, -31, 151.5, -36.6, 148.3], [1.2, -42, 172.8, -44.8, 168.3], [1.2, -29, 29, -32, 27]];
+  /* each range becomes a soft base, and a few crests that run along it. A crest is light on the side toward the top left and dark on the other */
+  let relief = null;
+  const hills = () => relief || (relief = (() => { const base = [], lit = [], dark = []; const rnd = (() => { let q = 7; return () => (q = q * 16807 % 2147483647) / 2147483647; })();
+    for (const [w0, ...c] of RANGES) { const q = []; for (let i = 0; i < c.length; i += 2) q.push(at(c[i], c[i + 1])); const w = w0 * 111, pts = []; for (let i = 0; i < q.length - 1; i++) { const n = Math.max(2, Math.round(Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) / 60)); for (let k = 0; k < n; k++) { const u = k / n, a = q[Math.max(0, i - 1)], b = q[i], e = q[i + 1], g = q[Math.min(q.length - 1, i + 2)], h = m => 0.5 * (2 * b[m] + (e[m] - a[m]) * u + (2 * a[m] - 5 * b[m] + 4 * e[m] - g[m]) * u * u + (3 * b[m] - a[m] - 3 * e[m] + g[m]) * u ** 3); pts.push([h(0), h(1)]); } } pts.push(q[q.length - 1]);
+      const N = pts.length, nor = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }, fat = i => Math.sin(Math.PI * clampU((i + 0.6) / (N + 0.2))) ** 0.55; base.push([pts, w]);
+      const rows = w0 > 1.4 ? [-0.5, 0, 0.5] : [-0.25, 0.3]; for (const r of rows) { let i = Math.floor(rnd() * 3); while (i < N - 2) { const len = 4 + Math.floor(rnd() * 5), e = Math.min(N - 1, i + len), top = [], out = [], in_ = []; for (let k = i; k <= e; k++) { const n = nor(k), z = w * fat(k), wob = z * (r + 0.13 * Math.sin(k * 1.9 + r * 9)), u = Math.sin(Math.PI * (k - i) / (e - i)), p = [pts[k][0] + n[0] * wob, pts[k][1] + n[1] * wob], s = n[0] * 0.7 + n[1] * -0.7 > 0 ? 1 : -1, d = z * 0.32 * u; top.push(p); out.push([p[0] + n[0] * s * d, p[1] + n[1] * s * d]); in_.push([p[0] - n[0] * s * d * 0.75, p[1] - n[1] * s * d * 0.75]); } dark.push([...top, ...out.reverse()]); lit.push([...top, ...in_.reverse()]); i = e + (rnd() < 0.5 ? 0 : 1); } } }
+    return { base: base.map(([p, w]) => [trace([p], false), w]), lit: round(lit), dark: round(dark) }; })());
+  const clampU = v => Math.max(0, Math.min(1, v));
   const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 
   /* the map is painted once, with room to spare on every side, then slid along; it is painted again when the scale changes or the spare room runs out */
@@ -45,11 +49,11 @@ window.Flight = (() => {
     const z = x.getTransform().a, ox = v.X(0), oy = v.Y(0), w = v.W + 2 * SPARE, h = v.H + 2 * SPARE, key = [v.W, v.H, v.k.toPrecision(6), z.toFixed(4), o.key || ''].join();
     if (!had || had.key !== key || Math.abs(ox - had.ox) > SPARE || Math.abs(oy - had.oy) > SPARE) {
       const pw = Math.ceil(w * z), ph = Math.ceil(h * z); if (sheet.width !== pw || sheet.height !== ph) { sheet.width = pw; sheet.height = ph; }
-      had = { key, ox, oy }; const g = sheet.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); paint(g, { W: w, H: h, k: v.k, X: e => v.X(e) + SPARE, Y: n => v.Y(n) + SPARE }, { keep: o.keep && ((a, b) => o.keep(a - SPARE, b - SPARE)) });
+      had = { key, ox, oy }; const g = sheet.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); paint(g, { W: w, H: h, k: v.k, X: e => v.X(e) + SPARE, Y: n => v.Y(n) + SPARE });
     }
     x.drawImage(sheet, 0, 0, sheet.width, sheet.height, ox - had.ox - SPARE, oy - had.oy - SPARE, sheet.width / z, sheet.height / z);
   }
-  function paint(x, v, o) {
+  function paint(x, v) {
     const { W, H, k, X, Y } = v, p = paths(), ox = X(0), oy = Y(0), wide = w => w / k; x.save(); x.fillStyle = '#060c18'; x.fillRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round';
     x.beginPath(); x.arc(ox, oy, EDGE * k, 0, TAU); x.fillStyle = '#14446b'; x.fill(); x.save(); x.clip();
     /* small waves, fixed to the sea */
@@ -59,14 +63,10 @@ window.Flight = (() => {
     x.fillStyle = 'rgba(205,228,241,.34)'; x.fill(p.floe); x.fillStyle = 'rgba(226,241,249,.5)'; x.fill(p.floe2);
     /* shallow water along the shore, then the land and what grows on it */
     x.strokeStyle = 'rgba(92,176,206,.34)'; x.lineWidth = wide(9); x.stroke(p.land); x.stroke(p.ice); x.strokeStyle = 'rgba(126,205,224,.36)'; x.lineWidth = wide(4.5); x.stroke(p.land); x.stroke(p.ice);
-    x.fillStyle = '#4c8a4e'; x.fill(p.land); x.save(); x.clip(p.land); x.fillStyle = '#35744a'; x.fill(p.boreal); x.fillStyle = '#7f9a83'; x.fill(p.tundra); x.fillStyle = '#c9a869'; x.fill(p.sand); x.fillStyle = '#2f7a45'; x.fill(p.lush); x.fillStyle = '#e8f1f6'; x.fill(p.cap); x.restore();
+    x.fillStyle = '#4c8a4e'; x.fill(p.land); x.save(); x.clip(p.land); x.fillStyle = '#35744a'; x.fill(p.boreal); x.fillStyle = '#7f9a83'; x.fill(p.tundra); x.fillStyle = '#c9a869'; x.fill(p.sand); x.fillStyle = '#2f7a45'; x.fill(p.lush); const m = hills(); for (const [q, w] of m.base) for (const [f, c] of [[2.1, 'rgba(92,84,58,.09)'], [1.6, 'rgba(92,84,58,.11)'], [1.05, 'rgba(92,84,58,.13)']]) { x.strokeStyle = c; x.lineWidth = w * f; x.stroke(q); } x.fillStyle = 'rgba(20,38,34,.2)'; x.fill(m.dark); x.fillStyle = 'rgba(244,240,214,.17)'; x.fill(m.lit); x.fillStyle = '#e8f1f6'; x.fill(p.cap); x.restore();
     x.fillStyle = '#e8f1f6'; x.fill(p.ice); x.fillStyle = '#14446b'; x.fill(p.lakes);
     x.strokeStyle = 'rgba(10,28,40,.62)'; x.lineWidth = wide(1.3); x.stroke(p.land); x.stroke(p.ice); x.lineWidth = wide(0.9); x.stroke(p.lakes);
     x.strokeStyle = 'rgba(245,250,240,.5)'; x.lineWidth = wide(1.3); x.setLineDash([wide(5), wide(4)]); x.stroke(p.border); x.setLineDash([]); x.restore();
-    /* trees and mountains */
-    spots = spots || [...PEAKS.map(q => [...at(...q), 1]), ...FIRS.map(q => [...at(...q), 0])]; const put = [], keep = o.keep || (() => true);
-    for (const [e, n, m] of spots) { const a = X(e), b = Y(n); if (a < -9 || b < -9 || a > W + 9 || b > H + 9 || !keep(a, b) || put.some(q => Math.abs(q[0] - a) < 21 && Math.abs(q[1] - b) < 17)) continue; put.push([a, b, m]); }
-    put.sort((a, b) => a[1] - b[1]).forEach(([a, b, m]) => m ? peak(x, a, b, 0.95) : fir(x, a, b, 0.95));
     x.restore();
   }
 
@@ -91,7 +91,8 @@ window.Flight = (() => {
     /* palms, a beach and downtown towers in the sun */
     'Los Angeles'(x) { pad(x, 26, '#e3c37d'); dot(x, 13, -30, 8, '#ffc53d'); box(x, -4, -27, 8, 27, '#7f93b5'); box(x, 5, -20, 8, 20, '#a5b4cb'); box(x, 14, -14, 7, 14, '#8b9dbb'); box(x, -2.4, -33, 4.8, 6, '#93a6c5'); for (const [a, n, h] of [[-2.6, 5, 23], [6.4, 4, 17], [15.2, 3, 11]]) for (let i = 0; i < n; i++) for (const q of [0, 2.7]) box(x, a + q, -h + i * 4.3, 1.5, 2, '#ffe9a8', null); const palm = (a, h, m) => { x.strokeStyle = INK; x.lineWidth = 3.6; const stem = () => { x.beginPath(); x.moveTo(a, 0); x.quadraticCurveTo(a + m * 1, -h * 0.5, a + m * 3, -h); x.stroke(); }; stem(); x.strokeStyle = '#9b7046'; x.lineWidth = 2; stem(); for (const [u, w] of [[-9, 3], [-7.5, -4], [-2, -7.5], [4, -6.5], [8.5, -2], [8, 4]]) { x.beginPath(); x.moveTo(a + m * 3, -h); x.quadraticCurveTo(a + m * 3 + u * 0.55, -h + w - 4.5, a + m * 3 + u, -h + w); x.quadraticCurveTo(a + m * 3 + u * 0.5, -h + w * 0.5 - 0.6, a + m * 3, -h); x.fillStyle = '#2f9a58'; x.fill(); x.strokeStyle = INK; x.lineWidth = 0.8; x.stroke(); } }; palm(-19, 24, 1); palm(-10, 32, -1); },
   };
-  const mark = (x, name, a, b, s = 1) => { x.save(); x.translate(a, b); x.scale(s, s); x.lineJoin = x.lineCap = 'round'; MARKS[name](x); x.restore(); };
+  /* the landmark sits inside a round pin whose point is at (a, b), or a plain round sign when point is false, so it reads as a sign and not as something standing on the ground */
+  const mark = (x, name, a, b, s = 1, point = true) => { x.save(); x.translate(a, b); x.scale(s, s); x.lineJoin = x.lineCap = 'round'; const r = 24, cy = -33, g = 0.42; x.beginPath(); if (point) { x.moveTo(0, 0); x.arc(0, cy, r, Math.PI / 2 + g, Math.PI / 2 - g + TAU); } else x.arc(0, cy, r, 0, TAU); x.closePath(); x.fillStyle = '#f4f8fc'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6; x.stroke(); x.beginPath(); x.arc(0, cy, r - 3, 0, TAU); x.fillStyle = '#8fc7ea'; x.fill(); x.clip(); x.translate(0, cy + 14.5); x.scale(0.68, 0.68); x.fillStyle = '#6fae62'; x.fillRect(-40, -2, 80, 40); MARKS[name](x); x.restore(); };
 
   /* ---- the plane from above, nose up at bearing 0, about 46 pixels long at s = 1. A jet above 500 km/h, a propeller plane below ---- */
   function body(x, jet, spin, flat) {
@@ -109,8 +110,9 @@ window.Flight = (() => {
   }
   function plane(x, a, b, turn, s, o = {}) { x.save(); if (o.shade) { x.save(); x.translate(a + 7 * s, b + 11 * s); x.rotate(turn); x.scale(s * 0.94, s * 0.94); x.globalAlpha = 0.3; body(x, o.jet, 0, '#04101c'); x.restore(); } x.translate(a, b); x.rotate(turn); x.scale(s, s); if (o.ghost) { x.globalAlpha = 0.5; } body(x, o.jet, o.spin || 0); x.restore(); }
 
-  const PUFF = [[[-15, 1, 8], [-5, -5, 11], [8, -3, 10], [17, 2, 7]], [[-12, 0, 8], [0, -4, 10], [11, 1, 7]], [[-20, 2, 6], [-10, -3, 9], [3, -6, 11], [15, -1, 9], [23, 3, 5]]];
-  function cloud(x, a, b, s, n) { const q = PUFF[n % 3], put = (dx, dy, c, g) => { x.fillStyle = c; x.beginPath(); for (const [u, v, r] of q) { x.moveTo(a + dx + (u + r + g) * s, b + dy + v * s); x.arc(a + dx + u * s, b + dy + v * s, (r + g) * s, 0, TAU); } x.fill(); }; put(6 * s, 13 * s, 'rgba(4,16,30,.16)', 0); put(0, 0, 'rgba(238,246,252,.62)', 0); put(-1 * s, -2 * s, 'rgba(255,255,255,.5)', -2.4); }
+  /* a thin patch of cloud seen from straight above, with its soft shadow on the ground: [right, down, radius] */
+  const PUFF = [[[-19, 3, 8], [-9, -4, 10], [-3, 6, 9], [6, -2, 11], [14, 6, 8], [21, -1, 6]], [[-11, 5, 8], [-6, -6, 9], [4, 1, 10], [10, 9, 7], [12, -6, 7]], [[-26, -2, 6], [-16, 3, 9], [-6, -3, 9], [4, 4, 10], [15, -2, 9], [25, 3, 6]]];
+  function cloud(x, a, b, s, n) { const put = (dx, dy, c, g) => { x.fillStyle = c; x.beginPath(); for (const [u, v, r] of PUFF[n % 3]) { const R = (r + g) * s; x.moveTo(a + dx + u * s + R, b + dy + v * s); x.arc(a + dx + u * s, b + dy + v * s, R, 0, TAU); } x.fill(); }; put(7 * s, 10 * s, 'rgba(4,16,30,.12)', 0); put(0, 0, 'rgba(238,246,252,.18)', 2.5); put(0, 0, 'rgba(244,249,253,.36)', -1); }
 
   /* ---- the wind rose. The arrow runs from the side the wind comes from to the side it blows toward ---- */
   function rose(x, cx, cy, r) {

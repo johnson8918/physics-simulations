@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 <style>
 #ct{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+#ct button{line-height:1.2;padding:6px 4px}#ct small{display:block;font-size:12.5px;font-weight:600;color:var(--mute)}
 .rim{display:flex;justify-content:space-between;padding:0 6px;margin-top:-3px;font-size:12px;line-height:13px;font-weight:700;color:var(--mute)}
 .rim i{font-style:normal}
 html.full.bare .sim .panel{column-gap:16px}html.full.bare .sim .panel>.lg{flex:1 1 238px;max-width:300px}html.full.bare .sim .panel>.cities{flex:0 0 222px}html.full.bare .sim .panel>.view{flex:0 0 204px}html.full.bare .sim .panel .view .seg button{padding:0 7px}html.full.bare .long{display:none}
@@ -38,7 +39,7 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .sim .panel>.lg{flex:1
   <div class="panel">
     <h1>Flying in the wind</h1>
     <p class="note">Fly from Ottawa to the city. The plane (P) moves through the air (A), and the air moves over the ground (G).</p>
-    <div class="ctl cities"><label>Fly to</label><div class="seg" role="group" aria-label="Fly to" id="ct"><button data-v="L" aria-pressed="true">London, UK</button><button data-v="S" aria-pressed="false">Sydney</button><button data-v="H" aria-pressed="false">Shanghai</button><button data-v="A" aria-pressed="false">Los Angeles</button></div></div>
+    <div class="ctl cities"><label>Fly to</label><div class="seg" role="group" aria-label="Fly to" id="ct"><button data-v="L" aria-pressed="true">London<small>UK</small></button><button data-v="S" aria-pressed="false">Sydney<small>Australia</small></button><button data-v="H" aria-pressed="false">Shanghai<small>China</small></button><button data-v="A" aria-pressed="false">Los Angeles<small>United States</small></button></div></div>
     <div class="ctl"><label for="hd"><span>Heading <span class="long">(0 points at the city)</span></span> <output id="hdo"></output></label><input type="range" id="hd" min="-90" max="90" step="0.5" value="0"></div>
     <div class="row"><button class="btn acc" id="go">Take off</button><button class="btn" id="re">Reset</button><button class="btn" id="nw">New wind</button></div>
     <div class="ctl"><label for="va"><span>Airspeed v<sub>PA</sub></span> <output id="vao"></output></label><input type="range" id="va" min="200" max="900" step="10" value="800"></div>
@@ -57,17 +58,17 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .sim .panel>.lg{flex:1
   </div>
 </section>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=8"></script>
-<script src="../assets/flight.js?v=1"></script>
+<script src="../assets/sound.js?v=9"></script>
+<script src="../assets/flight.js?v=2"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, txt, panel, line, arrow, sym, tiles, unit, set, seg, loop, LS, LP } = Kit, F = Flight;
 /* distance (km) and starting direction (degrees clockwise from [N]) of the shortest route from Ottawa, on the WGS 84 Earth */
 const CITY = {
-  L: { name: 'London', mark: 'London', d: 5380, b: 54.0, ring: 2000, home: [-4, 66], say: [[56, -96, 'Canada'], [71, -41, 'Greenland'], [37, -48, 'Atlantic Ocean'], [43, 4, 'Europe'], [23, 2, 'Africa'], [36, -100, 'United States']], ang: 96 },
-  S: { name: 'Sydney', mark: 'Sydney', d: 15860, b: 271.4, ring: 5000, home: [44, 22], say: [[58, -108, 'Canada'], [2, -152, 'Pacific Ocean'], [-24, 124, 'Australia'], [60, 105, 'Asia'], [-12, -58, 'South America'], [-80, -120, 'Antarctica'], [9, 20, 'Africa']], ang: 222 },
-  H: { name: 'Shanghai', mark: 'Shanghai', d: 11340, b: 345.1, ring: 5000, home: [0, 66], say: [[57, -108, 'Canada'], [86, 60, 'Arctic Ocean'], [30, -52, 'Atlantic Ocean'], [61, 88, 'Russia'], [35, -160, 'Pacific Ocean'], [47, 18, 'Europe'], [22, 5, 'Africa'], [22, 78, 'India']], ang: 262 },
-  A: { name: 'Los Angeles', mark: 'Los Angeles', d: 3810, b: 265.7, ring: 1000, home: [44, 22], say: [[54, -104, 'Canada'], [39, -97, 'United States'], [27, -103.5, 'Mexico'], [34, -133, 'Pacific Ocean'], [31, -69, 'Atlantic Ocean']], ang: 205 },
+  L: { name: 'London', land: 'UK', mark: 'London', d: 5380, b: 54.0, ring: 2000, home: [-4, 66], say: [[71, -41, 'Greenland'], [37, -48, 'Atlantic Ocean'], [43, 4, 'Europe'], [23, 2, 'Africa']], ang: 96 },
+  S: { name: 'Sydney', land: 'Australia', mark: 'Sydney', d: 15860, b: 271.4, ring: 5000, home: [44, 22], say: [[2, -152, 'Pacific Ocean'], [60, 105, 'Asia'], [-12, -58, 'South America'], [-80, -120, 'Antarctica'], [9, 20, 'Africa']], ang: 222 },
+  H: { name: 'Shanghai', land: 'China', mark: 'Shanghai', d: 11340, b: 345.1, ring: 5000, home: [0, 66], say: [[86, 60, 'Arctic Ocean'], [30, -52, 'Atlantic Ocean'], [35, -160, 'Pacific Ocean'], [47, 18, 'Europe'], [22, 5, 'Africa']], ang: 262 },
+  A: { name: 'Los Angeles', land: 'United States', mark: 'Los Angeles', d: 3810, b: 265.7, ring: 1000, home: [44, 22], say: [[34, -133, 'Pacific Ocean'], [31, -69, 'Atlantic Ocean']], ang: 205 },
 };
 let id = 'L', t = 0, on = false, view = 'G', clock = 0, air = [0, 0], reached = {}, ended = 0, told = '';
 const now = () => {
@@ -88,7 +89,7 @@ seg($('ct'), v => { id = v; $('hd').value = 0; Kit.refill(); restart(); }); seg(
 $('go').onclick = () => { if (ended) restart(); on = !on; if (!on) Sfx.cut(); }; $('re').onclick = restart;
 $('nw').onclick = () => { for (let i = 0; i < 400; i++) { $('vw').value = 60 + 5 * Math.floor(Math.random() * 37); $('wf').value = 5 * Math.floor(Math.random() * 72); $('hd').value = 0; const p = now(), a = p.q[0] * p.z[1] - p.q[1] * p.z[0]; if (p.can && p.w < 0.75 * p.v && Math.abs(a) / p.c.d > 0.35 * p.w && !p.hit) break; } Kit.refill(); restart(); };
 ['hd', 'va', 'vw', 'wf'].forEach(i => $(i).addEventListener('input', restart));
-Sfx.use('plane', 'wind', 'ding');
+Sfx.use('jet', 'wind', 'ding');
 
 /* clouds and wind marks ride with the air. Their places repeat every S pixels at the starting scale */
 const CL = [[0.08, 0.2, 0], [0.34, 0.72, 1], [0.6, 0.12, 2], [0.82, 0.55, 0], [0.16, 0.92, 2], [0.55, 0.42, 1]], ST = [[0.1, 0.5], [0.3, 0.25], [0.52, 0.8], [0.75, 0.3], [0.9, 0.9], [0.2, 0.05], [0.66, 0.58], [0.44, 0.03], [0.02, 0.76], [0.86, 0.1]];
@@ -101,9 +102,9 @@ loop(dt => {
   const step = on ? Math.min(dt * p.rate, p.T - t) : ended ? 0 : dt * p.idle; if (on) { t += step; if (t >= p.T - 1e-9) { t = p.T; on = false; ended = 1e-6; if (p.hit) reached[id] = 1; } } else if (ended) ended += dt;
   if (on || !ended) { air[0] += p.q[0] * step; air[1] += p.q[1] * step; }
   const done = ended > 0, open = $('pa').checked || t > 0, known = LS('vw'), late = done && !p.hit && !p.can;
-  if (on) { Sfx.hold('plane', 0.5, 0.7 + 0.6 * p.v / 900); if (p.w && known) Sfx.hold('wind', 0.12 + 0.5 * p.w / 300, 0.8 + 0.5 * p.w / 300); if (p.hit) Sfx.soon('land', 'ding', (p.T - t) / p.rate, { k: 0.8 }); }
+  if (on) { Sfx.hold('jet', 0.6, 0.8 + 0.25 * p.v / 900); if (p.w && known) Sfx.hold('wind', 0.12 + 0.5 * p.w / 300, 0.8 + 0.5 * p.w / 300); if (p.hit) Sfx.soon('land', 'ding', (p.T - t) / p.rate, { k: 0.8 }); }
   $('hdo').textContent = dir(p.h); $('vao').textContent = p.v + ' km/h'; $('vwo').textContent = p.w ? p.w + ' km/h' : 'no wind'; $('wfo').textContent = dir(p.from, 0) + ', toward ' + dir(p.to, 0); set($('go'), on ? 'Pause' : done ? 'Fly again' : t ? 'Resume' : 'Take off');
-  for (const b of $('ct').children) { const n = b.dataset.v === 'L' ? 'London, UK' : CITY[b.dataset.v].name; set(b, (reached[b.dataset.v] ? '✓ ' : '') + n); }
+  for (const b of $('ct').children) { const q = CITY[b.dataset.v]; set(b, `${reached[b.dataset.v] ? '✓ ' : ''}${q.name}<small>${q.land}</small>`); }
 
   /* the map, seen from the ground or moving along with the air */
   const inset = nar ? 124 : 0, mw = nar ? W : W - 250, mh = H - inset, off = view === 'A' ? [p.q[0] * t, p.q[1] * t] : [0, 0], me = [p.g[0] * t, p.g[1] * t], S = q => [q[0] - off[0], q[1] - off[1]];
@@ -115,7 +116,7 @@ loop(dt => {
   const hm = c.home.map(v => v * (nar ? 0.8 : 1)), o = at([0, 0]), z = at(p.z), pl = at(me), sz = nar ? 0.72 : 0.95;
   x.save(); x.beginPath(); x.rect(0, 0, W, mh); x.clip();
   const far = (a, b) => { const L2 = (z[0] - o[0]) ** 2 + (z[1] - o[1]) ** 2, u = clamp(((a - o[0]) * (z[0] - o[0]) + (b - o[1]) * (z[1] - o[1])) / L2, 0, 1); return Math.hypot(a - o[0] - u * (z[0] - o[0]), b - o[1] - u * (z[1] - o[1])); };
-  F.map(x, vw, { key: id, keep: (a, b) => far(a, b) > 22 && Math.hypot(a - o[0] - hm[0], b - o[1] - hm[1] + 20) > 34 && Math.hypot(a - z[0], b - z[1] + 34) > 36 });
+  F.map(x, vw, { key: id });
   /* air: clouds, and wind marks as long as the wind is strong */
   { const k0 = look(fix, box).k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
     if (p.w && known && view === 'G') { const u = [p.q[0] / p.w, -p.q[1] / p.w], l = (nar ? 8 : 10) + p.w * (nar ? 0.13 : 0.17); for (const q of ST) ride(q, 80, (a, b) => { const e = [a + u[0] * l, b + u[1] * l], s = [a - u[0] * l, b - u[1] * l]; x.save(); x.lineCap = 'round'; x.strokeStyle = 'rgba(150,226,255,.62)'; x.lineWidth = nar ? 1.6 : 2; x.beginPath(); x.moveTo(...s); x.quadraticCurveTo(a - u[1] * 4, b + u[0] * 4, ...e); x.stroke(); x.beginPath(); for (const m of [-1, 1]) { x.moveTo(...e); x.lineTo(e[0] - 6 * u[0] + m * 4 * u[1], e[1] - 6 * u[1] - m * 4 * u[0]); } x.stroke(); x.restore(); }); }
@@ -130,7 +131,7 @@ loop(dt => {
 
   /* the route, the city and its landing circle */
   line(x, [o, z], 'rgba(255,255,255,.75)', 1.8, [3, 6]); const rr0 = p.R * k; x.beginPath(); x.arc(...z, rr0, 0, TAU); x.fillStyle = 'rgba(255,214,10,.2)'; x.fill(); x.strokeStyle = C.YE; x.lineWidth = 2; x.stroke();
-  F.mark(x, 'Ottawa', o[0] + hm[0], o[1] + hm[1], sz);
+  F.mark(x, 'Ottawa', o[0] + hm[0], o[1] + hm[1] + 6 * sz, sz, false);
   F.mark(x, c.mark, z[0], z[1] - rr0 - 5, sz);
   Kit.disc(x, ...o, 4.5, '#fff', '#0a1526', 1.5); if (!done || !p.hit) Kit.disc(x, ...z, 3.5, C.YE, '#0a1526', 1.2);
 
@@ -152,7 +153,7 @@ loop(dt => {
   const h1 = nar ? 46 : 52, g0 = x.createLinearGradient(0, 0, 0, h1 + 14); g0.addColorStop(0, 'rgba(7,14,28,.94)'); g0.addColorStop(0.72, 'rgba(7,14,28,.86)'); g0.addColorStop(1, 'rgba(7,14,28,0)'); x.fillStyle = g0; x.fillRect(0, 0, W, h1 + 14);
   const head = done ? p.hit ? `You reached ${c.name} in ${hrs(p.T)}!` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : p.vg < 1 ? 'The wind cancels your airspeed' : `The wind carried you away from ${c.name}` : t ? `${hrs(t)} in the air` : `Fly from Ottawa to ${c.name}`;
   const sub = done ? late ? 'No heading works in this wind at this airspeed' : p.hit ? '' : 'Change the heading and fly again' : `${km(c.d)} km ${dir(c.b)} of Ottawa`;
-  txt(x, head, mw / 2, sub ? 16 : 24, { a: 'center', s: nar ? 15.5 : 18, w: 800, c: done ? p.hit ? '#ffe04a' : '#ffb3a7' : '#f4f7fb' }); if (sub) txt(x, sub, mw / 2, nar ? 35 : 38, { a: 'center', s: nar ? 12.5 : 14, w: 600, c: '#c4d2e6' });
+  txt(x, head, mw / 2, sub ? 16 : 24, { a: 'center', s: Math.min(1, (mw - 20) / Kit.width(x, head, nar ? 15.5 : 18, 800)) * (nar ? 15.5 : 18), w: 800, c: done ? p.hit ? '#ffe04a' : '#ffb3a7' : '#f4f7fb' }); if (sub) txt(x, sub, mw / 2, nar ? 35 : 38, { a: 'center', s: nar ? 12.5 : 14, w: 600, c: '#c4d2e6' });
   { const h = p.T ? on || t ? p.rate : p.idle : p.idle, s = view === 'A' && t ? nar ? 'Seen from the air' : 'Seen from the air: the ground slides past' : `1 s here is ${h < 10 ? f(h, 1) : f(h, 0)} h of flying`; const mg = nar ? 10 : 14, wide = F.width(x, s, nar ? 11.5 : 13, 600), low = o[1] + hm[1] > mh - 42, right = low && o[0] + hm[0] - 30 < mg + wide && o[0] + hm[0] < mw / 2 + 12; F.label(x, s, right ? mw - mg : mg, mh - (nar ? 11 : 15), { a: right ? 'right' : 'left', s: nar ? 11.5 : 13, w: 600, c: '#e9eef6' }); }
   x.restore();
 

@@ -48,7 +48,7 @@ const Sound = (() => {
 })();
 
 /* Sound effects for the moments students see happen: a cannon firing, a ball bouncing, brakes, wind.
-   Every sound is worked out below from tones and noise, except the basketball's bounce, which is a recording. A button beside the
+   The lasting sounds, the splashes, the knock and the switch are recordings in assets/sfx, and the basketball's bounce is one below; the rest is worked out from tones and noise. A button beside the
    title turns them on or off, and the choice is kept for every page. Nothing plays before the first press.
 
    Sfx.soon('land', 'thud', 0.8, { k: 0.6 })
@@ -129,6 +129,14 @@ const Sfx = (() => {
   /* ---- the sounds. s: length in seconds, top: peak at full strength, soft: share of that at k = 0.
      hit: how far into the sound its moment comes, when that isn't the very start */
   const BANK = {
+    /* a recording: a jet passing over */
+    jet: { s: 2.1, top: 0.18, file: 1, loop: 1, make(o, R, k) { take(o, 'jet'); } },
+    /* a recording: one wave coming in and running up the beach */
+    roller: { s: 4.55, top: 0.34, file: 1, soft: 0.5, one: 1, raw: 1, make(o, R, k) { take(o, 'roller'); } },
+    /* a recording: something heavy dropped into water */
+    splash: { s: 1.45, top: 0.36, file: 1, soft: 0.45, one: 1, make(o, R, k) { take(o, 'splash'); } },
+    /* a recording: a drop falling into water */
+    plop: { s: 0.5, top: 0.32, file: 1, soft: 0.4, one: 1, make(o, R, k) { take(o, 'plop'); } },
     /* a cannon: a crack, a deep falling boom and a long roll */
     boom: { s: 1.7, top: 0.5, soft: 0.6, make(o, R, k, n) { tone(o, R, { f: 170, f1: 42, g: 0.07, d: 0.26, a: 1.2 }); tone(o, R, { f: 260, f1: 85, g: 0.05, d: 0.16, a: 0.6 }); hiss(o, R, { hi: 3200 + 2500 * k, hi1: 260, g: 0.09, d: 0.2, a: 1.5 }, n); hiss(o, R, { lo: 60, hi: 420, up: 0.09, d: 0.42, a: 0.5 }, n); warm(o, 1.5); } },
     /* a heavy ball driven into the ground, then loose soil falling back */
@@ -185,10 +193,10 @@ const Sfx = (() => {
     stick: { s: 0.22, top: 0.42, soft: 0.25, make(o, R, k, n) { tone(o, R, { f: 300, f1: 160, g: 0.012, d: 0.022, a: 1 }); hiss(o, R, { hi: 1300, hi1: 500, d: 0.014, a: 1 }, n); } },
     /* a steel cable parting */
     snap: { s: 0.8, top: 0.42, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 300, hi: 9000, hi1: 2500, d: 0.012, a: 2 }, n); each([[196, 0.2, 0.55], [411, 0.17, 0.4], [873, 0.12, 0.28], [1530, 0.08, 0.2], [2710, 0.05, 0.13]], ([f, d, a]) => tone(o, R, { f: f * 1.3, f1: f, g: 0.06, d, a })); hiss(o, R, { at: 0.02, lo: 700, hi: 4200, hi1: 1200, up: 0.03, d: 0.09, a: 0.45 }, n); } },
-    /* something heavy and metal coming to rest */
-    clunk: { s: 0.6, top: 0.4, soft: 0.25, make(o, R, k, n) { tone(o, R, { f: 130, f1: 72, g: 0.02, d: 0.08, a: 1 }); each([[287, 0.08, 0.5], [463, 0.07, 0.4], [742, 0.05, 0.25], [1180, 0.03, 0.14]], ([f, d, a]) => tone(o, R, { f, d, a })); hiss(o, R, { hi: 2400, hi1: 500, d: 0.016, a: 1 }, n); } },
-    /* a wooden crate against a stop */
-    knock: { s: 0.35, top: 0.36, soft: 0.25, make(o, R, k, n) { each([[168, 0.05, 1], [295, 0.035, 0.6], [510, 0.022, 0.35], [890, 0.012, 0.2]], ([f, d, a]) => tone(o, R, { f, d, a })); hiss(o, R, { hi: 1800, d: 0.009, a: 0.9 }, n); } },
+    /* something heavy coming to rest: dull, with nothing in it that rings */
+    clunk: { s: 0.4, top: 0.4, soft: 0.25, make(o, R, k, n) { tone(o, R, { f: 130, f1: 72, g: 0.02, d: 0.06, a: 1 }); each([[287, 0.022, 0.5], [463, 0.016, 0.35], [742, 0.01, 0.2]], ([f, d, a]) => tone(o, R, { f, d, a })); hiss(o, R, { hi: 1700, hi1: 400, d: 0.018, a: 1.1 }, n); } },
+    /* a recording: a knock on wood. Something solid against a wooden stop, a floor or a bench */
+    knock: { s: 0.5, top: 0.36, soft: 0.25, file: 1, make(o, R, k) { take(o, 'knock'); if (k < 1) dull(o, R, 3500); } },
     /* the elevator has arrived */
     ding: { s: 1.5, top: 0.1, soft: 0.8, make(o, R) { each([[1046.5, 0.38, 1], [2093, 0.22, 0.28], [3140, 0.1, 0.1]], ([f, d, a]) => tone(o, R, { f, d, a, up: 0.002 })); } },
     /* a parachute as it fills: a whump, then a few flaps. The cloth streaming out before it is a lasting sound, below */
@@ -197,31 +205,23 @@ const Sfx = (() => {
     gravel: { s: 0.9, top: 0.26, soft: 0.6, make(o, R, k, n) { hiss(o, R, { hi: 1500, hi1: 250, g: 0.05, up: 0.002, d: 0.2, a: 0.9 }, n); for (let i = 0; i < 70; i++) { const u = Math.abs(n()); hiss(o, R, { at: 0.75 * u, lo: 500, hi: 1500 + 2500 * Math.abs(n()), d: 0.006, a: (0.3 + 0.7 * Math.abs(n())) * (1.1 - u) }, n); } } },
     /* one count of a radiation detector */
     tick: { s: 0.04, top: 0.22, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 5000, d: 0.0018, a: 1.4 }, n); tone(o, R, { f: 1750, d: 0.0035, a: 0.6, up: 0.0003 }); } },
-    /* a small magnet landing on a bench */
-    tink: { s: 0.3, top: 0.32, soft: 0.2, make(o, R, k, n) { each([[720, 0.03, 0.6], [1610, 0.03, 0.55], [2740, 0.022, 0.35], [4150, 0.012, 0.16]], ([f, d, a]) => tone(o, R, { f, d, a, up: 0.0004 })); hiss(o, R, { hi: 2500, d: 0.005, a: 0.8 }, n); } },
-    /* a knife switch closing or opening: the blade meets its clip */
-    toggle: { s: 0.12, top: 0.26, soft: 0.6, make(o, R, k, n) { each([[0, 1], [0.021, 0.45]], ([at, a]) => { hiss(o, R, { at, lo: 700, hi: 4200, up: 0.0003, d: 0.0022, a: 1.2 * a }, n); hiss(o, R, { at, lo: 180, hi: 800, up: 0.0006, d: 0.007, a: 1.3 * a }, n); }); } },
-    /* a part pressed into its place on a circuit board */
-    fit: { s: 0.1, top: 0.2, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 250, hi: 1500, up: 0.001, d: 0.006, a: 1.3 }, n); hiss(o, R, { at: 0.012, lo: 900, hi: 3600, up: 0.0004, d: 0.0025, a: 0.7 }, n); } },
-    /* a fuse blowing in its glass tube */
-    fuse: { s: 0.3, top: 0.28, soft: 0.7, make(o, R, k, n) { hiss(o, R, { lo: 300, hi: 5200, hi1: 1200, up: 0.0004, d: 0.012, a: 1.4 }, n); for (let i = 0; i < 12; i++) hiss(o, R, { at: 0.02 + 0.12 * Math.abs(n()), lo: 1400, hi: 6000, d: 0.0015, a: 0.35 * Math.abs(n()) }, n); } },
-    /* a motor's brushes crossing the gap in a split ring */
-    brush: { s: 0.09, hit: 0.004, top: 0.2, soft: 0.5, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2600, up: 0.004, d: 0.006, a: 1 }, n); hiss(o, R, { at: 0.018, lo: 700, hi: 3400, up: 0.002, d: 0.005, a: 0.7 }, n); } },
-    /* a ball meeting a padded wall */
-    pad: { s: 0.3, top: 0.36, soft: 0.2, make(o, R, k, n) { tone(o, R, { f: 150, f1: 85, g: 0.03, up: 0.004, d: 0.035, a: 0.7 }); hiss(o, R, { lo: 90, hi: 620, up: 0.004, d: 0.026, a: 1.6 }, n); } },
-    /* a paintball bursting on a wall: a slap, then wet drops */
-    splat: { s: 0.26, top: 0.3, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 200, hi: 2200, hi1: 700, g: 0.02, up: 0.0008, d: 0.013, a: 1.5 }, n); for (let i = 0; i < 14; i++) hiss(o, R, { at: 0.012 + 0.09 * Math.abs(n()), lo: 500, hi: 2600, d: 0.004, a: 0.4 * Math.abs(n()) }, n); } },
-    /* one push of a speaker: a single cycle, at its real pitch when rate is f / 400 */
-    pip: { s: 0.03, top: 0.3, soft: 0.3, make(o, R) { const z = Math.round(R / 400); for (let i = 0; i < z; i++) o[i] = Math.sin(TAU * i / z); } },
+    /* a small magnet landing on a wooden bench: the same knock, small and quick when it is played fast */
+    tink: { s: 0.5, top: 0.3, soft: 0.25, file: 1, of: 'knock', make(o, R, k) { take(o, 'knock'); } },
+    /* a recording: a switch clicking over */
+    toggle: { s: 0.2, top: 0.26, soft: 0.6, file: 1, of: 'click', make(o, R, k) { take(o, 'click'); if (k < 1) dull(o, R, 6000); } },
+    /* a ball meeting a padded wall: the start of the real bounce, dulled */
+    pad: { s: 0.25, top: 0.34, soft: 0.2, make(o, R, k, n) { slap(o, R, 1, 0.022, 900); } },
+    /* a paintball bursting on a wall: a dull slap, then the start of a real splash */
+    splat: { s: 0.22, top: 0.3, soft: 0.6, file: 1, of: 'splash', make(o, R, k, n) { take(o, 'splash'); const z = Math.exp(-1 / (0.035 * R)); let e = 1, m = 0; for (let i = 0; i < o.length; i++) { o[i] *= e; e *= z; m = Math.max(m, Math.abs(o[i])); } for (let i = 0; i < o.length; i++) o[i] *= 0.6 / m; slap(o, R, 0.8, 0.012, 2600); } },
 
-    /* lasting sounds, for hold: the end runs into the start with no seam. hum: steady tones that fit the length exactly */
-    wind: { s: 3, top: 0.24, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 180, hi: 900, d: 99, a: 1 }, n); hiss(o, R, { lo: 500, hi: 2400, d: 99, a: 0.35 }, n); let u = 0; const m = 1 - Math.exp(-TAU * 1.2 / R), z = Math.sqrt(R / 4.8); for (let i = 0; i < o.length; i++) { u += m * (n() - u); o[i] *= 1 + 0.35 * Math.max(-1.5, Math.min(1.5, u * z)); } } },
+    /* a recording: strong wind */
+    wind: { s: 4.1, top: 0.19, file: 1, loop: 1, make(o, R, k) { take(o, 'wind'); } },
     /* parachute cloth streaming out */
     cloth: { s: 1.2, top: 0.17, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 3800, d: 99, a: 0.45 }, n); for (let i = 0; i < 26; i++) hiss(o, R, { at: 0.046 * i, lo: 500, hi: 3000, d: 0.012, a: 0.4 + 0.2 * n() }, n); } },
-    /* a coaster car: rumble, and pairs of wheels over the joints */
-    roll: { s: 1.6, top: 0.42, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 50, hi: 420, d: 99, a: 0.5 }, n); hiss(o, R, { lo: 700, hi: 2200, d: 99, a: 0.1 }, n); for (let i = 0; i < 4; i++) for (const [e, a] of [[0, 1], [0.085, 0.75]]) { const at = 0.3 + i * 0.4 + e; hiss(o, R, { at, hi: 1700, hi1: 600, d: 0.014, a: 1.1 * a }, n); tone(o, R, { at, f: 210, f1: 130, g: 0.02, d: 0.03, a: 0.8 * a }); tone(o, R, { at, f: 640 + 30 * i, d: 0.022, a: 0.3 * a }); } } },
+    /* a recording: a train rolling, heard from inside */
+    roll: { s: 4.04, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'roll'); } },
     /* small wheels on a table */
-    cart: { s: 1.2, top: 0.13, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 250, hi: 1300, d: 99, a: 0.6 }, n); for (let i = 0; i < 10; i++) hiss(o, R, { at: i * 0.12 + 0.02, lo: 500, hi: 2600, d: 0.006, a: 0.35 + 0.15 * n() }, n); } },
+    cart: { s: 1.2, top: 0.12, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 220, hi: 1100, d: 99, a: 0.6 }, n); swell(o, R, 0.25, 6, n); } },
     /* one rough surface dragged over another */
     scrape: { s: 2, top: 0.32, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 260, hi: 1700, d: 99, a: 0.45 }, n); for (let i = 0; i < 150; i++) { const f = 400 + 1600 * Math.abs(n()); hiss(o, R, { at: 2.25 * Math.abs(n()), lo: f * 0.6, hi: f * 1.6, d: 0.006 + 0.01 * Math.abs(n()), a: 0.5 * Math.abs(n()) }, n); } } },
     /* tires close to their limit, or past it */
@@ -229,33 +229,44 @@ const Sfx = (() => {
     /* emergency brakes: steel on steel */
     brakes: { s: 2, top: 0.2, loop: 1, make(o, R, k, n) { squeal(o, R, { f: 1240, w: 0.012, a: 0.32 }, n); squeal(o, R, { f: 1730, w: 0.012, a: 0.2 }, n); hiss(o, R, { lo: 200, hi: 2200, d: 99, a: 0.75 }, n); } },
     motor: { s: 1, top: 0.17, loop: 1, hum: [[60, 0.5], [120, 1], [180, 0.35], [240, 0.6], [360, 0.45], [480, 0.3], [720, 0.2]], make(o, R, k, n) { hiss(o, R, { lo: 200, hi: 900, d: 99, a: 0.18 }, n); } },
-    plane: { s: 1, top: 0.22, loop: 1, hum: [[72, 0.8], [144, 1], [216, 0.7], [288, 0.55], [360, 0.4], [432, 0.3], [576, 0.2]], make(o, R, k, n) { hiss(o, R, { lo: 150, hi: 1200, d: 99, a: 0.4 }, n); } },
-    /* an outboard motor: soft exhaust beats bubbling out through the water, no two alike */
-    boat: { s: 2, top: 0.42, loop: 1, make(o, R, k, n) { beats(o, R, 44, 0.16, n, (at, a) => { hiss(o, R, { at, lo: 70, hi: 420, up: 0.0025, d: 0.0055, a: 1.5 * a }, n); hiss(o, R, { at, lo: 350, hi: 1500, up: 0.002, d: 0.004, a: 0.55 * a }, n); }); for (let i = 0; i < 90; i++) blub(o, R, 2.25 * Math.abs(n()), 220 + 420 * Math.abs(n()), 0.16 * Math.abs(n()), 0.02); hiss(o, R, { lo: 60, hi: 300, d: 99, a: 0.2 }, n); } },
-    /* water along a hull: a rush that swells and sinks, with small splashes */
-    wash: { s: 3, top: 0.12, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 450, hi: 2600, d: 99, a: 0.8 }, n); swell(o, R, 0.5, 2.5, n); for (let i = 0; i < 46; i++) hiss(o, R, { at: 3.25 * Math.abs(n()), lo: 700, hi: 3800, up: 0.012, d: 0.03, a: 0.22 * Math.abs(n()) }, n); } },
-    /* the open water: one long soft hush, for a page to raise and lower with its waves */
-    swash: { s: 4, top: 0.2, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 250, hi: 1500, d: 99, a: 0.8 }, n); hiss(o, R, { lo: 900, hi: 3200, d: 99, a: 0.28 }, n); swell(o, R, 0.25, 1.5, n); } },
-    /* a bus engine heard from inside: low, even beats and the body of the bus humming with them */
-    bus: { s: 2, top: 0.36, loop: 1, make(o, R, k, n) { beats(o, R, 34, 0.06, n, (at, a) => { hiss(o, R, { at, lo: 50, hi: 260, up: 0.004, d: 0.009, a: 1.7 * a }, n); hiss(o, R, { at, lo: 260, hi: 900, up: 0.003, d: 0.006, a: 0.5 * a }, n); }); hiss(o, R, { lo: 70, hi: 380, d: 99, a: 0.35 }, n); } },
-    /* a car engine and its tires on the road */
-    car: { s: 2, top: 0.32, loop: 1, make(o, R, k, n) { beats(o, R, 62, 0.05, n, (at, a) => { hiss(o, R, { at, lo: 70, hi: 380, up: 0.002, d: 0.0055, a: 1.5 * a }, n); hiss(o, R, { at, lo: 380, hi: 1300, up: 0.0015, d: 0.0035, a: 0.4 * a }, n); }); hiss(o, R, { lo: 200, hi: 1100, d: 99, a: 0.22 }, n); } },
-    /* water warming: the fine hiss of tiny bubbles that burst before they reach the top */
-    simmer: { s: 3, top: 0.13, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 900, hi: 3600, d: 99, a: 0.5 }, n); swell(o, R, 0.3, 3, n); for (let i = 0; i < 260; i++) blub(o, R, 3.25 * Math.abs(n()), 900 + 1500 * Math.abs(n()), 0.12 * Math.abs(n()), 0.004); } },
-    /* water at a full boil: large bubbles, each a short note that rises as it breaks */
-    boil: { s: 4, top: 0.34, loop: 1, make(o, R, k, n) { for (let i = 0; i < 420; i++) { const u = Math.abs(n()); blub(o, R, 4.25 * Math.abs(n()), 190 + 720 * u * u, 0.5 * (0.3 + 0.7 * Math.abs(n())), 0.012 + 0.02 * (1 - u)); } hiss(o, R, { lo: 90, hi: 600, d: 99, a: 0.45 }, n); hiss(o, R, { lo: 700, hi: 2400, d: 99, a: 0.12 }, n); swell(o, R, 0.25, 5, n); } },
-    /* a motor's brushes rubbing on smooth rings */
-    rub: { s: 2, top: 0.07, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2200, d: 99, a: 0.8 }, n); swell(o, R, 0.3, 6, n); } },
-    /* skate blades on ice: a thin, dry hiss */
-    skate: { s: 3, top: 0.22, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 1300, hi: 5200, d: 99, a: 0.7 }, n); hiss(o, R, { lo: 250, hi: 900, d: 99, a: 0.25 }, n); swell(o, R, 0.35, 4, n); } },
-    /* the ground shaking: a deep rumble, with loose things rattling so that small speakers carry it too */
-    quake: { s: 4, top: 0.42, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 30, hi: 170, d: 99, a: 2 }, n); hiss(o, R, { lo: 120, hi: 420, d: 99, a: 0.6 }, n); swell(o, R, 0.45, 6, n); for (let i = 0; i < 130; i++) hiss(o, R, { at: 4.25 * Math.abs(n()), lo: 350, hi: 1500, up: 0.001, d: 0.008, a: 0.28 * Math.abs(n()) }, n); } },
+    /* a recording: a small propeller plane */
+    plane: { s: 1.85, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'plane'); } },
+    /* a recording: a motorboat's engine */
+    boat: { s: 1.29, top: 0.27, file: 1, loop: 1, make(o, R, k) { take(o, 'boat'); } },
+    /* a recording: water running along a hull or a shore */
+    wash: { s: 4.3, top: 0.14, file: 1, loop: 1, make(o, R, k) { take(o, 'wash'); } },
+    /* a recording: the sea */
+    swash: { s: 3.25, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'swash'); } },
+    /* a recording: a diesel engine on the road */
+    bus: { s: 3.85, top: 0.23, file: 1, loop: 1, make(o, R, k) { take(o, 'bus'); } },
+    /* a recording: a car's engine */
+    car: { s: 3.45, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'car'); } },
+    /* water warming: only the soft hiss that a kettle makes before it boils */
+    simmer: { s: 3, top: 0.11, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 900, hi: 3600, d: 99, a: 0.5 }, n); swell(o, R, 0.3, 3, n); } },
+    /* a recording: water gurgling through a hole in a pier, for a full boil */
+    boil: { s: 4.4, top: 0.26, file: 1, loop: 1, make(o, R, k) { take(o, 'boil'); } },
+    /* a recording: a long roll of thunder, for the ground shaking */
+    quake: { s: 2.65, top: 0.32, file: 1, loop: 1, make(o, R, k) { take(o, 'quake'); } },
     /* a pure tone, 400 Hz at rate 1 */
     pure: { s: 1, top: 0.15, loop: 1, make(o, R) { for (let i = 0; i < o.length; i++) o[i] = Math.sin(TAU * 400 * i / R); } },
   };
+  /* ---- the recordings: small mp3 files in assets/sfx, fetched only on the pages that name them and only while Sound is on. Credits are in that folder.
+     A lasting one is cut so that its end runs into its start, and its file has a little more of the same at both ends, so it doesn't matter where exactly the browser starts it.
+     A hit starts at its first loud moment, wherever that is in the file */
+  const TAKES = {}, HOME = (document.currentScript && document.currentScript.src || '../assets/sound.js').replace(/[^/]*$/, 'sfx/');
+  const reel = n => BANK[n].of || n;
+  function take(o, name) { const c = TAKES[name], q = BANK[name] || {}; let i = q.loop ? Math.round(0.2 * c.R) : c.at; for (let j = 0; j < o.length && i < c.d.length; j++, i++) o[j] = c.d[i]; if (q.loop) { const N = o.length, z = Math.round(0.02 * c.R); for (let j = 0; j < z; j++) { const u = j / z; o[j] = u * o[j] + (1 - u) * (c.d[Math.round(0.2 * c.R) + N + j] || 0); } } } /* packing the file leaves small differences between the two ends, so they are blended over the last step */
+  function fetchTake(name) {
+    const f = reel(name); if (fetchTake[f]) return fetchTake[f];
+    return fetchTake[f] = fetch(HOME + f + '.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => {
+      const d = b.getChannelData(0), q = BANK[f]; let m = 0, at = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (q && q.raw) at = Math.round(0.12 * ctx.sampleRate); else { while (at < d.length && Math.abs(d[at]) < 0.1 * m) at++; at = Math.max(0, at - Math.round(0.001 * ctx.sampleRate)); }
+      TAKES[f] = { d, R: ctx.sampleRate, at };
+    }).catch(() => { setTimeout(() => { delete fetchTake[f]; }, 5000); }); /* no network: that sound stays silent, the page goes on */
+  }
+  const have = name => !BANK[name].file || !!TAKES[reel(name)];
   /* the samples of one sound: worked out, scaled to its peak, and faded to nothing at the end */
   function make(name, R, { k = 1, v = 0 } = {}) {
-    const q = BANK[name], N = Math.round(q.s * R), x = q.loop ? Math.round(0.25 * R) : 0; let o = new Float32Array(N + x); q.make(o, R, k, random(name.length * 7919 + name.charCodeAt(0) * 31 + v * 104729), v);
+    const q = BANK[name], N = Math.round(q.s * R), x = q.loop && !q.file ? Math.round(0.25 * R) : 0; let o = new Float32Array(N + x); q.make(o, R, k, random(name.length * 7919 + name.charCodeAt(0) * 31 + v * 104729), v);
     if (x) { for (let i = 0; i < x; i++) { const u = i / x * Math.PI / 2; o[i] = o[i] * Math.sin(u) + o[N + i] * Math.cos(u); } o = o.slice(0, N); each(q.hum || [], ([f, a]) => { for (let i = 0; i < N; i++) o[i] += a * 0.4 * Math.sin(TAU * f * i / R + f); }); }
     let m = 0; for (const e of o) m = Math.max(m, Math.abs(e)); const z = q.loop ? 0 : Math.round(0.02 * R), a = q.top / (m || 1);
     for (let i = 0; i < o.length; i++) o[i] *= a * (i > o.length - z ? (o.length - i) / z : 1); return o;
@@ -279,7 +290,7 @@ const Sfx = (() => {
     asked = -1e9; return true;
   }
   let todo = []; const spare = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 400 }) : fn => setTimeout(fn, 40);
-  const prepare = () => { const q = todo.shift(); if (!q || !ctx) return; store(...q); if (todo.length) spare(prepare); };
+  const prepare = () => { const q = todo.shift(); if (!q || !ctx) return; if (have(q[0])) store(...q); else fetchTake(q[0]).then(() => { if (have(q[0])) { todo.push(q); if (todo.length === 1) spare(prepare); } }); if (todo.length) spare(prepare); };
   /* gentle versions of every sound first, so that nothing is worked out in the middle of the action */
   const use = (...names) => { if (document.querySelector('.panel h1')) place(); else document.addEventListener('DOMContentLoaded', place); for (const v of [0, 1]) for (const k of [0.5, 1]) names.forEach(n => { if (BANK[n].loop || BANK[n].one ? !v && k === 1 : true) todo.push([n, k, v]); }); if (on) spare(open); };
   const store = (name, k, v) => { const id = name + '|' + k + '|' + v; if (!kept[id]) { const q = make(name, ctx.sampleRate, { k, v }), b = ctx.createBuffer(1, q.length, ctx.sampleRate); b.getChannelData(0).set(q); kept[id] = b; } return kept[id]; };
@@ -290,6 +301,7 @@ const Sfx = (() => {
   const lag = () => ctx ? Math.max(0, Math.min(0.35, (ctx.baseLatency || 0) + (ctx.outputLatency || 0) - 0.016)) : 0;
   /* start a sound so that its moment comes wait seconds from now. When that is too soon, the part that would be late is left out */
   function fire(name, { k = 1, rate = 1, gain = 1 }, wait) {
+    if (!have(name)) { fetchTake(name); return; }
     const q = BANK[name], now = ctx.currentTime, due = now + wait - (q.hit || 0) / rate, t = Math.max(now, due); let skip = (t - due) * rate; if (skip < 0.008) skip = 0; if (skip >= q.s) return; k = Math.max(0, Math.min(1, +k || 0));
     if (Math.abs(t - (last[name] ?? -9)) < 0.03 && name !== 'thud') return; last[name] = t;
     live = live.filter(e => !e.done && !e.off); const same = live.filter(e => e.name === name); if (same.length > 2) fade(same[0]); if (live.length >= MOST) fade(live[0]);
@@ -310,7 +322,7 @@ const Sfx = (() => {
     if (ctx.state !== 'running') { if (wait < -0.05) e.done = true; return; } e.done = true; fire(name, q, wait - lag());
   }
   function hold(name, level, rate = 1) {
-    level = Math.max(0, Math.min(1, +level || 0)); rate = Math.max(0.2, Math.min(4, +rate || 1)); if (!BANK[name] || !(level > 0.004) && !holds[name] || !wake()) return; let h = holds[name]; const t = ctx.currentTime, fresh = !h;
+    level = Math.max(0, Math.min(1, +level || 0)); rate = Math.max(0.2, Math.min(4, +rate || 1)); if (!BANK[name] || !(level > 0.004) && !holds[name] || !wake()) return; if (!have(name)) { fetchTake(name); return; } let h = holds[name]; const t = ctx.currentTime, fresh = !h;
     if (!h) { const o = ctx.createBufferSource(), g = ctx.createGain(); o.buffer = store(name, 1, 0); o.loop = true; o.playbackRate.value = rate; g.gain.value = 0; o.connect(g).connect(out); o.start(t, ((play.n || 0) * 0.37 % 1) * o.buffer.duration); h = holds[name] = { o, g }; }
     h.n = frame; const v = h.g.gain; v.cancelScheduledValues(t); v.setTargetAtTime(level, t, fresh ? 0.01 : 0.03); v.setTargetAtTime(0, t + 0.13, 0.03); if (!fresh) h.o.playbackRate.setTargetAtTime(rate, t, 0.04);
   }
@@ -326,7 +338,7 @@ const Sfx = (() => {
     const h = document.querySelector('.panel h1'); if (!h || button || !AC) return;
     const css = document.createElement('style'); css.textContent = '.sfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.sfx{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mute);cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}.sfx.on{background:var(--cy);border-color:var(--cy);color:#06121c}.sfx:hover{filter:brightness(.97)}.sfx:focus-visible{outline:3px solid var(--cy);outline-offset:2px}@media(pointer:coarse){.sfx{min-height:44px}}'; document.head.append(css);
     const box = document.createElement('div'); box.className = 'sfx-top'; h.before(box); button = document.createElement('button'); button.type = 'button'; button.className = 'sfx'; button.title = 'Turn the sound effects on or off'; box.append(h, button); show();
-    button.addEventListener('click', () => { turn(!on); if (on) { pressed = true; asked = -1e9; play('bounce', { k: 0.5 }); mark = null; } });
+    button.addEventListener('click', () => { turn(!on); if (on) { pressed = true; asked = -1e9; wake(); /* only the page's own sounds: a ball used to bounce here on every page */ } });
     /* a Lab prediction locks the controls while it runs, but the sound can always be turned off */
     if (window.MutationObserver) new MutationObserver(() => { if (button.disabled) button.disabled = false; }).observe(button, { attributes: true, attributeFilter: ['disabled'] });
   }

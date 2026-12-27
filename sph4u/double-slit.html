@@ -181,12 +181,12 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawYoung(t);}catch(e){c
 </script>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
-<script src="../assets/sound.js?v=8"></script>
-<script src="../assets/game.js?v=6"></script>
+<script src="../assets/sound.js?v=9"></script>
+<script src="../assets/game.js?v=7"></script>
 <script>
 /* Laser detective: a black and white photo of a fringe pattern, and five suspects who each own a laser */
 {
-Sfx.use('tick', 'ding', 'thud');
+Sfx.bank.bounce = Sfx.bank.tick; Sfx.use('tick'); /* the only sound: the click of a laser's switch */
 const { $, C, TAU, f, clamp, mix, txt, width, rr, line, disc, tiles, unit } = Kit, LASERS = [405, 445, 473, 505, 532, 561, 594, 635, 670], SPAN = 62; /* the photo is 62 mm wide */
 const WHO = [['Baker', '#e9edf3', '#6b4526'], ['Magician', '#4a3a78', '#15181f'], ['Pilot', '#2c4a78', '#8a5a34'], ['Gardener', '#3f8a55', '#b8763a'], ['Drummer', '#c4384a', '#3a2a20']];
 const K = { st: 'look', t: 0, pick: 0, out: [] }; let R = null;
@@ -205,7 +205,7 @@ function go() {
   if (K.pick < 0) { Game.say('Pick a suspect first', 'miss'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s laser`);
 }
 function over() {
-  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); Sfx.play(K.won ? 'ding' : 'thud', { k: 0.4 }); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New case' : 'Try again';
+  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New case' : 'Try again';
   Game.say(K.won ? `Case closed: it was the ${n}!` : `No match: these fringes are too ${l > R.lam ? 'far apart' : 'close together'}`, K.won ? 'win' : 'miss');
 }
 $('ggo').onclick = go; $('gnew').onclick = fresh;

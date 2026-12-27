@@ -12,7 +12,7 @@
    Game.place(w, h, spots, segs, W, H)   the first [x, y] (middle of a label w by h) that stays in the picture and off every line [[x, y], [x, y]] and box [l, t, r, b]
    Game.set(id, v)               moves a slider as a hand would
    Game.art(x, px, py, k, list)  a drawing made of [path, fill, edge, width] pieces, k times as large as its own units, at (px, py). edge and width can be left out
-   Sounds of its own, for Sfx:   splash, quack, wash (lasting) and horn */
+   Sounds of its own, for Sfx:   splash, slosh, breaker, surf (lasting), gloop, ribbit, quack and horn. Water is made of many small bubbles, as real water sounds are */
 window.Game = (() => {
   const { $, C, f, txt, width } = Kit, css = document.createElement('style');
   css.textContent = '.forS,.forG{display:contents}.inv .forS,.inv .forG{display:grid;gap:8px}.panel.gm .lab{display:none}.panel:not(.gm) .sfx{display:none}#score{font-weight:700;font-size:15px;margin:0}' +
@@ -49,19 +49,33 @@ window.Game = (() => {
   G.art = (x, px, py, k, list, o = {}) => { x.save(); x.translate(px, py); if (o.turn) x.rotate(o.turn); x.scale(k * (o.flip ? -1 : 1), k * (o.tall || 1)); x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, w = 1.5] of list) { const p = path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (edge) { x.strokeStyle = edge; x.lineWidth = w / k; x.stroke(p); } } x.restore(); };
   /* ---- sounds that only these games need, worked out like the ones in sound.js. o: the samples, R: how many a second, k: how hard, n: noise from -1 to 1 */
   if (typeof Sfx !== 'undefined' && Sfx.bank) {
-    const TAU = Math.PI * 2, B = Sfx.bank, env = (t, up, d) => t < 0 ? 0 : t < up ? Math.sin(t / up * Math.PI / 2) : Math.exp(-(t - up) / d);
+    const TAU = Math.PI * 2, B = Sfx.bank, REAL = {}; for (const n of ['splash', 'swash', 'roller']) if (B[n] && B[n].file) REAL[n] = B[n];
+    const env = (t, up, d) => t < 0 ? 0 : t < up ? Math.sin(t / up * Math.PI / 2) : Math.exp(-(t - up) / d);
     /* noise between lo and hi hertz (hi can be a function of time), as loud as amp(t) */
     const hiss = (o, R, lo, hi, amp, n) => { let a = 0, b = 0, c = 0; for (let i = 0; i < o.length; i++) { const t = i / R, h = typeof hi === 'function' ? hi(t) : hi, m = 1 - Math.exp(-TAU * h / R), l = 1 - Math.exp(-TAU * lo / R); a += m * (n() - a); b += m * (a - b); c += l * (b - c); o[i] += (b - c) * amp(t) * Math.sqrt(R / (4 * h)); } };
-    /* an air bubble closing under water: a short note that slides up */
-    const bubble = (o, R, at, f, d, a) => { let w = 0; for (let i = Math.round(at * R), z = Math.min(o.length, i + Math.round(6 * d * R)), t = 0; i < z; i++, t += 1 / R) { w += TAU * f * (1 + 0.5 * t / d * 0.35) / R; o[i] += a * env(t, 0.0015, d) * Math.sin(w); } };
-    /* something slim going into a lake: a slap, the water thrown up, then bubbles and drops falling back */
-    B.splash = B.splash || { s: 1.15, top: 0.34, soft: 0.45, make(o, R, k, n) { hiss(o, R, 250, 5200, t => 1.1 * env(t, 0.002, 0.022), n); hiss(o, R, 300, t => 900 + 4200 * Math.exp(-t / 0.16), t => 0.95 * env(t, 0.03, 0.15), n); hiss(o, R, 1200, 6500, t => 0.16 * env(t - 0.12, 0.12, 0.2), n); for (let i = 0; i < 16; i++) { const u = Math.abs(n()); bubble(o, R, 0.05 + 0.5 * u, 320 + 900 * Math.abs(n()), 0.012 + 0.014 * Math.abs(n()), 0.34 * (1.1 - u) * (0.5 + 0.5 * k)); } for (let i = 0; i < 9; i++) { const u = Math.abs(n()); bubble(o, R, 0.35 + 0.6 * u, 1100 + 1500 * Math.abs(n()), 0.006, 0.13 * (1.15 - u)); } } };
+    /* an air bubble in water: a short note that slides up a little. Nearly all the sound of water is bubbles like this, small ones high and large ones low */
+    const bubble = (o, R, at, f, a, rise = 0.12) => { const d = 0.13 / f * 9 + 0.0035; let w = 0; for (let i = Math.round(at * R), z = Math.min(o.length, i + Math.round(6 * d * R)), t = 0; i < z; i++, t += 1 / R) { w += TAU * f * (1 + rise * t / d) / R; o[i] += a * env(t, 0.0012, d) * Math.sin(w); } };
+    const U = n => Math.abs(n()), crowd = (o, R, n, num, when, lo, hi, a) => { for (let i = 0; i < num; i++) { const f = lo * (hi / lo) ** U(n); bubble(o, R, when(U(n)), f, a * (0.25 + 0.75 * U(n) ** 2) * (lo / f) ** 0.35, 0.05 + 0.25 * U(n)); } };
+    /* something slim going into a lake: a soft slap, the hollow plop of the hole closing, then drops falling back */
+    B.splash = { s: 1.3, top: 0.36, soft: 0.5, make(o, R, k, n) { hiss(o, R, 200, t => 700 + 1700 * Math.exp(-t / 0.05), t => 0.55 * env(t, 0.006, 0.07), n); hiss(o, R, 400, 2600, t => 0.2 * env(t, 0.05, 0.2), n); bubble(o, R, 0.07, 210, 0.75, 0.9); bubble(o, R, 0.12, 330, 0.4, 0.7); crowd(o, R, n, 90, u => 0.01 + 0.5 * u * u, 420, 2600, 0.42); crowd(o, R, n, 34, u => 0.3 + 0.8 * u, 800, 3200, 0.2); } };
+    /* a push of water: a paddle starting up, a gate letting the sea in */
+    B.slosh = { s: 1.1, top: 0.24, soft: 0.6, make(o, R, k, n) { hiss(o, R, 90, 620, t => 0.9 * Math.sin(Math.min(1, t / 0.9) * Math.PI) ** 2, n); hiss(o, R, 500, 1700, t => 0.16 * Math.sin(Math.min(1, t / 0.8) * Math.PI) ** 2, n); crowd(o, R, n, 60, u => 0.12 + 0.75 * u, 260, 1500, 0.3); } };
+    /* a wave breaking on sand: it swells, falls and fizzes out */
+    B.breaker = { s: 2.6, hit: 0.35, top: 0.3, soft: 0.6, make(o, R, k, n) { const e = t => t < 0.35 ? (t / 0.35) ** 2 : Math.exp(-(t - 0.35) / 0.55); hiss(o, R, 90, t => 500 + 1500 * e(t), t => 0.95 * e(t), n); hiss(o, R, 900, 4200, t => 0.2 * (t < 0.4 ? (t / 0.4) ** 3 : Math.exp(-(t - 0.4) / 0.8)), n); crowd(o, R, n, 150, u => 0.25 + 1.7 * u * u, 380, 2800, 0.2); } };
+    /* small waves running up a beach one after the other */
+    B.surf = { s: 6, top: 0.15, loop: 1, make(o, R, k, n) { const e = (at, long) => t => { const u = ((t - at + 12) % 3) / long; return u < 0.3 ? 0.12 + 0.88 * Math.sin(u / 0.3 * Math.PI / 2) ** 2 : 0.12 + 0.88 * Math.exp(-(u - 0.3) * 2.6); }; hiss(o, R, 110, 800, t => 0.8 * e(0, 3)(t), n); hiss(o, R, 800, 3000, t => 0.2 * e(0.25, 3)(t), n); crowd(o, R, n, 170, u => 6.2 * u, 420, 2400, 0.13); } };
+    /* a large bubble or two rising */
+    B.gloop = { s: 0.6, top: 0.26, soft: 0.6, make(o, R, k, n) { bubble(o, R, 0, 240, 0.9, 0.9); bubble(o, R, 0.11, 330, 0.6, 0.8); bubble(o, R, 0.2, 450, 0.4, 0.6); crowd(o, R, n, 14, u => 0.05 + 0.4 * u, 600, 1500, 0.16); } };
+    /* two frogs: short bursts of clicks in the throat */
+    B.ribbit = { s: 0.75, top: 0.17, soft: 0.8, make(o, R, k, n) { for (const [at, long, f0, f1, a] of [[0, 0.15, 620, 760, 0.8], [0.19, 0.26, 700, 1080, 1]]) for (let t = 0; t < long; t += 0.0135) { const u = t / long, f = f0 + (f1 - f0) * u, g = a * Math.sin(Math.min(1, u * 1.15 + 0.08) * Math.PI) ** 0.6; let w = 0; for (let i = Math.round((at + t) * R), v = 0; v < 0.013 && i < o.length; i++, v += 1 / R) { w += TAU * f / R; o[i] += g * env(v, 0.0008, 0.0042) * (Math.sin(w) + 0.45 * Math.sin(2 * w + 0.6) + 0.08 * n()); } } } };
+    /* the press that turns the sound on: one drop of water, or a page's own choice */
+    B.bounce = { s: 0.35, top: 0.2, soft: 0.8, make(o, R) { bubble(o, R, 0, 700, 0.9, 0.7); bubble(o, R, 0.09, 1050, 0.45, 0.5); } };
+    /* where sound.js brings real recordings, the lake, the sea and the breaking wave are those */
+    for (const [name, real, hit] of [['splash', 'splash', 0], ['surf', 'swash', 0], ['breaker', 'roller', 0.8]]) if (REAL[real]) B[name] = Object.assign({}, REAL[real], { of: real }, hit ? { hit } : {});
     /* two quacks: a buzzing reed through a beak that opens and shuts */
-    B.quack = B.quack || { s: 0.62, top: 0.24, soft: 0.7, make(o, R, k, n) { for (const [at, long, f0] of [[0, 0.17, 265], [0.27, 0.22, 250]]) { let w = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0; for (let i = Math.round(at * R), t = 0; t < long + 0.05 && i < o.length; i++, t += 1 / R) { const u = t / long, e = env(t, 0.012, 9) * Math.min(1, Math.max(0, (long - t) / 0.05)), f = f0 * (1.06 - 0.22 * u) * (1 + 0.02 * n()); w = (w + f / R) % 1; const src = (w < 0.32 ? 1 : -0.47) + 0.12 * n(), F = 900 + 420 * Math.sin(Math.min(1, u) * Math.PI), r = Math.exp(-Math.PI * 170 / R), q = Math.exp(-Math.PI * 320 / R); const a = (1 - r) * src + 2 * r * Math.cos(TAU * F / R) * y1 - r * r * y2; y2 = y1; y1 = a; const b = (1 - q) * src + 2 * q * Math.cos(TAU * 2350 / R) * z1 - q * q * z2; z2 = z1; z1 = b; o[i] += e * (a + 0.5 * b); } } } };
-    /* waves washing about in a harbour or a pool */
-    B.wash = { s: 4, top: 0.16, loop: 1, make(o, R, k, n) { const swell = p => t => 0.45 + 0.55 * Math.sin(TAU * (t / 4 * 2 + p)) ** 2; hiss(o, R, 120, 700, swell(0), n); hiss(o, R, 700, 3000, t => 0.4 * swell(0.12)(t), n); } };
+    B.quack = { s: 0.62, top: 0.24, soft: 0.7, make(o, R, k, n) { for (const [at, long, f0] of [[0, 0.17, 265], [0.27, 0.22, 250]]) { let w = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0; for (let i = Math.round(at * R), t = 0; t < long + 0.05 && i < o.length; i++, t += 1 / R) { const u = t / long, e = env(t, 0.012, 9) * Math.min(1, Math.max(0, (long - t) / 0.05)), f = f0 * (1.06 - 0.22 * u) * (1 + 0.02 * n()); w = (w + f / R) % 1; const src = (w < 0.32 ? 1 : -0.47) + 0.12 * n(), F = 900 + 420 * Math.sin(Math.min(1, u) * Math.PI), r = Math.exp(-Math.PI * 170 / R), q = Math.exp(-Math.PI * 320 / R); const a = (1 - r) * src + 2 * r * Math.cos(TAU * F / R) * y1 - r * r * y2; y2 = y1; y1 = a; const b = (1 - q) * src + 2 * q * Math.cos(TAU * 2350 / R) * z1 - q * q * z2; z2 = z1; z1 = b; o[i] += e * (a + 0.5 * b); } } } };
     /* a small ferry's horn */
-    B.horn = B.horn || { s: 1.3, top: 0.2, soft: 0.8, make(o, R) { for (const [f, a] of [[185, 1], [233, 0.8]]) for (let h = 1; h < 9; h++) for (let i = 0; i < o.length; i++) { const t = i / R; o[i] += a / h ** 1.15 * Math.min(1, t / 0.05) * Math.min(1, Math.max(0, (1.2 - t) / 0.16)) * Math.sin(TAU * f * h * t + h); } } };
+    B.horn = { s: 1.3, top: 0.2, soft: 0.8, make(o, R) { for (const [f, a] of [[185, 1], [233, 0.8]]) for (let h = 1; h < 9; h++) for (let i = 0; i < o.length; i++) { const t = i / R; o[i] += a / h ** 1.15 * Math.min(1, t / 0.05) * Math.min(1, Math.max(0, (1.2 - t) / 0.16)) * Math.sin(TAU * f * h * t + h); } } };
   }
   G.banner = (x, W, nar, strip = 0) => {
     if (strip) { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, strip); }

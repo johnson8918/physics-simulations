@@ -143,12 +143,12 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawDiffraction(t);}catc
 }
 </script>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=8"></script>
-<script src="../assets/game.js?v=6"></script>
+<script src="../assets/sound.js?v=9"></script>
+<script src="../assets/game.js?v=7"></script>
 <script>
 /* Calm harbour: the gap in a breakwater decides which way the waves spread, and how much of them gets in */
 {
-Sfx.use('clunk', 'wash', 'horn', 'ding');
+Sfx.use('slosh', 'surf', 'horn');
 const { $, C, D, TAU, f, clamp, mix, txt, line, arrow, disc, tiles, unit } = Kit, CALM = 0.1, ROW = [60, 75, 90], SPEED = 22, SEA = 38, WIDE = 200;
 const TONES = [[-1, '#0d3350'], [-0.62, '#11405f'], [-0.3, '#154c6e'], [-0.115, '#1a597d'], [0.115, '#257092'], [0.3, '#3b8ca9'], [0.6, '#6cb3c4'], [0.93, '#e4f4f4']]; TONES.soft = 0.1;
 const K = { st: 'aim', t: 0 }; let R = null;
@@ -172,9 +172,9 @@ function fresh() {
 function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
-  K.w = +$('gg').value; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('clunk', { k: 0.6 }); K.h = ROW.map(m => high(m, R.q, K.w, R.lam)); K.max = Math.max(...K.h); K.mid = high(75, 0, K.w, R.lam); $('ggo').disabled = true; Game.say('');
+  K.w = +$('gg').value; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('slosh', { k: 0.8 }); K.h = ROW.map(m => high(m, R.q, K.w, R.lam)); K.max = Math.max(...K.h); K.mid = high(75, 0, K.w, R.lam); $('ggo').disabled = true; Game.say('');
 }
-function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); Sfx.play(K.won ? 'horn' : 'clunk', { k: 0.5 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
+function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (K.won) Sfx.play('horn', { k: 0.5 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
 $('ggo').onclick = go; $('gnew').onclick = fresh; $('gg').addEventListener('input', () => { if (K.st !== 'aim') { if (K.won) fresh(); else aim(); } });
 
 const rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, INK = '#0d1626';
@@ -228,7 +228,7 @@ function ferry(x, a, b, B, go) {
 const grid = { key: '' };
 function draw(dt, now) {
   const { x, W, H } = simFit($('c2'), 0.7, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, s = Math.min(W / WIDE, (H - strip) / 128), y0 = strip + SEA * s, X = m => W / 2 + m * s, Y = m => y0 + m * s, V = { X, Y, s, W, H }, lam = R.lam, w = K.st === 'aim' ? +$('gg').value : K.w, slow = Kit.reduce ? 0.35 : 1;
-  $('ggo2').textContent = f($('gg').value, 1) + ' m'; Sfx.hold('wash', K.st === 'run' && K.t > 0 ? 0.6 : 0); if (K.st !== 'aim') K.t += dt * slow; const ph = TAU * SPEED / lam * now * slow, T = 7;
+  $('ggo2').textContent = f($('gg').value, 1) + ' m'; Sfx.hold('surf', K.st === 'run' && K.t > 0 ? 0.6 : 0); if (K.st !== 'aim') K.t += dt * slow; const ph = TAU * SPEED / lam * now * slow, T = 7;
   const lw = Math.round(W / (nar ? 1.6 : 2)), lh = Math.round(lw * (H - strip) / W), q = W / s / lw, front = K.st === 'aim' ? -1 : Math.max(0, K.t) * SPEED, key = [lw, lh, K.st === 'aim' ? 'shut' : w, lam, s.toFixed(3)].join();
   if (grid.key !== key) { /* the pattern is worked out once for each gap, then only turned in time */
     grid.key = key; const n = lw * lh; grid.a = new Float32Array(n); grid.b = new Float32Array(n); grid.r = new Float32Array(n); for (let j = 0, k = 0; j < lh; j++) for (let i = 0; i < lw; i++, k++) { const a = (i + 0.5 - lw / 2) * q, b = (j + 0.5) * q - SEA; if (b <= 0) { grid.a[k] = Math.cos(TAU / lam * b); grid.b[k] = Math.sin(TAU / lam * b); grid.r[k] = -1; } else { grid.r[k] = Math.hypot(Math.max(0, Math.abs(a) - w / 2), b); if (K.st !== 'aim') { const u = field(a, b, w, lam); grid.a[k] = u[0]; grid.b[k] = u[1]; } } }

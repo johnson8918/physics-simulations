@@ -48,10 +48,8 @@
 <footer><p>Shown in slow motion: an outlet in Ontario runs at 60 Hz. Many real AC motors work another way. AC in fixed coils makes a magnetic field that turns, and the rotor is pulled around with it.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/coil.js?v=2"></script>
-<script src="../assets/sound.js?v=8"></script>
 <script>
 {
-Sfx.use('brush', 'rub');
 const { $, C, D, TAU, f, clamp, mix, fit, back, width, txt, sym, panel, line, disc, rr, axes, tiles, unit, FLOW, set, seg, loop, reduce, LS, LR, LP } = Kit, { draw, turn, onGap, side, wrap, A, B } = Coil;
 const CAP = { I: 'Conventional current', e: 'Electron flow' };
 /* peak voltage of this coil at one turn per second */
@@ -90,7 +88,6 @@ loop(dt => {
     const sp = +$('gs').value, Vp = VP * sp; if (run) u = (u + sp * dt) % 2;
     /* at u = 0 the coil is upright with side A at the bottom. Side A cuts the field at a rate that goes as cos(phi) */
     const phi = u * TAU - TAU / 4, cut = Math.sin(u * TAU), split = rings === 'split', dead = split && onGap(phi), V = split ? Math.abs(cut) : cut, I = dead || Math.abs(cut) < 0.03 ? 0 : -cut, J = split ? I * side(phi) : I;
-    if (run && !grab) { Sfx.hold('rub', 0.3 + sp, 0.8 + 0.6 * sp); if (split) { const n = Math.floor(u * 2) + 1; Sfx.soon('gap' + n % 4, 'brush', (n / 2 - u) / sp, { k: 0.6 }); } } /* a tick each time the brushes cross the gaps in a split ring */
     if (run) { gr.c -= I * F.dir * dt * 0.8; gr.w += J * F.dir * dt * 0.8; } if (I) { gr.i = I; gr.j = J; }
     geo = draw(x, { cx, cy, a, nar, top: nar ? 24 : 32, phi, rings: split ? 'split' : 'plain', I, J, last: gr.i, lastJ: gr.j, flow, run: gr, vel: 1, source: 'bulb', level: V * V * clamp(sp / 0.6, 0, 1) ** 1.2 });
     icon('Motion', 1, C.TX, 1.2);
@@ -111,7 +108,7 @@ loop(dt => {
     tiles($('out'), [['Voltage now', unit(f(cu(u), 2), 'V')], split ? ['Pulses each second', f(sp * 2, 2)] : ['Frequency', unit(f(sp, 2), 'Hz')], ['V<sub>peak</sub>', unit(f(Vp, 2), 'V')], ['V<sub>rms</sub>', unit(f(rms, 2), 'V')], ['The coil’s sides are moving', c > 0.985 ? 'Straight across the field' : c < 0.13 ? 'Along the field' : 'At an angle to the field', 1]], 'V<sub>rms</sub> = V<sub>peak</sub> ÷ √2');
   } else {
     const fs = +$('mf').value; if (run) { const n = Math.ceil(dt * SLOW / 0.002) || 1, h = dt * SLOW / n; for (let i = 0; i < n; i++) { w += (K * Math.cos(q) * Math.cos(p) - DRAG * w) * h; p += w * h; q += fs / SLOW * TAU * h; } tm += dt; H.push([tm, Math.cos(q), Math.cos(q) * Math.cos(p), p]); while (H.length && H[0][0] < tm - WIN) H.shift(); }
-    const i0 = Math.cos(q), I = Math.abs(i0) < 0.06 ? 0 : i0, ps = i0 * Math.cos(p); if (run && Math.abs(w) > 0.1) Sfx.hold('rub', Math.min(1, 0.25 + Math.abs(w) / 10), 0.8 + Math.min(0.7, Math.abs(w) / 14)); if (run) { mr.c -= I * F.dir * dt * 0.8; mr.w += I * F.dir * dt * 0.8; } if (I) mr.i = I; geo = null;
+    const i0 = Math.cos(q), I = Math.abs(i0) < 0.06 ? 0 : i0, ps = i0 * Math.cos(p); if (run) { mr.c -= I * F.dir * dt * 0.8; mr.w += I * F.dir * dt * 0.8; } if (I) mr.i = I; geo = null;
     draw(x, { cx, cy, a, nar, top: nar ? 24 : 32, phi: p, rings: 'plain', I, J: I, last: mr.i, lastJ: mr.i, flow, run: mr, forces: true, mag: Math.abs(i0), source: 'ac' });
     icon('Push', Math.abs(ps) < 0.05 ? 0 : Math.sign(ps), C.YE, nar ? 0.45 : 0.62); icon('Motion', Math.abs(w) < 0.15 ? 0 : Math.sign(w), C.TX, nar ? 1.5 : 1.72);
     /* average turning speed over the last two cycles of the supply */

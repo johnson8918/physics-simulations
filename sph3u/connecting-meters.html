@@ -40,10 +40,10 @@
 <footer><p>OL means “over the limit”: the value is too big for the meter to show. Meters here can’t be damaged, but real ones can.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/circuit.js?v=4"></script>
-<script src="../assets/sound.js?v=8"></script>
+<script src="../assets/sound.js?v=9"></script>
 <script>
 {
-Sfx.use('fit', 'toggle', 'fuse');
+Sfx.use('toggle');
 const { $, C, TAU, FLOW, set, seg, loop, txt, rr, line, disc } = Kit, { NAME, METER, LEAD, across, ends } = Circuit;
 let flow = 'I', kind = 'A', step = 0, first = null, seen = {};
 const wires = (list, ...paths) => { const used = new Set(list.map(q => q[1])); for (const p of paths) for (let i = 1; i < p.length; i++) { let [c, r] = p[i - 1]; const [c2, r2] = p[i]; while (c !== c2 || r !== r2) { const dc = Math.sign(c2 - c), dr = Math.sign(r2 - r), e = dc ? `h,${Math.min(c, c + dc)},${r}` : `v,${c},${Math.min(r, r + dr)}`; if (!used.has(e)) { used.add(e); list.push(['wire', e]); } c += dc; r += dr; } } return list; };
@@ -128,13 +128,12 @@ $('show').onclick = () => { if (step > 2) return; if (kind === 'O' && step && !o
 seg($('flow'), v => { flow = v; say(); });
 const say = () => set($('say'), FLOW[flow].say + (flow === 'e' ? ' They are negative, so they lose energy going from blue to yellow.' : '')); say();
 begin('A');
-/* sounds of the board: a part put in place, and a switch or a bulb's contact opening or closing. Loading a whole circuit makes none */
+/* a click when a switch or a bulb's contact opens or closes */
 let had = null;
 function clicks() {
-  if (B.drag) return; const now = new Map(B.parts.map(p => [p.id, [p.e, !!p.open]])); if (had) { let put = 0, flip = 0; for (const [i, [e, o]] of now) { const w = had.get(i); if (!w || w[0] !== e) put++; else if (w[1] !== o) flip = o ? 1 : 2; } const kept = !had.size || [...now.keys()].some(i => had.has(i)); if (flip) Sfx.play('toggle', { k: flip === 2 ? 1 : 0.6 }); else if (put && kept) Sfx.play('fit', { k: 0.8 }); } had = now;
+  if (B.drag) return; const now = new Map(B.parts.map(p => [p.id, [p.e, !!p.open]])); if (had) { let flip = 0; for (const [i, [e, o]] of now) { const w = had.get(i); if (w && w[0] === e && w[1] !== o) flip = o ? 1 : 2; } if (flip) Sfx.play('toggle', { k: flip === 2 ? 1 : 0.6 }); } had = now;
 }
-let blown = false; const blow = () => { if (B.drag) return; const z = kind === 'A' && !!B.sol.short; if (z && !blown) Sfx.play('fuse'); blown = z; }; /* an ammeter in parallel blows its fuse */
-loop((...q) => { B.draw(...q); clicks(); blow(); });
+loop((...q) => { B.draw(...q); clicks(); });
 }
 </script>
 </body>

@@ -42,7 +42,7 @@
 </section>
 <footer><p>Each magnet is 10 g and each pipe is 0.50 m long, drawn wider than life. Uses <span class="nb">g = 9.81 m/s²</span> and a simple model in which the magnetic force grows with speed.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=8"></script>
+<script src="../assets/sound.js?v=9"></script>
 <script>
 {
 Sfx.use('tink');
@@ -61,7 +61,7 @@ function magnet(x, cx, cy, w, h) { const top = lead === 'N' ? 'S' : 'N', col = p
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), b = drag(), Tm = fallTime(b), Tp = fallTime(0), slow = $('sl').checked ? 0.1 : 1, F = FLOW[flow];
-  if (on) { t += dt * slow; Sfx.soon('plastic', 'tink', (Tp - t) / slow, { k: g * Tp / 3.2 }); Sfx.soon('metal', 'tink', (Tm - t) / slow, { k: run(b, Tm)[0] / 3.2 }); t = Math.min(Tm, t); /* each magnet as it lands, louder when it is faster */ if (t >= Tm) on = false; }
+  if (on) { t += dt * slow; Sfx.soon('plastic', 'tink', (Tp - t) / slow, { k: g * Tp / 3.2, rate: 1.9 }); Sfx.soon('metal', 'tink', (Tm - t) / slow, { k: run(b, Tm)[0] / 3.2, rate: 1.8 }); t = Math.min(Tm, t); /* each magnet as it lands, louder when it is faster */ if (t >= Tm) on = false; }
   $('bbo').textContent = f(+$('bb').value, 2) + ' T'; $('wwo').textContent = f(+$('ww').value) + ' mm'; set($('go'), on ? 'Pause' : t >= Tm ? 'Drop again' : t ? 'Resume' : 'Drop'); set($('say'), F.say);
   const [v, d] = run(b, t), [vp0, dp0] = run(0, Math.min(t, Tp)), vEnd = g * M / b, Fm = b * v, Fg = M * g, landed = t >= Tm;
   back(x, W, H);

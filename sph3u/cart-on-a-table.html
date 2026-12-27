@@ -40,10 +40,10 @@
 <footer><p>Shown at one quarter speed. Uses <span class="nb">g = 9.81 m/s²</span>, a light string and a frictionless pulley.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/carts.js?v=1"></script>
-<script src="../assets/sound.js?v=8"></script>
+<script src="../assets/sound.js?v=9"></script>
 <script>
 {
-Sfx.use('cart', 'scrape', 'clunk');
+Sfx.use('cart', 'scrape', 'knock');
 const GRADE = 11;
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, refill, loop , LS, LR, LP } = Kit;
 const g = 9.81, DROP = 1.1, SLOW = 0.25;
@@ -61,7 +61,7 @@ loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), m1 = +$('m1').value, m2 = +$('m2').value, us = +$('ms').value, uk = +$('mk').value, FN = m1 * g, Fg2 = m2 * g;
   $('m1o').textContent = f(m1, 2) + ' kg'; $('m2o').textContent = f(m2, 2) + ' kg'; $('mso').textContent = f(us, 2); $('mko').textContent = f(uk, 2); set($('go'), free ? 'Hold it again' : 'Let go');
   const sticks = Fg2 <= us * FN + 1e-9, land = s >= DROP; let a = 0, T = Fg2, Ff = 0, hand = 0;
-  if (!free) hand = Fg2; else if (sticks) Ff = Fg2; else { a = (Fg2 - uk * FN) / (m1 + m2); T = m2 * (g - a); Ff = uk * FN; if (!land) { v += a * dt * SLOW; s = Math.min(DROP, s + v * dt * SLOW); spin += v * dt * SLOW; Sfx.soon('land', 'clunk', (Math.sqrt(v * v + 2 * a * (DROP - s)) - v) / a / SLOW, { k: Math.sqrt(2 * a * DROP) / 5, rate: 1.25 }); if (s < DROP) { Sfx.hold('cart', v / 2, 0.6 + v / 4); if (uk) Sfx.hold('scrape', uk * Math.min(1, v), 0.7 + v / 5); } } }
+  if (!free) hand = Fg2; else if (sticks) Ff = Fg2; else { a = (Fg2 - uk * FN) / (m1 + m2); T = m2 * (g - a); Ff = uk * FN; if (!land) { v += a * dt * SLOW; s = Math.min(DROP, s + v * dt * SLOW); spin += v * dt * SLOW; Sfx.soon('land', 'knock', (Math.sqrt(v * v + 2 * a * (DROP - s)) - v) / a / SLOW, { k: Math.sqrt(2 * a * DROP) / 5, rate: 0.8 }); if (s < DROP) { Sfx.hold('cart', v / 2, 0.6 + v / 4); if (uk) Sfx.hold('scrape', uk * Math.min(1, v), 0.7 + v / 5); } } }
   const stopped = false, ended = free && !sticks && land;
   back(x, W, H);
 

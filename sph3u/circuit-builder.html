@@ -45,10 +45,10 @@
 <footer><p>Here the battery, the wires and the ammeter have almost no resistance, and the voltmeter has 10&nbsp;MΩ. A real bulb’s resistance goes up as it heats, but these bulbs keep the same resistance.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/circuit.js?v=4"></script>
-<script src="../assets/sound.js?v=8"></script>
+<script src="../assets/sound.js?v=9"></script>
 <script>
 {
-Sfx.use('fit', 'toggle');
+Sfx.use('toggle');
 const { $, f, FLOW, set, seg, loop, refill, LS, LR, LP } = Kit, { NAME, sig, isMeter } = Circuit;
 let flow = 'I', started = 'par', fresh = '';
 /* wires along a path of dots, skipping the gaps that already hold a part */
@@ -95,10 +95,10 @@ function table() {
   set($('out'), rows.length ? '<table class="vir"><thead><tr><th></th><th>V (V)</th><th>I (A)</th><th>R (Ω)</th><th>P (W)</th></tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>' : '<p class="note">Add a battery, a bulb or a resistor to fill the table.</p>');
 }
 begin('par');
-/* sounds of the board: a part put in place, and a switch or a bulb's contact opening or closing. Loading a whole circuit makes none */
+/* a click when a switch or a bulb's contact opens or closes */
 let seen = null;
 function clicks() {
-  if (B.drag) return; const now = new Map(B.parts.map(p => [p.id, [p.e, !!p.open]])); if (seen) { let put = 0, flip = 0; for (const [i, [e, o]] of now) { const w = seen.get(i); if (!w || w[0] !== e) put++; else if (w[1] !== o) flip = o ? 1 : 2; } const kept = !seen.size || [...now.keys()].some(i => seen.has(i)); if (flip) Sfx.play('toggle', { k: flip === 2 ? 1 : 0.6 }); else if (put && kept) Sfx.play('fit', { k: 0.8 }); } seen = now;
+  if (B.drag) return; const now = new Map(B.parts.map(p => [p.id, [p.e, !!p.open]])); if (seen) { let flip = 0; for (const [i, [e, o]] of now) { const w = seen.get(i); if (w && w[0] === e && w[1] !== o) flip = o ? 1 : 2; } if (flip) Sfx.play('toggle', { k: flip === 2 ? 1 : 0.6 }); } seen = now;
 }
 loop((...q) => { B.draw(...q); clicks(); if (window.Lab) Lab.tiles([]); });
 }

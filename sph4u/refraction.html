@@ -168,12 +168,12 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):drawRefraction(t);}catch
 </script>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/people.js?v=1"></script>
-<script src="../assets/sound.js?v=8"></script>
-<script src="../assets/game.js?v=6"></script>
+<script src="../assets/sound.js?v=9"></script>
+<script src="../assets/game.js?v=7"></script>
 <script>
 /* Spear a fish: the fish is drawn where the eye sees it, and the throw shows where it really is */
 {
-Sfx.use('swing', 'splash', 'thud', 'ding', 'tick');
+Sfx.use('swing', 'splash', 'gloop', 'tick');
 const { $, C, D, TAU, f, clamp, mix, txt, width, line, arrow, disc, tiles, unit } = Kit, N = 1.33, NEAR = 0.1, BED = 2.15, MAN = 1.75, EYE = 0.875 * MAN;
 const K = { st: 'aim', kind: 'spear', t: 0, s: 0, n: 0 }; let R = null;
 /* one fish. h: eye above the water, a: angle of the light that reaches the eye, d: real depth. The rest follows from Snell's law */
@@ -199,7 +199,7 @@ function go() {
   const q = K.a * D, air = R.h / Math.cos(q); K.air = air; K.end = K.kind === 'spear' ? (K.hit ? Math.hypot(R.x, R.h + R.d) + 0.14 : (R.h + BED - 0.02) / Math.cos(q)) : 0;
 }
 function over() {
-  K.st = 'done'; K.t = 0; Game.done(K.hit); if (K.hit) Sfx.play('ding'); const cm = Math.round(Math.abs(K.miss) * 100), it = K.kind === 'spear' ? 'spear' : 'beam';
+  K.st = 'done'; K.t = 0; Game.done(K.hit); const cm = Math.round(Math.abs(K.miss) * 100), it = K.kind === 'spear' ? 'spear' : 'beam';
   Game.say(K.hit ? (K.kind === 'spear' ? 'Got it!' : 'The fish lights up!') : `Missed: the ${it} passed ${cm} cm ${K.miss > 0 ? 'below' : 'above'} the fish`, K.hit ? 'win' : 'miss'); $('ggo').textContent = 'Next fish';
 }
 $('ggo').onclick = go; Kit.seg($('gt'), v => { K.kind = v; if (K.st !== 'fly') fresh(); });
@@ -279,7 +279,7 @@ function draw(dt, now) {
   dock(x, V, r);
   /* how far the throw has come */
   let tip = LEN - HOLD * 1.6, beamS = 0; const tip0 = tip;
-  if (st !== 'aim' && spears) { const v1 = 6, v2 = 3.6, t = st === 'fly' ? Math.max(0, K.t) : 1e9, d1 = K.air - tip0, t1 = d1 / v1; tip = Math.min(K.end, t < t1 ? tip0 + v1 * t : K.air + v2 * (t - t1)); if (t >= t1) K.wet += K.wet ? dt : 1e-4; if (st === 'fly') { Sfx.soon('in', 'splash', t1 - t, { k: 0.8 }); if (K.hit) Sfx.soon('hit', 'thud', t1 + (K.end - K.air) / v2 - t, { k: 0.3 }); if (tip >= K.end) over(); } }
+  if (st !== 'aim' && spears) { const v1 = 6, v2 = 3.6, t = st === 'fly' ? Math.max(0, K.t) : 1e9, d1 = K.air - tip0, t1 = d1 / v1; tip = Math.min(K.end, t < t1 ? tip0 + v1 * t : K.air + v2 * (t - t1)); if (t >= t1) K.wet += K.wet ? dt : 1e-4; if (st === 'fly') { Sfx.soon('in', 'splash', t1 - t, { k: 0.8 }); if (K.hit) Sfx.soon('hit', 'gloop', t1 + (K.end - K.air) / v2 - t, { k: 0.3 }); if (tip >= K.end) over(); } }
   if (st !== 'aim' && !spears) { beamS = st === 'fly' ? clamp(K.t / 0.5, 0, 1) : 1; if (beamS >= 1 && st === 'fly') over(); }
   const done = K.st === 'done', show = done ? clamp(K.t / 0.35, 0, 1) : 0, sp = [X(r.xs), Y(0)], see = [X(r.x), Y(-r.up)], real = [X(r.x), Y(-r.d)], FL = Math.max(0.8 * s, 46), wig = now * 5;
   /* the line of sight, and where it says the fish is */
