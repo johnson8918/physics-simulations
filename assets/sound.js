@@ -233,7 +233,12 @@ const Sfx = (() => {
     /* one squeeze of an oil sprayer: a quarter of a second of that recording */
     spray: { s: 0.4, top: 0.13, soft: 0.6, file: 1, of: 'steam', make(o, R, k) { take(o, 'steam'); for (let i = 0; i < o.length; i++) { const t = i / R; o[i] *= Math.min(1, t / 0.02) * (t < 0.14 ? 1 : Math.exp(-(t - 0.14) / 0.05)); } } },
     /* a recording: one push of a skate on ice */
-    skate: { s: 1.2, top: 0.26, soft: 0.5, file: 1, one: 1, make(o, R, k) { take(o, 'skate'); } },
+    /* mitts pushing on a jacket: short, soft and dull */
+    shove: { s: 0.3, top: 0.2, soft: 0.5, make(o, R, k, n) { slap(o, R, 1, 0.026, 700); hiss(o, R, { lo: 500, hi: 2200, up: 0.004, d: 0.03, a: 0.3 }, n); } },
+    /* a recording: one crisp stroke of a skate on ice */
+    bite: { s: 0.48, top: 0.24, soft: 0.45, file: 1, one: 1, make(o, R, k) { take(o, 'bite'); } },
+    /* the same recording: blades scraping along dry ice */
+    blades: { s: 4.03, top: 0.15, file: 1, loop: 1, make(o, R, k) { take(o, 'blades'); } },
     /* a recording: one slide of a rubber sole on a wood floor. socks: the same slide, dulled to cloth */
     scuff: { s: 0.56, top: 0.32, soft: 0.3, file: 1, one: 1, make(o, R, k) { take(o, 'scuff'); } },
     socks: { s: 0.56, top: 0.16, soft: 0.3, file: 1, one: 1, of: 'scuff', make(o, R, k) { take(o, 'scuff'); dull(o, R, 1500); } },
