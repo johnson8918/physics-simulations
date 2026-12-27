@@ -36,6 +36,7 @@
     'three-point-shot': { go: 'go', fine: ['bv'], tabs: 'both', box: { bv: 'm/s', ba: '°' } },
     'collisions-2d': { go: 'go', tabs: 'both', tail: true, box: { va: 'm/s' } },
     'banked-curve': { box: { gv: 'm/s' } },
+    'airbag-crash': { box: { gt: 'ms' } },
     'bungee-jump': { fine: ['gl', 'gk'], box: { gl: 'm', gk: 'N/m' } },
     'charges-in-a-magnetic-field': { box: { gB: 'T' } },
     'diffraction': { box: { gg: 'm' } },

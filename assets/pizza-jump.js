@@ -48,7 +48,7 @@
   };
 
   /* ---------- state ---------- */
-  const J = { n: 0, lap: 0, st: 'door', t: 0, v: 0, gap: 0, tries: 0 }; let clock = 0, side = 0, dist = 0, hist = [], bag = [];
+  const J = { n: 0, lap: 0, st: 'door', t: 0, v: 0, gap: 0, tries: 0 }; let clock = 0, slid = 0, side = 0, dist = 0, hist = [], bag = [];
   const go = (st, o = {}) => Object.assign(J, { st, t: 0 }, o);
   const kinds = () => J.lap ? bag[J.n] : [CATCH[J.n], ASK[J.n], LAND[J.n]];
   function shuffle() { const s = q => q.slice().map(v => [Game.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]), a = s(CATCH), b = s(ASK), c = s(LAND); bag = a.map((v, i) => [v, b[i], c[i]]); }
@@ -72,7 +72,9 @@
   const HEAD = () => J.lap ? 'New order! ' : `Jump ${J.n + 1} of 3: `;
   const goal = () => part() === 'catch' ? { match: 'match the speed of the pizza', stack: 'find the pizza’s speed, then match it', chase: 'catch up with the pizza in time' }[J.c.kind] : { area: 'now land without spilling the coffee', open: 'now land on the X, in this wind', spot: 'now land on the X, in this wind' }[J.l.kind];
   const headline = () => Game.say(J.lap ? (q => q[0].toUpperCase() + q.slice(1))(goal()) : HEAD() + goal());
-  function newCatch() { const [a, q] = kinds(); J.c = dealCatch(a); J.q = q; J.tries = 0; J.l = null; go('door', { won: false, held: 0 }); Game.set('ga', 0.2); headline(); }
+  /* the plane's door: shut at the start of a flight, then it slides open, and he moves up to the sill. slid runs from 0 to 1, in seconds over SLIDE. New numbers leave it as it is, and a quick press of Jump! hurries it: the fall starts when it always did */
+  const SLIDE = 1.9, HURRY = 0.24;
+  function newCatch() { if (J.st !== 'door') slid = 0; const [a, q] = kinds(); J.c = dealCatch(a); J.q = q; J.tries = 0; J.l = null; go('door', { won: false, held: 0 }); Game.set('ga', 0.2); headline(); }
   function newLand() { J.l = dealLand(kinds()[2], J.c); J.tries = 0; go('fall', { v: J.c.vp, won: false }); Game.set('gc', 10); Game.set('gh', 100); headline(); }
   const start = () => { shuffle(); J.n = 0; J.lap = 0; newCatch(); };
 
@@ -105,7 +107,7 @@
   /* ---------- time ---------- */
   const JUMP = 3.1; let rate = 1;
   function advance(dt) {
-    clock += dt; J.t += dt; const c = J.c; rate = 1;
+    clock += dt; J.t += dt; const c = J.c; rate = 1; slid = reduce ? 1 : J.st === 'door' ? Math.min(1, slid + dt / SLIDE) : J.st === 'jump' ? Math.min(1, slid + dt / HURRY) : 1;
     if (J.st === 'jump') { rate = J.t0 / JUMP; J.v = J.vd * Math.tanh(g * Math.min(J.t * rate, J.t0) / J.vd); if (J.t >= JUMP) go('catch', { v: J.v0, s: 0 }); }
     else if (J.st === 'catch') {
       const chase = c.kind === 'chase', r = J.r; rate = chase ? c.T / 6 : 1.2; const h = dt * rate; J.s += h; if (hist.length < 900) hist.push([J.s, J.v]);
@@ -206,12 +208,20 @@
   }
   /* the plane of the Simulation tab, in the same shape and colours, seen in daylight: a thin dark outline, and more to see up close. Its lines stay quieter than his, so that he
      and the pizza are seen first. (px, py): its doorway, k pixels to a metre. The right side faces us, so its wing light is green. The letters on the tail are made up */
-  function plane(x, px, py, k, spin) {
+  function plane(x, px, py, k, spin, shut) {
     const e = clamp(k * 0.026, 1, 1.9), thin = clamp(k * 0.016, 0.7, 1.2), EDGE = '#1d2738', SEAM = '#a9b5c7', RED = '#e5484d', DEEP = '#c5363c', BODY = '#dfe6f0', LOW = '#c6d0df', GLASS = '#3f77a8', P = q => [px + q[0] * k, py - q[1] * k];
     /* corners rounded by r metres */
     const trace = (p, r = 0) => { x.beginPath(); if (!r) p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...P(q))); else { const n = p.length, m = [(p[0][0] + p[n - 1][0]) / 2, (p[0][1] + p[n - 1][1]) / 2]; x.moveTo(...P(m)); p.forEach((q, i) => x.arcTo(...P(q), ...P(i < n - 1 ? p[i + 1] : m), r * k)); } x.closePath(); };
     const shape = (p, c, o = EDGE, w = e, r = 0) => { trace(p, r); x.lineJoin = 'round'; if (c) { x.fillStyle = c; x.fill(); } if (o) { x.strokeStyle = o; x.lineWidth = w; x.stroke(); } }, within = (p, r, fn) => { x.save(); trace(p, r); x.clip(); fn(); x.restore(); };
     const seam = (p, c = SEAM, w = thin) => line(x, p.map(P), c, w), bar = (p, c, w) => { line(x, p.map(P), EDGE, w * k + 1.7 * e); line(x, p.map(P), c, w * k); }, rivets = (a, b, n) => { for (let i = 0; i < n; i++) disc(x, ...P([mix(a[0], b[0], i / (n - 1)), mix(a[1], b[1], i / (n - 1))]), clamp(k * 0.013, 0.5, 1), '#97a4b8', null); };
+    const pane = (p, c, fn) => { shape(p, '#f4f7fb', EDGE, thin, 0.07); const m = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length], [0, 0]), g = p.map(q => [m[0] + (q[0] - m[0]) * (1 - 0.09 / Math.abs(p[1][0] - p[0][0] || 1)), m[1] + (q[1] - m[1]) * 0.8]); shape(g, GLASS, null, 0, 0.05); within(g, 0.05, () => { if (fn) fn(); x.globalAlpha *= 0.3; shape([[c, 0.8], [c + 0.13, 0.8], [c - 0.13, 0.25], [c - 0.26, 0.25]], '#fff', null); shape([[c + 0.19, 0.8], [c + 0.24, 0.8], [c - 0.02, 0.25], [c - 0.07, 0.25]], '#fff', null); }); shape(g, null, '#2c5378', thin, 0.05); };
+    const DOOR = [[-0.55, 0.82], [0.68, 0.82], [0.68, -0.66], [-0.55, -0.66]]; 
+    /* only the sliding door, over whoever stands behind it. shut: 1 closed, 0 gone behind the wall. Its stripes and window line up with the plane's */
+    if (shut !== undefined) return within(DOOR, 0.05, () => {
+      x.translate(-1.32 * (1 - shut) * k, 0); shape([[0.6, 0.9], [0.75, 0.9], [0.75, -0.75], [0.6, -0.75]], 'rgba(13,19,32,.28)', null); shape([[-0.62, 0.9], [0.69, 0.9], [0.69, -0.75], [-0.62, -0.75]], BODY, null); shape([[-0.62, -0.55], [0.69, -0.55], [0.69, -0.75], [-0.62, -0.75]], LOW, null);
+      shape([[-0.62, 0.02], [0.69, 0.02], [0.69, -0.22], [-0.62, -0.22]], RED, null); seam([[-0.62, -0.29], [0.69, -0.29]], RED, Math.max(1, k * 0.03)); seam([[-0.62, -0.62], [0.69, -0.62]]); rivets([-0.47, 0.72], [-0.47, -0.56], 11); pane([[-0.33, 0.72], [0.42, 0.72], [0.42, 0.28], [-0.33, 0.28]], 0.08);
+      shape([[0.5, 0.17], [0.62, 0.17], [0.62, 0.09], [0.5, 0.09]], '#33415c', EDGE, thin, 0.03); seam([[0.68, 0.9], [0.68, -0.75]], EDGE, e);
+    });
     /* far side: tailplane tip and wheel legs */
     const FIN = [[-4.5, 0.5], [-4.7, 1.75], [-4.05, 1.75], [-3.1, 0.6]];
     shape(FIN, RED, EDGE, e, 0.07); within(FIN, 0.07, () => { shape([[-4.8, 1.8], [-4.42, 1.8], [-4.2, 0.4], [-4.8, 0.4]], DEEP, null); shape([[-4.8, 1.56], [-3.7, 1.56], [-3.7, 1.46], [-4.8, 1.46]], '#f4f7fb', null); }); shape(FIN, null, EDGE, e, 0.07); seam([[-4.42, 1.73], [-4.22, 0.6]], EDGE, thin); disc(x, ...P([-4.38, 1.8]), k * 0.05, '#ff8a5c', EDGE, thin);
@@ -228,10 +238,9 @@
       for (const q of [2.42, 2.54, 2.66]) seam([[q, 0.25], [q - 0.05, 0.1]], '#5b6b84', Math.max(1, k * 0.028)); shape([[3.3, -0.3], [3.6, -0.3], [3.6, -0.42], [3.34, -0.42]], '#33415c', null); });
     shape(HULL, null, EDGE, e, 0.1); txt(x, 'C-PZZA', ...P([-2.62, 0.475]), { a: 'center', s: k * 0.31, w: 800, c: '#33415c' });
     /* windows: a frame, the glass, a soft reflection and, in front, the pilot in a cap and headset */
-    const pane = (p, c, fn) => { shape(p, '#f4f7fb', EDGE, thin, 0.07); const m = p.reduce((a, q) => [a[0] + q[0] / p.length, a[1] + q[1] / p.length], [0, 0]), g = p.map(q => [m[0] + (q[0] - m[0]) * (1 - 0.09 / Math.abs(p[1][0] - p[0][0] || 1)), m[1] + (q[1] - m[1]) * 0.8]); shape(g, GLASS, null, 0, 0.05); within(g, 0.05, () => { if (fn) fn(); x.globalAlpha *= 0.3; shape([[c, 0.8], [c + 0.13, 0.8], [c - 0.13, 0.25], [c - 0.26, 0.25]], '#fff', null); shape([[c + 0.19, 0.8], [c + 0.24, 0.8], [c - 0.02, 0.25], [c - 0.07, 0.25]], '#fff', null); }); shape(g, null, '#2c5378', thin, 0.05); };
     pane([[-1.6, 0.64], [-0.85, 0.75], [-0.85, 0.3], [-1.6, 0.3]], -1.2); pane([[0.85, 0.77], [1.42, 0.77], [1.94, 0.3], [0.85, 0.3]], 1.12, () => { const N = '#1c3d5e'; shape([[1.26, 0.2], [1.29, 0.37], [1.4, 0.42], [1.4, 0.5], [1.5, 0.5], [1.5, 0.42], [1.62, 0.36], [1.66, 0.2]], N, null); shape([[1.37, 0.44], [1.36, 0.58], [1.53, 0.58], [1.55, 0.51], [1.575, 0.49], [1.545, 0.475], [1.535, 0.43], [1.47, 0.41]], N, null, 0, 0.02); shape([[1.345, 0.555], [1.35, 0.65], [1.51, 0.655], [1.55, 0.575], [1.63, 0.55], [1.63, 0.535]], '#7fa3c2', null, 0, 0.02); disc(x, ...P([1.415, 0.5]), k * 0.03, '#7fa3c2', null); });
     /* the open door: a frame, the cabin's ribs and floor, a rail along the top and a handle */
-    const DOOR = [[-0.55, 0.82], [0.68, 0.82], [0.68, -0.66], [-0.55, -0.66]]; shape([[-0.62, 0.88], [0.75, 0.88], [0.75, -0.7], [-0.62, -0.7]], '#f4f7fb', EDGE, thin, 0.09); shape(DOOR, '#2f3a4e', EDGE, thin, 0.05); within(DOOR, 0.05, () => { for (const q of [-0.36, 0.52]) seam([[q, 0.9], [q, -0.7]], '#3d4a61', k * 0.05); seam([[-0.6, 0.36], [0.7, 0.36]], '#3d4a61', k * 0.03); shape([[-0.6, -0.59], [0.7, -0.59], [0.7, -0.7], [-0.6, -0.7]], '#5b6b84', null); seam([[-0.6, 0.755], [0.7, 0.755]], '#8b97aa', k * 0.035); }); seam([[-0.585, 0.2], [-0.585, -0.18]], '#e0a92e', Math.max(1.4, k * 0.04));
+    shape([[-0.62, 0.88], [0.75, 0.88], [0.75, -0.7], [-0.62, -0.7]], '#f4f7fb', EDGE, thin, 0.09); shape(DOOR, '#2f3a4e', EDGE, thin, 0.05); within(DOOR, 0.05, () => { for (const q of [-0.36, 0.52]) seam([[q, 0.9], [q, -0.7]], '#3d4a61', k * 0.05); seam([[-0.6, 0.36], [0.7, 0.36]], '#3d4a61', k * 0.03); shape([[-0.6, -0.59], [0.7, -0.59], [0.7, -0.7], [-0.6, -0.7]], '#5b6b84', null); seam([[-0.6, 0.755], [0.7, 0.755]], '#8b97aa', k * 0.035); }); seam([[-0.585, 0.2], [-0.585, -0.18]], '#e0a92e', Math.max(1.4, k * 0.04));
     /* the wing with its flap and light, and the strut that holds it, bolted on at both ends */
     const WING = [[-0.35, 1.02], [1.75, 0.98], [1.85, 1.1], [1.6, 1.2], [0.3, 1.18]]; shape([[0.8, -0.4], [1.02, -0.4], [1, -0.55], [0.8, -0.55]], '#aab6c8', EDGE, thin, 0.03); bar([[0.9, -0.47], [1.4, 0.98]], '#cfd8e6', 0.06); seam([[0.915, -0.4], [1.378, 0.95]], '#f4f7fb', thin);
     shape(WING, RED, EDGE, e, 0.03); within(WING, 0.03, () => { shape([[-0.4, 1.065], [1.95, 1.03], [1.95, 0.9], [-0.4, 0.9]], DEEP, null); seam([[0.42, 1.25], [0.3, 0.95]], EDGE, thin); seam([[1.3, 1.25], [1.3, 0.95]], '#f3a0a2', thin); }); shape([[1.28, 1.01], [1.52, 1.005], [1.49, 0.93], [1.31, 0.93]], '#aab6c8', EDGE, thin, 0.02); disc(x, ...P([1.83, 1.09]), k * 0.042, '#4fd08a', EDGE, thin);
@@ -333,6 +342,8 @@
       if (!nar) foot('#b5d9b7'); sky(x, S, 1); wind(x, S, vv, flying ? -20 * (1 - sm((J.t - 0.4) / 1.4)) * (st === 'jump' ? 1 : 0) : 0);
       const kP = Math.min(S.w / 9.6, S.h / 5.2), u = st === 'door' ? 0 : st === 'jump' ? J.t : 9, zoom = sm((u - 0.5) / 1.6), k = mix(kP, kF, zoom);
       const door = [S.x + S.w * 0.52, S.y + S.h * 0.47 + wob(3, 1.7)], fallP = falling(J.held && !flying ? mix(J.A, clamp(areaFor(c.M, CB, c.vp), 0.2, 0.8), st === 'grab' ? sm(J.t / 1.6) : 1) : J.A || 0.2);
+      /* the door slides first, with him and the pizza a little further in, and then he moves up to the sill */
+      const shut = flying ? 1 - sm((slid * SLIDE - 0.35) / 1.05) : 0, inside = flying ? 1 - sm((slid * SLIDE - 1.35) / 0.55) : 0;
       /* his pose, and where his hip is */
       let p, hip; const ghost = (gap, S) => Math.sign(gap) * kF * Math.log(1 + Math.abs(gap)) * Math.min(1, S.h * 0.52 / (kF * Math.log(1 + 34)));
       const close = st === 'catch' && J.r.won && c.kind !== 'chase' ? 1 - sm((J.s - 3.8) / 2.2) : 1, gapPx = J.held && !flying ? 0 : ghost(J.gap || 0, S) * close, centre = pp => { const m = joints(pp).body(0.2, 0); return [cx - m[0] * k, cy - m[1] * k]; };
@@ -343,6 +354,7 @@
       }
       /* the parachute swings him upright as it fills */
       const c1 = st === 'open' ? J.c1 : 0; let kk = k; if (st === 'open') { kk = mix(kF, Math.min(S.h / 6.6, S.w / 6), sm(J.t / 1.8)); p = blend(p, { ...POSE.hang, t1: 14 + wob(3, 3), t2: 2 + wob(3, 3, 1) }, sm(c1 / 0.42)); const m = joints(p).body(0.2, 0), y1 = mix(cy, S.y + S.h * 0.7, sm(J.t / 1.8)); hip = [mix(cx, S.w * 0.5, sm(J.t / 1.8)) - m[0] * kk, y1 - m[1] * kk]; }
+      if (inside) { hip[0] -= 0.13 * kP * inside; hip[1] -= 0.05 * kP * inside; }
       const j = joints(p), sh = j.a1[0];
       /* the pizza: on the sill, falling, beside him, or in his hand */
       const by = [sh[0] + 0.37, sh[1] + 0.27], hold = J.held && !flying, w1 = c.kind === 'stack' ? Math.sqrt(c.Ap) / 2 : w0; let knot, turn = 0;
@@ -350,10 +362,12 @@
       else if (st === 'jump') { const a = [door[0] + 0.45 * kP, door[1] + 0.66 * kP - (n * BOX + KNOT) * kP], e = sm((u - 2) / 1.1), y = a[1] + 300 * u * u + u * 40, z = hip[1] + by[1] * k + gapPx; knot = u < 1.6 ? [a[0] + 60 * u, y] : [hip[0] + by[0] * k, mix(S.y + S.h * 1.5, z, e)]; turn = u < 1.6 ? u * 1.3 : 0; }
       else if (hold) { const b2 = st === 'open' ? sm(c1 / 0.42) : 0; if (b2 < 1) { const [s1, e1] = reach(p, by, 1); p = { ...p, s1: mix(s1, p.s1, b2), e1: mix(e1, p.e1, b2) }; } const j2 = joints(p), h = j2.a1[2]; knot = [hip[0] + h[0] * kk + 0.02 * kk, hip[1] + h[1] * kk + 0.03 * kk]; if (st === 'grab') { const q = sm(J.t / 0.5); knot[1] = mix(hip[1] + by[1] * k + gapPx, knot[1], q); knot[0] = mix(hip[0] + by[0] * k, knot[0], q); } turn = wob(0.03, 6); }
       else { const gp = gapPx; knot = [hip[0] + by[0] * k, hip[1] + by[1] * k + gp]; turn = wob(0.03, 5); if (J.hit) { const q = clock - J.hit; knot = [knot[0] + q * 190, hip[1] + by[1] * k - 260 * q + 60 * q * q]; turn = q * 5; } if (Math.abs(gp) < 0.75 * k && !J.hit) { const a = 1 - sm((Math.abs(gp) / k - 0.12) / 0.55), [s1, e1] = reach(p, [by[0], by[1] + gp / k], 1); p = { ...p, s1: mix(p.s1, s1, a), e1: mix(p.e1, e1, a) }; } J.gapSeen = gp; }
+      if (inside) { const q = st === 'door' ? 1 : 1 - sm(u / 0.3); knot[0] -= 0.13 * kP * inside * q; knot[1] -= 0.05 * kP * inside * q; }
       if (flying) { const up = st === 'door' ? 0 : 300 * Math.max(0, u - 0.5) ** 2; if (up < S.h + 4 * kP) plane(x, door[0] + 260 * Math.max(0, u - 0.7) ** 2, door[1] - up, kP, clock * 23); }
+      if (shut) { x.save(); x.beginPath(); const left = Math.max(-0.55, 0.69 - 1.32 * (1 - shut)); x.rect(door[0] + left * kP, door[1] - 0.82 * kP, (0.68 - left) * kP, (st === 'door' ? 1.48 : 40) * kP); x.clip(); }
       const shy = j.body(LEN.back, -0.03); if (c1 > 0) canopy(x, hip[0] + shy[0] * kk, hip[1] + shy[1] * kk, kk, J.r.Ac, c1, (1 - sm(c1 / 0.42)) * 0.5 + wob(0.03, 2));
       const lost = st === 'gone' || st === 'catch' && !J.r.won && J.s > 4, me = li(x, hip[0], hip[1], kk, p, { mug: { fill: 0.72, lid: 1, tilt: wob(5, 7) }, pack: 1 - sm(c1 / 0.25), airy: st !== 'door' && u > 0.7 && c1 < 0.3, mood: st === 'door' ? 'flat' : lost || flying && u < 1.6 ? 'wow' : hold ? 'smile' : c1 > 0 && c1 < 0.6 ? 'wow' : 'flat' });
-      stack(x, knot[0], knot[1], kk, n, turn, w1); me.near();
+      stack(x, knot[0], knot[1], kk, n, turn, w1); me.near(); if (shut) { x.restore(); plane(x, door[0], door[1], kP, 0, shut); }
       /* how far below him the pizza is */
       if ((st === 'catch' || st === 'gone' || st === 'jump' && u > 2.7) && !J.hit) { const G = J.gap * close, y0 = hip[1] + by[1] * k, y1 = knot[1], a = knot[0] + (w1 + 0.16) * k, away = Math.abs(G); if (away > 1.5) { const s = nar ? 14 : 17, off = clamp(y1, S.y + 14, S.y + S.h - 14); if (y1 > S.y + S.h - 0.4 * k || y1 < S.y + 6) B.edged(x, `Pizza: ${f(away, 0)} m ${G > 0 ? 'below' : 'above'}`, S.x + S.w * 0.56, G > 0 ? S.y + S.h - 18 : S.y + 20, s, '#fff'); else if (Math.abs(off - y0) > 40) B.span(x, a, Math.min(y0, off), Math.max(y0, off), f(away, 0) + ' m', s, '#fff', 5); else B.edged(x, f(away, 0) + ' m', a, (y0 + off) / 2, s, '#fff'); } }
       /* the forces */
@@ -416,6 +430,6 @@
     if (st === 'open') { if (c1 < 0.46) Sfx.hold('cloth', 0.35 + 1.4 * c1, 0.8 + 0.6 * c1); Sfx.soon('fill', 'canopy', (0.46 - c1) * FILL / 1.3, {}); }
     if (st === 'catch' && J.r.won && J.c.kind !== 'chase') Sfx.soon('box', 'pad', (6.2 - J.s) / 1.2, { k: 0.4 }); if (st === 'grab') Sfx.soon('box', 'pad', 0, { k: 0.4 });
   }
-  Game.setup({ canvas: 'view', aria: 'Mr. Li, a skydiver with a mug of coffee, chasing his falling stack of pizza boxes, then coming down under a parachute near a river, with cards for the forces, the speed and the numbers you know.', draw, leave() { Sfx.cut(); if (J.c) { if (/jump|catch|gone/.test(J.st)) go('door', { v: 0, held: 0 }); else if (/open|down|land/.test(J.st) && !J.won) go('fall', { v: J.c.vp }); } } });
+  Game.setup({ canvas: 'view', aria: 'Mr. Li, a skydiver with a mug of coffee, chasing his falling stack of pizza boxes, then coming down under a parachute near a river, with cards for the forces, the speed and the numbers you know.', draw, leave() { Sfx.cut(); if (J.c) { if (/jump|catch|gone/.test(J.st)) { slid = 0; go('door', { v: 0, held: 0 }); } else if (/open|down|land/.test(J.st) && !J.won) go('fall', { v: J.c.vp }); } } });
   window.PizzaJump = { J, dealCatch, dealLand, judgeCatch, judgeLand, vt, areaFor, lead, fall, chuteCA, QS, part, sliderId, CATCH, LAND };
 })();

@@ -189,7 +189,7 @@ html.full.bare .panel>.ctl{max-width:none}}
 .gt button[aria-pressed=true]{background:#1a2338;border-color:#1a2338;color:#fff}
 .gt button[aria-pressed=true] svg{color:#ffd60a}
 .tw .win{border-radius:0 0 18px 18px}
-.onS[hidden],.onG[hidden]{display:none!important}.panel.gm .lab{display:none}
+.onS[hidden],.onG[hidden]{display:none!important}.panel.gm .lab{display:none}.sim:has(.gt button+button[aria-pressed=true]) .lab{display:none}
 @media(min-width:881px){.tw .gt{margin-bottom:-18px}}
 @media(max-width:880px){.tw .gt{margin:10px 0 -14px}.tw .gt button{min-height:46px;font-size:16px}.tw .win{border-radius:0 0 16px 16px}}
 @media(max-width:400px){.gt button,.tw .gt button{padding:0 8px;gap:6px;font-size:15px}.gt button svg{width:19px;height:19px}}
@@ -363,11 +363,14 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     }
     /* the panel's height changes, and with it the room for the picture in full screen */
     all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
-    if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
+    /* the tab it opens on: #game or #simulation in the address says which. Without either, the side of the front page used last: the game for Games, the simulation for Science demos and for a new visitor.
+       A tap on the other tab counts for this page only */
+    const kept = () => { try { return localStorage.getItem('side') === 'games'; } catch (e) { return false; } };
+    if ((location.hash === '#game' || location.hash !== '#simulation' && kept()) && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=14'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=5'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=2'; document.head.append(s); } /* the hand that shows the first steps in a game */
-    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=10'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
+    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=11'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 
@@ -384,7 +387,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       gameTabs(panel);
       views(panel);
     }
-    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=5&p=2'; document.head.append(s); } /* achievement stars, best scores and worksheets */
+    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=6'; document.head.append(s); } /* achievement stars, best scores and worksheets */
     for (const f of ['predict-list', ...(window.Lab ? [] : ['lab']), 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=2'; document.head.append(s); } /* Predict first, in Lab tools */
     const end = document.createElement('nav');
     end.className = 'sb-end';
