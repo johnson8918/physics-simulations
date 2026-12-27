@@ -166,7 +166,7 @@ window.StarGoals = (() => {
       ['Make a collision that loses half of the kinetic energy', s => near(s.r('ΣEk after') / s.r('ΣEk before'), 0.5, 0.02)], 'mystery'],
     'orbits-and-energy': [
       ['Launch a circular orbit from 10,000 km or higher', s => s.did.oGo && s.v('oh') >= 10000 && near(s.v('ov'), around(s.v('oh')), 0.04)],
-      ['Launch a satellite that never comes back', s => s.did.oGo && s.v('ov') >= Math.SQRT2 * around(s.v('oh'))], 'predict'],
+      ['Launch a satellite that never comes back', s => s.on('#oOne') && s.did.oGo && s.v('ov') >= Math.SQRT2 * around(s.v('oh'))], 'predict'],
     'electric-field-lines': [
       ['Give the left charge twice as many lines as the right one', s => s.v('eA') * s.v('eB') < 0 && Math.abs(s.v('eA')) === 2 * Math.abs(s.v('eB')) || s.v('eA') * s.v('eB') > 0 && Math.abs(s.v('eA')) === 2 * Math.abs(s.v('eB'))],
       ['Put the probe where two like charges give almost no field', s => s.on('#eL') && s.r('Field at the probe') < 4e4],

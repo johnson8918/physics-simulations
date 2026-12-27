@@ -5,7 +5,7 @@
 window.Stars = (() => {
   /* filled in by apply.py from the pages themselves: which pages have a game, which have goals for the simulation, which have a worksheet */
   const HAS = /*HAS*/{"game":["airbag-crash","banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","half-life","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"],"quiz":["elevator","right-hand-rules"],"demo":["ac-generator-and-motor","airbag-crash","alpha-beta-gamma","ball-on-a-bus","banked-curve","beats","bungee-jump","cart-and-hanging-mass","cart-on-a-table","chain-reaction","charges-in-a-magnetic-field","circuit-builder","circuits","coffee-for-mr-li","collisions-2d","connecting-meters","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","electric-potential","electromagnetic-waves","electrons-one-at-a-time","elevator","faraday-ring","flight-in-wind","frames-of-reference","friction-up-close","golf-on-a-slope","guitar-strings","half-life","hearing-range","heating-curve","helical-motion","hot-objects","length-contraction","lenzs-law","light-clock","loudspeaker","mass-on-a-spring","millikan-oil-drop","momentum-and-energy","motion-graphs","motor-and-generator","muon-race","orbits-and-energy","particle-or-wave","photoelectric-effect","projectile-motion","pulses","quark-builder","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","simultaneity","slits-and-gratings","sound-waves","split-ring","standing-waves","terminal-speed","thin-films","third-law","three-point-shot","tug-of-war","twin-trip","two-headlights","two-point-sources","vertical-loop","water-waves","wave-particles","wire-to-electromagnet"],"sheet":["airbag-crash","banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","elevator","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","half-life","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"]}/*END*/;
-  const V = 11, KEY = 'stars', NAME = 'Achievement stars'; /* the name students see. KEY is where the stars are saved and must stay as it is */
+  const V = 13, KEY = 'stars', NAME = 'Achievement stars'; /* the name students see. KEY is where the stars are saved and must stay as it is */
   const root = new URL('..', document.currentScript.src).href;
   const nameOf = page => page.split('/').pop().replace(/\.html$/, '');
 
@@ -23,6 +23,7 @@ window.Stars = (() => {
      lives: a game that gives three balls or three tries at each target. The stars are what is left, the one that hit included: 3, 2 or 1. once: a line that is worth one star, because there is only one try
      tries: beat a level within this many tries for the third star, 3 if it isn't given. It is 2 where the game itself allows only three, so that one is left
      n and noun: a game with n levels. names: what is written on them, if not 1 to n. at(): the level being played, counted from 1, when the line on the picture doesn't say it
+     from: the saved levels begin after this number, where a game has lost its first levels. What students saved stays right
      by 'say': the page has no Game.done, so the coloured line on the picture decides. win: only a line like this one counts as beating the level
      best: what to keep from the winning line, [pattern, words before, words after] */
   const $ = id => document.getElementById(id), text = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : '';
@@ -32,7 +33,7 @@ window.Stars = (() => {
   const RULES = {
     'circuits': { n: 5, noun: 'round' }, 'wire-to-electromagnet': { n: 5, noun: 'round' }, 'tug-of-war': { n: 4, noun: 'round' },
     'crossing-a-river': cross, 'river-crossing': cross,
-    'doppler-and-mach-cone': { n: 10, noun: 'round', names: ['1', '2', '3', '4', '5', '1', '2', '3', '4', '5'], groups: ['Cars', 'Jets'], at: () => { const m = /(Car|Jet) (\d) of 5/.exec(last); return m ? +m[2] + (m[1] === 'Jet' ? 5 : 0) : 0; } },
+    'doppler-and-mach-cone': { n: 5, noun: 'coffee', word: 'Save', from: 5, at: said(/Jet (\d) of 5/) },
     'resonance': { n: 4, noun: 'swing', by: 'say' }, 'rotating-frames': { n: 6, noun: 'throw', by: 'say' },
     'sound-waves': { n: 5, noun: 'goose', many: 'geese', word: 'Find', tries: 2, at: said(/Place (\d)/) },
     'terminal-speed': { n: 3, noun: 'jump', win: /Soft landing|Right on the X/ },
@@ -56,7 +57,7 @@ window.Stars = (() => {
     'tug-of-war': ['Win one round', 'Win all 4 rounds', 'Win all 4 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'crossing-a-river': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'river-crossing': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'doppler-and-mach-cone': ['Win one round', 'Win all 10 rounds, cars and jets', 'Win all 10 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'doppler-and-mach-cone': ['Save one coffee', 'Save all 5 coffees', 'Save all 5 coffees, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'resonance': ['Ring one bell', 'Ring all 4 bells', 'Ring all 4 bells, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'rotating-frames': ['Get one throw caught', 'Get all 6 throws caught', 'Get all 6 caught, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'sound-waves': ['Find the goose once', 'Find it in all 5 places', 'Find it in all 5 places, with 2\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
@@ -103,12 +104,12 @@ window.Stars = (() => {
     const q = get(n), r = RULES[n] || {}; let g = 0;
     if (r.quiz) g = r.quiz.filter(k => (q.b || 0) >= k).length;
     else if (r.lives) g = q.v ? three(q.v) : q.w ? 1 : 0;
-    else if (r.n) { const l = Array.from({ length: r.n }, (z, i) => (q.l || {})[i + 1] || 0); g = l.every(Boolean) ? l.every(v => v === 2) ? 3 : 2 : l.some(Boolean) ? 1 : 0; }
+    else if (r.n) { const l = Array.from({ length: r.n }, (z, i) => (q.l || {})[i + 1 + (r.from || 0)] || 0); g = l.every(Boolean) ? l.every(v => v === 2) ? 3 : 2 : l.some(Boolean) ? 1 : 0; }
     else g = [1, 3, 5].filter(k => (q.w || 0) >= k).length;
     return Math.max(three(q.g), g);
   };
   const bestOf = (n, r) => {
-    const q = get(n), won = r.n ? Object.keys(q.l || {}).filter(k => k >= 1 && k <= r.n).length : 0;
+    const q = get(n), won = r.n ? Object.keys(q.l || {}).filter(k => k > (r.from || 0) && k <= (r.from || 0) + r.n).length : 0;
     if (r.quiz) return q.b ? `best ${q.b} out of 10` : '';
     if (r.best && q.b) return r.best[1] + q.b + r.best[2];
     return r.n ? won ? `${won} of ${r.n} ${many(r)}` : '' : q.w ? q.w === 1 ? '1 win' : q.w + ' wins' : '';
@@ -153,12 +154,13 @@ window.Stars = (() => {
 .st-c{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:auto;padding-top:7px;font-size:14px;font-weight:650;line-height:1.35;color:var(--mute,#5a6475)}
 .st-c>span{max-width:100%}.st-c>span>span,.st-c small{white-space:nowrap}.st-c small{font-size:13px;font-weight:600}.st-c .st-r{margin-left:4px}.st-c svg{width:17px;height:17px}
 /* one row: what to show, and the stars earned so far, once there is one. The words of the filters get shorter to make room for it */
+#list.demos .st-c .f{fill:#d3c48f;stroke:#857a55}#list.demos .st-c .st-r{margin-left:0}#list.demos .st-c svg{width:15px;height:15px}
 .st-t[hidden]{display:none!important}.st-g{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:14px}[data-stars].st-g{padding-top:0;height:0}[data-stars]>.st-t{position:absolute;margin:0;right:20px;top:35px}.st-t.s em,.st-t.s .st-q{display:none}.st-t.s{padding:0 12px;gap:6px}.st-g>.pick{flex:none;margin:0;padding:0;max-width:none}.pick em{font-style:normal}.pick .st-1{display:none}
 .st-t{height:44px;margin:0;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);display:flex;align-items:center;gap:7px;font:700 16px/1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .st-t{margin-left:auto}.st-t:hover{border-color:var(--ink)}.st-t>svg{flex:none;width:21px;height:21px}.st-t em{font-style:normal}.st-t b{font-weight:800;font-variant-numeric:tabular-nums}
 .st-g :focus-visible{outline:3px solid var(--ring,#22b8f0);outline-offset:1px}
 .st-g .st-tip{position:absolute;top:calc(100% + 8px);right:var(--end,20px)}.st-g .st-tip .st-r{flex:none;width:58px;margin-top:2px}.st-g .st-tip .st-r svg{width:18px;height:18px}.st-tip.at{position:fixed;z-index:9;pointer-events:none}
-.st-tip .st-z{margin:0;font-size:13px}.st-tip .st-x{display:block;margin:-2px 0 -4px -6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:650 15px/44px "Hanken Grotesk",system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.st-y{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}.st-tip .st-z{margin:8px 0 0 auto;font-size:13px;white-space:nowrap}.st-x+.st-z{margin-top:0}.st-y.ask .st-z{display:none}.st-tip .st-x{display:block;margin:-2px 0 -4px -6px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:650 15px/44px "Hanken Grotesk",system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @media(max-width:629px){.st-g,.st-g>.pick{gap:6px}.pick button{padding:0 13px}.pick svg,.pick button>span{display:none}.st-t{padding:0 12px}.st-g .st-tip{left:16px;right:16px;width:auto}}
 @media(max-width:529px){.st-g,.st-g>.pick{gap:5px}.pick button{padding:0 10px}.st-t{padding:0 8px;gap:4px}.st-t>svg{width:19px;height:19px}.st-t .st-q{width:16px;height:16px}}
 @media(max-width:489px){.has .pick .st-0{display:none}.has .pick .st-1{display:inline}}
@@ -177,8 +179,8 @@ window.Stars = (() => {
     let sure = 0, words = '', all = 0;
     const RULE = ['You got it', 'You’re getting good', 'You’ve mastered it'];
     const about = tip(sum, ex, e => {
-      e.innerHTML = `<b>${words}</b>` + '<ul>' + RULE.map((t, i) => `<li><span class="st-r">${star(1).repeat(i + 1)}</span><span>${t}</span></li>`).join('') + `</ul><p>Tap the stars in a game to see its goals.</p><p>${kept()}</p>` + (Object.keys(data).length ? `<button type="button" class="st-x">${sure ? 'Press again to clear every star' : 'Start over'}</button>` : '') + `<p class="st-z">${words.split(' ').pop()} of ${all} stars in all</p>`;
-      const x = e.querySelector('.st-x'); if (x) x.onclick = () => { if (Date.now() - sure < 6000) { sure = 0; data = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); about.close(); const f = document.querySelector('.course button,.pick button'); if (f) f.focus({ preventScroll: true }); return; } sure = Date.now(); x.textContent = 'Press again to clear every star'; setTimeout(() => { sure = 0; if (x.isConnected) x.textContent = 'Start over'; }, 6000); };
+      e.innerHTML = `<b>${words}</b>` + '<ul>' + RULE.map((t, i) => `<li><span class="st-r">${star(1).repeat(i + 1)}</span><span>${t}</span></li>`).join('') + `</ul><p>${list.classList.contains('demos') ? 'Tap the stars on a simulation to see what to try.' : 'Tap the stars in a game to see its goals.'}</p><p>${kept()}</p><div class="st-y${sure ? ' ask' : ''}">` + (Object.keys(data).length ? `<button type="button" class="st-x">${sure ? 'Press again to clear every star' : 'Start over'}</button>` : '') + `<p class="st-z">${words.split(' ').pop()} of ${all} stars in all</p></div>`;
+      const x = e.querySelector('.st-x'); if (x) x.onclick = () => { if (Date.now() - sure < 6000) { sure = 0; data = {}; try { localStorage.removeItem(KEY); } catch (e) {} paint(); about.close(); const f = document.querySelector('.course button,.pick button'); if (f) f.focus({ preventScroll: true }); return; } sure = Date.now(); x.textContent = 'Press again to clear every star'; x.parentNode.classList.add('ask'); setTimeout(() => { sure = 0; if (x.isConnected) { x.textContent = 'Start over'; x.parentNode.classList.remove('ask'); } }, 6000); };
     });
     function paint() {
       const t = pages.reduce((a, k) => a + got(k), 0); /* what has been earned, in both courses. How many there are stands only in the small last line of the box: up front it looks like too much */
@@ -186,26 +188,31 @@ window.Stars = (() => {
       total.textContent = t; words = `${NAME}: ${t}`; sum.setAttribute('aria-label', words + '. What the stars mean'); sum.hidden = !t; box.classList.toggle('has', !!t);
       for (const card of list.querySelectorAll('a.card')) {
         const k = nameOf(card.getAttribute('href').split(/[?#]/)[0]), into = card.querySelector('.txt'); if (!into || !most(k)) continue;
-        const b = game(k) ? bestOf(k, RULES[k] || {}) : '', h = (HAS.demo.includes(k) ? `<span><span>Simulation ${row(bits(get(k).d), 'Simulation')}</span></span>` : '') + (game(k) ? `<span><span>${HAS.quiz.includes(k) ? 'Challenge' : 'Game'} ${row(stars(k), 'Game')}</span>${b ? ' <small>' + b + '</small>' : ''}</span>` : '');
-        let e = into.querySelector('.st-c'); if (!e) { e = document.createElement('div'); e.className = 'st-c'; into.append(e); } if (e._h !== h) e.innerHTML = e._h = h;
+        const b = game(k) ? bestOf(k, RULES[k] || {}) : '', demos = list.classList.contains('demos'), h = demos ? HAS.demo.includes(k) && bits(get(k).d) ? row(bits(get(k).d), 'Simulation') : '' : (game(k) ? `<span><span>${HAS.quiz.includes(k) ? 'Challenge' : 'Game'} ${row(stars(k), 'Game')}</span>${b ? ' <small>' + b + '</small>' : ''}</span>` : '');
+        let e = into.querySelector('.st-c'); if (!h) { if (e) e.remove(); continue; } if (!e) { e = document.createElement('div'); e.className = 'st-c'; into.append(e); } if (e._h !== h) e.innerHTML = e._h = h;
       }
       tuck();
     }
-    /* the stars stand at the end of the first chapter's heading, level with it, so they take no line of their own. The button itself stays outside the list, which is written anew whenever the course, the chapter or the mode changes.
-       Where the chapter's name leaves too little room, only the star and the number are shown */
+    /* where the total stands. On the line of the two switches, at its right end, when the page's own rule says there is room (--line in index.html: the switches are narrower there, and the room is kept also before the first star).
+       Else at the end of the first chapter's heading, level with it, and only the star and the number where the chapter's name leaves too little room. It is one button that moves, also while the window is resized, and it stays outside the list, which is written anew whenever the course, the chapter or the mode changes */
+    const tools = document.querySelector('.tools'), modes = document.querySelector('.mode');
     function tuck() {
-      if (!spot || spot.hidden || sum.hidden) { for (const h of list.querySelectorAll('h2,.none')) h.style.paddingRight = ''; return; }
-      const h = list.querySelector('h2,.none'); if (!h) return;
-      const name = h.querySelector('div'), R = box.getBoundingClientRect(); let need = 1e4;
-      sum.classList.remove('s'); h.style.paddingRight = '';
-      if (name) { name.style.cssText = 'flex:none;white-space:nowrap'; need = name.getBoundingClientRect().right - h.getBoundingClientRect().left; name.style.cssText = ''; }
-      sum.classList.toggle('s', need + 14 + sum.offsetWidth > h.clientWidth);
-      h.style.paddingRight = sum.offsetWidth + 12 + 'px';
-      const q = h.getBoundingClientRect(), end = Math.max(0, R.right - q.right);
-      sum.style.right = end + 'px'; sum.style.top = Math.round((name ? (q.top + q.bottom) / 2 : q.top + 46) - R.top - 22) + 'px';
-      ex.style.top = sum.offsetTop + 52 + 'px'; ex.style.setProperty('--end', Math.max(0, Math.min(end, R.width - 350)) + 'px');
+      if (!spot) return;
+      const line = !!modes && getComputedStyle(modes).getPropertyValue('--line').trim() === '1', h = list.querySelector('h2,.none');
+      for (const e of list.querySelectorAll('h2,.none')) if (e.style.paddingRight) e.style.paddingRight = '';
+      sum.classList.remove('s'); if (sum.hidden) return;
+      const R = box.getBoundingClientRect(); let end = 0, mid = 0;
+      if (line) { const m = modes.firstElementChild.getBoundingClientRect(); end = parseFloat(getComputedStyle(box).paddingRight) || 0; mid = (m.top + m.bottom) / 2; }
+      else {
+        if (!h) return; const name = h.querySelector('div'); let need = 1e4;
+        if (name) { name.style.cssText = 'flex:none;white-space:nowrap'; need = name.getBoundingClientRect().right - h.getBoundingClientRect().left; name.style.cssText = ''; }
+        sum.classList.toggle('s', need + 14 + sum.offsetWidth > h.clientWidth); h.style.paddingRight = sum.offsetWidth + 12 + 'px';
+        const q = h.getBoundingClientRect(); end = Math.max(0, R.right - q.right); mid = name ? (q.top + q.bottom) / 2 : q.top + 46;
+      }
+      const top = Math.round(mid - R.top - 22);
+      sum.style.right = end + 'px'; sum.style.top = top + 'px'; ex.style.top = top + 52 + 'px'; ex.style.setProperty('--end', Math.max(0, Math.min(end, R.width - 350)) + 'px');
     }
-    if (spot) { if ('ResizeObserver' in window) new ResizeObserver(tuck).observe(list); if (document.fonts) document.fonts.ready.then(tuck); }
+    if (spot) { if ('ResizeObserver' in window) { const see = new ResizeObserver(tuck); see.observe(list); if (tools) see.observe(tools); } addEventListener('resize', tuck); if (document.fonts) document.fonts.ready.then(tuck); }
     /* a mouse on the stars of a card shows how to earn them. The card itself stays one link */
     const by = document.createElement('div'); by.className = 'st-tip at'; by.hidden = true; by.setAttribute('aria-hidden', 'true'); document.body.append(by); let at = null;
     list.addEventListener('pointerover', e => {
@@ -241,19 +248,22 @@ window.Stars = (() => {
 .st-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;font-weight:650}.st-l>b{font-weight:700;margin-right:2px}.st-l i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:32px;height:30px;padding:0 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--mute);font-weight:700}
 .st-l i.w{border-color:#1f8a4c;color:var(--ink)}.st-l u{flex-basis:100%;height:0}.st-l i svg{width:13px;height:13px;flex:none}
 .st p{margin:0;font-size:14px;color:var(--mute)}.st p:empty{display:none}
-.st-a{display:flex;flex-wrap:wrap;gap:8px}.st-a .btn{min-height:44px;padding:0 14px;font-size:15px;background:var(--card);display:inline-flex;align-items:center;text-decoration:none}
 .vw .st-b{padding:0 7px;gap:6px;color:#e9eef6}.vw .st-b svg{width:22px;height:22px}.vw .st-b .st-r{gap:3px;vertical-align:0}.vw .st-b path+path{display:inline}html.full .vw .st-b{padding:0 8px}
 /* a star that has just been earned: it fills, glows and says how many, for a few seconds. Nothing leaves the bar */
 .vw .st-b.won,.vw .st-b.won:hover{background:#3a4a70;color:#fff}.st-w{font-weight:800}.st-b .n .f{transform-box:fill-box;transform-origin:center;animation:st-fill .7s .1s cubic-bezier(.2,.9,.3,1.2) both}.st-b .n{animation:st-glow 1.1s .1s ease-out 3}
 @keyframes st-fill{0%{transform:scale(0)}60%{transform:scale(1.5)}100%{transform:none}}@keyframes st-glow{35%{filter:drop-shadow(0 0 6px #ffe14d) brightness(1.35);transform:scale(1.22)}}
 @media(prefers-reduced-motion:reduce){.st-b .n,.st-b .n .f{animation:none}}
+/* on a simulation the stars are small and quiet: no glow, no growing. A new one only fades in, with a plain word */
+.vw .st-b.calm{gap:5px;color:#b9c3d6}.vw .st-b.calm svg{width:16px;height:16px}.vw .st-b.calm .st-r{gap:2px}.vw .st-b.calm.won,.vw .st-b.calm.won:hover{background:transparent;color:#cdd6e6}.vw .st-b.calm:hover{color:#fff}.calm .st-w{font-weight:650}
+.vw .st-b.calm .f{fill:#c3b276;stroke:#c3b276}.st.calm .f{fill:#d3c48f;stroke:#857a55}.st.calm summary .st-r svg{width:16px;height:16px}.st-b.calm .n{animation:none}.st-b.calm .n .f{animation:st-soft 1.2s both}@keyframes st-soft{from{opacity:0}}
+.st-tip.calm .f{fill:#d3c48f;stroke:#857a55}@media(prefers-reduced-motion:reduce){.st-b.calm .n .f{animation:none}}
 /* a narrow bar gives up the words beside its icons first, never the stars. The names stay for screen readers and in the tips */
 .vw.t1 button,.vw.t1 .gi-b.gi-b{padding:0 7px!important}.vw.t1{gap:2px!important}html:not(.full) .vw.t2 :is(.vw-x,.vw-f)>span{display:none}.vw.t3 .st-q{display:none}.vw.t4:has(.won) .gi-b{display:none!important}.vw.t5 .st-w{display:none}.vw.t5 .st-b svg{width:18px;height:18px}
 .sim>.st-tip{position:fixed;z-index:70}.st-v{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media print{.st,.st-b,.st-tip{display:none!important}}`);
 
     const box = document.createElement('details'); box.className = 'st'; box.open = true;
-    box.innerHTML = `<summary>${NAME} <span></span></summary><div class="st-in"><ul></ul><div class="st-l" hidden></div><p class="st-s"></p><div class="st-a">${HAS.sheet.includes(name) ? `<a class="btn" data-a="sheet" target="_blank" rel="noopener" href="${root}worksheet.html?game=${name}&amp;course=${here.course}">Print a worksheet</a>` : ''}</div><p class="st-n"></p><p class="st-v" role="status"></p></div>`;
+    box.innerHTML = `<summary>${NAME} <span></span></summary><div class="st-in"><ul></ul><div class="st-l" hidden></div><p class="st-s"></p><p class="st-n"></p><p class="st-v" role="status"></p></div>`;
     const lab = panel.querySelector(':scope>.lab'); if (lab) lab.before(box); else panel.append(box);
     const q = s => box.querySelector(s), b = document.createElement('button'), ex = document.createElement('div'); b.className = 'st-b';
     if (bar) { const x = bar.querySelector('.vw-x'); if (x) x.before(b); else bar.append(b); }
@@ -261,7 +271,7 @@ window.Stars = (() => {
     const now3 = () => { const g = inGame(), s = get(name), on = g ? [0, 1, 2].map(i => i < stars(name)) : [1, 2, 4].map(k => !!((s.d | 0) & k)); return { g, s, on, n: on.filter(Boolean).length, texts: g ? goalsOf(rule) : goals ? goals.map(z => z[0]) : [] }; };
     /* beside the picture's bar with a mouse. On a phone it lies over the controls, so that it never covers the picture */
     const small = () => matchMedia('(max-width:880px),(max-width:960px) and (max-height:500px) and (orientation:landscape)').matches;
-    const about = tip(b, ex, e => { const z = now3(); e.innerHTML = `<b>${NAME}: ${z.n} of 3</b>` + list3(z.texts, z.on) + (z.g && rule.n ? '<p>New numbers give you new tries.</p>' : '') + `<p>${kept()}</p>`; }, e => {
+    const about = tip(b, ex, e => { const z = now3(); e.classList.toggle('calm', !z.g); e.innerHTML = `<b>${NAME}: ${z.n} of 3</b>` + list3(z.texts, z.on) + (z.g && rule.n ? '<p>New numbers give you new tries.</p>' : '') + `<p>${kept()}</p>`; }, e => {
       Object.assign(e.style, { left: '', top: '', width: '', maxHeight: '' }); let r = b.getBoundingClientRect(), x = r.left, y = r.bottom + 8, w = 0;
       if (small()) { let s = stage.getBoundingClientRect(), p = panel.getBoundingClientRect(); const side = p.left >= s.right - 4;
         if (!side && innerHeight - s.bottom < 250 && !document.documentElement.classList.contains('full')) { scrollBy({ top: Math.max(0, Math.min((bar || stage).getBoundingClientRect().top, 250 - (innerHeight - s.bottom))), behavior: 'instant' }); s = stage.getBoundingClientRect(); }
@@ -269,20 +279,19 @@ window.Stars = (() => {
       else { w = e.offsetWidth; x = Math.max(8, Math.min(x, innerWidth - w - 8)); y = Math.max(8, Math.min(y, innerHeight - e.offsetHeight - 8)); }
       e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.maxHeight = innerHeight - y - 8 + 'px'; });
     /* the bar on every width: words go first, stars stay */
-    const fit = () => { if (!bar) return; const t = ['t1', 't2', 't3', 't4', 't5']; bar.classList.remove(...t); const wide = () => { const e = [...bar.children].map(z => z.getBoundingClientRect()).filter(q => q.width); return e.length && Math.max(...e.map(q => q.right)) > bar.getBoundingClientRect().right - (parseFloat(getComputedStyle(bar).paddingRight) || 0) + 1; }; for (const c of t) { if (!wide()) break; bar.classList.add(c); } };
+    const fit = () => { if (window.BarFit) return BarFit(); if (!bar) return; const t = ['t1', 't2', 't3', 't4', 't5']; bar.classList.remove(...t); const wide = () => { const e = [...bar.children].map(z => z.getBoundingClientRect()).filter(q => q.width); return e.length && Math.max(...e.map(q => q.right)) > bar.getBoundingClientRect().right - (parseFloat(getComputedStyle(bar).paddingRight) || 0) + 1; }; for (const c of t) { if (!wide()) break; bar.classList.add(c); } };
     addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    const sheet = q('[data-a=sheet]');
 
     let won = null; /* while a new star shows: how many there were before it */
     function draw() {
       const { g, s, on, n, texts } = now3();
       const set = (e, h) => { if (e._h !== h) e.innerHTML = e._h = h; };
-      set(q('summary span'), row(n)); b.classList.toggle('won', won !== null); set(b, row(n, NAME, 1, won ?? 3) + (won !== null ? `<span class="st-w">${n} of 3 stars</span>` : '<span class="st-q" aria-hidden="true">?</span>')); fit(); set(q('ul'), texts.map((t, i) => `<li>${star(on[i])}<span>${t}<span hidden>${on[i] ? ', done' : ''}</span></span></li>`).join(''));
+      box.classList.toggle('calm', !g); b.classList.toggle('calm', !g); set(q('summary span'), row(n)); b.classList.toggle('won', won !== null); set(b, row(n, NAME, 1, won ?? 3) + (won !== null ? `<span class="st-w">${n} of 3 stars</span>` : '<span class="st-q" aria-hidden="true">?</span>')); fit(); set(q('ul'), texts.map((t, i) => `<li>${star(on[i])}<span>${t}<span hidden>${on[i] ? ', done' : ''}</span></span></li>`).join(''));
       const lv = q('.st-l'); lv.hidden = !(g && rule.n);
-      if (g && rule.n) { const chip = i => { const v = (s.l || {})[i], t = rule.names ? rule.names[i - 1] : i; return `<i class="${v ? 'w' : ''}" role="img" aria-label="${rule.noun} ${t}: ${v === 2 ? `won in ${tries(rule)} tries or fewer` : v ? 'won' : 'not yet'}">${v === 2 ? star(1) : v ? TICK : ''}${t}</i>`; }, up = t => t && t[0].toUpperCase() + t.slice(1);
+      if (g && rule.n) { const chip = i => { const v = (s.l || {})[i + (rule.from || 0)], t = rule.names ? rule.names[i - 1] : i; return `<i class="${v ? 'w' : ''}" role="img" aria-label="${rule.noun} ${t}: ${v === 2 ? `won in ${tries(rule)} tries or fewer` : v ? 'won' : 'not yet'}">${v === 2 ? star(1) : v ? TICK : ''}${t}</i>`; }, up = t => t && t[0].toUpperCase() + t.slice(1);
         const k = rule.groups ? rule.n / rule.groups.length : rule.n; set(lv, (rule.groups || [up(rule.names && !/^\d/.test(rule.names[0]) ? '' : many(rule)) || '']).map((t, j) => (j ? '<u></u>' : '') + (t ? `<b>${t}</b>` : '') + Array.from({ length: k }, (z, i) => chip(j * k + i + 1)).join('')).join('')); }
       set(q('.st-s'), g ? rule.n && !rule.best ? n === 2 ? 'Play any of them again and win it in fewer tries.' : '' : (z => z ? z[0].toUpperCase() + z.slice(1) + '.' : '')(bestOf(name, rule)) : '');
-      set(q('.st-n'), kept()); q('.st-a').hidden = !sheet; if (sheet) sheet.href = sheet.href.replace(/&from=simulation$/, '') + (g ? '' : '&from=simulation'); /* the worksheet belongs to the whole page. Its Back link leads to the tab it was opened from */
+      set(q('.st-n'), kept());
     }
     let quiet = 0;
     function earned(was) { save(); const now = now3().n; if (now <= was) return draw(); about.close(); won = null; draw(); won = was; draw(); q('.st-v').textContent = now === 3 ? 'That’s all three stars!' : `You earned an achievement star. ${now} of 3.`; clearTimeout(quiet); quiet = setTimeout(() => { won = null; q('.st-v').textContent = ''; draw(); }, 5000); }
@@ -294,7 +303,7 @@ window.Stars = (() => {
     function round(won, say = '') {
       const at = level(); if (!won) { slip[at] = (slip[at] || 0) + 1; return; }
       const s = me(), was = stars(name); s.w = (s.w || 0) + 1;
-      if (rule.n && at >= 1 && at <= rule.n) { s.l = s.l || {}; s.l[at] = Math.max(s.l[at] || 0, slip[at] >= tries(rule) ? 1 : 2); }
+      if (rule.n && at >= 1 && at <= rule.n) { s.l = s.l || {}; const k = at + (rule.from || 0); s.l[k] = Math.max(s.l[k] || 0, slip[at] >= tries(rule) ? 1 : 2); }
       if (rule.lives) { /* the pages with balls say on which one it went in */ const m = /(?:on shot|on swing|on ball) (\d)/.exec(text($('gmsg'))), q = window.Game && Game.say ? rule.once && rule.once.test(say) ? 1 : 3 - (slip[at] || 0) : m ? 4 - m[1] : /first shot|first ball|in one!/.test(text($('gmsg'))) ? 3 : 1; s.v = Math.max(s.v || 0, Math.min(3, Math.max(1, q))); }
       slip[at] = 0; if (rule.best) { const m = rule.best[0].exec(say); if (m) s.b = Math.max(s.b || 0, +m[1]); } judge(was);
     }
