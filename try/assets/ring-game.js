@@ -128,7 +128,7 @@ window.RingGame = (() => {
   /* ---------- a wire or a coil that makes the field. Its field line stays hidden until Go */
   const REACH = 2.75; let stubGeo, wireGeo, turnGeo, coneGeo, coneMat, coneE, lineMat, headMat, circleGeo, stemGeo;
   function buildSource(room, q) {
-    const u = room.userData, g = new THREE.Group(); if (u.source) room.remove(u.source); room.add(g); u.source = g; u.flow = u.hub = null; const copper = toon(0xe08a48), S = vec(q.s).multiplyScalar(q.src === 'wire' ? REACH : REACH + 0.2), at = [], mat = q.c > 0 ? rod.userData.p : rod.userData.e, tip = (p, d, k = 1, m = q.c > 0 ? coneMat : coneE) => { const h = solid(coneGeo, m, 0.03); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.setScalar(k); g.add(h); return h; }, field = new THREE.Group(); field.visible = false; g.add(field); u.field = field;
+    const u = room.userData, g = new THREE.Group(); if (u.source) room.remove(u.source); room.add(g); u.source = g; u.q = q; u.flow = u.hub = null; const copper = toon(0xe08a48), S = vec(q.s).multiplyScalar(q.src === 'wire' ? REACH : REACH + 0.2), at = [], mat = q.c > 0 ? rod.userData.p : rod.userData.e, tip = (p, d, k = 1, m = q.c > 0 ? coneMat : coneE) => { const h = solid(coneGeo, m, 0.03); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.setScalar(k); g.add(h); return h; }, field = new THREE.Group(); field.visible = false; g.add(field); u.field = field;
     const mark = (p, d) => { const h = new THREE.Mesh(coneGeo, headMat); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.set(0.62, 0.8, 0.62); field.add(h); };
     const name = (q.c > 0 ? ui.wI : ui.wE).clone(); name.visible = true; g.add(name); u.name = name;
     if (q.src === 'wire' && !q.w) { /* the student sets this one: a stand with a stub each way it can go */
@@ -150,9 +150,15 @@ window.RingGame = (() => {
   }
   function runSource(g, t) { const u = g && g.userData; if (u && u.hub) u.hub.scale.setScalar(reduce ? 1 : 1 + 0.07 * Math.sin(t * 4)); if (!u || !u.flow) return; const way = V(0, 0, 0).copy(cam.position).sub(g.position).normalize(); u.dots.forEach((s, i) => s.position.copy(u.flow((i / u.count + t * (reduce ? 0.02 : 0.06)) % 1)).addScaledVector(way, 0.12)); u.field.visible = !!G.seen && g === G.roomG;
     const Y = V(0, 1, 0).applyQuaternion(cam.quaternion), X = V(1, 0, 0).applyQuaternion(cam.quaternion), d = u.nameWay; let nx = -d.dot(Y), ny = d.dot(X); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-    /* the word goes on the side with more room: away from the ship, the six directions, the cushions and the ring */
-    const far = u.coil ? 1.12 : 0.5, spot = k => u.namePos.clone().addScaledVector(X, nx * far * k).addScaledVector(Y, ny * far * k * (u.coil && Math.abs(ny) > 0.7 ? 0.86 : 1)), crowd = p => { const z = scr(p.clone().add(g.position)); let c = G.help && z[1] > H - G.k - 22 && (z[0] < G.k + 40 || z[0] > W - G.k - 40) || z[0] < 34 || z[0] > W - 34 || z[1] < (W <= 600 ? 122 : 84) || z[1] > H - (W <= 600 ? 20 : 26) ? 9 : 0; for (const k of KEYS) for (const [d, m] of [[TIP, 1], [GATE, 1.3]]) { if (d === GATE && k === G.q.s) continue; const h = scr(vec(k).multiplyScalar(d).add(g.position)); c += m * Math.exp(-((h[0] - z[0]) ** 2 + (h[1] - z[1]) ** 2) / (2 * (H / 11) ** 2)); } return c; };
-    const p = spot(1), q = spot(-1); u.name.position.copy(crowd(p) <= crowd(q) ? p : q).addScaledVector(way, 0.4); }
+    /* the word goes where there is most room: on either side, and for a wire anywhere along it, away from the ship, the six directions, the cushions and the ring. It is looked for again only when the view changes */
+    const key = [view.a.toFixed(2), view.e.toFixed(2), W, H, G.help].join(); if (u.nameKey !== key) {
+      u.nameKey = key; const here = p => scr(p.clone().add(view.at)), c0 = here(V(0, 0, 0)), unit = pxUnit(), [hw, hh] = BOX[u.q.c > 0 ? 'wI' : 'wE'].map(n => n * unit + 4), pills = KEYS.map(k => [here(vec(k).multiplyScalar(TIP)), pill(k)]), soft = KEYS.flatMap(k => [[TIP, 1], [GATE, 1.3]].filter(([d]) => d !== GATE || k !== u.q.s).map(([d, m]) => [here(vec(k).multiplyScalar(d)), m])); let low = 1e9;
+      for (const along of u.coil ? [0] : [0, -0.6, 0.45, -1.2, -1.9, -2.6, -3.3]) for (const side of [1, -1]) for (const far of u.coil ? [1.12, 1.35, 0.98] : [0.5, 0.62, 0.42]) {
+        const p = u.namePos.clone().addScaledVector(d, along).addScaledVector(X, nx * far * side).addScaledVector(Y, ny * far * side * (u.coil && Math.abs(ny) > 0.7 ? 0.86 : 1)), z = here(p); let c = Math.abs(along) * 0.12 + Math.abs(far - (u.coil ? 1.12 : 0.5)) * 0.6;
+        if (G.help && z[1] > H - G.k - 22 && (z[0] < G.k + 40 || z[0] > W - G.k - 40) || z[0] < Math.max(34, hw + 6) || z[0] > W - Math.max(34, hw + 6) || z[1] < (W <= 600 ? 122 : 84) || z[1] > H - 14 - hh) c += 9;
+        for (const [h, m] of soft) c += m * Math.exp(-((h[0] - z[0]) ** 2 + (h[1] - z[1]) ** 2) / (2 * (H / 11) ** 2)); for (const [h, [pw, ph]] of pills) if (Math.abs(h[0] - z[0]) < pw + hw && Math.abs(h[1] - z[1]) < ph + hh) c += 6;
+        c += 3 * Math.max(0, 1.25 - Math.hypot(Math.max(0, Math.abs(z[0] - c0[0]) - hw), Math.max(0, Math.abs(z[1] - c0[1]) - hh)) / unit); if (c < low) { low = c; u.nameAt = p; } } }
+    u.name.position.copy(u.nameAt).addScaledVector(way, 0.4); }
 
   /* the field: four lines through the room, off the ship's own axes, with heads that move along */
   function buildField() { fieldG = new THREE.Group(); scene.add(fieldG); const line = new THREE.CylinderGeometry(0.02, 0.02, 4, 8), head = new THREE.ConeGeometry(0.095, 0.26, 14), m = flat(0x4a9fe6), h = flat(0x9ad8ff); fieldG.userData.heads = []; for (let n = 0; n < 4; n++) { const g = new THREE.Group(); fieldG.add(g); g.add(new THREE.Mesh(line, m)); for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(head, h); g.add(c); fieldG.userData.heads.push([c, i / 3 + n * 0.08]); } } fieldG.visible = false; }
@@ -314,20 +320,25 @@ window.RingGame = (() => {
   }
   const off = V(0, 0, 0), side = V(0, 0, 0), qt = new THREE.Quaternion();
   /* a word stands beside its arrow, clear of every arrow, the ship, the six directions and the other words. The places are looked for again only when an arrow or the view changes */
+  /* sizes on the screen: one unit of length at the ship, and half the width and height of a direction button */
+  const pxUnit = () => { const X = V(1, 0, 0).applyQuaternion(cam.quaternion), a = scr(view.at), b = scr(X.add(view.at)); return Math.hypot(a[0] - b[0], a[1] - b[1]); }, pill = k => { const n = W <= 600; return [CAP[k].length * (n ? 3.9 : 4.2) + (n ? 9 : 11), n ? 14 : 15.5]; };
   const BOX = { wI: [0.21, 0.2], wB: [0.24, 0.27], wF: [0.27, 0.3], wE: [0.42, 0.15] }; let wordKey = '', worst = 0;
   function words() {
-    const on = [['wF', aF, 1.3], ['wB', aB, 0.94], [G.q.c > 0 ? 'wI' : 'wE', aM, 0.58]].filter(([w]) => ui[w].visible), aiming = !ui.box.classList.contains('fly'), key = [G.phase === 'bump', flow(), field(), G.F, G.q.c, G.q.w, aiming, view.a.toFixed(2), view.e.toFixed(2), W, H, G.help, on.map(o => o[0])].join(); if (key === wordKey) return; wordKey = key; worst = 0;
+    const on = [['wF', aF, 1.3], ['wB', aB, 0.94], [G.q.c > 0 ? 'wI' : 'wE', aM, 0.58]].filter(([w]) => ui[w].visible), aiming = !ui.box.classList.contains('fly'), key = [G.phase === 'bump', flow(), field(), G.F, G.q.c, G.q.w, aiming, view.a.toFixed(2), view.e.toFixed(2), W, H, G.help, on.map(o => o[0]), G.roomG.userData.nameKey, G.roomG.userData.name && G.roomG.userData.name.id].join(); if (key === wordKey) return; wordKey = key; worst = 0;
     const X = V(1, 0, 0).applyQuaternion(cam.quaternion), Y = V(0, 1, 0).applyQuaternion(cam.quaternion), flat2 = p => [p.dot(X), p.dot(Y)], bars = [], used = [];
     for (const [a, len] of [[aF, aiming ? 0.94 : 1.3], [aB, 0.94], [aM, 0.58]]) if (a.visible) { const d = V(0, 1, 0).applyQuaternion(a.quaternion), wide = a === aF ? 0.34 : a === aB ? 0.26 : 0.17; for (let i = 0; i <= 10; i++) { const f = i / 10; bars.push([...flat2(a.position.clone().addScaledVector(d, len * f)), f < 0.55 ? 0.11 : wide * (1 - f) / 0.45 + 0.05]); } }
     if (rod.visible) for (let i = -10; i <= 10; i++) if (Math.abs(i) > 5) bars.push([...flat2(V(0, 1, 0).applyQuaternion(aM.quaternion).multiplyScalar(i / 10 * 1.05)), 0.13]);
     if (G.q.src && G.phase !== 'fly') { const S = vec(G.q.s).multiplyScalar(REACH), wire = G.q.src === 'wire', hub = wire && !G.q.w; for (const d of hub ? KEYS.filter(k => !shut(G.q, k)).map(vec) : [vec(wire ? G.q.w : G.q.s)]) for (let i = -8; i <= 8; i++) bars.push([...flat2(S.clone().addScaledVector(d, i * (hub ? 0.08 : wire ? 0.32 : 0.1))), wire ? 0.16 : 0.72]); }
-    if (aiming) for (const k of KEYS) { const p = flat2(vec(k).multiplyScalar(TIP)), w = 0.2 + CAP[k].length * 0.065; for (const t of [-1, 0, 1]) bars.push([p[0] + t * w * (W <= 600 ? 1.2 : 0.8), p[1], W <= 600 ? 0.26 : 0.22]); }
+    /* boxes that no word may touch: the buttons, and the word on the wire or the coil. Measured on the screen, because they stand nearer or farther than the ship */
+    const unit = pxUnit(), c0 = scr(ship.position), onScreen = (p, hw, hh) => { const z = scr(p); used.push([(z[0] - c0[0]) / unit, (c0[1] - z[1]) / unit, hw, hh]); }, gap = Math.max(0.05, 6 / unit), nm = G.roomG.userData.name;
+    if (aiming) for (const k of KEYS) if (!shut(G.q, k)) { const [w, h] = pill(k); onScreen(vec(k).multiplyScalar(TIP).add(ship.position), w / unit, h / unit); }
+    if (G.q.src && nm && nm.visible && G.phase !== 'fly') { const [w, h] = BOX[G.q.c > 0 ? 'wI' : 'wE'], p = nm.position.clone().add(G.roomG.position), far = cam.position.distanceTo(ship.position) / cam.position.distanceTo(p); onScreen(p, w * far, h * far); }
     for (const [w, a, len] of on) {
-      const d = V(0, 1, 0).applyQuaternion(a.quaternion), [bw, bh] = BOX[w]; let best = null, low = 1e9;
-      for (const f of [0.55, 0.85, 0.3]) for (const far of [0.36, 0.46, 0.56, 0.68, 0.82, 0.98, 1.16]) for (let n = 0; n < 16; n++) {
+      const d = V(0, 1, 0).applyQuaternion(a.quaternion), [bw, bh] = BOX[w].map(n => n * 1.07); let best = null, low = 1e9;
+      for (const f of [0.55, 0.85, 0.3]) for (const far of [0.36, 0.46, 0.56, 0.68, 0.82, 0.98, 1.16, 1.36]) for (let n = 0; n < 16; n++) {
         const t = n * TAU / 16, b = flat2(a.position.clone().addScaledVector(d, (w === 'wF' && aiming ? 0.94 : len) * f)), p = [b[0] + far * Math.cos(t) * (w === 'wE' ? 1.3 : 1), b[1] + far * Math.sin(t)]; let c = far * 0.9 + Math.abs(f - 0.55) * 0.3 + (Math.sin(t) < 0 ? 0.03 : 0), hit = 0;
         for (const [x, y, r] of bars) { const g = Math.hypot(Math.max(0, Math.abs(x - p[0]) - bw), Math.max(0, Math.abs(y - p[1]) - bh)) - r; if (g < 0.03) hit += 0.03 - g; }
-        const s = Math.hypot(Math.max(0, Math.abs(p[0]) - bw), Math.max(0, Math.abs(p[1]) - bh)) - 0.66; if (s < 0) hit -= s; for (const u of used) { const g = Math.max(Math.abs(u[0] - p[0]) - bw - u[2], Math.abs(u[1] - p[1]) - bh - u[3]); if (g < 0.05) hit += 0.05 - g; }
+        const s = Math.hypot(Math.max(0, Math.abs(p[0]) - bw), Math.max(0, Math.abs(p[1]) - bh)) - 0.66; if (s < 0) hit -= s; for (const u of used) { const g = Math.max(Math.abs(u[0] - p[0]) - bw - u[2], Math.abs(u[1] - p[1]) - bh - u[3]); if (g < gap) hit += 2 * (gap - g); }
         c += hit * 40; if (c < low) { low = c; best = [p, hit]; } }
       worst = Math.max(worst, best[1]); used.push([...best[0], bw, bh]); ui[w].position.set(0, 0, 0).addScaledVector(X, best[0][0]).addScaledVector(Y, best[0][1]).addScaledVector(off.copy(cam.position).sub(ship.position).normalize(), 0.9);
     }

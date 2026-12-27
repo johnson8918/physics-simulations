@@ -228,6 +228,15 @@ html{scrollbar-gutter:stable}
 .cl:not(:modal)>.navbar{position:relative;z-index:2}.cl:not(:modal) .sr{display:block;position:absolute;z-index:1;top:68px;right:12px;width:130px;height:42px;border-radius:10px}.cl:not(:modal) .sr.on{width:276px}
 .cl:not(:modal) .cr[data-n="0"]{width:140px;padding-left:12px}.cl:not(:modal) .cr[data-n="0"] i{display:none}}
 @media print{.sr{display:none}}
+/* the way to the teachers' page: a small quiet link beside Hide tabs, or beside Search where that button doesn't show. Education mode only */
+.tl{flex:none;display:flex;align-items:center;justify-content:center;height:44px;padding:0 12px;border-radius:12px;color:#c4cee0;font:600 13.5px/1.15 "Hanken Grotesk",system-ui,sans-serif;text-align:center;text-decoration:none}
+.tl:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.tl:focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}[data-side=games] .tl{display:none}
+@media(max-width:519px){.tl{width:56px;padding:0;font-size:12.5px}}
+@media(max-width:419px){html:not([data-side=games]) .bar{padding-right:4px;column-gap:4px}html:not([data-side=games]) .bar .cb{margin-right:2px}html:not([data-side=games]) .bar .sr:not(.on){flex:1 1 44px;margin-left:0}html:not([data-side=games]) .bar .sr:not(.on) input::placeholder{color:transparent}}
+/* on a laptop it lies over the picture; on the narrowest ones the long title takes two lines, as it does on wider ones, to leave room */
+@media(min-width:1000px){.tl{background:#101a30}}@media(min-width:1000px) and (max-width:1099px){html:not(.notabs) .sci h1{max-width:9em}}
+/* which textbook the numbers come from, in small print under the last chapter */
+.bk{margin:-8px auto 30px;font-size:14.5px;line-height:1.45;color:var(--mute,#5a6478)}[data-side=games] .bk{display:none}
 @media(min-width:1000px){
 body{display:grid;grid-template-columns:300px minmax(0,1fr)}
 /* the bar holds only the Hide tabs button, over the picture; without the side panel it holds the course switch too */
@@ -349,7 +358,7 @@ footer :focus-visible{outline-color:#22b8f0}
   <nav id="chapters" aria-label="Chapters"></nav>
 </dialog>
 <div>
-<div class="navbar bar"><button type="button" class="cb" id="tab" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button><div class="cs" role="group" aria-label="Course"></div><div class="sr"></div><button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button></div>
+<div class="navbar bar"><button type="button" class="cb" id="tab" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button><div class="cs" role="group" aria-label="Course"></div><div class="sr"></div><a class="tl" href="teachers.html">For teachers</a><button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button></div>
 <div class="tops">
 <header class="hero">
   <div class="wrap words">
@@ -424,6 +433,7 @@ footer :focus-visible{outline-color:#22b8f0}
 <!-- stars.js puts the star total here. It takes no height: the total stands on the line of the switches above, or at the end of the first chapter's heading where that line is too short -->
 <div class="wrap" data-stars></div>
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
+<p class="wrap bk" id="book"></p>
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone. <a href="teachers.html" style="display:inline-block;margin:-10px -6px;padding:10px 6px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">For teachers</a></p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
@@ -436,6 +446,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const courses = Object.keys(CHAPTERS);
 const shown = SIMULATIONS.filter(s => !s.draft);
 const name = (c, n) => (CHAPTERS[c] || {})[n] || '';
+const BOOK = { SPH3U: 'Nelson Physics 11: University Preparation (2011)', SPH4U: 'Nelson Physics 12: University Preparation (2012)' };
 let course = courses[0], chapter = 0, only = SIDE === 'games';
 const start = document.querySelector('.course');
 /* a chapter's unit (its colour) and its icon, 24 by 24 */
@@ -484,6 +495,7 @@ function draw() {
   const mine = shown.filter(s => s.course === course);
   const all = [...new Set(mine.flatMap(s => s.chapters))].sort((a, b) => a - b);
   if (!all.includes(chapter)) chapter = 0;
+  document.querySelector('.tl').href = 'teachers.html#' + course.toLowerCase(); $('book').textContent = `Chapters and sections follow ${BOOK[course]}.`;
   for (const box of document.querySelectorAll('.cs')) box.innerHTML = courses.map(c => `<button type="button" data-c="${c}" aria-pressed="${c === course}">${c}</button>`).join('');
   start.classList.toggle('two', course === courses[1]);
   for (const b of start.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.c === course);
