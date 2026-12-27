@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
 <script src="../catalogue.js?v=66"></script>
@@ -58,7 +59,7 @@
 </section>
 <footer><p>Uses g = 9.81 m/s². The rope is light and doesn’t stretch, so it pulls equally hard on both teams, and they move together.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
-<script src="../assets/sound.js?v=21"></script>
+<script src="../assets/sound.js?v=22"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/tug.js?v=4"></script>
 <script>
@@ -143,13 +144,16 @@ function card(x, L, i, title, rows, q, bar) {
 }
 
 /* ---- the simulation ---- */
+/* sliding feet: one scuff after another, as each foot drags in turn. Faster sliding gives quicker, louder and brighter scuffs. It has its own dice, so the picture never changes */
+let dice = 7; const roll = () => (dice = dice * 16807 % 2147483647) / 2147483647, next = [0, 0];
+const scuffs = (teams, v, dt) => teams.forEach((z, i) => { const u = Math.min(1, Math.abs(v) / 2.5); if (!z.slip || !v) { next[i] = i * 0.11; return; } if ((next[i] -= dt) > 0) return; next[i] = (0.4 - 0.18 * u) * (0.88 + 0.24 * roll()); Sfx.play(z.shoe === 'sock' ? 'socks' : 'scuff', { k: 0.35 + 0.65 * u, rate: (0.85 + 0.25 * u) * (0.92 + 0.16 * roll()) * (z.shoe === 'dress' ? 1.15 : 1) }); });
 const wear = { s1: 'run', s2: 'dress' }, S = { w: null, fall: -1, who: 0 }, D0 = DMAX;
-const reset = () => { S.w = world(team({ m: +$('m1').value, ...SHOES[wear.s1], shoe: wear.s1 }), team({ m: +$('m2').value, ...SHOES[wear.s2], shoe: wear.s2 })); S.fall = -1; };
+const reset = () => { S.w = world(team({ m: +$('m1').value, ...SHOES[wear.s1], shoe: wear.s1 }), team({ m: +$('m2').value, ...SHOES[wear.s2], shoe: wear.s2 })); S.fall = -1; Sfx.cut(); };
 seg($('s1'), v => { wear.s1 = v; reset(); }); seg($('s2'), v => { wear.s2 = v; reset(); }); $('m1').addEventListener('input', reset); $('m2').addEventListener('input', reset); $('ft').addEventListener('input', () => { if (S.fall >= 0) reset(); });
 $('re').onclick = () => { $('ft').value = 400; $('ft').dispatchEvent(new Event('input', { bubbles: true })); reset(); }; reset();
 function drawSim(dt) {
   const { x, W, H, nar } = fit($('view'), 0.6, 0.84, 580), L = layout(x, W, H, nar), p = +$('ft').value, { w } = S, { A, B } = w;
-  if (S.fall < 0) { if (push(w, p, dt, D0)) { S.fall = 0; S.who = w.s > 0 ? 1 : 0; } } else { S.fall += dt; w.v = 0; }
+  if (S.fall < 0) { if (push(w, p, dt, D0)) { S.fall = 0; S.who = w.s > 0 ? 1 : 0; Sfx.play('splash', { k: 0.7, after: 0.36 }); } else if (dt) scuffs([A, B], w.v, dt); } else { S.fall += dt; w.v = 0; }
   const over = S.fall >= 0, books = m => ({ kg: m - 150 }), spin = A.slip && B.slip; A.pack = { ...books(A.m), kind: 'books' }; B.pack = LS('m2') ? { ...books(B.m), kind: 'tests' } : { kg: 60, kind: 'cover' };
   $('fto').textContent = f(p, 0) + ' N'; $('m1o').textContent = f(A.m, 0) + ' kg'; $('m2o').textContent = f(B.m, 0) + ' kg';
   const st = S.st = { w, d: D0, fall: S.fall, who: S.who, effort: p / 900, arrows: true, big: 1800, cheer: over, board: { top: 'TUG-OF-WAR', low: over ? 'SPLAT!' : A.slip || B.slip ? 'SLIPPING' : p ? 'HOLDING' : 'READY' } }; scene(x, L, st, dt);
@@ -204,7 +208,7 @@ function draw(dt) {
     const h = Math.min(dt, Math.max(0, J.t - wind)); if (J.fall < 0 && ft) { const over = push(w, ft, h, q.d); if (over) { J.fall = 0; J.who = w.s > 0 ? 1 : 0; J.at = J.t - wind - over; J.rope = w.T; } }
     if (J.fall >= 0) { J.fall += dt; w.v = 0; if (J.fall > 0.55) judge(); }
     else if (n >= 2 && J.t > wind + (A.slip || B.slip ? 4 : 1.8)) judge();
-    if (w.v && J.fall < 0) { const u = Math.abs(w.v), a = Math.abs(w.a), left = (Math.sqrt(u * u + 2 * a * (q.d - Math.abs(w.s))) - u) / a; for (const z of [A, B]) if (z.slip) Sfx.hold(SLIDE[z.shoe], clamp(0.25 + u * 0.4, 0, 0.8), 0.9 + 0.15 * u); if (left < 9) Sfx.soon('in', 'splash', left + 0.36, { k: 0.7 }); }
+    if (w.v && J.fall < 0) { const u = Math.abs(w.v), a = Math.abs(w.a), left = (Math.sqrt(u * u + 2 * a * (q.d - Math.abs(w.s))) - u) / a; scuffs([A, B], w.v, dt); if (left < 9) Sfx.soon('in', 'splash', left + 0.36, { k: 0.7 }); }
     if (n === 3) Sfx.soon('bell', 'ding', q.t - (J.t - wind), {}); J.shown = Math.max(0, J.t - wind);
   } else if (J.st === 'end' && J.fall >= 0) J.fall += dt;
   const go = J.st === 'go', aim = n < 2 ? 0.25 : clamp((+$('gp').value) / 1500, 0.12, 0.8), eff = go ? Math.max(aim, clamp(ft / 1000, 0, 1), J.t < 0.35 ? J.t / 0.35 * 0.6 : 0.6) : J.st === 'end' && J.fall < 0 ? 0.7 : aim;
@@ -224,7 +228,7 @@ function draw(dt) {
 const show = r => { const h = r ? '<div class="tiles">' + r.map(([k, v]) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>' : ''; if ($('gout')._h !== h) $('gout').innerHTML = $('gout')._h = h; };
 /* the line at the top of the simulation, drawn like the game's */
 Game.strip = (x, W, h, t) => { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, h); txt(x, t, W / 2, h / 2 + 1, { a: 'center', s: W < 600 ? 14.5 : 18, w: 800, c: '#f4f7fb' }); };
-Sfx.use('rubber', 'drag', 'glide', 'splash', 'claps', 'ding');
+Sfx.use('scuff', 'socks', 'splash', 'claps', 'ding');
 round(0); Game.setup({ canvas: 'view', aria: 'Your team and Mr. Li’s team hold one rope across a pool of poutine in a gym. Cards show each team’s mass and friction coefficients.', draw, leave() { Sfx.cut(); if (J.st === 'go') { ready(); Game.say(ASK[J.n]); } } });
 loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt); });
 }
