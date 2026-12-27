@@ -226,6 +226,9 @@ const Sfx = (() => {
     /* recordings: a shopping cart pushed over tiles, on top of skateboard wheels on concrete. wheels is one cart going slowly; rattle is the same recording, denser. Use them through Sfx.wheels */
     wheels: { s: 6, top: 0.2, file: 1, loop: 1, make(o, R, k) { take(o, 'wheels'); } },
     rattle: { s: 6, top: 0.24, file: 1, loop: 1, make(o, R, k) { take(o, 'rattle'); } },
+    /* recordings: two cracks of lightning close by, each with its own short thunder */
+    bolt1: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt1'); } },
+    bolt2: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt2'); } },
     /* a recording: a long slurp of hot coffee, then a swallow */
     sip: { s: 1.49, top: 0.24, soft: 0.6, hit: 0.2, file: 1, one: 1, make(o, R, k) { take(o, 'sip'); } },
     /* a wooden box dragged over a wooden floor: strokes of a wood plane, slowed and laid over one another, heard through a hollow box that catches and slips */
