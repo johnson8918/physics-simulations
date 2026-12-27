@@ -409,7 +409,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     { const s = document.createElement('script'); s.src = root + 'assets/worksheet-button.js?v=1'; document.head.append(s); } /* the Worksheet button over the picture, and room for the whole bar */
     if (document.querySelector('.stage')) { const s = document.createElement('script'); s.src = root + 'assets/simbar.js?v=2'; document.head.append(s); } /* the sliders on the picture, on the Simulation side */
     { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=17'; document.head.append(s); } /* achievement stars, best scores and worksheets */
-    { const s = document.createElement('script'); s.src = root + 'assets/share.js?v=1'; document.head.append(s); } /* the Share button, beside Expand and Full screen */
+    { const s = document.createElement('script'); s.src = root + 'assets/share.js?v=2'; document.head.append(s); } /* the Share button, beside Expand and Full screen */
     for (const f of ['predict-list', ...(window.Lab ? [] : ['lab']), 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=4'; document.head.append(s); } /* Predict first, in Lab tools */
     const end = document.createElement('nav');
     end.className = 'sb-end';
