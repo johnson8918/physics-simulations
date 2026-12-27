@@ -179,6 +179,9 @@ const SIMULATIONS = [
     about: "Turn a coil on slip rings to make AC, then feed AC back into the same coil and try to keep it turning." },
 
   // SPH4U, chapter 1
+  { course: 'SPH4U', chapters: [1], sections: ['1.1', '1.2'], title: "Motion graphs",
+    page: 'sph4u/motion-graphs.html',
+    about: "Drive a car and watch its position, velocity and acceleration graphs draw together." },
   { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Projectile motion",
     page: 'sph4u/projectile-motion.html',
     about: "Defend a castle with a cannon, or fire from level ground, and watch both velocity components." },
