@@ -97,15 +97,8 @@ window.StarGoals = (() => {
       ['Make two bulbs in series unequally bright', s => s.on('#mode [data-v=ser]') && s.v('r1') !== s.v('r2')],
       ['Unscrew bulb 2 and keep bulb 1 lit', s => s.did.un && s.on('#mode [data-v=par]') && s.r('Bulb 2 current') === 0 && s.r('Bulb 1 current') > 0], 'mystery'],
     'circuit-builder': [
-      /* a bulb counts only with a current in it. The currents are in the page's own table, which is filled in for a moment if it is hidden: once after every change, never while a number is being typed */
-      ['Light two bulbs with one battery', (s, m) => {
-        const c = document.getElementById('tb'), o = document.getElementById('out'), a = document.activeElement; if (!c || !o || m.at === s.last() || a && a.matches('input:not([type=range]):not([type=checkbox])')) return false; m.at = s.last();
-        const hid = !c.checked; if (hid) { c.checked = true; c.onchange(); }
-        const all = [...o.querySelectorAll('tbody tr')].map(r => [...r.cells].map(d => d.textContent.trim())), now = all.join(';'); if (hid) { c.checked = false; c.onchange(); }
-        if (m.was === undefined) m.was = now;
-        return now !== m.was && all.filter(r => /^Batt/.test(r[0])).length === 1 && all.filter(r => /^Bulb/.test(r[0]) && /^[\d.]+$/.test(r[2]) && +r[2] > 0.01).length >= 2; }],
-      /* the board opens with an ammeter on it, so the first reading doesn't count by itself */
-      ['Read a current with an ammeter', (s, m) => { const v = s.t('Ammeter 1'); if (v && m.was === undefined) m.was = v; return Math.abs(s.r('Ammeter 1')) > 0 && (v !== m.was || Object.keys(s.did).some(k => k === 'cl' || k.startsWith('start>'))); }],
+      ['Light two bulbs with one battery', s => s.r('Bulb 1') > 0 && s.r('Bulb 2') > 0],
+      ['Read a current with an ammeter', s => Math.abs(s.r('Ammeter 1')) > 0],
       ['Read the voltage across a part with a voltmeter', s => Math.abs(s.r('Voltmeter 1')) > 0]],
     'connecting-meters': ['A', 'V', 'O'].map((k, i) => ['Connect the ' + ['ammeter', 'voltmeter', 'ohmmeter'][i] + ' yourself, all three steps', (s, m) => { const li = [...s.box().querySelectorAll('#steps li')]; m.w = s.did.show || 0; return s.on(`#meter [data-v=${k}]`) && li.length === 3 && li.every(e => e.classList.contains('ok')); }]),
     'wire-to-electromagnet': [
