@@ -464,7 +464,7 @@ back();
 if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.querySelector('.scene').classList.toggle('rest', !e[0].isIntersecting); }).observe(document.querySelector('.hero'));
 }
 </script>
-<script src="assets/front-scene.js?v=15" async></script>
+<script>{ /* after the season's drawings, always: it looks for the fireworks, the plane and the flag when it starts */ const s = document.createElement('script'); s.src = 'assets/front-scene.js?v=15'; s.async = false; document.body.append(s); }</script>
 <script src="assets/report.js?v=1" defer></script>
 <script src="assets/stars.js?v=2"></script>
 </body>
