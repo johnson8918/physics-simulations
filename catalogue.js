@@ -203,7 +203,7 @@ const SIMULATIONS = [
     about: "Brake a bus with a rolling ball or a pendulum on it, and compare what observers on the bus and on the platform see." },
   { course: 'SPH4U', chapters: [3], sections: ['3.2a', '3.3', '3.4'], title: "Rotating frames",
     page: 'sph4u/rotating-frames.html',
-    about: "Ride a merry-go-round, let go of the rope, and compare the ground view with the rider’s view." },
+    about: "Ride a merry-go-round and let go of the rope, or toss a ball between three teachers as the platform turns." },
   { course: 'SPH4U', chapters: [3], sections: ['3.3'], title: "Banked curves",
     page: 'sph4u/banked-curve.html',
     about: "Drive around a banked curve with no friction, then add friction and downforce, or deliver a pizza around four curves." },
