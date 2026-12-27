@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=90"></script>
+<script src="../assets/site.js?v=91"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Top view of a boat crossing a river that flows east, with a vector triangle of its velocities."></canvas></div>
@@ -59,7 +59,7 @@
 </section>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/river.js?v=4"></script>
+<script src="../assets/river.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=7"></script>
 <script src="../assets/crossing.js?v=2"></script>
@@ -92,8 +92,8 @@ loop((dt, now) => {
   const X = m => x0 + (m - cam) * k, Y = m => yB - m * k;
 
   /* river and banks (river.js): the water rides with the current, the banks and the shoal stay with the shore */
-  River.scene(x, { W, yT, yB, foot: H - inset, k, X, nar, flow: (p.w * t - cam) * k, cur: LS('vw') ? p.w : 1.2 });
-  for (let m = Math.floor((cam - x0 / k) / 10) * 10; m < cam + (W - x0) / k + 10; m += 10) { const i = Math.round(m / 10), px = X(m); if (i % 2 === 0) line(x, [[px, yT], [px, yT - (i % 4 ? 6 : 11)]], '#241d10', 1.8); }
+  River.calm.scene(x, { W, yT, yB, foot: H - inset, k, X, nar, flow: (p.w * t - cam) * k, cur: LS('vw') ? p.w : 1.2 });
+  for (let m = Math.floor((cam - x0 / k) / 10) * 10; m < cam + (W - x0) / k + 10; m += 10) { const i = Math.round(m / 10), px = X(m); if (i % 2 === 0) line(x, [[px, yT], [px, yT - (i % 4 ? 6 : 11)]], '#101a2c', 1.8); }
   /* a label every 40 m, or 80 m on a very narrow phone; the directions are written once, at the two ends */
   const st = 40 * k < 41 ? 80 : 40, ly0 = yT - (nar ? 21 : 23), end = nar ? 52 : 64; txt(x, '[W]', nar ? 20 : 26, ly0, { s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, nar ? 17 : 22, ly0, 5, ly0, C.TX, 2); txt(x, '[E]', W - (nar ? 20 : 26), ly0, { a: 'right', s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, W - (nar ? 17 : 22), ly0, W - 5, ly0, C.TX, 2);
   for (let m = Math.floor((cam - x0 / k) / st) * st; m < cam + (W - x0) / k; m += st) { const px = X(m), s = Math.abs(m) + ' m', w = Kit.width(x, s, nar ? 12.5 : 14, 700); if (px - w / 2 > end && px + w / 2 < W - end) txt(x, s, px, ly0, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: m ? C.TX : C.YE }); }
@@ -108,13 +108,13 @@ loop((dt, now) => {
   coast = t && done() ? coast + dt : 0; foam = !t ? 0 : done() ? foam * Math.exp(-1.7 * dt) : foam + (1 - foam) * Math.min(1, dt * 5);
   const ago = a => { const u = Math.max(0, t - a), n = p.by * u; return [X(sx * u + p.w * (t - u)), Y(n) + Kit.mix(-6, nar ? 20 : 27, n / RW)]; };
   x.save(); x.beginPath(); x.rect(0, yT, W, yB - yT); x.clip(); River.wake(x, { at: ago, turn: p.h, size, v: p.v, k, t, coast, show: foam }); x.restore();
-  if (X(0) > -40 && X(0) < W + 40) River.dock(x, X(0), yB, nar);
-  River.log(x, lx - 15, ly, nar);
+  if (X(0) > -40 && X(0) < W + 40) River.calm.dock(x, X(0), yB, nar);
+  River.calm.log(x, lx - 15, ly, nar);
   /* the log's name waits while the boat or its wake lies across it */
   const wet = () => { for (let n = 0, L = River.reach(p.v) * size, s = p.v * t * k; n <= 12; n++) { const d = L * n / 12; if (d > s + 8) return false; const [u, w] = ago(d / (p.v * k)), m = 9 + 0.42 * d; if (Math.abs(u - Math.sin(p.h) * 18.5 * size - lx + 48) < 40 + m && Math.abs(w + Math.cos(p.h) * 18.5 * size - ly + 17) < 7 + m) return true; } return false; }, near = [-20, -9, 2, 13].some(q => Math.abs(X(bx) - Math.sin(p.h) * q * size - lx + 48) < 40 + 12 * size && Math.abs(hy + Math.cos(p.h) * q * size - ly + 17) < 7 + 12 * size), dry = !near && (foam < 0.05 || !wet());
   if (dry && p.w && lx > 91 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
-  if ($('still').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
-  const ox = view === 'W' ? wx : 0; line(x, [[X(ox), Y(0)], [X(bx), Y(by) + slip]], view === 'W' ? C.YE : C.GN, 3, [8, 6]); River.boat(x, X(bx), hy, p.h, size);
+  if ($('still').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.calm.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
+  const ox = view === 'W' ? wx : 0; line(x, [[X(ox), Y(0)], [X(bx), Y(by) + slip]], view === 'W' ? C.YE : C.GN, 3, [8, 6]); River.calm.boat(x, X(bx), hy, p.h, size);
 
   /* vector triangle, joined tip to tail */
   const I = nar ? { x: 0, y: H - inset, w: W, h: inset } : { x: W - 236, y: yT + 14, w: 222, h: yB - yT - 28 }; if (nar) { x.fillStyle = '#0c1526'; x.fillRect(I.x, I.y, I.w, I.h); } else panel(x, I.x, I.y, I.w, I.h);
