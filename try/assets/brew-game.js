@@ -209,14 +209,14 @@ function fresh() {
   let D; for (let i = 0; i < 40; i++) { D = B.deal(k, Game.random); if (!seen.includes(D.ans)) break; } seen.push(D.ans); if (seen.length > 8) seen.shift(); J.n++; load(D);
 }
 function load(D) {
-  J.D = D; J.bad = 0; J.src = D.kind === 'battery' ? 'dc' : 'ac'; J.j = null; const e = $('ga'); e.min = B.MIN; e.max = B.MAX; e.step = 5; e.value = B.MIN; J.set = false; if (box()) box().value = '';
+  J.D = D; J.bad = 0; J.src = D.kind === 'battery' ? 'dc' : 'ac'; J.j = null; const e = $('ga'); e.min = B.MIN; e.max = B.MAX; e.step = 5; e.value = B.MIN; e.style.setProperty('--p', '0%'); J.set = false; if (box()) box().value = '';
   set($('gal'), D.ask === 'Np' ? `Primary turns ${S2('N', 'p')}` : `Secondary turns ${S2('N', 's')}`); set($('gnote'), NOTE[D.kind]()); $('gout').innerHTML = '';
   $('gsrc').hidden = D.kind !== 'battery'; if (D.kind === 'battery') { $('gsrc').querySelectorAll('button').forEach(b => { b.textContent = b.dataset.v === 'dc' ? `${D.Vb} V battery` : `${D.Vp} V AC`; b.setAttribute('aria-pressed', b.dataset.v === J.src); }); }
   $('gsr').textContent = [D.line ? `The pole transformer is on a 27.6 kV line, with ${D.line.Np} primary turns and ${D.line.Ns} secondary turns.` : D.kind === 'battery' ? '' : `Primary voltage ${D.Vp} V AC.`, D.ask === 'Ns' ? `Primary turns ${D.Np}.` : `Secondary turns ${D.Ns}.`, D.kind === 'current' ? '' : `Voltage needed ${D.Vs} V.`].join(' ');
   E.hist = []; E.phi = E.vs = E.e = 0; ready();
 }
 function goal() { const D = J.D; return D.kind === 'current' ? `Give the coffee maker ${amp(D.Is)}` : `Give the coffee maker ${D.Vs} V`; }
-function ready() { J.st = 'aim'; J.t = J.after = 0; J.j = null; $('ggo').textContent = 'Switch on'; $('ggo').disabled = $('gnew').disabled = false; Game.say(goal()); }
+function ready() { J.st = 'aim'; J.t = J.after = 0; J.j = null; $('ggo').textContent = 'Switch on'; $('gnew').hidden = false; $('ggo').disabled = $('gnew').disabled = false; Game.say(goal()); }
 function go() {
   if (J.st === 'run') return; if (J.st === 'won') return fresh(); if (J.st === 'lost') { ready(); $('gout').innerHTML = ''; const b = box(); if (b && !matchMedia('(pointer:coarse)').matches) b.focus({ preventScroll: true }); return; }
   if (!J.set) { Game.say('Choose the turns first', 'miss'); return; }
@@ -226,7 +226,7 @@ function go() {
 function verdict() {
   const { D, j } = J, cur = D.kind === 'current', got = cur ? `The coffee maker gets ${amp(j.Is)}` : j.src === 'dc' ? '0 V' : volt(j.Vs), need = cur ? '' : ` It needs ${D.Vs} V.`; J.st = j.won ? 'won' : 'lost';
   Game.done(j.won); Game.say(got + ': ' + { win: 'a perfect brew!', weak: 'not quite enough.' + need, cold: (j.src === 'dc' ? 'nothing brews.' : 'cold drips.') + need, hot: 'too much!' + need, boom: 'boom!' + need }[j.how], j.won ? 'win' : 'miss');
-  $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = j.won ? 'Next round' : 'Try again'; if (j.won) return work(); J.bad++; hint();
+  $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = j.won ? 'Next round' : 'Try again'; $('gnew').hidden = j.won; if (j.won) return work(); J.bad++; hint();
 }
 function hint() {
   const { D, j } = J, n = J.v, flip = D.ask === 'Ns' ? D.Np * D.Np / D.ans : D.Ns * D.Ns / D.ans, near = (a, b) => Math.abs(a / b - 1) < 0.03; let t = '';

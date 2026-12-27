@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=59"></script>
-<script src="../assets/site.js?v=48"></script>
+<script src="../catalogue.js?v=60"></script>
+<script src="../assets/site.js?v=49"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Compasses on a card around a current-carrying wire, which can be wound into a coil with an iron core."></canvas><div id="gbtn" hidden><button class="btn acc" id="ggo">Lift</button><button class="btn" id="goff" hidden>Turn the current off</button></div></div>
@@ -539,7 +539,7 @@ function strip(x, V, dt, live) {
     core: [['Core: ', mu], [r.core || A.core ? cores[core()] : '?', r.core ? W1 : ye]], mag: r.n === 2 ? [['Its magnet: ', mu], [`${r.top} on top`, W1]] : r.n === 4 ? [['Wire: ', mu], [`${r.wire} m, ${f(r.turn, 1)} m a turn`, W1]] : null, last: K.last || live ? [['Your coil: ', mu], ['B', '#7cc8ff', 'v'], [` = ${B((K.last || J).B)} T`, '#7cc8ff']] : null };
   if (!r.core && r.n !== 4) delete rows.core;
   const bx = nar ? W - 96 : W - 218; if (nar) { const a = p + iw + 10, list = [rows.load, rows.need, 'two', 'three', rows.mag, rows.last].filter(Boolean), dy = Math.min(21, (h - 12) / list.length), y = t + h / 2 - dy * (list.length - 1) / 2; list.forEach((l, i) => { const v = y + dy * i; if (l === 'two') { row(a, v, rows.L); row(a + S * 6.4, v, rows.I); } else if (l === 'three') { const z = row(a, v, rows.N); row(Math.max(a + S * 6.4, z + 10), v, [[cores[core()] === 'no core' && !r.core ? 'core: ?' : cores[core()], r.core ? W1 : ye]]); } else row(a, v, l); }); }
-  else { const a = p + iw + 22, c = a + Math.min(210, (bx - a) * 0.5), dy = Math.min(32, (h - 30) / 3.4), y = t + h / 2 - dy * 1.5; [rows.load, rows.need, rows.mag, rows.last].filter(Boolean).forEach((l, i) => row(a, y + dy * i, l)); [rows.N, rows.L, rows.I, rows.core].forEach((l, i) => row(c + 24, y + dy * i, l)); }
+  else { const a = p + iw + 22, c = a + Math.min(210, (bx - a) * 0.5), dy = Math.min(32, (h - 30) / 3.4), y = t + h / 2 - dy * 1.5; let c2 = c + 24; [rows.load, rows.need, rows.mag, rows.last].filter(Boolean).forEach((l, i) => { c2 = Math.max(c2, row(a, y + dy * i, l) + 28); }); [rows.N, rows.L, rows.I, rows.core].forEach((l, i) => row(c2, y + dy * i, l)); }
 }
 /* the two buttons lie on the picture, at the right end of the strip */
 function knobs(V) { const b = $('gbtn'), { W, H, nar, strip: h } = V, w = nar ? 84 : 196, l = W - w - (nar ? 8 : 16), t = H - h + (nar ? h * 0.2 : h * 0.29), z = nar ? h * 0.6 : h * 0.42, key = [l / W, t / H, w / W, z / H].map(v => (v * 100).toFixed(2) + '%').join(); if (b._k !== key) { b._k = key; [b.style.left, b.style.top, b.style.width, b.style.height] = key.split(','); b.style.fontSize = nar ? '15px' : '18px'; } b.hidden = !Game.on; }

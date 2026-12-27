@@ -13,7 +13,7 @@
   const game = tabs.querySelectorAll('button')[1], both = $('go'), main = $('ggo') || (both && !both.closest('.forS') ? both : null), row = main && (main.closest('.row') || main.parentElement); if (!game || !row) return;
   const INK = '#0f1520', css = document.createElement('style');
   css.textContent = `
-.dk{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;height:62px;box-sizing:border-box;padding:0 12px 5px;background:#0b1322}
+.dk{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;height:62px;box-sizing:border-box;padding:0 12px 5px;background:#0b1322;transition:background .3s}
 .dk[hidden],.dk [hidden],.row.dk-0{display:none!important}
 .dk .btn svg{display:none}.dk>span{display:flex;gap:8px;min-width:0}.dk>span:last-child{justify-content:flex-end}
 .dk .btn.btn{flex:0 1 auto!important;margin:0;min-width:0;min-height:42px;padding:0 15px;border:2.5px solid ${INK};border-radius:12px;background:#fffaf0;color:${INK};box-shadow:0 3px 0 ${INK};font:700 15px/1.1 "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap;touch-action:manipulation}
@@ -48,15 +48,17 @@
   if (win && window.ResizeObserver) new ResizeObserver(hang).observe(win);
   /* the colour most of the picture's lowest edge has */
   const dab = document.createElement('canvas'), pen = dab.getContext('2d', { willReadFrequently: true }); dab.width = 48; dab.height = 1;
-  function tint() {
+  let seen = '';
+  function tint(calm) {
     const c = [...stage.querySelectorAll('canvas')].find(c => c.offsetHeight > 60); if (!on || !c || !c.width || !pen) return;
     try {
       pen.clearRect(0, 0, 48, 1); pen.imageSmoothingEnabled = false; pen.drawImage(c, 0, c.height - 2, c.width, 1, 0, 0, 48, 1); const d = pen.getImageData(0, 0, 48, 1).data, n = {}; let best = null;
       for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 250) continue; const k = [d[i] >> 4, d[i + 1] >> 4, d[i + 2] >> 4].join(), q = n[k] || (n[k] = [0, d[i], d[i + 1], d[i + 2]]); if (++q[0] > (best ? best[0] : 0)) best = q; }
-      if (best) foot.style.background = `rgb(${best.slice(1)})`;
+      if (best) { const k = best.slice(1).map(v => v >> 4).join(), same = k === seen; seen = k; if (!calm || same) foot.style.background = `rgb(${best.slice(1)})`; }
     } catch (e) {} /* a picture that can't be read keeps the dark foot */
   }
-  let soon = 0; const later = () => { clearTimeout(soon); soon = setTimeout(tint, 250); };
+  let soon = 0; const later = () => { clearTimeout(soon); soon = setTimeout(() => tint(), 250); };
+  setInterval(() => { if (on && main.disabled && !document.hidden) tint(true); }, 700); /* a scene can change in the middle of a run: a colour seen twice in a row is taken over */
 
   function place() {
     const now = game.getAttribute('aria-pressed') === 'true'; if (now === on) return; on = now;
