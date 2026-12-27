@@ -84,9 +84,9 @@ const Scooter = (() => {
   }
   /* the wall clock: its hand goes round once in a ride */
   function clock(x, a, b, r, f) { dot(x, a, b, r, '#eef3f4', '#35566b', 2); for (let i = 0; i < 12; i++) { const q = i * TAU / 12; mark(x, [[a + r * 0.72 * Math.cos(q), b + r * 0.72 * Math.sin(q)], [a + r * 0.84 * Math.cos(q), b + r * 0.84 * Math.sin(q)]], INK, i % 3 ? 0.9 : 1.7); } mark(x, [[a, b], [a - r * 0.36, b - r * 0.28]], INK, 2); mark(x, [[a, b], [a + r * 0.1, b - r * 0.6]], INK, 1.7); const q = -Math.PI / 2 + f * TAU; mark(x, [[a - r * 0.18 * Math.cos(q), b - r * 0.18 * Math.sin(q)], [a + r * 0.7 * Math.cos(q), b + r * 0.7 * Math.sin(q)]], '#d8392b', 1.4); dot(x, a, b, 1.7, '#d8392b', 0); }
-  function ruler(x, px, y, h, nar) {
-    const a = px(-10) - (nar ? 13 : 16), b = px(10) + (nar ? 13 : 16); box(x, a, y, b - a, h, 2.5, '#f4c65c', INK, 1.7);
-    for (let q = -10; q <= 10; q++) { const big = nar ? q % 5 === 0 : q % 2 === 0; mark(x, [[px(q), y + 1], [px(q), y + (nar ? big ? 4 : 2.6 : big ? 6 : 4)]], INK, q ? big ? 1.6 : 1 : 2.4); if (big) word(x, Kit.minus(q) + (q ? '' : ' m'), px(q) + (q || nar ? 0 : 0), y + h - (nar ? 5.8 : 7), nar ? 11 : 12.5, INK, 800); }
+  function ruler(x, px, y, h, nar, n = 10) { const long = n > 10;
+    const a = px(-n) - (nar ? 13 : 16), b = px(n) + (nar ? 13 : 16); box(x, a, y, b - a, h, 2.5, '#f4c65c', INK, 1.7);
+    for (let q = -n; q <= n; q++) { if (nar && long && q % 5) continue; const big = q % (long ? nar ? 10 : 5 : nar ? 5 : 2) === 0; mark(x, [[px(q), y + 1], [px(q), y + (nar ? big ? 4 : 2.6 : big ? 6 : 4)]], INK, q ? big ? 1.6 : 1 : 2.4); if (big) word(x, Kit.minus(q) + (q ? '' : ' m'), px(q) + (q || nar ? 0 : 0), y + h - (nar ? 5.8 : 7), nar ? 11 : 12.5, INK, 800); }
   }
 
   /* ---------- Mr. Li ---------- */

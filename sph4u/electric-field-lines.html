@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=53"></script>
+<script src="../catalogue.js?v=54"></script>
 <script src="../assets/site.js?v=43"></script>
 <section class="sim" id="p-efield">
   <div class="left">
@@ -329,7 +329,7 @@ const sg = q => (q > 0 ? '+' : '−') + Math.abs(q), onIce = () => K.Q.filter(c 
 
 function rink(i, flip = Game.random() < 0.5) { K.i = i; L = flip ? mirror(RINKS[i]) : RINKS[i]; K.flip = flip; K.Q = L.give.map(q => ({ q, on: false, x: 0, y: 0 })); K.sel = 0; K.last = null; K.held = null; Object.assign(G, READY); for (const k in GV) GV[k] = 0; buttons(); aim(); }
 const title = () => `Rink ${K.i + 1}: ${L.name}`;
-function aim() { K.st = 'aim'; K.t = 0; K.S = null; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = rest() ? 'Let go of the puck' : 'Pass the puck'; $('gclr').disabled = false; $('gnote').textContent = L.say; Game.say(title()); sync(); score(); }
+function aim() { K.st = 'aim'; K.t = 0; K.S = null; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = rest() ? 'Let go of the puck' : 'Pass the puck'; $('gclr').disabled = false; $('gclr').textContent = 'Clear the ice'; $('gnote').textContent = L.say; Game.say(title()); sync(); score(); }
 function score() { const n = K.won.filter(Boolean).length; $('hscore').textContent = `Rinks won: ${n} of ${RINKS.length}. Shots: ${K.shots}`; [...$('hrk').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === K.i); b.classList.toggle('won', K.won[i]); b.setAttribute('aria-label', `Rink ${i + 1}${K.won[i] ? ', won' : ''}`); }); }
 function buttons() {
   $('hq').innerHTML = K.Q.map((c, i) => `<button data-i="${i}" aria-pressed="${i === 0}">${sg(c.q)}&nbsp;µC</button>`).join('');
@@ -343,7 +343,7 @@ function sync() { const c = K.Q[K.sel]; [...$('hq').children].forEach((b, i) => 
 function spare(c, x, y) { const O = others(c); if (free(L, x, y, O)) return [x, y]; for (let r = 0.01; r < 0.7; r += 0.01) { let b = null; for (let i = 0; i < 48; i++) { const u = x + r * Math.cos(i / 48 * TAU), v = y + r * Math.sin(i / 48 * TAU); if (free(L, u, v, O)) { b = [u, v]; break; } } if (b) return b; } return null; }
 function put(c, x, y) { const p = spare(c, clamp(x, 0.07, LX - 0.07), clamp(y, 0.07, LY - 0.07)); if (p) { [c.x, c.y] = p.map(v => Math.round(v * 200) / 200); c.on = true; } }
 const again = () => { if (K.st === 'done' && !K.win) aim(); };
-for (const id of ['hx', 'hy']) $(id).addEventListener('input', () => { if (K.st === 'fly' || K.st === 'done' && K.win) { sync(); return; } again(); const c = K.Q[K.sel]; put(c, +$('hx').value, LY - $('hy').value); $('hxo').textContent = f(c.x, 2) + ' m'; $('hyo').textContent = f(LY - c.y, 2) + ' m'; });
+for (const id of ['hx', 'hy']) $(id).addEventListener('input', () => { if (K.st === 'fly' || K.st === 'done' && K.win) { sync(); return; } const nx = +$('hx').value, ny = LY - $('hy').value; again(); const c = K.Q[K.sel]; put(c, nx, ny); $('hx').value = c.x; $('hy').value = LY - c.y; refill(); $('hxo').textContent = f(c.x, 2) + ' m'; $('hyo').textContent = f(LY - c.y, 2) + ' m'; });
 for (const id of ['hx', 'hy']) $(id).addEventListener('change', sync);
 $('gclr').onclick = () => { if (K.st === 'fly') return; if (K.st === 'done' && K.win) { rink(K.i); return; } K.Q.forEach(c => { c.on = false; }); K.last = null; aim(); };
 

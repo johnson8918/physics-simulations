@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=53"></script>
+<script src="../catalogue.js?v=54"></script>
 <script src="../assets/site.js?v=43"></script>
 <section class="sim">
   <div class="left">
@@ -318,7 +318,7 @@ function desk(x, g) {
   x.save(); x.beginPath(); x.rect(G.x + 1, G.y - 3, G.w, G.h + 2); x.clip();
   /* the lane */
   { const lo = [], hi = [], s0 = Math.max(A.t + x0, -20), s1 = A.t + x1, n = 90, z = Math.min(s1, A.T); for (let i = 0; i <= n; i++) { const s = s0 + (z - s0) * i / n, v = need(s); hi.push([X(s), a.py(v * (1 + A.b))]); lo.push([X(s), a.py(v * (1 - A.b))]); } seq(x, [...hi, ...lo.slice().reverse()], true); x.fillStyle = 'rgba(61,220,132,.3)'; x.fill(); line(x, hi, C.GN, 1.6); line(x, lo, C.GN, 1.6);
-    if (A.T < s1) { const e = X(A.T); line(x, [[e, G.y], [e, G.y + G.h]], '#f3e6b8', 2, [5, 4]); if (e < G.x + G.w - 74) txt(x, 'Sunrise', e + 8, a.py(500), { s: lab, w: 800, c: '#f3e6b8' }); } }
+    if (A.T < s1) { const e = X(A.T); line(x, [[e, a.py(1000)], [e, G.y + G.h]], '#f3e6b8', 2, [5, 4]); if (e < G.x + G.w - 74) txt(x, 'Sunrise', e + 8, a.py(500), { s: lab, w: 800, c: '#f3e6b8' }); } }
   const s = nar ? 0.82 : 1.05; A.seg.forEach(q => { if (!q.ev) return; const c = X((q.a + q.b) / 2); if (c > G.x - 20 && c < G.x + G.w + 20) Game.art(x, c - 12 * s, a.py(0) - 25.5 * s, s, ART[q.ev[1]]); });
   line(x, [[G.x, a.py(LIMIT)], [G.x + G.w, a.py(LIMIT)]], C.RD, 2);
   const T = A.hist.map(q => [X(q[0]), a.py(Math.min(q[1], 1120))]); if (T.length > 1) { line(x, T, INK, 6); line(x, T, '#fff', 3); } x.restore();
