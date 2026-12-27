@@ -3,7 +3,9 @@
    Scooter.hall(x, W, top, floor, end, u, room)   the hallway behind everything. u: pixels to a metre of people and lockers
    Scooter.ruler(x, px, y, h, nar)                the long ruler on the floor, with px(d) the place of a position d
    Scooter.rider(x, px, py, u, s, o)              Mr. Li on his scooter, wheels on (px, py), facing s (1 right, -1 left; between them he is turning)
-        o.roll: how far the wheels have rolled in metres, o.lean: from -1 (back) to 1 (forward), o.mood: smile, wow, strain, sad, o.fist: 0 to 1, o.t: seconds
+        His legs and wheels follow by themselves from how px, o.t and o.lean change. o.legs: a pose from Scooter.legs() in their place, o.lean: from -1 (back) to 1 (forward), o.mood: smile, wow, strain, sad, o.fist: 0 to 1, o.t: seconds
+   Scooter.legs()                                 his legs over time. step(dt, v, mode) once a frame: v is how fast the floor goes by, in metres of his own size, and
+        mode is idle, push, cruise or brake. The far foot stays on the deck. The near one pushes off the floor, rests on the deck behind it, or stands on the floor
    Scooter.copier(x, px, y, u, t, on)             the photocopier, on: paper coming out
    Scooter.mats(x, px, y, u, s, hit)              the gym mats at the end of the hallway
    Scooter.arrow(x, px, y, len, ch, colour)       a vector arrow with its letter */
@@ -117,34 +119,59 @@ const Scooter = (() => {
     E([['M-3 -.4L3.2 -.8', 0, INK, 1.5], ['M3 -3L9 -3L9 2.4L3 2.4Z', m === 'wow' ? 0 : 'rgba(255,255,255,.35)', INK, 1.7], ['M8.8 -.8L10 -.6', 0, INK, 1.4]]);
     E([m === 'wow' ? ['M4 6.6Q4.2 4.6 6.2 4.8Q8 5 7.8 7Q7.4 9 5.8 8.8Q4.2 8.6 4 6.6Z', '#5b1d22', INK, 0.8] : m === 'strain' ? ['M2.8 5.2L8.2 4.8L8.2 7.4L3.2 7.8Z', '#fff', INK, 1] : m === 'sad' ? ['M4 7.6Q6 5.6 8 7', 0, INK, 1.3] : ['M3 5.2Q5.4 8.8 8.2 5.2Z', '#fff', INK, 1]]); x.restore();
   }
-  const shoe = (x, a, b, u, col) => { const P = (p, q) => [a + p * u, b - q * u]; poly(x, [P(-0.075, 0.02), P(-0.08, 0.1), P(0.03, 0.115), [...P(0.07, 0.085), ...P(0.13, 0.075)], [...P(0.185, 0.07), ...P(0.185, 0.02)]], col, INK, 1.4); mark(x, [P(-0.085, 0.012), P(0.19, 0.012)], '#f1e7d2', Math.max(1.4, 0.028 * u)); mark(x, [P(-0.09, -0.004), P(0.195, -0.004)], INK, 1.2); if (u > 50) { mark(x, [P(0.035, 0.1), P(0.06, 0.082)], '#f1e7d2', 1); mark(x, [P(0.062, 0.095), P(0.085, 0.076)], '#f1e7d2', 1); } };
+  /* a shoe on its ankle (a, b), with the toes p degrees down */
+  const shoe = (x, a, b, p, u, col) => { x.save(); x.translate(a, b); x.rotate(p * RAD); const P = (p, q) => [p * u, (ANK - q) * u]; poly(x, [P(-0.075, 0.02), P(-0.08, 0.1), P(0.03, 0.115), [...P(0.07, 0.085), ...P(0.13, 0.075)], [...P(0.185, 0.07), ...P(0.185, 0.02)]], col, INK, 1.4); mark(x, [P(-0.085, 0.014), P(0.19, 0.014)], '#f1e7d2', Math.max(1.4, 0.028 * u)); mark(x, [P(-0.09, 0), P(0.195, 0)], INK, 1.2); x.restore(); };
+  /* ---- legs, in metres of his own size: x forward from the middle of the scooter, y up from the floor.
+     Thigh and shin are always BONE long and the knee always points forward. The hip comes down when a foot has to reach */
+  const BONE = 0.45, ANK = 0.095, DECK = 0.115, TOE = 0.13, FAR = [0.07, DECK + ANK], REST = 1.03, LAND = 0.31, LAST = -0.43, HOME = -0.03;
+  const ON = { deck: { x: -0.25, y: DECK + ANK, p: 0 } };
+  /* a foot on the floor with its toe at T: the heel comes up as it is left behind */
+  const planted = T => { const p = clamp((HOME - 0.04 - T) / 0.36, 0, 1) * 46, a = Math.atan2(ANK, -TOE) - p * RAD, r = Math.hypot(ANK, TOE); return { x: T + r * Math.cos(a), y: r * Math.sin(a), p }; };
+  const reach = (hx, f) => f.y + Math.sqrt(Math.max(0, (BONE * 1.975) ** 2 - (hx - f.x) ** 2));
+  const knee = (h, f) => { const dx = f[0] - h[0], dy = f[1] - h[1], r = Math.hypot(dx, dy), th = Math.atan2(dy, dx) + Math.acos(clamp(r / 2 / BONE, -1, 1)); return [h[0] + BONE * Math.cos(th), h[1] + BONE * Math.sin(th)]; };
+  function legs() {
+    let m = 'floor', T = HOME, q = 0, from = null, to = '', long = 0.3, rest = 0, hx = -0.06, hy = 0.96, foot = planted(T);
+    const step = (d, s) => { from = foot; to = d; q = 0; long = s; m = 'step'; }, end = () => to === 'land' ? planted(LAND) : to === 'home' ? planted(HOME) : ON[to];
+    return { step(dt, v, mode) {
+      const still = v < 0.06; if (still && mode !== 'push') mode = 'idle';
+      if (m === 'floor') { T -= v * dt; if (mode === 'brake') step('deck', 0.26); else if (T <= LAST) step(mode === 'push' ? 'land' : 'deck', mode === 'push' ? 0.3 : 0.34); else if (mode === 'idle' && Math.abs(T - HOME) > 0.12) step('home', 0.3); }
+      else if (m === 'deck') { rest += dt; if (mode === 'brake') rest = 0; else if (mode === 'idle') step('home', 0.32); else if (mode === 'push' || rest > 0.7) step('land', 0.3); }
+      if (m === 'step') { q = Math.min(1, q + dt / long); const e = end(), k = q * q * (3 - 2 * q), up = Math.sin(Math.PI * q); foot = { x: mix(from.x, e.x, k), y: mix(from.y, e.y, k) + up * (to === 'land' ? 0.13 : to === 'home' ? 0.07 : 0.09), p: mix(from.p, e.p, k) + up * (to === 'land' ? 14 : 5) }; if (q >= 1) { m = to === 'land' || to === 'home' ? 'floor' : to; T = to === 'land' ? LAND : HOME; rest = 0; } }
+      else foot = m === 'floor' ? planted(T) : ON[m];
+      const w = mode === 'brake' ? -0.13 : mode === 'push' ? -0.03 : -0.06; hx += (w - hx) * Math.min(1, dt * 8); const F = { x: FAR[0], y: FAR[1] }; hy += (Math.min(REST, mode === 'brake' ? 0.95 : REST) - hy) * Math.min(1, dt * 10); hy = Math.min(hy, reach(hx, foot), reach(hx, F));
+      return this.pose = { hip: [hx, hy], near: [foot.x, foot.y], far: FAR, p: foot.p, on: m, T, knees: [knee([hx, hy], [foot.x, foot.y]), knee([hx, hy], FAR)] };
+    }, pose: null };
+  }
+  /* the one rider of the game: how fast the floor goes by is read from his place in the picture, so a foot on the floor never slides */
+  const auto = { legs: legs(), x: null, t: 0, roll: 0, v: 0 };
+  function follow(at, o) { const t = o.t || 0, dt = clamp(t - auto.t, 0, 0.05), f = o.face < 0 ? -1 : 1, L = o.lean || 0; let go = auto.x === null ? 0 : (at - auto.x) * f; if (dt <= 0 && auto.legs.pose) { auto.t = t; auto.x = at; return auto.legs.pose; } if (Math.abs(go) > 3.6 * Math.max(dt, 0.001)) go = 0; auto.x = at; auto.t = t; auto.roll += go; go = Math.max(0, go); const v = go / Math.max(dt, 0.001); auto.legs.step(dt || 1 / 60, dt ? v : 0, v < 0.02 && Math.abs(L) < 0.06 ? 'idle' : L > 0.06 ? 'push' : L < -0.06 ? 'brake' : 'cruise'); return auto.legs.pose; }
   function rider(x, px, py, u, s, o = {}) {
     const L = o.lean || 0, t = o.t || 0, fist = o.fist || 0, z = u / 60, e = clamp(u * 0.026, 1.1, 1.8), P = (a, b) => [a * u, -b * u], turn = Math.abs(s) < 0.28 ? 0.28 * (s < 0 ? -1 : 1) : s;
     x.save(); x.translate(px, py); x.fillStyle = 'rgba(30,22,12,.34)'; x.beginPath(); x.ellipse(0, 1, 0.68 * u * Math.max(0.5, Math.abs(turn)), 0.075 * u, 0, 0, TAU); x.fill(); x.scale(turn, 1); x.lineJoin = x.lineCap = 'round';
-    const R = 0.105, WX = [-0.5, 0.53], DECK = 0.155, grip = P(0.36, 1.08), roll = (o.roll || 0) / 1 * 3.2;
-    const hip = P(-0.13 - 0.03 * L - 0.02 * Math.abs(L), 0.985 - 0.06 * Math.abs(L)), tilt = (9 + 9 * L) * RAD, tor = 0.5, nx = Math.sin(tilt), ny = Math.cos(tilt), at = (h, f) => [hip[0] + (nx * h + ny * f) * u, hip[1] - (ny * h - nx * f) * u];
-    const sh = at(tor - 0.045, 0), sf = at(tor - 0.045, 0.035), a1 = P(-0.28, DECK + 0.1), a2 = P(0.09, DECK + 0.1);
-    const arm = (from, to, col, w) => { const q = joint(from, to, 0.29 * u, 0.29 * u, 1); limb(x, [from, q], [0.115 * u * w, 0.098 * u * w], col, e); limb(x, [q, to], [0.094 * u * w, 0.075 * u * w], col, e); dot(x, ...to, 0.056 * u, SKIN, INK, e); };
-    const leg = (to, col) => { const k = joint(hip, to, 0.42 * u, 0.42 * u, 1); limb(x, [hip, k, [to[0], to[1] + 1]], [0.165 * u, 0.13 * u, 0.1 * u], col, e); return k; };
+    const R = 0.105, WX = [-0.5, 0.53], G = o.legs || follow(px / u, { ...o, face: s }), grip = P(0.36, 1.08), roll = o.legs ? o.roll || 0 : auto.roll;
+    const hip = P(...G.hip), tilt = (9 + 9 * L) * RAD, tor = 0.5, nx = Math.sin(tilt), ny = Math.cos(tilt), at = (h, f) => [hip[0] + (nx * h + ny * f) * u, hip[1] - (ny * h - nx * f) * u];
+    const sh = at(tor - 0.045, 0), sf = at(tor - 0.045, 0.035);
+    const arm = (from, to, col, w) => { const q = joint(from, to, 0.3 * u, 0.3 * u, 1); limb(x, [from, q], [0.115 * u * w, 0.098 * u * w], col, e); limb(x, [q, to], [0.094 * u * w, 0.075 * u * w], col, e); dot(x, ...to, 0.056 * u, SKIN, INK, e); };
+    const leg = (k, to, p, col, sole) => { limb(x, [hip, P(...k), P(...to)], [0.17 * u, 0.13 * u, 0.098 * u], col, e); shoe(x, ...P(...to), p, u, sole); };
     /* far side: arm to the bar, then the leg in front */
     arm(sf, [grip[0] + 0.035 * u, grip[1] - 0.012 * u], dark(TOP), 0.94);
-    leg(a2, dark(LEGS, 0.8)); shoe(x, a2[0], a2[1] + 0.09 * u, u, dark(SHOE, 0.85));
+    leg(G.knees[1], G.far, 0, dark(LEGS, 0.8), dark(SHOE, 0.85));
     /* scooter: fender, wheels, deck, stem and bar */
     poly(x, [P(-0.66, 0.2), [...P(-0.62, 0.27), ...P(-0.5, 0.262)], [...P(-0.4, 0.255), ...P(-0.36, 0.19)]], 0, INK, 5.2 * z, 1); poly(x, [P(-0.66, 0.2), [...P(-0.62, 0.27), ...P(-0.5, 0.262)], [...P(-0.4, 0.255), ...P(-0.36, 0.19)]], 0, '#e8503a', 2.4 * z, 1);
-    for (const w of WX) { const [a, b] = P(w, R); dot(x, a, b, R * u, '#26303d', INK, 1.5); dot(x, a, b, R * u * 0.66, '#eef2f6', INK, 1); for (let i = 0; i < 3; i++) { const q = roll / R * 0.31 + i * TAU / 3; mark(x, [[a, b], [a + R * u * 0.6 * Math.cos(q), b + R * u * 0.6 * Math.sin(q)]], '#e8503a', 2 * z); } dot(x, a, b, R * u * 0.2, '#f2b84b', INK, 0.8); }
+    for (const w of WX) { const [a, b] = P(w, R); dot(x, a, b, R * u, '#26303d', INK, 1.5); dot(x, a, b, R * u * 0.66, '#eef2f6', INK, 1); for (let i = 0; i < 3; i++) { const q = roll / R + i * TAU / 3; mark(x, [[a, b], [a + R * u * 0.6 * Math.cos(q), b + R * u * 0.6 * Math.sin(q)]], '#e8503a', 2 * z); } dot(x, a, b, R * u * 0.2, '#f2b84b', INK, 0.8); }
     const stem = (c, w) => mark(x, [P(0.53, R), P(0.485, 0.27), P(0.37, 1.06)], c, w * z); stem(INK, 8.4); stem('#e8503a', 5); mark(x, [P(0.482, 0.33), P(0.385, 1.0)], '#ff9a7e', 1.4 * z);
-    poly(x, [P(-0.42, DECK), P(0.4, DECK), P(0.5, 0.29), P(0.525, 0.24), P(0.43, 0.085), P(-0.4, 0.085), P(-0.46, 0.12)], '#e8503a', INK, 1.6); mark(x, [P(-0.4, DECK - 0.002), P(0.36, DECK - 0.002)], '#2a333f', 2.6 * z); mark(x, [P(-0.36, 0.112), P(0.38, 0.112)], '#ffb39e', 1.3 * z);
+    poly(x, [P(-0.42, DECK), P(0.4, DECK), P(0.5, 0.29), P(0.525, 0.24), P(0.43, 0.05), P(-0.4, 0.05), P(-0.47, 0.085)], '#e8503a', INK, 1.6); mark(x, [P(-0.4, DECK - 0.002), P(0.36, DECK - 0.002)], '#2a333f', 2.6 * z);
     /* coffee in a holder on the stem, with a little steam */
     { const [a, b] = P(0.5, 0.78); poly(x, [[a - 4.4 * z, b - 7 * z], [a + 5 * z, b - 7 * z], [a + 3.8 * z, b + 5 * z], [a - 3.2 * z, b + 5 * z]], '#fff7e6', INK, 1.2); poly(x, [[a - 4 * z, b - 3 * z], [a + 4.6 * z, b - 3 * z], [a + 4.2 * z, b + 1.6 * z], [a - 3.6 * z, b + 1.6 * z]], '#a8683c', 0); box(x, a - 5.2 * z, b - 9.4 * z, 11 * z, 3 * z, 1, '#5b3a24', INK, 1); mark(x, [[a - 7 * z, b + 1.5 * z], [a - 2 * z, b + 1.5 * z]], INK, 2.4 * z); if (!Kit.reduce) { x.globalAlpha = 0.65; mark(x, [[a, b - 11 * z], [a + 2.5 * Math.sin(t * 5), b - 15 * z, a - 1 * z, b - 18 * z - Math.sin(t * 3)]], '#fff', 1.7 * z); x.globalAlpha = 1; } }
     /* the bar, seen from its end, with a bell and a lamp */
     mark(x, [P(0.33, 1.075), P(0.415, 1.085)], INK, 7 * z); mark(x, [P(0.33, 1.075), P(0.415, 1.085)], '#3b4757', 4 * z); { const [a, b] = P(0.44, 0.985); poly(x, [[a - 3 * z, b - 4 * z], [a + 4 * z, b - 5 * z], [a + 4 * z, b + 4 * z], [a - 3 * z, b + 3 * z]], '#c9d3df', INK, 1.1); mark(x, [[a + 4.3 * z, b - 4 * z], [a + 4.3 * z, b + 3 * z]], '#fff2a8', 2 * z); }
     /* near leg, body, head and near arm */
-    leg(a1, LEGS); shoe(x, a1[0], a1[1] + 0.09 * u, u, SHOE);
+    leg(G.knees[0], G.near, G.p, LEGS, SHOE);
     limb(x, [at(tor - 0.02, 0.01), at(tor + 0.08, 0.025)], [0.1 * u, 0.095 * u], SKIN, e);
     poly(x, [at(-0.05, -0.1), [...at(0.2, -0.115), ...at(tor - 0.1, -0.13)], [...at(tor, -0.125), ...at(tor + 0.025, -0.045)], at(tor + 0.03, 0.065), [...at(tor - 0.01, 0.12), ...at(tor - 0.12, 0.118)], [...at(0.18, 0.105), ...at(-0.05, 0.09)]], TOP, INK, 1.6); if (u > 46) { mark(x, [at(-0.012, -0.095), at(-0.012, 0.088)], dark(TOP, 0.62), 1.2); mark(x, [at(tor + 0.012, -0.05), at(tor + 0.012, 0.07)], dark(TOP, 0.62), 1.3); mark(x, [at(0.14, 0.09), [...at(0.17, 0.03), ...at(0.12, -0.02)]], dark(TOP, 0.72), 1.1); }
     const hc = at(tor + 0.225, 0.045); head(x, hc[0], hc[1], 0.165 * u, (o.nod || 0) + 3 * L, o.mood || 'smile', o.wind || 0);
     if (o.mood === 'strain' && !Kit.reduce) art3(x, hc[0] - 0.1 * u, hc[1] - 0.24 * u, z);
-    const to = fist ? [mix(grip[0], sh[0] + 0.4 * u, fist), mix(grip[1], sh[1] - 0.31 * u - 2 * z * Math.sin(t * 9), fist)] : grip; if (fist) { const q = joint(sh, to, 0.29 * u, 0.29 * u, 1); limb(x, [sh, q], [0.115 * u, 0.098 * u], TOP, e); limb(x, [q, to], [0.094 * u, 0.075 * u], TOP, e); dot(x, ...to, 0.062 * u, SKIN, INK, e); mark(x, [[to[0] - 1.4 * z, to[1] - 2 * z], [to[0] + 2 * z, to[1] - 2 * z]], INK, 0.9); } else arm(sh, grip, TOP, 1);
+    const to = fist ? [mix(grip[0], sh[0] + 0.4 * u, fist), mix(grip[1], sh[1] - 0.31 * u - 2 * z * Math.sin(t * 9), fist)] : grip; if (fist) { const q = joint(sh, to, 0.3 * u, 0.3 * u, 1); limb(x, [sh, q], [0.115 * u, 0.098 * u], TOP, e); limb(x, [q, to], [0.094 * u, 0.075 * u], TOP, e); dot(x, ...to, 0.062 * u, SKIN, INK, e); mark(x, [[to[0] - 1.4 * z, to[1] - 2 * z], [to[0] + 2 * z, to[1] - 2 * z]], INK, 0.9); } else arm(sh, grip, TOP, 1);
     x.restore();
   }
   const art3 = (x, a, b, z) => poly(x, [[a, b - 3 * z], [a + 3.4 * z, b + 2 * z, a, b + 4 * z], [a - 3.4 * z, b + 2 * z, a, b - 3 * z]], '#bfe9ff', INK, 0.9);
@@ -169,5 +196,5 @@ const Scooter = (() => {
     let tx = ex + d * 13; if (tx < 12 || tx > W - 12) tx = px - d * 13; letter(x, ch, tx, y + 1, c, s);
   }
   function letter(x, ch, tx, y, c, s) { x.font = '800 ' + s + 'px ' + FONT; const w = x.measureText(ch).width, a = tx - w / 2, ay = y - s * 0.5; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4.6; x.strokeStyle = INK; x.strokeText(ch, a, y); x.fillStyle = c; x.fillText(ch, a, y); for (const [col, q] of [[INK, 4.6], [c, 1.7]]) { x.strokeStyle = col; x.lineWidth = q; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, ay); x.lineTo(a + w + 1, ay); x.moveTo(a + w - 2.4, ay - 3); x.lineTo(a + w + 1, ay); x.lineTo(a + w - 2.4, ay + 3); x.stroke(); } }
-  return { INK, hall, clock, ruler, rider, copier, mats, arrow, letter, box, mark, dot, word, poly };
+  return { INK, BONE, legs, auto, hall, clock, ruler, rider, copier, mats, arrow, letter, box, mark, dot, word, poly };
 })();
