@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crate on a ramp with friction · SPH4U</title>
-<meta name="description" content="Tilt a crate on ice, wood or rubber until it slips, then try a surface of your own.">
+<meta name="description" content="Tilt a crate on ice, wood or rubber until it slips, then try a surface of your own. Or push the crate so that it stops at a flag.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,20 +13,37 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=17"></script>
+<script src="../catalogue.js?v=18"></script>
 <script src="../assets/site.js?v=20"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The push ends after 1.0 m, but the crate keeps going. Which forces act on it after that?</span></p>
+      <p><b>Try</b> <span>Compare the work done by the push with the work done by friction and gravity. Use that to choose the push.</span></p>
+      <p><b>Explain</b> <span>Why does the same push send a crate farther down a ramp than up it?</span></p>
+      </div>
+      <div class="forS">
       <p><b>Predict</b> <span>Which crate starts to slide at a smaller angle, a light one or a heavy one?</span></p>
       <p><b>Try</b> <span>Raise θ until the crate slides. Repeat with a different mass, then with a different surface.</span></p>
       <p><b>Explain</b> <span>Which changes affect the angle where it slips, and why? What happens to the friction force the moment the crate starts to move?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Crate on a ramp with friction</h1>
+    <style>[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}</style>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">Set the push, then let it go. The push acts along the ramp, over the purple strip only. Stop the middle of the crate at the flag. Within 0.15 m counts, even if it stops for only a moment.</p>
+    <div class="ctl"><label for="gp">Push <output id="gpo"></output></label><input type="range" id="gp" min="0" max="100" step="0.5" value="20"></div>
+    <div class="row"><button class="btn acc" id="ggo" style="flex:1">Push</button><button class="btn" id="gnew" style="flex:1">New ramp</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
     <p class="note">Tilt the ramp. The crate stays put until gravity’s pull down the ramp beats the maximum static friction. Add sand to make it heavier.</p>
     <div class="ctl"><label id="sfl">Surfaces that touch <output id="pair"></output></label>
       <div class="seg" id="surf" role="group" aria-labelledby="sfl"><button data-v="ice">Ice</button><button data-v="wood">Wood</button><button data-v="rubber">Rubber</button><button data-v="own">My own</button></div></div>
@@ -38,11 +55,14 @@
     </div>
     <label class="sw">Show components of gravity <input type="checkbox" id="icm" checked></label>
     <div id="out"></div>
+    </div>
   </div>
 </section>
 <footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=10"></script>
+<script src="../assets/game.js?v=7"></script>
 <script>
 {
 Sfx.use('scrape', 'knock');
@@ -93,7 +113,93 @@ function crate(x, b, m, k) {
   return h + foot;
 }
 
+/* ---------- the game: push the crate so that it stops at the flag ----------
+   round: k the surface, th the ramp angle in degrees, m kilograms, way 1 down the slope (or along a level one) and -1 up it, D metres from the start to the flag.
+   The push acts along the ramp for the first PUSH metres. d and v run along the push, from where the middle of the crate starts */
+const PUSH = 1, TRACK = 5, NEAR = 0.15, PINK = '#ff7ad9', { limb, head, stand } = People, G = { r: null, d: 0, v: 0, t: 0, state: 'set', won: false, stop: null, far: 0, gone: false, back: false };
+const force = r => { const c = Math.cos(r.th * D), s = Math.sin(r.th * D), [us, uk] = SURF[r.k]; return { W: r.m * g0, N: r.m * g0 * c, pull: r.way * r.m * g0 * s, hold: us * r.m * g0 * c, drag: uk * r.m * g0 * c }; };
+function deal() {
+  let r = { k: 'wood', th: 0, m: 5, way: 1, D: 3 };
+  for (let i = 0; G.r && i < 500; i++) {
+    const k = Game.pick(['ice', 'wood', 'rubber']), up = Game.random() < 0.6, th = up ? Game.pick([5, 10, 15, 20, 25]) : Game.pick(k === 'ice' ? [0] : k === 'wood' ? [0, 5, 10] : [0, 5, 10, 15, 20, 25]); r = { k, th, m: Game.rnd(2, 12, 1), way: up ? -1 : 1, D: Game.rnd(2, 4.4, 0.2) };
+    const q = force(r), R = q.drag - q.pull, need = R * r.D / PUSH, let0 = Math.sqrt(2 * R / r.m * (r.D - PUSH)); if (need > 1.1 * (q.hold - q.pull) && R > 1.1 && let0 < 5 && let0 > 1.1 && (r.k !== G.r.k || r.th !== G.r.th)) break;
+  }
+  G.r = r; const q = force(r), top = (q.drag - q.pull) * 5.6 * (1 + 0.35 * Game.random()), step = [1, 0.5, 0.2, 0.1].find(s => s / (q.drag - q.pull) < 0.055) || 0.1, e = $('gp'); e.max = Math.ceil(top / (step * 50)) * step * 50; e.step = step; Game.set('gp', Math.round(e.max * 0.15 / step) * step); ready();
+}
+const ready = () => { Object.assign(G, { d: 0, v: 0, t: 0, far: 0, state: 'set', won: false, stop: null, gone: false, back: false }); Sfx.cut(); Game.say(`Push for the first ${f(PUSH)} m only. Stop the crate at the flag, ${f(G.r.D)} m ${G.r.th ? G.r.way > 0 ? 'down the ramp' : 'up the ramp' : 'away'}.`); };
+const finish = (won, text) => { G.won = won; G.state = 'over'; Game.done(won); Game.say(text, won ? 'win' : 'miss'); };
+/* what a miss shows, without the number */
+function judge(hit) {
+  const { th, way, D: goal } = G.r, off = G.d - goal, q = force(G.r), F = +$('gp').value, plain = q.drag * goal / PUSH; G.stop = G.d;
+  if (!hit && Math.abs(off) <= NEAR + 1e-9) return finish(true, 'Yes! ' + (!th ? 'Friction took all the energy you gave it.' : way < 0 ? 'Friction and gravity took all the energy you gave it.' : 'Friction took your energy and what gravity gave it.'));
+  finish(false, (hit ? 'Too far. It hit the block. ' : off > 0 ? 'Too far. ' : Math.abs(off) < 0.5 ? 'Just short. ' : 'Too short. ') + (th && Math.abs(F - plain) < 0.12 * plain ? (way < 0 ? 'Gravity takes some of its energy too.' : 'Gravity adds some energy here.') : 'Your push acts for 1.0 m. ' + (way < 0 ? 'How far do friction and gravity act?' : 'How far does friction act?')));
+}
+/* one frame of motion. Each piece has a constant acceleration, so the stopping place is exact */
+function move(dt) {
+  const r = G.r, q = force(r), F = +$('gp').value;
+  for (let i = 0; i < 8 && dt > 1e-9; i++) {
+    const push = !G.gone && G.d < PUSH - 1e-9 ? F : 0, drive = push + q.pull;
+    if (G.v === 0 && (Math.abs(drive) <= q.hold + 1e-9 || !G.gone && drive < 0)) { if (!G.gone && G.state === 'go') { G.gone = true; finish(false, 'It didn’t move. The push must beat static friction' + (r.th && r.way < 0 ? ' and gravity.' : '.')); G.gone = false; } return; }
+    const s = G.v ? Math.sign(G.v) : Math.sign(drive), a = (drive - s * q.drag) / r.m, goal = s < 0 ? PUSH : !G.gone ? PUSH : TRACK, z = G.v * G.v + 2 * a * (goal - G.d), tg = z < 0 ? Infinity : Math.abs(a) < 1e-9 ? (goal - G.d) / G.v : (s * Math.sqrt(z) - G.v) / a, ts = a * s < 0 ? -G.v / a : Infinity;
+    if (G.gone && s > 0) G.hit = tg <= ts ? tg : 9; const h = Math.min(dt, tg > 1e-12 ? tg : 0, ts); G.d += G.v * h + a * h * h / 2; G.v += a * h; dt -= h; G.far += Math.abs(G.v) * h;
+    if (h === tg || tg <= 1e-12) { G.d = goal; if (s < 0) { G.v = 0; G.back = true; return; } if (!G.gone) G.gone = true; else { G.v = 0; G.hit = 0; judge(true); G.end = Math.abs(q.pull) <= q.hold; return; } } else if (h === ts) { G.v = 0; if (G.state === 'go') judge(false); }
+  }
+}
+$('ggo').onclick = () => { if (G.state === 'go') return; if (G.state === 'over') { if (G.won) deal(); else ready(); return; } G.state = 'go'; G.end = false; G.hit = 9; };
+$('gnew').onclick = deal;
+Game.setup({ canvas: 'view', aria: 'A person pushing a crate along a ramp towards a flag, beside the free-body diagram of the crate.', leave() { G.r = null; Sfx.cut(); } });
+
+/* Mr. Li pushing: hands at (hx, hy), h tall, facing d. gy gives the height of the ramp under a point and gone is how far he has walked */
+function pusher(x, hx, hy, h, d, gy, gone) {
+  const { EDGE, LI } = People, e = Math.min(1.8, Math.max(1.1, h * 0.016)), px = hx - d * 0.41 * h, hip = [px, gy(px) - 0.435 * h], sh = [px + d * 0.205 * h, hip[1] - 0.225 * h];
+  const bend = (a, b, l, way) => { const dx = b[0] - a[0], dy = b[1] - a[1], q = Math.min(Math.hypot(dx, dy), 2 * l * 0.999) || 1, k = Math.sqrt(l * l - q * q / 4); return [a[0] + dx / 2 - way * dy / q * k, a[1] + dy / 2 + way * dx / q * k]; };
+  const leg = (i, c, shoe) => { const u = (((gone / (0.68 * h) + i / 2 + 0.12) % 1) + 1) % 1, off = u < 0.5 ? 0.1 - u * 0.68 : -0.24 + (u - 0.5) * 0.68, fx = px + d * off * h, up = u < 0.5 ? 0 : 0.05 * h * Math.sin((u - 0.5) * TAU), fy = gy(fx) - up, an = [fx, fy - 0.055 * h], kn = bend(hip, an, 0.225 * h, -d), P = (a, b) => [fx + d * a * h, fy - b * h + (gy(fx + d * a * h) - gy(fx))]; limb(x, [hip, kn, an], h * 0.095, h * 0.064, c, EDGE, e);
+    x.beginPath(); x.moveTo(...P(-0.042, 0)); x.lineTo(...P(-0.046, 0.055)); x.lineTo(...P(0.03, 0.062)); x.quadraticCurveTo(...P(0.1, 0.045), ...P(0.098, 0)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = EDGE; x.lineWidth = 2 * e; x.stroke(); x.fillStyle = shoe; x.fill(); };
+  const arm = (dy, c) => { const to = [hx, hy + dy * h], el = bend(sh, to, 0.155 * h, d); x.beginPath(); x.arc(to[0] - d * 0.02 * h, to[1], 0.034 * h + e, 0, TAU); x.fillStyle = EDGE; x.fill(); x.beginPath(); x.arc(to[0] - d * 0.02 * h, to[1], 0.034 * h, 0, TAU); x.fillStyle = People.SKIN; x.fill(); limb(x, [sh, el, [mix(el[0], to[0], 0.78), mix(el[1], to[1], 0.78)]], h * 0.07, h * 0.05, c, EDGE, e); };
+  arm(-0.05, LI.far); leg(1, LI.farPants, '#5e3a20'); leg(0, LI.pants, LI.shoe); limb(x, [sh, [sh[0] + d * 0.05 * h, sh[1] - 0.06 * h]], h * 0.075, h * 0.07, People.SKIN, EDGE, e); limb(x, [hip, [mix(hip[0], sh[0], 0.5) - d * 0.012 * h, mix(hip[1], sh[1], 0.5) - 0.012 * h], sh], h * 0.13, h * 0.165, LI.top, EDGE, e);
+  head(x, sh[0] + d * 0.075 * h, sh[1] - 0.125 * h, h * 0.08, d, { li: true, mood: 'flat' }); arm(0.03, LI.top);
+}
+
+function play(dt) {
+  if (!G.r) deal(); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 54 : 40, { x, W, H: H0, nar } = Kit.fit($('view'), 0.55 + bar / wide0, 1, 600 + bar), H = H0 - bar; Kit.back(x, W, H0);
+  const r = G.r, th = r.th * D, F = +$('gp').value, q = force(r), step = +$('gp').step; if (G.state !== 'set' && !G.end) move(Math.min(dt, 0.05));
+  $('gpo').textContent = f(F, step < 1 ? 1 : 0) + ' N'; $('gp').disabled = G.state !== 'set'; $('ggo').disabled = G.state === 'go'; Kit.set($('ggo'), G.state === 'over' ? G.won ? 'Next ramp' : 'Try again' : G.state === 'go' ? 'Sliding…' : 'Push'); $('gnew').hidden = G.state === 'over' && G.won;
+  const moving = G.v !== 0, uk = SURF[r.k][1]; if (G.state !== 'set' && !G.end) { if (moving) Sfx.hold('scrape', Math.min(1, Math.abs(G.v) / 3) * (0.12 + 0.6 * uk), 1.25 - 0.4 * uk + Math.abs(G.v) / 12); } if (G.state !== 'set') Sfx.soon('block', 'knock', G.hit, { k: 0.7 });
+  Game.banner(x, W, nar, bar); x.save(); x.translate(0, bar);
+  /* the ramp, high at the left. The start is at the low end for a push up it */
+  const bs = nar ? 45 : W < 760 ? 66 : 78, hp = bs * 1.75, base = H - (nar ? 46 : 42), rw = Math.min(nar ? W * 0.93 : W * 0.575, (base - hp - 12) / Math.max(Math.tan(th), 0.01)), ox = nar ? W * 0.035 : W * 0.03, len = rw / Math.cos(th), top = { x: ox, y: base - len * Math.sin(th) }, bot = { x: ox + rw, y: base }, A0 = hp * 0.72 + bs / 2 + (r.way < 0 ? Math.sin(th) * bs : 0), ppm = (len - A0 - bs / 2 - (nar ? 12 : 16)) / TRACK, at = d => r.way > 0 ? A0 + d * ppm : len - A0 - d * ppm, X = d => top.x + Math.cos(th) * at(d), Y = d => top.y + Math.sin(th) * at(d), gy = u => top.y + Math.tan(th) * (u - top.x);
+  line(x, [[0, base + 16], [nar ? W : W * 0.63, base + 16]], '#3a4964', 2); ramp(x, top, bot, base, th, len, r.k, 0);
+  x.save(); x.translate(top.x, top.y); x.rotate(th); const band = (a, b, c) => { const u = Math.min(at(a), at(b)), w = Math.abs(at(a) - at(b)); x.fillStyle = c; x.fillRect(u, 1, w, nar ? 9 : 11); x.strokeStyle = '#0b1322'; x.lineWidth = 1.2; x.strokeRect(u, 1, w, nar ? 9 : 11); };
+  band(0, PUSH, C.PU); band(r.D - NEAR, r.D + NEAR, PINK); for (let i = 0; i <= TRACK; i++) line(x, [[at(i), 1], [at(i), nar ? 9 : 12]], '#0b1322', 2);
+  /* the block at the far end */
+  { const u = at(TRACK) + r.way * (bs / 2 + 1), w = nar ? 9 : 12, h = bs * 0.42; x.fillStyle = '#dca25a'; x.strokeStyle = '#3f2710'; x.lineWidth = 1.6; x.beginPath(); x.rect(r.way > 0 ? u : u - w, -h, w, h); x.fill(); x.stroke(); line(x, [[u + r.way * w / 2, -h + 4], [u + r.way * w / 2, -4]], '#a8743a', 1.4); } x.restore();
+  { const a = X(r.D), b = Y(r.D), h = bs * (nar ? 1.32 : 1.62), s = nar ? 17 : 24; line(x, [[a, b], [a, b - h]], '#0b1322', nar ? 4.6 : 6); line(x, [[a, b], [a, b - h]], '#e9eef6', nar ? 2.4 : 3.2); x.beginPath(); x.moveTo(a + 1, b - h); x.lineTo(a + s, b - h + s * 0.36); x.lineTo(a + 1, b - h + s * 0.72); x.closePath(); x.fillStyle = PINK; x.fill(); x.strokeStyle = '#0b1322'; x.lineWidth = 1.3; x.lineJoin = 'round'; x.stroke(); }
+  x.save(); x.translate(X(G.d), Y(G.d)); x.rotate(th); crate(x, bs, r.m, r.k); x.fillStyle = '#fff'; x.strokeStyle = '#3f2710'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0, -1); x.lineTo(-bs * 0.075, -bs * 0.115); x.lineTo(bs * 0.075, -bs * 0.115); x.closePath(); x.fill(); x.stroke(); x.restore();
+  /* where it stopped, for a crate that has slid back since */
+  if (G.stop !== null && Math.abs(G.stop - G.d) > 0.02) { x.save(); x.translate(X(G.stop), Y(G.stop)); x.rotate(th); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.setLineDash([4, 4]); x.strokeRect(-bs / 2, -bs * 0.92, bs, bs * 0.92); x.restore(); }
+  { const pushing = G.state === 'set' || !G.gone, dp = Math.min(G.d, PUSH), foot = { ice: 7, wood: 0, rubber: 6, own: 0 }[r.k], hh = bs * 0.74 + foot, d0 = pushing ? dp : PUSH, hx = X(d0) - r.way * Math.cos(th) * bs / 2 + Math.sin(th) * hh, hy = Y(d0) - r.way * Math.sin(th) * bs / 2 - Math.cos(th) * hh; if (pushing || G.back) pusher(x, hx, hy, hp, r.way, gy, d0 * ppm); else { const px = hx - r.way * 0.41 * hp; stand(x, px, gy(px) + 1, hp, r.way, { li: true, mood: G.state === 'over' && G.won ? 'smile' : 'flat' }); }
+    /* the push, longer for a larger one */
+    if (pushing) { const L = (nar ? 16 : 22) + F / +$('gp').max * (nar ? 62 : 104), n = bs * 0.92 + foot + (nar ? 10 : 14), a = X(dp) + Math.sin(th) * n - r.way * Math.cos(th) * bs * 0.3, b = Y(dp) - Math.cos(th) * n - r.way * Math.sin(th) * bs * 0.3; arrow(x, a, b, a + r.way * Math.cos(th) * L, b + r.way * Math.sin(th) * L, C.PU, nar ? 4 : 5); } }
+  const say = G.state === 'set' ? 'At rest' : moving ? !G.gone ? 'Pushing' : G.v < 0 ? 'Sliding back' : 'Sliding' : G.back ? 'Caught' : 'At rest', mu = SURF[r.k];
+  txt(x, say, nar ? 12 : W * 0.61, nar ? 15 : 20, { a: nar ? 'left' : 'right', s: nar ? 13.5 : 15, w: 700, c: moving ? C.YE : C.GN });
+  { const o = { s: nar ? 12.5 : 14, w: 700, c: C.TM }, bits = [['μ', 'S', f(mu[0], 2)], ['μ', 'K', f(mu[1], 2)]], s = o.s, row = nar ? H - 11 : H - 12; let a = nar ? 12 : ox; a += txt(x, (W < 400 && r.k === 'rubber' ? 'rubber on asphalt' : mu[2]) + ':  ', a, row, o); for (const [p, z, val] of bits) { a += txt(x, p, a, row, o); a += txt(x, z, a, row + 4, { ...o, s: s * 0.72 }); a += txt(x, ' = ' + val + (z === 'S' || r.th ? ',  ' : ''), a, row, o); } if (r.th) txt(x, 'θ = ' + r.th + '°', a, row, o); }
+  /* free-body diagram */
+  const P = nar ? { x: W * 0.5, y: 6, w: W * 0.5 - 8, h: Math.min(132, base - Math.tan(th) * rw * 0.52 - bs * 1.32 - 10) } : { x: W * 0.64, y: 14, w: W * 0.34, h: H - 34 }, bb = !nar ? 54 : P.h < 100 ? 27 : 34, fx = P.x + P.w / 2, fy = P.y + P.h * 0.5, sc = Math.min(P.h * 0.5 - bb * 0.62 - (nar ? 9 : 52), P.w * 0.42) / q.W * (nar ? 1 : mix(0.62, 1, (r.m - 2) / 10));
+  Kit.panel(x, P.x, P.y, P.w, P.h, nar ? '' : 'Free-body diagram'); const u = [r.way * Math.cos(th), r.way * Math.sin(th)], n = [Math.sin(th), -Math.cos(th)], fs = nar ? 12.5 : 15;
+  const put = (vx, vy, col, gap = 0) => { const l = Math.hypot(vx, vy); if (l < 4) return null; const o = bb * 0.62 + gap, a0 = fx + vx / l * o, b0 = fy + vy / l * o; arrow(x, a0, b0, a0 + vx, b0 + vy, col, nar ? 2.5 : 3); return [a0 + vx, b0 + vy]; };
+  /* at rest, static friction takes what it can. On a slope too steep for it, he holds the crate or has caught it */
+  const push = !G.gone && G.state !== 'set' ? F : 0, still = !moving, cap = P.w / 2 - bb * 0.62 - (nar ? 24 : 34), Ff = still ? -Math.sign(push + q.pull) * Math.min(Math.abs(push + q.pull), q.hold) : -Math.sign(G.v) * q.drag, held = still && (!G.gone || G.back) ? -(q.pull + Ff) : push;
+  const eg = put(0, q.W * sc, C.OR), en = put(n[0] * q.N * sc, n[1] * q.N * sc, C.CY); sym(x, 'F', 'g', eg[0] + 8, eg[1] - 4, { c: C.OR, s: fs }); sym(x, 'F', 'N', en[0] + 8, en[1] + (nar ? 6 : 2), { c: C.CY, s: fs });
+  /* two forces on the same side are drawn beside each other */
+  const both = Ff * held > 0 && Math.abs(Ff) > 1e-6, side = (val, name, col, sh) => { if (Math.abs(val) < 1e-6) return; const L = Math.max(5, Math.min(Math.abs(val) * sc, cap)), s = Math.sign(val), o = bb * 0.62, a0 = fx + u[0] * s * o + n[0] * sh, b0 = fy + u[1] * s * o + n[1] * sh, right = u[0] * s > 0, ex = a0 + u[0] * s * L, ey = b0 + u[1] * s * L; arrow(x, a0, b0, ex, ey, col, nar ? 2.5 : 3); sym(x, 'F', name, ex + (right ? 6 : -6), ey + (sh < 0 ? nar ? 6 : 9 : sh > 0 ? nar ? -8 : -12 : nar ? 0 : -10), { c: col, s: fs, a: right ? 'left' : 'right' }); };
+  side(Ff, still ? 'S' : 'K', C.RD, both ? nar ? -8 : -13 : 0); side(held, 'a', C.PU, both ? nar ? 8 : 13 : 0);
+  x.save(); x.translate(fx, fy); x.rotate(th); x.fillStyle = '#1b2333'; x.fillRect(-bb / 2, -bb / 2, bb, bb); x.strokeStyle = C.TX; x.lineWidth = 2; x.strokeRect(-bb / 2, -bb / 2, bb, bb); txt(x, r.m + ' kg', 0, 1, { a: 'center', w: 800, s: !nar ? 13 : P.h < 100 ? 9.5 : 11 }); x.restore();
+  x.restore();
+  Kit.tiles($('gout'), [['Mass m', r.m + ' kg'], ['Ramp angle θ', r.th + '°'], ['μ<sub>S</sub>', f(mu[0], 2)], ['μ<sub>K</sub>', f(mu[1], 2)], ['Push acts for', f(PUSH) + ' m'], ['Start to flag', f(r.D) + ' m']]);
+}
+
 Kit.loop(dt => {
+  if (Game.on) return play(dt);
   const { x, W, H, nar } = Kit.fit($('view'), 0.62, 1, 600); Kit.back(x, W, H);
   const th = val('ia') * D, m = val('im'), ms = val('is'), mk = val('ik');
   $('iao').textContent = f(val('ia')) + '°'; $('imo').textContent = f(m) + ' kg'; $('iso').textContent = f(ms, 2); $('iko').textContent = f(mk, 2); $('pair').textContent = SURF[IN.k][2];

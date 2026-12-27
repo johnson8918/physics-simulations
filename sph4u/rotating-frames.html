@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=17"></script>
+<script src="../catalogue.js?v=18"></script>
 <script src="../assets/site.js?v=20"></script>
 <section class="sim">
   <div class="left">
@@ -225,7 +225,7 @@ function play(dt) {
   if (K.st === 'aim') K.phi += K.w * dt * SLOW;
   if (fly) { K.tau += dt * SLOW; const left = (K.r.end - K.tau) / SLOW; if (left < 0.6) Sfx.soon('end', K.r.got < 0 ? 'turf' : 'palms', Math.max(0, left), { k: 0.7 }); K.phi = K.phi0 + K.w * Math.max(0, K.tau); if (K.tau >= K.r.end) landed(); }
   { const d = Math.atan2(Math.sin(up() - K.psi), Math.cos(up() - K.psi)); K.psi += Math.abs(d) < 0.004 ? d : d * Math.min(1, dt * 6); }
-  const won = over && K.r.got === j, a = K.st === 'aim' ? -$('ga').value * D : K.r.a, top = nar ? 42 : 36, low = 28, sc = Math.min(H - top - low, W) / 4.8, O = [W / 2, top + (H - top - low) / 2], ang = gnd ? K.phi : K.psi, turn = gnd ? 0 : K.psi - K.phi;
+  const won = over && K.r.got === j, a = K.st === 'aim' ? -$('ga').value * D : K.r.a, top = nar ? 42 : 46, low = 28, sc = Math.min(H - top - low, W) / 4.8, O = [W / 2, top + (H - top - low) / 2], ang = gnd ? K.phi : K.psi, turn = gnd ? 0 : K.psi - K.phi;
   const S = (p, q = ang) => { const z = turned(p, q); return [O[0] + z[0] * sc, O[1] - z[1] * sc]; };
   yard(x, O, sc, W, H, turn, nar, false); deck(x, O, sc, ang, () => true);
   /* the straight line to the catcher, and the way the throw is aimed */
@@ -265,9 +265,9 @@ function play(dt) {
   const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;
   Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'New round' : 'Next throw'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
   Kit.set($('score'), `Caught on the first try: ${K.first} of ${K.n + (won ? 1 : 0)}`);
-  Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? 'counterclockwise' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Center to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
+  Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? '<span style="font-size:.78em;color:inherit">counterclockwise</span>' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Centre to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
 }
-fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the center and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });
+fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the centre and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });
 }
 </script>
 <script src="../assets/lab.js?v=1"></script>
