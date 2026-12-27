@@ -21,7 +21,7 @@ const CHAPTERS = {
     2: "Motion in 2D",
     3: "Forces",
     4: "Friction and drag",
-    5: "Work and energy",
+    5: "Mechanical energy",
     6: "Thermal energy",
     7: "Nuclear energy",
     8: "Vibrations and waves",
