@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=64"></script>
-<script src="../assets/site.js?v=52"></script>
+<script src="../assets/site.js?v=53"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A merry-go-round from above, with a rider holding a rope tied to the centre pole"></canvas></div>
@@ -91,7 +91,7 @@ Kit.loop((dt, now) => {
   if (Q.off && (seen || Q.path.length < 2)) Q.path.push([p, Q.t]);
   if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) { line(x, A, 'rgba(8,13,24,.75)', 6, [3, 7]); line(x, A, '#fff', 3.4, [3, 7]); } }
   else if (Q.path.length > 1) { const A = Q.path.map(([q, t]) => S(q, t)); line(x, A, '#0b111d', 6); line(x, A, '#fff', 3); disc(x, ...A[0], 5, '#fff', '#0b111d', 2); }
-  /* the rider's light edge goes under the rope, and the rider over it */
+  /* the rider's shadow goes under the rope, and the rider over it */
   const sit = part => at(p, a + Math.PI, () => { RIDER.wow = Q.off; teacher(x, sc * k, RIDER, Q.off ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, -Math.sin(a + Math.PI + turn), part); });
   /* rope: tight to the hands, or loose on the deck once the rider lets go */
   const rope = (pts) => { line(x, pts, '#0b111d', 7); line(x, pts, '#f3e3bd', 4); line(x, pts, '#b98f52', 4, [1.6, 5]); };
@@ -183,9 +183,9 @@ function turning(x, name, half, sc, O, q, paint) {
   x.save(); x.translate(...O); x.rotate(-q); x.drawImage(h.c, -size / 2, -size / 2, size, size); x.restore();
 }
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-/* glow: while it is above 0, the same shapes are drawn in the light colour of the edge round a person, that much wider */
-let glow = 0; const RIM = '#f7fafe', way = (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); };
-const ink = (c, fill, edge, w) => { if (glow) { if (!edge) return; fill = edge = RIM; w += glow; } if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
+/* glow: above 0 while only the soft shadow under a person is drawn */
+let glow = 0; const way = (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); };
+const ink = (c, fill, edge, w) => { if (glow) return; if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
 const shape = (c, pts, fill, edge = INK, w = 0.018) => { way(c, pts); c.closePath(); ink(c, fill, edge, w); };
 const spot = (c, a, b, r, fill, edge = INK, w = 0.018) => { c.beginPath(); c.arc(a, b, r, 0, TAU); ink(c, fill, edge, w); };
 const strip = (c, pts, col, w) => { way(c, pts); ink(c, null, col, w); };
@@ -242,8 +242,8 @@ function ride(x, O, sc, q, turn, open) { /* open: no rails beside the rider of t
 }
 /* a teacher seen from high up, facing +x, s pixels a metre. hands: where the two hands are, left one first; look: how far the head is turned;
    seen: 1 when they face the bottom of the picture, where the face shows, and -1 when they face away and only the hair does */
-/* first a light edge all round, then the person. part: 1 for the edge alone, 2 for the person alone */
-function teacher(x, s, o, hands, look, seen, part) { if (part !== 2) { glow = 0.066; try { figure(x, s, o, hands, look, seen); } finally { glow = 0; } } if (part !== 1) figure(x, s, o, hands, look, seen); }
+/* first the shadow, then the person, in thin dark outlines because it is bright outside. part: 1 for the shadow alone, 2 for the person alone */
+function teacher(x, s, o, hands, look, seen, part) { if (part !== 2) { glow = 1; try { figure(x, s, o, hands, look, seen); } finally { glow = 0; } } if (part !== 1) figure(x, s, o, hands, look, seen); }
 function figure(x, s, o, hands, look, seen) {
   const e = 0.017, F = (1 - clamp(seen, -1, 1)) / 2; x.save(); x.scale(s, s); x.lineJoin = x.lineCap = 'round';
   const limb = (p, w, c) => { strip(x, p, INK, w + 2 * e); strip(x, p, c, w); }, up = p => p.map(([a, b]) => [a, -b]);
