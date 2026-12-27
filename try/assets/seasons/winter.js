@@ -1,7 +1,7 @@
 dress({
 '.a-sky':'<g class="new"><path d="M-620 26h0m150 14h0m140-22h0m140 16h0m130-14h0m690 70h0M-800 30h0M548 205h0" stroke="#cfe3ff" stroke-width="2.6" stroke-linecap="round"/></g>',
 '.a-mid':'<g class="new"><use href="#sp" transform="translate(352 242) scale(0.36)"/><use href="#sp" transform="translate(120 270) scale(0.46)"/><use href="#sp" transform="translate(632 284) scale(0.86)"/></g>',
-'.a-hut':'<g class="new"><path d="M198 157q-6-7 0-14t0-14" fill="none" stroke="#7c91b3" stroke-width="2.4" stroke-linecap="round" class="smoke"/></g>',
+'.a-hut':'<g class="new"><path d="M212 167q-6-7 0-14t0-14" fill="none" stroke="#7c91b3" stroke-width="2.4" stroke-linecap="round" class="smoke"/></g>',
 '.a-road':'<g class="new"><path d="m400 316 26 9m-6-16 20 7m-134-54 10 5m-20-19 9 3" stroke="#d9f2fc" stroke-width="2" stroke-linecap="round"/></g>',
 '.a-back':'<g class="new"><use href="#sp" transform="translate(-262 384) scale(0.8)"/></g>',
 '.a-land':'<g class="new"><path d="M-250 392q100-20 160-52m60 10q90 6 180 40m-90-50q50 14 110 28m60 30h100m110 10h80" fill="none" stroke="#c9d8e8" stroke-width="3" stroke-linecap="round"/></g>',

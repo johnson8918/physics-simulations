@@ -32,6 +32,7 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | rocket.mp3 | Rocket launch, freesound | Sanderboah | CC0 |
 | steam.mp3 | Steam/hiss, freesound 234782 | wubitog | CC0 |
 | skate.mp3 | Skates on Ice.wav, freesound 593623 | Rehanjo | CC0 |
+| scuff.mp3 | Wood Floor Rubber Shoe Slide 1_9, freesound 504008 | Joao_Janz | CC0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 
