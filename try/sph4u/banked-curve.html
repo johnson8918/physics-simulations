@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banked curves · SPH4U</title>
+<meta name="description" content="Drive around a banked curve with no friction, then add friction, then add downforce.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
+</head>
+<body>
+<script src="../catalogue.js?v=57"></script>
+<script src="../assets/site.js?v=46"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Two curves have the same radius. One is banked twice as steeply. Does its design speed double?</span></p>
+      <p><b>Try</b> <span>Work out a speed for each curve before you drive it. Deliver on a wet road first, then on snow, then on ice.</span></p>
+      <p><b>Explain</b> <span>On a wet road, several speeds get you around the same curve. Why does only one work on black ice?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>This road is covered in black ice, so there is no friction, yet the car holds the curve. What will it do if it goes a little faster, or a little slower?</span></p>
+      <p><b>Try</b> <span>Change the bank angle, then find the new speed that holds the curve. Turn on friction and find the slowest and fastest speeds, then add downforce.</span></p>
+      <p><b>Explain</b> <span>Which way does friction point when the car goes slowly, and when it goes fast? Does downforce help when there is no friction?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Banked curves</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">Deliver the pizza on time. Set a speed for each banked curve, then drive. The clock stops while you think.</p>
+    <div class="seg" id="gseg" role="group" aria-label="Road"><button data-v="0" aria-pressed="true">Wet road</button><button data-v="1" aria-pressed="false">Snow</button><button data-v="2" aria-pressed="false">Black ice</button></div>
+    <div class="ctl"><label for="gv">Speed v <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="5" max="65" step="0.1" value="15" data-unit="m/s"></div>
+    <div class="row"><button class="btn acc" id="ggo">Drive</button><button class="btn" id="gnew">New route</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">A car goes around a banked curve, seen from behind. The centre of the curve is on the left. Start with no friction, then turn on friction and downforce.</p>
+    <p class="dr-hint">Drag the top of the bank, the speed marker, and the curve seen from above.</p>
+    <div class="ctl dr"><label for="vv">Speed v <output id="vvo"></output></label><input type="range" id="vv" autocomplete="off" min="0" max="90" step="0.1" value="26.7" data-unit="m/s"></div>
+    <div class="ctl dr"><label for="th">Bank angle θ <output id="tho"></output></label><input type="range" id="th" autocomplete="off" min="0" max="35" step="1" value="20" data-unit="°"></div>
+    <div class="ctl dr"><label for="rr">Radius of the curve r <output id="rro"></output></label><input type="range" id="rr" autocomplete="off" min="100" max="300" step="10" value="200" data-unit="m"></div>
+    <div class="ctl"><label for="mm">Mass of the car m <output id="mmo"></output></label><input type="range" id="mm" autocomplete="off" min="1000" max="2000" step="50" value="1200"></div>
+    <label class="sw">Friction <input type="checkbox" id="fr" autocomplete="off"></label>
+    <div class="ctl" id="muc" hidden><label for="mu"><span>Static friction μ<sub>S</sub></span> <output id="muo"></output></label><input type="range" id="mu" autocomplete="off" min="0.1" max="1.2" step="0.05" value="0.6"></div>
+    <label class="sw">Downforce <input type="checkbox" id="dn" autocomplete="off"></label>
+    <div class="ctl" id="dkc" hidden><label for="dk">Downforce at 50 m/s <output id="dko"></output></label><input type="range" id="dk" autocomplete="off" min="1" max="12" step="0.5" value="8"></div>
+    <label class="sw">Show components <input type="checkbox" id="cm"></label>
+    <div class="row"><button class="btn acc" id="ns">Use the no-friction speed</button><button class="btn" id="re">Put the car back</button></div>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><p><span class="forG" hidden>In the game, the drive is sped up, each crash costs 10 s, and a speed within 0.25 m/s of the right one holds on black ice. </span>Downforce is modelled as F<sub>D</sub> = kv², pushing straight into the road. The car is treated as a point, so it can’t tip over, and its engine and air drag aren’t drawn. It is drawn larger than life, the road bends more than it would to scale, and the laps from above run 4 times faster than real time. The empty car is 1000 kg, and each box adds 200 kg. The crash is only for show. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=16"></script>
+<script src="../assets/game.js?v=7"></script>
+<script src="../assets/bank.js?v=6"></script>
+<script src="../assets/drag.js?v=5"></script>
+<script>
+{
+Sfx.use('car', 'tires', 'gravel', 'bang', 'crunch', 'clunk', 'whump', 'ding');
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, disc, arrow, sym, tiles, unit, set, refill, loop, LS, LR, LP } = Kit;
+const g = 9.81, VM = 90;
+let s = 0, w = 0, off = 0, lap = 1.1; /* s: place across the road, -1 at the inner edge to 1 at the outer; off: which edge the car left by */
+let hit = null; /* the crash: which side, how hard from 0 to 1, and how long ago */
+let still = 0; const backOn = () => { s = w = off = still = 0; hit = null; Sfx.cut(); };
+['vv', 'th', 'rr', 'mm', 'mu', 'dk', 'fr', 'dn'].forEach(i => $(i).addEventListener('input', backOn)); $('re').onclick = backOn;
+$('ns').onclick = () => { $('vv').value = Math.sqrt(g * +$('rr').value * Math.tan(+$('th').value * D)); refill(); backOn(); };
+
+/* Steady driving at speed v. Along the road, down the slope: Ff + mg sin θ = (mv²/r) cos θ. Straight out of the road: FN = mg cos θ + (mv²/r) sin θ + FD */
+function forces(p) {
+  const { v, r, m, a, u, k } = p, Fc = m * v * v / r, FD = k * v * v, FN = m * g * Math.cos(a) + Fc * Math.sin(a) + FD, need = Fc * Math.cos(a) - m * g * Math.sin(a), most = u * FN;
+  const S = Math.sin(a), Co = Math.cos(a), v0 = Math.sqrt(g * r * Math.tan(a)), dt = (Co - u * S) / r - u * k / m, hi = !u ? v0 : dt > 1e-9 ? Math.sqrt(g * (S + u * Co) / dt) : Infinity, lo = S <= u * Co ? 0 : Math.sqrt(g * (S - u * Co) / ((Co + u * S) / r + u * k / m));
+  /* on ice the speed slider can't land exactly on the one speed that works, so it counts within 0.25 m/s */
+  const holds = u ? Math.abs(need) <= most + 1e-6 : Math.abs(v - v0) <= 0.25;
+  return { Fc, FD, FN, need, most, v0, hi, lo, holds, Ff: !u ? 0 : holds ? need : Math.sign(need) * most };
+}
+
+let run = 0; /* distance driven, for the road that comes toward you */
+loop((dt, t) => {
+  if (Game.on) return Game.draw(t * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), fr = $('fr').checked, dn = $('dn').checked, th = +$('th').value, p = { v: +$('vv').value, r: +$('rr').value, m: +$('mm').value, a: th * D, u: fr ? +$('mu').value : 0, k: dn ? +$('dk').value * 1000 / 2500 : 0 }, q = forces(p), { v, r, m, a } = p, Fg = m * g;
+  $('muc').hidden = !fr; $('dkc').hidden = !dn; $('ns').disabled = !th;
+  $('vvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; $('tho').textContent = th + '°'; $('rro').textContent = r + ' m'; $('mmo').textContent = m + ' kg'; $('muo').textContent = f(+$('mu').value, 2); $('dko').textContent = f(+$('dk').value) + ' kN';
+  if (!off) {
+    lap += v / r * dt * 4; run += v * dt * (nar ? 12 : 20);
+    if (q.holds) w = 0; else { const d = Math.sign(q.need), more = (Math.abs(q.need) - q.most) / m / g; w += d * (0.25 + Math.min(2, more * 2)) * dt; s += w * dt; const c = 0.25 + Math.min(2, more * 2), u = w * d, z = Math.max(0, 1 - s * d), end = Math.sqrt(u * u + 2 * c * z), left = z ? (end - u) / c : 0, k = clamp((d > 0 ? 0.06 : 0.3) + 0.42 * (end - 0.7) / 1.7 + 0.5 * v / VM, 0.08, 1);
+      Sfx.soon('off', 'gravel', left, { k: v / 60 }); if (d < 0) Sfx.soon('hit', 'whump', left, { k, gain: 0.5 + 0.5 * k }); else if (k < 0.35) Sfx.soon('hit', 'clunk', left, { k, gain: 0.7 }); else { Sfx.soon('hit', 'bang', left, { k, gain: 0.5 + 0.5 * k }); Sfx.soon('fold', 'crunch', left - 0.02, { k, gain: 0.6 * k }); }
+      if (Math.abs(s) >= 1) { s = d; off = d; hit = { side: d, k, t: 0 }; } }
+    /* tires sing when they need nearly all their grip, for a few seconds after a change, and squeal while they slide. Ice is silent */
+    still += dt; if (fr && v) { const use = q.most ? Math.abs(q.need) / q.most : 0, z = 0.7 + v / 150; if (!q.holds) Sfx.hold('tires', 0.9, z * 1.08); else if (use > 0.8) Sfx.hold('tires', (use - 0.8) / 0.2 * 0.45 * clamp(3.5 - still, 0, 1), z); }
+  } else { /* it scrapes to a stop */ hit.t += dt; const go = Math.max(0, 1 - hit.t / 0.7); lap += v / r * dt * 4 * go; run += v * dt * (nar ? 12 : 20) * go; }
+  back(x, W, H);
+
+  /* the road, cut open along the front and running into the page, with the car seen from behind */
+  const S = nar ? { w: W, h: H * 0.41 } : { w: W * 0.6, h: Math.min(H * 0.7, H - 138) }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), x0 = edge, cA = Math.cos(a), sA = Math.sin(a), P = d => [x0 + d * cA, floor - d * sA], top = P(L), hw = 50 * cs, B0 = { w: S.w, h: S.h, x0, floor, L, a, bend: r * (nar ? 11 : 20), run, cs, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, ice: !fr, race: dn, hit, boxes: LS('mm') ? (m - 1000) / 200 : 0, wing: dn ? (LS('dk') ? (+$('dk').value - 1) / 11 : 0.5) : 0 };
+  Bank.road(x, B0); Bank.cut(x, B0);
+  if (fr) { /* a rougher road grips better */ x.save(); x.translate(x0, floor); x.rotate(-a); const u = LS('mu') ? p.u : 0.6, t = (nar ? 1 : 1.6) + u * (nar ? 2.4 : 4); x.fillStyle = '#c3cede'; x.beginPath(); for (let i = 3, n = 0; i < L - 3; i += nar ? 5 : 7, n++) { x.moveTo(i, 0.5); x.lineTo(i + (nar ? 1.6 : 2.4), -t * (n % 3 ? 1 : 0.65)); x.lineTo(i + (nar ? 3.2 : 4.8), 0.5); } x.fill(); x.restore(); }
+  Bank.car(x, B0); Bank.crash(x, B0);
+  if (th) { const R = nar ? 40 : 58; line(x, [[x0, floor], [x0 + R + (nar ? 10 : 16), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); x.arc(x0, floor, R, -a, 0); x.stroke(); } txt(x, 'θ = ' + th + '°', x0 + (nar ? 4 : 8), floor + (nar ? 12 : 19), { s: nar ? 13 : 16, w: 700 });
+  { const ax = x0 + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, ax + (nar ? 24 : 34), ay, ax, ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', ax + (nar ? 30 : 42), ay, { s: nar ? 12 : 14, w: 600 }); }
+  const say = off ? [off > 0 ? 'Off the outside edge' : 'Off the inside edge', C.RD] : !q.holds ? [th ? q.need > 0 ? 'Too fast: slides up' : 'Too slow: slides down' : 'Too fast: slides outward', C.RD] : v ? ['Holds the curve', C.GN] : ['Stays put', C.GN]; txt(x, say[0], nar ? 10 : 20, nar ? 14 : 24, { s: nar ? 14 : 17, w: 700, c: say[1] });
+  txt(x, fr ? 'Friction on' : 'Black ice', S.w - (nar ? 10 : 14), nar ? 14 : 24, { a: 'right', s: nar ? 12.5 : 14, w: 600, c: C.TM });
+
+  /* free-body diagram: a box on the same slope */
+  const barH = nar ? 66 : H - S.h, F = nar ? { x: 6, y: S.h + 5, w: W * 0.6, h: H - S.h - barH - 8 } : { x: S.w + 10, y: 14, w: W - S.w - 24, h: H * 0.6 - 20 }; panel(x, F.x, F.y, F.w, F.h, nar ? '' : 'Forces on the car');
+  const big = Math.max(q.FN, Fg), b = nar ? 32 : 52, c0 = [F.x + F.w * (nar ? 0.5 : 0.5), F.y + F.h * (nar ? 0.5 : 0.53)], room = F.h / 2 - b / 2 - (nar ? 14 : 30), sc = room / big * Math.min(1, 0.55 + 0.45 * Math.sqrt(big / 40000)), n = [-sA, -cA], up = [cA, -sA], ls = nar ? 14 : 17;
+  const vec = (d, F0, col, sub, sh, side) => { if (F0 < 1) return; const l = Math.max(F0 * sc, nar ? 9 : 12), st = b / 2 + 2, a0 = c0[0] + d[0] * st + up[0] * sh, b0 = c0[1] + d[1] * st + up[1] * sh, e = [a0 + d[0] * l, b0 + d[1] * l];
+    if ($('cm').checked && d !== DOWN && Math.abs(d[0]) > 0.02 && Math.abs(d[1]) > 0.02 && l > 8) { line(x, [[a0, b0], [e[0], b0]], col, 1.6, [4, 3]); line(x, [[e[0], b0], e], col, 1.6, [4, 3]); }
+    arrow(x, a0, b0, ...e, col, nar ? 3 : 4); sym(x, 'F', sub, e[0] + side[0] * (nar ? 1 : 1.25), e[1] + side[1] * (nar ? 1 : 1.25), { a: side[0] < 0 ? 'right' : side[0] ? 'left' : 'center', c: col, s: ls }); };
+  const DOWN = [0, 1], fs = Math.abs(q.Ff) < 50 ? 0 : Math.sign(q.Ff); vec(n, q.FN, C.CY, 'N', 0, [-9, 2]); vec(DOWN, Fg, C.OR, 'g', dn && v ? (nar ? -7 : -11) : 0, [-8, -6]); if (dn) vec([-n[0], -n[1]], q.FD, C.PU, 'D', nar ? 8 : 12, [8, -4]); if (fs) vec([-up[0] * fs, -up[1] * fs], Math.abs(q.Ff), C.RD, 'S', 0, [-6 * fs, fs > 0 ? 9 : -9]);
+  x.save(); x.translate(...c0); x.rotate(-a); x.fillStyle = '#1b2333'; x.fillRect(-b / 2, -b / 2, b, b); x.strokeStyle = '#7fa8ee'; x.lineWidth = 2.4; x.strokeRect(-b / 2, -b / 2, b, b); x.restore(); txt(x, LS('mm') ? m : '?', c0[0], c0[1] - (nar ? 5 : 8), { a: 'center', s: nar ? 12 : 15, w: 800 }); txt(x, 'kg', c0[0], c0[1] + (nar ? 8 : 10), { a: 'center', s: nar ? 11 : 13, w: 700 });
+  if (q.holds && v) { const ax = F.x + F.w - (nar ? 10 : 16), ay = F.y + (nar ? 16 : 22), l = nar ? 26 : 44; arrow(x, ax, ay, ax - l, ay, '#fff', nar ? 2.4 : 3); sym(x, 'a', '', ax - l - 7, ay, { a: 'right', s: ls }); }
+
+  /* from above, to scale */
+  const M = nar ? { x: F.x + F.w + 5, y: F.y, w: W - F.x - F.w - 11, h: F.h } : { x: F.x, y: H * 0.6 + 4, w: F.w, h: H * 0.4 - 18 }; panel(x, M.x, M.y, M.w, M.h, nar ? '' : 'From above'); const rw = nar ? 9 : 14, k = (Math.min(M.w, M.h) / 2 - (nar ? 7 : 10) - rw / 2) / 300, mc = [M.x + M.w / 2, M.y + M.h / 2], R = r * k, ring = (rad, c, lw, ds) => { x.save(); x.strokeStyle = c; x.lineWidth = lw; if (ds) x.setLineDash(ds); x.beginPath(); x.arc(...mc, rad, 0, TAU); x.stroke(); x.restore(); };
+  ring(R, '#dfe6f0', rw + 2); ring(R, fr ? '#3a4252' : '#6fb4d6', rw); const e = [Math.cos(lap), -Math.sin(lap)], cr = R + s * (rw / 2 + (off ? 4 : 0)), at = [mc[0] + e[0] * cr, mc[1] + e[1] * cr]; line(x, [mc, [mc[0] + e[0] * (R - rw / 2 - 1), mc[1] + e[1] * (R - rw / 2 - 1)]], C.TM, 1.4, [4, 3]); disc(x, ...mc, nar ? 2 : 2.6, '#fff', null);
+  if (R > (nar ? 24 : 34)) { const o = [e[1], -e[0]], sg = o[1] > 0 ? -1 : 1; txt(x, 'r', mc[0] + e[0] * R * 0.45 + o[0] * sg * (nar ? 8 : 11), mc[1] + e[1] * R * 0.45 + o[1] * sg * (nar ? 8 : 11), { a: 'center', s: nar ? 12.5 : 15, w: 700 }); }
+  x.save(); x.translate(...at); x.rotate(-lap - TAU / 4 + (hit ? off * (0.15 + 0.5 * hit.k) * Math.min(1, hit.t / 0.3) : 0)); const cl = nar ? 12 : 18, cw = nar ? 6.5 : 9; x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.4; x.stroke(); x.restore();
+
+  /* every speed from 0 to 90 m/s: green where the car holds the curve */
+  const B = nar ? { x: 16, y: H - 34, w: W - 32, h: 9 } : { x: 28, y: H - 62, w: S.w - 52, h: 16 }, X = u => B.x + clamp(u, 0, VM) / VM * B.w, known = LS('mu');
+  txt(x, known ? 'Speeds that hold the curve' : 'Speeds that hold: hidden', B.x - (nar ? 8 : 8), B.y - (nar ? 26 : 58), { s: nar ? 12.5 : 15, w: 700, c: C.GN });
+  x.fillStyle = known ? '#5a2733' : '#33415c'; rr(x, B.x, B.y, B.w, B.h, 4); x.fill(); if (known) { x.fillStyle = C.GN; if (fr) x.fillRect(X(q.lo), B.y, Math.max(3, X(q.hi) - X(q.lo)), B.h); else x.fillRect(X(q.v0) - 2, B.y - 3, 4, B.h + 6); } x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.2; rr(x, B.x, B.y, B.w, B.h, 4); x.stroke();
+  if (fr) line(x, [[X(q.v0), B.y - 3], [X(q.v0), B.y + B.h + 3]], C.YE, 3);
+  for (let u = 0; u <= VM; u += nar ? 30 : 10) { const end = u === VM; if (B.w < 345 && u % 30) continue; line(x, [[X(u), B.y + B.h + 2], [X(u), B.y + B.h + 6]], '#8a9ab5', 1.2); txt(x, end ? '90 m/s' : u, X(u) + (end ? 8 : 0), B.y + B.h + (nar ? 15 : 17), { a: end ? 'right' : 'center', s: nar ? 11.5 : 13, c: C.TM }); }
+  if (fr) { const t = 'needs no friction', z = nar ? 12 : 14, tx = B.x + B.w + (nar ? 6 : 8); txt(x, t, tx, B.y - (nar ? 26 : 58), { a: 'right', s: z, w: 600, c: C.YE }); const l = tx - Kit.width(x, t, z, 600) - 8; line(x, [[l, B.y - (nar ? 32 : 65)], [l, B.y - (nar ? 20 : 51)]], C.YE, 3); }
+  { const px = X(v), py = B.y - 4, h = nar ? 9 : 13; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(px, py); x.lineTo(px - h * 0.6, py - h); x.lineTo(px + h * 0.6, py - h); x.closePath(); x.fill(); if (!nar) txt(x, 'v = ' + f(v) + ' m/s', clamp(px, B.x + 40, B.x + B.w - 40), py - h - 12, { a: 'center', s: 15, w: 700 }); }
+
+  { const e = P(L + 4), sy = B.y - 4 - (nar ? 5 : 7); Drag.show(x, [{ key: 'th', x: e[0], y: e[1], dir: 90 - th, set: { th: (i, j) => Math.atan2(floor - j, i - x0) / D } }, { key: 'vv', x: X(v), y: sy, look: 'body', R: nar ? 6 : 8, r: 26, dir: 'ew', set: { vv: i => (i - B.x) / B.w * VM } }, { key: 'rr', x: mc[0] + R, y: mc[1], R: nar ? 6 : 8, dir: 'ew', set: { rr: i => (i - mc[0]) / k } }]); }
+  const kN = z => unit(f(z / 1000), 'kN'), sp = z => z > 999 ? 'no limit' : unit(f(z), 'm/s'), F_ = z => `F<sub>${z}</sub>`, sgn = q.Ff > 0, T = [['Speed that needs no friction', sp(q.v0)]];
+  if (fr) T.push(['Highest speed', sp(q.hi)], ['Lowest speed', sp(q.lo)]); T.push(['Normal force F<sub>N</sub>', kN(q.FN)]); if (fr) T.push(['Friction F<sub>S</sub>', kN(Math.abs(q.Ff))]); if (dn) T.push(['Downforce F<sub>D</sub>', kN(q.FD)]);
+  const hor = `${F_('N')} sin θ` + (fs ? ` ${sgn ? '+' : '−'} ${F_('S')} cos θ` : '') + (dn ? ` − ${F_('D')} sin θ` : ''), ver = `${F_('N')} cos θ` + (fs ? ` ${sgn ? '−' : '+'} ${F_('S')} sin θ` : '') + (dn ? ` − ${F_('D')} cos θ` : '');
+  LP('μS', fr ? f(p.u, 2) : '0'); LP('Holds', q.holds ? 'yes' : 'no');
+  tiles($('out'), T, q.holds ? `Toward the centre: <span class="nb">${hor} = mv²/r</span><br>Up and down: <span class="nb">${ver} = mg</span>` : fr && known ? `To hold the curve, friction would have to be <span class="nb">${f(Math.abs(q.need) / 1000)} kN.</span> The most it can be here is <span class="nb">${f(q.most / 1000)} kN.</span>` : 'At this speed, the forces don’t add up to <span class="nb">mv²/r</span> toward the centre.');
+});
+
+/* ---- The game: a pizza delivery through four banked curves, some to the left and some to the right. Whether a curve holds the car comes from forces(), the same as in the simulation ---- */
+{
+const ROADS = [{ name: 'wet road', u: 0.3, th: [20, 35], o: { wet: 1 } }, { name: 'snow', u: 0.15, th: [12, 33], o: { snow: 1 } }, { name: 'black ice', u: 0, th: [8, 33], o: { ice: 1 } }], TOW = 10, SPARE = 12, MASS = 1200;
+const J = { lv: 0, st: 'set', i: 0, q: 0, clock: 0, was: 0, limit: 0, c: [], legs: [], way: [], run: 0, turn: 0, roll: 0, skid: 0, mixed: 1, old: null, tab: null, homes: [], rev: 0, s: 0, w: 0, hit: null, off: 0 }, road = () => ROADS[J.lv];
+const at = (i, v) => forces({ v, r: J.c[i].r, m: MASS, a: J.c[i].th * D, u: road().u, k: 0 });
+function start(say) { hold(); J.roll = Kit.reduce ? 0 : -LEG * 0.56; J.homes.forEach(z => z.old = 1); if (J.homes.length > 3) J.homes.shift(); J.homes.push({ mood: 0 }); Object.assign(J, { st: 'set', i: 0, q: 0, clock: 0, was: 0, s: 0, w: 0, hit: null, off: 0 }); ready(say); }
+function ready() { if (J.st === 'crash') hold(); J.skid = 0; J.st = 'set'; J.q = J.s = J.w = J.off = 0; J.hit = null; $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Drive'; Game.say('Curve ' + (J.i + 1) + ' of 4: set your speed'); }
+function route() {
+  let bad = 1; for (let n = 0; n < 200 && bad; n++) { J.c = [0, 1, 2, 3].map(() => ({ r: Game.rnd(100, 250, 10), th: Game.rnd(...road().th, 1) })); const v = J.c.map((c, i) => at(i, 0).v0); bad = v.some((a, i) => v.some((b, k) => k < i && Math.abs(a - b) < 1.5)); }
+  /* two or three of the curves go one way and the rest go the other, never three alike in a row, so the road doesn't cross itself */
+  const ways = ['LRLR', 'LRRL', 'LLRR', 'LLRL', 'LRLL'].flatMap(w => [w, w.replace(/./g, c => c === 'L' ? 'R' : 'L')]); let w; do w = ways[Game.rnd(0, ways.length - 1, 1)]; while (w === J.last); J.last = w; J.c.forEach((c, i) => c.dir = w[i] === 'L' ? 1 : -1); J.legs = [0, 1, 2, 3].map(() => Game.rnd(90, 160, 10));
+  J.limit = Math.round(J.c.reduce((t, z, i) => t + (z.r * TAU / 4 + J.legs[i]) / at(i, 0).v0, SPARE)); lay(0); start();
+}
+function drive() {
+  if (J.st === 'crash') return ready(); if (J.st === 'end') { if (J.won && J.lv < 2) return level(J.lv + 1); return J.won ? route() : start(); } if (J.st !== 'set') return;
+  if (!J.i && !J.clock && window.Countdown && Countdown.start) return Countdown.start(setOff, J.c); setOff();
+}
+function setOff() {
+  J.v = +$('gv').value; J.f = at(J.i, J.v); J.was = J.clock; J.st = 'curve'; J.q = 0; $('ggo').disabled = $('gnew').disabled = true; Game.say('Curve ' + (J.i + 1) + ' of 4');
+}
+function finish() { J.st = 'end'; const left = J.limit - J.clock; J.won = left >= 0; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = J.won ? 'Next delivery' : 'Try this route again'; }
+/* the road on the screen is one long path: a curve, a straight, the next curve and so on, in pixels at full size. How long each takes depends on the speed, but never so little that the road tilts suddenly.
+   The clock runs at the real rate for the distance */
+const CURVE = 1800, LEG = 3000, PACE = v => 20 * (26 + (v - 30) * 0.35), curveT = v => CURVE / PACE(v), legT = v => LEG / PACE(v), STEPS = (() => { const s = [0]; while (s[s.length - 1] < 16000) s.push(s[s.length - 1] + Math.max(30, s[s.length - 1] * 0.06)); return s; })();
+/* how far the car has come along the path */
+const along = () => J.i * (CURVE + LEG) + (J.st === 'leg' || J.st === 'end' ? CURVE + J.q * LEG : J.q * CURVE) + J.skid + J.roll;
+/* the bank and the bend at one place on the path, from -1 (a curve to the right) through 0 (flat and straight) to 1 (to the left): they build up and ease off together */
+function shape(p) {
+  const n = CURVE + LEG, i = Math.floor(p / n), y = p - i * n, soft = z => (1 - Math.cos(Math.PI * clamp(z, 0, 1))) / 2; if (i < -1 || i > 3) return [0, 0];
+  if (i >= 0 && y < CURVE) return [i, J.c[i].dir]; const q = (y - CURVE) / LEG; return q < 0.5 ? i < 0 ? [0, 0] : [i, J.c[i].dir * soft(1 - q / 0.47)] : i > 2 ? [3, 0] : [i + 1, J.c[i + 1].dir * soft((q - 0.53) / 0.47)];
+}
+/* the road ahead of the car. When a new route starts or a curve is tried again, the old road melts into the new one instead of jumping */
+function ahead(m, dt) {
+  const p = along(), g = J.mixed = Kit.reduce ? 1 : Math.min(1, J.mixed + dt / 1.3), z = g * g * (3 - 2 * g), k = [], tilt = [], per = 1 / (20 * m); for (let j = 0; j < STEPS.length; j++) { const [i, e] = shape(p + STEPS[j]), c = J.c[i]; let a = e / c.r * per, b = e * c.th * D; if (z < 1 && J.old) { a = mix(J.old.k[j] * (J.old.m / m), a, z); b = mix(J.old.tilt[j], b, z); } k.push(a); tilt.push(b); }
+  J.tab = { k, tilt, m }; return { s: STEPS.map(s => s * m), k, tilt };
+}
+function hold() { if (J.tab) { J.old = J.tab; J.mixed = 0; } }
+function step(dt) {
+  const p0 = along(); if (J.roll) { J.roll += Math.min(680, -J.roll * 1.9 + 50) * Math.min(1, J.mixed * 1.6) * dt; if (J.roll > -1) J.roll = 0; }
+  /* the engine: it climbs to the car's speed and drops off at the end of the straight. It is silent when the car is stopped or has crashed */
+  if (J.st === 'curve' || J.st === 'leg') { J.rev += ((J.st === 'leg' && J.q > 0.86 ? 0.3 : 1) * J.v - J.rev) * Math.min(1, dt * 2.6); Sfx.hold('car', 0.3 + 0.35 * J.rev / 65, 0.8 + 0.95 * J.rev / 65); } else if (J.roll < -30) { J.rev += (14 - J.rev) * Math.min(1, dt * 2.6); Sfx.hold('car', 0.3, 0.8 + 0.95 * J.rev / 65); } else J.rev = 0;
+  if (J.hit) { J.hit.t += dt; J.skid += PACE(J.v) * dt * Math.max(0, 1 - J.hit.t / 0.7); }
+  if (J.st === 'curve') {
+    const c = J.c[J.i], len = c.r * TAU / 4, T = curveT(J.v), h = Math.min(dt * len / J.v / T, (1 - J.q) * len / J.v); J.q += J.v * h / len; J.clock += h;
+    if (!J.f.holds) { const d = Math.sign(J.f.need), acc = Math.max(0.5 + Math.min(4, Math.abs(Math.abs(J.f.need) - J.f.most) / MASS / g * 4), 2 / (0.6 * T) ** 2); J.w += d * acc * dt; J.s += J.w * dt;
+      const z = Math.max(0, 1 - J.s * d), end = Math.sqrt(J.w * J.w + 2 * acc * z), left = z ? (end - Math.abs(J.w)) / acc : 0, k = clamp((d > 0 ? 0.06 : 0.3) + 0.42 * (end - 0.7) / 3 + 0.5 * J.v / VM, 0.08, 1); if (!J.lv) Sfx.soon('off', 'gravel', left, { k: J.v / 60 });
+      if (d < 0) Sfx.soon('hit', 'whump', left, { k, gain: 0.5 + 0.5 * k }); else if (k < 0.35) Sfx.soon('hit', 'clunk', left, { k, gain: 0.7 }); else { Sfx.soon('hit', 'bang', left, { k, gain: 0.5 + 0.5 * k }); Sfx.soon('fold', 'crunch', left - 0.02, { k, gain: 0.6 * k }); }
+      if (Math.abs(J.s) >= 1) { J.s = J.off = d; J.hit = { side: d, k, t: 0 }; J.st = 'crash'; J.clock = J.was + TOW; Game.say(d > 0 ? 'Slid up the bank and off the road: 10 s lost' : 'Slid down the bank and off the road: 10 s lost', 'miss'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Try this curve again'; } }
+    else if (J.q >= 1 - 1e-9) { J.st = 'leg'; J.q = 0; Game.say('Made it around curve ' + (J.i + 1)); }
+  } else if (J.st === 'leg') { const len = J.legs[J.i], h = Math.min(dt * len / J.v / legT(J.v), (1 - J.q) * len / J.v); J.q += J.v * h / len; J.clock += h; if (J.q >= 1 - 1e-9) { if (J.i === 3) { J.q = 1; finish(); } else { J.i++; ready(); } } }
+  /* what the car has just driven past: trees, rails and the city all follow the same road */
+  const d = Math.max(-60, Math.min(120, along() - p0)); J.run += d; if (J.tab) J.turn += J.tab.k[0] * J.tab.m * d;
+  for (const z of J.homes) if (z.old) z.s -= d; else { z.s = 4 * (CURVE + LEG) + 300 - along(); if (J.st === 'end') z.mood = J.won ? 1 : -1; } J.homes = J.homes.filter(z => !z.old || z.s > -200 && z.s < 9000);
+}
+/* the road seen from above, in metres, from the shop to the house: for each curve where it starts, its heading h, its centre, and where its curve and its straight end */
+function lay(h) {
+  let p = [0, 0]; J.way = J.c.map(({ r, dir }, i) => { const o = { p, h, c: [p[0] - dir * r * Math.sin(h), p[1] + dir * r * Math.cos(h)] }; h += dir * TAU / 4; o.q = [o.c[0] + dir * r * Math.sin(h), o.c[1] - dir * r * Math.cos(h)]; p = o.e = [o.q[0] + J.legs[i] * Math.cos(h), o.q[1] + J.legs[i] * Math.sin(h)]; o.h1 = h; return o; });
+  /* how much room it takes: the straights and the four sides of every curve */
+  const S = J.way.flatMap((o, i) => [0, 0.25, 0.5, 0.75, 1].map(q => spot(i, q, 0)[0]).concat([o.e])); J.box = [Math.min(...S.map(s => s[0])), Math.min(...S.map(s => s[1])), Math.max(...S.map(s => s[0])), Math.max(...S.map(s => s[1]))];
+}
+/* the car's place, a share q of the way round curve i and off metres out from the middle of the road */
+const spot = (i, q, off) => { const { c, h } = J.way[i], { r, dir } = J.c[i], z = h + dir * q * TAU / 4; return [[c[0] + dir * (r + off) * Math.sin(z), c[1] - dir * (r + off) * Math.cos(z)], z]; };
+function place() { const i = J.i, straight = J.st === 'leg' || J.st === 'end', [p, h] = spot(i, straight ? 1 : J.q, J.s * 13); if (straight) { p[0] += Math.cos(h) * J.legs[i] * J.q; p[1] += Math.sin(h) * J.legs[i] * J.q; } return [p, h]; }
+const secs = z => Math.floor(z + 1e-6) + ' s';
+function draw(dt) {
+  step(dt); if (window.TimeBar && J.st !== 'end') TimeBar(J.limit - J.clock, J.limit, { end: true }); if (window.Countdown && J.st === 'leg') Countdown(J.limit - J.clock, { end: true }); /* on the straights a second lasts about a second */ if (!Kit.reduce) J.t = (J.t || 0) + dt; const { x, W, H, nar } = fit($('view'), 0.68, 1.16, 540), Rd = road(), i = J.i, leg = J.st === 'leg' || J.st === 'end', v = +$('gv').value; $('gvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; back(x, W, H);
+  /* the bank and the bend ease off together after a curve and build up together before the next one: e goes from 0, flat and straight, to 1 */
+  const c = J.c[i], m = nar ? 0.6 : 1;
+  const S = nar ? { w: W, h: H * 0.46 } : { w: W * 0.6, h: H - 84 }, cs = nar ? 0.55 : 1, edge = nar ? 60 : 48, floor = S.h - (nar ? 25 : 42), L = Math.min(S.w - edge - (nar ? 76 : 62), (floor - (nar ? 60 : 118)) / Math.sin(35 * D)), hw = 50 * cs, s = J.s, path = ahead(m, dt), near = shape(along())[0], cur = J.c[near], sign = path.tilt[0], flip = sign < 0, mx = X => flip ? S.w - X : X, a = Math.abs(sign), e = Math.min(1, a / (cur.th * D));
+  const x0 = mix((S.w - L) / 2, edge, e), cx = x0 + L / 2 * Math.cos(a), vx = mix(S.w / 2, S.w * (nar ? 0.3 : 0.36), e), B0 = { w: S.w, h: S.h, x0, floor, L, a, bend: 1e6, run: 0, cs, flip, vx, u: L / 2 + s * (L / 2 - hw + (s < 0 ? 0 : nar ? 8 : 14)), nar, hit: J.hit, boxes: null, pizza: 1, t: J.t, ...Rd.o };
+  Bank.trip(x, { ...B0, path, run: J.run * m, cx: mx(cx), vx: mx(vx), top: nar ? 30 : 34, turn: J.turn, houses: J.homes.map(z => [z.s * m, z.mood]) }); Bank.weather(x, B0);
+  x.save(); if (flip) { x.translate(S.w, 0); x.scale(-1, 1); } Bank.cut(x, B0); Bank.car(x, B0); Bank.crash(x, B0); x.restore();
+  if (e > 0.7) { x.save(); x.globalAlpha = Math.min(1, (e - 0.7) / 0.25); const z = nar ? 40 : 58, w = flip ? -1 : 1, E = mx(B0.x0), side = { a: flip ? 'right' : 'left' }; line(x, [[E, floor], [E + w * (z + (nar ? 10 : 16)), floor]], 'rgba(233,238,246,.55)', 1.4, [4, 4]); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.beginPath(); flip ? x.arc(E, floor, z, Math.PI, Math.PI + a) : x.arc(E, floor, z, -a, 0); x.stroke();
+    txt(x, 'θ = ' + cur.th + '°', mx(edge + (nar ? 4 : 8)), floor + (nar ? 12 : 19), { ...side, s: nar ? 13 : 16, w: 700 }); const ax = edge + (nar ? 92 : 122), ay = floor + (nar ? 12 : 19); arrow(x, mx(ax + (nar ? 24 : 34)), ay, mx(ax), ay, '#fff', nar ? 2 : 2.6); txt(x, 'centre of the curve', mx(ax + (nar ? 30 : 42)), ay, { ...side, s: nar ? 12 : 14, w: 600 }); x.restore(); }
+
+  /* the route */
+  const M = nar ? { x: 6, y: S.h + 5, w: W * 0.58, h: H - S.h - 66 } : { x: S.w + 10, y: 14, w: W - S.w - 24, h: H * (H < 460 ? 0.42 : 0.52) }, tp = nar ? 0 : 22; panel(x, M.x, M.y, M.w, M.h, nar ? '' : 'The route, from above');
+  /* the land: grass, a pond, a few trees and farm fields, all clear of the road */
+  const land = nar ? { x: M.x + 1, y: M.y + 1, w: M.w - 2, h: M.h - 2 } : { x: M.x + 7, y: M.y + 34, w: M.w - 14, h: M.h - 41 }, Lk = { wet: ['#2f6b49', '#387a52', '#3f8fc4'], snow: ['#b9cad8', '#c9d7e2', '#8fc0de'], ice: ['#27605a', '#2f6e66', '#a5dcf0'] }[Object.keys(Rd.o)[0]], tiny = nar || land.h < 165;
+  const wd = tiny ? 9 : 14, pad = tiny ? 43 : 58, fitK = () => Math.min((land.w - 2 * pad) / (J.box[2] - J.box[0]), (land.h - 2 * pad) / (J.box[3] - J.box[1])); let k = fitK();
+  /* turn the whole route so that it fills the panel */
+  if (J.fit !== J.c || J.fitW !== W) { J.fit = J.c; J.fitW = W; let best = 0, at0 = 0; for (let n = 0; n < 4; n++) { lay(n * TAU / 4); const z = fitK(); if (z > best * 1.02) { best = z; at0 = n; } } lay(at0 * TAU / 4); k = fitK(); }
+  const pts = () => J.way.flatMap((o, n) => [0, 0.25, 0.5, 0.75, 1].map(z => X(spot(n, z, 0)[0])).concat([0.33, 0.67, 1].map(z => X([o.q[0] + (o.e[0] - o.q[0]) * z, o.q[1] + (o.e[1] - o.q[1]) * z])))).concat([shopAt, homeAt, ...[shopAt, homeAt].flatMap(q => [[q[0], q[1] - 12], [q[0], q[1] + 12]])]);
+  const mid = [(J.box[0] + J.box[2]) / 2, (J.box[1] + J.box[3]) / 2], X = p => [land.x + land.w / 2 + (p[0] - mid[0]) * k, land.y + land.h / 2 - (p[1] - mid[1]) * k], arcs = n => { const o = J.way[n], q = X(o.c), r = J.c[n].r * k, d = J.c[n].dir, a0 = o.h - d * TAU / 4; x.arc(q[0], q[1], r, -a0, -(a0 + d * TAU / 4), d > 0); }, out = tiny ? 23 : 32, first = J.way[0], done = J.way[3], shopAt = X(first.p).map((q, n) => q - out * (n ? -Math.sin(first.h) : Math.cos(first.h))), homeAt = X(done.e).map((q, n) => q + out * (n ? -Math.sin(done.h1) : Math.cos(done.h1)));
+  if (J.deco?.of !== J.c || J.deco.W !== W || J.deco.H !== H) {
+    const R = pts(), far = p => Math.min(...R.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))), D = J.deco = { of: J.c, W, H, trees: [], pond: null }; let s = Math.round(J.c.reduce((a, c) => a * 7 + c.r + c.th, 1)) % 99991 + 1; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; rnd();
+    /* the numbers beside the road need room too */
+    J.way.forEach((o, n) => { const [p, z] = spot(n, 0.5, 0), q = X(p), g = nar ? 17 : 25; R.push([q[0] + g * Math.sin(z) * J.c[n].dir, q[1] + g * Math.cos(z) * J.c[n].dir]); });
+    let best = 0; for (let n = 0; n < 160; n++) { const p = [land.x + land.w * (0.14 + 0.72 * rnd()), land.y + land.h * (0.16 + 0.68 * rnd())], z = far(p); if (z > best) { best = z; D.pond = [...p, Math.min(nar ? 22 : 36, z - (nar ? 16 : 24))]; } } if (D.pond[2] < 8) D.pond = null;
+    for (let n = 0; n < 500 && D.trees.length < (nar ? 13 : 22); n++) { const p = [land.x + 12 + (land.w - 24) * rnd(), land.y + (nar ? 24 : 32) + (land.h - (nar ? 29 : 38)) * rnd()]; if (far([p[0], p[1] - 9]) < (nar ? 21 : 33) || far(p) < (nar ? 17 : 27) || D.pond && Math.hypot(p[0] - D.pond[0], (p[1] - (nar ? 7 : 12) - D.pond[1]) * 1.15) < D.pond[2] * 1.25 + (nar ? 7 : 12) || D.trees.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < (nar ? 12 : 19))) continue; D.trees.push([...p, rnd() > 0.45]); } D.trees.sort((a, b) => a[1] - b[1]);
+  }
+  x.save(); rr(x, land.x, land.y, land.w, land.h, nar ? 13 : 9); x.clip(); x.fillStyle = Lk[0]; x.fillRect(land.x, land.y, land.w, land.h); x.fillStyle = Lk[1]; for (let n = -4; n < 12; n += 2) { const a = land.x + n * land.w / 10; x.beginPath(); x.moveTo(a, land.y + land.h); x.lineTo(a + land.h * 0.7, land.y); x.lineTo(a + land.h * 0.7 + land.w / 10, land.y); x.lineTo(a + land.w / 10, land.y + land.h); x.closePath(); x.fill(); }
+  if (J.deco.pond) { const [a, b, r] = J.deco.pond; for (const [z, c0] of [[3.5, '#0b1220'], [2.2, ['#d9c38a', '#f4f9fc', '#e9f7fc'][J.lv]], [0, Lk[2]]]) { x.beginPath(); for (let n = 0; n <= 24; n++) { const g = n * TAU / 24, q = (r + (z ? z * (nar ? 0.8 : 1.3) : 0)) * (1 + 0.1 * Math.sin(g * 3 + r) + 0.06 * Math.sin(g * 2)); x.lineTo(a + q * Math.cos(g), b + q * 0.7 * Math.sin(g)); } x.closePath(); x.fillStyle = c0; x.fill(); } x.strokeStyle = 'rgba(255,255,255,.65)'; x.lineWidth = nar ? 1.2 : 1.8; x.lineCap = 'round'; for (const [p, q, l] of [[-0.35, -0.15, 0.4], [0.1, 0.2, 0.35]]) { x.beginPath(); x.moveTo(a + r * p, b + r * q); x.lineTo(a + r * (p + l), b + r * q); x.stroke(); } }
+  for (const [a, b, kind] of J.deco.trees) Bank.tree(x, [a, b], nar ? 0.17 : 0.27, kind, Rd.o); x.restore();
+  x.lineCap = 'round'; x.lineJoin = 'round'; for (const [c0, w0] of [['#0b1220', wd + 5], ['#eef3f9', wd + 2], [['#33445e', '#8c9db0', '#6fb4d6'][J.lv], wd]]) { x.beginPath(); x.moveTo(...shopAt); for (let n = 0; n < 4; n++) arcs(n); x.lineTo(...homeAt); x.strokeStyle = c0; x.lineWidth = w0; x.stroke(); }
+  for (let n = 0; n < 4; n++) { const [p, z] = spot(n, 0.5, 0), d = J.c[n].dir, on = n === i && J.st !== 'end' && !leg, q = X(p), g = (tiny ? 17 : 25), m = [q[0] + g * Math.sin(z) * d, q[1] + g * Math.cos(z) * d]; if (on) { x.beginPath(); arcs(n); x.strokeStyle = C.YE; x.lineWidth = tiny ? 2 : 3; x.stroke(); } disc(x, m[0], m[1], tiny ? 8 : 12, on ? C.YE : '#1c2740', '#fff', tiny ? 1.2 : 1.6); txt(x, n + 1, m[0], m[1], { a: 'center', s: tiny ? 11.5 : 15, w: 800, c: on ? '#1a1f2c' : '#fff' }); }
+  /* a slice of pizza where the route starts and the customer's house where it ends */
+  { const z = tiny ? 0.8 : 1.12, ink = '#0b1220', dot = (p, q, r, c0, w0) => { x.beginPath(); x.arc(p, q, r, 0, TAU); x.fillStyle = c0; x.fill(); if (w0) { x.lineWidth = w0; x.stroke(); } }, P = (q, c0, w0 = 1.8) => { x.beginPath(); q.forEach((p, n) => n ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = c0; x.fill(); if (w0) { x.lineWidth = w0; x.stroke(); } };
+    x.save(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = ink; x.save(); x.translate(...shopAt); x.scale(z, z);
+    /* melted cheese, with a drip down each side */
+    x.beginPath(); x.moveTo(-15, -9); x.lineTo(-10.6, -0.6); x.bezierCurveTo(-11.5, 3, -11, 7.5, -8.8, 7.5); x.bezierCurveTo(-7, 7.5, -7.2, 5.8, -6.6, 6.6); x.lineTo(-1.8, 16); x.quadraticCurveTo(0, 19, 1.8, 16); x.lineTo(5, 9.6); x.bezierCurveTo(4.8, 13.6, 5.6, 15, 7, 15); x.bezierCurveTo(9.2, 15, 9, 9.6, 8.6, 3.6); x.lineTo(15, -9); x.closePath(); x.fillStyle = '#ffcf4a'; x.fill(); x.lineWidth = 2; x.stroke();
+    x.save(); x.clip(); x.fillStyle = '#e8602c'; x.fillRect(-16, -10, 32, 3.6); P([[-9, -4], [-5.6, -5], [-2, 9], [-3.4, 9.6]], '#ffe08a', 0); x.restore();
+    for (const [p, q, r] of [[-5.6, -1.6, 3.9], [5.4, -1, 3.9], [0.2, 7, 3.6]]) { dot(p, q, r, '#d8382f', 1.5); dot(p - 1.1, q - 1, 1, '#f58a72'); } P([[-0.6, -4.4], [1.6, -6], [2, -3.2]], '#3f9a4d', 0.9);
+    /* the crust */
+    x.beginPath(); x.moveTo(-16.5, -8); x.bezierCurveTo(-20.5, -11, -18, -16.5, -13.5, -15.8); x.quadraticCurveTo(0, -20.5, 13.5, -15.8); x.bezierCurveTo(18, -16.5, 20.5, -11, 16.5, -8); x.quadraticCurveTo(0, -12.4, -16.5, -8); x.closePath(); x.fillStyle = '#cf8840'; x.fill(); x.lineWidth = 2; x.stroke(); x.beginPath(); x.moveTo(-13, -13); x.quadraticCurveTo(-3, -16.4, 6, -15.4); x.strokeStyle = '#f0b970'; x.lineWidth = 2; x.stroke(); x.restore();
+    x.save(); x.translate(homeAt[0], homeAt[1] + 1); x.scale(z, z); x.strokeStyle = ink;
+    P([[8, -18], [13, -18], [13, -6], [8, -6]], '#a4553f'); P([[-13, 15], [-13, -3], [0, -13], [13, -3], [13, 15]], '#f4e2b8'); P([[-18, -1], [0, -17.5], [18, -1], [15, 2], [0, -11.4], [-15, 2]], '#d2453f');
+    for (const p of [-10.6, 4.6]) { P([[p, 2.6], [p + 6, 2.6], [p + 6, 8.6], [p, 8.6]], '#ffd84a', 1.4); line(x, [[p + 3, 2.8], [p + 3, 8.4]], ink, 1); line(x, [[p + 0.2, 5.6], [p + 5.8, 5.6]], ink, 1); } P([[-3, 15], [-3, 5], [3, 5], [3, 15]], '#7a4a2e', 1.5); dot(1.4, 10.4, 0.9, '#ffd84a'); dot(0, -4.6, 2.1, '#ffd84a', 1.3); x.restore(); x.restore(); }
+  { const [p, h] = place(), q = X(p), cl = tiny ? 12 : 18, cw = tiny ? 6.5 : 9; x.save(); x.translate(q[0], q[1]); x.rotate(-h + (J.hit ? c.dir * J.off * (0.15 + 0.5 * J.hit.k) * Math.min(1, J.hit.t / 0.3) : 0)); x.fillStyle = '#3f74d6'; rr(x, -cl / 2, -cw / 2, cl, cw, 2.5); x.strokeStyle = '#0b1220'; x.lineWidth = 4; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); x.fill(); x.fillStyle = '#ff5a6a'; x.fillRect(-1.5, -cw / 2 + 1.5, 3, cw - 3); x.restore(); }
+
+  /* the sign for this curve */
+  const N = nar ? { x: M.x + M.w + 5, y: M.y, w: W - M.x - M.w - 11, h: M.h } : { x: M.x, y: M.y + M.h + 8, w: M.w, h: S.h - M.y - M.h - 8 }; panel(x, N.x, N.y, N.w, N.h, '');
+  { const d = J.c[leg && i < 3 ? i + 1 : i].dir, r = nar ? 12 : 19, a = nar ? N.x + N.w - r - 7 : N.x + 16 + Kit.width(x, 'Curve 4 of 4, ' + (d > 0 ? 'left' : 'right'), 18, 800) + 12 + r, b = N.y + r + (nar ? 4 : 3), m = r / 19; x.save(); x.translate(a, b); x.scale(d * m, m); x.beginPath(); x.moveTo(0, -19); x.lineTo(19, 0); x.lineTo(0, 19); x.lineTo(-19, 0); x.closePath(); x.lineJoin = 'round'; x.fillStyle = '#f5c63c'; x.fill(); x.strokeStyle = '#1a1f2c'; x.lineWidth = 5; x.stroke(); x.fill(); x.strokeStyle = '#1a1f2c'; x.lineWidth = 3.6; x.lineCap = 'butt'; x.beginPath(); x.moveTo(4.5, 10); x.quadraticCurveTo(4.5, -3, -3.5, -3.6); x.stroke(); x.fillStyle = '#1a1f2c'; x.beginPath(); x.moveTo(-10.5, -3.6); x.lineTo(-3, -9.6); x.lineTo(-3, 2.4); x.closePath(); x.fill(); x.restore(); }
+  { const z = nar ? 13 : H < 460 ? 14 : 16, row = (N.h - (nar ? 34 : 42)) / 3, L0 = N.x + (nar ? 9 : 16), R0 = N.x + N.w - (nar ? 9 : 16), sh = leg && i < 3 ? i + 1 : i, d = J.c[sh]; txt(x, 'Curve ' + (sh + 1) + (nar ? '' : ' of 4') + ', ' + (d.dir > 0 ? 'left' : 'right'), L0, N.y + (nar ? 16 : 22), { s: nar ? 14.5 : 18, w: 800, c: C.YE });
+    [[nar ? 'Bank' : 'Bank angle', 'θ', '', d.th + '°'], [nar ? 'Radius' : 'Radius', 'r', '', d.r + ' m'], [nar ? 'Friction' : 'Static friction', 'μ', 'S', Rd.u ? f(Rd.u, 2) : 'none']].forEach(([t, a0, sub, val], n) => { const y = N.y + (nar ? 32 : 38) + row * (n + 0.5); { txt(x, t, L0, y, { s: z, w: 600, c: C.TM }); const tx = L0 + Kit.width(x, t, z, 600) + (nar ? 5 : 8); txt(x, a0, tx, y, { s: z, w: 700, c: C.TM }); if (sub) txt(x, sub, tx + Kit.width(x, a0, z, 700) + 2, y + (nar ? 4 : 5), { s: nar ? 9.5 : 11, w: 700, c: C.TM }); } txt(x, val, R0, y, { a: 'right', s: nar ? 14.5 : H < 460 ? 15 : 19, w: 800 }); }); }
+
+  /* the clock */
+  { const Q = { x: nar ? 14 : 24, y: H - (nar ? 20 : 28), w: W - (nar ? 28 : 48), h: nar ? 9 : 14 }, full = Math.max(J.limit * 1.15, J.clock), Y = z => Q.x + Q.w * Math.min(1, z / full), late = J.clock > J.limit, ty = Q.y - (nar ? 15 : 20), sz = nar ? 13 : 16; x.fillStyle = '#33415c'; rr(x, Q.x, Q.y, Q.w, Q.h, 4); x.fill(); if (J.clock > 0) { x.save(); rr(x, Q.x, Q.y, Q.w, Q.h, 4); x.clip(); x.fillStyle = C.GN; x.fillRect(Q.x, Q.y, Y(Math.min(J.clock, J.limit)) - Q.x, Q.h); if (late) { x.fillStyle = C.RD; x.fillRect(Y(J.limit), Q.y, Y(J.clock) - Y(J.limit), Q.h); } x.restore(); }
+    line(x, [[Y(J.limit), Q.y - 5], [Y(J.limit), Q.y + Q.h + 4]], C.YE, 3); txt(x, 'Driving time: ' + secs(J.clock), Q.x, ty, { s: sz, w: 800, c: late ? C.RD : '#fff' }); txt(x, 'Pizza due: ' + J.limit + ' s', nar ? Q.x + Q.w : Math.min(Q.x + Q.w, Y(J.limit) + 50), ty, { a: 'right', s: sz, w: 800, c: C.YE }); }
+  Drag.show(x, []); Game.banner(x, S.w, nar, nar ? 30 : 34);
+  tiles($('gout'), [['Bank angle θ', c.th + '°'], ['Radius r', unit(c.r, 'm')], ['Static friction μ<sub>S</sub>', Rd.u ? f(Rd.u, 2) : 'none'], ['Pizza due', unit(J.limit, 's')]]);
+}
+const segs = Kit.seg($('gseg'), v => { J.lv = +v; Sfx.cut(); route(); }), level = n => segs(String(n));
+$('ggo').onclick = drive; $('gnew').onclick = () => { if (J.st !== 'curve' && J.st !== 'leg') route(); };
+route(); Game.setup({ canvas: 'view', aria: 'A pizza delivery car seen from behind on a banked curve, with the route seen from above, a sign with the bank angle, radius and friction, and a clock.', draw, leave() { Sfx.cut(); backOn(); if (J.st === 'curve' || J.st === 'leg') { J.clock = J.was; ready(); } } });
+window.GameTest = { along, shape, J, at, drive, step, route, level, start, ready };
+}
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'mm', from: 1000, to: 2000, base: { fr: false, dn: false, th: 20, rr: 200, vv: 20 }, read: 'Speed that needs', name: 'the speed that needs no friction', say: 'The car’s mass doubles, from 1000 kg to 2000 kg.' },
+    { control: 'dk', from: 2, to: 10, base: { fr: true, dn: true, mu: 0.6, mm: 1500, th: 20, rr: 200, vv: 40 }, read: 'Highest', name: 'the highest speed that holds the curve', say: 'With friction on, the downforce at 50 m/s goes from 2.0 kN to 10.0 kN.' },
+    { control: 'dk', from: 2, to: 10, base: { fr: false, dn: true, mm: 1500, th: 20, rr: 200, vv: 26.7 }, read: 'Speed that needs', name: 'the only speed that holds the curve', say: 'With no friction, the downforce at 50 m/s goes from 2.0 kN to 10.0 kN.' },
+    { control: 'mm', from: 1000, to: 2000, base: { fr: true, dn: false, mu: 0.6, th: 20, rr: 200, vv: 40 }, read: 'Highest', name: 'the highest speed that holds the curve', say: 'With friction on, the car’s mass goes from 1000 kg to 2000 kg.' },
+  ],
+  mystery: { control: 'mu', name: 'the coefficient of static friction μ<sub>S</sub>', unit: '', hide: ['Highest', 'Lowest', 'Friction'], base: { fr: true, dn: false, th: 15, rr: 150, mm: 1200, vv: 20 }, lock: ['#fr', '#dn'], how: 'Find the highest speed that still holds the curve. Use it to work out the answer.' },
+  table: { skip: ['mu', 'dk', 'gv'], read: ['μS', 'Downforce', 'Holds', 'Speed that needs', 'Lowest', 'Highest', 'Normal', 'Friction'] },
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Young’s double slit · SPH4U</title>
+<meta name="description" content="Match a fringe pattern to a suspect’s laser, or measure the fringes yourself.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=57"></script>
+<script src="../assets/site.js?v=46"></script>
+<section class="sim" id="p-double-slit">
+  <div class="left">
+    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Will a laser with a longer wavelength make fringes closer together or farther apart?</span></p>
+      <p><b>Try</b> <span>Measure Δy across one gap, then across as many gaps as you can and divide. Work out λ both ways.</span></p>
+      <p><b>Explain</b> <span>Why does the longer measurement give a better λ? What would the photo look like with the slits closer together?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>You swap a red laser for a violet one. Will the bright fringes be closer together or farther apart?</span></p>
+      <p><b>Try</b> <span>Change λ, d and L one at a time and record Δy. Then turn on Mystery in Lab tools, and use the ruler to find λ.</span></p>
+      <p><b>Explain</b> <span>How does Δy depend on each one? Why can’t the particle model explain more than two bright fringes?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Young’s double-slit experiment</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">A laser set off the museum alarm. The camera saw it shine through two slits, but only in black and white. Measure the bright fringes, work out λ, and accuse the suspect who owns that laser.</p>
+    <div class="ctl"><label for="gr">Slide the ruler</label><input type="range" id="gr" min="0" max="24" step="0.1" value="12"></div>
+    <div class="ctl" style="gap:6px;min-width:178px"><label id="gsl">Suspect’s laser, in nm</label><div class="seg" id="gs" style="gap:2px" role="group" aria-labelledby="gsl"></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Accuse</button><button class="btn" id="gnew">New case</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Laser light passes through two narrow slits onto a screen. The ruler is in millimetres.</p>
+    <div class="ctl"><label for="yl">Wavelength λ <output id="ylo"></output></label><input type="range" id="yl" min="400" max="700" step="1" value="633"></div>
+    <div class="ctl"><label for="yd">Slit separation d <output id="ydo"></output></label><input type="range" id="yd" min="0.10" max="0.30" step="0.005" value="0.20"></div>
+    <p class="dr-hint">Drag the screen nearer or farther.</p>
+    <div class="ctl dr"><label for="yL">Slit-to-screen distance L <output id="yLo"></output></label><input type="range" id="yL" min="1" max="3" step="0.05" value="2" data-unit="m"></div>
+    <label class="sw">Show the particle-model prediction <input type="checkbox" id="part"></label>
+    <div id="r4"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>The photo and the ruler are to the same scale, in millimetres. The bright fringes are drawn equally bright, as with very narrow slits. All the wavelengths are those of real lasers. The people are made up.</p></div><div class="forS"><p>The setup diagram is not to scale.</p></div></footer>
+
+<script src="../assets/drag.js?v=5"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const span=a1-a0,up=a1<0,m=span>0.5?(a0+a1)/2:(up?a0-0.32:a0-0.32),r=span>0.5?66:62;
+  txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:700,s:17});}
+
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.5 Young's double slit ---------- */
+function rgbOf(l){let r=0,g=0,b=0;
+  if(l<440){r=-(l-440)/40;b=1;}else if(l<490){g=(l-440)/50;b=1;}else if(l<510){g=1;b=-(l-510)/20;}else if(l<580){r=(l-510)/70;g=1;}else if(l<645){r=1;g=-(l-645)/65;}else r=1;
+  const f=l<420?0.75+0.25*(l-400)/20:l>680?0.75+0.25*(700-l)/20:1;return [r*f,g*f,b*f].map(v=>Math.round(255*Math.pow(Math.max(0,v),0.8)));}
+function drawYoung(t){
+  const {x,W,H}=fit($('c4'),0.8,1.5,780);
+  const lam=+$('yl').value,d=+$('yd').value,L=+$('yL').value;
+  $('ylo').textContent=lam+' nm';$('ydo').textContent=(+d).toFixed(3)+' mm';$('yLo').textContent=f2(L)+' m';
+  const col=rgbOf(lam),cs='rgb('+col+')';
+  const bgG=x.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#0b1220');bgG.addColorStop(1,'#060910');x.fillStyle=bgG;x.fillRect(0,0,W,H);
+  /* setup */
+  const low=H<500,top=low?46:56,hS=low?H*(H<380?0.2:0.27):Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=sx+W*0.52*(0.55+0.45*(L-1)/2);
+  txt(x,low?'Top view, not to scale':'Setup (top view)',16,20,{c:TM,s:13,w:700});
+  const lg=x.createLinearGradient(0,mid-15,0,mid+15);lg.addColorStop(0,'#737d92');lg.addColorStop(0.5,'#2c3342');lg.addColorStop(1,'#161b25');
+  x.fillStyle=lg;rr(x,lx,mid-15,lw,30,6);x.fill();if(lw>80)txt(x,'LASER',lx+lw/2-6,mid,{a:'center',s:12,w:800,c:'#c9d2e0'});else txt(x,'laser',lx+lw/2,mid+28,{a:'center',s:12,c:TM});
+  x.fillStyle=cs;x.fillRect(lx+lw-6,mid-4,6,8);
+  beam(x,{x:lx+lw,y:mid},{x:sx,y:mid},cs,1,6);
+  const gap=10+(d-0.1)*150;/* the slits move apart with d (not to scale) */
+  const pg=x.createLinearGradient(sx-5,0,sx+5,0);pg.addColorStop(0,'#9aa3b5');pg.addColorStop(1,'#3b4252');x.fillStyle=pg;
+  x.fillRect(sx-4,top,8,mid-gap/2-2-top);x.fillRect(sx-4,mid-gap/2+2,8,gap-4);x.fillRect(sx-4,mid+gap/2+2,8,top+hS-(mid+gap/2+2));
+  x.save();x.beginPath();x.rect(sx,top,scX-sx,hS);x.clip();x.globalCompositeOperation='lighter';
+  for(const sg of [-1,1]){const g2=x.createRadialGradient(sx,mid+sg*gap/2,0,sx,mid+sg*gap/2,scX-sx);g2.addColorStop(0,'rgba('+col+',.35)');g2.addColorStop(1,'rgba('+col+',0)');
+    x.fillStyle=g2;x.beginPath();x.moveTo(sx,mid+sg*gap/2);x.lineTo(scX,top-20);x.lineTo(scX,top+hS+20);x.closePath();x.fill();}
+  x.restore();
+  /* small screen with fringes */
+  const dy=lam*1e-9*L/(d*1e-3)*1000;
+  for(let i=0;i<hS;i++){const y=(i/hS-0.5)*60,I=Math.cos(Math.PI*y/dy)**2;x.fillStyle='rgba('+col+','+(0.15+0.85*I)+')';x.fillRect(scX,top+i,6,1.2);}
+  x.fillStyle='#d8dee9';x.fillRect(scX+6,top,3,hS);
+  txt(x,'double slit',sx,top-12,{a:'center',c:TM,s:13});txt(x,'screen',Math.min(scX,W-34),top-12,{a:'center',c:TM,s:13});
+  const ay=top+hS+18;x.strokeStyle=TM;x.fillStyle=TM;x.lineWidth=1.5;x.beginPath();x.moveTo(sx,ay);x.lineTo(scX,ay);x.stroke();
+  for(const [p,dr] of [[sx,1],[scX,-1]]){x.beginPath();x.moveTo(p,ay);x.lineTo(p+dr*9,ay-5);x.lineTo(p+dr*9,ay+5);x.closePath();x.fill();}
+  txt(x,'L = '+f2(L)+' m',(sx+scX)/2,ay+16,{a:'center',w:700});txt(x,'d',sx+12,mid,{w:800,s:15});
+  if(!low)txt(x,'not to scale',lx,top+hS-6,{c:TM,s:12});
+  Drag.show(x,[{x:scX+4,y:ay,dir:'ew',set:{yL:a=>((a-4-sx)/(W*0.52)-0.55)/0.45*2+1}}]);
+  /* screen view */
+  const half=30,px0=W*0.05,pw=W*0.9,mm=v=>px0+(v+half)/(2*half)*pw;
+  const yTop=ay+(low?36:50);txt(x,'What you see on the screen',px0,yTop,{c:TM,s:13,w:700});
+  const gTop=yTop+(low?14:18),spare=H-gTop-68,gH=low?spare*0.53:Math.max(50,H*0.17),sTop=gTop+gH+(low?10:12),sH=low?spare*0.47:Math.max(44,H*0.13),rTop=sTop+sH+8;
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.beginPath();x.moveTo(px0,gTop+gH);x.lineTo(px0+pw,gTop+gH);x.stroke();
+  x.save();x.strokeStyle=cs;x.lineWidth=2.5;x.shadowColor=cs;x.shadowBlur=10;x.beginPath();
+  for(let i=0;i<=pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;const yy=gTop+gH-I*gH*0.92;i?x.lineTo(px0+i,yy):x.moveTo(px0+i,yy);}x.stroke();x.restore();
+  x.fillStyle='#03050a';rr(x,px0-6,sTop-6,pw+12,sH+12,10);x.fill();
+  x.save();x.globalCompositeOperation='lighter';
+  for(let i=0;i<pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;
+    const gg=x.createLinearGradient(0,sTop,0,sTop+sH);gg.addColorStop(0,'rgba('+col+',0)');gg.addColorStop(0.5,'rgba('+col+','+I+')');gg.addColorStop(1,'rgba('+col+',0)');
+    x.fillStyle=gg;x.fillRect(px0+i,sTop,1.3,sH);}
+  x.restore();
+  if($('part').checked){x.save();x.shadowColor='#fff';x.shadowBlur=12;x.fillStyle='#fff';for(const s of [-1,1]){const p=mm(s*d/2);x.fillRect(p-1.5,sTop+4,3,sH-8);}x.restore();
+    pill(x,W<680?'white = particle model: 2 bands, '+(+d).toFixed(2)+' mm apart':'white = particle model: two thin bands only '+(+d).toFixed(2)+' mm apart, so they look like one',px0,rTop+(low?40:44),{s:W<600?11.5:13});}
+  x.strokeStyle='#cfd6e2';x.fillStyle='#cfd6e2';x.lineWidth=1;x.beginPath();x.moveTo(px0,rTop);x.lineTo(px0+pw,rTop);x.stroke();
+  for(let v=-half;v<=half;v++){const p=mm(v),big=v%5===0;x.beginPath();x.moveTo(p,rTop);x.lineTo(p,rTop+(big?12:6));x.stroke();if(v%10===0)txt(x,v,p,rTop+22,{a:'center',s:12,c:'#cfd6e2'});}
+  txt(x,'mm',px0+pw,rTop+38,{a:'right',s:12,c:TM});
+  tiles($('r4'),[['Δy',f2(dy)+' mm'],['λ',lam+' nm']],'Δy = λL / d<br>Bright: d sin θ = mλ<br>Dark: d sin θ = (n − ½)λ');
+}
+
+/* animation loop */
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawYoung(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/sound.js?v=16"></script>
+<script src="../assets/game.js?v=7"></script>
+<script>
+/* Laser detective: a black and white photo of a fringe pattern, and five suspects who each own a laser */
+{
+Sfx.bank.bounce = Sfx.bank.tick; Sfx.use('tick'); /* the only sound: the click of a laser's switch */
+const { $, C, TAU, f, clamp, mix, txt, width, rr, line, disc, tiles, unit } = Kit, LASERS = [405, 445, 473, 505, 532, 561, 594, 635, 670], SPAN = 62; /* the photo is 62 mm wide */
+const WHO = [['Baker', '#e9edf3', '#6b4526'], ['Magician', '#4a3a78', '#15181f'], ['Pilot', '#2c4a78', '#8a5a34'], ['Gardener', '#3f8a55', '#b8763a'], ['Drummer', '#c4384a', '#3a2a20']];
+const K = { st: 'look', t: 0, pick: 0, out: [] }; let R = null;
+const gap = (r, lam) => lam * 1e-6 * r.L * 1000 / r.d; /* fringe spacing in mm */
+function fresh() {
+  for (let i = 0; i < 500; i++) {
+    /* five lasers, and at least one of them is the next one up or down from the right one */
+    const k = Math.floor(Game.random() * LASERS.length), near = Game.pick([k - 1, k + 1].filter(q => LASERS[q])), rest = LASERS.map((_, q) => q).filter(q => q !== k && q !== near); while (rest.length > 3) rest.splice(Math.floor(Game.random() * rest.length), 1);
+    const r = { set: [k, near, ...rest].sort((a, b) => a - b).map(q => LASERS[q]), lam: LASERS[k], d: Game.rnd(0.12, 0.25, 0.01), L: Game.rnd(1.5, 3, 0.1), mid: Game.rnd(-3, 3, 0.1) }; r.dy = gap(r, r.lam); if (r.dy < 4.5 || r.dy > 10.5 || (R && R.lam === r.lam)) continue; r.who = WHO.map((_, q) => q).sort(() => Game.random() - 0.5); R = r; break;
+  }
+  for (const k in strips) delete strips[k]; $('gnew').style.display = ''; K.st = 'look'; K.t = 0; K.out = []; K.won = false; K.ruler = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Accuse'; $('gs').innerHTML = R.set.map((l, i) => `<button data-v="${i}" aria-pressed="false" style="padding:0 2px">${l}</button>`).join(''); [...$('gs').children].forEach((b, i) => { b.onclick = () => choose(i); }); choose(-1); Game.say('Whose laser made this pattern?');
+}
+function choose(i) { if (K.st === 'test') return; if (K.st === 'done') { if (K.won) return; K.st = 'look'; $('ggo').textContent = 'Accuse'; Game.say('Whose laser made this pattern?'); } K.pick = i; [...$('gs').children].forEach((b, q) => b.setAttribute('aria-pressed', q === i)); }
+function go() {
+  if (K.st === 'test') return; if (K.st === 'done' && K.won) { fresh(); return; } if (K.st === 'done') { choose(-1); return; }
+  if (K.pick < 0) { Game.say('Pick a suspect first', 'miss'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s laser`);
+}
+function over() {
+  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.lam; K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New case' : 'Try again';
+  Game.say(K.won ? `Case closed: it was the ${n}!` : `No match: these fringes are too ${l > R.lam ? 'far apart' : 'close together'}`, K.won ? 'win' : 'miss');
+}
+$('ggo').onclick = go; $('gnew').onclick = fresh;
+
+const INK = '#120d0c', rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, poly = (x, q, c, e = INK, w = 1.5) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = c; x.fill(); if (e) { x.strokeStyle = e; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+function pin(x, a, b, c = '#e23d4d') { disc(x, a + 1.5, b + 2, 4.6, 'rgba(0,0,0,.35)', null); disc(x, a, b, 4.8, c, INK, 1.2); disc(x, a - 1.3, b - 1.4, 1.4, '#fff', null); }
+/* the office: a cork board with its frame on top, the line-up wall with its height marks below */
+function room(g, V) {
+  const { W, H, y1 } = V, r = rand(29); g.fillStyle = '#6a4a30'; g.fillRect(0, 0, W, y1); for (let i = 0; i < W * y1 / 130; i++) { g.fillStyle = ['#7c5839', '#5a3d27', '#8a6543'][i % 3]; g.beginPath(); g.ellipse(r() * W, r() * y1, 1 + r() * 1.8, 0.8 + r(), r() * 3, 0, TAU); g.fill(); }
+  g.fillStyle = '#33211a'; g.fillRect(0, 0, W, V.top - 4); g.fillRect(0, y1 - 8, W, 10); g.fillStyle = '#4d3428'; g.fillRect(0, y1 - 8, W, 2.5); g.fillRect(0, V.top - 6, W, 2.5);
+  g.fillStyle = '#39414f'; g.fillRect(0, y1 + 2, W, H); g.fillStyle = '#434c5c'; for (let k = 0; k < 9; k += 2) g.fillRect(0, y1 + 2 + k * (H - y1) / 9, W, (H - y1) / 9); g.fillStyle = '#20252f'; g.fillRect(0, H - V.floor, W, V.floor); g.fillStyle = '#2b323f'; g.fillRect(0, H - V.floor, W, 3);
+}
+/* hats and things that tell the five apart. (a, b) is the middle of the head, r its radius */
+function hat(x, who, a, b, r) {
+  const P = (u, v) => [a + u * r, b - v * r], Q = (u, v, s, t) => [...P(u, v), ...P(s, t)], w = Math.max(1.3, r * 0.1);
+  if (who === 0) { poly(x, [P(-0.95, 0.55), P(-0.95, 1.2), Q(-1.8, 1.5, -1.25, 2.1), Q(-0.9, 2.75, 0, 2.5), Q(0.9, 2.75, 1.25, 2.1), Q(1.8, 1.5, 0.95, 1.2), P(0.95, 0.55), Q(0, 0.75, -0.95, 0.55)], '#f4f6fa', INK, w); line(x, [P(-0.9, 1.15), P(0.9, 1.15)], '#b9c3d2', w, []); }
+  if (who === 1) { poly(x, [P(-0.85, 0.75), P(-1, 2.5), Q(0, 2.75, 1, 2.5), P(0.85, 0.75)], '#221a33', '#8d80b8', w); poly(x, [P(-0.88, 0.78), P(-0.91, 1.2), P(0.91, 1.2), P(0.88, 0.78)], '#c4384a', null); poly(x, [P(-1.6, 0.8), Q(0, 0.35, 1.6, 0.8), Q(0, 0.75, -1.6, 0.8)], '#221a33', '#8d80b8', w); }
+  if (who === 2) { poly(x, [P(-1, 0.6), Q(-1.7, 1.5, -1.2, 1.7), Q(0, 2.2, 1.2, 1.7), Q(1.7, 1.5, 1, 0.6)], '#24406b', '#c8d3e4', w); poly(x, [P(-1.02, 0.5), P(-1.02, 0.9), P(1.02, 0.9), P(1.02, 0.5)], '#ffc83d', INK, w * 0.8); poly(x, [P(-0.95, 0.52), Q(0, 0.72, 0.95, 0.52), Q(0, 0.02, -0.95, 0.52)], '#10161f', '#c8d3e4', w * 0.8); disc(x, ...P(0, 1.35), r * 0.22, '#ffc83d', INK, w * 0.7); }
+  if (who === 3) { poly(x, [P(-0.95, 0.7), Q(-0.95, 1.95, 0, 1.95), Q(0.95, 1.95, 0.95, 0.7)], '#e3b95c', INK, w); poly(x, [P(-0.97, 0.7), P(-0.95, 1.05), P(0.95, 1.05), P(0.97, 0.7)], '#3f8a55', null); poly(x, [P(-1.95, 0.55), Q(0, 1.0, 1.95, 0.55), Q(0, 0.25, -1.95, 0.55)], '#e3b95c', INK, w); }
+  if (who === 4) { x.beginPath(); x.arc(a, b, r * 1.25, Math.PI * 1.06, Math.PI * 1.94); x.strokeStyle = INK; x.lineWidth = r * 0.46; x.stroke(); x.strokeStyle = '#3fb6d8'; x.lineWidth = r * 0.27; x.stroke(); for (const k of [-1, 1]) { x.beginPath(); x.ellipse(...P(k * 1.18, -0.05), r * 0.27, r * 0.46, 0, 0, TAU); x.fillStyle = '#3fb6d8'; x.fill(); x.strokeStyle = INK; x.lineWidth = w; x.stroke(); } }
+}
+/* fringes as glowing spots: mid in mm from the middle of the strip */
+function fringes(x, a, b, w, h, dy, mid, col, upto = 1) {
+  const n = 1240, m = 40, key = [dy, mid, col].join(), c = strips[key] || (strips[key] = document.createElement('canvas'));
+  if (!c.done) { c.done = 1; c.width = n; c.height = m; const g = c.getContext('2d'), im = g.createImageData(n, m); for (let j = 0, k = 0; j < m; j++) { const v = Math.exp(-((((j + 0.5) / m - 0.5) / 0.24) ** 2)); for (let i = 0; i < n; i++, k += 4) { const u = ((i + 0.5) / n - 0.5) * SPAN - mid; im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255 * v * Math.cos(Math.PI * u / dy) ** 2; } } g.putImageData(im, 0, 0); }
+  if (upto > 0) x.drawImage(c, 0, 0, n * upto, m, a, b, w * upto, h);
+}
+const strips = {};
+const spots = { x: [], y: 0 };
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c4'), 0.75, 1.05, 680), nar = W < 600, r = R, head = nar ? 28 : 38, pad = nar ? 8 : 26, cardH = nar ? 24 : 32, top = head + 6, pw = W - 2 * pad, ph = nar ? H * 0.19 : H * 0.17, rh = nar ? 36 : 44, th = nar ? 40 : 54, py = top + cardH + (nar ? 5 : 10), ry = py + ph + 2, ty = ry + rh + (nar ? 5 : 9), y1 = ty + th + (nar ? 11 : 17), floor = nar ? 24 : 32, V = { W, H, y1, top, floor }, mm = pw / SPAN, X = m => W / 2 + m * mm;
+  if (K.st !== 'look') K.t += dt; K.ruler = +$('gr').value - 12; Game.put(x, Game.sheet(x, 'room', 'r', W, H, g => room(g, V)), 0, 0);
+  /* the evidence card and the photo */
+  const g = nar ? 14 : 16, card = `Slits: d = ${f(r.d, 2)} mm`, card2 = `Screen: L = ${f(r.L, 1)} m`, paper = (a, b, w, h, c) => { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, b + 3, w, h); x.fillStyle = c; x.fillRect(a, b, w, h); x.strokeStyle = INK; x.lineWidth = 1; x.strokeRect(a, b, w, h); };
+  { const w1 = width(x, card, g, 800) + 34, w2 = width(x, card2, g, 800) + 34, a = W / 2 - (w1 + w2 + 12) / 2; for (const [t, l, w] of [[card, a, w1], [card2, a + w1 + 12, w2]]) { paper(l, top, w, cardH, '#f3e3a8'); txt(x, t, l + w / 2 + 6, top + cardH / 2 + 1, { a: 'center', s: g, w: 800, c: '#2a1c10' }); pin(x, l + 11, top + cardH / 2); } }
+  paper(pad - 4, py - 4, pw + 8, ph + 4, '#e8e8e4'); Game.put(x, Game.sheet(x, 'photo', [r.lam, r.d, r.L, r.mid].join(), pw, ph, c => { c.fillStyle = '#101112'; c.fillRect(0, 0, pw, ph); fringes(c, 0, ph * 0.06, pw, ph * 0.88, r.dy, r.mid, [244, 244, 240]); const q = rand(97); for (let i = 0; i < pw * ph / 26; i++) { c.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.16)'; c.fillRect(q() * pw, q() * ph, 1.4, 1.4); } }), pad, py); txt(x, 'CAMERA 2', pad + 8, py + (nar ? 9 : 12), { s: nar ? 10.5 : 12, w: 700, c: '#c9c9c4' }); { const on = Math.sin(now * 4) > 0; disc(x, pad + pw - 11, py + (nar ? 9 : 12), nar ? 3 : 4, on ? '#d8d8d4' : '#77777a', null); }
+  /* the ruler lies just under the photo. Its marks and the fringes share one scale */
+  { x.save(); x.beginPath(); x.rect(0, ry - 2, W, rh + 8); x.clip(); const a = X(K.ruler - 40), b = X(K.ruler + 40); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, ry + 3, b - a, rh); x.fillStyle = '#e5c078'; x.fillRect(a, ry, b - a, rh); x.strokeStyle = INK; x.lineWidth = 1.3; x.strokeRect(a, ry, b - a, rh); x.fillStyle = '#cfa65c'; x.fillRect(a, ry + rh - 5, b - a, 4); x.beginPath(); for (let m = 0; m <= 80; m++) { const p = X(K.ruler - 40 + m); x.moveTo(p, ry); x.lineTo(p, ry + (m % 10 === 0 ? rh * 0.42 : m % 5 === 0 ? rh * 0.32 : rh * 0.19)); } x.strokeStyle = '#2a1c10'; x.lineWidth = nar ? 1 : 1.3; x.stroke(); for (let m = 0; m <= 80; m += 10) if (Math.abs(X(K.ruler - 40 + m) - W / 2) < W / 2 - (nar ? 22 : 26)) txt(x, m + ' mm', X(K.ruler - 40 + m), ry + rh * 0.65, { a: 'center', s: nar ? 12.5 : 14.5, w: 800, c: '#2a1c10' }); x.restore(); }
+  /* the test: the suspect's laser through the same slits */
+  paper(pad - 4, ty, pw + 8, th, '#0b0b0d'); if (K.st === 'look') txt(x, 'Test shot: the suspect’s laser, same slits, same screen', W / 2, ty + th / 2 + 1, { a: 'center', s: nar ? 12 : 14.5, w: 600, c: '#8d8f98' }); else { const l = r.set[K.pick], c = Kit.pure(l).match(/\d+/g).map(Number); x.save(); x.beginPath(); x.rect(pad, ty + 1, pw, th - 2); x.clip(); fringes(x, pad, ty + 1, pw, th - 2, gap(r, l), r.mid, c.map(v => Math.min(255, v + 25)), clamp(K.t / 0.9, 0, 1)); x.restore(); if (K.st === 'done') { /* thin marks where the photo's bright fringes are */ for (let k = -8; k <= 8; k++) { const p = X(r.mid + k * r.dy); if (p > pad && p < W - pad) line(x, [[p, ty - (nar ? 3 : 5)], [p, ty + (nar ? 5 : 8)]], '#fff', 2, []); } } }
+  /* the line-up */
+  const n = 5, cw = W / n, fy = H - floor + (nar ? 4 : 6), ph2 = Math.min(H - floor - y1 - (nar ? 18 : 26), cw * 1.5), on = K.pick; spots.y = y1; spots.w = cw;
+  if (on >= 0) { const c = cw * (on + 0.5); x.save(); x.beginPath(); x.rect(0, y1 + 2, W, H); x.clip(); x.fillStyle = 'rgba(255,236,170,.17)'; x.beginPath(); x.moveTo(c - cw * 0.14, y1); x.lineTo(c + cw * 0.14, y1); x.lineTo(c + cw * 0.5, fy + 4); x.lineTo(c - cw * 0.5, fy + 4); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,236,170,.25)'; x.beginPath(); x.ellipse(c, fy + 1, cw * 0.44, 7, 0, 0, TAU); x.fill(); x.restore(); }
+  r.set.forEach((l, i) => {
+    const w = r.who[i], [name, col, hair] = WHO[w], c = cw * (i + 0.5), gone = K.out.includes(i), guilty = K.st === 'done' && K.won && i === on, mood = guilty ? 'wow' : K.st === 'done' && !K.won && i === on ? 'smile' : 'flat', cy = 0.6, bw = Math.max(cw * 0.6, width(x, '532 nm', nar ? 14 : 16, 800) + 12), bh = nar ? 21 : 26, hx = bw / 2 / ph2 - 0.015;
+    x.save(); if (gone && i !== on) x.globalAlpha = 0.38; x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(c, fy, ph2 * 0.17, 5, 0, 0, TAU); x.fill(); People.stand(x, c, fy, ph2, 0, { top: col, pants: ['#7f8aa0', '#221a33', '#22385c', '#6b5638', '#333a4a'][w], shoe: '#1b1f29', hair, mood, near: [[hx + 0.02, 0.53], [hx, cy]], far: [[hx + 0.02, 0.53], [hx, cy]] }); hat(x, w, c, fy - 0.878 * ph2, 0.086 * ph2);
+    /* each holds a board with the wavelength */
+    x.fillStyle = '#f7f3e6'; rr(x, c - bw / 2, fy - cy * ph2 - bh / 2, bw, bh, 3); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); txt(x, l + ' nm', c, fy - cy * ph2 + 1, { a: 'center', s: nar ? 14 : 16, w: 800, c: '#1a1410' }); for (const k of [-1, 1]) disc(x, c + k * bw / 2, fy - cy * ph2 + bh * 0.1, ph2 * 0.03, People.SKIN, '#f4f7fb', 1.2);
+    x.restore(); txt(x, gone ? 'cleared' : name, c, H - (floor - (nar ? 4 : 6)) / 2, { a: 'center', s: nar ? 13 : 15, w: 700, c: guilty ? '#ffe04a' : gone ? '#9be8b4' : i === on ? '#fff' : '#d3d8e2' });
+  });
+  if (K.st === 'test' && K.t > 1.3) over(); Game.banner(x, W, nar);
+  const out = [['Slit separation d', unit(f(r.d, 2), 'mm')], ['Slits to screen, L', unit(f(r.L, 1), 'm')]]; if (K.st === 'done') out.push(['Δy of the laser you tested', unit(f(gap(r, r.set[K.pick]), 2), 'mm')]); if (K.st === 'done' && K.won) out.push(['Δy in the photo', unit(f(r.dy, 2), 'mm')]); tiles($('gout'), out, 'Δy = Lλ / d');
+}
+$('c4').addEventListener('click', e => { if (!Game.on || K.st === 'test' || (K.st === 'done' && K.won)) return; const b = $('c4').getBoundingClientRect(), k = spots.w * 5 / b.width, i = Math.floor((e.clientX - b.left) * k / spots.w); if ((e.clientY - b.top) * k > spots.y && i >= 0 && i < 5) choose(i); });
+fresh(); Game.setup({ canvas: 'c4', aria: 'A black and white photo of a row of bright fringes above a ruler, and five suspects who each hold a board with the wavelength of their laser.', draw });
+window.GameTest = { K, get R() { return R; }, gap, fresh, go, choose, LASERS, show() { choose(R.set.indexOf(R.lam)); go(); } };
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'yd', from: 0.15, to: 0.30, base: { yl: 600, yL: 2 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The slits move apart, from 0.150 mm to 0.300 mm.' },
+    { control: 'yl', from: 450, to: 650, base: { yd: 0.2, yL: 2 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The light goes from 450 nm to 650 nm.' },
+    { control: 'yL', from: 1.5, to: 3, base: { yd: 0.2, yl: 600 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The screen moves back, from 1.5 m to 3.0 m.' },
+  ],
+  mystery: { control: 'yl', name: 'the wavelength λ', unit: 'nm', min: 420, max: 680, hide: ['Δy', 'λ'], how: 'Measure Δy on the ruler, bright to bright, and use it to work out λ. Measure across several fringes and divide.' },
+  real: { 'Δy': 0.02 },
+  table: { read: ['Δy'], skip: ['gr'] },
+});
+</script>
+</body>
+</html>

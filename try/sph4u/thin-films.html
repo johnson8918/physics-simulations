@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thin films · SPH4U</title>
+<meta name="description" content="Change a soap film’s thickness and see why it shows colours, or goes black.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=57"></script>
+<script src="../assets/site.js?v=46"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Light reflecting from the two surfaces of a thin film, the two reflected waves and their sum, and a strip of reflected colours."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A soap film gets so thin that almost nothing is left. Will it look bright, coloured or black?</span></p>
+      <p><b>Try</b> <span>Lower the thickness slowly, all the way to zero. Then switch to the coating and find where <span class="nb">550 nm</span> light cancels.</span></p>
+      <p><b>Explain</b> <span>Which reflections invert the wave? Why does the thinnest soap film look different from the thinnest coating?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Thin films</h1>
+    <p class="note">Light reflects from the front and the back of a film. The two reflected waves add together, so the thickness decides which colours you see.</p>
+    <div class="seg" role="group" aria-label="Film" id="mode"><button data-v="soap" aria-pressed="true">Soap film in air</button><button data-v="coat" aria-pressed="false">Coated lens</button></div>
+    <p class="dr-hint">Drag the bottom of the film, or the knob on the colour strip.</p>
+    <div class="ctl dr"><label for="th">Film thickness t <output id="tho"></output></label><input type="range" id="th" min="0" max="600" step="1" value="310" data-unit="nm"></div>
+    <div class="ctl"><label for="wl">Wavelength in air λ <output id="wlo"></output></label><input type="range" id="wl" min="400" max="700" step="5" value="550"></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Light hits the film straight on. The rays are drawn at an angle so that they can be told apart, and the thickness is not to scale.</p></footer>
+<script src="../assets/kit.js?v=4"></script>
+<script src="../assets/drag.js?v=5"></script>
+<script>
+{
+const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, tiles, unit, set, seg, loop, nm, srgb, pure, reduce , LS, LR, LP } = Kit;
+let mode = 'soap', ph = 0.8, cache = {};
+const FILM = { soap: { n: 1.33, nb: 1, name: 'Soap film', flip2: false, col: '#2f7fa6' }, coat: { n: 1.38, nb: 1.52, name: 'Coating', flip2: true, col: '#7a6bb5' } };
+seg($('mode'), v => { mode = v; $('th').value = v === 'soap' ? 310 : 100; Kit.refill(); });
+/* brightness of the reflection, from 0 (cancelled) to 1 (fully in step) */
+const refl = (t, l, M) => { const d = TAU * 2 * M.n * t / l; return (1 + Math.cos(d + (M.flip2 ? 0 : Math.PI))) / 2; };
+const white = [0, 0, 0]; for (let l = 400; l <= 700; l += 10) nm(l).forEach((v, i) => white[i] += v);
+function colour(t, M) { const c = [0, 0, 0]; for (let l = 400; l <= 700; l += 10) { const r = refl(t, l, M); nm(l).forEach((v, i) => c[i] += v * r); } return 'rgb(' + srgb(c.map((v, i) => v / white[i])) + ')'; }
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.72, 1, 570), M = FILM[mode], t = +$('th').value, l = +$('wl').value, r = refl(t, l, M), lc = pure(l);
+  if (!reduce) ph = (ph + dt * 0.55) % 1; $('tho').textContent = f(t, 0) + ' nm'; $('wlo').textContent = f(l, 0) + ' nm'; back(x, W, H);
+
+  /* the film and the two rays */
+  const S = nar ? { x: 0, y: 0, w: W - 20, h: H * 0.4 - 10 } : { x: 0, y: 0, w: W * 0.49 - 24, h: H - 140 }, y0 = S.h * (nar ? 0.5 : 0.56), th = mix(2, nar ? S.h * 0.33 : 104, t / 600), thin = !nar && S.w < 330, y1 = y0 + th, tan = 0.42;
+  x.save(); x.translate(nar ? 10 : 14, nar ? 10 : 17); panel(x, 0, 0, S.w, S.h); rr(x, 0, 0, S.w, S.h, 12); x.clip();
+  x.fillStyle = M.col; x.globalAlpha = 0.55; x.fillRect(S.x, y0, S.w, th); x.globalAlpha = 1; if (mode === 'coat') { x.fillStyle = '#31505e'; x.fillRect(S.x, y1, S.w, S.h - y1); } line(x, [[S.x, y0], [S.x + S.w, y0]], '#dbe8f5', 1.6); line(x, [[S.x, y1], [S.x + S.w, y1]], '#dbe8f5', 1.6);
+  const cx = S.w * (nar ? 0.44 : 0.38), up = y0 - (nar ? 40 : 52), p1 = [cx, y0], dn = th * tan * 0.75, sep = 18 + 2 * dn, p2 = [cx + sep / 2, y1], p3 = [cx + sep, y0], ray = (a, b, c, w) => { line(x, [a, b], c, w); const m = [mix(a[0], b[0], 0.55), mix(a[1], b[1], 0.55)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > 26) arrow(x, m[0] - (b[0] - a[0]) / L * 12, m[1] - (b[1] - a[1]) / L * 12, m[0] + (b[0] - a[0]) / L * 9, m[1] + (b[1] - a[1]) / L * 9, c, w + 1.2); };
+  ray([cx - up * tan, y0 - up], p1, lc, 4); ray(p1, p2, lc, 3); ray(p2, p3, lc, 3); ray(p1, [cx + up * tan, y0 - up], C.CY, 3.4); ray(p3, [p3[0] + up * tan, y0 - up], C.OR, 3.4);
+  txt(x, 'light in', cx - up * tan + (nar ? 8 : 0), y0 - up - 13, { a: nar ? 'right' : 'center', s: 13, w: 700 }); txt(x, '1', cx + up * tan - 2, y0 - up - 13, { a: 'center', s: 15, w: 800, c: C.CY }); txt(x, '2', p3[0] + up * tan, y0 - up - 13, { a: 'center', s: 15, w: 800, c: C.OR });
+  const lab = (s, y) => txt(x, s, 12, y, { s: 13, w: 700 }), fits = th > (thin ? 44 : nar ? 21 : 24); lab('air, n = 1.00', y0 - 16); lab(mode === 'coat' ? 'glass, n = 1.52' : 'air, n = 1.00', y1 + 18); if (fits && thin) { lab(M.name + ',', (y0 + y1) / 2 - 9); lab('n = ' + f(M.n, 2), (y0 + y1) / 2 + 9); } else if (fits) lab(M.name + ', n = ' + f(M.n, 2), (y0 + y1) / 2); else { txt(x, M.name + ', n = ' + f(M.n, 2), S.w - 10, y0 - 34, { a: 'right', s: 13, w: 700 }); line(x, [[S.w - 24, y0 - 24], [S.w - 24, y0 - 2]], '#fff', 1.6); }
+  const tx = S.w - (nar ? 74 : 78); if (fits) { arrow(x, tx, (y0 + y1) / 2, tx, y0 + 1, '#fff', 1.8); arrow(x, tx, (y0 + y1) / 2, tx, y1 - 1, '#fff', 1.8); txt(x, 't', tx + 9, (y0 + y1) / 2, { s: 15, w: 700 }); }
+  x.restore();
+
+  /* reflected waves side by side, then their sum */
+  const R = nar ? { x: 10, y: H * 0.4 + 2, w: W - 20, h: H * 0.6 - 88 } : { x: W * 0.49, y: 14, w: W * 0.51 - 14, h: H - 134 }, rows = 3, rh = R.h / rows, turns = 2 * M.n * t / l, sh2 = turns + (M.flip2 ? 0.5 : 0), am = Math.min(rh * (nar ? 0.19 : 0.135), 17), wx = R.x + (nar ? 146 : 12), ww = R.x + R.w - 12 - wx;
+  const wave = (i, ti, ex, fn, c, w = 3) => { const y = R.y + rh * i, cy = y + rh * (nar ? 0.5 : 0.62); panel(x, R.x, y + 3, R.w, rh - 6); txt(x, ti, R.x + 13, nar ? cy - 8 : y + 19, { s: 13, w: 700, c: i === 2 ? C.TX : c }); if (ex) txt(x, ex, nar ? R.x + 13 : R.x + R.w - 12, nar ? cy + 9 : y + 19, { a: nar ? 'left' : 'right', s: nar ? 12 : 13, c: C.TX }); line(x, [[wx, cy], [wx + ww, cy]], 'rgba(255,255,255,.2)', 1); const p = []; for (let u = 0; u <= 1.0001; u += 1 / 120) p.push([wx + u * ww, cy - fn(u) * am]); line(x, p, c, w); };
+  const base = u => TAU * (u * 3 - ph);
+  wave(0, 'Wave 1, front', nar ? 'inverted (½λ)' : 'inverted (shifted ½λ)', u => Math.sin(base(u) + Math.PI), C.CY);
+  wave(1, 'Wave 2, back', (M.flip2 ? 'inverted, ' : 'not inverted, ') + (nar ? '+' + f(turns, 2) + 'λ' : f(turns, 2) + 'λ behind'), u => Math.sin(base(u) + TAU * sh2 * -1 + 0), C.OR);
+  const verdict = r > 0.9 ? 'constructive' : r < 0.1 ? 'destructive' : 'partly in step'; wave(2, nar ? 'Sum' : 'Sum of both', verdict, u => (Math.sin(base(u) + Math.PI) + Math.sin(base(u) - TAU * sh2)) , r < 0.02 ? C.TM : lc, 3.4);
+
+  /* colour strip for white light */
+  const Q = { x: nar ? 14 : 22, w: W - (nar ? 28 : 44), y: H - (nar ? 58 : 66), h: nar ? 26 : 30 }, key = mode + Math.round(Q.w); if (!cache[key]) cache[key] = Array.from({ length: Math.ceil(Q.w / 2) + 1 }, (_, i) => colour(Math.min(600, i * 2 / Q.w * 600), M));
+  txt(x, nar ? 'White light: reflected colour at each thickness' : 'In white light: the reflected colour at each thickness', Q.x, Q.y - 15, { s: nar ? 12.5 : 14, w: 700 });
+  cache[key].forEach((c, i) => { x.fillStyle = c; x.fillRect(Q.x + i * 2, Q.y, Math.min(2.6, Q.w - i * 2), Q.h); }); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.4; x.strokeRect(Q.x, Q.y, Q.w, Q.h);
+  for (let v = 0; v <= 600; v += nar ? 200 : 100) txt(x, v + (v === 600 ? ' nm' : ''), Q.x + v / 600 * Q.w + (v === 0 ? 0 : v === 600 ? 4 : 0), Q.y + Q.h + 14, { a: v === 0 ? 'left' : v === 600 ? 'right' : 'center', s: 12, c: C.TM });
+  const mx = Q.x + t / 600 * Q.w; x.fillStyle = '#fff'; x.beginPath(); x.moveTo(mx, Q.y + 3); x.lineTo(mx - 6, Q.y - 6); x.lineTo(mx + 6, Q.y - 6); x.fill(); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#0a0f1a', 4); line(x, [[mx, Q.y], [mx, Q.y + Q.h]], '#fff', 2);
+
+  { const ox = nar ? 10 : 14, oy = nar ? 10 : 17, lo = 2, hi = nar ? S.h * 0.33 : 104; Drag.show(x, [{ key: 'strip', x: mx, y: Q.y + Q.h / 2, dir: 'ew', set: { th: a => (a - Q.x) / Q.w * 600 } }, { key: 'film', x: ox + S.w - (fits ? 26 : 54), y: oy + y1, R: nar ? 8 : 9, dir: 'ns', set: { th: (a, b) => (b - oy - y0 - lo) / (hi - lo) * 600 } }]); }
+  tiles($('out'), [['Wavelength in the film', unit(f(l / M.n, 0), 'nm')], ['Extra distance 2t', unit(f(2 * t, 0), 'nm')], ['Reflected brightness', Math.min(100, Math.round(LR('Brightness', Math.round(r * 100), 0))) + '%'], ['In white light', `<span style="display:inline-block;width:64px;height:24px;border-radius:6px;vertical-align:-5px;border:1px solid var(--line);background:${colour(t, M)}"></span>`]],
+    'λ<sub>film</sub> = λ/n, and each inversion acts like an extra ½λ');
+});
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'th', from: 100, to: 205, base: { pre: '#mode [data-v=soap]', wl: 550 }, read: 'Reflected', name: 'the brightness of the reflection', say: 'The soap film gets thicker, from 100 nm to 205 nm. The light is 550 nm.' },
+    { control: 'wl', from: 400, to: 700, base: { pre: '#mode [data-v=soap]', th: 0 }, read: 'Reflected', name: 'the brightness of the reflection', say: 'The soap film is so thin that its thickness hardly counts. The light changes from violet to red.' },
+    { control: 'pre', from: '#mode [data-v=soap]', to: '#mode [data-v=coat]', base: { wl: 550 }, read: 'Wavelength in the', name: 'the wavelength inside the film', say: 'The film changes from soap, n = 1.33, to a lens coating, n = 1.38.' },
+  ],
+  real: { 'Brightness': 0.03 },
+  table: { first: [{ name: 'Film', get: () => Lab.picked('#mode button') }], read: ['Wavelength in the', 'Extra distance', 'Reflected'] },
+});
+</script>
+</body>
+</html>
