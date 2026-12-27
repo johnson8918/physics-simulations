@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Games and Simulations</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=64">
+<link rel="preload" as="script" href="catalogue.js?v=65">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -180,6 +180,7 @@ footer :focus-visible{outline-color:#22b8f0}
 @media print{.cl,.bar,.pick{display:none!important}body{display:block}}
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important;animation:none!important}}
 .pick button{white-space:nowrap}
+@media(max-width:340px){.pick span{min-width:0}.pick button{gap:6px}}
 @media(max-width:380px){.pick{gap:6px}.pick button{padding-left:12px;padding-right:12px}}
 </style>
 <script>try { if (localStorage.getItem('tabs') === 'off') document.documentElement.classList.add('notabs'); } catch (e) {}</script>
@@ -205,7 +206,7 @@ footer :focus-visible{outline-color:#22b8f0}
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone.</p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Games</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=64"></script>
+<script src="catalogue.js?v=65"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
