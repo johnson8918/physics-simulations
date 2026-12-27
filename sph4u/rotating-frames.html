@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=28"></script>
-<script src="../assets/site.js?v=28"></script>
+<script src="../catalogue.js?v=29"></script>
+<script src="../assets/site.js?v=29"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A merry-go-round from above, with a rider holding a rope tied to the centre pole"></canvas></div>
@@ -71,7 +71,7 @@ $('re').onclick = reset; ['cr', 'cT'].forEach(i => $(i).addEventListener('input'
 
 const CO = '#e2b8ff';
 /* drawn by the same code as the game's teachers, further down */
-const RIDER = { top: '#e9eef6', sleeve: '#f6f8fb', hair: '#2a1c14', shine: '#7a5a42', shoe: '#c8434e', leg: '#31508c', sit: 1 }, FRIEND = { top: '#8a5bd0', sleeve: '#a27be0', hair: '#7a3b1e', shine: '#b8703f', shoe: '#e9eef6', leg: '#3a4668', tail: 1 };
+const RIDER = { top: '#ffc933', sleeve: '#ffd75e', hair: '#3a241a', shine: '#8a6248', shoe: '#e5383b', leg: '#4f79bd', sit: 1 }, FRIEND = { top: '#b48cff', sleeve: '#c9acff', hair: '#8f4524', shine: '#c97f4a', shoe: '#7a4fd0', leg: '#5a6fae', tail: 1 };
 
 Kit.loop((dt, now) => {
   if (Game.on) { Game.draw(now * 1000); return; }
@@ -91,13 +91,16 @@ Kit.loop((dt, now) => {
   if (Q.off && (seen || Q.path.length < 2)) Q.path.push([p, Q.t]);
   if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) { line(x, A, 'rgba(8,13,24,.75)', 6, [3, 7]); line(x, A, '#fff', 3.4, [3, 7]); } }
   else if (Q.path.length > 1) { const A = Q.path.map(([q, t]) => S(q, t)); line(x, A, '#0b111d', 6); line(x, A, '#fff', 3); disc(x, ...A[0], 5, '#fff', '#0b111d', 2); }
+  /* the rider's light edge goes under the rope, and the rider over it */
+  const sit = part => at(p, a + Math.PI, () => { RIDER.wow = Q.off; teacher(x, sc * k, RIDER, Q.off ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, -Math.sin(a + Math.PI + turn), part); });
   /* rope: tight to the hands, or loose on the deck once the rider lets go */
   const rope = (pts) => { line(x, pts, '#0b111d', 7); line(x, pts, '#f3e3bd', 4); line(x, pts, '#b98f52', 4, [1.6, 5]); };
   if (Q.off) { const A = [], b0 = w * Q.t0 + (Q.t - Q.t0) * w + turn; for (let i = 0; i <= 26; i++) { const l = (r - 0.4 * k) * 0.72 * i / 26, b = b0 + 0.34 * Math.sin(i * 0.62) * (i / 26); A.push([O[0] + l * sc * Math.cos(b), O[1] - l * sc * Math.sin(b)]); } rope(A); }
-  else rope([O, S([(r - 0.36 * k) * Math.cos(a), (r - 0.36 * k) * Math.sin(a)])]);
+  else if (seen) sit(1);
+  if (!Q.off) rope([O, S([(r - 0.36 * k) * Math.cos(a), (r - 0.36 * k) * Math.sin(a)])]);
   disc(x, ...O, 0.13 * sc, '#c5cfdd', '#0b111d', 2.5); disc(x, ...O, 0.095 * sc, '#e3e9f2', '#8fa1bb', 1.5); disc(x, ...O, 0.045 * sc, '#e0b23c', '#0b111d', 1.5);
   /* the rider keeps turning at the same rate after letting go: nothing twists them */
-  if (seen) at(p, a + Math.PI, () => { RIDER.wow = Q.off; teacher(x, sc * k, RIDER, Q.off ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, -Math.sin(a + Math.PI + turn)); });
+  if (seen) sit(Q.off ? 0 : 2);
   const Fc = m * w * w * r, l = Math.hypot(O[0] - P[0], O[1] - P[1]) || 1, ux = (O[0] - P[0]) / l, uy = (O[1] - P[1]) / l, big = Math.min(4.8 * Math.sqrt(Fc) + 8, r * sc * 0.78);
   const lab = (t, sub, px, py, col) => { x.font = '700 17px "Hanken Grotesk",system-ui,sans-serif'; x.save(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,11,20,.9)'; x.lineWidth = 5; const w0 = x.measureText(t).width; x.textAlign = 'left'; x.textBaseline = 'middle'; const w1 = w0 + (sub ? 9 : 0); x.strokeText(t, px - w1 / 2, py); x.shadowColor = '#060b16'; x.shadowBlur = 6; for (let i = 0; i < 3; i++) sym(x, t, sub, px, py, { a: 'center', c: col, s: 17 }); x.restore(); };
   const two = (x0, y0, x1, y1, col) => dart(x, [x0, y0], [x1, y1], 4.8, col);
@@ -137,7 +140,7 @@ Kit.loop((dt, now) => {
 /* Deck metres have Ms. Vector on the + side of x. The deck is at the angle phi over the ground (counterclockwise is +) and turns at w.
    A throw leaves the thrower's place at speed u over the deck, so over the ground it also has the velocity w x r of that place. After that nothing pushes it. */
 const EDGE = 1.6, REACH = 0.25, HAND = 0.3, SLOW = 0.25, OUT = 2.27, INK = '#0b111d', SKIN = '#f0c9a0';
-const WHO = [{ name: 'Mr. Li', p: [0, 0], top: '#4a5262', sleeve: '#566073', hair: '#15181f', shine: '#66738b', shoe: '#8a5530', leg: '#38578c', li: 1 }, { name: 'Ms. Vector', p: [EDGE, 0], top: '#ef8336', sleeve: '#f39a55', hair: '#6b3d22', shine: '#a86f45', shoe: '#7a4a86', leg: '#3a4668', tail: 1 }, { name: 'Mr. Joule', p: [-EDGE, 0], top: '#2f9c78', sleeve: '#e9eef6', hair: '#c9ced8', shine: '#f7f9fc', shoe: '#3c2a20', leg: '#5a4a3c', bald: 1 }];
+const WHO = [{ name: 'Mr. Li', p: [0, 0], top: '#e5383b', sleeve: '#f25c54', hair: '#15181f', shine: '#66738b', shoe: '#a8683c', leg: '#4f79bd', li: 1 }, { name: 'Ms. Vector', p: [EDGE, 0], top: '#b48cff', sleeve: '#c9acff', hair: '#7a4526', shine: '#b87d4e', shoe: '#7a4fd0', leg: '#5a6fae', tail: 1 }, { name: 'Mr. Joule', p: [-EDGE, 0], top: '#2fb380', sleeve: '#a9ecc9', hair: '#d5dae3', shine: '#fbfcfe', shoe: '#8a5a3c', leg: '#8f7a62', bald: 1 }];
 const PLAY = [[0, 1], [1, 2], [2, 0], [0, 2], [2, 1], [1, 0]]; /* every way across: the one who catches throws next */
 const K = { st: 'aim', view: 'P', n: 0, first: 0, clean: true, phi: 0.5, psi: Math.PI / 2, tau: 0, sign: 0 };
 const turned = (p, q) => { const c = Math.cos(q), s = Math.sin(q); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; }, gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -180,9 +183,12 @@ function turning(x, name, half, sc, O, q, paint) {
   x.save(); x.translate(...O); x.rotate(-q); x.drawImage(h.c, -size / 2, -size / 2, size, size); x.restore();
 }
 const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const shape = (c, pts, fill, edge = INK, w = 0.018) => { c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
-const spot = (c, a, b, r, fill, edge = INK, w = 0.018) => { c.beginPath(); c.arc(a, b, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
-const strip = (c, pts, col, w) => { c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+/* glow: while it is above 0, the same shapes are drawn in the light colour of the edge round a person, that much wider */
+let glow = 0; const RIM = '#f7fafe', way = (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); };
+const ink = (c, fill, edge, w) => { if (glow) { if (!edge) return; fill = edge = RIM; w += glow; } if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
+const shape = (c, pts, fill, edge = INK, w = 0.018) => { way(c, pts); c.closePath(); ink(c, fill, edge, w); };
+const spot = (c, a, b, r, fill, edge = INK, w = 0.018) => { c.beginPath(); c.arc(a, b, r, 0, TAU); ink(c, fill, edge, w); };
+const strip = (c, pts, col, w) => { way(c, pts); ink(c, null, col, w); };
 /* leaves from above: rounded clumps in three greens, from the outside in */
 function crown(c, a, b, r, n) {
   const R = dice(n); c.save(); c.translate(a, b); const clump = (k, d, m, col, edge) => { const p = []; for (let i = 0; i < m; i++) { const q = (i + 0.3 * R()) * TAU / m; p.push([d * r * Math.cos(q), d * r * Math.sin(q), k * r * (0.9 + 0.25 * R())]); } if (edge) { c.fillStyle = INK; for (const [u, v, s] of p) { c.beginPath(); c.arc(u, v, s + 0.02, 0, TAU); c.fill(); } } c.fillStyle = col; c.beginPath(); for (const [u, v, s] of p) { c.moveTo(u + s, v); c.arc(u, v, s, 0, TAU); } c.fill(); return p; };
@@ -204,8 +210,8 @@ function park(x, O, sc, W, H, turn) {
     /* a ring of paving stones round a bed of bark chips */
     spot(c, 0.03, 0.05, 2.86, 'rgba(6,24,16,.3)', null); spot(c, 0, 0, 2.82, '#39434f', null);
     for (let i = 0; i < 64; i++) { const q = i * TAU / 64, w = TAU / 64 * 0.45, g = ['#8d99a6', '#a3aeb9', '#7b8794', '#98a3ae'][Math.floor(R() * 4)], P = (d, u) => [d * Math.cos(u), d * Math.sin(u)]; shape(c, [P(2.63, q - w), P(2.8, q - w * 0.96), [...P(2.83, q), ...P(2.8, q + w * 0.96)], P(2.63, q + w)], g, '#2a323c', 0.014); strip(c, [P(2.77, q - w * 0.6), P(2.78, q + w * 0.2)], 'rgba(255,255,255,.3)', 0.014); }
-    spot(c, 0, 0, 2.6, '#7d5636', INK, 0.022);
-    for (let i = 0; i < 430; i++) { const q = R() * TAU, d = 2.02 + 0.54 * R(), a = d * Math.cos(q), b = d * Math.sin(q), u = R() * Math.PI, s = 0.025 + 0.03 * R(); strip(c, [[a - s * Math.cos(u), b - s * Math.sin(u)], [a + s * Math.cos(u), b + s * Math.sin(u)]], ['#8d6340', '#6a472c', '#976c48', '#704c30'][i % 4], 0.022); }
+    spot(c, 0, 0, 2.6, '#5b4a3c', INK, 0.022);
+    for (let i = 0; i < 300; i++) { const q = R() * TAU, d = 2.02 + 0.54 * R(), a = d * Math.cos(q), b = d * Math.sin(q), u = R() * Math.PI, s = 0.025 + 0.03 * R(); strip(c, [[a - s * Math.cos(u), b - s * Math.sin(u)], [a + s * Math.cos(u), b + s * Math.sin(u)]], ['#655344', '#514135'][i % 2], 0.022); }
     /* a bench with somebody's bag and mug on it */
     c.save(); c.translate(-3.3, 0.15); c.fillStyle = 'rgba(6,24,16,.32)'; rr(c, -0.24, -0.72, 0.62, 1.62, 0.05); c.fill();
     for (const b of [-0.66, 0.66]) { rr(c, -0.34, b - 0.045, 0.66, 0.09, 0.03); c.fillStyle = '#39455a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.016; c.stroke(); }
@@ -222,30 +228,26 @@ function park(x, O, sc, W, H, turn) {
     for (const [a, b, n] of [[-2.55, 1.95, 5], [2.62, -1.9, 9]]) { const Q = dice(n * 31); crown(c, a, b, 0.32, n); for (let k = 0; k < 7; k++) { const q = Q() * TAU, d = 0.22 * Math.sqrt(Q()); spot(c, a + d * Math.cos(q), b + d * Math.sin(q), 0.035, '#f07a9a', '#8c2f4c', 0.01); } }
   });
 }
-/* the platform: painted steel with a raised tread, a riveted rim and bent rails to hold on to */
+/* the platform: two close, quiet tones, so that the turning still shows and the people stand out. No tread, no bright paint */
 function ride(x, O, sc, q, turn, open) { /* open: no rails beside the rider of the simulation */
   x.save(); x.translate(...O); x.rotate(-turn); x.fillStyle = 'rgba(8,10,14,.42)'; x.beginPath(); x.arc(0.05 * sc, 0.08 * sc, 2.1 * sc, 0, TAU); x.fill(); x.restore();
   turning(x, open ? 'ride2' : 'ride', 2.16, sc, O, q, c => {
-    const P = (d, u) => [d * Math.cos(u), d * Math.sin(u)]; spot(c, 0, 0, 2.09, '#8495ad', INK, 0.03);
-    const col = ['#ad3f4a', '#bd8b34', '#2e67a3', '#2b7f5a'], lit = ['#c25560', '#cf9f48', '#417bb7', '#3b936c'], low = ['#8f313b', '#a07428', '#245487', '#216a49'];
-    for (let i = 0; i < 8; i++) { const u = -(i + 1) * TAU / 8, v = -i * TAU / 8, k = i % 4; c.save(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1.97, u, v); c.closePath(); c.fillStyle = col[k]; c.fill(); c.clip();
-      c.strokeStyle = low[k]; c.lineWidth = 0.09; c.beginPath(); c.arc(0, 0, 1.93, u, v); c.stroke(); c.strokeStyle = lit[k]; c.lineWidth = 0.022; c.beginPath(); c.arc(0, 0, 1.86, u, v); c.stroke();
-      for (let d = 0.5, n = 0; d < 1.82; d += 0.125, n++) { const m = Math.floor(d * TAU / 8 / 0.125); for (let j = 0; j < m; j++) { const w = u + (j + 0.5) * (v - u) / m, [a, b] = P(d, w), t = w + ((j + n) % 2 ? 0.75 : -0.75), h = 0.026; strip(c, [[a - h * Math.cos(t), b - h * Math.sin(t)], [a + h * Math.cos(t), b + h * Math.sin(t)]], lit[k], 0.017); } }
-      c.restore(); }
-    for (let i = 0; i < 8; i++) { const u = i * TAU / 8; strip(c, [P(0.36, u), P(1.97, u)], INK, 0.03); strip(c, [P(0.38, u + 0.012), P(1.95, u + 0.009)], 'rgba(255,255,255,.22)', 0.01); }
-    spot(c, 0, 0, 1.975, null, INK, 0.024); c.strokeStyle = '#d5deea'; c.lineWidth = 0.028; c.beginPath(); c.arc(0, 0, 2.045, 0, TAU); c.stroke(); for (let i = 0; i < 40; i++) spot(c, ...P(2.022, (i + 0.5) * TAU / 40), 0.016, '#eef3f9', '#3c4a60', 0.009);
-    spot(c, 0, 0, 0.38, '#5d6e88', INK, 0.024); spot(c, 0, 0, 0.33, '#71839e', '#8fa1bb', 0.014); for (let i = 0; i < 8; i++) spot(c, ...P(0.285, (i + 0.5) * TAU / 8), 0.02, '#d5deea', INK, 0.01);
-    for (let i = 0; i < 8; i++) { if (open && (!i || i === 7)) continue; const u = -(i + 0.5) * TAU / 8; c.save(); c.rotate(u); strip(c, [[1.5, 0.035], [1.9, 0.035]], 'rgba(6,10,18,.35)', 0.07);
-      for (const d of [1.46, 1.9]) { spot(c, d, 0, 0.058, '#9fb0c6', INK, 0.014); for (const m of [0.7, 2.27, 3.84, 5.41]) spot(c, d + 0.038 * Math.cos(m), 0.038 * Math.sin(m), 0.008, '#39455a', null); }
-      strip(c, [[1.46, 0], [1.9, 0]], INK, 0.088); strip(c, [[1.46, 0], [1.9, 0]], '#cbd6e4', 0.058); strip(c, [[1.58, 0], [1.78, 0]], '#e0b23c', 0.058); strip(c, [[1.47, -0.013], [1.89, -0.013]], 'rgba(255,255,255,.75)', 0.013); for (const d of [1.55, 1.81]) strip(c, [[d, -0.028], [d, 0.028]], INK, 0.012); c.restore(); }
+    const P = (d, u) => [d * Math.cos(u), d * Math.sin(u)]; spot(c, 0, 0, 2.09, '#5f7088', INK, 0.03);
+    for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1.97, i * TAU / 8, (i + 1) * TAU / 8); c.closePath(); c.fillStyle = i % 2 ? '#2f4057' : '#374a63'; c.fill(); }
+    for (let i = 0; i < 8; i++) strip(c, [P(0.36, i * TAU / 8), P(1.97, i * TAU / 8)], '#26354a', 0.016);
+    spot(c, 0, 0, 1.975, null, INK, 0.022); for (let i = 0; i < 16; i++) spot(c, ...P(2.03, (i + 0.5) * TAU / 16), 0.014, '#8b9bb2', null);
+    spot(c, 0, 0, 0.36, '#2a394f', '#26354a', 0.016);
+    for (let i = 0; i < 8; i++) { if (open && (!i || i === 7)) continue; const u = -(i + 0.5) * TAU / 8; c.save(); c.rotate(u); for (const d of [1.5, 1.88]) spot(c, d, 0, 0.045, '#5f7088', INK, 0.012); strip(c, [[1.5, 0], [1.88, 0]], INK, 0.072); strip(c, [[1.5, 0], [1.88, 0]], '#7c8da6', 0.046); c.restore(); }
   });
 }
 /* a teacher seen from high up, facing +x, s pixels a metre. hands: where the two hands are, left one first; look: how far the head is turned;
    seen: 1 when they face the bottom of the picture, where the face shows, and -1 when they face away and only the hair does */
-function teacher(x, s, o, hands, look, seen) {
+/* first a light edge all round, then the person. part: 1 for the edge alone, 2 for the person alone */
+function teacher(x, s, o, hands, look, seen, part) { if (part !== 2) { glow = 0.066; try { figure(x, s, o, hands, look, seen); } finally { glow = 0; } } if (part !== 1) figure(x, s, o, hands, look, seen); }
+function figure(x, s, o, hands, look, seen) {
   const e = 0.017, F = (1 - clamp(seen, -1, 1)) / 2; x.save(); x.scale(s, s); x.lineJoin = x.lineCap = 'round';
   const limb = (p, w, c) => { strip(x, p, INK, w + 2 * e); strip(x, p, c, w); }, up = p => p.map(([a, b]) => [a, -b]);
-  x.fillStyle = 'rgba(5,9,18,.35)'; x.beginPath(); x.ellipse(0.02, 0.03, 0.2, 0.33, 0, 0, TAU); x.fill();
+  if (glow) { x.fillStyle = 'rgba(5,9,18,.4)'; x.beginPath(); x.ellipse(0.01, 0.02, 0.24, 0.37, 0, 0, TAU); x.fill(); }
   /* sitting: legs out along the floor */
   if (o.sit) for (const m of [-1, 1]) { limb([[0.04, m * 0.09], [0.32, m * 0.125], [0.54, m * 0.105]], 0.115, o.leg); strip(x, [[0.29, m * 0.09], [0.31, m * 0.15]], 'rgba(8,13,24,.4)', 0.012); strip(x, [[0.55, m * 0.06], [0.55, m * 0.15]], '#f4f7fb', 0.03); shape(x, [[0.56, m * 0.105 - 0.055], [0.66, m * 0.105 - 0.07, 0.69, m * 0.105 - 0.03], [0.705, m * 0.105, 0.69, m * 0.105 + 0.03], [0.66, m * 0.105 + 0.07, 0.56, m * 0.105 + 0.055]], o.shoe, INK, e); for (const a of [0.6, 0.63]) strip(x, [[a, m * 0.105 - 0.024], [a, m * 0.105 + 0.024]], 'rgba(255,255,255,.75)', 0.01); }
   /* knees and shoes in front */
@@ -257,17 +259,17 @@ function teacher(x, s, o, hands, look, seen) {
     spot(x, h[0] - g * 0.045 * Math.sin(u) * -1, -(h[1] - g * 0.045 * Math.cos(u)), 0.024, SKIN, INK, 0.014); spot(x, h[0], -h[1], 0.052, SKIN, INK, 0.015); for (const v of [-0.4, 0.1, 0.6]) strip(x, up([[h[0] + 0.024 * Math.cos(u + v), h[1] + 0.024 * Math.sin(u + v)], [h[0] + 0.045 * Math.cos(u + v * 0.9), h[1] + 0.045 * Math.sin(u + v * 0.9)]]), 'rgba(140,88,50,.75)', 0.009); }
   /* shoulders and clothes */
   const body = [[0.1, 0], [0.115, 0.17, 0.05, 0.24], [0, 0.3, -0.065, 0.25], [-0.145, 0.15, -0.135, 0], [-0.145, -0.15, -0.065, -0.25], [0, -0.3, 0.05, -0.24], [0.115, -0.17, 0.1, 0]]; shape(x, body, o.top, INK, e);
-  x.save(); shape(x, body, null, null); x.clip();
+  if (!glow) { x.save(); shape(x, body, null, null); x.clip();
   if (o.bald) { for (const m of [-1, 1]) { x.fillStyle = o.sleeve; x.beginPath(); x.ellipse(-0.005, m * 0.275, 0.12, 0.075, 0, 0, TAU); x.fill(); strip(x, [[-0.12, m * 0.205], [-0.01, m * 0.196, 0.09, m * 0.205]], INK, 0.012); for (const [a, b] of [[-0.09, 0.165], [0.075, 0.165]]) shape(x, [[a, m * b - 0.03], [a + 0.024, m * b], [a, m * b + 0.03], [a - 0.024, m * b]], '#f0c75a', null); } }
-  else if (o.tail) { for (const m of [-1, 1]) { for (const b of [0.185, 0.225]) strip(x, [[-0.12, m * b], [-0.01, m * (b - 0.012), 0.1, m * b]], 'rgba(150,66,16,.6)', 0.011); } shape(x, [[0.16, 0.13], [0.02, 0.15, -0.06, 0.12], [-0.06, -0.12], [0.02, -0.15, 0.16, -0.13]], '#f4f0e6', INK, 0.012); }
-  else { for (const m of [-1, 1]) strip(x, [[-0.1, m * 0.18], [0, m * 0.165, 0.09, m * 0.18]], '#2f3643', 0.014); shape(x, [[0.12, 0.115], [0, 0.155, -0.1, 0.1], [-0.1, -0.1], [0, -0.155, 0.12, -0.115]], '#394150', INK, 0.012); }
-  x.restore();
+  else if (o.tail) { for (const m of [-1, 1]) { for (const b of [0.185, 0.225]) strip(x, [[-0.12, m * b], [-0.01, m * (b - 0.012), 0.1, m * b]], 'rgba(84,44,168,.55)', 0.011); } shape(x, [[0.16, 0.13], [0.02, 0.15, -0.06, 0.12], [-0.06, -0.12], [0.02, -0.15, 0.16, -0.13]], '#f4f0e6', INK, 0.012); }
+  else { for (const m of [-1, 1]) strip(x, [[-0.1, m * 0.18], [0, m * 0.165, 0.09, m * 0.18]], '#8f1d22', 0.014); shape(x, [[0.12, 0.115], [0, 0.155, -0.1, 0.1], [-0.1, -0.1], [0, -0.155, 0.12, -0.115]], '#b3262c', INK, 0.012); }
+  x.restore(); }
   /* the head */
   x.rotate(-look); const S = F * 0.06; /* facing away, the face slides out of sight under the hair */
   if (o.tail) { x.save(); x.translate(-0.12, 0); x.scale(0.5 + 0.5 * F, 1 - 0.1 * (1 - F)); x.translate(0.12, 0); shape(x, [[-0.1, 0.035], [-0.2, 0.09, -0.27, 0.05], [-0.33, 0.02, -0.36, -0.035], [-0.27, -0.03, -0.24, -0.05], [-0.17, -0.07, -0.1, -0.035]], o.hair, INK, e); strip(x, [[-0.17, 0.02], [-0.25, 0.03, -0.31, -0.01]], o.shine, 0.011); x.restore(); strip(x, [[-0.155, -0.045], [-0.17, 0, -0.155, 0.045]], INK, 0.05); strip(x, [[-0.155, -0.04], [-0.17, 0, -0.155, 0.04]], '#46c0d8', 0.028); }
   for (const m of [-1, 1]) { spot(x, 0.012, m * 0.146, 0.03, SKIN, INK, 0.014); strip(x, [[0.004, m * 0.15], [0.02, m * 0.158]], '#a8744c', 0.009); }
   shape(x, [[0.17, 0], [0.17, 0.075, 0.1, 0.115], [0.04, 0.155, -0.03, 0.14], [-0.14, 0.11, -0.14, 0], [-0.14, -0.11, -0.03, -0.14], [0.04, -0.155, 0.1, -0.115], [0.17, -0.075, 0.17, 0]], SKIN, INK, e);
-  if (F < 0.93) { x.save(); shape(x, [[0.17, 0], [0.17, 0.075, 0.1, 0.115], [0.04, 0.155, -0.03, 0.14], [-0.14, 0], [-0.03, -0.14], [0.04, -0.155, 0.1, -0.115], [0.17, -0.075, 0.17, 0]], null, null); x.clip(); const X = a => a + S;
+  if (F < 0.93 && !glow) { x.save(); shape(x, [[0.17, 0], [0.17, 0.075, 0.1, 0.115], [0.04, 0.155, -0.03, 0.14], [-0.14, 0], [-0.03, -0.14], [0.04, -0.155, 0.1, -0.115], [0.17, -0.075, 0.17, 0]], null, null); x.clip(); const X = a => a + S;
     for (const m of [-1, 1]) { x.fillStyle = 'rgba(226,120,90,.35)'; x.beginPath(); x.arc(X(0.105), m * 0.082, 0.02, 0, TAU); x.fill(); strip(x, [[X(0.036), m * 0.03], [X(0.026), m * 0.055, X(0.04), m * 0.082]], o.bald ? '#8f98a8' : o.hair, 0.014); spot(x, X(0.07), m * 0.053, 0.0145, INK, null); spot(x, X(0.066), m * 0.053 - 0.004, 0.005, '#fff', null); if (o.tail) strip(x, [[X(0.06), m * 0.068], [X(0.052), m * 0.08]], INK, 0.009); }
     if (o.li) { for (const m of [-1, 1]) { rr(x, X(0.044), m * 0.054 - 0.036, 0.052, 0.072, 0.01); x.fillStyle = 'rgba(247,250,254,.45)'; x.fill(); x.strokeStyle = '#05070c'; x.lineWidth = 0.014; x.stroke(); } strip(x, [[X(0.064), -0.018], [X(0.064), 0.018]], '#05070c', 0.013); for (const m of [-1, 1]) strip(x, [[X(0.06), m * 0.09], [X(0.04), m * 0.14]], '#05070c', 0.012); }
     if (o.bald) { for (const m of [-1, 1]) { spot(x, X(0.07), m * 0.053, 0.034, 'rgba(247,250,254,.4)', '#7a5a1e', 0.011); } strip(x, [[X(0.07), -0.019], [X(0.07), 0.019]], '#7a5a1e', 0.01); shape(x, [[X(0.106), 0], [X(0.1), 0.045, X(0.128), 0.062], [X(0.136), 0.03, X(0.13), 0], [X(0.136), -0.03, X(0.128), -0.062], [X(0.1), -0.045, X(0.106), 0]], '#dfe4ec', INK, 0.009); }
@@ -305,7 +307,7 @@ function play(dt) {
   /* the teachers, each looking at the ball */
   const at = fly || over ? gnd ? S(K.r.ground(Math.max(K.tau, K.r.t0)), K.phi0) : S(K.r.deck(Math.max(K.tau, K.r.t0))) : S([A[0] + HAND * Math.cos(to + a), A[1] + HAND * Math.sin(to + a)]);
   WHO.forEach((o, m) => {
-    const c = S(o.p), see = Math.atan2(c[1] - at[1], at[0] - c[0]), s = sc * (nar ? 1.22 : 1.12); let face = m === i ? mid + a * 0.55 : m === j ? mid + Math.PI : see, hands = [[0.1, 0.27], [0.1, -0.27]];
+    const c = S(o.p), see = Math.atan2(c[1] - at[1], at[0] - c[0]), s = sc * (nar ? 1.32 : 1.22); let face = m === i ? mid + a * 0.55 : m === j ? mid + Math.PI : see, hands = [[0.1, 0.27], [0.1, -0.27]];
     const has = over && K.r.got === m, hold = (d, q, w) => [[d * Math.cos(q) - w * Math.sin(q), d * Math.sin(q) + w * Math.cos(q)], [d * Math.cos(q) + w * Math.sin(q), d * Math.sin(q) - w * Math.cos(q)]];
     if (m === i) hands = K.st === 'aim' ? hold(HAND * sc / s, a * 0.45, 0.095) : hold(0.36, a * 0.45, 0.07);
     else if (has) { face = see + Math.sin(face - see) * 0.3; hands = hold(HAND * sc / s, see - face, 0.095); } else if (m === j) hands = hold(0.27, 0, 0.13);
