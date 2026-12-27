@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golf shot on a slope · SPH3U</title>
+<meta name="description" content="Hit a golf ball from a hillside and work out how far along the slope it lands.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=70"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A golfer hits a ball on a hillside. In the game, a hole with a flag stands farther along the slope. Where the ball lands, its horizontal, vertical and along-the-slope distances are marked."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p class="onS"><b>Predict</b> <span>You swing at the same speed every time. For the longest shot up the hill, is the best angle 45°, a smaller one or a larger one?</span></p>
+      <p class="onS"><b>Try</b> <span>Keep v<sub>i</sub> at 15 m/s and swing at different angles. The spots where earlier balls landed stay on the hill. Then tilt the hill downhill and do it again.</span></p>
+      <p class="onG" hidden><b>Predict</b> <span>You want to reach a hole uphill with the slowest swing you can. Is the best angle 45°, a smaller one or a larger one?</span></p>
+      <p class="onG" hidden><b>Try</b> <span>Read the slope and the distance to the hole. Pick an angle, work out the v<sub>i</sub> that reaches the hole, then swing to check. Uphill and downhill holes both come up.</span></p>
+      <p><b>Explain</b> <span>How does the best angle change as the slope tilts? Which equation links Δd<sub>x</sub> and Δd<sub>y</sub> where the ball lands?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Golf shot on a slope</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game" data-auto><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <p class="note onS">Hit a ball up or down a hill, then see how far it went across, up or down, and along the slope. White posts mark every 10 m.</p>
+    <p class="note onG" hidden>The game places the hole, and you get three balls for it. Work out a speed and an angle that reach it from the tee, then swing. A ball that lands within 0.3&nbsp;m of the hole drops in. White posts mark every 10 m.</p>
+    <p class="onG" id="gmsg" role="status" style="font-weight:700" hidden></p>
+    <div class="ctl"><label for="sv"><span>Launch speed v<sub>i</sub></span> <output id="svo"></output></label><input type="range" id="sv" min="5" max="20" step="0.1" value="15"></div>
+    <div class="ctl"><label for="sa"><span>Launch angle θ above the horizontal</span> <output id="sao"></output></label><input type="range" id="sa" min="5" max="80" step="1" value="50"></div>
+    <div class="ctl onS"><label for="sl">Slope angle φ <output id="slo"></output></label><input type="range" id="sl" min="-40" max="40" step="1" value="15"></div>
+    <label class="sw">Show velocity components <input type="checkbox" id="sc"></label>
+    <div class="row"><button class="btn acc" id="go">Swing</button><button class="btn onS" id="re">Reset</button><button class="btn onG" id="nh" hidden>New hole</button></div>
+    <p class="onG" id="score" style="font-weight:700" hidden>Holes made: 0 of 0</p>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance and spin are ignored, so speeds stay at those of a chip or a pitch shot. At the top speed, air would make a real ball land roughly 15% shorter, and spin makes real golf balls lift and curve. The golfer is drawn larger than life, and the ball beside the golfer is about three times its true size. The hole is drawn 0.6 m wide, to show how close counts. A real one is about 0.11 m wide.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=23"></script>
+<script>
+{
+Sfx.use('swing', 'strike', 'turf', 'knock');
+const { $, C, D, TAU, f, clamp, mix, fit, txt, line, arrow, sym, disc, tiles, unit, set, loop, LS, LR, LP } = Kit;
+const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81, STEP = 0.2, BACK = 0.62, DOWN = 0.2, NEAR = 0.3, FAR = 3; /* a ball that lands within NEAR metres of the hole drops in, and one more than FAR metres away lets the golfer down */
+/* a right-handed golfer who faces us, so the target is on our right. (px, py) is the ground under the hips, h the height; all points are fractions of h, y up.
+   o: sad (true after a bad miss), back, down (0 to 1), after (s since the strike), done (s since the landing), ground(x), slope, ball (where the club meets the ball), loft (rad) */
+const INK = '#0a101d';
+function golfer(x, px, py, h, o) {
+  const P = q => [px + q[0] * h, py - q[1] * h], ease = u => u * u * (3 - 2 * u), SK = '#e0a878', SH = '#2fa7a0', PT = '#e9e3d2', GL = '#f4f6fa';
+  const joint = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1], d0 = Math.hypot(dx, dy) || 1e-6, d = clamp(d0, Math.abs(l1 - l2) + 1e-3, (l1 + l2) * 0.9995), m = (d * d + l1 * l1 - l2 * l2) / (2 * d), q = Math.sqrt(Math.max(0, l1 * l1 - m * m)), ux = dx / d0, uy = dy / d0; return [[a[0] + ux * m - uy * q * side, a[1] + uy * m + ux * q * side], [a[0] + ux * d, a[1] + uy * d]]; };
+  /* the swing: A turns the arms about the chest, B the club, both from straight down and toward the right */
+  const K = [0.055, 0.475], tq = Math.atan2(o.ball[0] - K[0], K[1] - o.ball[1]), len = Math.hypot(o.ball[0] - K[0], K[1] - o.ball[1]), chest = [0, 0.765], A0 = Math.atan2(K[0] - chest[0], chest[1] - K[1]), R0 = Math.hypot(K[0] - chest[0], K[1] - chest[1]);
+  const top = [-1.95, -3.5], fin = [2.25, 4.35], b = ease(o.back), d = o.down * o.down, f = o.after ? 1 - (1 - clamp(o.after / 0.5, 0, 1)) ** 2.2 : 0; let A = mix(mix(A0, top[0], b), A0, d), B = mix(mix(tq, top[1], b), tq, d ** 1.35); if (o.after) { A = mix(A0, fin[0], f); B = mix(tq, fin[1], f); }
+  const rest = ease(clamp((o.done - 0.35) / 0.5, 0, 1)), low = o.sad ? rest : 0, turn = o.after ? f : b * (1 - d), shift = 0.05 * f * (1 - rest) - 0.025 * b * (1 - d), hip = [shift, 0.482 - 0.012 * (1 - f)], sc = [shift * 0.9 - 0.012 * b * (1 - d), hip[1] + 0.285], wS = mix(0.096, 0.064, turn), wH = mix(0.066, 0.056, turn);
+  /* feet on the slope; the back heel lifts in the finish */
+  const heel = f * (1 - rest), ft = [[-0.125, 0], [0.125, 0]].map(q => [q[0], o.ground(q[0])]); hip[1] += Math.min(0, Math.min(ft[0][1], ft[1][1]) * 0.75 + 0.02); sc[1] = hip[1] + 0.285 - 0.022 * low;
+  const kC = [sc[0], sc[1]], hands = lerp2([kC[0] + R0 * Math.sin(A), kC[1] - R0 * Math.cos(A)], [0.215, 0.5 + o.ground(0.215) * 0.6], rest), cane = Math.atan2(0.02, 1), Bc = mix(B, B > 3.2 ? TAU + cane : cane, rest), L = mix(len, Math.max(0.2, (hands[1] - o.ground(0.23)) / Math.cos(cane)), rest);
+  /* tapered limbs: half-widths change from joint to joint, with one outline round the whole limb */
+  const tl = (q, w, c, ink = 3) => { for (const [k, e] of ink ? [[INK, ink / 2], [c, 0]] : [[c, 0]]) { x.fillStyle = k; x.beginPath(); q.forEach((a, i) => { const [u, v] = P(a), r = w[i] * h / 2 + e; x.moveTo(u + r, v); x.arc(u, v, r, 0, TAU); if (i) { const [m, n] = P(q[i - 1]), s = w[i - 1] * h / 2 + e, l = Math.hypot(u - m, v - n) || 1, a0 = -(v - n) / l, b0 = (u - m) / l; x.moveTo(m + a0 * s, n + b0 * s); x.lineTo(m - a0 * s, n - b0 * s); x.lineTo(u - a0 * r, v - b0 * r); x.lineTo(u + a0 * r, v + b0 * r); x.closePath(); } }); x.fill('nonzero'); } };
+  const pen = (c, w, pts, curve) => { x.strokeStyle = c; x.lineWidth = Math.max(0.7, w * h); x.lineCap = x.lineJoin = 'round'; x.beginPath(); pts.forEach((a, i) => i ? a.length === 4 ? x.quadraticCurveTo(...P(a), ...P([a[2], a[3]])) : x.lineTo(...P(a)) : x.moveTo(...P(a))); x.stroke(); }, PD = '#c9c0a8', SD = '#1f7f79', TR = '#f4f6fa', FE = '#39424f', SKD = '#c08656';
+  /* legs: the knees point at us when he stands, the front one turns in on the way back and the back one drives through after the strike */
+  const leg = i => { const s0 = i ? 1 : -1, a = [ft[i][0] + (i ? 0 : 0.035 * heel), ft[i][1] + 0.035 + (i ? 0 : 0.05 * heel)], top0 = [hip[0] + s0 * wH * 0.6, hip[1]], [k0, e] = joint(top0, a, 0.235, 0.232, s0), md = [(top0[0] + e[0]) / 2, (top0[1] + e[1]) / 2], c = i ? 0.35 - 0.75 * b * (1 - d) * (o.after ? 0 : 1) - 0.25 * heel : 0.35 - 1.2 * heel, k = [md[0] + (k0[0] - md[0]) * c, md[1] + (k0[1] - md[1]) * c], sl = o.slope;
+    /* a two-tone shoe with a dark sole, and a white sock under a trouser leg that ends in a straight hem */
+    const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
+    const up = !i && heel > 0.3, t0 = up ? [e[0] - 0.004, e[1] + 0.006] : [e[0] - 0.02 * Math.cos(sl) * s0, e[1] - 0.02 * Math.sin(sl) * s0 - 0.01], t1 = up ? [e[0] + 0.026, e[1] - 0.048] : [e[0] + s0 * 0.056 * Math.cos(sl), e[1] - 0.012 + s0 * 0.056 * Math.sin(sl)], n = up ? [-0.02, -0.011] : [0.021 * Math.sin(sl), -0.021 * Math.cos(sl)];
+    tl([[mix(e[0], k[0], 0.4), mix(e[1], k[1], 0.4)], e], [0.04, 0.04], '#fbfcfe'); tl([t0, t1], [0.054, 0.046], TR); x.save(); x.beginPath(); x.arc(...P([mix(t0[0], t1[0], 0.5), mix(t0[1], t1[1], 0.5) + 0.004]), 0.016 * h, 0, TAU); x.fillStyle = '#8a5a34'; x.fill(); x.restore(); pen(FE, 0.014, [[t0[0] + n[0], t0[1] + n[1]], [t1[0] + n[0] * 0.92, t1[1] + n[1] * 0.92]]);
+    cuffed(x, P(k), P(e), 0.056 * h, 0.06 * h, INK, 1.5, () => tl([top0, k, [e[0], e[1] + 0.03]], [0.088, 0.07, 0.056], PT)); /* the shaded side, a crease down the front, a fold at the knee and a turned-up cuff */
+    pen(PD, 0.016, [[top0[0] - 0.026, top0[1] - 0.04], [k[0] - 0.022, k[1]], [mix(e[0], k[0], 0.32) - 0.016, mix(e[1], k[1], 0.32)]]); pen(PD, 0.009, [[k[0] + 0.004, k[1] + 0.012], [k[0] + 0.024, k[1] + 0.004]]); };
+  const cu = [Math.sin(Bc), -Math.cos(Bc)], club = () => { const u = cu, on = (l, s = 0) => [hands[0] + u[0] * l - u[1] * s, hands[1] + u[1] * l + u[0] * s], tip = on(L), w = Math.max(1.6, 0.018 * h); for (const [c, q, a, e] of [[INK, w + 2.4, on(-0.035), tip], ['#c3ccd9', w, on(0), tip]]) { x.strokeStyle = c; x.lineWidth = q; x.lineCap = 'round'; x.beginPath(); x.moveTo(...P(a)); x.lineTo(...P(e)); x.stroke(); } pen('#fff', 0.006, [on(0.13, 0.003), on(L * 0.92, 0.003)]);
+    /* the grip, with its wrapping */
+    pen(INK, 0.034, [on(-0.035), on(0.1)]); pen(FE, 0.024, [on(-0.035), on(0.1)]); for (let i = 0; i < 4; i++) pen('#6b7688', 0.007, [on(0.06 + i * 0.013, -0.01), on(0.066 + i * 0.013, 0.01)]);
+    /* the head of an iron, seen from its toe: more loft lays the face back. The grooves are on the face, and a short neck joins the shaft */
+    x.save(); x.translate(...P(tip)); x.rotate(-(Bc - tq)); const z = 0.135 * h, k = 0.05 * h, c = Math.cos(o.loft), s = Math.sin(o.loft), x0 = 0.02 * h, y0 = 0.03 * h, G = (g, m) => [x0 - z * s * g - k * m * c, y0 - z * c * g + k * m * s]; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0 - z * s, y0 - z * c); x.quadraticCurveTo(x0 - z * s - k * 0.5, y0 - z * c - k * 0.3, x0 - z * s - k * 0.62, y0 - z * c + k * 0.3); x.lineTo(x0 - k * 1.7, y0 - k * 0.1); x.quadraticCurveTo(x0 - k, y0 + k * 0.35, x0, y0); x.closePath(); x.strokeStyle = INK; x.lineWidth = 2.6; x.lineJoin = 'round'; x.stroke(); x.fillStyle = '#eef2f8'; x.fill(); x.save(); x.clip(); x.fillStyle = '#a9b5c6'; x.beginPath(); x.moveTo(x0 - k * 1.8, y0 + k * 0.4); x.lineTo(x0 - z * s * 0.55 - k * 1.1, y0 - z * c * 0.55); x.lineTo(x0 - z * s * 0.45 - k * 0.5, y0 - z * c * 0.2); x.lineTo(x0 - k * 0.3, y0 + k * 0.4); x.closePath(); x.fill(); x.restore(); x.strokeStyle = '#6b7688'; x.lineWidth = Math.max(0.7, 0.007 * h); x.beginPath(); for (const g of [0.3, 0.48, 0.66]) { x.moveTo(...G(g, 0.1)); x.lineTo(...G(g, 0.42)); } x.stroke(); x.restore(); };
+  const away = o.after ? (f > 0.5 ? 1 : -1) : turn > 0.45 ? 0 : -1;
+  /* a short sleeve: round at the shoulder, straight at the cuff with a white trim, and joined to the shirt with no outline between them */
+  const sleeve = (a, e, far) => { const l = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1e-6, u = [(e[0] - a[0]) / l, (e[1] - a[1]) / l], n = [-u[1], u[0]], m = [a[0] + u[0] * l * 0.7, a[1] + u[1] * l * 0.7], q = [], col = far ? SD : SH; for (let k = 0; k <= 10; k++) { const c = 0.036 * Math.cos(Math.PI * k / 10), s = 0.036 * Math.sin(Math.PI * k / 10); q.push([a[0] + n[0] * c - u[0] * s, a[1] + n[1] * c - u[1] * s]); } for (const k of [-0.042, 0.042]) q.push([m[0] + n[0] * k, m[1] + n[1] * k]);
+    x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...P(p)) : x.moveTo(...P(p))); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = col; x.fill(); if (!far) line(x, [P(a), P([mix(a[0], sc[0], 0.5), a[1] - 0.006])], SH, 0.071 * h - 0.5);
+    const at = (t, s) => [a[0] + u[0] * l * t + n[0] * s, a[1] + u[1] * l * t + n[1] * s]; x.lineCap = 'butt'; pen(TR, 0.014, [at(0.6, -0.034), at(0.6, 0.034)]); if (!far) pen(SD, 0.009, [at(0.3, -0.026), at(0.42, -0.004)]); };
+  /* a hand: closed round the grip, or loose. dir points along what it holds */
+  const fist = (q, dir, c, far) => { const u = dir, n = [-u[1], u[0]], on = (l, s) => [q[0] + u[0] * l + n[0] * s, q[1] + u[1] * l + n[1] * s], r = 0.026; x.beginPath(); for (const [i, p] of [on(-r, -r * 0.7), on(-r * 0.7, -r * 1.05), on(r * 0.7, -r * 1.05), on(r, -r * 0.7), on(r, r * 0.7), on(r * 0.7, r * 1.05), on(-r * 0.7, r * 1.05), on(-r, r * 0.7)].entries()) i ? x.lineTo(...P(p)) : x.moveTo(...P(p)); x.closePath(); x.strokeStyle = INK; x.lineWidth = 2.6; x.lineJoin = 'round'; x.stroke(); x.fillStyle = c; x.fill(); x.lineWidth = 1.4; x.strokeStyle = c; x.stroke(); for (const l of [-0.33, 0.33]) pen(c === GL ? '#9aa7ba' : SKD, 0.0085, [on(l * r, r * 0.1), on(l * r, r * 0.95)]); };
+  const wv = rest, hold = [[hands[0] + cu[0] * 0.046, hands[1] + cu[1] * 0.046], hands]; let free = null;
+  const arm = i => { const s0 = i ? 1 : -1, wave = i ? 0 : wv, side = o.after ? f : 0, sh = [sc[0] + mix(s0 * (wS - 0.012), i ? 0.03 : -0.01, side), sc[1] - 0.014 + 0.012 * wave * (1 - low) - 0.008 * low], to = wave ? lerp2(hold[0], low ? [-0.128, sc[1] - 0.345] : [-0.2, sc[1] + 0.27], wave) : hold[i], [e, w] = joint(sh, to, 0.165, 0.165, /* which way the elbow bends: out while the hands hang, down once they are out to the side. In between the arm swings toward us */ i ? (rest && !low ? 1 : mix(1, -1, ease(clamp((A - 0.1) / 0.85, 0, 1)))) : (wave > 0.3 ? 1 : mix(-1, 1, ease(clamp((-A - 0.4) / 0.5, 0, 1))))), far = i === away; tl([sh, e, w], [0.056, 0.047, 0.036], far ? '#cf9767' : SK); if (!far) pen(SKD, 0.009, [[e[0] - 0.008, e[1] - 0.004], [e[0] + 0.012, e[1] + 0.006]]); sleeve(sh, e, far); if (i) { /* the glove's cuff */ tl([lerp2(w, e, 0.1), lerp2(w, e, 0.22)], [0.038, 0.04], GL, 2.4); } if (!i && wave > 0.02) { const l = Math.hypot(w[0] - e[0], w[1] - e[1]) || 1; free = [w, [(w[0] - e[0]) / l, (w[1] - e[1]) / l]]; } };
+  const inFront = !(o.after && f > 0.55) && !(b > 0.75 && d < 0.35 && !o.after), grips = () => { fist(hands, cu, GL); if (free) fist(...free, SK); else fist(hold[0], cu, SK); }; if (!inFront) club();
+  if (away >= 0) arm(away); leg(0); leg(1);
+  /* the seat of the trousers joins the legs, with a pocket on each side */
+  tl([[hip[0] - wH * 0.62, hip[1] - 0.004], [hip[0] + wH * 0.62, hip[1] - 0.004]], [0.084, 0.084], PT, 0); pen(PD, 0.009, [[hip[0] - 0.002, hip[1] - 0.006], [hip[0] - 0.002, hip[1] - 0.052]]); for (const s of [-1, 1]) pen(PD, 0.009, [[hip[0] + s * wH * 0.62, hip[1] - 0.012], [hip[0] + s * (wH * 0.98), hip[1] - 0.046]]);
+  /* neck, then the shirt: shaded on one side, with a band across the chest */
+  tl([[sc[0] + 0.004, sc[1]], [sc[0] + 0.004, sc[1] + 0.06]], [0.054, 0.05], '#cf9767');
+  const bx = sc[0], by = sc[1], wO = wS + 0.018, wB = wH + 0.016, shirt = () => { x.beginPath(); x.moveTo(...P([hip[0] - wB, hip[1] - 0.004])); for (const s of [-1, 1]) { const q = [[bx + s * wO, by - 0.05], [bx + s * (wO + 0.002), by + 0.012], [bx + s * wO * 0.72, by + 0.026], [bx + s * 0.034, by + 0.044]].map(P); if (s < 0) { x.lineTo(...q[0]); x.quadraticCurveTo(...q[1], ...q[2]); x.lineTo(...q[3]); } else { x.lineTo(...q[3]); x.lineTo(...q[2]); x.quadraticCurveTo(...q[1], ...q[0]); } } x.lineTo(...P([hip[0] + wB, hip[1] - 0.004])); x.closePath(); };
+  shirt(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = SH; x.fill(); x.save(); shirt(); x.clip(); const down = t => [mix(sc[0], hip[0], t), mix(by, hip[1], t)], m1 = down(0.46);
+  x.fillStyle = SD; x.beginPath(); x.moveTo(...P([bx - wO - 0.03, by + 0.05])); x.lineTo(...P([bx - wO * 0.66, by + 0.02])); x.quadraticCurveTo(...P([m1[0] - wH * 0.5, m1[1]]), ...P([hip[0] - wB * 0.55, hip[1] - 0.02])); x.lineTo(...P([hip[0] - wB - 0.05, hip[1] - 0.02])); x.closePath(); x.fill(); pen(TR, 0.02, [[m1[0] - 0.16, m1[1] + 0.02], [m1[0], m1[1], m1[0] + 0.16, m1[1] + 0.02]]);
+  pen(SD, 0.01, [[hip[0] + 0.012, hip[1] + 0.075], [hip[0] + 0.03, hip[1] + 0.05, hip[0] + 0.034, hip[1] + 0.026]]); pen(SD, 0.01, [[hip[0] - 0.014, hip[1] + 0.055], [hip[0] - 0.004, hip[1] + 0.04, hip[0] - 0.002, hip[1] + 0.026]]); x.restore();
+  /* belt and buckle, collar, and two buttons */
+  x.lineCap = 'butt'; line(x, [P([hip[0] - wH - 0.013, hip[1] + 0.006]), P([hip[0] + wH + 0.013, hip[1] + 0.006])], INK, 0.03 * h + 1.6); line(x, [P([hip[0] - wH - 0.011, hip[1] + 0.006]), P([hip[0] + wH + 0.011, hip[1] + 0.006])], '#6b4a30', 0.026 * h); { const [a, e] = P([hip[0] + 0.002, hip[1] + 0.006]), q = 0.017 * h; x.fillStyle = '#ecbf74'; x.fillRect(a - q, e - q * 0.8, 2 * q, 1.6 * q); x.strokeStyle = INK; x.lineWidth = 0.9; x.strokeRect(a - q, e - q * 0.8, 2 * q, 1.6 * q); }
+  const cx = bx + 0.004; pen(SD, 0.012, [[cx, by - 0.012], [cx, by - 0.092]]); for (const v of [0.04, 0.07]) disc(x, ...P([cx + 0.001, by - v]), Math.max(0.7, 0.0075 * h), TR, null); for (const s of [-1, 1]) { x.beginPath(); for (const [i, q] of [[cx + s * 0.03, by + 0.05], [cx, by + 0.004], [cx + s * 0.018, by - 0.026], [cx + s * 0.052, by + 0.022]].entries()) i ? x.lineTo(...P(q)) : x.moveTo(...P(q)); x.closePath(); x.fillStyle = TR; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2; x.lineJoin = 'round'; x.stroke(); }
+  /* the head looks down at the ball, then turns to follow it */
+  const r = 0.092 * h, look = o.after ? clamp(o.after / 0.35, 0, 1) : 0, hd = P([sc[0] + 0.004 + 0.012 * look + 0.016 * low, sc[1] + 0.128 - 0.018 * low]), e0 = look > 0.5, HR = '#4a2f1c', H = q => { x.beginPath(); q.forEach((p, i) => { const k = p.map(v => v * r); if (!i) x.moveTo(...k); else if (k.length === 4) x.quadraticCurveTo(...k); else x.lineTo(...k); }); }, ink = (w, c = INK) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(); }, fill = c => { x.fillStyle = c; x.fill(); }; x.save(); x.translate(...hd); x.rotate(e0 ? -0.16 * (1 - rest) + 0.3 * low : 0.1); x.lineJoin = x.lineCap = 'round';
+  if (!e0) {
+    for (const q of [-1, 1]) { disc(x, q * r * 0.96, r * 0.14, r * 0.21, SK, INK, 1.3); H([[q * 0.98, 0.06], [q * 0.9, 0.16], [q * 0.98, 0.26]]); ink(Math.max(0.7, r * 0.07), SKD); }
+    H([[-0.94, -0.3], [-0.98, 0.42, -0.6, 0.8], [0, 1.24, 0.6, 0.8], [0.98, 0.42, 0.94, -0.3]]); x.closePath(); ink(3); fill(SK); /* hair at the temples, and the shadow of the peak */ for (const q of [-1, 1]) { H([[q * 0.96, -0.3], [q * 0.97, 0.12], [q * 0.8, 0.2], [q * 0.76, -0.3]]); x.closePath(); fill(HR); } H([[-0.76, -0.3], [-0.76, -0.02], [0, 0.2, 0.76, -0.02], [0.76, -0.3]]); x.closePath(); fill(SKD);
+    /* eyes on the ball, a small nose, and a mouth set for the swing */
+    for (const q of [-0.3, 0.38]) { H([[q - 0.13, 0.2], [q, 0.32, q + 0.13, 0.2]]); ink(Math.max(1.1, r * 0.13)); } H([[0.05, 0.3], [0.16, 0.5, 0, 0.52]]); ink(Math.max(0.8, r * 0.085), '#a8744c'); H([[-0.14, 0.72], [0.06, 0.8, 0.26, 0.7]]); ink(Math.max(1, r * 0.1));
+    /* a white cap with seams, a button and a red peak */
+    H([[-1.04, -0.12], [-1.12, -1.2, 0, -1.2], [1.12, -1.2, 1.04, -0.12], [0, -0.5, -1.04, -0.12]]); x.closePath(); ink(3); fill('#fff'); x.save(); x.clip(); H([[-1.2, -0.1], [-1.2, -1.2], [-0.5, -1.2], [-0.86, -0.7, -0.74, -0.1]]); x.closePath(); fill('#d3dbe7'); x.restore(); for (const q of [-0.42, 0.42]) { H([[0, -1.17], [q * 1.4, -0.9, q * 1.3, -0.36]]); ink(Math.max(0.7, r * 0.07), '#a9b5c6'); } disc(x, 0, -r * 1.18, r * 0.11, '#e23d4d', INK, 1);
+    H([[-1.02, -0.2], [0, -0.66, 1.02, -0.2], [0.98, 0.04], [0, -0.2, -0.98, 0.04]]); x.closePath(); fill('#e23d4d'); ink(1.5); H([[-0.8, -0.16], [0, -0.44, 0.8, -0.16]]); ink(Math.max(0.7, r * 0.07), '#a3283a');
+  } else {
+    const glad = !o.sad && rest > 0.4; H([[-0.6, 0.62], [-0.98, 0.2, -0.92, -0.3], [-0.74, -1.02, 0.08, -1.02], [0.82, -0.98, 0.88, -0.22], [0.9, 0], [1.12, 0.24, 1.02, 0.32], [0.89, 0.34], [0.9, 0.64], [0.82, 1.02, 0.36, 1.02], [-0.28, 1.02, -0.6, 0.62]]); x.closePath(); ink(3); fill(SK); H([[-0.62, 0.6], [-1.02, 0.2, -0.98, -0.34], [-0.08, -0.34], [-0.06, 0], [-0.24, 0.04], [-0.42, -0.1], [-0.44, 0.36], [-0.5, 0.48, -0.62, 0.6]]); x.closePath(); fill(HR); H([[-0.06, -0.34], [0.9, -0.34], [0.9, -0.12], [0.3, -0.06, -0.06, -0.16]]); x.closePath(); fill(SKD);
+    x.beginPath(); x.ellipse(-0.24 * r, 0.16 * r, r * 0.17, r * 0.23, 0, 0, TAU); fill(SK); ink(Math.max(0.9, r * 0.09), '#8a5a34'); H([[-0.24, 0.06], [-0.16, 0.18], [-0.26, 0.26]]); ink(Math.max(0.7, r * 0.06), SKD); disc(x, 0.55 * r, 0.06 * r, Math.max(1.1, r * 0.12), INK, null);
+    if (low > 0.4) { H([[0.4, 0.8], [0.6, 0.54, 0.86, 0.66]]); ink(Math.max(1.2, r * 0.14)); H([[0.38, -0.1], [0.72, -0.2]]); ink(Math.max(1, r * 0.1)); } else if (glad) { H([[0.36, 0.46], [0.6, 0.54, 0.86, 0.46], [0.8, 0.84, 0.56, 0.82], [0.4, 0.76, 0.36, 0.46]]); x.closePath(); fill('#7a2230'); ink(Math.max(0.9, r * 0.09)); H([[0.42, 0.51], [0.6, 0.57, 0.82, 0.51]]); ink(Math.max(0.9, r * 0.11), '#fff'); } else { H([[0.42, 0.54], [0.6, 0.74, 0.84, 0.58]]); ink(Math.max(1.1, r * 0.11)); }
+    H([[-1.06, -0.22], [-1.14, -1.24, 0, -1.24], [0.96, -1.22, 1.0, -0.36], [0, -0.3, -1.06, -0.22]]); x.closePath(); ink(3); fill('#fff'); x.save(); x.clip(); H([[-1.3, 0], [-1.3, -1.3], [-0.6, -1.3], [-0.94, -0.7, -0.7, 0]]); x.closePath(); fill('#d3dbe7'); x.restore(); H([[-0.04, -1.22], [-0.44, -0.8, -0.34, -0.32]]); ink(Math.max(0.7, r * 0.07), '#a9b5c6'); H([[0.02, -1.22], [0.5, -0.9, 0.46, -0.36]]); ink(Math.max(0.7, r * 0.07), '#a9b5c6'); disc(x, -r * 0.02, -r * 1.22, r * 0.11, '#e23d4d', INK, 1); H([[-1.02, -0.24], [0, -0.36, 0.94, -0.42]]); ink(Math.max(1, r * 0.12), '#e23d4d');
+    H([[0.62, -0.5], [1.4, -0.54, 1.72, -0.16], [1.1, -0.26, 0.6, -0.2]]); x.closePath(); fill('#e23d4d'); ink(1.5);
+  }
+  x.restore();
+  if (inFront) club(); for (const i of [0, 1]) if (i !== away) arm(i); grips();
+}
+const lerp2 = (a, b, u) => a.map((v, i) => v + ((b[i] || 0) - v) * u);
+/* flat, outlined balls: the seams and patches carry the look. a is how far the ball has turned */
+function golfBall(x, px, py, r, a) {
+  if (r < 5) return disc(x, px, py, r, '#fff', INK, 0.9); /* too small for dimples to show */
+  disc(x, px, py, r, '#fff', null); x.fillStyle = '#c3ccda'; x.strokeStyle = '#94a1b5'; x.lineWidth = Math.max(0.7, r * 0.055);
+  /* three rings of dimples, flatter near the edge as on a real ball */
+  for (const [n, q, o] of [[1, 0, 0], [6, 0.4, 0], [12, 0.75, 0.26]]) for (let i = 0; i < n; i++) { const e = a + o + i * TAU / n; x.beginPath(); x.ellipse(px + q * r * Math.cos(e), py + q * r * Math.sin(e), r * 0.13 * Math.sqrt(1 - q * q * 0.8), r * 0.13, e, 0, TAU); x.fill(); x.stroke(); }
+  disc(x, px, py, r, 'rgba(0,0,0,0)', '#111827', Math.max(1.3, r * 0.13));
+}
+/* velocity and its two components, drawn from the edge of a ball of radius r. k is pixels per m/s, the same for every launch */
+function velocity(x, b, r, vx, vy, k) {
+  const v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = -vy / v, s = Math.sign(-vy), ex = b[0] + r + vx * k, ey = b[1] + s * r - vy * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k), both = Math.abs(vy) * k > 6 && vx * k > 6;
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); sym(x, 'v', 'x', ex + 7, b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7), { c: C.GN, s: 16 }); }
+  if (Math.abs(vy) * k > 6) { arrow(x, b[0], b[1] + s * r, b[0], ey, C.OR, 3); sym(x, 'v', 'y', b[0] - 9, vy > 0 ? ey - 2 : mix(b[1] + r, ey, 0.75) + 3, { c: C.OR, s: 16, a: 'right' }); }
+  if (both) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (Math.abs(vy) * k > 14) sym(x, 'v', '', tx + 13 + 3 * ux, ty + (vy > 0 ? -7 : 0), { s: 16, a: 'center' }); }
+}
+/* a path as a row of small round dots, gap pixels apart along the curve at(u), u from 0 to T. Every dot is worked out from the motion itself, with no lines between them; skip(p) leaves out the ones that would cover something */
+function dotted(x, at, T, col, r = 1.5, gap = 8, skip) {
+  const n = 400; let a = at(0), left = gap; x.fillStyle = col; x.beginPath();
+  for (let i = 1; i <= n && T > 0; i++) { const u0 = T * (i - 1) / n, b = at(T * i / n), d = Math.hypot(b[0] - a[0], b[1] - a[1]); while (left <= d && d) { const k = left / d, q = at(u0 + k * T / n); if (!skip || !skip(q)) { x.moveTo(q[0] + r, q[1]); x.arc(q[0], q[1], r, 0, TAU); } left += gap; } left -= d; a = b; }
+  x.fill();
+}
+/* true where a dot would sit on an arrow ([[a, b], ...]) or a word ([[left, top, right, bottom], ...]) */
+const covers = (arrows, words) => q => words.some(w => q[0] > w[0] && q[0] < w[2] && q[1] > w[1] && q[1] < w[3]) || arrows.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy) < 6; });
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
+/* the game's round: the slope b in degrees and the distance d it picked, the balls left, and how the round ended */
+const BALLS = 3, RD = { b: 0, d: 0, left: BALLS, over: '' };
+let t = 0, on = false, done = false, past = [], pre = 0, since = 0, zoom = 0, pull = 0, wide = 0;
+const read = (deg = +$('sl').value) => {
+  const v = +$('sv').value, a = +$('sa').value * D, b = deg * D, vx = v * Math.cos(a), vy = v * Math.sin(a), into = a <= b + 1e-9;
+  /* the ball is back on the slope when vy t - g t²/2 = vx t tan φ */
+  const T = into ? 0 : 2 * (vy - vx * Math.tan(b)) / g, X = vx * T, Y = X * Math.tan(b);
+  return { v, a, b, vx, vy, T, X, Y, L: X / Math.cos(b), into, hole: GameTab.on ? RD.d : 1e4, won: GameTab.on && !into && Math.abs(X / Math.cos(b) - RD.d) <= NEAR, top: vy * Math.min(T, vy / g) - g * Math.min(T, vy / g) ** 2 / 2 };
+};
+const at = (p, q) => [p.vx * q, p.vy * q - g * q * q / 2], rest = () => { t = pre = since = 0; on = done = false; Sfx.cut(); };
+$('go').onclick = () => { if (GameTab.on && RD.over) return RD.over === 'hit' ? fresh() : again(); const p = read(); rest(); if (!p.into) { on = true; if (GameTab.on) { shot = p; air = true; RD.left--; } } };
+$('re').onclick = () => { rest(); past = []; };
+let shot = read();
+/* the game picks the slope and the hole. A round ends when a ball drops in or when the balls run out */
+let air = false, hits = 0, first = 0, ended = 0, dealt = 0, kept = null;
+const slide = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); }, say = s => { $('gmsg').textContent = s; };
+const an = n => (n === 8 || n === 11 || n === 18 ? 'an ' : 'a ') + n;
+const place = () => `The hole is ${RD.d} m from the tee, ${RD.b > 0 ? `up ${an(RD.b)}° slope` : RD.b < 0 ? `down ${an(-RD.b)}° slope` : 'on level ground'}.`, stock = n => n === 1 ? '1 ball' : n + ' balls';
+const tally = () => { $('score').textContent = `Holes made: ${hits} of ${ended}` + (first ? `, ${first} in one` : ''); };
+const missed = p => { const m = p.L - p.hole; return `${f(Math.abs(m), Math.abs(m) < 0.95 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the hole`; };
+const count = won => { air = false; if (won) { RD.over = 'hit'; hits++; ended++; if (RD.left === BALLS - 1) first++; say(RD.left === BALLS - 1 ? 'Hole in one!' : `In the hole on swing ${BALLS - RD.left}!`); } else if (!RD.left) { RD.over = 'out'; ended++; say(`${missed(shot)}. That was your last ball. Try this hole again, or get a new one.`); } else say(`${missed(shot)}. ${stock(RD.left)} left.`); tally(); };
+/* a swing cut short by a slider or a tab still counts */
+const settle = () => { if (air) count(shot.won); };
+const again = () => { rest(); past = []; RD.left = BALLS; RD.over = ''; say(`${place()} You have ${stock(BALLS)}.`); };
+const fresh = () => { rest(); for (let i = 0; i < 4000; i++) { const kind = dealt < 2 ? dealt + 1 : Math.floor(Math.random() * 5), b = kind ? (kind % 2 ? 1 : -1) * (6 + Math.floor(Math.random() * 20)) : 0, d = 12 + Math.floor(Math.random() * 19); if (Math.abs(d - RD.d) < 4 || d > 0.85 * 400 / (g * (1 + Math.sin(b * D)))) continue; RD.b = b; RD.d = d; if (!read(b).won) break; } dealt++; slide('sl', RD.b); again(); };
+$('nh').onclick = () => { settle(); if (!RD.over && RD.left < BALLS) { ended++; tally(); } fresh(); };
+GameTab.change(on => { settle(); rest(); past = []; if (on) { kept = $('sl').value; if (RD.d) slide('sl', RD.b); else fresh(); } else if (kept !== null) slide('sl', kept); });
+const moved = () => { const fell = air; settle(); if (done || fell) { const p = shot; past = past.filter(q => GameTab.on ? q.v !== p.v || q.a !== p.a : q.v === p.v && q.a !== p.a).concat(p).slice(GameTab.on ? -2 : -6); } rest(); };
+$('sa').addEventListener('input', moved); $('sl').addEventListener('input', () => { rest(); past = []; }); $('sv').addEventListener('input', () => { if (GameTab.on) return moved(); rest(); past = []; });
+/* scenery. Everything that stands still is drawn once, kept, and copied into each picture, so the detail costs nothing while the ball flies */
+const STILL = {}, sd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+function still(x, name, key, W, H, draw) {
+  const k = x.getTransform().a, id = [k, W, H, key].join('|'), q = STILL[name] || (STILL[name] = { cv: document.createElement('canvas'), id: '' });
+  if (q.id !== id) { const w = Math.ceil(W * k), h = Math.ceil(H * k), c = q.cv.getContext('2d'); if (q.cv.width !== w || q.cv.height !== h) { q.cv.width = w; q.cv.height = h; } c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, 0, 0); c.lineCap = c.lineJoin = 'round'; draw(c); q.id = id; }
+  x.drawImage(q.cv, 0, 0, q.cv.width / k, q.cv.height / k);
+}
+/* a flat shape from its corners: fill, and an outline w wide */
+const poly = (c, pts, col, ink, w = 1.4) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (ink) { c.strokeStyle = ink; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } };
+const ridge = (px, k) => 0.55 + 0.3 * Math.sin(px / 97 + k) + 0.15 * Math.sin(px / 41 + 2 * k);
+function bands(c, W, h, cols) { cols.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, h * i / cols.length, W, h / cols.length + 1); }); }
+/* a heaped cloud in four flat tones, [lit edge, body, shade, base]. kind 0 is tall, 1 is long and 2 is small */
+const PUFFS = [[[-34, 3, 9], [-20, -3, 13], [-3, -13, 16], [16, -20, 15], [33, -9, 17], [51, -2, 12], [65, 4, 8]], [[-50, 4, 8], [-36, -1, 12], [-18, -7, 13], [0, -5, 15], [20, -13, 15], [39, -6, 14], [56, -1, 11], [71, 4, 7]], [[-20, 3, 8], [-7, -4, 12], [9, -8, 12], [23, -1, 10], [34, 4, 6]]];
+function cloud(c, a, b, s, T, kind = 0) {
+  const L = PUFFS[kind], l = L[0][0] - 8, r = L[L.length - 1][0] + 7, puffs = (d, e, g = 0) => { for (const [i, j, k] of L) { c.moveTo(i + d + k - g, j + e); c.arc(i + d, j + e, k - g, 0, TAU); } }, half = Math.PI; c.save(); c.translate(a, b); c.scale(s, s);
+  c.beginPath(); puffs(0, 0); c.rect(l + 7, 2, r - l - 14, 9); c.rect(l + 24, -9, r - l - 48, 14); c.fillStyle = T[0]; c.fill(); c.save(); c.clip();
+  c.fillStyle = T[1]; c.beginPath(); puffs(2.6, 3.4); c.rect(l, 6, r - l, 20); c.rect(l + 16, -3, r - l - 34, 12); c.fill();
+  /* the shaded side of each heap, then the flat base */
+  c.fillStyle = T[2]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n % 2) { c.moveTo(i + 4 + k * 0.8, j + 10); c.arc(i + 4, j + 10, k * 0.8, 0, TAU); } }); c.rect(l, 7.5, r - l, 20); c.fill(); c.fillStyle = T[1]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n % 2 === 0) { c.moveTo(i - 1 + k * 0.62, j + 9); c.arc(i - 1, j + 9, k * 0.62, 0, TAU); } }); c.fill();
+  c.fillStyle = T[3]; c.beginPath(); c.moveTo(l, 20); c.lineTo(l, 8); for (let i = l, n = 0; i < r; i += 13, n++) c.quadraticCurveTo(i + 6.5, 3.6 + (n % 3) * 1.6, i + 13, 8); c.lineTo(r + 13, 20); c.closePath(); c.fill(); c.restore();
+  /* curls inside the heaps, and wisps trailing under it */
+  c.lineWidth = 1.3; c.strokeStyle = T[0]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n < L.length - 1) { const q = k * 0.56; c.moveTo(i + 1 + q * Math.cos(half * 1.08), j + 4 + q * Math.sin(half * 1.08)); c.arc(i + 1, j + 4, q, half * 1.08, half * 1.62); } }); c.stroke();
+  c.strokeStyle = T[3]; c.lineWidth = 1.8; c.beginPath(); c.moveTo(l + 16, 15); c.lineTo(l + 16 + (r - l) * 0.34, 15); c.moveTo(l + (r - l) * 0.56, 15.6); c.lineTo(r - 12, 15.6); c.moveTo(l + (r - l) * 0.3, 19); c.lineTo(l + (r - l) * 0.58, 19); c.stroke(); c.restore();
+}
+function hills(c, W, y, amp, col, k, H) { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= W + 8; i += 8) c.lineTo(i, y - amp * ridge(i, k)); c.lineTo(W, H); c.closePath(); c.fill(); }
+/* a line of far trees along a hill: pines, with round ones among them where mix is set */
+function treeline(c, W, y, amp, col, k, size, mixed) { c.fillStyle = col; for (let a = -4, i = 0; a < W + 10; i++) { const h = size * (0.6 + 0.75 * sd(i + 60 * k)), b = y - amp * ridge(a, k) + 2; c.beginPath(); if (mixed && sd(i + 7) < 0.55) { for (const [i0, j0, r] of [[-0.24, 0.42, 0.24], [0.02, 0.62, 0.3], [0.26, 0.44, 0.23]]) { c.moveTo(a + (i0 + r) * h, b - j0 * h); c.arc(a + i0 * h, b - j0 * h, r * h, 0, TAU); } c.rect(a - 0.05 * h, b - 0.4 * h, 0.1 * h, 0.4 * h); a += h * 0.62; } else { c.moveTo(a, b - h * 1.25); for (const [u, w] of [[0.95, 0.11], [0.9, 0.06], [0.62, 0.18], [0.57, 0.1], [0.28, 0.25], [0.23, 0.14], [0, 0.28]]) c.lineTo(a + w * h, b - u * h); for (const [u, w] of [[0, 0.28], [0.23, 0.14], [0.28, 0.25], [0.57, 0.1], [0.62, 0.18], [0.9, 0.06], [0.95, 0.11]]) c.lineTo(a - w * h, b - u * h); a += h * (0.34 + 0.24 * sd(i + 31)); } c.fill(); } }
+/* near trees, outlined and in full leaf: a pine with needled boughs, and a round broad-leaved tree */
+function pine(c, a, b, s) {
+  const Q = '#0f261a', X = i => a + i * s, Y = j => b - j * s; c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(a + 2 * s, b + 0.6, 12 * s, 1.8 * s, 0, 0, TAU); c.fill();
+  poly(c, [[X(-3.4), b + 1], [X(-2), Y(4)], [X(-1.7), Y(11)], [X(1.7), Y(11)], [X(2), Y(4)], [X(3.4), b + 1]], '#7a5536', Q, 1.2); if (s > 0.6) { c.strokeStyle = '#4c3320'; c.lineWidth = 0.8; c.beginPath(); for (const i of [-0.7, 0.8]) { c.moveTo(X(i), b - 1); c.lineTo(X(i * 0.8), Y(6)); } c.stroke(); }
+  /* six tiers, darker below. Each has pointed boughs that droop, with a lit upper side and needles hanging from it */
+  [[5, 14, 12], [11.5, 12.2, 11.5], [18, 10.4, 11], [24, 8.4, 10.5], [29.6, 6.3, 10], [35, 4.2, 9.5]].forEach(([y, w, h], j) => {
+    const R = [[0.3, 0.52], [0.62, 0.22], [1, -0.12], [0.76, 0.02], [0.66, -0.2], [0.46, 0], [0.32, -0.24], [0.14, -0.02]], p = [[a, Y(y + h)]]; for (const [u, v] of R) p.push([X(u * w), Y(y + v * h)]); for (const [u, v] of R.slice().reverse()) p.push([X(-u * w * 0.98), Y(y + v * h)]); poly(c, p, ['#1c5133', '#205a39', '#256540', '#2a7048', '#307b50', '#378658'][j], Q, 1.1);
+    poly(c, [[a, Y(y + h * 0.96)], [X(-0.3 * w), Y(y + 0.5 * h)], [X(-0.62 * w), Y(y + 0.22 * h)], [X(-0.86 * w), Y(y + 0.02 * h)], [X(-0.44 * w), Y(y + 0.22 * h)], [X(-0.34 * w), Y(y + 0.12 * h)], [X(-0.1 * w), Y(y + 0.42 * h)]], ['#3a7d53', '#3f8659', '#458f5f', '#4c9967', '#54a370', '#5dad79'][j]);
+    if (s > 0.6) { c.strokeStyle = '#153f27'; c.lineWidth = 0.9; c.beginPath(); for (const [u, v] of [[0.14, 0.44], [0.36, 0.26], [0.56, 0.1]]) { c.moveTo(X(u * w), Y(y + v * h)); c.lineTo(X((u + 0.05) * w), Y(y + (v - 0.17) * h)); } c.stroke(); } });
+}
+function oak(c, a, b, s) {
+  const Q = '#0f261a', X = i => a + i * s, Y = j => b - j * s, ball = (L, g0) => { c.beginPath(); for (const [i, j, r] of L) { c.moveTo(X(i + r) + g0, Y(j)); c.arc(X(i), Y(j), r * s + g0, 0, TAU); } c.fill(); }; c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(a + 2 * s, b + 0.6, 14 * s, 1.9 * s, 0, 0, TAU); c.fill();
+  poly(c, [[X(-5), b + 1], [X(-2.6), Y(3)], [X(-2.2), Y(10)], [X(-7), Y(18)], [X(-5), Y(19)], [X(-0.6), Y(13)], [X(-0.4), Y(20)], [X(1.4), Y(20)], [X(1.6), Y(13)], [X(6), Y(19)], [X(7.6), Y(17.4)], [X(2.6), Y(9)], [X(2.8), Y(3)], [X(5.2), b + 1]], '#7a5536', Q, 1.2); if (s > 0.6) { c.strokeStyle = '#4c3320'; c.lineWidth = 0.9; c.beginPath(); for (const [i, u, v] of [[-1.1, 1.5, 6], [0.6, 3, 9], [1.6, 1, 4.4]]) { c.moveTo(X(i), Y(u)); c.lineTo(X(i + 0.2), Y(v)); } c.stroke(); }
+  const L = [[-13, 19, 5.6], [-10, 25.5, 6.8], [-4.4, 32, 7], [4, 34, 7], [10.4, 28.6, 6.8], [13.6, 21.6, 5.8], [7, 18.4, 5.8], [-1, 17.4, 5.8], [-7.6, 17.4, 5.2], [0, 25, 9]];
+  c.fillStyle = Q; ball(L, 1.2); c.fillStyle = '#22623b'; ball(L, 0); c.fillStyle = '#2f7a48'; ball([[-9.4, 26.4, 5.8], [-4.4, 32.6, 6], [3.4, 34.6, 5.9], [9.4, 29.8, 5.6], [-1.4, 25.6, 6.6], [6.8, 23, 4.6], [-9.8, 20.4, 4]], 0); c.fillStyle = '#4c9a63'; ball([[-10.6, 27.6, 3.6], [-5.6, 34, 3.8], [2.2, 36, 3.7], [8.4, 31.2, 3.3], [-3, 27, 3.6]], 0);
+  if (s > 0.6) { /* clusters of leaves, light on the lit side and dark on the other */ for (const [col, P] of [['#7cc48f', [[-12, 28.4], [-7, 35], [0.6, 37.4], [7, 32.6], [-4.4, 28.4]]], ['#174a2b', [[11, 21], [5, 19], [-3, 19.6], [9.6, 25.4], [2.6, 24], [-6.4, 21.6]]]]) { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); for (const [i, j] of P) for (const [u, v] of [[-1.5, 0], [0, 0.7], [1.5, 0]]) { c.moveTo(X(i + u - 0.7), Y(j + v)); c.quadraticCurveTo(X(i + u), Y(j + v + 1), X(i + u + 0.7), Y(j + v)); } c.stroke(); } }
+}
+function bush(c, a, b, s, dots) { const L = [[-9, 4, 5], [-2, 7, 6.4], [6, 5.6, 5.6], [11, 3, 3.8]]; for (const [g0, col] of [[1.1, '#0f261a'], [0, '#276b42']]) { c.fillStyle = col; c.beginPath(); for (const [i, j, r] of L) { c.moveTo(a + (i + r) * s + g0, b - j * s); c.arc(a + i * s, b - j * s, r * s + g0, 0, TAU); } c.fill(); } c.fillStyle = '#276b42'; c.fillRect(a - 12 * s, b - 3 * s, 25 * s, 3.4 * s); c.strokeStyle = '#5cae78'; c.lineWidth = 1; c.beginPath(); for (const [i, j, r] of [[-2, 7, 4], [6, 5.6, 3.2]]) { c.moveTo(a + (i + r * Math.cos(3.5)) * s, b + (-j + r * Math.sin(3.5)) * s); c.arc(a + i * s, b - j * s, r * s, 3.5, 5); } c.stroke(); if (dots) for (const [i, j] of [[-8, 5], [-3, 9], [3, 4], [8, 7]]) disc(c, a + i * s, b - j * s, 1.3 * s, dots, null); }
+function boulder(c, a, b, s) { poly(c, [[a - 9 * s, b + 1], [a - 8 * s, b - 5 * s], [a - 3 * s, b - 9 * s], [a + 4 * s, b - 8 * s], [a + 9 * s, b - 3 * s], [a + 10 * s, b + 1]], '#6e7a8c', '#111b2b', 1.3); poly(c, [[a - 7 * s, b - 4.6 * s], [a - 2.8 * s, b - 8 * s], [a + 3.4 * s, b - 7.2 * s], [a, b - 4.4 * s]], '#93a0b3'); c.strokeStyle = '#4c5768'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b - 4.4 * s); c.lineTo(a + 1.6 * s, b); c.stroke(); }
+/* the ground cut open: grass, its roots, and layers of soil with stones. It runs from a to b along y = 0 and down to H. bare(px) is true where no grass grows. quiet: words and a ruler lie over the soil, so its stones stay faint */
+function ground(c, a, b, H, o = {}) {
+  const N = o.n || 0, lay = [['#3d2f25', 0], ['#33271f', 40], ['#2a201a', 84], ['#221a15', 150]]; c.save(); c.beginPath(); c.rect(a, -40, b - a, H + 40); c.clip();
+  lay.forEach(([col, d], j) => { if (d >= H) return; c.fillStyle = col; c.beginPath(); c.moveTo(a, H); for (let q = a; q <= b + 12; q += 12) c.lineTo(q, d + (j ? 6 * Math.sin(q / 61 + j * 2 + N) + 3 * Math.sin(q / 23 + j * 5) : 0)); c.lineTo(b + 12, H); c.closePath(); c.fill(); });
+  for (let i = 0, n = (b - a) * (o.h0 || Math.min(H, 420)) / 5200; i < n; i++) { const q = a + (b - a) * ((i + 0.8 * sd(i + 3 + N)) / n), d = 20 + (Math.min(H, 420) - 24) * sd(i * 3 + 5 + N), r = 2.2 + 5.5 * sd(i + 77 + N) ** 2; c.beginPath(); c.ellipse(q, d, r * 1.35, r * 0.85, 0.7 * (sd(i + 9) - 0.5), 0, TAU); if (o.quiet > 1 && d > H - 60) continue; c.fillStyle = o.quiet ? '#40332a' : d > 90 ? '#33281f' : '#4a3a2e'; c.fill(); c.strokeStyle = o.quiet ? '#271d17' : '#1d1511'; c.lineWidth = 1; c.stroke(); if (r > 3.6 && !o.quiet) { c.strokeStyle = d > 90 ? '#43362b' : '#5c4a3b'; c.beginPath(); c.ellipse(q, d, r * 0.85, r * 0.45, 0.7 * (sd(i + 9) - 0.5), 3.4, 5.2); c.stroke(); } }
+  c.fillStyle = '#4a3a2e'; for (let i = 0, n = (b - a) / 13; i < n; i++) { const q = a + i * 13 + 8 * sd(i + 11), d = 16 + (Math.min(H, 300) - 16) * sd(i + 400 + N); c.fillRect(q, d, 1.8, 1.4); }
+  /* roots, then the sod with its ragged lower edge */
+  c.strokeStyle = o.quiet ? '#52402f' : '#6a5340'; c.lineWidth = 1; c.beginPath(); for (let q = a + 5, i = 0; q < b; q += 15 + 9 * sd(i + 50), i++) { const l = (7 + 8 * sd(i + 70 + N)) * (o.sod || 1); c.moveTo(q, 7); c.quadraticCurveTo(q + 3 * (sd(i) - 0.5), 7 + l * 0.5, q + 6 * (sd(i + 2) - 0.5), 7 + l); } c.stroke();
+  c.fillStyle = '#2c6b40'; c.beginPath(); c.moveTo(a, -1); for (let q = a, i = 0; q <= b + 6; q += 6, i++) c.lineTo(q, (7.5 + 2.6 * Math.sin(i * 2.1 + N) + 1.8 * sd(i + 20)) * (o.sod || 1)); c.lineTo(b + 6, -1); c.closePath(); c.fill(); c.strokeStyle = '#163722'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#3c8a55'; c.fillRect(a, -0.5, b - a, 4);
+  c.restore(); line(c, [[a, 0], [b, 0]], '#7ccf90', 2.6);
+  /* blades, thick and thin, in two greens */
+  for (const [col, m, w] of [['#4f9f66', 0, 1.2], ['#7ccf90', 1, 1.3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let q = a + 3 + m * 4, i = 0; q < b - 2; q += 7 + 6 * sd(i + 90 * m + N), i++) { if (o.bare && o.bare(q)) continue; const h = (o.tall || 5) * (0.55 + 0.6 * sd(i + 13 + m * 5)); for (const d of i % 4 ? [0.6] : [-1.6, 0, 1.9]) { c.moveTo(q, 0); c.lineTo(q + d * 1.1, -h * (d === 0 ? 1.25 : 1)); } } c.stroke(); }
+}
+/* far off, the rest of the course: mown stripes, sand bunkers, small flags and the clubhouse. clear(px) is true near the tee and the real hole, which are kept plain */
+function course(c, W, y, amp, k, z, H, show, W1) {
+  hills(c, W1, y, amp, '#22583f', k, H); const Y = q => y - amp * ridge(q, k); c.save(); c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= W1 + 8; i += 8) c.lineTo(i, Y(i)); c.lineTo(W1, H); c.closePath(); c.clip();
+  c.fillStyle = '#286648'; for (let q = -700; q < W1 + H; q += 58 * z) poly(c, [[q, 0], [q + 29 * z, 0], [q + 29 * z - H * 0.45, H], [q - H * 0.45, H]], '#286648');
+  for (const [u, d, w] of [[0.1, 26, 30], [0.36, 34, 26], [0.6, 24, 32], [0.83, 40, 28], [1.12, 30, 30], [1.4, 36, 26]]) { const a = W * u, b = Y(a) + d * z; if (!(c.globalAlpha = show(a))) continue; c.beginPath(); c.ellipse(a, b, w * z, w * 0.24 * z, 0.06, 0, TAU); c.fillStyle = '#17402e'; c.fill(); c.beginPath(); c.ellipse(a, b + 1.6 * z, w * 0.93 * z, w * 0.19 * z, 0.06, 0, TAU); c.fillStyle = '#cdb98a'; c.fill(); c.strokeStyle = '#a8946a'; c.lineWidth = 0.9; c.beginPath(); for (const i of [-0.4, 0, 0.4]) { c.moveTo(a + (i - 0.18) * w * z, b + 2.4 * z); c.lineTo(a + (i + 0.18) * w * z, b + 2.2 * z); } c.stroke(); }
+  c.restore(); for (const u of [0.24, 0.71, 1.25]) { const a = W * u, b = Y(a) + 10 * z; if (!(c.globalAlpha = show(a))) continue; c.beginPath(); c.ellipse(a, b, 20 * z, 3.4 * z, 0, 0, TAU); c.fillStyle = '#4f9f66'; c.fill(); line(c, [[a, b], [a, b - 17 * z]], '#e6ecf5', 1.2); poly(c, [[a, b - 17 * z], [a + 8 * z, b - 14.6 * z], [a, b - 12 * z]], '#d9a04a'); } c.globalAlpha = 1;
+}
+function clubhouse(c, a, b, s) {
+  const Q = '#0d1f2b', X = i => a + i * s, Y = j => b - j * s, w = Math.max(0.9, s), box = (l, r, lo, hi, col) => poly(c, [[X(l), Y(lo)], [X(l), Y(hi)], [X(r), Y(hi)], [X(r), Y(lo)]], col, Q, w);
+  box(56, 63, 14, 38, '#8d6a5c'); box(0, 74, -6, 16, '#8fa3b8'); c.strokeStyle = '#7389a0'; c.lineWidth = 0.8; c.beginPath(); for (const j of [3, 7, 11]) { c.moveTo(X(1), Y(j)); c.lineTo(X(73), Y(j)); } c.stroke(); poly(c, [[X(-5), Y(15)], [X(7), Y(30)], [X(67), Y(30)], [X(79), Y(15)]], '#5b3f4a', Q, w); c.strokeStyle = '#472f39'; c.beginPath(); for (const j of [19, 23, 27]) { c.moveTo(X(-5 + (j - 15) * 0.8 + 1), Y(j)); c.lineTo(X(79 - (j - 15) * 0.8 - 1), Y(j)); } c.stroke();
+  poly(c, [[X(25), Y(15)], [X(37), Y(28)], [X(49), Y(15)]], '#8fa3b8', Q, w); disc(c, X(37), Y(19.6), 2.6 * s, '#ffcf6b', Q, 0.9); for (const i of [6, 15, 54, 63]) { box(i, i + 5.4, 4.4, 11.4, '#ffcf6b'); line(c, [[X(i + 2.7), Y(4.4)], [X(i + 2.7), Y(11.4)]], Q, 0.8); } box(33, 41, -6, 10.6, '#4a3540'); for (const i of [26, 48]) line(c, [[X(i), Y(15)], [X(i), Y(-6)]], '#dfe6f0', 1.8 * s);
+}
+/* a golf bag on its stand, h about the height of its clubs. It leans back on two legs, with a strap, zipped pockets and four clubs */
+function bag(c, a, b, h) {
+  const s = h / 60, BL = '#2c3f8f', DK = '#1f2d6b', LT = '#4560c2', W0 = '#eef2f8', Q = (pts, col, w = 1.2) => poly(c, pts.map(q => [q[0] * s, q[1] * s]), col, w ? INK : null, w), L = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = Math.max(0.7, w * s); c.lineCap = 'round'; c.beginPath(); pts.forEach((q, i) => i ? q.length === 4 ? c.quadraticCurveTo(q[0] * s, q[1] * s, q[2] * s, q[3] * s) : c.lineTo(q[0] * s, q[1] * s) : c.moveTo(q[0] * s, q[1] * s)); c.stroke(); };
+  c.save(); c.translate(a, b); c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(4 * s, 0.6, 13 * s, 1.7 * s, 0, 0, TAU); c.fill(); c.rotate(-0.13); c.lineJoin = 'round';
+  /* the legs of the stand, with rubber feet */
+  for (const [u, v, col] of [[14.5, 0.6, '#7d8798'], [10.5, 1.6, '#aeb9c9']]) { L([[5, -28], [u, v]], INK, 3.4); L([[5, -28], [u, v]], col, 1.6); L([[u - 0.5, v - 2.4], [u, v]], '#2b303a', 2.6); }
+  /* the clubs: two irons, a putter behind, and a driver under its red cover */
+  for (const [u, l] of [[-4.6, -46], [-1.6, -50.5], [5, -44.5]]) { L([[u * 0.7, -33], [u * 1.25, l]], INK, 3); L([[u * 0.7, -33], [u * 1.25, l]], '#c3ccd9', 1.4); }
+  for (const [u, l] of [[-5.75, -46], [-2, -50.5]]) { Q([[u + 0.9, l + 2.6], [u - 0.7, l + 1.6], [u - 5, l - 0.6], [u - 4.6, l - 4.4], [u - 2.4, l - 5], [u + 1.1, l - 0.6]], W0, 1.2); L([[u - 3.9, l - 1.4], [u - 3.3, l - 3.6]], '#7d8798', 0.7); L([[u - 2.5, l - 0.8], [u - 1.8, l - 3.2]], '#7d8798', 0.7); }
+  Q([[5.2, -43], [5.2, -46.6], [11, -45.6], [11, -43.6], [7.4, -42.6]], '#aeb9c9', 1.2);
+  L([[1.6, -33], [2.4, -48]], INK, 4.6); L([[1.6, -33], [2.4, -48]], '#e23d4d', 2.8); c.beginPath(); c.moveTo(0.4 * s, -47 * s); c.bezierCurveTo(-0.6 * s, -56.5 * s, 9.6 * s, -56.5 * s, 9.4 * s, -50 * s); c.quadraticCurveTo(8.6 * s, -46.6 * s, 4 * s, -46.6 * s); c.closePath(); c.fillStyle = '#e23d4d'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.3; c.stroke(); L([[1.6, -51], [5, -49.4, 8.8, -51.4]], '#fff', 1.3); L([[1, -44.4], [4, -44.6]], '#fff', 1.1);
+  /* the tube, shaded down one side, with a collar and a boot */
+  Q([[-6.6, 0], [-7.6, -34], [7.6, -34], [6.6, 0]], BL, 1.7); Q([[-6, -1], [-6.9, -33], [-3.6, -33], [-3.4, -1]], DK, 0); L([[5.4, -31], [4.8, -6]], LT, 1.2);
+  Q([[-7.3, -35], [-7.1, -30], [7.1, -30], [7.3, -35]], W0, 1.3); Q([[-6.9, -31], [-6.95, -34.4], [-4.2, -34.4], [-4.1, -31]], '#b9c4d4', 0); c.beginPath(); c.ellipse(0, -35 * s, 7.3 * s, 2 * s, 0, 0, TAU); c.fillStyle = '#141d42'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.2; c.stroke(); L([[-2.4, -36.6], [-2, -33.4]], '#5a70c4', 0.8); L([[2.4, -36.6], [2.2, -33.4]], '#5a70c4', 0.8);
+  Q([[-6.5, 0.4], [-6.8, -4], [6.8, -4], [6.5, 0.4]], '#39424f', 1.3); L([[-5, -2], [5, -2]], '#6b7688', 0.8);
+  /* two pockets with zips and pulls */
+  Q([[-2.6, -18.5], [-2.8, -27.6], [5.4, -27.6], [5.2, -18.5]], '#3a50aa', 1.1); L([[-1.6, -25.6], [4.4, -25.6]], '#ffd15c', 0.9); L([[4.2, -25.4], [4.4, -23.4]], '#ffd15c', 0.9); Q([[-4.6, -5.6], [-5, -14], [-3.8, -16], [4.6, -16], [5.6, -14], [5.2, -5.6]], '#3a50aa', 1.2); L([[-3.4, -13.8], [4, -13.8]], '#ffd15c', 1); L([[-3.2, -13.6], [-3.4, -11]], '#ffd15c', 1); disc(c, 1.4 * s, -9.4 * s, 1.9 * s, W0, null);
+  /* the padded strap */
+  L([[-7, -31], [-14.5, -21, -6.4, -8]], INK, 4); L([[-7, -31], [-14.5, -21, -6.4, -8]], '#8592a6', 2.2); L([[-9.4, -26.4], [-11.4, -20.5, -9.2, -14.6]], '#c3ccd9', 1.2); c.restore();
+}
+
+/* trees along the slope: [metres from the tee, size, kind] */
+const TREES = [[14, 0.7, 1], [14.9, 0.8, 0], [27.8, 0.95, 1], [29.6, 1.1, 0], [31.4, 0.95, 1], [38, 0.9, 0], [44, 1, 1], [46.5, 0.85, 0], [57, 1.05, 0], [60, 0.95, 1], [69, 0.9, 0], [72, 1, 0], [85, 1, 1], [89, 0.9, 0], [103, 1, 1], [120, 1, 0], [126, 0.95, 1], [150, 1, 0]];
+
+loop(dt => {
+  const { x, W, H } = view(0.62, 1.12, 580), nar = W < 600, game = GameTab.on, p = shot = read(), up = p.b > 0, tan = Math.tan(p.b), deg = Math.round(p.b / D), th = Math.round(p.a / D);
+  $('svo').textContent = f(p.v) + ' m/s'; $('sao').textContent = th + '°'; $('slo').textContent = deg ? Math.abs(deg) + '° ' + (up ? 'uphill' : 'downhill') : '0° (level)'; $('go').disabled = game && (RD.over || on) ? on : p.into; $('nh').style.display = RD.over === 'hit' ? 'none' : '';
+  if (on) { if (pre < BACK + DOWN) { pre += dt; for (const e of ['swing', 'strike']) Sfx.soon(e, e, BACK + DOWN - pre, { k: p.v / 20 }); } else { t += dt; if (p.won) { for (const [i, q] of [0.14, 0.27].entries()) Sfx.soon('cup' + i, 'knock', p.T + q - t, { k: 0.7 - 0.45 * i, rate: 2.3 + 0.25 * i }); } else Sfx.soon('turf', 'turf', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 25 }); if (t >= p.T) { t = p.T; on = false; done = true; if (game) count(p.won); } } } if (done) { since += dt; if (p.won) for (const [i, q] of [0.14, 0.27].entries()) Sfx.soon('cup' + i, 'knock', q - since, { k: 0.7 - 0.45 * i, rate: 2.3 + 0.25 * i }); } set($('go'), game && RD.over ? RD.over === 'hit' ? 'Next hole' : 'Try it again' : (t || pre) && !game ? 'Swing again' : 'Swing');
+
+  /* fit the shot, the flight and the landing; the ground below needs room for the measurements */
+  /* the grass line is drawn SB below the path of the ball's centre, so the ball rests on top of it */
+  const BR = nar ? 2.4 : 2.8, SB = BR + 1.7, all = [p, ...past], Hx = p.hole * Math.cos(p.b), Hy = p.hole * Math.sin(p.b), far = Math.max(game ? Hx : 8, ...all.map(q => q.X)), hi = Math.max(1.5, game ? Hy + 0.6 : 0, ...all.map(q => Math.max(q.top, q.Y))), lo = Math.min(0, game ? Hy : 0, ...all.map(q => q.Y));
+  const L = nar ? 74 : 112, R = nar ? 84 : 118, T0 = Math.max(nar ? 48 : 56, 0), B0 = nar ? 76 : 92, need = (nar ? 58 : 84) + 26, most = Math.min((W - L - R) / far, (H - T0 - B0) / (hi - lo), Math.max(1, (H - need - B0)) / Math.max(0.01, -lo)), unit0 = Math.min(nar ? 26 : 44, (W - L - R) / 10);
+  /* each zoom is half of the one before, so a faster shot really looks longer. The camera glides between them. */
+  let aim = unit0; while (aim > most * 1.0001) aim /= 2; if (!zoom || wide !== W || Kit.reduce) { zoom = aim; pull = 0; } else { const k = 9, d = Math.log(zoom / aim), q = (pull + k * d) * dt, e = Math.exp(-k * dt); zoom = aim * Math.exp((d + q) * e); pull = (pull - k * q) * e; if (Math.abs(zoom / aim - 1) < 2e-5) { zoom = aim; pull = 0; } } wide = W;
+  const s = zoom, big = Math.pow(s / unit0, 0.16), ph = (nar ? 58 : 84) * big;
+  const topRoom = Math.max(T0, need - hi * s), spare = Math.max(0, H - topRoom - B0 - (hi - lo) * s), x0 = L, y0 = topRoom + hi * s + spare * (up ? 0.72 : 0.5), X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; }, G = px => y0 - (px - x0) * tan + SB / Math.cos(p.b);
+
+  /* the hole, the half-width of its green, and the size of the angle arcs, which stop short of it */
+  const hx = X(Hx), hw = Math.max(NEAR * s * Math.cos(p.b), BR * 1.5), cup = nar ? 9 : 12, wd = Math.min(nar ? 32 : 48, (hx - x0) * 0.6 / Math.cos(p.b)), rb = clamp(hx - x0 - 14, nar ? 38 : 46, nar ? 58 : 72), green = a => Math.abs(a - hx) < (wd + 5) * Math.cos(p.b);
+  /* one camera: things on the slope keep their places in metres, so they slide toward the tee as the view widens. The hills and the clouds are far away and move less. z is 1 at the usual zoom */
+  const near = nar ? 0.62 : 1, z = s / (unit0 / 2), zt = Math.pow(z, 0.5), zg = Math.pow(z, 0.6), zh = Math.pow(z, 0.32), zc = Math.pow(z, 0.14), W1 = W / zh + 10; still(x, 'scene', [x0, y0, tan * 1000, SB, big * 100, s * 20, hx, wd].map(q => q.toFixed(1)) + '|' + game, W, H, c => {
+    bands(c, W, H * 0.8, ['#17386a', '#1b4174', '#204b7f', '#265589', '#2d6092', '#356b9a', '#3f76a2']); const mr = nar ? 11 : 15, ma = W * (nar ? 0.5 : 0.655), mb = nar ? 27 : 36; for (const [q, o] of [[2.1, 0.08], [1.5, 0.12]]) disc(c, ma, mb, mr * q, `rgba(255,224,150,${o})`, null); disc(c, ma, mb, mr, '#ffe09a', null);
+    const T = ['#94b4d0', '#6f94b7', '#587da3', '#466c93'], T2 = ['#7f9fc0', '#5f83a8', '#4e7399', '#436890']; c.save(); c.scale(zc, zc); cloud(c, W * (nar ? 0.24 : 0.4), nar ? 80 : 62, nar ? 0.5 : 0.9, T2, 1); cloud(c, W * 0.8, nar ? 116 : 128, nar ? 0.5 : 0.88, T, 0); c.globalAlpha = clamp((G(W * 0.13) - (nar ? 280 : 330)) / 4, 0, 1); cloud(c, W * 0.1, nar ? 132 : 142, nar ? 0.36 : 0.74, T, 2); c.globalAlpha = 1; cloud(c, W * 0.56, H * 0.36, nar ? 0.38 : 0.62, T, 1); cloud(c, W * 0.95, H * 0.42, nar ? 0.34 : 0.5, T, 2); for (const [u, v, r, q] of [[1.14, 1.35, 0.7, 1], [1.3, 0.8, 0.8, 0]]) cloud(c, W * u, (nar ? 90 : 110) * v, (nar ? 0.5 : 0.9) * r, T, q); c.restore();
+    /* the far ground stands behind the lowest part of the slope that shows, so there is always a view */
+    const hb = Math.min(H * 0.83, Math.max(G(0), G(W)) + (nar ? 8 : 12)), m = nar ? 0.64 : 1; c.save(); c.translate(0, hb * (1 - zh)); c.scale(zh, zh); const H1 = hb + (H - hb) / zh + 10; hills(c, W1, hb - 78 * m, 108 * m, '#33587f', 1.1, H1); hills(c, W1, hb - 56 * m, 78 * m, '#27496a', 4.2, H1); treeline(c, W1, hb - 36 * m, 72 * m, '#1c3d47', 3, 25 * m, 1); hills(c, W1, hb - 36 * m, 72 * m, '#1c3d47', 3, H1); /* a bunker or a green on the far course fades out where the tee's words or the hole would lie over it */ const show = a => { const q = a * zh; return clamp(Math.max(x0 - 50 - q, q - x0 - rb - 40) / 20, 0, 1) * (game ? clamp((Math.abs(q - hx) - 70) / 20, 0, 1) : 1); }; course(c, W, hb, 64 * m, 3, m, H1, show, W1);
+    if (!up) { const a = W * 0.745, k = nar ? 0.5 : 0.8, q = hx / zh - a; c.globalAlpha = game ? clamp(Math.max(-40 - q, q - 100) / 20, 0, 1) : 1; if (c.globalAlpha) clubhouse(c, a, hb - 64 * m * ridge(a + 37 * k, 3) + 3, k); c.globalAlpha = 1; } c.restore();
+    if (p.b >= 0) for (const [u, r, kind] of [[0.02, 1.05, 1], [0.062, 0.85, 0]]) (kind ? oak : pine)(c, W * u, G(W * u), r * near * 1.12 * big);
+    for (const [m, r, kind] of TREES) { const a = X(m * Math.cos(p.b)); if (a < W + 40 && !(game && (m < p.hole || m - p.hole < 3.4))) (kind ? oak : pine)(c, a, G(a), r * near * 1.12 * zt); }
+    c.save(); c.transform(1, -tan, 0, 1, 0, G(0)); c.translate(x0, 0); c.scale(zg, zg); ground(c, -x0 / zg, (W - x0) / zg, (H + Math.abs(tan) * W) / zg, { tall: nar ? 4.6 : 6.4, sod: 0.66, quiet: 1, h0: 420, bare: q => { const a = x0 + q * zg; return game && green(a) || a > x0 - 12 && a < x0 + rb * 1.3; } }); c.restore();
+    /* a post every 10 m along the slope, but none on the green */
+    for (let i = Math.ceil(-x0 / (10 * s * Math.cos(p.b))); i * 10 * s * Math.cos(p.b) < W - x0; i++) { const a = x0 + i * 10 * s * Math.cos(p.b), h = nar ? 11 : 15; if (i > 0 && !green(a)) { line(c, [[a, G(a) + 2], [a, G(a) - h]], INK, 5.4); line(c, [[a, G(a) + 2], [a, G(a) - h]], '#e9eef6', 3); line(c, [[a, G(a) - h * 0.62], [a, G(a) - h * 0.44]], '#e23d4d', 3.2); } }
+    if (p.b >= -0.02 || x0 - 0.78 * ph > 20) bag(c, x0 - BR - (nar ? 0.66 : 0.62) * ph, G(x0 - BR - (nar ? 0.66 : 0.62) * ph) + 1.5, ph * 0.72);
+  });
+
+  /* the hole, on its green: a cup cut straight down, as wide as the landing zone that counts, with an upright pin */
+  const fh = (nar ? 40 : 54) * Math.min(1, big * 1.05), pinTop = G(hx) - fh, cb = G(hx) + hw * Math.abs(tan) + cup, wave = done && p.won && !Kit.reduce ? Math.sin(since * 6) * 1.6 * Math.exp(-since / 2.5) : 0;
+  if (game) { const e = q => [hx + q * wd * Math.cos(p.b), G(hx + q * wd * Math.cos(p.b)) + 1], k = nar ? 0.8 : 1; line(x, [e(-1), e(1)], '#2f7d4a', nar ? 7 : 8); line(x, [e(-0.94), e(0.94)], '#a5e887', nar ? 4 : 4.8); line(x, [e(-0.9), e(0.9)], '#c4f5a8', 1.1);
+    /* the cup: a white liner around a dark hole, with its far wall just showing */
+    const lip = d => [hx + d * hw, G(hx + d * hw) - 1.4], well = () => { x.beginPath(); x.moveTo(...lip(-1)); x.lineTo(hx - hw, cb); x.lineTo(hx + hw, cb); x.lineTo(...lip(1)); }; well(); x.closePath(); x.fillStyle = '#0a1410'; x.fill(); x.save(); x.clip(); x.fillStyle = '#27382f'; x.fillRect(hx - hw, cb - cup * 0.4, hw * 0.45, cup * 0.4); x.fillStyle = '#3a4d43'; x.fillRect(hx - hw, cb - 2.6 * k, 2 * hw, 2.6 * k); x.restore(); well(); x.lineJoin = 'miter'; x.lineCap = 'butt'; x.strokeStyle = INK; x.lineWidth = (nar ? 1.3 : 1.6) + 1.8; x.stroke(); x.strokeStyle = '#f4f6fa'; x.lineWidth = nar ? 1.4 : 1.8; x.stroke();
+    /* the stick: white with red bands, a cap on top and a metal foot in the cup */
+    const top = pinTop, H1 = cb - 1 - top, at = u => [hx, top + H1 * u]; line(x, [at(1), at(0)], INK, 4.4 * k + 0.6); line(x, [at(1), at(0)], '#fff', 2.4 * k); x.lineCap = 'butt'; for (const u of [0.47, 0.67]) { x.strokeStyle = '#e23d4d'; x.lineWidth = 2.4 * k; x.beginPath(); x.moveTo(...at(u)); x.lineTo(...at(u + 0.09)); x.stroke(); } line(x, [at(1), [hx, cb - 5 * k]], '#8592a6', 2.8 * k);
+    /* the cloth hangs in soft folds: shaded where it turns away, with a hem down the free edge and two ties */
+    const w = (nar ? 21 : 28), q = (nar ? 14 : 18.5), dy = u => (1.9 * Math.sin(u * 6.6 + 0.5) - 0.9) * Math.min(1, u * 3) * k + u * u * 2.4 * k + wave * 1.6 * u * Math.sin(u * 5), X1 = u => hx + 1.4 + w * u, T1 = u => top + 2.2 + dy(u), B1 = u => top + 2.2 + q + dy(u) * 1.15 - u * 0.8 * k, slab = (l, r, col) => { x.beginPath(); for (let i = 0; i <= 8; i++) x.lineTo(X1(mix(l, r, i / 8)), T1(mix(l, r, i / 8))); for (let i = 8; i >= 0; i--) x.lineTo(X1(mix(l, r, i / 8)), B1(mix(l, r, i / 8))); x.closePath(); x.fillStyle = col; x.fill(); };
+    slab(0, 1, '#e23d4d'); slab(0.2, 0.4, '#bd2c3c'); slab(0.68, 0.86, '#bd2c3c'); slab(0.46, 0.54, '#f0626e'); x.strokeStyle = '#8f1f2d'; x.lineWidth = 0.8; x.setLineDash([1.6, 1.4]); x.beginPath(); x.moveTo(X1(0.94), T1(0.94) + 1); x.lineTo(X1(0.94), B1(0.94) - 1); x.stroke(); x.setLineDash([]);
+    x.beginPath(); for (let i = 0; i <= 20; i++) x.lineTo(X1(i / 20), T1(i / 20)); for (let i = 20; i >= 0; i--) x.lineTo(X1(i / 20), B1(i / 20)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = nar ? 1.3 : 1.6; x.stroke(); for (const y of [T1(0) + 2.4 * k, B1(0) - 2.4 * k]) line(x, [[hx - 1.8 * k, y], [hx + 2.6 * k, y]], '#ffd15c', 1.3); disc(x, hx, top - 1, 2.5 * k, '#ffd15c', INK, 1.2); }
+
+  /* earlier shots at this speed on this slope */
+  past.forEach(q => { const z = P(q, q.T); if (t) dotted(x, u => P(q, u), q.T, 'rgba(190,212,240,.5)', 0.8, 5); disc(x, ...z, BR, '#a9c0dd', INK, 0.9); });
+  if (t) { dotted(x, u => P(p, u), t, 'rgba(255,255,255,.62)', 0.95, 5.5); for (let i = 0; i * STEP <= t + 1e-9; i++) disc(x, ...P(p, i * STEP), nar ? 1.7 : 1.9, C.YE, null); }
+
+  /* the golfer faces us and swings toward the right, with the club's head behind the ball at the start and at the strike */
+  const px = x0 - BR - 0.12 * ph, g0 = G(px), after = t + since;
+  golfer(x, px, g0 + 1, ph, { sad: game && done && Math.abs(p.L - p.hole) > FAR, back: clamp(pre / BACK, 0, 1), down: clamp((pre - BACK) / DOWN, 0, 1), after, done: since, ground: q => (g0 - G(px + q * ph)) / ph, slope: p.b, ball: [(x0 - BR - px) / ph, (g0 - y0) / ph - 0.35 * BR / ph], loft: clamp(p.a / D + 8, 18, 64) * D });
+  if (after) { x.fillStyle = '#8fd08a'; for (let i = 0; i < 9; i++) { const e = 0.5 + 0.24 * i, v0 = 46 + 11 * ((i * 7) % 5), fall = Math.sin(e) * v0 * 1.6 - Math.cos(e) * v0 * tan, T = (fall + Math.sqrt(fall * fall + 2000)) / 420, u = Kit.reduce ? T : Math.min(after, T); x.save(); x.translate(x0 + Math.cos(e) * v0 * u - 4, G(x0) - 3 - Math.sin(e) * v0 * 1.6 * u + 210 * u * u); x.rotate(mix(i + u * 9, -p.b, u < T ? 0 : 1)); x.fillRect(-2.4, -0.8, 4.8, 1.6); x.restore(); } }
+
+  const S = nar ? 14 : 15.5, BL = P(p, t); if (done && p.won) { const u = Math.min(1, since / 0.14), q = since < 0.27 ? Math.max(0, Math.sin((since - 0.14) / 0.13 * Math.PI)) * 3 : 0, side = hx - Math.max(0, hw - BR - 1.2); BL[0] = mix(BL[0], side, u); BL[1] = mix(BL[1], cb - BR - 1, u * u) - (since > 0.14 ? q : 0); }
+  if (game && !done && !(nar && t > p.T * 0.75)) { const n = cup * Math.cos(p.b) + 2 * hw * Math.sin(Math.abs(p.b)) + SB + S * 0.8 + 2; const word = `hole: ${p.hole} m`, fw = Kit.width(x, 'φ = 88° ' + (up ? 'uphill' : 'downhill'), S, 700), end = !deg ? 0 : up ? x0 + rb * 0.55 + fw : Math.max(x0 + rb * 0.8, fw + 12), slip = Math.max(0, end + 12 - (hx + n * Math.sin(p.b) - Kit.width(x, word, S, 700) / 2 * Math.cos(p.b))) / Math.cos(p.b); /* clear of the words for the slope angle */ x.save(); x.translate(hx + n * Math.sin(p.b), Y(Hy) + n * Math.cos(p.b)); x.rotate(-p.b); txt(x, word, slip, 0, { a: 'center', s: S, w: 700, c: '#e9eef6' }); x.restore(); }
+  if (!t) {
+    /* aiming: both angles are drawn from the same dashed horizontal line */
+    const A = p.v * (nar ? 4 : 5.3), ra = rb * 0.72, dash = Math.min(Math.max(A * 1.25, nar ? 100 : 130), Math.max(rb + 8, hx - x0 - (up ? nar ? 58 : 64 : 14))), tip = [x0 + A * Math.cos(p.a), y0 - A * Math.sin(p.a)]; line(x, [[x0, y0], [x0 + dash, y0]], 'rgba(255,255,255,.55)', 1.3);
+    if (th > 2) { x.strokeStyle = C.YE; x.lineWidth = 2.4; x.beginPath(); x.arc(x0, y0, ra, -p.a, 0); x.stroke(); }
+    if (Math.abs(deg) > 1) { x.strokeStyle = C.CY; x.lineWidth = 2.4; x.beginPath(); x.arc(x0, y0, rb, Math.min(-p.b, 0), Math.max(-p.b, 0)); x.stroke(); line(x, [[x0, y0], [x0 + rb * 1.25 * Math.cos(p.b), y0 - rb * 1.25 * Math.sin(p.b)]], C.CY, 1.8); }
+    arrow(x, x0, y0, ...tip, '#fff', 3.4);
+    /* the words sit above the arrow, the golfer and the hill */
+    const w = Math.max(Kit.width(x, 'θ = 88° above the horizontal', S, 700), 60), l0 = nar ? 14 : 26, ly = Math.min(tip[1] - 24, g0 - ph * 1.02 - 20, G(l0 + w) - 30, G(l0) - 30, hx < l0 + w + 12 ? pinTop - 14 : 999), lx = ly < 46 && !up ? Math.max(x0 + 0.62 * ph, tip[1] < 62 ? tip[0] + 16 : 0) : l0; sym(x, 'v', 'i', lx, Math.max(ly - 24, 22), { s: S + 1, tail: ' = ' + (game ? fine(p.v, 1) : f(p.v)) + ' m/s' }); txt(x, `θ = ${game ? fine(p.a / D, 0) : th}° above the horizontal`, lx, Math.max(ly, 46), { s: S, w: 700, c: C.YE });
+    if (deg && LS('sl')) { const qx = up ? x0 + rb * 0.55 : Math.max(x0 + rb * 0.8, Kit.width(x, 'φ = 88° downhill', S, 700) + 12), qy = Math.max(y0, G(qx)) + (up ? 22 : 18); txt(x, `φ = ${Math.abs(deg)}° ${up ? 'uphill' : 'downhill'}`, qx, qy, { a: up ? 'left' : 'right', s: S, w: 700, c: '#7fd8fa' }); }
+    const best = 400 / (g * (1 + Math.sin(p.b))); if (game && !p.into && p.hole - NEAR > best && LS('sl')) txt(x, 'This hole is out of reach on this slope, even at 20 m/s', W / 2, H - 22, { a: 'center', s: nar ? 13 : S, w: 700, c: '#fff' });
+    if (p.into) txt(x, LS('sl') ? `Aimed into the hill: raise θ above ${deg}°` : 'Aimed into the hill: raise θ', W / 2, H - 22, { a: 'center', s: S, w: 700, c: '#fff' });
+  }
+  if (t && !done && $('sc').checked) velocity(x, BL, BR, p.vx, p.vy - g * t, nar ? 2.3 : 2.9);
+  if (done) {
+    if (game) { const m = LR('Range along', p.L, 0.1) - p.hole, miss = Math.abs(p.L - p.hole) < 0.95 ? p.L - p.hole : m, dn = p.b < -0.1, tx = dn ? W - 14 : nar || p.b > 0.3 ? 14 : 26, ty = dn || p.b > 0.3 ? 48 : 22; if (!p.won || since > 0.14) txt(x, p.won ? RD.left === BALLS - 1 ? 'Hole in one!' : 'In the hole!' : `${f(Math.abs(miss), Math.abs(miss) < 0.95 ? 2 : 1)} m ${miss < 0 ? 'short of' : 'past'} the hole`, tx, ty, { a: dn ? 'right' : 'left', s: p.won ? S + 5 : S + 1, w: 800, c: p.won ? C.YE : '#fff' }); }
+    /* the measured triangle hangs under the slope: across, up or down, and along */
+    const E = P(p, p.T), leg = Math.abs(E[1] - y0), low = Math.max(E[1], y0), slab = SB / Math.cos(p.b), n = SB + S + (Math.abs(p.L / 2 - p.hole) * s < 130 ? cup : 0), ab = Math.abs(p.b), rl = f(LR('Range along', p.L, 0.1)), lab = [rl + ' m along the slope', rl + ' m'], wl = lab.map(q => Kit.width(x, q, S, 700) + 12), byCup = Math.abs(E[0] - hx) < hw + 5, ends = o => [(n + 10) * Math.tan(ab), ab > 0.02 ? Math.max(0, (n + 10 - o * Math.cos(ab)) / Math.sin(ab)) : 0], free = o => p.L * s - ends(o)[0] - ends(o)[1], fits = (() => { for (const i of [0, 1]) for (let o = slab; o <= slab + (i ? 90 : 46); o += 3) if (free(o) >= wl[i] && o * Math.cos(ab) + (ab < 0.35 ? 0 : 99) > n + 10 - Math.max(0, leg / 2 - 0) * Math.cos(ab)) return [i, o]; return [1, slab + 60]; })(), yb = Math.max(low + (fits[1] === slab + 60 ? Math.min(fits[1], Math.max(slab, (y0 + E[1]) / 2 - low + n * Math.cos(ab) + wl[1] / 2 * Math.sin(ab) + S * 0.5 + 6)) : fits[1]), hx < E[0] + hw + 14 ? cb + 13 : 0), off = yb - low, side = up ? E[0] : x0, OR = '#ffb35c', GR = '#7df0ae';
+    const tiny = free(fits[1]) < wl[fits[0]] && ab < 0.35; line(x, [[x0, tiny ? yb - 7 : y0 + slab], [x0, yb + 6]], 'rgba(255,255,255,.4)', 1.2); line(x, [[E[0], tiny ? yb - 7 : byCup ? cb + 3 : E[1] + slab], [E[0], yb + 6]], 'rgba(255,255,255,.4)', 1.2);
+    const two = (a, b, c) => { arrow(x, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ...a, c, 2.4); arrow(x, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ...b, c, 2.4); };
+    two([x0, yb], [E[0], yb], GR); sym(x, 'Δd', 'x', (x0 + E[0]) / 2, yb + 16, { vec: false, a: 'center', c: GR, s: S, tail: ' = ' + f(LR('Δdx', p.X, 0.1)) + ' m' });
+    if (deg) { const ax = E[0] + 12, v = E[1] < y0 ? [ax > hx - hw - 8 && ax < hx + hw + 8 ? hx + hw + 9 : ax, E[1] + slab, y0 + slab] : [x0 - 12, y0 + slab, E[1] + slab]; line(x, [[side, low + slab], [v[0] + (up ? 5 : -5), low + slab]], 'rgba(255,255,255,.4)', 1.2); if (leg > 12) two([v[0], v[1] + (up ? 0 : 0)], [v[0], v[2]], OR);
+      const my = Math.max((v[1] + v[2]) / 2, Math.max(G(v[0]), G(v[0] + (up ? 60 : -60))) + 16); sym(x, 'Δd', 'y', v[0] + (up ? 9 : -9), my, { vec: false, a: up ? 'left' : 'right', c: OR, s: S }); txt(x, f(LR('Δdy', Math.abs(p.Y), 0.1)) + ' m', v[0] + (up ? 9 : -9), my + S + 5, { a: up ? 'left' : 'right', c: OR, s: S, w: 700 }); }
+    const [eu, el] = ends(off), sh = (up ? el - eu : eu - el) / 2, z = [(x0 + E[0]) / 2 + sh * Math.cos(p.b) + n * Math.sin(p.b), (y0 + E[1]) / 2 - sh * Math.sin(p.b) + n * Math.cos(p.b)]; x.save(); x.translate(...z); x.rotate(-p.b); txt(x, lab[fits[0]], 0, 0, { a: 'center', s: S, w: 800, c: C.YE }); x.restore();
+  }
+  golfBall(x, ...BL, BR, -t * 6);
+  /* the balls left in this round */
+  if (game) for (let i = 0; i < BALLS; i++) disc(x, p.b > 0.3 ? 20 + i * 17 : W - 20 - i * 17, p.b > 0.3 || p.b < -0.1 ? 74 : 48, 5.5, i < RD.left ? '#fff' : 'rgba(0,0,0,0)', i < RD.left ? '#94a1b5' : 'rgba(230,236,245,.35)', 1.4);
+  sym(x, 't', '', p.b > 0.3 ? 14 : W - 14, 22, { vec: false, a: p.b > 0.3 ? 'left' : 'right', s: 16, tail: ' = ' + f(done ? LR('Time in the air', t, 0.01) : t, 2) + ' s' });
+
+  const vf = p.vy - g * p.T, an = Math.round(Math.atan2(-vf, p.vx) / D), dir = !an ? '[R]' : an > 0 ? an === 90 ? '[D]' : `[R${an}D]` : `[R${-an}U]`, q = s0 => done ? s0 : '?';
+  LP('Full range', f(p.L) + ' m'); LP('Full time', f(p.T, 2) + ' s');
+  tiles($('out'), [['Range along the slope', q(unit(f(p.L), 'm')), 1], ['Δd<sub>x</sub>', q(unit(f(p.X), 'm'))], ['Δd<sub>y</sub>', q(unit(f(Math.abs(p.Y)), 'm') + (deg ? up ? ' [U]' : ' [D]' : ''))], ['Time in the air Δt', q(unit(f(p.T, 2), 's'))], ['Landing velocity <span class="v">v</span><sub>f</sub>', q(unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir)], ['Launch angle above the slope', p.into ? 'Into the hill' : `${th - deg}°`, 1]],
+    'Horizontal: Δd<sub>x</sub> = v<sub>x</sub>Δt. Vertical: Δd<sub>y</sub> = v<sub>iy</sub>Δt + ½a<sub>y</sub>Δt², with a<sub>y</sub> = 9.81 m/s² [down].');
+});
+}
+</script>
+<script src="../assets/lab.js?v=2"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'sl', from: 0, to: 30, base: { sv: 18, sa: 50 }, read: 'Full range', name: 'the range along the slope', say: 'The same shot is hit uphill. The slope goes from level ground to 30° uphill.' },
+    { control: 'sa', from: 40, to: 60, base: { sv: 18, sl: 10 }, read: 'Full range', name: 'the range along the slope', say: 'The slope is 10° uphill. The launch angle goes from 40° to 60° above the horizontal.' },
+    { control: 'sl', from: -25, to: 25, base: { sv: 15, sa: 50 }, read: 'Full time', name: 'the time in the air', say: 'The same shot is hit 25° uphill instead of 25° downhill.' },
+  ],
+  mystery: { control: 'sl', name: 'the slope angle φ, uphill', unit: '°', min: 8, max: 35, tol: 0.06, hide: ['Launch angle'], base: { sa: 60, sv: 18 }, how: 'Hit the ball. Where it lands is on the slope, so use Δd<sub>x</sub> and Δd<sub>y</sub>.' },
+  real: { 'Range along': 0.01, 'Δdx': 0.01, 'Δdy': 0.02, 'Time in the air': { abs: 0.03 }, 'Landing': 0.02 },
+  table: { read: ['Range along', 'Δdx', 'Δdy+', 'Time in the air', 'Landing+'] },
+});
+</script>
+</body>
+</html>

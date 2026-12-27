@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diffraction through a gap · SPH4U</title>
+<meta name="description" content="Size a harbour gap so that the boats inside stay calm, or watch waves spread in a ripple tank.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=70"></script>
+<section class="sim" id="p-diffraction">
+  <div class="left">
+    <div class="stage"><canvas id="c2"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Through a narrower gap, will the waves spread over a wider angle or a smaller one?</span></p>
+      <p><b>Try</b> <span>Open the gate and look for the calm directions. Change w to turn them toward the boats, and compare w with λ.</span></p>
+      <p><b>Explain</b> <span>A narrower gap spreads the waves more. Why are the waves straight ahead smaller as well?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>To make the waves spread out more, should the gap be wider or narrower?</span></p>
+      <p><b>Try</b> <span>Keep λ fixed and change w. Then keep w fixed and change λ. Record w / λ each time.</span></p>
+      <p><b>Explain</b> <span>Which values of w / λ give strong spreading? Why can you hear someone around a corner but not see them?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Diffraction through a gap</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">The ferry needs a gap of at least 12 m. Choose the gap so that the waves at every sailboat stay under 10 cm high, then open the gate. Outside, the waves are 1.00 m high.</p>
+    <div class="ctl"><label for="gg"><span>Gap width w</span> <output id="ggo2"></output></label><input type="range" id="gg" min="12" max="45" step="0.5" value="38"></div>
+    <div class="row"><button class="btn acc" id="ggo">Open the gate</button><button class="btn" id="gnew">New harbour</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Straight waves pass through an opening in a barrier.</p>
+    <p class="dr-hint">Drag the edges of the gap.</p>
+    <div class="ctl dr"><label for="gw">Gap width w <output id="gwo"></output></label><input type="range" id="gw" min="0.5" max="10" step="0.1" value="2" data-unit="cm"></div>
+    <div class="ctl"><label for="gl">Wavelength λ <output id="glo"></output></label><input type="range" id="gl" min="0.6" max="4" step="0.05" value="1.6"></div>
+    <div id="r2"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Calm means under 10&nbsp;cm from trough to crest at the boat, one tenth of the height outside. The waves behind the gap are added up from many small sources across it (Huygens). All the waves have one wavelength here, but real seas mix many, so real harbours are never this calm. Waves reflected by the breakwater and the shore are left out. The boats are drawn larger than life, and the waves move about four times as fast as real ones.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
+
+<script src="../assets/drag.js?v=5"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const span=a1-a0,up=a1<0,m=span>0.5?(a0+a1)/2:(up?a0-0.32:a0-0.32),r=span>0.5?66:62;
+  txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:700,s:17});}
+
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+function tiles(el,arr,formula){
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.3 diffraction ---------- */
+function drawDiffraction(t){
+  const {x,W,H}=fit($('c2'),0.64,1.0,620),w=+$('gw').value,lam=+$('gl').value;
+  $('gwo').textContent=f1(w)+' cm';$('glo').textContent=f2(lam)+' cm';
+  const WW=40,HH=WW*H/W,xb=12,yc=HH/2,k=TAU/lam,om=k*6,tt=reduce?0:t/1000;
+  const M=Math.max(9,Math.ceil(w/lam*5)),src=[];for(let i=0;i<M;i++)src.push(yc-w/2+w*(i+0.5)/M);
+  let re=0,im=0;for(const sy of src){const r=Math.hypot(5,sy-yc);re+=Math.cos(k*r)/Math.sqrt(r+0.5);im+=Math.sin(k*r)/Math.sqrt(r+0.5);}
+  const norm=Math.hypot(re,im)||1;
+  ripple(x,W,H,WW,(px,py)=>{
+    if(px<xb)return Math.cos(k*px-om*tt);
+    if(px<xb+0.7)return Math.abs(py-yc)<w/2?Math.cos(k*px-om*tt):null;
+    let s=0;for(const sy of src){const r=Math.hypot(px-xb-0.35,py-sy);s+=Math.cos(k*(xb+0.35+r)-om*tt)/Math.sqrt(r+0.5);}return s/norm;
+  });
+  const sc=W/WW,bx=xb*sc,bw=0.7*sc,g=x.createLinearGradient(bx,0,bx+bw,0);g.addColorStop(0,'#8a93a6');g.addColorStop(0.5,'#4a5263');g.addColorStop(1,'#2a303c');
+  x.fillStyle=g;x.fillRect(bx,0,bw,(yc-w/2)*sc);x.fillRect(bx,(yc+w/2)*sc,bw,H-(yc+w/2)*sc);
+  pill(x,'Barrier',bx+bw+10,22);pill(x,'Waves in',14,22);
+  Drag.show(x,[-1,1].map(s=>({key:'gap'+s,x:bx+bw/2,y:(yc+s*w/2)*sc+s*16,dir:'ns',set:{gw:(a,b)=>2*s*((b-s*16)/sc-yc)}})));
+  const q=w/lam;
+  tiles($('r2'),[['w / λ',f2(q)],['Spreading',q<=1?'Very strong':q<3?'Strong':'Small'],
+    ['What you see',q<=1?'The waves spread out almost in a half circle.':q<3?'The waves spread out strongly behind the gap.':'Mostly a straight beam with little spreading.',1]]);
+}
+
+/* animation loop */
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawDiffraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=23"></script>
+<script src="../assets/game.js?v=7"></script>
+<script>
+/* Calm harbour: the gap in a breakwater decides which way the waves spread, and how much of them gets in */
+{
+Sfx.use('slosh', 'surf', 'horn');
+const { $, C, D, TAU, f, clamp, mix, txt, line, arrow, disc, tiles, unit } = Kit, CALM = 0.1, ROW = [60, 75, 90], SPEED = 22, SEA = 38, WIDE = 200;
+const TONES = [[-1, '#0d3350'], [-0.62, '#11405f'], [-0.3, '#154c6e'], [-0.115, '#1a597d'], [0.115, '#257092'], [0.3, '#3b8ca9'], [0.6, '#6cb3c4'], [0.93, '#e4f4f4']]; TONES.soft = 0.1;
+const K = { st: 'aim', t: 0 }; let R = null;
+/* waves behind a gap w wide, as the sum of small sources across it: H0 written out for points more than a fraction of a wavelength away. [cos part, sin part], 1 is the height outside */
+function field(px, py, w, lam) {
+  const k = TAU / lam, M = Math.max(24, Math.ceil(w / lam * 14)); let a = 0, b = 0;
+  for (let i = 0; i < M; i++) { const r = Math.max(0.12 * lam, Math.hypot(px - w * ((i + 0.5) / M - 0.5), py)), z = k * r, q = Math.sqrt(2 / (Math.PI * z)), e = z - Math.PI / 4 - 1 / (8 * z); a += q * Math.cos(e); b += q * Math.sin(e); }
+  return [a * k * w / M / 2, b * k * w / M / 2];
+}
+const high = (r, q, w, lam) => Math.hypot(...field(r * Math.sin(q * D), r * Math.cos(q * D), w, lam)); /* wave height in metres, when it is 1 m outside */
+const worst = (r, w) => Math.max(...ROW.map(m => high(m, r.q, w, r.lam)));
+const line1 = (w, lam) => lam < w ? Math.asin(lam / w) / D : null; /* the first calm direction */
+function fresh() {
+  for (let i = 0; i < 300; i++) {
+    const r = { lam: Game.rnd(12, 22, 1), q: Game.rnd(38, 58, 1) }, ok = []; for (let w = 12; w <= 45; w += 0.5) if (worst(r, w) < CALM - 0.004) ok.push(w);
+    /* the smallest gap must not be calm already, and the calm range must be at least 3 m wide */
+    if (ok.length < 6 || ok[0] < 13.5 || (R && r.lam === R.lam) || (R && Math.abs(r.q - R.q) < 4)) continue; r.ok = ok; R = r; break;
+  }
+  K.won = false; aim(); if (worst(R, +$('gg').value) < 0.14) { Game.set('gg', R.ok[0] > 26 ? 14 : 42); }
+}
+function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
+function go() {
+  if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
+  K.w = +$('gg').value; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('slosh', { k: 0.8 }); K.h = ROW.map(m => high(m, R.q, K.w, R.lam)); K.max = Math.max(...K.h); K.mid = high(75, 0, K.w, R.lam); $('ggo').disabled = true; Game.say('');
+}
+function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (K.won) Sfx.play('horn', { k: 0.5 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
+$('ggo').onclick = go; $('gnew').onclick = fresh; $('gg').addEventListener('input', () => { if (K.st !== 'aim') { if (K.won) fresh(); else aim(); } });
+
+const rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, INK = '#0d1626';
+/* a round tree seen from above, its shadow to the lower right */
+function tree(g, a, b, r, z) { const ring = (q, dx, dy, c) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * TAU, m = q * (1 + 0.08 * Math.cos(8 * t + z)); g[i ? 'lineTo' : 'moveTo'](a + dx + m * Math.cos(t), b + dy + m * Math.sin(t)); } g.closePath(); g.fillStyle = c; g.fill(); }; ring(r, r * 0.28, r * 0.34, 'rgba(10,30,24,.45)'); ring(r, 0, 0, '#2c6e42'); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); ring(r * 0.72, -r * 0.12, -r * 0.14, '#3f8c52'); ring(r * 0.4, -r * 0.24, -r * 0.28, '#5aa865'); }
+/* a house from above: two slopes of roof, a chimney and a shadow */
+function house(g, a, b, w, h, c, t) { g.save(); g.translate(a, b); g.rotate(t); g.lineJoin = 'round'; g.fillStyle = 'rgba(10,30,24,.45)'; g.fillRect(-w / 2 + 3, -h / 2 + 4, w, h); g.fillStyle = c[0]; g.fillRect(-w / 2, -h / 2, w, h / 2); g.fillStyle = c[1]; g.fillRect(-w / 2, 0, w, h / 2); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; g.beginPath(); for (let i = 1; i < 6; i++) { g.moveTo(-w / 2 + w * i / 6, -h / 2); g.lineTo(-w / 2 + w * i / 6, h / 2); } g.stroke(); g.strokeStyle = INK; g.lineWidth = 1.4; g.strokeRect(-w / 2, -h / 2, w, h); g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(w / 2, 0); g.stroke(); g.fillStyle = '#e8ecf1'; g.fillRect(w * 0.16, -h * 0.36, w * 0.15, w * 0.15); g.strokeRect(w * 0.16, -h * 0.36, w * 0.15, w * 0.15); g.restore(); }
+/* the coast, the town and the ferry wharf: everything but the water */
+function coast(g, V) {
+  const { X, Y, s, W, H } = V, bot = (H - Y(0)) / s, ax = 106, by = bot - 7, r = rand(77), edge = (k, n = 90) => { const q = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI, c = Math.cos(t), u = Math.sin(t), m = 1 / Math.pow(Math.abs(c) ** 3 + u ** 3, 1 / 3), w = 1 + 0.012 * Math.sin(t * 9) + 0.008 * Math.sin(t * 21); q.push([X(c * m * ax * k * w), Y(u * m * (by + (k - 1) * ax) * w)]); } return q; };
+  const land = (k, c) => { const q = edge(k); g.beginPath(); g.moveTo(W + 40, Y(0)); q.forEach(p => g.lineTo(...p)); g.lineTo(-40, Y(0)); g.lineTo(-40, H + 40); g.lineTo(W + 40, H + 40); g.closePath(); g.fillStyle = c; g.fill(); };
+  land(0.955, 'rgba(92,178,186,.28)'); land(0.972, 'rgba(142,210,208,.4)'); land(0.985, '#e6f5f1'); land(0.992, '#c9a86c'); land(1.004, '#e9cf96'); land(1.05, '#4b8f55'); land(1.062, '#3c7d4b'); V.inland = (a, b) => { const u = Math.abs((a - X(0)) / s) / ax, v = (b - Y(0)) / s / by; return v > 0 && u ** 3 + v ** 3 > 1.42; };
+  const n = Math.round(W * H / 3000), spots = []; for (let i = 0; i < 900 && spots.length < n; i++) { const a = r() * W, b = Y(0) + r() * (H - Y(0)), q = 7 + r() * 7; if (V.inland(a, b) && V.inland(a + (a < W / 2 ? q : -q) * 1.6, b - q) && spots.every(p => Math.hypot(p[0] - a, p[1] - b) > (p[2] + q) * 1.05)) spots.push([a, b, q]); }
+  spots.sort((a, b) => a[1] - b[1]).forEach(([a, b, q], i) => { if (i % 3 === 1 && q > 8) house(g, a, b, q * 2.2, q * 1.8, [['#cf5b4e', '#a8433a'], ['#e0a04e', '#bd8038'], ['#7e95b5', '#5f7698']][i % 9 / 3 | 0], a < W / 2 ? 0.7 : -0.7); else tree(g, a, b, q * 0.95, i); });
+  /* the ferry wharf, with tires along its edge and a road off it */
+  const wy = Y(by) - 2, w = 26 * s, L = X(0) - w / 2, T = wy - 4 * s; g.fillStyle = 'rgba(6,26,42,.4)'; g.fillRect(L + 5, T + 4, w, H); g.fillStyle = '#9aa7b5'; g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.rect(L, T, w, H - T + 5); g.fill(); g.stroke(); g.fillStyle = '#c7d0da'; g.fillRect(L + 1, T + 1, w - 2, 4); g.fillStyle = '#4a5564'; g.fillRect(X(0) - w * 0.24, T + 7, w * 0.48, H); g.strokeStyle = '#ffd84a'; g.setLineDash([7, 6]); g.lineWidth = 2.2; g.beginPath(); g.moveTo(X(0), T + 10); g.lineTo(X(0), H); g.stroke(); g.setLineDash([]); for (const k of [-0.42, -0.21, 0.21, 0.42]) disc(g, X(0) + k * w, T, 3.6, '#262e3a', INK, 1); for (const k of [-1, 1]) disc(g, X(0) + k * w * 0.4, T + 12, 3, '#ffd84a', INK, 1.2);
+}
+/* one arm of the breakwater, its end at (0, 0) and going right: big stones, light on top and dark at the water */
+function rocks(g, L, T) {
+  const r = rand(19), stone = (a, b, q, c) => { const n = 6 + Math.floor(r() * 3), z = r() * 6, p = []; for (let i = 0; i < n; i++) { const t = z + i / n * TAU, m = q * (0.84 + 0.26 * r()); p.push([m * Math.cos(t), m * Math.sin(t) * 0.86]); } const go = (k, dx, dy, f) => { g.beginPath(); p.forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](a + dx + u * k, b + dy + v * k)); g.closePath(); g.fillStyle = f; g.fill(); }; go(1, 0, 0, c[0]); g.strokeStyle = '#232c39'; g.lineWidth = 1.3; g.stroke(); go(0.62, -q * 0.12, -q * 0.16, c[1]); };
+  const shades = [['#7c8795', '#98a3b0'], ['#8f9aa7', '#adb7c2'], ['#6b7684', '#86919f'], ['#a09a8e', '#bcb6a9']], q = T * 0.27; g.fillStyle = '#39434f'; g.fillRect(q, T * 0.16, L, T * 0.68); for (const b of [0.18, 0.84, 0.36, 0.66, 0.5]) for (let a = q * 0.7; a < L; a += q * 1.62) stone(a + r() * q * 0.5, T * b + (r() - 0.5) * q * 0.3, q * (0.85 + 0.3 * r()), shades[Math.floor(r() * 4)]);
+}
+/* a harbour light seen from above: a round base, a striped gallery and a lamp that glows */
+function tower(x, a, b, r, c, glow) { x.fillStyle = 'rgba(6,20,34,.4)'; x.beginPath(); x.arc(a + 3, b + 4, r * 1.05, 0, TAU); x.fill(); x.save(); x.globalAlpha = 0.16 + 0.14 * glow; x.fillStyle = c; x.beginPath(); x.arc(a, b, r * 1.9, 0, TAU); x.fill(); x.restore(); disc(x, a, b, r, '#dfe5ec', INK, 1.6); for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(a, b); x.arc(a, b, r * 0.86, i * TAU / 4, i * TAU / 4 + TAU / 8); x.closePath(); x.fillStyle = c; x.fill(); } disc(x, a, b, r * 0.5, '#f4f7fb', INK, 1.3); disc(x, a, b, r * 0.3, c, INK, 1); disc(x, a - r * 0.08, b - r * 0.08, r * 0.12, '#fff', null); }
+/* a sailboat seen from above, 100 units long, its bow to the right: hull, teak deck, cabin, cockpit, boom with its sail tied down */
+const BOAT = {
+  hull: 'M54 0C38-15 16-21-8-21C-26-21-40-18-47-14C-50-8-50 8-47 14C-40 18-26 21-8 21C16 21 38 15 54 0Z', stripe: 'M50 0C35-13 15-18-8-18C-25-18-38-15.5-44-12C-46.5-7-46.5 7-44 12C-38 15.5-25 18-8 18C15 18 35 13 50 0Z', deck: 'M45 0C32-10.5 13-15-8-15C-24-15-35-13-41-10.5C-43-6-43 6-41 10.5C-35 13-24 15-8 15C13 15 32 10.5 45 0Z',
+  planks: 'M-41-6L36-6M-42-2L43-2M-42 2L43 2M-41 6L36 6M-40 10L27 10M-40-10L27-10', cabin: 'M24 0C18-8 10-9.5 0-9.5L-10-9.5L-10 9.5L0 9.5C10 9.5 18 8 24 0Z', glass: 'M19 0C15-5.5 11-7 8-7L8 7C11 7 15 5.5 19 0Z', ports: 'M-6-7L3-7L3-5L-6-5ZM-6 5L3 5L3 7L-6 7Z', pit: 'M-14-9L-36-8C-38-3-38 3-36 8L-14 9Z', bench: 'M-15-8L-35-7L-35-4L-15-4ZM-15 8L-35 7L-35 4L-15 4Z', rail: 'M44 0C37-7 30-10 25-11.5M44 0C37 7 30 10 25 11.5',
+  sail: 'M14-2.5C2-5.5-22-5-38-3C-40-1-40 1-38 3C-22 5 2 5.5 14 2.5Z', ties: 'M4-4L4 4M-7-4.5L-7 4.5M-18-4.2L-18 4.2M-29-3.6L-29 3.6',
+};
+/* L long, bow along ang. h: how high the water lifts it, roll from -1 to 1. c: [hull, stripe, sail cover]. rough: how much the water breaks round it, from 0 to 1 */
+function boat(x, a, b, L, ang, h, roll, c, rough) {
+  const u = L / 100, k = 1 + 0.16 * h, lw = Math.max(1.2, L * 0.02), one = (d, f, e, q = lw) => { const p = Game.path(d); if (f) { x.fillStyle = f; x.fill(p); } if (e) { x.strokeStyle = e; x.lineWidth = q / u; x.stroke(p); } }; x.save(); x.lineJoin = x.lineCap = 'round'; x.translate(a, b);
+  x.save(); x.translate(3 + 3 * Math.max(0, h), 4 + 4 * Math.max(0, h)); x.rotate(ang); x.scale(u, u); one(BOAT.hull, 'rgba(6,24,40,.42)'); x.restore();
+  if (rough > 0.05) { x.save(); x.rotate(ang); x.scale(u, u); x.globalAlpha = Math.min(1, rough); x.strokeStyle = '#e4f4f4'; x.lineWidth = 2 / u; for (const m of [1.12, 1.3]) { x.beginPath(); x.ellipse(2, 0, 52 * m, 21 * m, 0, 0.5 * m, 0.5 * m + 1.8); x.stroke(); x.beginPath(); x.ellipse(2, 0, 52 * m, 21 * m, 0, 3.4 + 0.3 * m, 5 + 0.3 * m); x.stroke(); } x.restore(); }
+  x.rotate(ang + roll * 0.22); x.scale(u * k, u * k * (1 - 0.14 * Math.abs(roll)));
+  one(BOAT.hull, c[0], INK, lw * 1.1); one(BOAT.stripe, c[1]); one(BOAT.deck, '#dcb27a', INK, lw * 0.6); one(BOAT.planks, null, 'rgba(110,72,36,.5)', lw * 0.45); one(BOAT.pit, '#a97a48', INK, lw * 0.6); one(BOAT.bench, '#f4e6cb'); one(BOAT.cabin, '#f6f8fa', INK, lw * 0.8); one(BOAT.glass, '#3f6d92', INK, lw * 0.5); one(BOAT.ports, '#3f6d92'); one(BOAT.rail, null, '#f6f8fa', lw * 0.7);
+  /* the mast leans over with the boat, so the boom and its sail shift a little */
+  x.translate(0, roll * 3); one(BOAT.sail, c[2], INK, lw * 0.8); one(BOAT.ties, null, '#fff', lw * 0.7); x.fillStyle = '#f6f8fa'; x.beginPath(); x.arc(15, 0, 3.2, 0, TAU); x.fill(); x.strokeStyle = INK; x.lineWidth = lw * 0.8 / u; x.stroke(); x.restore();
+}
+/* the ferry seen from above, bow down the picture, B wide */
+const FERRY = {
+  hull: 'M0 152C34 140 50 104 50 60L50-122C46-142 28-150 0-150C-28-150-46-142-50-122L-50 60C-50 104-34 140 0 152Z', deck: 'M0 134C27 124 41 94 41 56L41-118C38-132 24-138 0-138C-24-138-38-132-41-118L-41 56C-41 94-27 124 0 134Z', fore: 'M0 134C27 124 39 96 41 66L-41 66C-39 96-27 124 0 134Z', top: 'M-31-116L31-116L31 40C31 52 20 58 0 58C-20 58-31 52-31 40Z', bridge: 'M-39 26L39 26L36 50C20 58-20 58-36 50Z', glass: 'M-34 38L34 38L32 49C18 55-18 55-32 49Z', seats: 'M-24-104L24-104M-24-94L24-94M-24-84L24-84M-24-74L24-74', funnel: 'M-13-44C-13-54 13-54 13-44L13-16C13-6-13-6-13-16Z',
+};
+function ferry(x, a, b, B, go) {
+  const u = B / 100, w = Math.max(1.2, B * 0.03), one = (d, f, e, q = w) => { const p = Game.path(d); if (f) { x.fillStyle = f; x.fill(p); } if (e) { x.strokeStyle = e; x.lineWidth = q / u; x.stroke(p); } }; x.save(); x.lineJoin = x.lineCap = 'round'; x.translate(a, b); x.save(); x.translate(5, 6); x.scale(u, u); one(FERRY.hull, 'rgba(6,24,40,.42)'); x.restore(); x.scale(u, u);
+  if (go > 0.03) { x.save(); x.globalAlpha = Math.min(1, go * 1.6); x.strokeStyle = '#e4f4f4'; x.lineWidth = 2.4 / u; for (const k of [-1, 1]) for (const m of [0, 1]) { x.beginPath(); x.moveTo(k * (30 + 14 * m), 142 - 34 * m); x.quadraticCurveTo(k * (72 + 10 * m), 90 - 40 * m, k * (84 + 26 * m), -30 - 60 * m); x.stroke(); } x.fillStyle = '#e4f4f4'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(((i * 37) % 60) - 30, -160 - (i * 23) % 70, 9 - i * 0.6, 0, TAU); x.fill(); } x.restore(); }
+  one(FERRY.hull, '#d2404c', INK, w * 1.2); one(FERRY.deck, '#e8edf2', INK, w * 0.7); one(FERRY.fore, '#dcb27a', INK, w * 0.7); one(FERRY.top, '#c9d3de', INK, w * 0.7); one(FERRY.seats, null, '#4b7fb0', w * 2); one(FERRY.bridge, '#f8fafc', INK, w * 0.8); one(FERRY.glass, '#2c4a6b', INK, w * 0.5); one(FERRY.funnel, '#ffc93c', INK, w * 0.9); x.fillStyle = '#d2404c'; x.fillRect(-13, -34, 26, 8); x.fillStyle = INK; x.beginPath(); x.ellipse(0, -44, 7, 4, 0, 0, TAU); x.fill();
+  for (const k of [-1, 1]) for (const m of [-78, -44, -10]) { x.fillStyle = '#ff8f33'; x.beginPath(); x.ellipse(k * 40, m, 5.5, 13, 0, 0, TAU); x.fill(); x.strokeStyle = INK; x.lineWidth = w * 0.6 / u; x.stroke(); } disc(x, 0, 100, 5, '#6b7684', INK, w * 0.6 / u); x.restore();
+}
+const grid = { key: '' };
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c2'), 0.7, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, s = Math.min(W / WIDE, (H - strip) / 128), y0 = strip + SEA * s, X = m => W / 2 + m * s, Y = m => y0 + m * s, V = { X, Y, s, W, H }, lam = R.lam, w = K.st === 'aim' ? +$('gg').value : K.w, slow = Kit.reduce ? 0.35 : 1;
+  $('ggo2').textContent = f($('gg').value, 1) + ' m'; Sfx.hold('surf', K.st === 'run' && K.t > 0 ? 0.6 : 0); if (K.st !== 'aim') K.t += dt * slow; const ph = TAU * SPEED / lam * now * slow, T = 7;
+  const lw = Math.round(W / (nar ? 1.6 : 2)), lh = Math.round(lw * (H - strip) / W), q = W / s / lw, front = K.st === 'aim' ? -1 : Math.max(0, K.t) * SPEED, key = [lw, lh, K.st === 'aim' ? 'shut' : w, lam, s.toFixed(3)].join();
+  if (grid.key !== key) { /* the pattern is worked out once for each gap, then only turned in time */
+    grid.key = key; const n = lw * lh; grid.a = new Float32Array(n); grid.b = new Float32Array(n); grid.r = new Float32Array(n); for (let j = 0, k = 0; j < lh; j++) for (let i = 0; i < lw; i++, k++) { const a = (i + 0.5 - lw / 2) * q, b = (j + 0.5) * q - SEA; if (b <= 0) { grid.a[k] = Math.cos(TAU / lam * b); grid.b[k] = Math.sin(TAU / lam * b); grid.r[k] = -1; } else { grid.r[k] = Math.hypot(Math.max(0, Math.abs(a) - w / 2), b); if (K.st !== 'aim') { const u = field(a, b, w, lam); grid.a[k] = u[0]; grid.b[k] = u[1]; } } }
+  }
+  const c0 = Math.cos(ph), s0 = Math.sin(ph), A = grid.a, B = grid.b, Q = grid.r;
+  const lift = (k, r) => { let v = A[k] * c0 + B[k] * s0; if (r >= 0) v *= clamp((front - r) / (lam * 0.8), 0, 1); return v < 0 ? -Math.pow(-v, 0.8) : Math.pow(v, 0.8); };
+  Game.water(x, 0, strip, W, H - strip, lw, lh, (i, j, k) => lift(k, Q[k]), TONES);
+  Game.put(x, Game.sheet(x, 'coast', 'c', W, H, g => coast(g, V)), 0, 0);
+  /* two rows of boats, one on each side, each beside a floating walkway */
+  const up = Math.cos(R.q * D), sd = Math.sin(R.q * D), BL = Math.max(15 * s, 32), rowAt = (k, m, o = 0) => [X(k * (m * sd + o * up)), Y(m * up - o * sd)]; let far = 100; while (far < 170 && (far * sd / 106) ** 3 + (far * up / ((H - Y(0)) / s - 7)) ** 3 < 1.1) far += 2; /* the walkways reach the beach */
+  for (const k of [-1, 1]) { const o = BL / s * 0.36, p = [rowAt(k, 50, o), rowAt(k, far, o)]; const PW = nar ? 7 : 9; x.save(); x.translate(3, 4); line(x, p, 'rgba(6,24,40,.42)', PW + 2, []); x.restore(); line(x, p, INK, PW + 2.6, []); line(x, p, '#d3a56b', PW, []); for (let m = 51; m < far; m += 3) line(x, [rowAt(k, m, o - PW / 2 / s), rowAt(k, m, o + PW / 2 / s)], '#8a6338', 1.1, []); for (const m of [...ROW, 105, 120].filter(z => z + 7 < far)) { const c = rowAt(k, m + 6, o); disc(x, ...c, PW * 0.36, '#f4f7fb', INK, 1.2); } /* mooring lines */ for (const m of ROW) for (const z of [-5.2, 5.2]) line(x, [rowAt(k, m + z, o - PW / 2 / s), rowAt(k, m + z * 0.8, BL / s * 0.13)], '#f4ead2', 1.3, []); }
+  const hue = [['#f6f8fa', '#e2483d', '#e2483d'], ['#ffc93c', '#ffe08a', '#2f6fb0'], ['#23a08c', '#8fe0cf', '#f6f8fa']];
+  for (const k of [-1, 1]) ROW.forEach((m, i) => { const [a, b] = rowAt(k, m), u = K.st === 'aim' ? [0, 0] : field(m * sd, m * up, w, lam), on = K.st === 'aim' ? 0 : clamp((front - m) / lam, 0, 1), h = (u[0] * c0 + u[1] * s0) * on * 3.6, r = (u[1] * c0 - u[0] * s0) * on * 3.6; boat(x, a, b, BL, Math.atan2(-up, -k * sd), clamp(h, -1.4, 1.4), clamp(r, -1.4, 1.4), hue[i], on * clamp((Math.hypot(...u) - 0.1) * 4, 0, 1)); });
+  /* the breakwater, its lights and the gate */
+  const TH = 9 * s, arm = Game.sheet(x, 'rocks', 'r', W * 0.5, TH, g => rocks(g, W * 0.5, TH)), top = Y(0) - TH / 2, gap = w * s / 2; x.save(); Game.put(x, arm, W / 2 + gap, top); x.translate(W / 2 - gap, top); x.scale(-1, 1); x.drawImage(arm, 0, 0, W * 0.5, TH); x.restore();
+  if (K.st === 'aim' || K.t < 0.35) { const u = K.st === 'aim' ? 0 : clamp(K.t / 0.35, 0, 1), half = gap * (1 - u); for (const k of [-1, 1]) { const a = X(0) + k * gap, b = X(0) + k * (gap - half); line(x, [[a, Y(0)], [b, Y(0)]], INK, 8, []); line(x, [[a, Y(0)], [b, Y(0)]], '#f4f7fb', 5.4, []); line(x, [[a, Y(0)], [b, Y(0)]], '#e23d4d', 5.4, [7, 7]); } }
+  const TR = Math.max(5 * s, 10); tower(x, X(0) - gap - TR * 0.8, Y(0), TR, '#1fae68', 0.5 + 0.5 * Math.sin(now * 2.4)); tower(x, X(0) + gap + TR * 0.8, Y(0), TR, '#e8414f', 0.5 - 0.5 * Math.sin(now * 2.4));
+  /* once it is calm, the ferry comes in */
+  if (K.st === 'done' && K.won) { const u = clamp((K.t - K.end) / 5, 0, 1), e = 1 - (1 - u) ** 1.7; ferry(x, X(0), mix(strip - 20 * s, Y((H - Y(0)) / s - 7 - 17 - 5), e), 10 * s, (1 - u) ** 0.7); }
+  /* what is known: wavelength, gap and where the boats lie */
+  const g = nar ? 14 : 15.5, lx = nar ? 20 : 30, ly = Y(0) - TH / 2 - 5, dim = (a, b, c, d) => { for (const [u, v, w1, z] of [[a, b, c, d], [c, d, a, b]]) { x.save(); arrow(x, (u + w1) / 2, (v + z) / 2, w1, z, INK, 5.5); arrow(x, (u + w1) / 2, (v + z) / 2, w1, z, '#fff', 2.4); x.restore(); } };
+  dim(lx, ly, lx, ly - lam * s); Game.label(x, 'λ = ' + lam + ' m', lx + 9, ly - lam * s / 2, { a: 'left', s: g });
+  if (K.st === 'aim') { const gy = Y(0) + TH / 2 + 12; dim(X(0) - gap, gy, X(0) + gap, gy); Game.label(x, 'w = ' + f(w, 1) + ' m', X(0), gy + 16, { s: g }); }
+  if (K.st !== 'run') {
+    const c1 = K.st === 'done' ? line1(w, lam) : null, O = [X(0), Y(0)], r0 = 46, from = K.st === 'aim' ? 24 + 14 / s : 14, ray = (z, a, b, c) => { const p = m => [X(m * Math.sin(z * D)), Y(m * Math.cos(z * D))]; line(x, [p(a), p(b)], INK, 4, [7, 6]); line(x, [p(a), p(b)], c, 2.2, [7, 6]); return p; };
+    if (!(K.st === 'done' && K.won)) { ray(0, from + 8 / s, r0 + 16, '#fff'); const p = ray(R.q, from, 50, '#fff'); x.lineWidth = 4.5; x.strokeStyle = INK; x.beginPath(); x.arc(...O, r0 * s, Math.PI / 2 - R.q * D, Math.PI / 2); x.stroke(); x.lineWidth = 2.2; x.strokeStyle = '#fff'; x.stroke(); const m = r0 + 7 + 6 / s, z = R.q * 0.5; Game.label(x, R.q + '°', X(m * Math.sin(z * D)), Y(m * Math.cos(z * D)), { s: g }); }
+    if (c1 !== null && !K.won && Math.abs(c1 - R.q) > 2.5) { const p = m => [X(-m * Math.sin(c1 * D)), Y(m * Math.cos(c1 * D))], q1 = Math.min(96, ((H - Y(0)) / s - 17) / Math.cos(c1 * D)); line(x, [p(16), p(q1)], INK, 4, [3, 6]); line(x, [p(16), p(q1)], '#7df0d0', 2.4, [3, 6]); const t = `calm at ${Math.round(c1)}°`, tw = Kit.width(x, t, g, 800), segs = [[p(16), p(q1)], [rowAt(-1, 50, BL / s * 0.36), rowAt(-1, far, BL / s * 0.36)], [[X(0), Y(0)], [X(0), Y(70)]], ...ROW.map(m => { const [a, b] = rowAt(-1, m); return [a - BL * 0.42, b - BL * 0.42, a + BL * 0.42, b + BL * 0.42]; })], spots = [];
+      for (const m of [q1 - 3, 82, 72, 62, 52, 42, 34].filter(z => z <= q1)) for (const k of [1, -1]) { const [a, b] = p(m); spots.push([a + k * (tw / 2 + 11), b]); } Game.label(x, t, ...Game.place(tw, g, spots, segs, W, H), { s: g, c: '#8ff5d8' }); }
+  }
+  if (K.st === 'done') for (const k of [-1, 1]) { const j = K.h.indexOf(K.max), p = rowAt(k, ROW[j], BL / s * 0.36 + (nar ? 15 : 13)); Game.label(x, Math.round(K.max * 100) + ' cm', clamp(p[0], 26, W - 26), p[1], { s: g, c: K.won ? '#ffe04a' : '#ffb3a7' }); }
+  if (K.st === 'run' && K.t > T) over(); Game.banner(x, W, nar, strip);
+  const out = [['Wavelength λ', unit(lam, 'm')], ['Boats, from straight ahead', R.q + '°'], ['w / λ', f(+$('gg').value / lam, 2)]]; if (K.st === 'done') { const c1 = line1(w, lam); out.push(['First calm direction', c1 === null ? 'none' : f(c1, 0) + '°'], ['Waves at the boats', unit(f(K.max * 100, 0), 'cm')], ['Waves straight ahead', unit(f(K.mid * 100, 0), 'cm')]); }
+  tiles($('gout'), out);
+}
+fresh(); Game.setup({ canvas: 'c2', aria: 'A harbour seen from above. Waves come in through a gap in a breakwater, and two rows of sailboats lie inside, one on each side.', draw });
+window.GameTest = { K, get R() { return R; }, field, high, worst, fresh, go, set: r => { R = r; } };
+}
+</script>
+</body>
+</html>
