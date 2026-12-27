@@ -320,7 +320,7 @@ function drawSim(dt, now) {
   A.man(x, G.man, G.floor + 3, G.k, { t: reduce ? 0 : S.t, ...(w > 0.4 ? POSE.loud(S.t, w) : soft ? POSE.quiet() : POSE.dance(reduce ? 0 : bt)) });
   if (soft && !ac) A.bubble(x, nar ? ['Is it on?'] : ['Is it on? I can’t hear a thing.'], G.man + 0.24 * G.k, G.floor - 1.2 * G.k, G.man + 0.13 * G.k, G.floor - 1.38 * G.k, nar ? 12.5 : 14.5, W);
   if (SAFE && ac && dt) Sfx.hold('pure', clamp(Math.sqrt(F / 30), 0.06, 1), f / 400);
-  tiles($('out'), [['Wire in the field L', R.wire(N, S.r).toFixed(2) + ' m'], [`Push on the cone ${V('F')}<sub>M</sub>${ac ? ' at its largest' : ''}`, F.toFixed(2) + ' N' + (ac ? '' : S.way * S.pole > 0 ? ' [out]' : ' [in]')], ['The cone', ac ? `moves out and in ${f} times a second` : 'is held still, so there is no sound', 1]], `F<sub>M</sub> = ILB, with L = N(2πr) and r = 2.00 cm`);
+  tiles($('out'), [['Wire in the field L', R.wire(N, S.r).toFixed(2) + ' m'], [`Push on the cone <span style="white-space:nowrap">${V('F')}<sub>M</sub></span>${ac ? ' at its largest' : ''}`, F.toFixed(2) + ' N' + (ac ? '' : S.way * S.pole > 0 ? ' [right]' : ' [left]')], ['The cone', ac ? `moves out and in ${f} times a second` : 'is held still, so there is no sound', 1]], `F<sub>M</sub> = ILB, with L = N(2πr) and r = 2.00 cm`);
 }
 const POSE = {
   idle: t => ({ mood: 'aim', L: [-0.26, 0.74], R: [0.25, 0.73], dip: 0.004 + 0.004 * Math.sin(t * 2) }),
@@ -339,7 +339,7 @@ const T1 = 0.5, T2 = 1.6, LONG = 3.6, f3 = v => { const s = (+v).toPrecision(3);
 const USES = { way: [], amps: ['gi'], turns: ['gn'], reel: ['gn', 'gi'], limit: ['gn', 'gi'] };
 const ans = () => ({ way: J.way, I: +$('gi').value, N: Math.round(+$('gn').value) });
 const ASK = { way: () => 'Which way must the current go to push the cone out?', amps: m => `Find the current that pushes with ${f3(m.F)} N`, turns: m => `Find the turns that push with ${f3(m.F)} N`, reel: () => 'Wind all the wire, then find the current', limit: m => `Make the cone accelerate at ${m.a} m/s²` };
-const F_ = `${V('F')}<sub>M</sub>`, LOUDER = 'A stronger push moves the cone farther, so the sound is louder.';
+const F_ = `<span style="white-space:nowrap">${V('F')}<sub>M</sub></span>`, LOUDER = 'A stronger push moves the cone farther, so the sound is louder.';
 const STORY = {
   way: () => `Mr. Li’s kitchen radio has a new coil. Every song starts with a push toward him. Look at the magnet’s poles, then choose which way the current goes at the top of the coil.`,
   amps: m => `${LOUDER} This song is just right for Mr. Li when the coil pushes with ${F_} = ${f3(m.F)} N at its loudest. Find the current, and which way it goes for the first push.`,
