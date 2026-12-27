@@ -14,7 +14,7 @@ const Kit = (() => {
     c.parentElement.style.position = 'static';
     const w = c.parentElement.clientWidth, h = Math.round(Math.min(w * (w < 600 ? narrow : wide), maxH || 1e9));
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + 'px'; }
-    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+    const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); c.W = w; /* not the width it had in full screen */
     return { x, W: w, H: h, nar: w < 600 };
   }
   /* where a pointer or a finger is, in drawing units */
