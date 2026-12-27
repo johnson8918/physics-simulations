@@ -26,7 +26,7 @@
 .sd>.ctl>p{display:none}.sd>.sd-x.sd-x{display:none}
 .sd>.lab-hidden{flex:1 1 230px;max-width:560px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 12px;border:1.5px dashed #5a6885;border-radius:12px;font-size:14.5px;font-weight:650}.sd>.lab-hidden b{color:#ffb020}
 .sd-b{display:flex;flex:0 0 auto;align-items:center;gap:8px}.sd-b:empty,.sd-b.sd-x{display:none}
-.sd-b .btn.btn{flex:1 0 auto;width:auto;min-height:44px;margin:0;padding:0 15px;border:1.5px solid #46546f;border-radius:12px;font-size:15px;line-height:1.1;white-space:nowrap;touch-action:manipulation}.sd-b .btn.acc{border-color:var(--acc);color:#0f1520}.sd-b .btn svg{display:none}
+.sd-b .btn.btn{flex:1 0 auto!important;width:auto;min-height:44px;margin:0;padding:0 15px;border:1.5px solid #46546f;border-radius:12px;font-size:15px;line-height:1.1;white-space:nowrap;touch-action:manipulation}.sd-b .btn.acc{border-color:var(--acc);color:#0f1520}.sd-b .btn svg{display:none}
 .sd-b .btn:hover{filter:brightness(1.15)}.sd-b .btn.acc:hover{filter:brightness(.97)}.sd-b .btn[hidden]{display:none}
 .panel .sd-0{display:none}html.full.bare .panel.sd-e{display:none}
 @media(min-width:881px){.sd>.ctl,.sd>.lab-hidden{flex-basis:195px}.sd-b .btn.btn{padding:0 13px}}

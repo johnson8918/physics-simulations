@@ -11,15 +11,15 @@ window.RingGame = (() => {
   /* the push on the conductor: null when the flow lies along the field */
   const push = (flow, B, c) => { const f = cross(DIR[flow], DIR[B]).map(n => n * c + 0); return keyOf(f); };
 
-  /* ---------- the flights. ask: what the student sets, c: 1 conventional, -1 electrons */
+  /* ---------- the flights. Each ring is [what the student sets, the flow, what makes the field]: M the ship's flow, B the field, W the flow in the wire that makes the field;
+     1 conventional, -1 electrons. A round opens with its new idea and then swaps it with something known; the last one is mixed */
   const LEVELS = [
-    { name: 'set the conventional current', rings: 4, deal: () => ({ ask: 'M', c: 1 }) },
-    { name: 'set the field, with conventional current', rings: 4, deal: () => ({ ask: 'B', c: 1 }) },
-    { name: 'electron flow', rings: 4, deal: i => ({ ask: i % 2 ? 'B' : 'M', c: -1 }) },
-    { name: 'conventional current and electron flow, mixed', rings: 4, mix: [['M', 1], ['B', -1], ['M', -1], ['B', 1]], deal: i => ({ ask: G.mix[i][0], c: G.mix[i][1] }) },
-    /* the field comes from a straight wire or a coil beside the ship. src: which. The student finds B at the ship first */
-    { name: 'fields from wires and coils', rings: 4, deal: i => ({ ask: 'M', c: i < 2 ? 1 : -1, src: i % 2 ? 'coil' : 'wire' }) },
-  ];
+    { name: 'conventional current, then electron flow', mix: () => [['M', 1], ['M', 1], ['M', -1], ['M', -1]] },
+    { name: 'you set the field', mix: () => [['B', 1], ['B', 1], ['B', -1], ['M', -1]] },
+    { name: 'a straight wire makes the field', mix: () => [['M', 1, 'wire'], ['M', 1, 'wire'], ['B', -1], ['M', -1, 'wire']] },
+    { name: 'a coil makes the field, and the wire comes back', mix: () => [['M', 1, 'coil'], ['M', 1, 'coil'], ['M', -1, 'wire'], ['M', -1, 'coil']] },
+    { name: 'wire and coil mixed, and you steer the wire too', mix: () => { const c = any([1, -1]), [a, b] = any([['coil', 'wire'], ['wire', 'coil']]); return any([[['W', c, 'wire'], ['M', -c, a], ['W', -c, 'wire'], ['M', c, b]], [['M', c, a], ['W', -c, 'wire'], ['M', -c, b], ['W', c, 'wire']]]); } },
+  ].map(l => ({ rings: 4, deal: i => ({ ask: G.mix[i][0], c: G.mix[i][1], src: G.mix[i][2] }), ...l }));
   const LIVES = 3, GATE = 2.95, SPAN = 11.5, TIP = 2.12 /* where the six words stand on the ship's axes */;
   const G = { on: false, level: 0, ring: 0, lives: LIVES, phase: 'aim', q: null, pick: null, random: Math.random };
   const any = a => a[Math.floor(G.random() * a.length)];
@@ -27,18 +27,31 @@ window.RingGame = (() => {
   function deal(last) {
     const { ask, c, src } = LEVELS[G.level].deal(G.ring), to = any(KEYS.filter(k => !last || (k !== OPP[last] && k !== last)));
     const given = any(KEYS.filter(k => k !== to && k !== OPP[to] && !(G.q && G.q.given === k)));
-    const ans = KEYS.find(k => (ask === 'M' ? push(k, given, c) : push(given, k, c)) === to);
-    return { ask, c, to, given, ans, ...(src ? source(src, to, given) : {}) };
+    const ans = KEYS.find(k => (ask === 'M' ? push(k, given, c) : push(given, k, c)) === to), was = G.q && G.q.s;
+    if (ask === 'W') { const { s, w } = source(src, to, ans, was); return { ask, c, to, given, ans: c > 0 ? w : OPP[w], src, s, w: null }; }
+    return { ask, c, to, given, ans, ...(src ? source(src, to, given, was) : {}) };
   }
   /* where the wire or the coil stands, and which way the conventional current goes in it, so that the field at the ship is B. Never where the ring is.
      A wire at s with the current w: B is along w x r, and r = -s goes from the wire to the ship. A coil has its axis through the ship, and B along it */
-  function source(src, to, B) {
-    if (src === 'coil') return { src, s: any([B, OPP[B]].filter(k => k !== 'U')) }; /* not above: the words stand there */
-    const s = any(KEYS.filter(k => k !== to && k !== B && k !== OPP[B])); return { src, s, w: keyOf(cross(DIR[OPP[s]], DIR[B]).map(n => n + 0)) };
+  function source(src, to, B, was) {
+    const other = a => { const b = a.filter(k => k !== was); return any(b.length ? b : a); }; /* not where the last one was, if there is another place */
+    if (src === 'coil') return { src, s: other([B, OPP[B]].filter(k => k !== 'U')) }; /* not above: the words stand there */
+    const s = other(KEYS.filter(k => k !== to && k !== B && k !== OPP[B])); return { src, s, w: keyOf(cross(DIR[OPP[s]], DIR[B]).map(n => n + 0)) };
   }
 
+  /* the field at the ship from a wire at s with the conventional current w: along w x r */
+  const wireField = q => q.w ? keyOf(cross(DIR[q.w], DIR[OPP[q.s]]).map(n => n + 0)) : null, shut = (q, k) => q.ask === 'W' && (k === q.s || k === OPP[q.s]);
+
   /* ---------- looks */
-  const INK = 0x0d1020, SKY = 0x211a4d, COL = { I: 0xff5a4f, e: 0xeef3fb, B: 0x6cc4ff, F: 0xffd60a };
+  /* each round has its own sky, cushions, ring and planets. The arrows keep their colors, so nothing here is red, light blue, white or yellow */
+  const THEMES = [
+    { sky: 0x211a4d, dark: '#120e30', pad: 0xa15fd0, thread: 0x5b2f86, ring: 0xffc02e, inset: 0x34296e, p: ['#352a72', '#3f3382', '#5a4b9e', '#2d3c7c', '#364890', '#5a3570', '#6b4080'], at: [0, 1, 2] },
+    { sky: 0x0e3340, dark: '#071f28', pad: 0x5f7fe0, thread: 0x2f479a, ring: 0x35d0ba, inset: 0x1b4a59, p: ['#1b5566', '#236577', '#3b8394', '#245a52', '#2f6d62', '#2f4a7c', '#3b5a91'], at: [1, 2, 0] },
+    { sky: 0x3a1638, dark: '#230a22', pad: 0x8f7bea, thread: 0x4c3aa0, ring: 0xff8fc6, inset: 0x53264f, p: ['#6a2f58', '#7a3a66', '#9a5584', '#4d2f70', '#5d3b82', '#7a3f4e', '#8b4d5c'], at: [2, 0, 1] },
+    { sky: 0x143a2c, dark: '#08221a', pad: 0x9a6fd0, thread: 0x53308a, ring: 0xc8f060, inset: 0x22503f, p: ['#22604a', '#2b7058', '#468d72', '#2d5c70', '#386c81', '#4d5a2c', '#5d6b38'], at: [0, 2, 1] },
+    { sky: 0x10132b, dark: '#05060f', pad: 0x5d6890, thread: 0x2c3356, ring: 0xffc02e, inset: 0x262b4e, p: ['#4a2f7a', '#5b3b8f', '#8a63c4', '#7a3560', '#8d4472', '#1f5f74', '#2a7388'], at: [2, 1, 0] },
+  ]; let look5 = THEMES[0];
+  const INK = 0x0d1020, COL = { I: 0xff5a4f, e: 0xeef3fb, B: 0x6cc4ff, F: 0xffd60a };
   let R, stage, scene, cam, sun, grip2, ship, rod, face, ringG, room, tunnel, sky, fieldG, aM, aB, aF, bits, handScene, handCam, hand, ui = {}, reduce = false, ramp;
   const paints = {}, toon = color => paints[color] || (paints[color] = new THREE.MeshToonMaterial({ color, gradientMap: ramp })), flat = (color, o = {}) => new THREE.MeshBasicMaterial({ color, ...o });
   /* a dark edge round a shape: the same shape a little larger, seen from inside. Corners share one direction, so the edge has no gaps */
@@ -83,7 +96,7 @@ window.RingGame = (() => {
   function buildShip() {
     ship = new THREE.Group(); scene.add(ship); const body = new THREE.Group(); ship.add(body); ship.userData.body = body;
     const hull = solid(new THREE.SphereGeometry(0.62, 40, 28), toon(0xf6f1e4)); hull.scale.set(1.04, 0.92, 1.04); body.add(hull);
-    const belt = solid(new THREE.TorusGeometry(0.64, 0.085, 12, 48), toon(0x7f5cff), 0.035); belt.rotation.x = Math.PI / 2; put(belt, 0, -0.12, 0, body);
+    const belt = solid(new THREE.TorusGeometry(0.64, 0.085, 12, 48), toon(0x7f5cff), 0.035); belt.rotation.x = Math.PI / 2; put(belt, 0, -0.12, 0, body); body.userData.belt = belt;
     for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, leg = solid(new THREE.SphereGeometry(0.15, 18, 14), toon(0xff8f3d), 0.035); leg.scale.set(1, 0.62, 1); put(leg, 0.44 * Math.cos(a), -0.56, 0.44 * Math.sin(a), body); }
     /* a small aerial, off the axes */
     const mast = solid(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8), toon(0x8b93a8), 0.025); mast.rotation.z = 0.6; put(mast, -0.36, 0.62, -0.1, body); put(solid(new THREE.SphereGeometry(0.07, 14, 12), toon(0xff5a4f), 0.03), -0.46, 0.77, -0.1, body);
@@ -101,23 +114,25 @@ window.RingGame = (() => {
 
   /* ---------- a room: a cushion on five sides, the ring on the sixth, and a tunnel of hoops from the ring to the next room */
   const lay = (g, k, d) => { g.position.copy(vec(k)).multiplyScalar(d); g.quaternion.setFromUnitVectors(V(0, 0, 1), vec(k)); return g; };
-  let padGeo, padMat, stitch, thread, white, hoopGeo, ringGeo, starGeo;
+  const stitches = {}; let padGeo, stitch, white, hoopGeo, ringGeo, starGeo;
   function buildRoom(q, at) {
     const to = q.to;
     const g = new THREE.Group(); g.position.copy(at); scene.add(g); g.userData.pads = {}; g.userData.hoops = [];
-    for (const k of KEYS) { if (k === to || q.src && k === q.s) continue; const p = new THREE.Group(); const c = solid(padGeo, padMat); c.rotation.x = Math.PI / 2; p.add(c); for (const [r, o] of [[Math.PI / 4, 1], [-Math.PI / 4, 1]]) for (const s of [-1, 1]) { const b = new THREE.Mesh(stitch, thread); b.rotation.z = r; b.position.z = s * 0.165; p.add(b); } lay(p, k, GATE); g.add(p); g.userData.pads[k] = p; }
-    const r = new THREE.Group(); r.add(solid(ringGeo, toon(0xffc02e), 0.05)); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2, m = new THREE.Mesh(starGeo, white); m.position.set(0.86 * Math.cos(a), 0.86 * Math.sin(a), 0); r.add(m); }
+    for (const k of KEYS) { if (k === to || q.src && k === q.s) continue; const p = new THREE.Group(); const c = solid(padGeo, toon(look5.pad)); c.rotation.x = Math.PI / 2; p.add(c); for (const [r, o] of [[Math.PI / 4, 1], [-Math.PI / 4, 1]]) for (const s of [-1, 1]) { const b = new THREE.Mesh(stitch, stitches[look5.thread] || (stitches[look5.thread] = flat(look5.thread))); b.rotation.z = r; b.position.z = s * 0.165; p.add(b); } lay(p, k, GATE); g.add(p); g.userData.pads[k] = p; }
+    const r = new THREE.Group(); r.add(solid(ringGeo, toon(look5.ring), 0.05)); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2, m = new THREE.Mesh(starGeo, white); m.position.set(0.86 * Math.cos(a), 0.86 * Math.sin(a), 0); r.add(m); }
     lay(r, to, GATE); g.add(r); g.userData.ring = r; if (q.src) buildSource(g, q);
     /* hoops on to the next room */
     [0, 1, 2].forEach(i => { const h = solid(hoopGeo, toon([0x35d0ba, 0xff7eb6, 0x7f9bff][i]), 0.03); lay(h, to, GATE + 1.35 + i * 1.35); g.add(h); g.userData.hoops.push(h); }); return g;
   }
   const drop = g => { scene.remove(g); };
   /* ---------- a wire or a coil that makes the field. Its field line stays hidden until Go */
-  const REACH = 2.75; let wireGeo, turnGeo, coneGeo, coneMat, coneE, lineMat, headMat, circleGeo, stemGeo;
-  function buildSource(g, q) {
-    const u = g.userData, copper = toon(0xe08a48), S = vec(q.s).multiplyScalar(q.src === 'wire' ? REACH : REACH + 0.2), at = [], mat = q.c > 0 ? rod.userData.p : rod.userData.e, tip = (p, d, k = 1, m = q.c > 0 ? coneMat : coneE) => { const h = solid(coneGeo, m, 0.03); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.setScalar(k); g.add(h); return h; }, field = new THREE.Group(); field.visible = false; g.add(field); u.field = field;
+  const REACH = 2.75; let stubGeo, wireGeo, turnGeo, coneGeo, coneMat, coneE, lineMat, headMat, circleGeo, stemGeo;
+  function buildSource(room, q) {
+    const u = room.userData, g = new THREE.Group(); if (u.source) room.remove(u.source); room.add(g); u.source = g; u.flow = u.hub = null; const copper = toon(0xe08a48), S = vec(q.s).multiplyScalar(q.src === 'wire' ? REACH : REACH + 0.2), at = [], mat = q.c > 0 ? rod.userData.p : rod.userData.e, tip = (p, d, k = 1, m = q.c > 0 ? coneMat : coneE) => { const h = solid(coneGeo, m, 0.03); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.setScalar(k); g.add(h); return h; }, field = new THREE.Group(); field.visible = false; g.add(field); u.field = field;
     const mark = (p, d) => { const h = new THREE.Mesh(coneGeo, headMat); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.set(0.62, 0.8, 0.62); field.add(h); };
     const name = (q.c > 0 ? ui.wI : ui.wE).clone(); name.visible = true; g.add(name); u.name = name;
+    if (q.src === 'wire' && !q.w) { /* the student sets this one: a stand with a stub each way it can go */
+      const h = u.hub = new THREE.Group(); h.position.copy(S); g.add(h); h.add(solid(new THREE.SphereGeometry(0.21, 24, 18), copper, 0.04)); for (const k of KEYS) if (!shut(q, k)) { const m = solid(stubGeo, copper, 0.035); m.quaternion.setFromUnitVectors(UP, vec(k)); m.position.copy(vec(k)).multiplyScalar(0.42); h.add(m); } name.visible = false; u.dots = []; return; }
     if (q.src === 'wire') {
       const w = vec(q.w).multiplyScalar(q.c), m = solid(wireGeo, copper, 0.04); m.position.copy(S); m.quaternion.setFromUnitVectors(UP, w); g.add(m); tip(S.clone().addScaledVector(w, 2.45), w, 1.25); u.namePos = S.clone().addScaledVector(w, 1.75); u.nameWay = w;
       u.flow = f => S.clone().addScaledVector(w, (f - 0.5) * 4.4); u.count = 8;
@@ -133,10 +148,10 @@ window.RingGame = (() => {
     }
     u.dots = Array.from({ length: u.count }, () => { const s = new THREE.Sprite(mat); s.scale.setScalar(q.src === 'wire' ? 0.25 : 0.19); g.add(s); return s; });
   }
-  function runSource(g, t) { const u = g && g.userData; if (!u || !u.flow) return; const way = V(0, 0, 0).copy(cam.position).sub(g.position).normalize(); u.dots.forEach((s, i) => s.position.copy(u.flow((i / u.count + t * (reduce ? 0.02 : 0.06)) % 1)).addScaledVector(way, 0.12)); u.field.visible = !!G.seen && g === G.roomG;
+  function runSource(g, t) { const u = g && g.userData; if (u && u.hub) u.hub.scale.setScalar(reduce ? 1 : 1 + 0.07 * Math.sin(t * 4)); if (!u || !u.flow) return; const way = V(0, 0, 0).copy(cam.position).sub(g.position).normalize(); u.dots.forEach((s, i) => s.position.copy(u.flow((i / u.count + t * (reduce ? 0.02 : 0.06)) % 1)).addScaledVector(way, 0.12)); u.field.visible = !!G.seen && g === G.roomG;
     const Y = V(0, 1, 0).applyQuaternion(cam.quaternion), X = V(1, 0, 0).applyQuaternion(cam.quaternion), d = u.nameWay; let nx = -d.dot(Y), ny = d.dot(X); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     /* the word goes on the side with more room: away from the ship, the six directions, the cushions and the ring */
-    const far = u.coil ? 1.12 : 0.5, spot = k => u.namePos.clone().addScaledVector(X, nx * far * k).addScaledVector(Y, ny * far * k * (u.coil && Math.abs(ny) > 0.7 ? 0.86 : 1)), crowd = p => { const z = scr(p.clone().add(g.position)); let c = G.help && z[1] > H - G.k - 22 && (z[0] < G.k + 40 || z[0] > W - G.k - 40) || z[0] < 34 || z[0] > W - 34 || z[1] < (W <= 600 ? 122 : 84) || z[1] > H - 14 ? 9 : 0; for (const k of KEYS) for (const [d, m] of [[TIP, 1], [GATE, 1.3]]) { if (d === GATE && k === G.q.s) continue; const h = scr(vec(k).multiplyScalar(d).add(g.position)); c += m * Math.exp(-((h[0] - z[0]) ** 2 + (h[1] - z[1]) ** 2) / (2 * (H / 11) ** 2)); } return c; };
+    const far = u.coil ? 1.12 : 0.5, spot = k => u.namePos.clone().addScaledVector(X, nx * far * k).addScaledVector(Y, ny * far * k * (u.coil && Math.abs(ny) > 0.7 ? 0.86 : 1)), crowd = p => { const z = scr(p.clone().add(g.position)); let c = G.help && z[1] > H - G.k - 22 && (z[0] < G.k + 40 || z[0] > W - G.k - 40) || z[0] < 34 || z[0] > W - 34 || z[1] < (W <= 600 ? 122 : 84) || z[1] > H - (W <= 600 ? 20 : 26) ? 9 : 0; for (const k of KEYS) for (const [d, m] of [[TIP, 1], [GATE, 1.3]]) { if (d === GATE && k === G.q.s) continue; const h = scr(vec(k).multiplyScalar(d).add(g.position)); c += m * Math.exp(-((h[0] - z[0]) ** 2 + (h[1] - z[1]) ** 2) / (2 * (H / 11) ** 2)); } return c; };
     const p = spot(1), q = spot(-1); u.name.position.copy(crowd(p) <= crowd(q) ? p : q).addScaledVector(way, 0.4); }
 
   /* the field: four lines through the room, off the ship's own axes, with heads that move along */
@@ -147,11 +162,15 @@ window.RingGame = (() => {
     sky = new THREE.Group(); sky.userData.p = []; scene.add(sky); let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
     const p = [], c = []; for (let i = 0; i < 420; i++) { const v = V(rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 2 - 1).normalize().multiplyScalar(55); p.push(v.x, v.y, v.z); const k = 0.35 + 0.5 * rnd(); c.push(k, k, k * 1.15); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true })));
-    const planet = (size, at, draw) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: picture(256, 256, draw), fog: false })); m.scale.set(size, size, 1); m.userData.at = at; sky.userData.p.push(m); sky.add(m); };
-    const ball = (x, fill, more) => { x.fillStyle = '#120e30'; x.beginPath(); x.arc(128, 128, 82, 0, TAU); x.fill(); x.save(); x.beginPath(); x.arc(128, 128, 77, 0, TAU); x.clip(); x.fillStyle = fill; x.fillRect(0, 0, 256, 256); more(x); x.restore(); };
-    planet(11, [-17, 7.5], x => { ball(x, '#352a72', x => { x.fillStyle = '#3f3382'; x.fillRect(0, 92, 256, 22); x.fillRect(0, 146, 256, 14); }); x.strokeStyle = '#120e30'; x.lineWidth = 15; x.beginPath(); x.ellipse(128, 132, 118, 26, -0.25, -0.35, Math.PI + 0.2); x.stroke(); x.strokeStyle = '#5a4b9e'; x.lineWidth = 9; x.stroke(); });
-    planet(8, [17, 1.5], x => ball(x, '#2d3c7c', x => { x.fillStyle = '#364890'; for (const [a, b, r] of [[100, 100, 20], [160, 130, 26], [110, 165, 14]]) { x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); } }));
-    planet(5.5, [-14.5, -8.5], x => ball(x, '#5a3570', x => { x.fillStyle = '#6b4080'; x.beginPath(); x.arc(150, 100, 40, 0, TAU); x.fill(); }));
+    for (const [size, x, y] of [[11, -17, 7.5], [8, 17, 1.5], [5.5, -14.5, -8.5]]) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false })); m.scale.set(size, size, 1); m.userData.at = [x, y]; sky.userData.p.push(m); sky.add(m); }
+  }
+  function dress(level) {
+    look5 = THEMES[level]; ui.box.style.setProperty('--dark', look5.dark); const [a, a2, ring, b, b2, c, c2] = look5.p, dark = look5.dark;
+    const ball = (x, fill, more) => { x.fillStyle = dark; x.beginPath(); x.arc(128, 128, 82, 0, TAU); x.fill(); x.save(); x.beginPath(); x.arc(128, 128, 77, 0, TAU); x.clip(); x.fillStyle = fill; x.fillRect(0, 0, 256, 256); more(x); x.restore(); };
+    const draws = [x => { ball(x, a, x => { x.fillStyle = a2; x.fillRect(0, 92, 256, 22); x.fillRect(0, 146, 256, 14); }); x.strokeStyle = dark; x.lineWidth = 15; x.beginPath(); x.ellipse(128, 132, 118, 26, -0.25, -0.35, Math.PI + 0.2); x.stroke(); x.strokeStyle = ring; x.lineWidth = 9; x.stroke(); },
+      x => ball(x, b, x => { x.fillStyle = b2; for (const [p, q, r] of [[100, 100, 20], [160, 130, 26], [110, 165, 14]]) { x.beginPath(); x.arc(p, q, r, 0, TAU); x.fill(); } }),
+      x => ball(x, c, x => { x.fillStyle = c2; x.beginPath(); x.arc(150, 100, 40, 0, TAU); x.fill(); })];
+    const maps = look5.maps || (look5.maps = look5.at.map(i => picture(256, 256, draws[i]))); sky.userData.p.forEach((m, i) => { m.material.map = maps[i]; m.material.needsUpdate = true; });
   }
 
   /* bits of paper and stars for a hit or a miss */
@@ -170,14 +189,14 @@ window.RingGame = (() => {
   const CSS = `.rg{position:absolute;inset:0;pointer-events:none;font-weight:700;color:#fff;user-select:none;-webkit-user-select:none}.rg[hidden]{display:none}
 .rg-d{position:absolute;left:0;top:0;pointer-events:auto;min-width:46px;height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;display:grid;place-items:center}
 .rg-d span{display:block;min-width:30px;padding:4px 9px 5px;border-radius:99px;border:2.5px solid #0d1020;background:#fffaf0;color:#0d1020;font:800 14.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 2px 0 #0d1020;text-align:center}
-.rg-d:hover span{background:#ffe465}.rg-d[aria-pressed=true] span{background:var(--on,#ff5a4f);color:var(--ink,#fff)}.rg-d:focus-visible{outline:none}.rg-d:focus-visible span{outline:3px solid #22b8f0;outline-offset:2px}
-.rg-d:disabled{cursor:default}.rg.fly .rg-d{opacity:0;pointer-events:none}.rg-d{transition:opacity .15s}
-.rg-w{position:absolute;left:12px;right:12px;top:9px;text-align:center;font-size:17px;line-height:1.25;text-shadow:0 0 5px #120e30,0 0 5px #120e30,0 1px 3px #120e30;text-wrap:balance;padding:0 96px}.rg-c{font-weight:800;color:#fff;font-size:1.4em;line-height:1.2}.rg.mid .rg-w .rg-c{font-size:1.2em}.rg.nar .rg-c span{display:block;font-size:.7143em;line-height:1.25}.rg.nar .rg-c span::first-letter{text-transform:uppercase}.rg.nar .rg-c i{display:none}.rg-c i{font-style:normal}.rg-c.i{color:#ffa198}.rg-c svg{width:1em;height:1em;vertical-align:-.13em;margin-right:.35em}.rg-k .rg-c{position:absolute;left:2px;right:2px;top:5px;text-align:center;font-size:12.5px;line-height:1.2;pointer-events:none}.rg.rg-s .rg-k .rg-c{font-size:11.5px}.rg-t b{color:#ffe04a}.rg-t.bad{color:#ffb8ae}.rg-t.good{color:#ffe04a}
+.rg-d:hover span{background:#ffe465}.rg-d[aria-pressed=true] span{background:var(--on,#ff5a4f);color:var(--ink,#fff);border-color:var(--edge,#0d1020)}.rg-d:focus-visible{outline:none}.rg-d:focus-visible span{outline:3px solid #22b8f0;outline-offset:2px}
+.rg-d:disabled{cursor:default}.rg.fly .rg-d{opacity:0;pointer-events:none}.rg-d{transition:opacity .15s}.rg-d.no{display:none}.rg.sw::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 9px var(--flow);opacity:0;animation:rg-fr 1.8s ease-out}.rg.sw .rg-w .rg-c{animation:rg-pop .6s cubic-bezier(.2,1.4,.4,1)}@keyframes rg-fr{0%,55%{opacity:1}100%{opacity:0}}@keyframes rg-pop{0%{transform:scale(.55)}55%{transform:scale(1.04)}100%{transform:none}}
+.rg-w{position:absolute;left:12px;right:12px;top:9px;text-align:center;font-size:17px;line-height:1.25;text-shadow:0 0 5px var(--dark,#120e30),0 0 5px var(--dark,#120e30),0 1px 3px var(--dark,#120e30);text-wrap:balance;padding:0 96px}.rg-c{font-weight:800;color:#fff;font-size:1.4em;line-height:1.2}.rg.mid .rg-w .rg-c{font-size:1.2em}.rg.nar .rg-c span{display:block;font-size:.7143em;line-height:1.25}.rg.nar .rg-c span::first-letter{text-transform:uppercase}.rg.nar .rg-c i{display:none}.rg-c i{font-style:normal}.rg-c.i{color:#ffa198}.rg-c svg{width:1em;height:1em;vertical-align:-.13em;margin-right:.35em}.rg-k .rg-c{position:absolute;left:2px;right:2px;top:5px;text-align:center;font-size:12.5px;line-height:1.2;pointer-events:none}.rg.rg-s .rg-k .rg-c{font-size:11.5px}.rg-t b{color:#ffe04a}.rg-t.bad{color:#ffb8ae}.rg-t.good{color:#ffe04a}
 .rg-h{position:absolute;right:12px;top:9px;display:flex;gap:4px}.rg-h svg{width:25px;height:25px}.rg-n{position:absolute;left:14px;top:9px;font-size:15px;line-height:1.35;color:#d9d3ff;text-align:left}
 .rg-n i{display:flex;gap:4px;margin-top:3px}.rg-n i u{width:10px;height:10px;border-radius:9px;border:2.5px solid #8f86c9;box-sizing:border-box}.rg-n i u.k{background:#ffc02e;border-color:#ffc02e}.rg-n i u.w{border-color:#fff}
 .rg-k{position:absolute;right:10px;bottom:10px;width:168px;height:168px;border:2.5px solid #0d1020;border-radius:16px;pointer-events:auto;cursor:grab;touch-action:none;box-sizing:border-box}.rg-k[hidden]{display:none}.rg-k2{right:auto;left:10px}
 .rg.mid .rg-w{font-size:15px;padding:0 84px}.rg.nar .rg-w{font-size:15px;padding:0;top:33px}.rg.nar .rg-d span{font-size:13.5px;padding:3px 7px 4px}.rg.nar .rg-n,.rg.nar .rg-h{top:7px}.rg.nar .rg-n{left:10px;display:flex;gap:9px;align-items:center}.rg.nar .rg-n i{margin:0}
-@media(prefers-reduced-motion:reduce){.rg-d{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.rg-d{transition:none}.rg.sw .rg-w .rg-c{animation:none}}`;
   const SHIELD = on => `<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2.500l9 3v7q0 7.500-9 11.500Q4 20 4 12.500v-7z" fill="${on ? '#35d0ba' : 'none'}" stroke="${on ? '#0d1020' : '#8f86c9'}" stroke-width="2.200" stroke-linejoin="round"${on ? '' : ' stroke-dasharray="3 3"'}/>${on ? '<path d="M8 12.500l3.500 3.500 6.500-7" fill="none" stroke="#0d1020" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`;
   function buildUI() {
     const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
@@ -185,7 +204,7 @@ window.RingGame = (() => {
     e.innerHTML = '<div class="rg-n"></div><div class="rg-h" role="img"></div><div class="rg-w" role="status"><div class="rg-c"></div><div class="rg-t"></div></div><div id="rgdirs" role="group" aria-label="Direction">' + KEYS.map(k => `<button type="button" class="rg-d" data-k="${k}" aria-pressed="false"><span>${CAP[k]}</span></button>`).join('') + '</div><div class="rg-k" hidden><div class="rg-c"></div></div><div class="rg-k rg-k2" hidden><div class="rg-c"></div></div>';
     stage.append(e); ui.n = e.querySelector('.rg-n'); ui.h = e.querySelector('.rg-h'); ui.t = e.querySelector('.rg-t'); ui.c = e.querySelector('.rg-c'); ui.dirs = e.querySelector('#rgdirs'); ui.k = e.querySelector('.rg-k'); ui.k2 = e.querySelector('.rg-k2'); ui.d = {};
     e.querySelectorAll('.rg-d').forEach(b => { ui.d[b.dataset.k] = b; b.onclick = () => choose(b.dataset.k); });
-    ui.go = $('ggo'); ui.hint = $('ghand'); ui.note = $('gnote'); ui.seg = [...document.querySelectorAll('#gseg button')]; ui.seg.forEach(b => { b.onclick = () => start(+b.dataset.r); }); ui.go.onclick = go; ui.hint.onclick = () => help(!G.help);
+    ui.go = $('ggo'); ui.hint = $('ghand'); ui.note = $('gnote'); ui.seg = [...document.querySelectorAll('#gseg button')]; ui.seg.forEach((b, i) => { b.title = LEVELS[i].name[0].toUpperCase() + LEVELS[i].name.slice(1); b.setAttribute('aria-label', `Round ${i + 1}: ${LEVELS[i].name}`); b.onclick = () => start(+b.dataset.r); }); ui.go.onclick = go; ui.hint.onclick = () => help(!G.help);
     /* turning the view, and turning the hand in its own corner */
     let grip = null; const c = R.domElement;
     const down = who => ev => { if (!G.on || grip) return; grip = { id: ev.pointerId, who, x: ev.clientX, y: ev.clientY }; try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (z) {} };
@@ -205,23 +224,26 @@ window.RingGame = (() => {
   function top() { const n = LEVELS[G.level].rings; ui.n.innerHTML = `Round ${G.level + 1}<i>${Array.from({ length: n }, (z, i) => `<u class="${i < G.ring ? 'k' : i === G.ring ? 'w' : ''}"></u>`).join('')}</i>`; ui.h.innerHTML = Array.from({ length: LIVES }, (z, i) => SHIELD(i < G.lives)).join(''); ui.h.setAttribute('aria-label', G.lives + ' of ' + LIVES + ' shields left'); }
 
   /* ---------- playing */
-  const flow = () => G.q.ask === 'M' ? G.pick : G.q.given, field = () => G.q.ask === 'B' ? G.pick : G.q.given;
+  const flow = () => G.q.ask === 'M' ? G.pick : G.q.given, field = () => G.q.ask === 'B' ? G.pick : G.q.ask === 'W' ? wireField(G.q) : G.q.given;
   function panel() {
-    const q = G.q, set = q.ask === 'M' ? flowName(q.c) : 'field';
-    ui.note.innerHTML = `This ring: <b>${flowName(q.c)}</b>${q.src ? ` in the ${q.src} and in the ship` : ''}.<br>The ring is <b>${WORD[q.to]}</b>.<br>${q.src ? `The field comes from the ${q.src}. Look which way ${q.c > 0 ? 'its conventional current goes' : 'its electrons go'}, and find ${nb(vB)} at the ship.` : `${q.ask === 'M' ? vB : `The ${flowName(q.c)}${q.c > 0 ? ' ' + vI : ''}`} is <b>${WORD[q.given]}</b>.`}<br>Pick a direction for the ${q.src ? 'ship’s ' : ''}${set}, then press <b>Go</b>.`;
+    const q = G.q, set = q.ask === 'B' ? 'field' : flowName(q.c), own = `The ${q.src ? 'ship’s ' : ''}${flowName(q.c)}${q.c > 0 ? ' ' + vI : ''} is <b>${WORD[q.given]}</b>.`;
+    ui.note.innerHTML = `<b>Round ${G.level + 1}:</b> ${LEVELS[G.level].name}.<br>This ring: <b>${flowName(q.c)}</b>${q.src ? ` in the ${q.src} and in the ship` : ''}.<br>The ring is <b>${WORD[q.to]}</b>.<br>${q.ask === 'W' ? own + ' The wire makes the field.' : q.src ? `The field comes from the ${q.src}. Look which way ${q.c > 0 ? 'its conventional current goes' : 'its electrons go'}, and find ${nb(vB)} at the ship.` : q.ask === 'M' ? `${vB} is <b>${WORD[q.given]}</b>.` : own}<br>Pick a direction for the ${q.ask === 'W' ? 'wire’s ' : q.src ? 'ship’s ' : ''}${set}, then press <b>Go</b>.`;
   }
   function ask() {
     G.phase = 'aim'; G.pick = null; G.F = null; G.seen = false; G.t = 0; const q = G.q; ui.box.classList.remove('fly'); look3('smile'); show3(); top(); panel();
-    ui.dirs.setAttribute('aria-label', `Direction of the ${q.src ? 'ship’s ' : ''}${q.ask === 'M' ? flowName(q.c) : 'field'}`);
-    say(q.src ? `Find the ${q.src}’s field, then set the ship’s arrow.` : `Set the ${q.ask === 'M' ? flowName(q.c) : 'field'} to reach the ring.`); buttons();
+    ui.dirs.setAttribute('aria-label', `Direction of the ${q.ask === 'W' ? 'wire’s ' : q.src ? 'ship’s ' : ''}${q.ask === 'B' ? 'field' : flowName(q.c)}`);
+    if (G.was && G.was !== q.c) swap(); G.was = q.c; ship.userData.body.userData.belt.material = toon(q.c > 0 ? 0xe5493f : 0x25344f);
+    say(q.ask === 'W' ? 'Set the wire’s arrow to reach the ring.' : q.src ? `Find the ${q.src}’s field, then set the ship’s arrow.` : `Set the ${q.ask === 'M' ? flowName(q.c) : 'field'} to reach the ring.`); buttons();
   }
-  function buttons() { const aiming = G.phase === 'aim'; ui.go.textContent = G.phase === 'over' ? 'New rings' : G.phase === 'won' ? G.level === LEVELS.length - 1 ? 'Play again' : 'Next round' : 'Go'; ui.go.disabled = aiming ? !G.pick : !(G.phase === 'over' || G.phase === 'won'); for (const k of KEYS) { const b = ui.d[k]; b.disabled = !aiming; b.setAttribute('aria-pressed', aiming && G.pick === k); } ui.box.style.setProperty('--on', G.q.ask === 'B' ? '#6cc4ff' : G.q.c > 0 ? '#ff5a4f' : '#101a2c'); ui.box.style.setProperty('--ink', G.q.ask === 'B' ? '#0d1020' : '#fff'); }
-  function choose(k) { if (G.phase !== 'aim') return; G.pick = k; G.F = null; aF.visible = ui.wF.visible = false; show3(); buttons(); Sfx.play('tick', { gain: 0.6 }); }
+  /* the flow is not the one of the ring before: the line at the top jumps up and the picture gets a frame for a moment */
+  function swap() { const b = ui.box; b.style.setProperty('--flow', G.q.c > 0 ? '#ff5a4f' : '#fff'); b.classList.remove('sw'); void b.offsetWidth; b.classList.add('sw'); }
+  function buttons() { const aiming = G.phase === 'aim'; ui.go.textContent = G.phase === 'over' ? 'New rings' : G.phase === 'won' ? G.level === LEVELS.length - 1 ? 'Play again' : 'Next round' : 'Go'; ui.go.disabled = aiming ? !G.pick : !(G.phase === 'over' || G.phase === 'won'); for (const k of KEYS) { const b = ui.d[k]; b.disabled = !aiming || shut(G.q, k); b.classList.toggle('no', shut(G.q, k)); b.setAttribute('aria-pressed', aiming && G.pick === k); } ui.box.style.setProperty('--on', G.q.ask === 'B' ? '#6cc4ff' : G.q.c > 0 ? '#ff5a4f' : '#101a2c'); ui.box.style.setProperty('--ink', G.q.ask === 'B' ? '#0d1020' : '#fff'); ui.box.style.setProperty('--edge', G.q.ask === 'B' || G.q.c > 0 ? '#0d1020' : '#fff'); }
+  function choose(k) { if (G.phase !== 'aim' || shut(G.q, k)) return; G.pick = k; if (G.q.ask === 'W') { G.q.w = G.q.c > 0 ? k : OPP[k]; G.seen = false; buildSource(G.roomG, G.q); } G.F = null; aF.visible = ui.wF.visible = false; show3(); buttons(); Sfx.play('tick', { gain: 0.6 }); }
   /* the arrows, the conductor and the field as they are set now */
   function show3() {
     const f = flow(), b = G.q.src && !G.seen ? null : field(), c = G.q.c; rod.visible = !!f; aM.visible = !!f; ui.wI.visible = !!f && c > 0; ui.wE.visible = !!f && c < 0; aB.visible = ui.wB.visible = !!b; fieldG.visible = !!b && !G.q.src;
     if (f) { rod.userData.turn.setFromUnitVectors(UP, vec(f)); aM.position.copy(vec(f)).multiplyScalar(0.98); aim(aM, f); aM.scale.setScalar(0.58); aM.userData.mat.color.setHex(c > 0 ? COL.I : COL.e); rod.userData.dots.forEach(d => { d.material = c > 0 ? rod.userData.p : rod.userData.e; }); }
-    if (b) { const clash = f && (f === b || f === OPP[b]); aB.position.copy(vec(b)).multiplyScalar(0.62); aim(aB, b); aB.scale.setScalar(0.94); aB.visible = ui.wB.visible = !clash || G.q.ask === 'M' && f === OPP[b]; fieldG.quaternion.setFromUnitVectors(UP, vec(b)); spread(b); }
+    if (b) { const clash = f && (f === b || f === OPP[b]); aB.position.copy(vec(b)).multiplyScalar(0.62); aim(aB, b); aB.scale.setScalar(0.94); aB.visible = ui.wB.visible = !clash || G.q.ask !== 'B' && f === OPP[b]; fieldG.quaternion.setFromUnitVectors(UP, vec(b)); spread(b); }
   }
   /* four field lines that pass clear of the ship and of one another, as seen from the usual place */
   function spread(b) {
@@ -260,12 +282,11 @@ window.RingGame = (() => {
     G.lives--; top(); Game.done(false); const drift = !G.F;
     if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields. New rings are ready.', 'miss'); buttons(); return; }
     G.phase = 'aim'; ui.box.classList.remove('fly'); look3('smile'); if (G.F) aF.scale.setScalar(0.94); G.pick = null; buttons();
-    say(drift ? `No force: ${flowName(G.q.c)} along the field.` : `Pushed ${nb(WORD[G.F])}, into the wall. Try again.`, 'miss');
+    say(drift ? `No force: ${flowName(G.q.c)} along the field.` : `Pushed ${nb(WORD[G.F])}, into the ${G.F === G.q.s ? G.q.src : 'wall'}. Try again.`, 'miss');
   }
-  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(G.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function start(level, first) {
     G.through = G.hit = false; if (G.nextG && G.nextG !== 1) drop(G.nextG); G.nextG = null; ship.userData.body.rotation.z = 0;
-    G.level = level; G.ring = 0; G.lives = LIVES; G.mix = LEVELS[level].mix ? shuffle(LEVELS[level].mix) : null; for (const b of ui.seg) b.setAttribute('aria-pressed', +b.dataset.r === level); G.last = null; G.q = null; for (const g of [G.roomG, G.oldG]) if (g) drop(g); G.oldG = null; G.at = V(0, 0, 0); G.q = first || deal(null); G.roomG = buildRoom(G.q, G.at); ship.position.copy(G.at); view.at.copy(G.at); aF.visible = ui.wF.visible = false; ask(); if (G.help) newHand();
+    G.level = level; G.ring = 0; G.lives = LIVES; G.mix = LEVELS[level].mix(); dress(level); for (const b of ui.seg) b.setAttribute('aria-pressed', +b.dataset.r === level); G.last = null; G.q = null; for (const g of [G.roomG, G.oldG]) if (g) drop(g); G.oldG = null; G.at = V(0, 0, 0); G.q = first || deal(null); G.roomG = buildRoom(G.q, G.at); ship.position.copy(G.at); view.at.copy(G.at); aF.visible = ui.wF.visible = false; ask(); if (G.help) newHand();
   }
   const easeOut = u => 1 - (1 - u) ** 3, clamp = u => Math.max(0, Math.min(1, u)), soft = u => u * u * (3 - 2 * u);
   function tick(dt) {
@@ -295,11 +316,11 @@ window.RingGame = (() => {
   /* a word stands beside its arrow, clear of every arrow, the ship, the six directions and the other words. The places are looked for again only when an arrow or the view changes */
   const BOX = { wI: [0.21, 0.2], wB: [0.24, 0.27], wF: [0.27, 0.3], wE: [0.42, 0.15] }; let wordKey = '', worst = 0;
   function words() {
-    const on = [['wF', aF, 1.3], ['wB', aB, 0.94], [G.q.c > 0 ? 'wI' : 'wE', aM, 0.58]].filter(([w]) => ui[w].visible), aiming = !ui.box.classList.contains('fly'), key = [G.phase === 'bump', flow(), field(), G.F, G.q.c, aiming, view.a.toFixed(2), view.e.toFixed(2), W, H, G.help, on.map(o => o[0])].join(); if (key === wordKey) return; wordKey = key; worst = 0;
+    const on = [['wF', aF, 1.3], ['wB', aB, 0.94], [G.q.c > 0 ? 'wI' : 'wE', aM, 0.58]].filter(([w]) => ui[w].visible), aiming = !ui.box.classList.contains('fly'), key = [G.phase === 'bump', flow(), field(), G.F, G.q.c, G.q.w, aiming, view.a.toFixed(2), view.e.toFixed(2), W, H, G.help, on.map(o => o[0])].join(); if (key === wordKey) return; wordKey = key; worst = 0;
     const X = V(1, 0, 0).applyQuaternion(cam.quaternion), Y = V(0, 1, 0).applyQuaternion(cam.quaternion), flat2 = p => [p.dot(X), p.dot(Y)], bars = [], used = [];
     for (const [a, len] of [[aF, aiming ? 0.94 : 1.3], [aB, 0.94], [aM, 0.58]]) if (a.visible) { const d = V(0, 1, 0).applyQuaternion(a.quaternion), wide = a === aF ? 0.34 : a === aB ? 0.26 : 0.17; for (let i = 0; i <= 10; i++) { const f = i / 10; bars.push([...flat2(a.position.clone().addScaledVector(d, len * f)), f < 0.55 ? 0.11 : wide * (1 - f) / 0.45 + 0.05]); } }
     if (rod.visible) for (let i = -10; i <= 10; i++) if (Math.abs(i) > 5) bars.push([...flat2(V(0, 1, 0).applyQuaternion(aM.quaternion).multiplyScalar(i / 10 * 1.05)), 0.13]);
-    if (G.q.src && G.phase !== 'fly') { const S = vec(G.q.s).multiplyScalar(REACH), d = G.q.src === 'wire' ? vec(G.q.w) : vec(G.q.s); for (let i = -8; i <= 8; i++) bars.push([...flat2(S.clone().addScaledVector(d, i * (G.q.src === 'wire' ? 0.32 : 0.1))), G.q.src === 'wire' ? 0.16 : 0.72]); }
+    if (G.q.src && G.phase !== 'fly') { const S = vec(G.q.s).multiplyScalar(REACH), wire = G.q.src === 'wire', hub = wire && !G.q.w; for (const d of hub ? KEYS.filter(k => !shut(G.q, k)).map(vec) : [vec(wire ? G.q.w : G.q.s)]) for (let i = -8; i <= 8; i++) bars.push([...flat2(S.clone().addScaledVector(d, i * (hub ? 0.08 : wire ? 0.32 : 0.1))), wire ? 0.16 : 0.72]); }
     if (aiming) for (const k of KEYS) { const p = flat2(vec(k).multiplyScalar(TIP)), w = 0.2 + CAP[k].length * 0.065; for (const t of [-1, 0, 1]) bars.push([p[0] + t * w * (W <= 600 ? 1.2 : 0.8), p[1], W <= 600 ? 0.26 : 0.22]); }
     for (const [w, a, len] of on) {
       const d = V(0, 1, 0).applyQuaternion(a.quaternion), [bw, bh] = BOX[w]; let best = null, low = 1e9;
@@ -325,29 +346,29 @@ window.RingGame = (() => {
     if (G.roomG) for (const h of G.roomG.userData.hoops || []) h.visible = G.phase === 'fly' || scr(side.copy(h.position).add(G.at))[1] > (W <= 600 ? 112 : 74);
     runSource(G.roomG, t); if (G.nextG && G.nextG !== 1) runSource(G.nextG, t);
     words(); for (const k of KEYS) { const p = scr(side.copy(vec(k)).multiplyScalar(TIP).add(ship.position)), b = ui.d[k]; b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; b._at = p; }
-    R.setClearColor(SKY, 1); R.setScissorTest(false); R.setViewport(0, 0, W, H); R.render(scene, cam);
-    if (G.help) for (const [who, x0] of G.q.src ? [[hand, W - 10], [grip2, 0]] : [[hand, W - 10]]) { const s = G.k, x = x0 ? x0 - s : 10, y = 10; hand.visible = who === hand; grip2.visible = who === grip2; R.setScissorTest(true); R.setScissor(x + 2, y + 2, s - 4, s - 4); R.setViewport(x, y, s, s); R.setClearColor(0x34296e, 1); R.clear(); handCam.quaternion.copy(cam.quaternion); const cap = s > 150 ? 20 : G.q.c > 0 ? 32 : 18; handCam.setViewOffset(s, s, 0, -cap / 2, s, s); handCam.position.set(0.12 * (G.q.c > 0 ? 1 : -1), 0.1, 8.2 * s / (s - cap)).applyQuaternion(cam.quaternion); handCam.updateMatrixWorld(); R.render(handScene, handCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
+    R.setClearColor(look5.sky, 1); R.setScissorTest(false); R.setViewport(0, 0, W, H); R.render(scene, cam);
+    if (G.help) for (const [who, x0] of G.q.src ? [[hand, W - 10], [grip2, 0]] : [[hand, W - 10]]) { const s = G.k, x = x0 ? x0 - s : 10, y = 10; hand.visible = who === hand; grip2.visible = who === grip2; R.setScissorTest(true); R.setScissor(x + 2, y + 2, s - 4, s - 4); R.setViewport(x, y, s, s); R.setClearColor(look5.inset, 1); R.clear(); handCam.quaternion.copy(cam.quaternion); const cap = s > 150 ? 20 : G.q.c > 0 ? 32 : 18; handCam.setViewOffset(s, s, 0, -cap / 2, s, s); handCam.position.set(0.12 * (G.q.c > 0 ? 1 : -1), 0.1, 8.2 * s / (s - cap)).applyQuaternion(cam.quaternion); handCam.updateMatrixWorld(); R.render(handScene, handCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
   };
   G.size = (w, h) => { W = w; H = h; cam.aspect = w / h; const small = w <= 600; G.k = small ? 104 : h < 420 ? 112 : 168; for (const b of [ui.k, ui.k2]) b.style.width = b.style.height = G.k + 'px'; ui.box.classList.toggle('nar', small); ui.box.classList.toggle('rg-s', G.k < 150); ui.box.classList.toggle('mid', !small && w <= 760); const topR = small ? 100 : 48, foot = small && G.help ? 58 : 0, need = 7.5 * h / Math.max(120, h - topR - foot), halfV = Math.tan(cam.fov * Math.PI / 360) * 13.2 * 2; view.k = Math.max(need / halfV, 7.3 / (halfV * cam.aspect)); cam.setViewOffset(w, h, 0, (foot - topR) / 2, w, h); cam.updateProjectionMatrix();
     for (const m of sky.userData.p) { const [a, b] = m.userData.at; m.visible = cam.aspect > 1.2 || a === -17; m.position.set(-Math.sin(HOME.a) * Math.cos(HOME.e), -Math.sin(HOME.e), -Math.cos(HOME.a) * Math.cos(HOME.e)).multiplyScalar(45).add(V(Math.cos(HOME.a), 0, -Math.sin(HOME.a)).multiplyScalar(a * Math.min(1.25, cam.aspect / 1.56))).add(V(-Math.sin(HOME.a) * Math.sin(HOME.e), Math.cos(HOME.e), -Math.cos(HOME.a) * Math.sin(HOME.e)).multiplyScalar(b)); } };
   G.show = on => { if (on === G.on) return; G.on = Game.on = on; ui.box.hidden = !on; if (on) { lastT = 0; if (!G.q) start(0); else top(); } else { R.setScissorTest(false); R.setClearColor(0, 0); } };
   /* the first round's hand goes round all six directions, so that it points at none of them, and then to Go */
-  window.POINT = [() => { if (!G.on || G.phase !== 'aim') return null; if (G.pick) return false; const p = ui.d[['U', 'I', 'R', 'D', 'O', 'L'][Math.floor(performance.now() / 1500) % 6]]._at; return p ? { x: p[0], y: p[1], stay: true } : null; }, 'go'];
+  window.POINT = [() => { if (!G.on || G.phase !== 'aim') return null; if (G.pick) return false; const p = ui.d[['U', 'I', 'R', 'D', 'O', 'L'].filter(k => !shut(G.q, k))[Math.floor(performance.now() / 1500) % (G.q.ask === 'W' ? 4 : 6)]]._at; return p ? { x: p[0], y: p[1], stay: true } : null; }, 'go'];
   window.INTRO = { t: 'Steer by Hand Rules', c: '#c9a6ff', goal: 'Mr. Li’s ship has no engine and no brakes. Fly it through every ring with the motor force alone.', e: '<path d="M-2 0H66V66H-2z" fill="#2b2160"/><circle cx="10" cy="12" r="1.600" fill="#fff"/><circle cx="55" cy="50" r="1.600" fill="#fff"/><circle cx="20" cy="56" r="1.200" fill="#fff"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#0f1520" stroke-width="9"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#ffc02e" stroke-width="5"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#0f1520" stroke-width="7" fill="none"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#ffd60a" stroke-width="3.400" fill="none"/><ellipse cx="24" cy="46" rx="18" ry="6.500" fill="#7f5cff" stroke="#0f1520" stroke-width="2.400"/><path d="M11 44a13 13 0 0 1 26 0q-13 5-26 0z" fill="#f6f1e4" stroke="#0f1520" stroke-width="2.400"/><circle cx="24" cy="39" r="6" fill="#bfe9ff" stroke="#ff8f3d" stroke-width="2.400"/><path d="M20 38.500h3.200M24.800 38.500H28" stroke="#0f1520" stroke-width="2.600"/>',
-    steps: ['Read the line at the top. It says <b>conventional current</b> or <b>electron flow</b>, and it can change from ring to ring.', 'Look where the next ring is. One arrow is set for you.', 'Tap a direction for the other one. <b>Show a hand</b> reminds you what each part of the hand stands for.', 'Press <b>Go</b>. Hit a wall, or don’t move at all, and you lose a shield. You have three.'] };
+    steps: ['Read the line at the top. It says <b>conventional current</b> or <b>electron flow</b>, and it switches partway through a round.', 'Look where the next ring is. One arrow is set for you, and later a wire or a coil makes the field.', 'Tap a direction for the other one. <b>Show a hand</b> reminds you what each part of the hand stands for.', 'Press <b>Go</b>. Hit a wall, or don’t move at all, and you lose a shield. You have three.'] };
   G.setup = o => {
     R = o.renderer; stage = o.stage; reduce = o.reduce; 
     ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.LuminanceFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
     window.Game = window.Game || { on: false, text: '', kind: '', say(t, kind = '') { Game.text = t; Game.kind = kind; }, done(won) { Game.tries = (Game.tries || 0) + 1; if (won) Game.won = (Game.won || 0) + 1; } };
     scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(34, 1, 0.1, 200); scene.add(new THREE.AmbientLight(0xffffff, 0.42)); sun = new THREE.DirectionalLight(0xffffff, 0.62); scene.add(sun, sun.target);
-    padGeo = new THREE.LatheGeometry([[0, -0.15], [0.56, -0.15], [0.65, -0.12], [0.7, -0.05], [0.7, 0.05], [0.65, 0.12], [0.56, 0.15], [0, 0.15]].map(p => new THREE.Vector2(...p)), 36); padGeo.computeVertexNormals(); padMat = toon(0xa15fd0); thread = flat(0x5b2f86); white = flat(0xffffff); stitch = new THREE.BoxGeometry(0.72, 0.09, 0.02);
+    padGeo = new THREE.LatheGeometry([[0, -0.15], [0.56, -0.15], [0.65, -0.12], [0.7, -0.05], [0.7, 0.05], [0.65, 0.12], [0.56, 0.15], [0, 0.15]].map(p => new THREE.Vector2(...p)), 36); padGeo.computeVertexNormals(); white = flat(0xffffff); stitch = new THREE.BoxGeometry(0.72, 0.09, 0.02);
     ringGeo = new THREE.TorusGeometry(0.86, 0.125, 16, 56); hoopGeo = new THREE.TorusGeometry(0.8, 0.055, 12, 48); starGeo = new THREE.SphereGeometry(0.15, 14, 10); starGeo.scale(0.75, 0.75, 1);
-    wireGeo = new THREE.CylinderGeometry(0.075, 0.075, 4.8, 18); turnGeo = new THREE.TorusGeometry(0.62, 0.06, 12, 44); coneGeo = new THREE.ConeGeometry(0.17, 0.36, 18); circleGeo = new THREE.TorusGeometry(REACH, 0.022, 8, 120); stemGeo = new THREE.CylinderGeometry(0.022, 0.022, 4.4, 8); coneMat = flat(COL.I); coneE = flat(COL.e); lineMat = flat(0x4a9fe6); headMat = flat(0x9ad8ff);
-    buildSky(); buildField(); buildShip(); buildBits(); buildUI();
+    wireGeo = new THREE.CylinderGeometry(0.075, 0.075, 4.8, 18); stubGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.5, 18); turnGeo = new THREE.TorusGeometry(0.62, 0.06, 12, 44); coneGeo = new THREE.ConeGeometry(0.17, 0.36, 18); circleGeo = new THREE.TorusGeometry(REACH, 0.022, 8, 120); stemGeo = new THREE.CylinderGeometry(0.022, 0.022, 4.4, 8); coneMat = flat(COL.I); coneE = flat(COL.e); lineMat = flat(0x4a9fe6); headMat = flat(0x9ad8ff);
+    buildSky(); buildField(); buildShip(); buildBits(); buildUI(); dress(0);
     handScene = new THREE.Scene(); handScene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.95)); const l = new THREE.DirectionalLight(0xffffff, 0.75); l.position.set(3, 5, 4); handScene.add(l); handCam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); hand = new THREE.Group(); grip2 = new THREE.Group(); handScene.add(hand, grip2);
     G.size(o.w, o.h);
   };
   /* for the tests */
-  G.T = { DIR, KEYS, push, deal, source, LEVELS, start, choose, go, view, ui, scr, get worst() { return worst; }, get ship() { return ship; }, get cam() { return cam; }, get parts() { return { aM, aB, aF, rod, fieldG, hand }; } };
+  G.T = { DIR, KEYS, push, deal, source, wireField, shut, LEVELS, start, choose, go, view, ui, scr, get worst() { return worst; }, get ship() { return ship; }, get cam() { return cam; }, get parts() { return { aM, aB, aF, rod, fieldG, hand }; } };
   return G;
 })();

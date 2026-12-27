@@ -88,7 +88,7 @@ const FIVE = {
   'sph3u/right-hand-rules': {
     sim: 'Tick **Predict first** and show the straight wire. Everyone holds up a right hand and uses RHR #1 to find the field in front of the wire, and then you untick it to check. Do it again with the current reversed, and then with **Solenoid** and RHR #2.',
     /* the ring game goes by its name; until it is on the page, the line under it is for the ten questions */
-    game: { 'Steer by Hand Rules': 'The field is given in round 1, so everyone opens the right hand and turns it until the palm pushes the ship toward the ring. Read the direction of the current from the thumbs, set it and press **Go**. A wrong pick costs a shield, so ask for a second opinion first.',
+    game: { 'Steer by Hand Rules': 'Round 1 starts with conventional current and switches to electron flow after two rings, so ask which hand to use before each ring. Everyone opens that hand and turns it until the palm pushes the ship toward the ring. Read the direction from the thumbs, set it and press **Go**. A wrong pick costs a shield, so ask for a second opinion first.',
       '*': 'Put one question on the projector and count down from three, so that everyone shows a hand at the same moment. Pick the answer that most hands show, and let the hand on the screen go through it. Anyone who had it another way turns their hand slowly to compare.' } },
   'sph3u/motor-and-generator': {
     sim: 'Run the **Motor** with the **Split ring**, and ask what the coil will do with slip rings instead. Swap them and watch for half a minute. Then switch to **Generator**, and ask which ring gives a voltage like the one from a wall outlet.' },
@@ -159,7 +159,7 @@ const FIVE = {
   'sph4u/right-hand-rules': {
     sim: 'Choose **Motor force** and tick **Predict first**. Everyone opens the right hand, with the fingers along the field and the thumb along the current, and says which way the wire is pushed. Untick it to check, then try **Moving charge** with an electron and ask which hand to use.',
     /* the ring game goes by its name; until it is on the page, the line under it is for the ten questions */
-    game: { 'Steer by Hand Rules': 'The field is given in round 1, so everyone opens the right hand and turns it until the palm pushes the ship toward the ring. Read the direction of the current from the thumbs, set it and press **Go**. Round 3 uses electron flow, so ask which hand to use before it starts.',
+    game: { 'Steer by Hand Rules': 'Every round switches between conventional current and electron flow, so ask which hand to use before each ring. In round 3 a wire makes the field, and in round 4 a coil: find that field together first, then open the hand and turn it until the palm pushes the ship toward the ring. In round 5 some rings ask for the direction in the wire itself.',
       '*': 'One student reads the question aloud, and everyone shows a hand at the same moment. Pick the answer that most hands show, and let the hand on the screen go through it. Then ask what would change in the picture to turn the answer around.' } },
   'sph4u/charges-in-a-magnetic-field': {
     sim: 'Tick **Hide the path**, have everyone use RHR #3 to find which way the ion will curve, and press **Launch ion** to check. Change the sign of the charge, then the direction of the field, and predict each time. End with **Fire isotope pair**, and ask why there are two landing spots.',
