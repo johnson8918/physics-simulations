@@ -200,13 +200,13 @@ window.Stars = (() => {
 
     /* ---- the simulation: three small things to try. They count only after someone has touched the page, and once the hand is still */
     if (HAS.demo.includes(name)) {
-      const s = document.createElement('script'); s.src = root + 'assets/stars-goals.js?v=' + V; s.onload = () => { goals = (window.StarGoals || {})[name] || null; if (goals) { goals = goals.map(g => g === 'mystery' ? ['Solve the Mystery in Lab tools'] : g === 'predict' ? ['Get a Predict first question right in Lab tools'] : g); watch(); } draw(); }; document.head.append(s);
+      const s = document.createElement('script'); s.src = root + 'assets/stars-goals.js?v=' + V; s.onload = () => { goals = (window.StarGoals || {})[name] || null; if (goals) { goals = goals.map(g => g === 'mystery' ? ['Answer the Predict first question, or solve the Mystery in Lab tools'] : g === 'predict' ? ['Answer the Predict first question'] : g); watch(); } draw(); }; document.head.append(s);
     }
     function watch() {
       const flat = e => text(e).replace(/\u00a0/g, ' '), plain = v => String(v).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
       let touched = 0, since = 0; const did = {}, mem = goals.map(() => ({})), put = {}, now = () => performance.now();
       if (window.Lab && Lab.put) { const f = Lab.put; Lab.put = (k, v) => { put[k] = String(v); f(k, v); }; const g = Lab.tiles; Lab.tiles = a => { for (const z of a) put[flat({ textContent: plain(z[0]) })] = plain(z[1]); return g(a); }; }
-      const real = e => e.isTrusted || window.StarTest;
+      const real = e => (e.isTrusted || window.StarTest) && !(e.target.closest && e.target.closest('.pf,.pf-r'));
       /* what things were like before the first change, for the goals that compare */
       const first = () => { if (!touched) goals.forEach((g, i) => { if (g[1]) try { g[1](h, mem[i]); } catch (e) {} }); };
       const sim = document.querySelector('.sim');
@@ -225,8 +225,9 @@ window.Stars = (() => {
       };
       const win = i => { const s = me(), was = bits(s.d); if ((s.d | 0) & 1 << i) return; s.d = (s.d | 0) | 1 << i; earned(was); };
       const lab = panel.querySelector('.lab-card');
+      document.addEventListener('predicted', e => { touched = 0; if (!e.detail.again) goals.forEach((g, i) => { if (!g[1]) win(i); }); }); /* the question that opens with a simulation, from predict.js */
       if (lab) new MutationObserver(() => { if (!lab.classList.contains('hit')) return; goals.forEach((g, i) => { if (!g[1] && (/Mystery/.test(g[0]) ? lab.querySelector('.lab-ans') : lab.querySelector('.lab-pick'))) win(i); }); }).observe(lab, { attributes: true, attributeFilter: ['class'] });
-      const check = () => { if (!touched || document.hidden || inGame() || now() - since < 450 || lab && !lab.hidden && lab.querySelector('.lab-pick')) return; goals.forEach((g, i) => { if (!g[1] || (get(name).d | 0) & 1 << i) return; let ok = false; try { ok = g[1](h, mem[i]); } catch (e) {} if (ok) win(i); }); };
+      const check = () => { if (!touched || window.PredictFirst && PredictFirst.busy || document.hidden || inGame() || now() - since < 450 || lab && !lab.hidden && lab.querySelector('.lab-pick')) return; goals.forEach((g, i) => { if (!g[1] || (get(name).d | 0) & 1 << i) return; let ok = false; try { ok = g[1](h, mem[i]); } catch (e) {} if (ok) win(i); }); };
       setInterval(check, 300); api.check = check; api.h = h;
     }
 
