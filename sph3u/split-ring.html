@@ -41,8 +41,10 @@
 </section>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/coil.js?v=2"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('brush', 'rub');
 const { $, C, D, TAU, f, clamp, mix, fit, back, width, txt, line, FLOW, set, seg, loop, reduce } = Kit, { draw, turn, onGap, side, wrap } = Coil;
 /* the turning effect of the two forces, less a drag that grows with speed */
 const K = 2.5, DRAG = 0.1, M = [{ rings: 'split', name: 'Split ring' }, { rings: 'plain', name: 'Two plain rings' }];
@@ -76,6 +78,7 @@ const sp0 = () => +$('sp').value;
 loop(dt => {
   const flowRate = run || go || hand || at !== null ? 0.2 + sp0() : 0, { x, W, H } = window.simFit ? simFit($('view'), 0.58, 0.76, 520) : fit($('view'), 0.58, 0.76, 520), nar = W < 600, mid = W < 780, sp = sp0(), F = FLOW[flow];
   if (run) { const n = Math.ceil(dt * sp / 0.002); for (let i = 0; i < n; i++) M.forEach(m => step(m, dt * sp / n)); }
+  if (run) { const w = Math.max(...M.map(m => Math.abs(m.w))) * sp, m = M[0], v = m.w * sp; if (w > 0.04) Sfx.hold('rub', Math.min(1, 0.25 + w / 6), 0.8 + Math.min(0.8, w / 10)); if (v > 0.05) { const n = Math.floor(m.phi / Math.PI - 0.5) + 1; Sfx.soon('gap' + n, 'brush', ((n + 0.5) * Math.PI - m.phi) / v, { k: Math.min(1, 0.5 + v / 12) }); } } /* a tick each time the brushes cross the gaps in the split ring */
   if (go) { go.t += dt; const u = clamp(go.t / go.T, 0, 1), k = u * u * (3 - 2 * u); M.forEach((m, i) => m.phi = mix(go.from[i], go.to, k)); if (u === 1) settle(go.i); }
   scale = W; back(x, W, H); geo = [];
   const cwid = W / 2, foot = nar ? 24 : 32, ch = H - foot, top = nar ? 44 : mid ? 56 : 38, a = Math.min(cwid / (nar ? 4.26 : 4.98), (ch - top - 4) / (nar ? 4.3 : 4.62)), up = nar ? 1.62 : 1.72, y0 = top + Math.max(0, (ch - top - 4 - a * (nar ? 4.3 : 4.62)) / 2);

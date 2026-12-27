@@ -39,8 +39,10 @@
 </section>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/river.js?v=4"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('boat', 'wash');
 const GRADE = 12;
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, seg, loop , LS, LR, LP } = Kit;
 const RW = 120, FAST = 6, NAME = GRADE === 11 ? ['boat', 'current', 'R'] : ['BW', 'WS', 'BS'];
@@ -56,6 +58,7 @@ const compass = (e, n) => { const a = Math.atan2(Math.abs(e), n) / D; return a <
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), p = P(), T = total();
   if (on) { t = Math.min(T, t + dt * FAST); if (done()) on = false; } clock += dt;
+  if (on) { Sfx.hold('boat', 0.6 + 0.4 * (p.v - 2) / 4, 0.8 + 0.1 * p.v); Sfx.hold('wash', 0.3 + 0.7 * p.v / 6, 0.85 + 0.05 * p.v); } /* the motor runs harder at a higher speed, and stops with the boat */
   $('vbo').textContent = f(p.v) + ' m/s'; $('hdo').innerHTML = compass(p.bx, p.by); $('vwo').textContent = f(p.w) + ' m/s' + (p.w ? ' [E]' : ''); set($('go'), on ? 'Pause' : done() ? 'Go again' : t ? 'Resume' : 'Go');
   const inset = nar ? 128 : 0, yT = nar ? 50 : 58, yB = H - inset - (nar ? 54 : 58), k = (yB - yT) / RW, sx = p.bx + p.w, bx = sx * t, by = p.by * t, wx = p.w * t;
   /* camera in shore metres: follow the boat only when it nears the edge; in the water view, move with the water */

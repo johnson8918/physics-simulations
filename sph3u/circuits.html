@@ -42,13 +42,15 @@
   </div>
 </section>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('toggle');
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, FLOW, carrier, unit, set, seg, loop , LS, LR, LP } = Kit;
 let flow = 'I', mode = 'ser', open = false; const ph = {};
 const pick = seg($('mode'), v => { mode = v; open = false; });
 seg($('flow'), v => flow = v);
-$('un').onclick = () => open = !open;
+$('un').onclick = () => { open = !open; Sfx.play('toggle', { k: open ? 0.4 : 0.8 }); };
 const hue = k => { const a = [47, 111, 237], b = [255, 214, 10], m = [150, 150, 170]; const p = k < 0.5 ? a.map((v, i) => mix(v, m[i], k * 2)) : m.map((v, i) => mix(v, b[i], k * 2 - 1)); return 'rgb(' + p.map(Math.round) + ')'; };
 function solve(V, r) {
   const inf = open ? Infinity : r[1];

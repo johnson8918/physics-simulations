@@ -38,8 +38,10 @@
 
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/coil.js?v=2"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('brush', 'rub');
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,D=Math.PI/180;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -103,6 +105,7 @@ function drawMotor(dt,t){
   if(MG.mode==='M'){const side1Out=MG.ring==='split'?Math.cos(MG.phi)>=0:true;tau=k*a*Math.cos(MG.phi)*(side1Out?1:-1);
     MG.w+=(tau*0.06-MG.w*0.8)*dt*6;MG.phi+=MG.w*dt;}
   else{MG.w=k*TAU;MG.phi+=MG.w*dt;emf=Math.cos(MG.phi)*k;if(MG.ring==='split')emf=Math.abs(emf);}
+  {const w=Math.abs(MG.w);if(w>0.05){Sfx.hold('rub',Math.min(1,0.25+w/8),0.8+Math.min(0.8,w/12));if(MG.ring==='split'){/* a tick each time the brushes cross the gaps */const d=Math.sign(MG.w),n=Math.floor(d*MG.phi/Math.PI-0.5)+1,to=(n+0.5)*Math.PI,h=1/120;let q=d*MG.phi,v=w,s=0;/* follow the coil ahead, since its speed keeps changing */while(q<to&&s<0.6){if(MG.mode==='M')v+=(k*a*Math.abs(Math.cos(q))*0.06-v*0.8)*h*6;if(q+v*h>=to){s+=(to-q)/v;break;}q+=v*h;s+=h;}Sfx.soon('gap'+d*n,'brush',s,{k:Math.min(1,0.4+w/14)});}}}
   MG.hist.push(MG.mode==='M'?tau/(a||1):emf);while(MG.hist.length>Math.round(W)-40)MG.hist.shift();
   let s1;if(MG.mode==='M')s1=MG.ring==='split'?(Math.cos(MG.phi)>=0?1:-1):1;else s1=-Math.sign(Math.cos(MG.phi))||1; /* induced current opposes the motion (Lenz) */
   if(MG.mode==='G'&&Math.abs(Math.cos(MG.phi))<0.08)s1=0;

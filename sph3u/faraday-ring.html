@@ -42,8 +42,10 @@
 </section>
 <footer><p>Slowed down a lot: a real field builds up in a fraction of a second, and AC from an outlet repeats 60 times a second. The transformer is ideal, so it wastes no energy. In the transformer, each loop drawn stands for 25 turns. Marks move faster where the current is larger, but not in exact proportion.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('toggle');
 const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, FLOW, carrier, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
 /* phi is the field in the iron; e is its rate of change, scaled so that the secondary voltage is Vp × Ns/Np × e.
    The transformer follows Vp = Np × dphi/dt: on AC (supply cos wt) the field is amp × sin wt with amp ∝ Vp/Np. On a battery the current
@@ -54,7 +56,7 @@ let kind = 'ring', src = 'dc', closed = false, paused = false, flow = 'I', phi =
 const clear = () => { hist = []; marks = []; };
 const mark = () => marks.push([clock, closed ? 'closed' : 'opened']);
 const startAC = () => { t0 = clock; resid = phi; };
-function toggle() { closed = !closed; if (closed && src === 'ac') startAC(); mark(); paused = false; }
+function toggle() { closed = !closed; Sfx.play('toggle', { k: closed ? 1 : 0.6 }); if (closed && src === 'ac') startAC(); mark(); paused = false; }
 $('sw').onclick = toggle; $('on').onclick = () => { if (!closed) toggle(); }; $('pz').onclick = () => paused = !paused;
 seg($('kind'), v => { if (v === kind) return; kind = v; clear(); amp = amps(); phi = 0; resid = 0; if (closed) { if (src === 'ac') startAC(); mark(); } }); seg($('flow'), v => flow = v);
 seg($('src'), v => { if (v === src) return; src = v; if (closed && v === 'ac') startAC(); if (closed) marks.push([clock, v === 'ac' ? 'to AC' : 'to battery']); });

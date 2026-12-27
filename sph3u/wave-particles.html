@@ -44,8 +44,10 @@
 <footer><p id="foot"></p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/drag.js?v=5"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('swash', 'quake');
 const { $, C, TAU, f, clamp, fit, back, txt, rr, line, arrow, disc, tiles, unit, set, seg, loop, reduce, LS, LP } = Kit;
 /* The medium is a grid of bits, STEP metres apart at rest. In cycles, p = x/λ − (time in periods). For a wave going right, a bit is moved
    right by h·(−sin 360°p) and up by v·cos 360°p. The crest and the compression are both at p = 0.
@@ -97,6 +99,8 @@ loop(dt => {
   const move = (a, r, ago = 0) => { const p = TAU * (a / lam - ph + ago), [h, w] = sizes[r]; return [-h * Math.sin(p), w * Math.cos(p)]; };
   const at = (a, r, ago) => { const m = move(a, r, ago); return [X(a + m[0]), y0 + (r * STEP - m[1]) * S]; };
   const a0 = full ? -9 * STEP : 0, n = Math.ceil((W - X(a0)) / (STEP * S)) + 3, edge = r => { const p = []; for (let i = 0; i <= n * 4; i++) p.push(at(a0 + i * STEP / 4, r)); return p; };
+
+  if (on && dt && full) { const c = 0.5 + 0.5 * Math.cos(TAU * (LEN * 0.87 / lam - ph)); Sfx.hold(K === 'sea' ? 'swash' : 'quake', (0.2 + 0.8 * c * c) * (0.4 + 0.6 * A / AMAX), $('slow').checked ? 0.7 : 1); } /* swells as each crest passes the ball or the house */
 
   /* the medium */
   x.save(); x.beginPath(); x.rect(0, 0, W, full ? base : H); x.clip();

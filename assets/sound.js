@@ -119,6 +119,13 @@ const Sfx = (() => {
   /* a gentler hit is a little duller */
   const dull = (o, R, hz) => { let y = 0; const m = 1 - Math.exp(-TAU * hz / R); for (let i = 0; i < o.length; i++) { y += m * (o[i] - y); o[i] = y; } };
 
+  /* beats of an engine: f a second, on a steady count so that the loop closes. Each is moved a little and has its own size */
+  const beats = (o, R, f, loose, n, one) => { const z = Math.ceil(o.length / R * f); for (let i = 0; i < z; i++) one(Math.max(0, (i + loose * n()) / f), 1 + 1.6 * loose * n()); };
+  /* a bubble: a short note that slides up as it breaks */
+  const blub = (o, R, at, f, a, d) => tone(o, R, { at, f, f1: f * 1.7, g: d * 2.5, up: d * 0.4, d, a });
+  /* let a steady noise rise and fall at random, by the share w, about hz times a second */
+  const swell = (o, R, w, hz, n) => { let u = 0, v = 0; const m = 1 - Math.exp(-TAU * hz / R), z = Math.sqrt(R / hz / 2); for (let i = 0; i < o.length; i++) { u += m * (n() - u); v += m * (u - v); o[i] *= 1 + w * Math.max(-1.4, Math.min(1.4, v * z)); } };
+
   /* ---- the sounds. s: length in seconds, top: peak at full strength, soft: share of that at k = 0.
      hit: how far into the sound its moment comes, when that isn't the very start */
   const BANK = {
@@ -192,6 +199,20 @@ const Sfx = (() => {
     tick: { s: 0.04, top: 0.22, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 700, hi: 5000, d: 0.0018, a: 1.4 }, n); tone(o, R, { f: 1750, d: 0.0035, a: 0.6, up: 0.0003 }); } },
     /* a small magnet landing on a bench */
     tink: { s: 0.3, top: 0.32, soft: 0.2, make(o, R, k, n) { each([[720, 0.03, 0.6], [1610, 0.03, 0.55], [2740, 0.022, 0.35], [4150, 0.012, 0.16]], ([f, d, a]) => tone(o, R, { f, d, a, up: 0.0004 })); hiss(o, R, { hi: 2500, d: 0.005, a: 0.8 }, n); } },
+    /* a knife switch closing or opening: the blade meets its clip */
+    toggle: { s: 0.12, top: 0.26, soft: 0.6, make(o, R, k, n) { each([[0, 1], [0.021, 0.45]], ([at, a]) => { hiss(o, R, { at, lo: 700, hi: 4200, up: 0.0003, d: 0.0022, a: 1.2 * a }, n); hiss(o, R, { at, lo: 180, hi: 800, up: 0.0006, d: 0.007, a: 1.3 * a }, n); }); } },
+    /* a part pressed into its place on a circuit board */
+    fit: { s: 0.1, top: 0.2, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 250, hi: 1500, up: 0.001, d: 0.006, a: 1.3 }, n); hiss(o, R, { at: 0.012, lo: 900, hi: 3600, up: 0.0004, d: 0.0025, a: 0.7 }, n); } },
+    /* a fuse blowing in its glass tube */
+    fuse: { s: 0.3, top: 0.28, soft: 0.7, make(o, R, k, n) { hiss(o, R, { lo: 300, hi: 5200, hi1: 1200, up: 0.0004, d: 0.012, a: 1.4 }, n); for (let i = 0; i < 12; i++) hiss(o, R, { at: 0.02 + 0.12 * Math.abs(n()), lo: 1400, hi: 6000, d: 0.0015, a: 0.35 * Math.abs(n()) }, n); } },
+    /* a motor's brushes crossing the gap in a split ring */
+    brush: { s: 0.09, hit: 0.004, top: 0.2, soft: 0.5, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2600, up: 0.004, d: 0.006, a: 1 }, n); hiss(o, R, { at: 0.018, lo: 700, hi: 3400, up: 0.002, d: 0.005, a: 0.7 }, n); } },
+    /* a ball meeting a padded wall */
+    pad: { s: 0.3, top: 0.36, soft: 0.2, make(o, R, k, n) { tone(o, R, { f: 150, f1: 85, g: 0.03, up: 0.004, d: 0.035, a: 0.7 }); hiss(o, R, { lo: 90, hi: 620, up: 0.004, d: 0.026, a: 1.6 }, n); } },
+    /* a paintball bursting on a wall: a slap, then wet drops */
+    splat: { s: 0.26, top: 0.3, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 200, hi: 2200, hi1: 700, g: 0.02, up: 0.0008, d: 0.013, a: 1.5 }, n); for (let i = 0; i < 14; i++) hiss(o, R, { at: 0.012 + 0.09 * Math.abs(n()), lo: 500, hi: 2600, d: 0.004, a: 0.4 * Math.abs(n()) }, n); } },
+    /* one push of a speaker: a single cycle, at its real pitch when rate is f / 400 */
+    pip: { s: 0.03, top: 0.3, soft: 0.3, make(o, R) { const z = Math.round(R / 400); for (let i = 0; i < z; i++) o[i] = Math.sin(TAU * i / z); } },
 
     /* lasting sounds, for hold: the end runs into the start with no seam. hum: steady tones that fit the length exactly */
     wind: { s: 3, top: 0.24, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 180, hi: 900, d: 99, a: 1 }, n); hiss(o, R, { lo: 500, hi: 2400, d: 99, a: 0.35 }, n); let u = 0; const m = 1 - Math.exp(-TAU * 1.2 / R), z = Math.sqrt(R / 4.8); for (let i = 0; i < o.length; i++) { u += m * (n() - u); o[i] *= 1 + 0.35 * Math.max(-1.5, Math.min(1.5, u * z)); } } },
@@ -209,6 +230,28 @@ const Sfx = (() => {
     brakes: { s: 2, top: 0.2, loop: 1, make(o, R, k, n) { squeal(o, R, { f: 1240, w: 0.012, a: 0.32 }, n); squeal(o, R, { f: 1730, w: 0.012, a: 0.2 }, n); hiss(o, R, { lo: 200, hi: 2200, d: 99, a: 0.75 }, n); } },
     motor: { s: 1, top: 0.17, loop: 1, hum: [[60, 0.5], [120, 1], [180, 0.35], [240, 0.6], [360, 0.45], [480, 0.3], [720, 0.2]], make(o, R, k, n) { hiss(o, R, { lo: 200, hi: 900, d: 99, a: 0.18 }, n); } },
     plane: { s: 1, top: 0.22, loop: 1, hum: [[72, 0.8], [144, 1], [216, 0.7], [288, 0.55], [360, 0.4], [432, 0.3], [576, 0.2]], make(o, R, k, n) { hiss(o, R, { lo: 150, hi: 1200, d: 99, a: 0.4 }, n); } },
+    /* an outboard motor: soft exhaust beats bubbling out through the water, no two alike */
+    boat: { s: 2, top: 0.42, loop: 1, make(o, R, k, n) { beats(o, R, 44, 0.16, n, (at, a) => { hiss(o, R, { at, lo: 70, hi: 420, up: 0.0025, d: 0.0055, a: 1.5 * a }, n); hiss(o, R, { at, lo: 350, hi: 1500, up: 0.002, d: 0.004, a: 0.55 * a }, n); }); for (let i = 0; i < 90; i++) blub(o, R, 2.25 * Math.abs(n()), 220 + 420 * Math.abs(n()), 0.16 * Math.abs(n()), 0.02); hiss(o, R, { lo: 60, hi: 300, d: 99, a: 0.2 }, n); } },
+    /* water along a hull: a rush that swells and sinks, with small splashes */
+    wash: { s: 3, top: 0.12, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 450, hi: 2600, d: 99, a: 0.8 }, n); swell(o, R, 0.5, 2.5, n); for (let i = 0; i < 46; i++) hiss(o, R, { at: 3.25 * Math.abs(n()), lo: 700, hi: 3800, up: 0.012, d: 0.03, a: 0.22 * Math.abs(n()) }, n); } },
+    /* the open water: one long soft hush, for a page to raise and lower with its waves */
+    swash: { s: 4, top: 0.2, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 250, hi: 1500, d: 99, a: 0.8 }, n); hiss(o, R, { lo: 900, hi: 3200, d: 99, a: 0.28 }, n); swell(o, R, 0.25, 1.5, n); } },
+    /* a bus engine heard from inside: low, even beats and the body of the bus humming with them */
+    bus: { s: 2, top: 0.36, loop: 1, make(o, R, k, n) { beats(o, R, 34, 0.06, n, (at, a) => { hiss(o, R, { at, lo: 50, hi: 260, up: 0.004, d: 0.009, a: 1.7 * a }, n); hiss(o, R, { at, lo: 260, hi: 900, up: 0.003, d: 0.006, a: 0.5 * a }, n); }); hiss(o, R, { lo: 70, hi: 380, d: 99, a: 0.35 }, n); } },
+    /* a car engine and its tires on the road */
+    car: { s: 2, top: 0.32, loop: 1, make(o, R, k, n) { beats(o, R, 62, 0.05, n, (at, a) => { hiss(o, R, { at, lo: 70, hi: 380, up: 0.002, d: 0.0055, a: 1.5 * a }, n); hiss(o, R, { at, lo: 380, hi: 1300, up: 0.0015, d: 0.0035, a: 0.4 * a }, n); }); hiss(o, R, { lo: 200, hi: 1100, d: 99, a: 0.22 }, n); } },
+    /* water warming: the fine hiss of tiny bubbles that burst before they reach the top */
+    simmer: { s: 3, top: 0.13, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 900, hi: 3600, d: 99, a: 0.5 }, n); swell(o, R, 0.3, 3, n); for (let i = 0; i < 260; i++) blub(o, R, 3.25 * Math.abs(n()), 900 + 1500 * Math.abs(n()), 0.12 * Math.abs(n()), 0.004); } },
+    /* water at a full boil: large bubbles, each a short note that rises as it breaks */
+    boil: { s: 4, top: 0.34, loop: 1, make(o, R, k, n) { for (let i = 0; i < 420; i++) { const u = Math.abs(n()); blub(o, R, 4.25 * Math.abs(n()), 190 + 720 * u * u, 0.5 * (0.3 + 0.7 * Math.abs(n())), 0.012 + 0.02 * (1 - u)); } hiss(o, R, { lo: 90, hi: 600, d: 99, a: 0.45 }, n); hiss(o, R, { lo: 700, hi: 2400, d: 99, a: 0.12 }, n); swell(o, R, 0.25, 5, n); } },
+    /* a motor's brushes rubbing on smooth rings */
+    rub: { s: 2, top: 0.07, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2200, d: 99, a: 0.8 }, n); swell(o, R, 0.3, 6, n); } },
+    /* skate blades on ice: a thin, dry hiss */
+    skate: { s: 3, top: 0.22, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 1300, hi: 5200, d: 99, a: 0.7 }, n); hiss(o, R, { lo: 250, hi: 900, d: 99, a: 0.25 }, n); swell(o, R, 0.35, 4, n); } },
+    /* the ground shaking: a deep rumble, with loose things rattling so that small speakers carry it too */
+    quake: { s: 4, top: 0.42, loop: 1, make(o, R, k, n) { hiss(o, R, { lo: 30, hi: 170, d: 99, a: 2 }, n); hiss(o, R, { lo: 120, hi: 420, d: 99, a: 0.6 }, n); swell(o, R, 0.45, 6, n); for (let i = 0; i < 130; i++) hiss(o, R, { at: 4.25 * Math.abs(n()), lo: 350, hi: 1500, up: 0.001, d: 0.008, a: 0.28 * Math.abs(n()) }, n); } },
+    /* a pure tone, 400 Hz at rate 1 */
+    pure: { s: 1, top: 0.15, loop: 1, make(o, R) { for (let i = 0; i < o.length; i++) o[i] = Math.sin(TAU * 400 * i / R); } },
   };
   /* the samples of one sound: worked out, scaled to its peak, and faded to nothing at the end */
   function make(name, R, { k = 1, v = 0 } = {}) {

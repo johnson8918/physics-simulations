@@ -39,8 +39,10 @@
 <footer><p>Sway is drawn larger than life. Natural frequencies follow a common estimate for real buildings, <span class="nb">f ≈ 10 ÷ number of storeys</span>.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('quake');
 const { $, C, TAU, f, clamp, fit, back, txt, rr, line, disc, axes, tiles, unit, set, loop , LS, LR, LP } = Kit, { City } = Scenery;
 const B = [{ n: 5, c: C.CY, h: 0.34, w: 84, nm: 'A' }, { n: 10, c: C.YE, h: 0.6, w: 80, nm: 'B' }, { n: 20, c: C.OR, h: 1, w: 76, nm: 'C' }].map(b => ({ ...b, f0: 10 / b.n, y: 0, v: 0, pk: 0, pt: 0 }));
 let ph = 0, on = true, env = 1, nud = -1, clock = 0;
@@ -55,6 +57,7 @@ loop(dt => {
   back(x, W, H, false);
   const G = $('gr').checked, gh = G ? (nar ? H * 0.33 : H * 0.34) : 0, base = H - gh - (nar ? 46 : 58), sc = nar ? 0.95 : 2.1, top = nar ? 42 : 48, HH = base - top - 14, gx = g * sc, at = nar ? [0.19, 0.5, 0.82] : [0.2, 0.5, 0.8];
   /* the sky stays still; the street shakes and carries everything on it */
+  if (dt && env > 0.02 && (on || env < 1) && nud < 0) Sfx.hold('quake', env * clamp(0.25 + A * fg / 3, 0.3, 1) * (0.4 + 0.6 * Math.abs(Math.cos(TAU * ph))), 0.85 + 0.08 * fg); /* loudest as the ground moves fastest */
   clock += dt; const shake = on ? env * clamp(A * fg / 2, 0.3, 1) : 0, gaps = [at[0] / 2 - (nar ? 0.045 : 0.03), (at[0] + at[1]) / 2, (at[1] + at[2]) / 2, (at[2] + 1) / 2 + (nar ? 0.045 : 0.03)].map(q => q * W);
   City.sky(x, W, base); x.save(); x.beginPath(); x.rect(0, 0, W, H - gh); x.clip(); City.street(x, W, H - gh, base, nar ? gaps.slice(1, 3) : gaps, gx, nar);
   B.forEach((b, i) => {

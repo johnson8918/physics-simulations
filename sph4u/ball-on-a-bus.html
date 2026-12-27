@@ -45,8 +45,10 @@
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/drag.js?v=5"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('bus', 'pad');
 const { $, C, TAU, f, clamp, txt, rr, disc, line, arrow, sym, width, LS, LR } = Kit, { sheet, scale } = Scenery;
 /* copy a hidden picture on whole screen pixels, also inside a view that is moved down the canvas */
 const put = (x, c, px, py, s) => { const m = x.getTransform(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c, Math.round(m.e + px * s), Math.round(m.f + py * s)); x.restore(); };
@@ -237,6 +239,16 @@ function fbd(x, X, Y, W, H, bus, F, on, title, nar) {
   row('Σ', 'F', net, 'N', l1, 1); if (!nar) row('', 'a', a, 'm/s²', l2, 1);
 }
 
+/* ---------- sound ---------- */
+let bump = {}; /* a new one for each time the ball leaves a wall */
+function hum() {
+  const T = $('slow').checked ? 0.35 : 1; if (S.run && (S.v > 0.05 || S.a > 0)) Sfx.hold('bus', 0.45 + 0.3 * S.v / VMAX + 0.25 * clamp(S.a / 3, 0, 1), 0.75 + 0.75 * S.v / VMAX);
+  if (!S.run || S.kind === 'H' || S.hold) return;
+  /* seconds until the ball meets the padded wall that it is moving to, if nothing changes */
+  const r = -S.a, s = Math.sign(S.u) || Math.sign(r), d = QC - s * S.q, u = s * S.u, b = s * r; if (d <= 0.001) { bump.met = 1; return; } if (bump.met && d > 0.05) bump = {}; if (!s) return;
+  const q = u * u + 2 * b * d; if (q <= 0) return; const w = b > 1e-6 || b < -1e-6 ? (Math.sqrt(q) - u) / b : u > 0 ? d / u : 9; if (bump.near && w > 0.7) bump = {}; if (w < 0 || w > 0.6) return; bump.near = 1; Sfx.soon(bump, 'pad', w / T, { k: clamp(Math.sqrt(q) / 4, 0, 1) });
+}
+
 /* ---------- each frame ---------- */
 function grabBall(I) { return { key: 'ball', x: I.p[0], y: I.p[1], look: 'body', R: R * I.k + 2, r: R * I.k + 8, dir: 'ew', ids: [], grab: () => { S.hold = true; }, drop: () => { S.hold = false; S.u = 0; }, to: px => { const q = clamp((px - I.o[0]) / I.k, -QC, QC); S.q = q; S.u = 0; S.trail = []; S.marks = []; } }; }
 Kit.loop(dt => {
@@ -246,7 +258,7 @@ Kit.loop(dt => {
   $('drive').querySelectorAll('button').forEach(b => { const q = +b.dataset.v, on = Math.sign(q) === Math.sign(S.lead > 0 ? S.go : S.a); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', on); if (!q) Kit.set(b, S.v <= 0 && !S.a && !(S.lead > 0) ? 'Stopped' : 'Cruise'); });
   Kit.set($('fr'), S.kind === 'F' ? 'No friction between the ball and the floor.' : 'No floor under it, so friction plays no part.');
   if ($('side').hidden !== !nar) $('side').hidden = !nar;
-  x.fillStyle = '#070c17'; x.fillRect(0, 0, W, H); const F = forces(), list = []; let I, O;
+  x.fillStyle = '#070c17'; x.fillRect(0, 0, W, H); const F = forces(), list = []; let I, O; hum();
   const at = (a, b, fn) => { x.save(); x.translate(a, b); const r = fn(); x.restore(); return r; };
   if (nar) {
     const h = Math.round(Math.min(H * 0.49, W * 0.52)), w = (W - 18) / 2, y = h + 6, q = H - y - 6;

@@ -36,8 +36,10 @@
   </div>
 </section>
 <script src="../assets/kit.js?v=4"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('tick');
 const { $, C, TAU, f, clamp, fit, back, txt, rr, line, disc, axes, tiles, unit, set, loop , LS, LR, LP } = Kit;
 const ISO = [[8, 'days', 'I-131', 1], [5730, 'years', 'C-14', 0], [18, 'min', 'Ba-141', 0]], END = 6, PER = 2.6;
 let side = 20, live = [], when = [], t = 0, on = false, mark = -1, trace = [], fl = [], geo = null;
@@ -50,7 +52,7 @@ $('view').style.touchAction = 'manipulation'; $('view').style.cursor = 'pointer'
 
 loop(dt => {
   const { x, W, H, nar } = fit($('view'), 0.6, 1, 480), [h, u, name] = ISO[+$('iso').value], n = side * side;
-  if (on) { t = Math.min(END, t + dt / PER); for (let i = 0; i < n; i++) if (live[i] && when[i] <= t) { live[i] = false; fl.push({ i, a: Math.random() * TAU, s: 0 }); } trace.push([t, live.filter(Boolean).length / n]); if (t >= END) on = false; }
+  if (on) { t = Math.min(END, t + dt / PER); for (let i = 0; i < n; i++) if (live[i]) { const w = (when[i] - t) * PER; if (w < 0.6) Sfx.soon('n' + i, 'tick', w, { k: 0.5 }); } /* a click for each decay, as a radiation detector gives */ for (let i = 0; i < n; i++) if (live[i] && when[i] <= t) { live[i] = false; fl.push({ i, a: Math.random() * TAU, s: 0 }); } trace.push([t, live.filter(Boolean).length / n]); if (t >= END) on = false; }
   const left = live.filter(Boolean).length; set($('go'), on ? 'Pause' : t >= END ? 'Run again' : t ? 'Resume' : 'Start'); $('n0o').textContent = n;
   back(x, W, H);
   const S = nar ? Math.min(W * 0.5, H - 90) : Math.min(W * 0.46, H - 76), gx = nar ? 12 : 24, gy = nar ? Math.max(40, (H - S) / 2) : 50, c = S / side; geo = { x: gx, y: gy, c };

@@ -38,8 +38,10 @@
 <footer><p>Uses c<sub>ice</sub> = 2100, c<sub>water</sub> = 4180 and c<sub>steam</sub> = 2010 <span class="nb">J/(kg·°C)</span>, L<sub>f</sub> = 3.34 × 10⁵ and L<sub>v</sub> = <span class="nb">2.26 × 10⁶ J/kg</span>. Simplified: all the energy between changes of state is shown as kinetic, and no heat is lost.</p></footer>
 <script src="../assets/kit.js?v=4"></script>
 <script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/sound.js?v=8"></script>
 <script>
 {
+Sfx.use('simmer', 'boil');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, sym, disc, nice, axes, tiles, unit, seg, loop, reduce , LS, LR, LP } = Kit, { Glass } = Scenery;
 const ci = 2100, cw = 4180, cs = 2010, Lf = 3.34e5, Lv = 2.26e6, T0 = -40, T1 = 140;
 /* heat per kilogram needed to reach each corner of the graph */
@@ -94,6 +96,7 @@ loop((dt, now) => {
   glow += clamp((on ? mode * (0.2 + 0.8 * Pw / 3000) : 0) - glow, -dt * 3, dt * 3); if (!dt) glow = on ? mode * (0.2 + 0.8 * Pw / 3000) : 0; bt += dt * (0.35 + 0.65 * Math.max(0, glow));
   const gw = nar ? Math.min(W * 0.25, (row - 40) / 1.95) : Math.min(W * 0.235, (H - 70) / 1.95), bk = { cx: nar ? W * 0.178 : W * 0.165, w: gw, h: gw * 1.36, base: 0 }; bk.base = nar ? row - 24 - gw * 0.36 : Math.min(H - 48 - gw * 0.36, H * 0.5 + gw * 0.7);
   const mm = LS('ms') ? m : 0.5, cm = gw / 13, boil = q > K[3] && q < K[4] ? Math.max(0, glow) : 0;
+  if (dt && mode > 0) { const warm = q < K[3] ? clamp((T - 60) / 40, 0, 1) * Math.max(0, glow) : 0; if (warm > 0) Sfx.hold('simmer', 0.25 + 0.75 * warm, 0.8 + 0.3 * warm); if (boil) Sfx.hold('boil', (0.35 + 0.65 * boil) * clamp((K[4] - q) / Lv * 6, 0.3, 1), 0.9 + 0.2 * boil); } /* heard while the bubbles are seen */
   Glass.back(x, bk); Glass.thermometer(x, bk, (T + 40) / 180);
   let level = mm * 7.5 * cm * (1 - fb), top = level; const under = Glass.plate(x, bk, glow, (Pw - 500) / 2500, f(Pw, 0) + ' W', nar ? 11 : 14);
   if (fm < 1) { const c = Glass.cubes(x, bk, mm, fm, T, bk.cx + gw * 0.185); if (c) { if (fm > 0) { Glass.water(x, bk, c.level, 0, bt); level = c.level; } else level = 0; top = c.top; } }
