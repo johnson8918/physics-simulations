@@ -366,7 +366,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=14'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=4'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=2'; document.head.append(s); } /* the hand that shows the first steps in a game */
-    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=9'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
+    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=10'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 
@@ -388,6 +388,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     end.setAttribute('aria-label', 'More simulations');
     end.innerHTML = (mine[i - 1] ? `<a href="${link(mine[i - 1])}">← ${esc(mine[i - 1].title)}</a>` : '') + (mine[i + 1] ? `<a class="next" href="${link(mine[i + 1])}">${esc(mine[i + 1].title)} →</a>` : '');
     if (end.innerHTML) document.body.append(end);
+    { const s = document.createElement('script'); s.src = root + 'assets/report.js?v=1'; document.head.append(s); } /* Report a problem or share an idea */
   });
 })();
 
