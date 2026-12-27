@@ -23,7 +23,7 @@
     'faraday-ring': { fine: ['ga'], box: { ga: 'turns' } },
     'terminal-speed': { box: { ga: 'm²', gc: 'm²', gh: 'm' } },
     'coffee-for-mr-li': { box: { ga: t => /mass/i.test(t) ? 'g' : '°C' } },
-    'doppler-and-mach-cone': { box: { gv: 'km/h', gm: '', gt: 's' } },
+    'doppler-and-mach-cone': { box: { gm: '', gt: 's' } },
     'elevator': { box: { gs: 'N' } },
     'friction-up-close': { fine: ['gv', 'gp', 'gw'], box: { gv: 'm/s', gp: 'N', gw: 'm' } },
     'guitar-strings': { fine: ['gt'], box: { gt: 'N' } },

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=71"></script>
-<script src="../assets/site.js?v=78"></script>
+<script src="../catalogue.js?v=73"></script>
+<script src="../assets/site.js?v=79"></script>
 <section class="sim" id="p-doppler">
   <div class="left">
     <div class="stage"><canvas id="c6"></canvas></div>
@@ -22,16 +22,13 @@
       <h2>Investigate</h2>
       <div class="forS">
         <p><b>Predict</b> <span>A plane flies toward you at a steady speed. Will you hear a pitch above, below or equal to 440&nbsp;Hz?</span></p>
-        <p><b>Try</b> <span>Raise M slowly from 0 to 1.00, then go past it. Watch the wave fronts ahead of the source.</span></p>
+        <p><b>Try</b> <span>Raise M slowly from 0 to 1.00, then go past it while the jet is flying. Watch the wave fronts, and who hears the jet.</span></p>
         <p><b>Explain</b> <span>Why are the wave fronts squeezed together ahead of the source? At a steady speed, does the pitch change as the plane gets closer?</span></p>
       </div>
       <div class="forG" hidden>
-        <p data-g="ticket"><b>Predict</b> <span>He drives toward the officer at a steady speed. Does the pitch climb as he gets closer, or stay the same?</span></p>
-        <p data-g="ticket"><b>Try</b> <span>Watch the meter and the wave fronts before and after he passes the officer.</span></p>
-        <p data-g="ticket"><b>Explain</b> <span>Why does cold air change the reading, even at the same driving speed?</span></p>
-        <p data-g="coffee" hidden><b>Predict</b> <span>A faster jet flies over at the same height. Does its boom reach you sooner or later after it passes?</span></p>
-        <p data-g="coffee" hidden><b>Try</b> <span>Watch the cats jump. Do they all hear the boom at the same moment?</span></p>
-        <p data-g="coffee" hidden><b>Explain</b> <span>Does a jet boom once, when it breaks the sound barrier, or all along its path?</span></p>
+        <p><b>Predict</b> <span>A faster jet flies over at the same height. Does its boom reach you sooner or later after it passes?</span></p>
+        <p><b>Try</b> <span>Watch the cats jump. Do they all hear the boom at the same moment?</span></p>
+        <p><b>Explain</b> <span>Does a jet boom once, when it breaks the sound barrier, or all along its path?</span></p>
       </div>
     </div>
   </div>
@@ -45,25 +42,23 @@
     <div id="r6"></div>
     </div>
     <div class="forG" hidden>
-      <div class="seg" id="gpick" role="group" aria-label="Which game"><button data-v="ticket" aria-pressed="true">Speeding ticket</button><button data-v="coffee" aria-pressed="false">Save the coffee</button></div>
       <p class="note" id="gnote"></p>
-      <div class="ctl" id="gvc"><label for="gv"><span>Mr. Li’s speed v<sub>s</sub></span></label><input type="range" id="gv" min="1" max="250" step="1" value="50"></div>
-      <div class="ctl" id="gmc" hidden><label for="gm"><span>Mach number M</span></label><input type="range" id="gm" min="0.1" max="5" step="0.01" value="1"></div>
+      <div class="ctl" id="gmc"><label for="gm"><span>Mach number M</span></label><input type="range" id="gm" min="0.1" max="5" step="0.01" value="1"></div>
       <div class="ctl" id="gtc" hidden><label for="gt"><span id="gtl">Time after it’s overhead</span></label><input type="range" id="gt" min="0" max="60" step="0.1" value="5"></div>
-      <div class="seg" id="gcall" role="group" aria-label="Your call"><button data-v="yes" aria-pressed="false">Ticket</button><button data-v="no" aria-pressed="false">No ticket</button></div>
-      <div class="row"><button class="btn acc" id="ggo">Make the call</button><button class="btn" id="gre">Watch again</button><button class="btn" id="gnew">New numbers</button></div>
+      <div class="row"><button class="btn acc" id="ggo">Set the alarm</button><button class="btn" id="gre">Watch again</button><button class="btn" id="gnew">New numbers</button></div>
       <p id="score">Score: 0 of 0</p>
       <div id="gout" role="status" hidden></div>
     </div>
   </div>
 </section>
-<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.<span class="forG" hidden> <span>In Speeding ticket, the squeeze and spread of the wave fronts are drawn 6 times larger than they really are, so that you can see them. In Save the coffee, people and the jet are larger than life, the flight is sped up, and the air is the same temperature all the way down.</span></span></p></footer>
+<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.<span class="forS"> <span>The two pitches are for someone straight ahead of the jet or straight behind it. People and the jet are drawn larger than life.</span></span><span class="forG" hidden> <span>People and the jet are drawn larger than life, the flight is sped up, and the air is the same temperature all the way down.</span></span></p></footer>
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/game.js?v=7"></script>
-<script src="../assets/doppler-games.js?v=3"></script>
+<script src="../assets/save-the-coffee.js?v=1"></script>
+<script src="../assets/flypast.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -115,43 +110,80 @@ function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-
 const g0=9.81;
 
 /* =========================== Ch 9 Doppler =========================== */
-const DP={x:0,t:0,fronts:[],last:0};
-['dm','dT'].forEach(i=>$(i).addEventListener('input',()=>{DP.fronts=[];DP.x=0;DP.t=0;DP.last=0;}));
+/* The flight and its sound are in flypast.js. A change of M or of the temperature never starts the picture again: sound that is on its way stays on its way */
+const F=Flypast(),DP={fade:0,out:false,idle:0};
+const speed=T=>.13*(331.4+.606*T)/343.5; /* widths of the picture per second. Warmer air: the wave fronts travel faster */
+function pass(){const M=+$('dm').value;F.start(M,M<.005?.5:M<.3?.12:-.02,speed(+$('dT').value));DP.out=false;DP.idle=0;}
+pass();DP.fade=1;
+/* Predict first starts from the left, and puts the flight back afterwards */
+window.PageState=()=>{const back=F.save(),f=DP.fade;return ()=>{back();DP.fade=f;DP.out=false;DP.idle=0;};};
+{const st=document.querySelector('.stage');let was=false;new MutationObserver(()=>{const q=st.classList.contains('pf-lock');if(q&&!was){pass();DP.fade=1;}was=q;}).observe(st,{attributes:true,attributeFilter:['class']});}
+
+/* ---- the people. Each one hears for themselves: q = { hears, boom, s } from flypast.js, with sound that reaches their ears */
+const CREW=[{top:'#e07b39',hair:'#2a1c12',k:.98},{top:'#8e6bbf',hair:'#6b3f22',long:true,k:.93},{top:'#3f9d76',hair:'#1b1a20',k:.8},{li:true,top:'#c9a227',k:.97},{top:'#d0586b',hair:'#3a2417',long:true,k:.92},{top:'#5a7fb0',hair:'#a8743c',k:.84},{top:'#2f8fc4',hair:'#15181f',long:true,k:.95}];
+const SH=[.096,.722],L1=.129,L2=.122,ez=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u);};
+/* an arm of someone who faces us: a hand on its way from the hip to the ear, swung out to the side. The bones keep their length and the elbow stays out */
+function armTo(hand){let [hx,hy]=hand;const dx=hx-SH[0],dy=hy-SH[1],r=Math.max(.02,Math.min(L1+L2-.002,Math.hypot(dx,dy))),b=Math.atan2(dy,dx),q=Math.acos(Math.max(-1,Math.min(1,(L1*L1+r*r-L2*L2)/(2*L1*r))));
+  const e=[b+q,b-q].map(z=>[SH[0]+L1*Math.cos(z),SH[1]+L1*Math.sin(z)]).sort((u,v)=>(v[0]-v[1])-(u[0]-u[1]))[0];return [e,[SH[0]+r*Math.cos(b),SH[1]+r*Math.sin(b)]];}
+const swing=(u,to)=>{const a=ez(u);return [.136+(to[0]-.136)*a+.1*Math.sin(Math.PI*a),.478+(to[1]-.478)*a];};
+const mv=(v,to,up,dn)=>v<to?Math.min(to,v+up):Math.max(to,v-dn),mid=(a,b,u)=>a+(b-a)*u;
+function listener(x,px,fy,h,o,q,sec,dt,st){
+  /* a boom: both hands over the ears for a second. Whenever they hear the jet, a hand behind one ear. st keeps where the arms are, so that they always move and never jump */
+  const t=q.boom<0?99:q.boom/sec,loud=t<1.15&&q.s>=.25,hear=q.hears&&!loud;if(st.b===undefined){st.b=+loud;st.l=+q.hears;st.w=+hear;}
+  st.b=mv(st.b,+loud,dt/.16,dt/.35);st.l=mv(st.l,+q.hears,dt/(loud?.16:.35),dt/.4);st.w=mv(st.w,+hear,dt/.4,dt/.1);
+  const c=ez(st.b),near=swing(Math.max(st.b,st.l),[mid(.128,.098,c),mid(.888,.868,c)]),far=swing(st.b,[.098,.868]),hop=loud&&t<.3&&!reduce?5*Math.sin(t/.3*Math.PI):0,[e1,h1]=armTo(near),[e2,h2]=armTo(far);
+  People.stand(x,px,fy-hop,h,0,{...o,near:st.l>0||st.b>0?[e1,h1]:undefined,far:st.b>0?[e2,h2]:undefined,mood:loud?'wow':q.hears?'smile':'flat',air:loud});
+  if(st.w>.02){x.strokeStyle='#ffe27a';x.lineWidth=Math.max(1.8,h*.026);x.lineCap='round';x.globalAlpha=st.w;for(let i=0;i<2;i++){x.beginPath();x.arc(px+.13*h,fy-.9*h,h*(.1+.055*i),-.95,.35);x.stroke();}x.globalAlpha=1;}
+}
 function drawDoppler(dt,t){
-  const {x,W,H}=fit($('c6'),0.6,1.0,560);lab(x,W,H);
-  const M=+$('dm').value,T=+$('dT').value,vs=331.4+0.606*T,vsrc=M*vs,f=440;
-  $('dmo').textContent=f2(M);$('dTo').textContent=T+' °C';
-  const nar=W<600,band=nar?84:88,c=W*0.13*vs/343.5,/* warmer air: the fronts travel faster */y0=(H-band)/2,x0=M===0?W/2:W*0.08,period=0.22;
-  x.save();x.beginPath();x.rect(0,0,W,H-band);x.clip();
-  DP.t+=dt;DP.x=x0+c*M*DP.t;
-  if(DP.x>W*0.92||(M===0&&DP.t>8)){DP.t=0;DP.x=x0;DP.fronts=[];DP.last=0;}
-  if(DP.t-DP.last>=period||!DP.fronts.length){DP.fronts.push({x:DP.x,t:DP.t});DP.last=DP.t;}
-  DP.fronts=DP.fronts.filter(fr=>c*(DP.t-fr.t)<W*1.4);
-  for(const fr of DP.fronts){const r=c*(DP.t-fr.t),al=Math.max(0.12,0.85-r/(W*1.2));x.strokeStyle='rgba(120,210,255,'+al+')';x.lineWidth=2;x.beginPath();x.arc(fr.x,y0,r,0,TAU);x.stroke();}
-  if(M>1){const th=Math.asin(1/M),Lc=W*1.2;x.save();x.strokeStyle=RD;x.lineWidth=3;x.shadowColor=RD;x.shadowBlur=10;
-    for(const s of [1,-1]){x.beginPath();x.moveTo(DP.x,y0);x.lineTo(DP.x-Lc*Math.cos(th),y0-s*Lc*Math.sin(th));x.stroke();}x.restore();
-    x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1.5;x.setLineDash([5,5]);x.beginPath();x.moveTo(DP.x-14,y0);x.lineTo(DP.x-120,y0);x.stroke();x.setLineDash([]);
-    x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(DP.x,y0,78,Math.PI,Math.PI+th);x.stroke();
-    pill(x,'θ = '+f1(LR('Mach cone',th/D,.1))+'°',Math.min(W-84,DP.x+14),y0-34,{s:15});}
-  /* source: jet */
-  Things.jet(x,DP.x+2,y0,nar?.8:1);
+  const {x,W,H}=fit($('c6'),0.62,1.04,580);lab(x,W,H);
+  const want=+$('dm').value,T=+$('dT').value,vs=331.4+0.606*T,vsrc=want*vs,f=440,c=speed(T);
+  $('dmo').textContent=f2(want);$('dTo').textContent=T+' °C';
+  const nar=W<600,band=nar?60:66,gy=H-band,ph=nar?74:Math.min(104,H*.212),fy=gy+(nar?8:11),y0=Math.round(gy*(nar?.33:.3)),who=nar?[0,1,3,4,6]:[0,1,2,3,4,5,6],n=who.length;
+  const crew=who.map((k,i)=>({o:CREW[k],px:W*(nar?.095+.2025*i:.065+.145*i),h:ph*CREW[k].k}));
+  /* on with the flight. A pass ends once the jet is gone and everyone has heard it, and then the next one begins */
+  F.go(dt,c,want);
+  for(const p of crew)p.q=F.at(p.px/W,(fy-.88*p.h-y0)/W);
+  const gone=F.x>1+70/W,all=gone&&crew.every(p=>p.q.hears&&(p.q.boom<0||p.q.boom>1.9*c))&&!F.shock((gy-y0)/W).some(q=>q.some(z=>z[0]<1));
+  if(gone)DP.idle+=dt;if(!DP.out&&gone&&(all||DP.idle>9||want<.3))DP.out=true;
+  DP.fade=Math.max(0,Math.min(1,DP.fade+(DP.out?-dt:dt)/.35));if(DP.out&&DP.fade===0)pass();
+
+  const M=F.M,X=v=>v*W,px=X(F.x);
+  x.save();x.beginPath();x.rect(0,0,W,gy);x.clip();x.globalAlpha=DP.fade;
+  /* the wave fronts. Close to Mach 1 the old ones stand too close together, ahead of the jet, to draw one by one: there they fade into a faint tint */
+  const far=(a,b)=>Math.max(Math.hypot(a,y0),Math.hypot(W-a,y0),Math.hypot(a,gy-y0),Math.hypot(W-a,gy-y0))<b,thin=m=>ez((4.5-Math.abs(1-m)*c*.22*W)/2.5);
+  const edge=R=>{const q=F.fronts.find(z=>F.a-z.a<=R);return q&&q.a<=0?X(q.x+F.a-q.a):null;},m0=F.segs[0].M,x1=edge(1.1),x2=edge(3.9);
+  if(m0<1&&thin(m0)>0&&x1!==null&&x2!==null&&x1<W){const g=x.createLinearGradient(x1,0,Math.max(x2,x1+1),0),q=.11*thin(m0);for(let i=0;i<=4;i++)g.addColorStop(i/4,'rgba(120,210,255,'+(q*ez(i/4)).toFixed(3)+')');x.fillStyle=g;x.fillRect(x1,0,W-x1,gy);}
+  for(const fr of F.fronts){const R=F.a-fr.a,r=R*W,a=X(fr.x);if(far(a,r)||a+r<0)continue;const al=Math.max(.13,.85-R/.95)*(R>1.1?1-thin(fr.m)*ez((R-1.1)/2.8):1);if(al<.01)continue;x.strokeStyle='rgba(120,210,255,'+al.toFixed(3)+')';x.lineWidth=2-.8*ez((R-.8)/.6);x.beginPath();x.arc(a,y0,r,0,TAU);x.stroke();}
+  /* the cone: the edge that these same wave fronts make, wherever they were sent out. It bends after a change, and fades where the jet has slowed down */
+  if(F.segs.some(s=>s.M>1)){x.strokeStyle=RD;x.lineWidth=3;x.lineJoin='round';
+    for(const line of F.shock((gy-y0)/W+.02))for(const s of [1,-1]){let i=0;while(i<line.length-1){const al=line[i][2];let j=i+1;while(al>.985&&j<line.length-1&&line[j][2]>.985)j++;x.globalAlpha=DP.fade*Math.min(al,line[j][2]);x.lineCap=x.globalAlpha>.97?'round':'butt';x.beginPath();x.moveTo(X(line[i][0]),y0+s*line[i][1]*W);for(let k=i+1;k<=j;k++)x.lineTo(X(line[k][0]),y0+s*line[k][1]*W);x.stroke();i=j;}}
+    x.globalAlpha=DP.fade;}
+  if(M>1.02&&px<W+10){const th=Math.asin(1/M),z=F.segs[F.segs.length-1],len=(F.a-Math.max(z.a,F.a-5))*W*Math.sqrt(M*M-1),r=Math.min(nar?62:78,len*.8);
+    if(r>26&&!z.r){x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1.5;x.setLineDash([5,5]);x.beginPath();x.moveTo(px-14,y0);x.lineTo(px-r*1.5,y0);x.stroke();x.setLineDash([]);x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(px,y0,r,Math.PI,Math.PI+th);x.stroke();}
+    /* the angle stands ahead of the jet, and behind it where there is no room ahead */
+    const ahd=px+98<W;pill(x,'θ = '+f1(LR('Mach cone',th/D,.1))+'°',ahd?px+14:px-Math.max(r,66)*1.5-8,ahd?y0-34:y0,{s:15,a:ahd?'left':'right'});}
+  Things.jet(x,px+2,y0,nar?.8:1);
   x.restore();
-  let ahead,behind=f*vs/(vs+vsrc);
-  if(M<0.995)ahead=Math.round(f*vs/(vs-vsrc))+' Hz';else if(M<=1.005)ahead='shock wave';else ahead='no sound yet';
-  /* the ground, with a listener at each side facing the source, and a thermometer */
-  const gy=H-band;x.fillStyle='#16251f';x.fillRect(0,gy,W,band);x.fillStyle='#2f5a41';x.fillRect(0,gy,W,3);
-  const ph=nar?62:68,fy=H-9,ps=nar?22:34,s1=nar?13:14,s2=nar?14:18;
-  People.stand(x,ps,fy,ph,1,{top:'#e07b39',hair:'#2a1c12'});People.stand(x,W-ps,fy,ph,-1,{top:'#2f8fc4',hair:'#15181f',long:true});
-  const tx1=ps+ph*.2+(nar?4:10),up=H-band/2-9,dn=H-band/2+13;
-  txt(x,nar?'Behind':'Listener behind',tx1,up,{s:s1,c:'#ffc58a'});txt(x,Math.round(LR('Pitch behind',behind,1))+' Hz',tx1,dn,{s:s2,w:800,c:'#ffc58a'});
-  txt(x,nar?'Ahead':'Listener ahead',W-tx1,up,{a:'right',s:s1,c:'#7fe3ff'});txt(x,M>1.005?'no sound yet':M<0.995?Math.round(LR('Pitch ahead',f*vs/(vs-vsrc),1))+' Hz':ahead,W-tx1,dn,{a:'right',s:M<0.995?s2:nar?13:16,w:800,c:'#7fe3ff'});
-  txt(x,M>1?(nar?'Mach cone':'Faster than sound: Mach cone'):M>=0.995?(nar?'Speed of sound':'At the speed of sound'):'Slower than sound',W/2,up-2,{a:'center',s:nar?14:16,w:700,c:M>1?'#ff8a96':TX});
-  {const s='air '+T+' °C'+(nar?'':', v = '+Math.round(vs)+' m/s');const wd=txt(x,s.replace('-','−'),W/2+8,dn+3,{a:'center',s:nar?12:14,c:'#c6d4e6'}),tx=W/2+8-wd/2-13,t0=dn-12,tl=17,q=(T+30)/70,col=T<0?'#5ab4ff':T<20?'#ffb347':RD;
+
+  /* the ground and the people under the flight */
+  x.fillStyle='#16251f';x.fillRect(0,gy,W,band);x.fillStyle='#2f5a41';x.fillRect(0,gy,W,3);
+  crew.forEach(p=>listener(x,p.px,fy,p.h,p.o,p.q,c,dt,p.o.st||(p.o.st={})));
+
+  /* the readings under them, and a thermometer */
+  const last=crew[n-1],lastHears=last.q.hears;let ahead,behind=f*vs/(vs+vsrc);
+  if(want<0.995)ahead=Math.round(f*vs/(vs-vsrc))+' Hz';else if(want<=1.005)ahead='shock wave';else ahead=lastHears&&last.q.boom<0?'sound from before':'no sound yet';
+  const s1=nar?12.5:14,s2=nar?14:18,up=gy+(nar?24:29),dn=gy+(nar?43:51),pad=nar?8:16;
+  txt(x,nar?'Behind':'Behind the jet',pad,up,{s:s1,c:'#ffc58a'});txt(x,Math.round(LR('Pitch behind',behind,1))+' Hz',pad,dn,{s:s2,w:800,c:'#ffc58a'});
+  txt(x,nar?'Ahead':'Ahead of the jet',W-pad,up,{a:'right',s:s1,c:'#7fe3ff'});txt(x,want<0.995?Math.round(LR('Pitch ahead',f*vs/(vs-vsrc),1))+' Hz'+(lastHears?'':nar?' soon':', on its way'):ahead,W-pad,dn,{a:'right',s:want<0.995&&lastHears?s2:nar?13:16,w:800,c:'#7fe3ff'});
+  txt(x,want>1?(nar?'Mach cone':'Faster than sound: Mach cone'):want>=0.995?(nar?'Speed of sound':'At the speed of sound'):'Slower than sound',W/2,up,{a:'center',s:nar?14:16,w:700,c:want>1?'#ff8a96':TX});
+  {const s='air '+T+' °C'+(nar?'':', v = '+Math.round(vs)+' m/s');const wd=txt(x,s.replace('-','−'),W/2+8,dn+1,{a:'center',s:nar?12:14,c:'#c6d4e6'}),tx=W/2+8-wd/2-13,t0=dn-13,tl=15,q=(T+30)/70,col=T<0?'#5ab4ff':T<20?'#ffb347':RD;
     Things.box(x,tx-3.5,t0,7,tl+4,3.5,'#1b2436','#cbd5e1',1.3);Things.disc(x,tx,t0+tl+6,5.5,col,'#cbd5e1',1.3);x.fillStyle=col;x.fillRect(tx-1.6,t0+tl-1-q*(tl-5),3.2,6+q*(tl-5));}
   const rows=[['Speed of sound v',f1(vs)+' m/s'],['Source speed',f1(vsrc)+' m/s'],['Pitch ahead',ahead],['Pitch behind',Math.round(behind)+' Hz']];
-  if(M>1)rows.push(['Mach cone half-angle θ',f1(Math.asin(1/M)/D)+'°',1]);
-  tiles($('r6'),rows,M>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>)<br>Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
+  if(want>1)rows.push(['Mach cone half-angle θ',f1(Math.asin(1/want)/D)+'°',1]);
+  tiles($('r6'),rows,want>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>)<br>Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
 }
+window.Doppler={F,DP,pass,listener,armTo,swing};
 
 /* animation loop */
 let last=performance.now();

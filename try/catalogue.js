@@ -21,7 +21,7 @@ const CHAPTERS = {
     2: "Motion in 2D",
     3: "Forces",
     4: "Friction and drag",
-    5: "Work and energy",
+    5: "Mechanical energy",
     6: "Thermal energy",
     7: "Nuclear energy",
     8: "Vibrations and waves",
@@ -157,7 +157,7 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [9, 8], sections: ['8.5b', '9.5'], title: "Doppler effect and Mach cone",
     page: 'sph3u/doppler-and-mach-cone.html',
     about: "Push a sound source up to the speed of sound, then past it.",
-    game: "Work out Mr. Li’s speed from the sound of his horn, and decide if he gets a ticket." },
+    game: "Work out when the sonic boom arrives, and cover Mr. Li’s coffee just in time." },
 
   // SPH3U, chapter 10
   { course: 'SPH3U', chapters: [10], sections: ['9.4', 'Nelson 10.4'], title: "Resonance in buildings",
