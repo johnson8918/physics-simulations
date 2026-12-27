@@ -126,6 +126,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .words{padding-block:52px 0}
 .hero h1{font-size:60px}
 .hero p{max-width:25em}}
+/* room for the holiday message, clear of the trees under it */
+@container hero (min-width:960px){.words:has(.hail:not([hidden])){padding-top:8px}.hero .hail{margin-top:10px;max-width:26em}}
+@container hero (min-width:1200px){.words:has(.hail:not([hidden])){padding-top:12px}.hero .hail{max-width:25em}}
 .rest *{animation-play-state:paused!important}
 /* THE SAME BLOCK IS IN index.html AND assets/site.js: the course switch, the Chapters button and the
    chapter rows sit on the same spot on every page. Change both together. */

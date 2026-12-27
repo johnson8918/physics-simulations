@@ -4,9 +4,9 @@
    THE ONE PLACE TO FILL IN: paste the form's pre-filled link between the quotes. In that link the four questions
    are answered with the words kind, what, page and details, which is how this file knows which is which:
    https://docs.google.com/forms/d/e/.../viewform?usp=pp_url&entry.1=kind&entry.2=what&entry.3=page&entry.4=details
-   Until a whole link is here, nothing shows on the site. */
+   Without a whole link here, nothing shows on the site. */
 (() => {
-  const LINK = 'https://docs.google.com/forms/d/e/PRETEND_LINK_NOT_A_FORM/viewform?usp=pp_url&entry.1=kind&entry.2=what&entry.3=page&entry.4=details';
+  const LINK = 'https://docs.google.com/forms/d/e/1FAIpQLSdunv_p0B1kOlI1dAHjzeW4wWc6GDz0wa8C8RXkBNg39DB94g/viewform?usp=pp_url&entry.693931823=kind&entry.76394855=what&entry.709132475=page&entry.2065065627=details';
 
   const KINDS = ['Game-breaking error', 'Graphical error', 'Sound glitch', 'Problem with the controls', 'Wrong physics or numbers', 'Suggestion', 'Something else'];
   const MOST = 1000, WAIT = 60; /* letters in a report, and seconds between two reports */
