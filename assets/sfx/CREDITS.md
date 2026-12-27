@@ -22,6 +22,9 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | knock.mp3 | Door Knock.mp3, freesound 235644 | Coonick | CC0 |
 | drag.mp3, rubber.mp3, glide.mp3 | built from Woodshop sawing planing.wav, freesound 251645 | BitsyMcNics | CC0 |
 | rubber.mp3, the grit | Fotsteg på grus.wav, freesound 94344 | Ryding | CC0 |
+| stone.mp3 | built from Inside a train in Buenos Aires, freesound 165606 | felix.blume | CC0 |
+| stone.mp3, the pebbles | footsteps - gravel pavement.wav, freesound 117627, and Fotsteg på grus.wav, freesound 94344 | soundmary, Ryding | CC0 |
+| sweep.mp3 | built from brushing teeth, freesound 218196, and brushing teeth.wav, freesound 61534 | edhutschek, cognito perceptu | CC0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 

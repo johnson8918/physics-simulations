@@ -230,6 +230,10 @@ const Sfx = (() => {
     rubber: { s: 4.2, top: 0.42, file: 1, loop: 1, make(o, R, k) { take(o, 'rubber'); } },
     /* something heavy gliding on ice: low, smooth and quiet */
     glide: { s: 4.2, top: 0.26, file: 1, loop: 1, make(o, R, k) { take(o, 'glide'); } },
+    /* a granite curling stone on pebbled ice: a low hollow roar with the grain of the pebbles in it */
+    stone: { s: 4.2, top: 0.36, file: 1, loop: 1, make(o, R, k) { take(o, 'stone'); } },
+    /* two brooms scrubbing the ice, four or five strokes there and back a second */
+    sweep: { s: 4.2, top: 0.32, file: 1, loop: 1, make(o, R, k) { take(o, 'sweep'); } },
     /* the old name, for a page that still uses it */
     scrape: { s: 4.2, top: 0.36, file: 1, loop: 1, of: 'drag', make(o, R, k) { take(o, 'drag'); } },
     /* tires close to their limit, or past it */
