@@ -210,5 +210,56 @@ window.River = (() => {
       c.beginPath(); c.ellipse(0, 0, 2.7, r, 0, 0, TAU); c.fillStyle = '#e2bf8b'; c.fill(); c.stroke(); c.strokeStyle = '#a77a48'; c.lineWidth = 0.6; for (const q of [0.7, 0.42, 0.16]) { c.beginPath(); c.ellipse(0, 0, 2.7 * q, r * q, 0, 0, TAU); c.stroke(); }
     }), px - w + 7, py - h / 2, s);
   }
-  return { scene, dock, boat, wake, reach, log };
+  /* ---- the calm look, used by the simulations; the game keeps the drawings above. Everything has the same size and stands in the same place ---- */
+  const calm = (() => {
+    const INK = '#14202e', PALE = '#dfe8f5', K = { land: '#24394f', land2: '#2a425a', tree: '#31506a', tree2: '#2c485f', strip: '#8093ad', strip2: '#6c7f9b', deep: '#143252', shallow: '#1c456a' };
+    /* flat tree tops, darker than the words above them */
+    const tops = (x, w, list) => { for (const [a, b, r, c] of list) { wrap(w, a, 18, q => { blob(x, q, b, r, 7, 0.08, a); x.fillStyle = c; x.fill(); }); } };
+    const shore = (x, w, y, up) => { x.fillStyle = K.strip2; x.fillRect(0, up > 0 ? y : y - 7, w, 7); x.fillStyle = K.strip; x.fillRect(0, up > 0 ? y : y - 4.5, w, 4.5); x.fillStyle = PALE; x.fillRect(0, y - 0.75, w, 1.5); };
+    function north(x, w, h, nar) { const R = rnd(71), y = h - 6, T = []; x.fillStyle = K.land; x.fillRect(0, 0, w, y); x.fillStyle = K.land2; x.fillRect(0, y - 16, w, 16); for (let a = 0; a < w - 6; a += (nar ? 9 : 13) + R() * (nar ? 10 : 16)) { const r = nar ? 4.5 + R() * 3 : 6 + R() * 4.5; T.push([a, Math.min((nar ? 15 : 18) - r, -1 + R() * 9), r, R() < 0.5 ? K.tree : K.tree2]); } tops(x, w, T); shore(x, w, y, -1); }
+    function south(x, w, h, nar, k) { const R = rnd(29), y = 6, T = [], near = a => { const q = ((a + w / 2) % w + w) % w - w / 2; return q > -34 && q < 78; }; x.fillStyle = K.land; x.fillRect(0, y, w, h - y); x.fillStyle = K.land2; x.fillRect(0, y, w, 16); for (let a = 8; a < w - 8; a += 26 + R() * 40) { const n = R() < 0.4 ? 2 : 1; for (let i = 0; i < n; i++) { const r = (nar ? 3.8 : 4.6) + R() * 2.2, b = a + i * r * 1.5; if (!near(b)) T.push([b, y + 32 - r - R() * 3, r, i || R() < 0.5 ? K.tree : K.tree2]); } } tops(x, w, T); shore(x, w, y, 1); }
+    /* small flat waves that ride with the water */
+    function waves(x, w, h, nar) { x.strokeStyle = 'rgba(190,215,245,.2)'; x.lineWidth = 1.4; for (const [px, py, , z] of marks(w, h, nar).rip) wrap(w, px, 40, q => { x.beginPath(); x.moveTo(q, py); x.quadraticCurveTo(q + 5.5 * z, py - 3 * z, q + 11 * z, py); x.quadraticCurveTo(q + 16.5 * z, py + 3 * z, q + 22 * z, py); x.stroke(); }); }
+    function scene(x, o) {
+      const { W, yT, yB, foot, k, X, nar } = o, s = x.getTransform().a, hR = yB - yT, wide = Math.round(SPAN * k * s) / s, at = X(0), id = [k.toFixed(4), s.toFixed(4), nar].join();
+      if (!store.cg || store.cg.id !== yT + '|' + yB) { const g = x.createLinearGradient(0, yT, 0, yB), e = Math.min(0.2, 34 / hR); g.addColorStop(0, K.shallow); g.addColorStop(e, K.deep); g.addColorStop(1 - e, K.deep); g.addColorStop(1, K.shallow); store.cg = { id: yT + '|' + yB, g }; } x.fillStyle = store.cg.g; x.fillRect(0, yT, W, hR);
+      const ww = nar ? 384 : 640, wp = Math.round(ww * s) / s; repeat(x, sheet('calmwater', [id, hR].join(), wp, hR, s, (c, a, b) => waves(c, a, b, nar)), o.flow, yT, s, W); streaks(x, wp, hR, o.cur, nar, o.flow, yT, W);
+      repeat(x, sheet('calmnorth', [id, yT].join(), wide, yT + 6, s, (c, a, b) => north(c, a, b, nar)), at, 0, s, W); repeat(x, sheet('calmsouth', [id, foot - yB].join(), wide, foot - yB + 6, s, (c, a, b) => south(c, a, b, nar, k)), at, yB - 6, s, W);
+    }
+    const box = (c, a, b, u, v, r) => { c.beginPath(); c.moveTo(a + r, b); c.arcTo(a + u, b, a + u, b + v, r); c.arcTo(a + u, b + v, a, b + v, r); c.arcTo(a, b + v, a, b, r); c.arcTo(a, b, a + u, b, r); c.closePath(); };
+    /* the slip: two fingers either side of the boat, a deck on the bank and a walkway, in even planks */
+    function dock(x, px, yB, nar) {
+      const s = x.getTransform().a, w = 72, h = 66, top = 20;
+      put(x, sheet('calmdock', [s, nar].join(), w, h, s, c => {
+        const z = nar ? 0.82 : 1, parts = [[-6.5, 11, 13, 20, 0], [-24, -8, 10, 12, 0], [14, -8, 10, 12, 0], [-24, 2.5, 48, 10.5, 1]]; c.translate(w / 2, top); c.scale(z, z);
+        const all = (g, fill) => { c.fillStyle = fill; for (const [a, b, u, v] of parts) { box(c, a - g, b - g, u + 2 * g, v + 2 * g, 1.4 + g); c.fill(); } };
+        c.translate(1.2, 1.8); all(1.4, 'rgba(5,12,24,.4)'); c.translate(-1.2, -1.8); all(2.1, PALE); all(1.3, INK); all(0, '#a08b6f');
+        c.strokeStyle = 'rgba(52,40,28,.55)'; c.lineWidth = 0.7; c.lineCap = 'butt'; c.beginPath(); for (const [a, b, u, v, along] of parts) for (let q = 4; q < (along ? u : v) - 1; q += 4) if (along) { c.moveTo(a + q, b); c.lineTo(a + q, b + v); } else { c.moveTo(a, b + q); c.lineTo(a + u, b + q); } c.stroke();
+        for (const [a, b] of [[-24, -7], [-14, -7], [14, -7], [24, -7], [-24.2, 12.4], [24.2, 12.4]]) { c.beginPath(); c.arc(a, b, 2.5, 0, TAU); c.fillStyle = '#c9d3e2'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke(); }
+      }), px - w / 2, yB - top, s);
+    }
+    /* the drifting log: bark, a shaded side and a sawn end, the right end at px */
+    function log(x, px, py, nar) {
+      const s = x.getTransform().a, w = 46, h = 26;
+      put(x, sheet('calmlog', [s, nar].join(), w, h, s, c => {
+        const z = nar ? 0.88 : 1, L = 30, r = 5.2, body = q => { c.beginPath(); c.moveTo(0, -r - q); c.lineTo(-L, -r + 0.5 - q); c.quadraticCurveTo(-L - 3.2 - q, 0, -L, r - 0.5 + q); c.lineTo(0, r + q); c.ellipse(0, 0, 2.7 + q, r + q, 0, Math.PI / 2, -Math.PI / 2, true); c.closePath(); }; c.translate(w - 7, h / 2); c.scale(z, z); c.rotate(-0.05);
+        c.translate(0.6, 2); body(1.2); c.fillStyle = 'rgba(5,12,24,.4)'; c.fill(); c.translate(-0.6, -2); body(1.7); c.fillStyle = PALE; c.fill(); body(0.9); c.fillStyle = INK; c.fill(); body(0); c.fillStyle = '#8f7860'; c.fill(); c.save(); c.clip(); c.fillStyle = '#776351'; c.fillRect(-L - 6, 1.6, L + 12, 6); c.restore();
+        c.strokeStyle = 'rgba(48,36,26,.6)'; c.lineWidth = 0.8; c.beginPath(); for (const [a, b, l] of [[-28, -2, 11], [-13, -2.4, 9], [-22, 0.6, 14], [-27, 3.3, 9], [-14, 3.2, 9]]) { c.moveTo(a, b); c.lineTo(a + l, b); } c.stroke();
+        c.beginPath(); c.ellipse(0, 0, 2.7, r, 0, 0, TAU); c.fillStyle = '#d6c6aa'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.9; c.stroke(); c.strokeStyle = '#9c8567'; c.lineWidth = 0.7; c.beginPath(); c.ellipse(0, 0, 1.4, r * 0.52, 0, 0, TAU); c.stroke();
+      }), px - w + 7, py - h / 2, s);
+    }
+    /* the boat about its helm, bow toward -y. pale: the ghost boat of the still-water race */
+    function boat(x, px, py, turn, size, pale) {
+      const c = pale ? { hull: '#8d9bb3', floor: '#5c6980', deck: '#a3b0c6', seat: '#b6c1d3', edge: PALE, vest: '#7787a3', skin: '#c3ccd9', hair: '#465068', motor: '#48536a' } : { hull: '#e6ecf5', floor: '#4a5f86', deck: '#c3cfe2', seat: '#93a5c4', edge: PALE, vest: '#c9614b', skin: '#e2b48d', hair: '#1c222e', motor: '#33476a' };
+      const hull = q => { const b = 8.4 + q, f = -20.5 - q * 1.3, r = 13 + q; x.beginPath(); x.moveTo(0, f); x.bezierCurveTo(3.6 + q * 0.4, -16.5, b, -9.5, b, -1.5); x.bezierCurveTo(b, 4.5, b - 0.5, 9, b - 1.3, r); x.quadraticCurveTo(0, r + 1.1, 1.3 - b, r); x.bezierCurveTo(0.5 - b, 9, -b, 4.5, -b, -1.5); x.bezierCurveTo(-b, -9.5, -3.6 - q * 0.4, -16.5, 0, f); x.closePath(); }, fill = k => { x.fillStyle = k; x.fill(); }, ink = w => { x.strokeStyle = INK; x.lineWidth = w; x.stroke(); };
+      x.save(); x.translate(px, py); x.rotate(turn); x.scale(size, size); x.lineJoin = x.lineCap = 'round'; box(x, -3, 12, 6, 7.6, 2); x.strokeStyle = c.edge; x.lineWidth = 2.6; x.stroke(); fill(c.motor); ink(1.1);
+      hull(2); fill(c.edge); hull(1.3); fill(INK); hull(0.3); fill(c.hull); hull(-2); fill(c.floor); ink(0.8);
+      x.save(); hull(-2); x.clip(); x.beginPath(); x.moveTo(-9, -21); x.lineTo(9, -21); x.lineTo(9, -9.6); x.quadraticCurveTo(0, -7, -9, -9.6); x.closePath(); fill(c.deck); ink(0.8); for (const b of [-4.2, 9]) { x.beginPath(); x.rect(-9, b, 18, 3.1); fill(c.seat); ink(0.7); } x.restore(); hull(-2); ink(0.8);
+      /* the driver, one hand on the tiller */
+      x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0.4, 14); x.lineTo(2.6, 9.6); x.stroke(); for (const q of [[-3.9, 6.2, -5.3, 3.8, -3.5, 1.9], [3.9, 6.4, 5.4, 8.6, 2.8, 9.9]]) for (const [k, w] of [[INK, 3], [c.skin, 1.8]]) { x.strokeStyle = k; x.lineWidth = w; x.beginPath(); x.moveTo(q[0], q[1]); x.quadraticCurveTo(q[2], q[3], q[4], q[5]); x.stroke(); }
+      x.beginPath(); x.ellipse(0, 6.4, 4.8, 3, 0, 0, TAU); fill(c.vest); ink(0.9); x.beginPath(); x.arc(0, 5, 2.8, 0, TAU); fill(c.skin); ink(0.9); x.beginPath(); x.arc(0, 5.4, 2.55, Math.PI * 1.08, Math.PI * 1.92, true); x.quadraticCurveTo(0, 2.6, -2.4, 4.8); x.closePath(); fill(c.hair); x.restore();
+    }
+    return { scene, dock, log, boat };
+  })();
+  return { scene, dock, boat, wake, reach, log, calm };
 })();
