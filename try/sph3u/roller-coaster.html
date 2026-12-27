@@ -16,7 +16,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../assets/site.js?v=90"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="A roller coaster cart on a track of hills and dips, with bars for its energies."></canvas></div>
@@ -71,7 +71,7 @@
 <script src="../assets/carts.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=2"></script>
 <script src="../assets/game.js?v=7"></script>
@@ -171,7 +171,7 @@ function drawCoaster(dt){
   txt(x,Ff>0?'rough track':'smooth track: no friction',left+6,nar?40:44,{s:12,c:Ff>0?'#ffb3ba':'#c6d4e6'});if(Ff>0){const kx=left+88,ky=nar?40:44;arrow(x,kx,ky,kx+26,ky,RD,3);vtx(x,'F','f',kx+34,ky,{c:'#ff9aa4',s:14,a:'left'});}
   const c=trackAt(CS.s),C=S(c.x,c.y),cw=54*cs,wheels=q=>{const r=at(CS.s+q*Carts.BASE*cs/s),p=S(r.x,r.y);return [p.x,p.y,-r.ang];};
   /* the same car as in the vertical loop: 300 kg with its two dummies, and two 100 kg sandbags */
-  const vc=Math.sqrt(2*Math.max(0,Ek(CS.s))/CM);if(CS.run&&!CS.stop){Sfx.hold('roll',vc/18,.45+vc/18);}Carts.coaster(x,wheels(-1),wheels(1),cs,{rail,roll:CS.s*s,bags:2,grip:true,up:CS.run&&!CS.stop?Math.max(0,Math.min(1,(vc-6)/8)):0,mood:CS.run&&!CS.stop&&vc>10?'wow':'smile'});
+  const vc=Math.sqrt(2*Math.max(0,Ek(CS.s))/CM);if(CS.run&&!CS.stop){Sfx.hold('roll',vc/18,.45+vc/18);}Drag.lit(x,'ch',x=>Carts.coaster(x,wheels(-1),wheels(1),cs,{rail,roll:CS.s*s,bags:2,grip:true,up:CS.run&&!CS.stop?Math.max(0,Math.min(1,(vc-6)/8)):0,mood:CS.run&&!CS.stop&&vc>10?'wow':'smile'}),1.4);
   if(CS.run&&!CS.stop&&Ff>0){const l=(16+44*Ff/600)*(nar?.6:1),d=-CS.dir,ux=Math.cos(c.ang)*d,uy=-Math.sin(c.ang)*d,ox=C.x-Math.sin(c.ang)*cw*.45+ux*cw*.6,oy=C.y-Math.cos(c.ang)*cw*.45+uy*cw*.6;arrow(x,ox,oy,ox+ux*l,oy+uy*l,RD,3);}
   /* energy bars */
   const ek=Math.max(0,E0-CM*g0*c.y-CS.Wf),eg=CM*g0*c.y,bars=[['E','g',eg,'#3b82f6'],['E','k',ek,GN],['W','f',CS.Wf,RD],['ΣE','',E0,YE]];
@@ -188,7 +188,7 @@ function drawCoaster(dt){
   if(own.on)DOTS.forEach((id,i)=>{const q=S(own.x[i],+$(id).value);hs.push({key:id,x:q.x,y:q.y,R:10,dir:ran?'':'all',...small,ids:[id],to:(a,b)=>{const lo=(i?own.x[i-1]:8)+GAP,hi=(i<3?own.x[i+1]:82)-GAP;own.x[i]=Math.round(Math.max(lo,Math.min(hi,(a-left)/s))*2)/2;Drag.set(id,(bottom-b)/s);}});});
   if(ho){const h=+$(ho).value,q=ho==='ch'?S(8,h):S(own.x[DOTS.indexOf(ho)],h);x.strokeStyle='#22b8f0';x.lineWidth=1.5;x.setLineDash([5,5]);x.beginPath();x.moveTo(left,q.y);x.lineTo(q.x,q.y);x.stroke();x.setLineDash([]);const low=ho==='ch'||(!nar&&q.x>W-232&&q.y<190);txt(x,f1(h)+' m',ho==='ch'?left+5:q.x,q.y+(low?(nar?d+32:34):nar?-40:-46),{a:ho==='ch'?'left':'center',s:nar?14:16,w:800,h:1});}
   if(own.on)hs.forEach((h,i)=>{const id=h.key,on=id===ho;txt(x,(+$(id).value)+(nar?'':' m'),i?h.x:S(4,0).x,bottom+17,{a:'center',s:nar?11.5:13,w:on?800:650,c:on?'#7fdcff':'#dbe6f4'});});
-  Drag.show(x,hs);
+  Drag.show(x,hs.concat({own:true,key:'ch',x:C.x,y:S(0,h0).y,box:[C.x-cw*.55,C.y-cw*.62,cw*1.1,cw*.62],how:'ns',off:CS.run,set:{ch:(a,b)=>(bottom-b)/s}}));
   if(own.on&&!ran)hs.slice(1).forEach((h,i)=>{x.beginPath();x.arc(h.x,h.y,9,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=2;x.strokeStyle='#0b1020';x.stroke();txt(x,i+1,h.x,h.y+.5,{a:'center',s:12.5,w:800,c:'#0b1020'});});
   tiles($('r3'),[['Height h',f1(c.y)+' m'],['Speed v',f1(v)+' m/s'],['E<sub>g</sub> = mgh',f1(eg/1000)+' kJ'],['E<sub>k</sub> = ½mv²',f1(ek/1000)+' kJ'],['W<sub>f</sub> (heat)',f1(CS.Wf/1000)+' kJ'],['ΣE',f1(E0/1000)+' kJ']],
     'ΣE = E<sub>g</sub> + E<sub>k</sub> + W<sub>f</sub> stays the same the whole ride.');
@@ -361,12 +361,13 @@ function drawGame(dt,t){
   /* the car, with dust on rough track and sparks on the brakes */
   const wheel=q=>{const p=spot(T,J.s+q*BASE1*ck/s);return [X(p[0]),Y(p[1]),-p[2]];},vc=J.go?J.v:0,on=J.s>T.brake.a?2:T.rough.some(q=>J.s>q.a&&J.s<q.b)?1:0;
   if(J.go&&on&&vc>1)for(let i=0;i<7;i++){const u=(t*3.1+i/7)%1,a=X(c[0])-J.dir*(14+u*34)*ck,b=Y(0)-(4+u*(on===1?16:10)*((i*0.61)%1+0.3))*ck;if(on===1){x.globalAlpha=0.75*(1-u);inkDisc(x,a,b,(3+5*u)*ck,'#e3b27a',0);x.globalAlpha=1;}else{x.strokeStyle='#fff3b0';x.lineWidth=Math.max(1,2*ck);x.beginPath();x.moveTo(a,b);x.lineTo(a-J.dir*6*ck,b-3*ck);x.stroke();}}
-  car(x,wheel(-1),wheel(1),ck,{rail,turn:J.s*s,bags:(r.m-300)/100,up:Math.max(0,Math.min(1,(vc-7)/7)),wow:J.hit>0||vc>12});
+  Drag.lit(x,'gh',x=>car(x,wheel(-1),wheel(1),ck,{rail,turn:J.s*s,bags:(r.m-300)/100,up:Math.max(0,Math.min(1,(vc-7)/7)),wow:J.hit>0||vc>12}));
   if(live&&J.st!=='run'&&!J.go&&J.s>T.brake.a){const a=X(c[0]),y=Y(0)+rail+(nar?12:21);inkShape(x,[[a,y-(nar?8:14)],[a-(nar?4:7),y],[a+(nar?4:7),y]],'#ffd23f',nar?1:1.5);} /* the car's middle */
   if(J.hit&&J.hit<0.7){const a=X(T.xe)+v.half,b=Y(0)-14*ck,q=(nar?10:22)*(0.4+J.hit*1.4)*Math.min(1,0.4+J.vh/14);x.globalAlpha=Math.max(0,1-J.hit/0.7);inkShape(x,[...Array(16)].map((_,i)=>{const e=i*TAU/16,R=q*(i%2?0.55:1.1);return [a+R*Math.cos(e),b+R*Math.sin(e)];}),'#ffd23f',1.5);x.globalAlpha=1;}
   x.restore();
   if(J.st==='won'&&J.after<4&&!reduce)for(const b of BITS){const u=J.after*b.s*0.62-b.d*0.35;if(u<0||u>1.05)continue;x.save();x.translate((b.a+0.02*Math.sin(t*3+b.d*9))*W,strip+u*(B-strip-lawn));x.rotate(t*3*b.s+b.d*6);x.fillStyle=b.c;x.fillRect(-3.5,-2,7,4);x.restore();}
   x.save();Game.banner(x,W,nar,strip);x.restore();
+  Drag.show(x,[{own:true,key:'gh',x:X(c[0]),y:Y(gh),box:[X(c[0])-33*ck,Y(c[1])-32*ck,66*ck,32*ck],how:'ns',gap:nar?20:30,only:-1,off:live||J.z>1.01,set:{gh:(a,b)=>(g-b)/s-UP}}]); /* the car with its platform, before the test */
   /* the order sheet before the test, energy bars from then on */
   const bx=nar?0:mid?W-204:W-226,by=nar?H-bh:strip+(mid?3:12),bw=nar?W:mid?200:214,bH=nar?bh:mid?96:live?132:r.Ff?148:124,cs=nar||mid;x.fillStyle='#0b1322';if(nar)x.fillRect(bx,by,bw,bH);else{rr(x,bx,by,bw,bH,12);x.fill();}
   if(!live){const C=cost(r,gh,gF),over=C>r.budget,rows=[['Car and load',r.m+' kg'],...(r.Ff?[['Rough track friction',r.Ff.toLocaleString('en-CA')+' N']]:[]),...(r.fixed?[['Braking force',r.fixed.toLocaleString('en-CA')+' N']]:[]),['Cost',money(C),over?'#ff8d7f':'#fff'],['Budget',money(r.budget),YE]],n=rows.length,rh=(bH-(cs?20:26))/Math.max(4,n);rows.forEach(([a,b,col],i)=>{const y=by+(cs?4:8)+rh*(i+0.5);txt(x,a,bx+14,y,{s:mid?11.5:nar?13:14,w:600,c:'#b9c6da'});txt(x,b,bx+bw-14,y,{a:'right',s:mid?12.5:nar?14:15,w:800,c:col||TX});});
@@ -392,7 +393,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   run: 'cGo',
