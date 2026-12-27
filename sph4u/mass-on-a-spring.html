@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A block on an air track, sliding back and forth on a coiled spring held by a lab stand, with an energy graph, energy bars and a position graph."></canvas></div>
@@ -40,7 +40,7 @@
 <footer><p>Shown at half speed. The spring has no mass and obeys Hooke’s law.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/scenery.js?v=5"></script>
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, axes, tiles, unit, set, loop, reduce , LS, LR, LP } = Kit, { Bench } = Scenery;
@@ -93,7 +93,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [

@@ -14,8 +14,8 @@
 </head>
 <body>
 <script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop in front of the coffee booth. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Anywhere in front of the booth counts. After two misses you get a new hill.'] };</script>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
@@ -62,6 +62,7 @@
   </div>
 </section>
 <footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.<span class="forG" hidden> In the game, distances are measured along the snow to the middle of the booth, and Mr. Li is drawn larger than life. It leaves out air resistance. The bend at the bottom is short and smooth, so it doesn’t change his speed. If friction can hold him at the gate, he stays there. After he stops, he digs in his edges so that he doesn’t slide again.</span></p></footer>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=1"></script>
 <script src="../assets/sound.js?v=23"></script>
@@ -382,7 +383,8 @@ const Ski = (() => {
     const [mx, my] = P(here.s), A = ang(here.s), go = G.state === 'go' ? clamp(G.t / 0.5, 0, 1) : 0, slow = p && !p.stuck && !p.hit ? clamp((p.T - G.t) / 1.1, 0, 1) : 1;
     if (moving) { /* snow thrown up behind the skis, more of it with more friction */ const n = Math.round(4 + 26 * M), v = clamp(here.v / 8, 0.1, 1); x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1; for (let i = 0; i < n; i++) { const c = ((now * (1.9 + rand(i)) + rand(i + 9)) % 1), l = (0.34 + (0.3 + 0.5 * rand(i + 30)) * c * v) * hs, up = (0.03 + 0.26 * v * rand(i + 50) * Math.sin(c * Math.PI)) * hs, q = (1 - c * 0.6) * (1.4 + 1.9 * rand(i + 80)) * (nar ? 0.8 : 1); x.beginPath(); x.arc(mx - Math.cos(A) * l + Math.sin(A) * up, my - Math.sin(A) * l - Math.cos(A) * up, q, 0, TAU); x.fill(); x.stroke(); } }
     if (G.state === 'over' && G.crash) { buried(x, end[0] + 0.12 * hs, end[1] - 0.02 * hs, hs, G.end); if (G.end < 0.9) { const q = G.end / 0.9; x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1.2; for (let i = 0; i < 22; i++) { const z = Math.PI * (1.02 + 0.96 * rand(i)), l = (0.3 + 1.1 * rand(i + 7)) * hs * Math.sqrt(q); x.beginPath(); x.arc(end[0] + Math.cos(z) * l, end[1] - 0.2 * hs + Math.sin(z) * l + q * q * 0.7 * hs, (1 - q) * (3 + 4 * rand(i + 3)) * (nar ? 0.7 : 1), 0, TAU); x.fill(); x.stroke(); } } }
-    else { const over = G.state === 'over', z = clamp(G.end / 0.45, 0, 1), pose = G.state === 'go' ? blend(blend(POSE.gate, POSE.tuck, go), POSE.stop, 1 - slow) : over && !G.won ? p.stuck ? blend(POSE.gate, POSE.sad, z) : blend(POSE.stop, POSE.sad, z) : POSE.gate; if (over && G.won) atStand(x, coffee, now); else skier(x, mx, my - 1, A, hs, pose, { v: here.v, t: now, mood: over ? G.won ? 'smile' : 'flat' : moving && here.v > 7.5 ? 'wow' : over ? 'flat' : 'smile', nod: over && !G.won ? 0.22 * z : 0 }); }
+    else { const over = G.state === 'over', z = clamp(G.end / 0.45, 0, 1), pose = G.state === 'go' ? blend(blend(POSE.gate, POSE.tuck, go), POSE.stop, 1 - slow) : over && !G.won ? p.stuck ? blend(POSE.gate, POSE.sad, z) : blend(POSE.stop, POSE.sad, z) : POSE.gate; if (over && G.won) atStand(x, coffee, now); else Drag.lit(x, 'gs', x => skier(x, mx, my - 1, A, hs, pose, { v: here.v, t: now, mood: over ? G.won ? 'smile' : 'flat' : moving && here.v > 7.5 ? 'wow' : over ? 'flat' : 'smile', nod: over && !G.won ? 0.22 * z : 0 })); }
+    { const q = raw(-r.L * 0.3), q8 = raw(-r.L * 0.45), up = [mx + Math.sin(A) * hs * 0.8, my - Math.cos(A) * hs * 0.8], o = { own: true, id: 'gs', how: 'rim', off: G.state !== 'set', turn: [fx, fy, 1] }, at = [q8[0], q8[1] - 3]; Drag.show(x, [{ ...o, seg: [[mx, my - hs * 0.1], up], at, R: hs * 0.2 }, { ...o, seg: [[mx, my], q], at, R: 4 }]); }
     if (G.state !== 'set') { /* the point that is measured */ const l = (nar ? 7 : 10) * u, a = mx - Math.sin(A) * 2, b = my + 3; if (!G.crash) shape(x, [[a, b], [a + l * 0.62, b + l], [a - l * 0.62, b + l]], '#e8553f', 1.6); }
 
     /* cards: the skis, his speed, and the forces on him */
@@ -460,7 +462,7 @@ Kit.loop((dt, now) => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [

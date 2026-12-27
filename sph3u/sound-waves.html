@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
@@ -57,7 +57,7 @@
 </section>
 <footer><div class="forG" hidden><p>Distances along the ground are to scale. People, lockers and the goose are drawn larger. Uses <span class="nb">v = 331.4 + 0.606T</span>. The echo from a real goose would be too faint to hear.</p></div><div class="forS"><p>Slowed down 600 times, with the wiggles drawn far larger than life. Air at 20 °C, so <span class="nb">v = 331.4 + 0.606T = 343.5 m/s</span>.</p></div></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script>
 {
@@ -338,7 +338,8 @@ function draw(dt, now) {
   Game.put(x, Game.sheet(x, 'place', [K.n, r.at, r.L, r.p, r.shut].join(), W, H, g => { g.save(); g.beginPath(); g.rect(0, top, W, base - top); g.clip(); (r.at === 'hall' ? hallway : outdoors)(g, V, r); g.restore(); }), 0, 0);
   const IN = 0.75 * k, OUT = (r.at === 'hall' ? 1.75 : 1.6) * k; if (r.at === 'hall') lamps(x, V, m => Math.max(K.all, Math.abs(m - him) < OUT * 0.8 ? 1 : 0));
   { const a = (r.at === 'hall' ? 0.74 : 0.5) * (1 - K.all), g = x.createLinearGradient(him - OUT, 0, him + OUT, 0), c = q => `rgba(9,17,36,${(a * q).toFixed(3)})`, s = (OUT - IN) / OUT / 2; for (const [p, q] of [[0, 1], [s, 0], [1 - s, 0], [1, 1]]) g.addColorStop(p, c(q)); x.fillStyle = g; x.fillRect(0, top, W, base - top); }
-  if (st === 'aim' && K.heard || st === 'walk') aimAt(x, V);
+  if (st === 'aim' && K.heard || st === 'walk') Drag.lit(x, 'gd', x => aimAt(x, V));
+  { const a = V.X(r.p + +$('gd').value); Drag.show(x, [{ own: true, key: 'gd', x: a, y: V.fy, box: [a - 0.2 * V.k, V.fy - 0.06 * V.k, 0.4 * V.k, 0.12 * V.k], how: 'ew', gap: 0.2 * V.k + 6, off: st !== 'aim' || !K.heard || a > V.W - 0.2 * V.k, set: { gd: p => (Math.min(p, V.W - 0.21 * V.k) - V.X(r.p)) / (V.X(1) - V.X(0)) } }]); } /* the ring stays in the picture; the slider and the box go farther */
   if (K.st !== 'win') floorMark(x, home, fy, k); if (r.know) spans(x, V);
   const tx = X(r.p + K.goal), netting = st === 'net' || (win || st === 'miss') && K.end === 'net', e = clamp(k * 0.02, 1.1, 2.4), shade = (a, w) => { x.fillStyle = 'rgba(16,28,46,.28)'; x.beginPath(); x.ellipse(a, fy + 1, w * k, 0.05 * k, 0, 0, TAU); x.fill(); };
   /* the net is one straight piece from start to finish. u: 0 over his shoulder, 1 down on the floor */
@@ -441,7 +442,7 @@ hunt(); Game.setup({ canvas: 'view', aria: 'A long dark hallway from the side. M
 if (window.__test) window.GameTest = { K, get r() { return r; }, set r(v) { r = v; E = echoes(v); K.ui = ''; }, get E() { return E; }, hide, echoes, speed, place, clap, send };
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [

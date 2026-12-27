@@ -36,8 +36,8 @@ html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:
 </head>
 <body>
 <script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Pull the yellow arrow out of the plane: it points along the <b>heading</b>, and its length is the <b>airspeed</b>. Typing works too.', 'Fix the <b>time in the air</b>: the one in the box is a little off. Press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A world map with twenty-three cities to pick. Westerly winds blow toward the northeast in the northern middle latitudes and toward the southeast in the southern ones. Easterly trade winds blow toward the southwest just north of the equator and toward the northwest just south of it. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"><button type="button" id="pop" tabindex="-1" aria-hidden="true" hidden></button></div></div>
@@ -392,7 +392,7 @@ loop(dt => {
 });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   run: 'go',

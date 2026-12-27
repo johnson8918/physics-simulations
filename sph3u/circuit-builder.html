@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="application" aria-label="A circuit board with a battery, bulbs and wires, moving charges and a tray of parts to drag. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
@@ -105,7 +105,7 @@ function clicks() {
 loop((...q) => { B.draw(...q); clicks(); if (window.Lab) Lab.tiles([]); });
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   table: { skip: ['vl'], read: ['Battery 1', 'Battery 2', 'R1', 'R2', 'R3', 'R4', 'Bulb 1', 'Bulb 2', 'Bulb 3', 'Bulb 4', 'Ammeter 1', 'Ammeter 2', 'Ammeter 3', 'Voltmeter 1', 'Voltmeter 2', 'Voltmeter 3', 'Ohmmeter 1'] },

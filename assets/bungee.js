@@ -122,7 +122,7 @@ wet: [['M-9.7 1.2Q-11.2 -4 -9.8 -7.6Q-7.2 -11.8 0 -12Q7.2 -11.8 9.8 -7.6Q11.2 -4
   const lips = (P, F, chin) => { const a = P.nod * RAD, u = (-1.7 + MOUTH[0] * 0.92) * F.turn, v = (chin ? 11.2 : MOUTH[1]) - F.tip, c = 0.0175; return [(u * Math.cos(a) - v * Math.sin(a)) * c, 1.495 + (P.up || 0) - (u * Math.sin(a) + v * Math.cos(a)) * c]; };
   /* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
   const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
-  /* o: mood, hair ('dry', 'up', 'wet'), wet, load (0 to 1: how full the backpack is), umb (0: none, size of the umbrella), broken, part */
+  /* o: mood, hair ('dry', 'up', 'wet'), wet, load (0 to 1: how full the backpack is), umb (0: none, size of the umbrella), broken, part, plain (true: no harness) */
   function man(x, px, py, k, P, o = {}) {
     X = x; const e = edge(k), hy = P.up || 0, S = q => [q[0] * k, -q[1] * k], wet = o.wet, top = wet ? dark(SHIRT, 0.82) : SHIRT, legs = wet ? dark(JEANS, 0.82) : JEANS;
     x.save(); x.translate(px, py); x.translate(0, -0.95 * k); x.rotate(P.lean * RAD); x.translate(0, 0.95 * k); x.lineJoin = x.lineCap = 'round';
@@ -149,7 +149,7 @@ wet: [['M-9.7 1.2Q-11.2 -4 -9.8 -7.6Q-7.2 -11.8 0 -12Q7.2 -11.8 9.8 -7.6Q11.2 -4
     M([['M-.066 -1.27L-.062 -1.36L.062 -1.36L.066 -1.27Z', dark(SKIN, 0.88), INK]]);
     M([[BODY, top, INK]]); x.save(); x.scale(k, k); x.clip(Game.path(BODY)); art(x, [['M-.17 -.876Q0 -.846 .17 -.876', 0, dark(top, 0.66), 0.014], ['M-.082 -1.31Q0 -1.236 .082 -1.31', 0, dark(top, 0.66), 0.02]], k); x.restore();
     /* the harness: shoulder straps, chest and waist belts, leg loops */
-    { const st = (d, w = 0.042) => M([[d, 0, INK, w + 2 * e / k * 0.8], [d, 0, STRAP, w]]); x.lineCap = 'butt'; st('M-.12 -1.29Q-.13 -1.05 -.115 -.85'); st('M.12 -1.29Q.13 -1.05 .115 -.85'); st('M-.115 -1.08L.115 -1.08', 0.034); st('M-.16 -.845Q0 -.815 .16 -.845', 0.05); st('M-.158 -.715Q-.09 -.66 -.012 -.7', 0.04); st('M.158 -.715Q.09 -.66 .012 -.7', 0.04); M([['M-.036 -1.112L.036 -1.112L.036 -1.048L-.036 -1.048Z', '#dfe6ee', INK, e / k * 0.8], ['M-.032 -.872L.032 -.872L.032 -.794L-.032 -.794Z', '#dfe6ee', INK, e / k * 0.8]]); }
+    if (!o.plain) { const st = (d, w = 0.042) => M([[d, 0, INK, w + 2 * e / k * 0.8], [d, 0, STRAP, w]]); x.lineCap = 'butt'; st('M-.12 -1.29Q-.13 -1.05 -.115 -.85'); st('M.12 -1.29Q.13 -1.05 .115 -.85'); st('M-.115 -1.08L.115 -1.08', 0.034); st('M-.16 -.845Q0 -.815 .16 -.845', 0.05); st('M-.158 -.715Q-.09 -.66 -.012 -.7', 0.04); st('M.158 -.715Q.09 -.66 .012 -.7', 0.04); M([['M-.036 -1.112L.036 -1.112L.036 -1.048L-.036 -1.048Z', '#dfe6ee', INK, e / k * 0.8], ['M-.032 -.872L.032 -.872L.032 -.794L-.032 -.794Z', '#dfe6ee', INK, e / k * 0.8]]); }
     /* the umbrella, in his right hand on the picture */
     if (o.umb) { const { w, b } = reach(P, 1); umbrella(x, S([w[0] + 0.05 * Math.sin(b), w[1] - 0.05 * Math.cos(b)]), k, o.umb, o.broken, e); }
     arm(-1); arm(1);

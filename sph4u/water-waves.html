@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim" id="p-water">
   <div class="left">
     <div class="stage"><canvas id="c0"></canvas></div>
@@ -56,7 +56,7 @@
 </section>
 <footer><div class="forG" hidden><p>Each depth has one wave speed here. In real water the speed also depends a little on the wavelength. The waves move at their true speed. They are drawn taller than real ones, and they get smaller toward the sides faster than waves from a real machine 8&nbsp;m wide would. The part that reflects at the step is left out. The surfer is drawn larger than life.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -302,7 +302,9 @@ function draw(dt, now) {
   { const first = aimed ? Math.ceil((clock - reach) * fr) : 1, last = Math.floor(clock * fr); for (let n = last; n >= Math.max(first, last - 60); n--) crest(x, V, { tau: clock - n / fr, n, now: now * slow, tall: tall * (n === mine ? 1 + 0.75 * swell : 1), high, shore, r, s1, c1, s2, c2, lam: o.lam, lam1: o.lam1, fade: aimed ? t => clamp((reach - t) / (3 / r.v1), 0, 1) : null }); }
   Game.put(x, Game.sheet(x, 'resort', by.toFixed(2) + s.toFixed(3), W, H, g => resort(g, V)), 0, 0);
   surge(x, V, { clock: aimed ? -1 : clock, now, fr, high, shore, when, s2, c2 });
-  const SURF = (nar ? 60 : 86) * Math.min(1, s / (nar ? 7.6 : 14)), O = [X(0), Y(0)], M = [X(-FROM * s1), Y(-FROM * c1)]; machine(x, ...M, -a * D, s, om * clock, Math.min(0.5, 0.6 * r.v1 / om));
+  const SURF = (nar ? 60 : 86) * Math.min(1, s / (nar ? 7.6 : 14)), O = [X(0), Y(0)], M = [X(-FROM * s1), Y(-FROM * c1)]; Drag.lit(x, 'gq', x => machine(x, ...M, -a * D, s, om * clock, Math.min(0.5, 0.6 * r.v1 / om)));
+  /* the machine turns round the point where the middle of the waves crosses the step */
+  { const m = [M[0] - 1.3 * s * s1, M[1] - 1.3 * s * c1]; Drag.show(x, [{ own: true, id: 'gq', how: 'rim', off: !aimed && (K.st !== 'done' || K.won), seg: [[m[0] - 2.6 * s * c1, m[1] + 2.6 * s * s1], [m[0] + 2.6 * s * c1, m[1] - 2.6 * s * s1]], at: m, R: 1.3 * s, turn: [...O, -1] }]); }
   /* the ray, the normal and the known distances */
   const g = nar ? 14 : 15.5, seg = (p, u, c, w) => { line(x, [p, u], INK, w + 2.6, []); line(x, [p, u], c, w, []); }, S = [X(r.x), Y(r.y)], dash = (p, u) => { line(x, [p, u], INK, 4, [7, 6]); line(x, [p, u], '#fff', 2.1, [7, 6]); }, YE = '#ffe04a';
   const bend = K.st === 'done' && !K.won, M1 = [M[0] + 0.9 * s * s1, M[1] + 0.9 * s * c1];
@@ -332,7 +334,7 @@ fresh(); Game.setup({ canvas: 'c0', aria: 'A wave pool seen from above. A wave m
 window.GameTest = { K, get R() { return R; }, sent, fresh, go, show() { Game.set('gq', Math.round(R.q)); Game.set('gf', Math.round(R.f * 20) / 20); go(); }, set: r => { R = r; aim(); } };
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [

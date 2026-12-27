@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=76"></script>
-<script src="../assets/site.js?v=89"></script>
+<script src="../catalogue.js?v=77"></script>
+<script src="../assets/site.js?v=96"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -60,7 +60,7 @@
 </section>
 <footer><div class="forG" hidden><p>Water has <span class="nb">n = 1.33</span> and air has <span class="nb">n = 1.00</span>. A throw that passes within 10&nbsp;cm of the middle of the fish hits it. The spear’s drop and the drag of the water are left out. The fish is drawn where two eyes side by side would see it, straight above where it really is.</p></div></footer>
 
-<script src="../assets/drag.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -136,13 +136,13 @@ function drawRefraction(t){
   const s2=n1*Math.sin(th1)/n2,tir=s2>1,th2=tir?0:Math.asin(s2);
   let Rf=1;if(!tir){const ci=Math.cos(th1),ct=Math.cos(th2);const rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2;Rf=(rs+rp)/2;}
   const edge=(dx,dy)=>Math.min(dx>1e-6?(W-O.x)/dx:dx<-1e-6?-O.x/dx:1e9,dy>1e-6?(H-O.y)/dy:dy<-1e-6?-O.y/dy:1e9);
-  const Li=edge(-Math.sin(th1),-Math.cos(th1))-66,Lq=edge(Math.sin(th1),-Math.cos(th1))+4,Lt=tir?0:edge(Math.sin(th2),Math.cos(th2))+4;
+  const Li=Math.min(O.x,O.y)-66,/* the laser goes round on a circle, so that it stays under the finger that turns it */Lq=edge(Math.sin(th1),-Math.cos(th1))+4,Lt=tir?0:edge(Math.sin(th2),Math.cos(th2))+4;
   const P={x:O.x-Li*Math.sin(th1),y:O.y-Li*Math.cos(th1)},Q={x:O.x+Lq*Math.sin(th1),y:O.y-Lq*Math.cos(th1)},T={x:O.x+Lt*Math.sin(th2),y:O.y+Lt*Math.cos(th2)};
   const red='#ff3b4f',ra=Math.max(0.12,Math.min(1,0.12+Rf*0.88)),ta=Math.max(0.3,1-Rf*0.75);
   beam(x,P,O,red,1,6);head(x,P,O,red,1);beam(x,O,Q,red,ra,6);head(x,O,Q,red,ra);if(!tir){beam(x,O,T,red,ta,6);head(x,O,T,red,ta);}
   /* laser body */
-  x.save();x.translate(P.x,P.y);x.rotate(Math.atan2(O.y-P.y,O.x-P.x));const lg=x.createLinearGradient(0,-11,0,11);lg.addColorStop(0,'#6b7488');lg.addColorStop(0.5,'#2b3140');lg.addColorStop(1,'#151a24');
-  x.fillStyle=lg;rr(x,-58,-11,58,22,5);x.fill();x.fillStyle='#ff3b4f';x.fillRect(-4,-4,4,8);x.restore();
+  Drag.lit(x,'th1',x=>{x.save();x.translate(P.x,P.y);x.rotate(Math.atan2(O.y-P.y,O.x-P.x));const lg=x.createLinearGradient(0,-11,0,11);lg.addColorStop(0,'#6b7488');lg.addColorStop(0.5,'#2b3140');lg.addColorStop(1,'#151a24');
+  x.fillStyle=lg;rr(x,-58,-11,58,22,5);x.fill();x.fillStyle='#ff3b4f';x.fillRect(-4,-4,4,8);x.restore();});
   {const lab=m1[0]+' · n₁ = '+n1.toFixed(2),near=P.y<90&&P.x<230;pill(x,lab,near&&W<600?W-14:14,near?O.y-(W<600?14:22):22,{a:near&&W<600?'right':'left'});pill(x,LS('n2')?m2[0]+' · n₂ = '+n2.toFixed(2):'mystery medium',14,H-22);
    txt(x,'normal',O.x-20,O.y+R*0.55,{c:TM,s:13,a:'right'});}
   if($('wf').checked){
@@ -155,7 +155,7 @@ function drawRefraction(t){
   if(!tir&&th2>0.5*D)arcLbl(x,O,Math.PI/2-th2,Math.PI/2,'θ₂');
   glowDot(x,O.x,O.y,4,'rgba(255,90,100,.9)');
   if(tir)pill(x,'Total internal reflection',W-14,H-22,{a:'right',bg:'rgba(255,59,79,.9)'});
-  Drag.show(x,[{x:P.x-29*Math.sin(th1),y:P.y-29*Math.cos(th1),look:'body',R:26,r:36,dir:-th1/D,set:{th1:(a,b)=>Math.atan2(O.x-a,O.y-b)/D}}]);
+  Drag.show(x,[{own:true,id:'th1',how:'rim',seg:[[P.x,P.y],[P.x-58*Math.sin(th1),P.y-58*Math.cos(th1)]],R:11,turn:[O.x,O.y,-1]}]); /* the laser itself turns round the point where the beam meets the boundary */
   const crit=n1>n2?Math.asin(n2/n1)/D:null;
   tiles($('r1'),[['θ₂',tir?'none':f1(th2/D)+'°'],['Critical angle θ<sub>c</sub>',crit!==null?f1(crit)+'°':'none'],['n₁ / n₂',f2(n1/n2)],['Reflected',Math.round(Rf*100)+'%']],
     'n₁ sin θ₁ = n₂ sin θ₂, and n₁ / n₂ = v₂ / v₁ = λ₂ / λ₁');
@@ -332,7 +332,9 @@ function draw(dt, now) {
   if (st !== 'aim' && spears && K.wet) { const e = at(K.air); bubbles(x, m => at(K.air + m), Math.max(0, K.end - K.air), s, yw, K.wet); splash(x, e[0], yw, 0.85 * s, Kit.reduce ? 0.3 + K.wet * 0.5 : K.wet); }
   /* the thrower holds the spear beside his head, so that it lies along his line of sight. The near hand steadies it */
   const mh = MAN * s, feet = [E[0] - 0.062 * mh, Y(r.deck)], thrown = st !== 'aim' && spears;
-  lee(x, E, feet[1], mh, q, { spear: spears, thrown, t: st === 'fly' ? K.t : 1, over: done ? K.t : -1, hit: K.hit }, () => { if (spears) spear(x, ...at(tip), q, rod * s); else { const g = at(0.2), k = at(0.47); line(x, [g, k], '#0e1622', 8, []); line(x, [g, k], '#8fa0b8', 5, []); } });
+  lee(x, E, feet[1], mh, q, { spear: spears, thrown, t: st === 'fly' ? K.t : 1, over: done ? K.t : -1, hit: K.hit }, () => { Drag.lit(x, 'ga', x => { if (spears) spear(x, ...at(tip), q, rod * s); else { const g = at(0.2), k = at(0.47); line(x, [g, k], '#0e1622', 8, []); line(x, [g, k], '#8fa0b8', 5, []); } }); });
+  /* the spear itself, or the laser pointer, turns round his eye, like the slider. In flight and after it there is nothing to aim */
+  Drag.show(x, [{ own: true, id: 'ga', how: 'rim', off: st !== 'aim', seg: spears ? [at(tip), at(-SPEARTAIL)] : [at(0.2), at(0.47)], at: at(spears ? tip * 0.82 : 0.47), R: 5, turn: [...E, -1] }]);
   /* what is known: the height of the eye and the depth of the fish */
   const dx = X(-0.62), dim = (y1, y2, t, right) => { arrow(x, dx, (y1 + y2) / 2, dx, y1, '#fff', 2); arrow(x, dx, (y1 + y2) / 2, dx, y2, '#fff', 2); line(x, [[dx - 6, y1], [dx + 6, y1]], '#fff', 1.5); line(x, [[dx - 6, y2], [dx + 6, y2]], '#fff', 1.5); txt(x, t, dx + (right ? 9 : -9), (y1 + y2) / 2, { a: right ? 'left' : 'right', s: nar ? 14 : 15.5, w: 700 }); };
   line(x, [[dx + 6, E[1]], [feet[0] - 0.1 * mh, E[1]]], 'rgba(255,255,255,.45)', 1.3, [4, 4]); dim(E[1], Y(0), f(r.h, 2) + ' m', false); dim(Y(0), Y(-r.d), f(r.d, 2) + ' m', false);
@@ -348,7 +350,7 @@ fresh(); Game.setup({ canvas: 'c1', aria: 'A person on a dock at sunset aims a s
 window.GameTest = { K, get R() { return R; }, fish, pass, fresh, go, set: r => { R = r; } };
 }
 </script>
-<script src="../assets/lab.js?v=2"></script>
+<script src="../assets/lab.js?v=3"></script>
 <script>
 Lab.setup({
   predict: [
