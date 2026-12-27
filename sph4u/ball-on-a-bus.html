@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=75"></script>
-<script src="../assets/site.js?v=83"></script>
+<script src="../catalogue.js?v=76"></script>
+<script src="../assets/site.js?v=84"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A ball on a moving bus, as seen by an observer on the platform and an observer on the bus, with a free-body diagram of the ball for each observer"></canvas></div>
@@ -53,14 +53,15 @@ const { $, C, TAU, f, clamp, txt, rr, disc, line, arrow, sym, width, LS, LR } = 
 /* copy a hidden picture on whole screen pixels, also inside a view that is moved down the canvas */
 const put = (x, c, px, py, s) => { const m = x.getTransform(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c, Math.round(m.e + px * s), Math.round(m.f + py * s)); x.restore(); };
 const tile = (x, c, px, py, s, W) => { const m = x.getTransform(), w = c.width; let a = Math.round(px * s) % w; if (a > 0) a -= w; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); for (; a < W * s; a += w) x.drawImage(c, Math.round(m.e) + a, Math.round(m.f + py * s)); x.restore(); };
-const g = 9.81, M = 0.5, R = 0.22, HALF = 3, PAD = 0.24, QC = HALF - PAD - R, SOFT = 0.13, L = 0.8, CEIL = 2.3, VMAX = 12, ROAD = 17, FROM = 3.5, REST = 5.8, DAMP = 2 * 0.9 * Math.sqrt(g / L);
+const g = 9.81, M = 0.5, R = 0.3, HALF = 7, D = HALF - 3, PAD = 0.24, QC = HALF - PAD - R, SOFT = 0.13, L = 0.8, CEIL = 2.3, VMAX = 12, ROAD = 25.5, FROM = 7.5, REST = 7.5, DAMP = 2 * 0.9 * Math.sqrt(g / L);
+/* long bus */ /* D: how much longer each half is than in the first drawing, a 6 m bus */
 const FIC = '#e2b8ff', ACC = '#ff8fc0', BUS = C.CY, BALL = C.YE, INK = '#0b1220', EDGE = '#dfe7f2';
 /* x: road position of the middle of the bus; q, u: the ball's place and velocity in the bus; th, w: the string's angle (forward is +) and how fast it changes */
 const S = { kind: 'F', side: 'B', run: true, go: 0, out: 0 };
 const setA = v => { const e = $('acc'); if (+e.value === v) return; S.own = true; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); S.own = false; };
-/* every run brings the bus in at the left, cruising; just after that it takes the acceleration go. To speed up, it starts from rest: it stands for a moment, and then the ball stays put on the road until the back wall reaches it. The road is ROAD metres long in the picture */
+/* every run brings the bus in at the left, cruising; just after that it takes the acceleration go. To speed up, it starts from rest: it stands for a moment, and then the ball stays put on the road until the back wall reaches it. The road is ROAD metres long in the picture. The ball starts near the end that it will roll away from, and in the middle while the bus only cruises */
 window.PageState = () => { const s = { ...S }, copy = () => ({ marks: s.marks.slice(), trail: s.trail.slice() }); Object.assign(s, copy()); return () => Object.assign(S, s, copy()); };
-const start = () => { Object.assign(S, { t: 0, x: S.go > 0 ? REST : FROM, v: S.go > 0 ? 0 : 7, a: 0, q: 0, u: 0, th: 0, w: 0, crush: 0, wall: 0, marks: [], trail: [], tick: 0, hold: false, run: true, lead: S.go > 0 ? 0.5 : S.go ? 0.15 : 0 }); setA(0); };
+const start = () => { Object.assign(S, { t: 0, x: S.go > 0 ? REST : FROM, v: S.go > 0 ? 0 : 7, a: 0, q: S.go ? Math.sign(S.go) * (QC - 0.5) : 0, u: 0, th: 0, w: 0, crush: 0, wall: 0, marks: [], trail: [], tick: 0, hold: false, run: true, lead: S.go > 0 ? 0.5 : S.go ? 0.15 : 0 }); setA(0); };
 Kit.seg($('side'), v => { S.side = v; }); Kit.seg($('kind'), v => { S.kind = v; start(); });
 $('drive').querySelectorAll('button').forEach(b => { b.onclick = () => { S.go = +b.dataset.v; start(); }; });
 $('acc').addEventListener('input', () => { if (!S.own) { S.lead = 0; S.go = +$('acc').value; } });
@@ -71,7 +72,7 @@ function step(h) {
   if (S.lead > 0) { S.lead -= h; if (S.lead <= 0) setA(S.go); }
   let a = +$('acc').value; if ((S.v <= 0 && a < 0) || (S.v >= VMAX && a > 0)) a = 0;
   S.a = a; const v0 = S.v; S.v = clamp(S.v + a * h, 0, VMAX); S.x += (v0 + S.v) / 2 * h; S.out += (v0 + S.v) / 2 * h; S.wall = 0;
-  if (S.x - 3.5 > ROAD) { S.x = -4.5; S.marks = []; } /* gone past: it comes round again */
+  if (S.x - HALF - 0.5 > ROAD) { S.x = -HALF - 1.5; S.marks = []; } /* gone past: it comes round again */
   if (S.kind === 'H') { const al = -(g * Math.sin(S.th) + a * Math.cos(S.th)) / L - DAMP * S.w; S.w += al * h; S.th += S.w * h; }
   else if (S.hold) S.u = 0;
   else {
@@ -83,7 +84,7 @@ function step(h) {
     } else S.crush = 0;
     const u0 = S.u; S.u += r * h; S.q += (u0 + S.u) / 2 * h; S.r = r;
   }
-  S.t += h; S.tick += h; if (S.tick >= 0.1 - 1e-9) { S.tick -= 0.1; S.marks.push([S.x + S.q, S.x]); if (S.marks.length > 160) S.marks.shift(); S.trail.push([S.q, S.t]); if (S.trail.length > 26) S.trail.shift(); }
+  S.t += h; S.tick += h; if (S.tick >= 0.1 - 1e-9) { S.tick -= 0.1; S.marks.push([S.x + S.q, S.x]); if (S.marks.length > 160) S.marks.shift(); S.trail.push([S.q, S.t]); if (S.trail.length > 42) S.trail.shift(); }
 }
 /* ball's velocity in the bus, and the forces on it: [x, up] in newtons */
 const rel = () => S.kind === 'H' ? L * S.w * Math.cos(S.th) : S.u;
@@ -112,32 +113,64 @@ function near(x, name, W, y, k, slide, calm) {
 
 /* ---------- the bus ---------- */
 /* inside, in metres from the middle of the floor. The windows stay clear so that the road shows through. full: the view from inside; from the street only the observer's seat is drawn, so that the ball stands out */
-const WIN = [[-2.72, 1.62], [-0.86, 1.72], [1.1, 1.62]], WY = [0.98, 1.92];
+const WIN = Array.from({ length: 7 }, (_, i) => [(i - 3) * 1.96 - 0.86, 1.72]), WY = [0.98, 1.92];
 function room(c, k, full) {
-  const px = 1 / k, x0 = full ? -9 : -HALF, x1 = full ? 9 : HALF;
+  const px = 1 / k, x0 = -HALF, x1 = HALF;
   c.fillStyle = '#33435f'; c.fillRect(x0, -CEIL, x1 - x0, CEIL); c.fillStyle = '#2a3851'; c.fillRect(x0, -0.8, x1 - x0, 0.8); c.fillStyle = '#4a5d7e'; c.fillRect(x0, -0.83, x1 - x0, 0.05); c.fillStyle = '#3d4f6e'; c.fillRect(x0, -CEIL, x1 - x0, 0.14);
   for (const [a, w] of WIN) { c.save(); box(c, a, -WY[1], w, WY[1] - WY[0], 0.12); c.clip(); c.clearRect(a, -WY[1], w, WY[1] - WY[0]); c.fillStyle = 'rgba(20,34,60,.2)'; c.fillRect(a, -WY[1], w, 1); c.restore(); box(c, a, -WY[1], w, WY[1] - WY[0], 0.12); edge(c, '#8fa3c2', Math.max(1.3 * px, 0.028)); }
   const tube = (p, w = 0.05) => { path(c, p); edge(c, INK, w + 2 * px); path(c, p); edge(c, '#e8b93a', w); }; c.lineCap = 'round';
-  if (full) for (const a of [-1.72, 0.98]) tube([[a, -0.03], [a, -CEIL + 0.1]]);
-  for (const a of full ? [-2.42, -1.12, 1.62] : [-1.12]) { /* seats face the front */ const p = q => q.map(z => z.length === 4 ? [z[0] + a, -z[1], z[2] + a, -z[3]] : [z[0] + a, -z[1]]);
+  if (full) for (const a of [-4.9, -1.85, 0.98, 4.9]) tube([[a, -0.03], [a, -CEIL + 0.1]]);
+  for (const a of full ? [-6, -2.42, -1.12, 1.62, 3.6] : [-1.12]) { /* seats face the front */ const p = q => q.map(z => z.length === 4 ? [z[0] + a, -z[1], z[2] + a, -z[3]] : [z[0] + a, -z[1]]);
     path(c, p([[-0.02, 0.4], [-0.06, 0.02]])); edge(c, '#8191ab', 0.06); path(c, p([[0.3, 0.4], [0.34, 0.02]])); edge(c, '#8191ab', 0.06);
     path(c, p([[-0.2, 0.42], [-0.34, 1.12], [-0.33, 1.2, -0.25, 1.2], [-0.17, 1.2, -0.15, 1.12], [-0.02, 0.56]]), true); fill(c, '#3f66b0'); edge(c, EDGE, Math.max(1.1 * px, 0.018));
     path(c, p([[-0.2, 0.42], [-0.18, 0.56], [0.4, 0.58], [0.48, 0.56, 0.46, 0.46], [0.44, 0.38], [-0.14, 0.38]]), true); fill(c, '#35579a'); edge(c, EDGE, Math.max(1.1 * px, 0.018)); }
 }
+/* Mr. Li's head at any stage of a turn, the same drawing as in the coffee shop on sph3u/coffee-for-mr-li.html. u goes from 0 (faces left) to 1 (faces the viewer); f from -1 (left) through 0 (the viewer) to 1 (right) */
+const faceTo = (() => {
+const { mix } = Kit, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, rgb = c => `rgb(${c.map(Math.round)})`, blend = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
+const TURN = (() => {
+  const curve = q => { const o = [q[0]]; for (const p of q.slice(1)) { const a = o[o.length - 1]; if (p.length < 4) o.push(p); else for (let i = 1; i <= 12; i++) { const k = i / 12; o.push([(1 - k) ** 2 * a[0] + 2 * k * (1 - k) * p[0] + k * k * p[2], (1 - k) ** 2 * a[1] + 2 * k * (1 - k) * p[1] + k * k * p[3]]); } } return o; };
+  const N = 180, reach = (Q, a) => { const c = Math.cos(a), s = Math.sin(a); let m = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], ex = q[0] - p[0], ey = q[1] - p[1], d = c * ey - s * ex; if (Math.abs(d) < 1e-9) continue; const t = (p[0] * ey - p[1] * ex) / d, k = (p[0] * s - p[1] * c) / d; if (t > m && k >= -1e-6 && k <= 1 + 1e-6) m = t; } return m; };
+  const side = curve([[0.62, 0.62], [0.98, 0.2, 0.9, -0.3], [0.7, -1, -0.1, -1], [-0.82, -0.98, -0.86, -0.22], [-0.88, -0.02], [-1.08, 0.2, -1.02, 0.3], [-0.88, 0.32], [-0.9, 0.62], [-0.82, 1.02, -0.36, 1.02], [0.3, 1.02, 0.62, 0.62]]), front = curve([[-0.94, -0.3], [-0.98, 0.46, -0.6, 0.78], [-0.34, 1.02, 0, 1.02], [0.34, 1.02, 0.6, 0.78], [0.98, 0.46, 0.94, -0.3], [0.9, -1, 0, -1], [-0.9, -1, -0.94, -0.3]]);
+  return {
+    face: Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [Math.cos(a), Math.sin(a), reach(side, a), reach(front, a)]; }),
+    crown: [[[0.66, 0.5], [0.98, 0.02]], [[1.1, 0.2, 1.1, -0.4], [1.02, -0.17, 1.06, -0.36]], [[1.12, -1.1, 0.5, -1.26], [1.18, -0.86, 0.8, -1.16]], [[-0.1, -1.5, -0.66, -1.22], [0.4, -1.52, -0.2, -1.36]], [[-1.06, -1.02, -0.94, -0.56], [-0.86, -1.34, -1.04, -0.78]], [[-0.94, -0.56, -0.94, -0.56], [-1.16, -0.4, -0.98, 0.02]]],
+    /* from the far temple round to the back of his neck: new tips come in from the far side as the near ones move away */
+    fringe: [[[-0.92, -0.54], [-0.84, -0.3]], [[-0.9, -0.525], [-0.68, -0.52]], [[-0.88, -0.507], [-0.42, -0.38]], [[-0.86, -0.49], [-0.2, -0.6]], [[-0.84, -0.473], [0.06, -0.4]], [[-0.81, -0.446], [0.3, -0.62]], [[-0.78, -0.42], [0.52, -0.4]], [[-0.7, -0.6], [0.74, -0.5]], [[-0.5, -0.4], [0.86, -0.3]], [[-0.36, -0.58], [0.89, -0.22]], [[-0.14, -0.36], [0.91, -0.17]], [[-0.02, -0.34, 0, 0.02], [0.92, -0.14, 0.93, -0.11]], [[0.18, 0.06], [0.95, -0.06]], [[0.24, -0.16], [0.955, -0.05]], [[0.46, -0.1], [0.96, -0.04]], [[0.42, 0.34], [0.97, -0.01]], [[0.6, 0.36, 0.66, 0.5], [0.975, 0, 0.98, 0.02]]],
+    strands: [[[[-0.66, -0.96], [-0.72, -0.66]], [[-0.24, -0.84, -0.02, -0.52], [-0.6, -1, -0.2, -1.14]]], [[[-0.3, -1.08], [-0.2, -0.76]], [[0.16, -0.9, 0.4, -0.5], [0, -1.04, 0.36, -1.18]]], [[[0.16, -1.12], [0.34, -0.76]], [[0.6, -1, 0.78, -0.5], [0.56, -0.98, 0.82, -0.86]]]],
+  };
+})();
+function turnHead(x, X, Y, r, u, smile) {
+  const { EDGE, SKIN, LI } = People, m = ([a, b]) => a.map((v, i) => (i % 2 ? Y : X) + r * mix(v, b[i], u)), at = (a, b) => [X + a * r, Y + b * r], lw = Math.max(1.1, r * 0.075), go = (q, first) => q.forEach((p, i) => first && !i ? x.moveTo(...p) : p.length > 2 ? x.quadraticCurveTo(...p) : x.lineTo(...p)), pen2 = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(); }, G = '#0b0e14';
+  const ear = (a, b, w, h, c, l) => { x.beginPath(); x.ellipse(...at(a, b), w * r, h * r, 0, 0, TAU); x.fillStyle = SKIN; x.fill(); pen2(c, l); };
+  x.save(); x.lineCap = x.lineJoin = 'round'; if (u > 0.35) ear(mix(-0.72, -0.96, smooth((u - 0.35) / 0.65)), 0.1, 0.16, 0.24, EDGE, lw);
+  x.beginPath(); TURN.face.forEach(([c, s, a, b], i) => { const k = mix(a, b, u), p = at(c * k, s * k); i ? x.lineTo(...p) : x.moveTo(...p); }); x.closePath(); x.fillStyle = SKIN; x.fill(); pen2(EDGE, lw);
+  x.beginPath(); go(TURN.crown.map(m), true); go(TURN.fringe.map(m)); x.closePath(); x.fillStyle = LI.hair; x.fill(); pen2(EDGE, lw); if (r > 9) for (const [i, s] of TURN.strands.entries()) { const up = i === 1 ? 0.15 * r * Math.sin(Math.PI * u) : 0; x.beginPath(); go(s.map(m).map(q => q.map((v, j) => j % 2 ? v - up : v)), true); pen2('#6f7c93', Math.max(0.9, r * 0.05)); }
+  /* the near ear slides round until his cheek hides half of it */
+  { const v = smooth((u - 0.45) / 0.55), a = mix(0.32, 0.96, Math.sin(u * Math.PI / 2)); x.save(); if (v > 0) { x.beginPath(); x.rect(X + mix(a - 0.22, 0.965, v) * r, Y - r, 2 * r, 2 * r); x.clip(); } ear(a, mix(0.18, 0.1, u), mix(0.15, 0.16, u), mix(0.21, 0.24, u), rgb(blend([168, 116, 76], [244, 247, 251], smooth((u - 0.3) / 0.5))), mix(Math.max(0.9, r * 0.06), lw, u)); x.restore(); }
+  const bar = (q, w) => { x.beginPath(); go(q.map(m), true); pen2(G, w); }, fw = Math.max(1.15, r * 0.13), L = [mix(-0.86, 0.14, u), mix(-0.4, 0.74, u)], Fa = [mix(-0.87, -0.74, u), mix(-0.87, -0.14, u)], top = mix(-0.14, -0.16, u), low = mix(0.24, 0.26, u), far = u > 0.03;
+  const lens = ([a, b], eye, R) => { x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); x.fillStyle = '#f7fafe'; x.fill(); x.save(); x.clip(); x.beginPath(); x.arc(...at(eye, 0.06), Math.max(0.9, R * r), 0, TAU); x.fillStyle = People.INK; x.fill(); x.restore(); x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); x.lineJoin = 'round'; pen2(G, fw); };
+  bar([[[0.26, 0.02], [0.94, -0.04]], [[-0.4, 0], [0.74, -0.02]]], Math.max(1.2, r * 0.09)); if (far) { if (u > 0.6) bar([[[-0.87, 0], [-0.94, -0.04]], [[-0.87, 0], [-0.74, -0.02]]], Math.max(1.2, r * 0.09)); lens(Fa, mix(-0.9, -0.44, u), 0.095); bar([[[-0.87, 0], [-0.14, 0]], [[-0.86, 0], [0.14, 0]]], Math.max(1.4, r * 0.11)); } lens(L, mix(-0.67, 0.44, u), mix(0.09, 0.095, u));
+  { const s = smile, a = [mix(-0.5, -0.4, s), mix(0.62, 0.54, s)], c = [mix(-0.68, -0.6, s), mix(0.62, 0.76, s)], b = [mix(-0.86, -0.84, s), mix(0.62, 0.58, s)], A = [mix(0.28, 0.32, s), mix(0.64, 0.56, s)], C = [0, mix(0.64, 0.86, s)], B = [mix(-0.28, -0.32, s), mix(0.64, 0.56, s)]; x.beginPath(); go([m([a, A]), m([[...c, ...b], [...C, ...B]])], true); pen2(People.INK, Math.max(mix(1, 1.1, u), r * mix(0.08, 0.1, u))); }
+  x.restore();
+}
+return (x, X, Y, r, f, happy) => { const u = 1 - Math.abs(f); if (u <= 0 || u >= 1) return People.head(x, X, Y, r, u >= 1 ? 0 : Math.sign(f), { li: true, mood: happy ? 'smile' : 'flat' }); x.save(); x.translate(X, Y); x.scale(f > 0 ? -1 : 1, 1); turnHead(x, 0, 0, r, u, happy ? 1 : 0); x.restore(); };
+})();
 /* where an observer looks: a faint dashed line from the eyes to the ball */
 const gaze = (x, a, b, stop) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d > stop + 8) line(x, [a, [b[0] - u[0] * stop, b[1] - u[1] * stop]], 'rgba(255,255,255,.7)', 1.6, [2, 5]); };
 /* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
 const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
 function rider(x, o, k, ball, look) {
   const P = (a, b) => [o[0] + a * k, o[1] - b * k], A = -1.12, Q = People.LI, e = Math.max(1, k * 0.018), limb = (p, w0, w1, c) => People.limb(x, p, w0 * k, w1 * k, c, People.EDGE, e), hand = p => disc(x, ...p, 0.06 * k + e / 2, People.SKIN, People.EDGE, e);
+  const c = P(A - 0.01, 1.36), turn = (z => Math.sign(z) * Math.abs(z) * (1.5 - 0.5 * z * z))(clamp((ball[0] - c[0]) / k / 0.55, -1, 1)), op = 0.08 * clamp(-turn, 0, 1);
   const shoe = (a, c) => { path(x, [P(a - 0.07, 0.02), P(a - 0.08, 0.12), P(a + 0.05, 0.13), [...P(a + 0.19, 0.11), ...P(a + 0.18, 0.02)]], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, c); };
   const leg = (hip, kn, an, w0, w1, col, sock, a, c) => { limb([P(Kit.mix(an[0], kn[0], 0.4), Kit.mix(an[1], kn[1], 0.4)), P(...an)], 0.085, 0.085, sock); shoe(a, c); cuffed(x, P(...kn), P(...an), 0.075 * k, w1 * k * 1.06, People.EDGE, e, () => limb([P(...hip), P(...kn), P(...an)], w0, w1, col)); };
   leg([A + 0.05, 0.64], [A + 0.48, 0.66], [A + 0.56, 0.14], 0.17, 0.11, Q.farPants, '#d5dce6', A + 0.55, '#6d432a');
   leg([A + 0.02, 0.62], [A + 0.42, 0.63], [A + 0.45, 0.14], 0.18, 0.12, Q.pants, '#fbfcfe', A + 0.44, Q.shoe);
   limb([P(A - 0.06, 1.12), P(A - 0.05, 1.24)], 0.13, 0.12, People.SKIN);
-  path(x, [P(A - 0.1, 0.56), [...P(A - 0.24, 0.8), ...P(A - 0.2, 1.08)], [...P(A - 0.16, 1.17), ...P(A - 0.03, 1.17)], [...P(A + 0.08, 1.12), ...P(A + 0.1, 0.95)], P(A + 0.12, 0.56)], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, Q.top);
-  { const c = P(A - 0.01, 1.36), d = ball[0] < c[0] ? -1 : 1, t = clamp(Math.atan2(ball[1] - c[1], Math.abs(ball[0] - c[0])), -0.3, 0.55); x.save(); x.translate(...c); x.rotate(d * t); People.head(x, 0, 0, 0.155 * k, d, { li: true, mood: Math.abs(S.a) > 2.5 ? 'flat' : 'smile' }); x.restore();
-    const e = [c[0] + d * 0.17 * k * Math.cos(t), c[1] + 0.17 * k * Math.sin(t)]; if (look) gaze(x, e, ball, (S.kind === 'H' ? 0.15 : R) * k); }
+  path(x, [P(A - 0.1, 0.56), [...P(A - 0.24, 0.8), ...P(A - 0.2, 1.08)], [...P(A - 0.16, 1.17), ...P(A - 0.03, 1.17)], [...P(A + 0.08 + op, 1.14), ...P(A + 0.1 + op, 0.95)], P(A + 0.12, 0.56)], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, Q.top);
+  { faceTo(x, ...c, 0.155 * k, turn, Math.abs(S.a) <= 2.5);
+    const e = [c[0] + turn * 0.17 * k, c[1] + 0.01 * k]; if (look) gaze(x, e, ball, (S.kind === 'H' ? 0.15 : R) * k); }
   hand(P(A + 0.34, 0.74)); limb([P(A - 0.06, 1.06), P(A + 0.02, 0.82), P(A + 0.28, 0.75)], 0.13, 0.095, Q.top);
 }
 /* the padded walls give way under the ball */
@@ -157,55 +190,57 @@ function vec(x, a, b, len, col, w, lab, o = {}) {
 }
 
 /* ---------- the two views ---------- */
-const VK = 0.22; /* a velocity arrow is 0.22 m long for each m/s */
+const VK = 0.3; /* a velocity arrow is 0.3 m long for each m/s */
 const chip = (x, t, a, b, col) => { const w = width(x, t, 13, 700) + 18; x.fillStyle = 'rgba(8,13,24,.82)'; rr(x, a, b - 12, w, 24, 12); x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); txt(x, t, a + 9, b + 1, { s: 13, w: 700, c: col }); return w; };
 const head = (x, t, X, W, inert) => { const s = W < 380 ? 14 : 15, w = width(x, t, s, 700); x.fillStyle = 'rgba(8,13,24,.82)'; rr(x, X + 8, 6, w + 18, 24, 12); x.fill(); txt(x, t, X + 17, 19, { s, w: 700 }); chip(x, inert ? 'inertial frame' : 'non-inertial frame', X + w + 32, 18, inert ? C.GN : FIC); };
 /* the ball's velocity, from the edge of the ball so that nothing lies on it */
 const ballVec = (x, p, k, v, o) => { const s = Math.sign(v); vec(x, p[0] + s * ((S.kind === 'H' ? 0.15 : R) * k + 1), p[1], v * VK * k, S.kind === 'H' ? '#ffd9a8' : BALL, 4, 'v', o); };
 function inside(x, W, H, nar) {
   x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
-  const low = nar ? 20 : 26, k = Math.min(W / 6.35, (H - low - 34) / CEIL), o = [W / 2, H - low], s = scale(x), slide = S.out;
-  sky(x, 'in', W, 0, o[1], slide, k * 0.5); near(x, 'in', W, o[1] - 0.86 * k, k * 0.42, slide, 0);
-  put(x, sheet('room', nar, W, H, s, c => { c.fillStyle = '#26344d'; c.fillRect(0, 0, W, H); c.save(); c.translate(...o); c.scale(k, k); room(c, k, true); c.restore();
-    for (const q of [-1, 1]) { const a = o[0] + q * HALF * k; c.fillStyle = '#1d2940'; c.fillRect(q < 0 ? 0 : a, 0, q < 0 ? a : W - a, o[1]); c.beginPath(); c.moveTo(a, o[1] - CEIL * k); c.lineTo(a, o[1]); edge(c, '#8fa3c2', 2); }
-    c.fillStyle = '#1b2538'; c.fillRect(0, o[1], W, low); c.fillStyle = '#8c9ab1'; c.fillRect(0, o[1], W, 2); c.fillStyle = '#121a2a'; c.fillRect(0, 0, W, o[1] - CEIL * k); c.fillStyle = '#8fa3c2'; c.fillRect(o[0] - HALF * k, o[1] - CEIL * k - 1, 2 * HALF * k, 2); }), 0, 0, s);
+  const low = nar ? 20 : 26, far = S.kind === 'F', k = Math.min(W / (far ? 2 * HALF + 0.5 : 6.35), (H - low - (far ? 46 : 34)) / CEIL), o = [W / 2, H - low], s = scale(x), slide = S.out;
+  sky(x, 'in', W, 0, o[1], slide, k * 0.5); near(x, 'in', W, o[1] - 0.86 * k, k * (far ? 0.7 : 0.42), slide, 0);
+  put(x, sheet('room', [nar, far], W, H, s, c => { if (!far) { c.fillStyle = '#26344d'; c.fillRect(0, 0, W, H); } c.save(); c.translate(...o); c.scale(k, k); room(c, k, true); c.restore();
+    if (far) { /* roof and end walls in the bus's own red */
+      const a = o[0] - HALF * k, w = 2 * HALF * k, u = o[1] - CEIL * k, e = Math.max(3, 0.16 * k), z = Math.max(6, 0.22 * k); c.beginPath(); c.moveTo(a - e, o[1]); c.lineTo(a - e, u - z + 6); c.quadraticCurveTo(a - e, u - z, a - e + 6, u - z); c.lineTo(a + w + e - 6, u - z); c.quadraticCurveTo(a + w + e, u - z, a + w + e, u - z + 6); c.lineTo(a + w + e, o[1]); c.lineTo(a + w, o[1]); c.lineTo(a + w, u); c.lineTo(a, u); c.lineTo(a, o[1]); c.closePath(); fill(c, '#c03a48'); edge(c, EDGE, 1.2);
+    } else for (const q of [-1, 1]) { const a = o[0] + q * HALF * k; c.fillStyle = '#1d2940'; c.fillRect(q < 0 ? 0 : a, 0, q < 0 ? a : W - a, o[1]); c.beginPath(); c.moveTo(a, o[1] - CEIL * k); c.lineTo(a, o[1]); edge(c, '#8fa3c2', 2); }
+    c.fillStyle = '#1b2538'; c.fillRect(0, o[1], W, low); c.fillStyle = '#8c9ab1'; c.fillRect(0, o[1], W, 2); if (!far) { c.fillStyle = '#121a2a'; c.fillRect(0, 0, W, o[1] - CEIL * k); } c.fillStyle = '#8fa3c2'; c.fillRect(o[0] - HALF * k, o[1] - CEIL * k - 1, 2 * HALF * k, 2); }), 0, 0, s);
   rider(x, o, k, ballAt(x, o, k), true); pads(x, o, k);
-  { x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', o[0] - 1.13 * k, o[1] - 1.68 * k, { a: 'center', s: 13, w: 700 }); x.restore(); }
-  if (S.kind === 'F') { line(x, [[o[0], o[1] + 1], [o[0], o[1] + 9]], BUS, 3); for (const [q, t] of S.trail) { const z = 1 - (S.t - t) / 2.6; if (z > 0) { x.globalAlpha = 0.25 + 0.6 * z; disc(x, o[0] + q * k, o[1] + low * 0.62, 2.6, BALL, null); } } x.globalAlpha = 1; }
+  { x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', o[0] - 1.13 * k, o[1] - 1.54 * k - 11, { a: 'center', s: 13, w: 700 }); x.restore(); }
+  if (S.kind === 'F') { line(x, [[o[0], o[1] + 1], [o[0], o[1] + 9]], BUS, 3); for (const [q, t] of S.trail) { const z = 1 - (S.t - t) / 4.2; if (z > 0) { x.globalAlpha = 0.25 + 0.6 * z; disc(x, o[0] + q * k, o[1] + low * 0.62, 2.6, BALL, null); } } x.globalAlpha = 1; }
   const p = ballAt(x, o, k), v = rel(); if (Math.abs(v) > 0.05) ballVec(x, p, k, v, { hi: W, up: R * k + 13 }); drawBall(x, o, k);
   head(x, 'Observer on the bus', 0, W, S.a === 0); x.restore(); return { p, k, o };
 }
 function roadside(x, W, H, nar) {
   x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
-  const fl = S.kind === 'F', strip = nar ? 48 : 64, k = Math.min(W / ROAD, (H - strip - (nar ? 54 : 62)) / 3.45), y = H - strip, s = scale(x), X = m => W / 2 + (m - ROAD / 2) * k, o = [X(S.x), y - 0.86 * k]; /* the floor is above the wheels, so that the ball never meets one */
+  const fl = S.kind === 'F', strip = nar ? 58 : 68, k = Math.min(W / ROAD, (H - strip - (nar ? 54 : 62)) / 3.45), y = H - strip, s = scale(x), X = m => W / 2 + (m - ROAD / 2) * k, o = [X(S.x), y - 0.86 * k]; /* the floor is above the wheels, so that the ball never meets one */
   sky(x, 'out', W, 0, y - 6, 3, k); near(x, 'out', W, y - 7, k * 0.8, 1.5, 1);
   put(x, sheet('road', nar, W, H - y + 10, s, (c, w, h) => { c.fillStyle = '#6d7c95'; c.fillRect(0, 0, w, 3); c.fillStyle = '#303b50'; c.fillRect(0, 3, w, 13); c.fillStyle = '#131d30'; c.fillRect(0, 16, w, h); c.fillStyle = '#8c9ab1'; c.fillRect(0, 15, w, 1.6); c.fillStyle = 'rgba(232,206,120,.8)'; for (let a = k; a < w; a += 3 * k) c.fillRect(a, 12, 1.35 * k, 2);
     /* the platform the observer stands on */
     const t = h - (nar ? 7 : 13); c.fillStyle = '#4a566e'; c.fillRect(0, t, w, h - t); c.fillStyle = '#d9ae4a'; c.fillRect(0, t, w, 3); }), 0, y - 10, s);
   /* body: drawn once, with clear windows */
-  const B = [3.6, 4.6, 2.75, 0.8], m = 4;
+  const B = [HALF + 0.6, HALF + 1.6, 2.75, 0.8], m = 4, WH = [-2.05 - D, -1.1 - D, 3.42 + D];
   put(x, sheet('bus', nar, (B[0] + B[1]) * k + 2 * m, (B[2] + B[3]) * k + 2 * m, s, c => { c.translate(m + B[0] * k, m + B[2] * k); c.scale(k, k); const px = 1 / k;
-    const shell = () => path(c, [[-3.3, 0.62], [-3.38, -2.2], [-3.38, -2.52, -3.05, -2.52], [3.5, -2.52], [3.78, -2.52, 3.88, -2.3], [4.2, -1.05], [4.28, -0.7, 4.28, -0.3], [4.26, 0.62]], true);
-    shell(); fill(c, '#c03a48'); c.save(); shell(); c.clip(); c.fillStyle = '#8f2835'; c.fillRect(-4, -2.52, 9, 0.12); c.fillStyle = '#16233a'; c.fillRect(-4, 0.02, 9, 0.8); c.fillStyle = '#e9eef6'; c.fillRect(-4, -0.03, 9, 0.06); c.restore();
+    const shell = () => path(c, [[-3.3 - D, 0.62], [-3.38 - D, -2.2], [-3.38 - D, -2.52, -3.05 - D, -2.52], [3.5 + D, -2.52], [3.78 + D, -2.52, 3.88 + D, -2.3], [4.2 + D, -1.05], [4.28 + D, -0.7, 4.28 + D, -0.3], [4.26 + D, 0.62]], true);
+    shell(); fill(c, '#c03a48'); c.save(); shell(); c.clip(); c.fillStyle = '#8f2835'; c.fillRect(-4 - D, -2.52, 9 + 2 * D, 0.12); c.fillStyle = '#16233a'; c.fillRect(-4 - D, 0.02, 9 + 2 * D, 0.8); c.fillStyle = '#e9eef6'; c.fillRect(-4 - D, -0.03, 9 + 2 * D, 0.06); c.restore();
     c.save(); c.beginPath(); c.rect(-HALF, -CEIL, 2 * HALF, CEIL); c.clip(); c.clearRect(-HALF, -CEIL, 2 * HALF, CEIL); room(c, k, false); c.restore(); c.beginPath(); c.rect(-HALF, -CEIL, 2 * HALF, CEIL); edge(c, INK, 2.4 * px);
     /* driver's cab */
-    path(c, [[3.16, -2.12], [3.62, -2.12], [3.7, -2.1, 3.74, -2], [3.98, -0.98], [3.16, -0.98]], true); fill(c, '#22385a'); edge(c, EDGE, 1.3 * px);
+    path(c, [[3.16 + D, -2.12], [3.62 + D, -2.12], [3.7 + D, -2.1, 3.74 + D, -2], [3.98 + D, -0.98], [3.16 + D, -0.98]], true); fill(c, '#22385a'); edge(c, EDGE, 1.3 * px);
     shell(); edge(c, EDGE, 1.7 * px);
-    for (const a of [-2.05, 3.42]) { c.beginPath(); c.arc(a, 0.48, 0.43, Math.PI, 0); c.lineTo(a + 0.43, 0.66); c.lineTo(a - 0.43, 0.66); c.closePath(); fill(c, '#0a111e'); }
+    for (const a of WH) { c.beginPath(); c.arc(a, 0.48, 0.43, Math.PI, 0); c.lineTo(a + 0.43, 0.66); c.lineTo(a - 0.43, 0.66); c.closePath(); fill(c, '#0a111e'); }
   }), o[0] - B[0] * k - m, o[1] - B[2] * k - m, s);
-  { const e = [o[0] + 3.42 * k, o[1] - 1.42 * k]; x.save(); path(x, [[o[0] + 3.17 * k, o[1] - 2.1 * k], [o[0] + 3.72 * k, o[1] - 2.1 * k], [o[0] + 3.97 * k, o[1] - 0.99 * k], [o[0] + 3.17 * k, o[1] - 0.99 * k]], true); x.clip(); People.limb(x, [[e[0] - 0.02 * k, e[1] + 0.6 * k], [e[0] - 0.02 * k, e[1] + 0.28 * k]], 0.42 * k, 0.3 * k, '#5b6b84', People.EDGE, 1); People.head(x, ...e, 0.14 * k, 1, { hair: '#4a3322', mood: 'flat' }); x.restore(); }
-  for (const a of [-2.05, 3.42]) { const p = [o[0] + a * k, o[1] + 0.48 * k], r = 0.38 * k, an = S.x / 0.38; disc(x, ...p, r, '#0d1422', EDGE, 1.3); disc(x, ...p, r * 0.6, '#93a3bd', INK, 1); x.strokeStyle = '#2c3950'; x.lineWidth = Math.max(1, r * 0.13); x.beginPath(); for (let i = 0; i < 5; i++) { x.moveTo(...p); x.lineTo(p[0] + r * 0.55 * Math.cos(an + i * TAU / 5), p[1] + r * 0.55 * Math.sin(an + i * TAU / 5)); } x.stroke(); disc(x, ...p, r * 0.16, EDGE, null); }
-  { const t = [o[0] - 3.32 * k, o[1] - 0.5 * k], on = S.a < 0; if (on) { const q = x.createRadialGradient(...t, 0, ...t, 0.45 * k); q.addColorStop(0, 'rgba(255,70,70,.75)'); q.addColorStop(1, 'rgba(255,70,70,0)'); x.fillStyle = q; x.beginPath(); x.arc(...t, 0.45 * k, 0, TAU); x.fill(); } box(x, t[0] - 0.06 * k, t[1] - 0.22 * k, 0.16 * k, 0.44 * k, 2); fill(x, on ? '#ff5252' : '#7a2430'); edge(x, EDGE, 1); box(x, o[0] + 4.05 * k, o[1] - 0.42 * k, 0.2 * k, 0.24 * k, 2); fill(x, '#ffe9a8'); edge(x, EDGE, 1); }
+  { const c = o[0] + D * k, e = [c + 3.42 * k, o[1] - 1.42 * k]; x.save(); path(x, [[c + 3.17 * k, o[1] - 2.1 * k], [c + 3.72 * k, o[1] - 2.1 * k], [c + 3.97 * k, o[1] - 0.99 * k], [c + 3.17 * k, o[1] - 0.99 * k]], true); x.clip(); People.limb(x, [[e[0] - 0.02 * k, e[1] + 0.6 * k], [e[0] - 0.02 * k, e[1] + 0.28 * k]], 0.42 * k, 0.3 * k, '#5b6b84', People.EDGE, 1); People.head(x, ...e, 0.14 * k, 1, { hair: '#4a3322', mood: 'flat' }); x.restore(); }
+  for (const a of WH) { const p = [o[0] + a * k, o[1] + 0.48 * k], r = 0.38 * k, an = S.x / 0.38; disc(x, ...p, r, '#0d1422', EDGE, 1.3); disc(x, ...p, r * 0.6, '#93a3bd', INK, 1); x.strokeStyle = '#2c3950'; x.lineWidth = Math.max(1, r * 0.13); x.beginPath(); for (let i = 0; i < 5; i++) { x.moveTo(...p); x.lineTo(p[0] + r * 0.55 * Math.cos(an + i * TAU / 5), p[1] + r * 0.55 * Math.sin(an + i * TAU / 5)); } x.stroke(); disc(x, ...p, r * 0.16, EDGE, null); }
+  { const t = [o[0] - (3.32 + D) * k, o[1] - 0.5 * k], on = S.a < 0; if (on) { const q = x.createRadialGradient(...t, 0, ...t, 0.45 * k); q.addColorStop(0, 'rgba(255,70,70,.75)'); q.addColorStop(1, 'rgba(255,70,70,0)'); x.fillStyle = q; x.beginPath(); x.arc(...t, 0.45 * k, 0, TAU); x.fill(); } box(x, t[0] - 0.06 * k, t[1] - 0.22 * k, 0.16 * k, 0.44 * k, 2); fill(x, on ? '#ff5252' : '#7a2430'); edge(x, EDGE, 1); box(x, o[0] + (4.05 + D) * k, o[1] - 0.42 * k, 0.2 * k, 0.24 * k, 2); fill(x, '#ffe9a8'); edge(x, EDGE, 1); }
   rider(x, o, k, ballAt(x, o, k)); pads(x, o, k);
   if (fl) {
-    const r = nar ? 2.4 : 2.8, y1 = y + (nar ? 13 : 16), y2 = y + (nar ? 27 : 33), clear = 14 + width(x, 'ball, every 0.1 s', 12); let la = -99, lb = -99; for (const [a, b] of S.marks) { if (X(a) > clear && Math.abs(X(a) - la) > 0.5) disc(x, la = X(a), y1, r, BALL, null); if (X(b) > clear && Math.abs(X(b) - lb) > 0.5) disc(x, lb = X(b), y2, r, BUS, null); } /* standing still: one dot, not a pile */
-    txt(x, 'ball, every 0.1 s', 8, y1, { s: 12, c: BALL }); txt(x, 'bus, every 0.1 s', 8, y2, { s: 12, c: BUS }); }
+    const r = nar ? 2.4 : 2.8, y1 = y + (nar ? 13 : 16), y2 = y + (nar ? 27 : 33), clear = 14 + width(x, 'ball', 13, 700); let la = -99, lb = -99; for (const [a, b] of S.marks) { if (X(a) > clear && Math.abs(X(a) - la) > 0.5) disc(x, la = X(a), y1, r, BALL, null); if (X(b) > clear && Math.abs(X(b) - lb) > 0.5) disc(x, lb = X(b), y2, r, BUS, null); } /* standing still: one dot, not a pile */
+    txt(x, 'ball', 8, y1, { s: 13, w: 700, c: BALL }); txt(x, 'bus', 8, y2, { s: 13, w: 700, c: BUS }); txt(x, 'one dot every 0.1 s', 8, y + (nar ? 41 : 48), { s: 12, c: C.TM }); }
   const zero = (a, b, c, s) => { x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) sym(x, 'v', '', a, b, { s, c, tail: ' = 0' }); x.restore(); };
   if (S.v >= 0.05) vec(x, o[0], o[1] + 0.36 * k, S.v * VK * k, BUS, 3.5, 'v', { s: 13.5, tail: true });
   const p = ballAt(x, o, k);
   { /* the observer on the platform turns to follow the ball */
-    const f = H - (nar ? 4 : 7), hh = nar ? 42 : 58, px = X(9.2), d = p[0] < px ? -1 : 1, e = [px + d * hh * 0.1, f - hh * 0.875]; gaze(x, e, p, (fl ? R : 0.15) * k + 2);
-    People.stand(x, px, f, hh, d, { top: '#e0a800', pants: '#31508c', shoe: '#8a5530', hair: '#4a3322' }); const left = d > 0; x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', px + (left ? -1 : 1) * hh * 0.2, f - (nar ? 3 : 12), { s: nar ? 12 : 13, w: 700, a: left ? 'right' : 'left' }); x.restore(); }
+    const f = H - (nar ? 4 : 7), hh = nar ? 42 : 58, px = X(ROAD * 0.44), d = Math.abs(p[0] - px) < 0.35 * k ? 0 : p[0] < px ? -1 : 1, e = [px + d * hh * 0.1, f - hh * 0.875]; gaze(x, e, p, (fl ? R : 0.15) * k + 2);
+    People.stand(x, px, f, hh, d, { top: '#e0a800', pants: '#31508c', shoe: '#8a5530', hair: '#4a3322' }); const left = d >= 0; x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', px + (left ? -1 : 1) * hh * 0.2, f - (nar ? 3 : 12), { s: nar ? 12 : 13, w: 700, a: left ? 'right' : 'left' }); x.restore(); }
   if (Math.abs(S.v + rel()) > 0.05) ballVec(x, p, k, S.v + rel()); else if (fl && p[0] + 46 < W) zero(p[0] + 9, y + (nar ? 13 : 16), BALL, 14); /* beside its dot on the road, clear of the bus */ else zero(p[0] + (fl ? R : 0.15) * k + 5, p[1], fl ? BALL : '#ffd9a8', 14);
   if (S.v < 0.05) zero(o[0] - (nar ? 27 : 38), o[1] + 0.36 * k, BUS, 13.5); drawBall(x, o, k); /* the ball last, on top of everything */
   /* the bus's acceleration, from a post on the roof */

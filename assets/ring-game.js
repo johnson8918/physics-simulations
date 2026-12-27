@@ -1,4 +1,4 @@
-/* Steer by Hand: the game of the right-hand rules page. Mr. Li's ship carries a straight conductor through a uniform field, and only the
+/* Steer by Hand Rules: the game of the right-hand rules page. Mr. Li's ship carries a straight conductor through a uniform field, and only the
    motor force steers it. The next ring lies up, down, left, right, in or out; the student picks the current or the field that pushes the ship there.
    RingGame.setup({ renderer, stage, tag, reduce }) once; RingGame.frame(t) while RingGame.on; RingGame.show(true or false).
    x is right, y is up, z is out of the screen, as on the simulation side. F = c (flow x B), c = 1 for conventional current, -1 for electron flow. */
@@ -13,12 +13,12 @@ window.RingGame = (() => {
 
   /* ---------- the flights. ask: what the student sets, c: 1 conventional, -1 electrons */
   const LEVELS = [
-    { name: 'set the current', rings: 4, deal: () => ({ ask: 'M', c: 1 }) },
-    { name: 'set the field', rings: 4, deal: () => ({ ask: 'B', c: 1 }) },
+    { name: 'set the conventional current', rings: 4, deal: () => ({ ask: 'M', c: 1 }) },
+    { name: 'set the field, with conventional current', rings: 4, deal: () => ({ ask: 'B', c: 1 }) },
     { name: 'electron flow', rings: 4, deal: i => ({ ask: i % 2 ? 'B' : 'M', c: -1 }) },
-    { name: 'all mixed up', rings: 4, mix: [['M', 1], ['B', -1], ['M', -1], ['B', 1]], deal: i => ({ ask: G.mix[i][0], c: G.mix[i][1] }) },
+    { name: 'conventional current and electron flow, mixed', rings: 4, mix: [['M', 1], ['B', -1], ['M', -1], ['B', 1]], deal: i => ({ ask: G.mix[i][0], c: G.mix[i][1] }) },
     /* the field comes from a straight wire or a coil beside the ship. src: which. The student finds B at the ship first */
-    { name: 'wires and coils', rings: 4, deal: i => ({ ask: 'M', c: i < 2 ? 1 : -1, src: i % 2 ? 'coil' : 'wire' }) },
+    { name: 'fields from wires and coils', rings: 4, deal: i => ({ ask: 'M', c: i < 2 ? 1 : -1, src: i % 2 ? 'coil' : 'wire' }) },
   ];
   const LIVES = 3, GATE = 2.95, SPAN = 11.5, TIP = 2.12 /* where the six words stand on the ship's axes */;
   const G = { on: false, level: 0, ring: 0, lives: LIVES, phase: 'aim', q: null, pick: null, random: Math.random };
@@ -136,7 +136,7 @@ window.RingGame = (() => {
   function runSource(g, t) { const u = g && g.userData; if (!u || !u.flow) return; const way = V(0, 0, 0).copy(cam.position).sub(g.position).normalize(); u.dots.forEach((s, i) => s.position.copy(u.flow((i / u.count + t * (reduce ? 0.02 : 0.06)) % 1)).addScaledVector(way, 0.12)); u.field.visible = !!G.seen && g === G.roomG;
     const Y = V(0, 1, 0).applyQuaternion(cam.quaternion), X = V(1, 0, 0).applyQuaternion(cam.quaternion), d = u.nameWay; let nx = -d.dot(Y), ny = d.dot(X); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
     /* the word goes on the side with more room: away from the ship, the six directions, the cushions and the ring */
-    const far = u.coil ? 1.12 : 0.5, spot = k => u.namePos.clone().addScaledVector(X, nx * far * k).addScaledVector(Y, ny * far * k * (u.coil && Math.abs(ny) > 0.7 ? 0.86 : 1)), crowd = p => { const z = scr(p.clone().add(g.position)); let c = G.help && z[1] > H - G.k - 22 && (z[0] < G.k + 40 || z[0] > W - G.k - 40) || z[0] < 34 || z[0] > W - 34 || z[1] < (W <= 600 ? 86 : 58) || z[1] > H - 14 ? 9 : 0; for (const k of KEYS) for (const [d, m] of [[TIP, 1], [GATE, 1.3]]) { if (d === GATE && k === G.q.s) continue; const h = scr(vec(k).multiplyScalar(d).add(g.position)); c += m * Math.exp(-((h[0] - z[0]) ** 2 + (h[1] - z[1]) ** 2) / (2 * (H / 11) ** 2)); } return c; };
+    const far = u.coil ? 1.12 : 0.5, spot = k => u.namePos.clone().addScaledVector(X, nx * far * k).addScaledVector(Y, ny * far * k * (u.coil && Math.abs(ny) > 0.7 ? 0.86 : 1)), crowd = p => { const z = scr(p.clone().add(g.position)); let c = G.help && z[1] > H - G.k - 22 && (z[0] < G.k + 40 || z[0] > W - G.k - 40) || z[0] < 34 || z[0] > W - 34 || z[1] < (W <= 600 ? 98 : 78) || z[1] > H - 14 ? 9 : 0; for (const k of KEYS) for (const [d, m] of [[TIP, 1], [GATE, 1.3]]) { if (d === GATE && k === G.q.s) continue; const h = scr(vec(k).multiplyScalar(d).add(g.position)); c += m * Math.exp(-((h[0] - z[0]) ** 2 + (h[1] - z[1]) ** 2) / (2 * (H / 11) ** 2)); } return c; };
     const p = spot(1), q = spot(-1); u.name.position.copy(crowd(p) <= crowd(q) ? p : q).addScaledVector(way, 0.4); }
 
   /* the field: four lines through the room, off the ship's own axes, with heads that move along */
@@ -172,18 +172,18 @@ window.RingGame = (() => {
 .rg-d span{display:block;min-width:30px;padding:4px 9px 5px;border-radius:99px;border:2.5px solid #0d1020;background:#fffaf0;color:#0d1020;font:800 14.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 2px 0 #0d1020;text-align:center}
 .rg-d:hover span{background:#ffe465}.rg-d[aria-pressed=true] span{background:var(--on,#ff5a4f);color:var(--ink,#fff)}.rg-d:focus-visible{outline:none}.rg-d:focus-visible span{outline:3px solid #22b8f0;outline-offset:2px}
 .rg-d:disabled{cursor:default}.rg.fly .rg-d{opacity:0;pointer-events:none}.rg-d{transition:opacity .15s}
-.rg-t{position:absolute;left:12px;right:12px;top:9px;text-align:center;font-size:17px;line-height:1.25;text-shadow:0 0 5px #120e30,0 0 5px #120e30,0 1px 3px #120e30;text-wrap:balance;padding:0 96px}.rg-t b{color:#ffe04a}.rg-t.bad{color:#ffb8ae}.rg-t.good{color:#ffe04a}
+.rg-w{position:absolute;left:12px;right:12px;top:9px;text-align:center;font-size:17px;line-height:1.25;text-shadow:0 0 5px #120e30,0 0 5px #120e30,0 1px 3px #120e30;text-wrap:balance;padding:0 96px}.rg-c{font-weight:800;color:#fff}.rg-c.i{color:#ffa198}.rg-c svg{width:1em;height:1em;vertical-align:-.13em;margin-right:.35em}.rg-k .rg-c{position:absolute;left:2px;right:2px;top:5px;text-align:center;font-size:12.5px;line-height:1.2;pointer-events:none}.rg.rg-s .rg-k .rg-c{font-size:11.5px}.rg-t b{color:#ffe04a}.rg-t.bad{color:#ffb8ae}.rg-t.good{color:#ffe04a}
 .rg-h{position:absolute;right:12px;top:9px;display:flex;gap:4px}.rg-h svg{width:25px;height:25px}.rg-n{position:absolute;left:14px;top:9px;font-size:15px;line-height:1.35;color:#d9d3ff;text-align:left}
 .rg-n i{display:flex;gap:4px;margin-top:3px}.rg-n i u{width:10px;height:10px;border-radius:9px;border:2.5px solid #8f86c9;box-sizing:border-box}.rg-n i u.k{background:#ffc02e;border-color:#ffc02e}.rg-n i u.w{border-color:#fff}
 .rg-k{position:absolute;right:10px;bottom:10px;width:168px;height:168px;border:2.5px solid #0d1020;border-radius:16px;pointer-events:auto;cursor:grab;touch-action:none;box-sizing:border-box}.rg-k[hidden]{display:none}.rg-k2{right:auto;left:10px}
-.rg.mid .rg-t{font-size:15px;padding:0 84px}.rg.nar .rg-t{font-size:15px;padding:0;top:33px}.rg.nar .rg-d span{font-size:13.5px;padding:3px 7px 4px}.rg.nar .rg-n,.rg.nar .rg-h{top:7px}.rg.nar .rg-n{left:10px;display:flex;gap:9px;align-items:center}.rg.nar .rg-n i{margin:0}
+.rg.mid .rg-w{font-size:15px;padding:0 84px}.rg.nar .rg-w{font-size:15px;padding:0;top:33px}.rg.nar .rg-d span{font-size:13.5px;padding:3px 7px 4px}.rg.nar .rg-n,.rg.nar .rg-h{top:7px}.rg.nar .rg-n{left:10px;display:flex;gap:9px;align-items:center}.rg.nar .rg-n i{margin:0}
 @media(prefers-reduced-motion:reduce){.rg-d{transition:none}}`;
   const SHIELD = on => `<svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2.500l9 3v7q0 7.500-9 11.500Q4 20 4 12.500v-7z" fill="${on ? '#35d0ba' : 'none'}" stroke="${on ? '#0d1020' : '#8f86c9'}" stroke-width="2.200" stroke-linejoin="round"${on ? '' : ' stroke-dasharray="3 3"'}/>${on ? '<path d="M8 12.500l3.500 3.500 6.500-7" fill="none" stroke="#0d1020" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`;
   function buildUI() {
     const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
     const e = ui.box = document.createElement('div'); e.className = 'rg'; e.hidden = true;
-    e.innerHTML = '<div class="rg-n"></div><div class="rg-h" role="img"></div><div class="rg-t" role="status"></div><div id="rgdirs" role="group" aria-label="Direction">' + KEYS.map(k => `<button type="button" class="rg-d" data-k="${k}" aria-pressed="false"><span>${CAP[k]}</span></button>`).join('') + '</div><div class="rg-k" hidden></div><div class="rg-k rg-k2" hidden></div>';
-    stage.append(e); ui.n = e.querySelector('.rg-n'); ui.h = e.querySelector('.rg-h'); ui.t = e.querySelector('.rg-t'); ui.k = e.querySelector('.rg-k'); ui.k2 = e.querySelector('.rg-k2'); ui.d = {};
+    e.innerHTML = '<div class="rg-n"></div><div class="rg-h" role="img"></div><div class="rg-w" role="status"><div class="rg-c"></div><div class="rg-t"></div></div><div id="rgdirs" role="group" aria-label="Direction">' + KEYS.map(k => `<button type="button" class="rg-d" data-k="${k}" aria-pressed="false"><span>${CAP[k]}</span></button>`).join('') + '</div><div class="rg-k" hidden><div class="rg-c"></div></div><div class="rg-k rg-k2" hidden><div class="rg-c"></div></div>';
+    stage.append(e); ui.n = e.querySelector('.rg-n'); ui.h = e.querySelector('.rg-h'); ui.t = e.querySelector('.rg-t'); ui.c = e.querySelector('.rg-c'); ui.dirs = e.querySelector('#rgdirs'); ui.k = e.querySelector('.rg-k'); ui.k2 = e.querySelector('.rg-k2'); ui.d = {};
     e.querySelectorAll('.rg-d').forEach(b => { ui.d[b.dataset.k] = b; b.onclick = () => choose(b.dataset.k); });
     ui.go = $('ggo'); ui.hint = $('ghand'); ui.note = $('gnote'); ui.seg = [...document.querySelectorAll('#gseg button')]; ui.seg.forEach(b => { b.onclick = () => start(+b.dataset.r); }); ui.go.onclick = go; ui.hint.onclick = () => help(!G.help);
     /* turning the view, and turning the hand in its own corner */
@@ -196,20 +196,24 @@ window.RingGame = (() => {
     c.addEventListener('pointerdown', down('view')); ui.k.addEventListener('pointerdown', down('hand')); ui.k2.addEventListener('pointerdown', down('grip')); for (const t of [c, ui.k, ui.k2]) { t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up); }
   }
   const nb = t => `<span class="nb">${t}</span>`, vB = '<span class="v">B</span>', vI = '<span class="v">I</span>', vF = nb('<span class="v">F</span><sub>M</sub>');
-  const flowName = c => c > 0 ? 'current' : 'electron flow', plain = h => h.replace(/<[^>]+>/g, '');
+  const flowName = c => c > 0 ? 'conventional current' : 'electron flow', Kind = c => c > 0 ? 'Conventional current' : 'Electron flow', plain = h => h.replace(/<[^>]+>/g, '');
+  /* which kind of current it is, over the line in every round: the same words and the same + and - as on the circuits pages */
+  const DOT = c => `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.500" fill="${c > 0 ? '#ff5a4f' : '#101a2c'}" stroke="#fff" stroke-width="2.200"/><path d="M5.500 10h9${c > 0 ? 'M10 5.500v9' : ''}" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>`;
+  function kind() { const c = G.q.c, cls = 'rg-c' + (c > 0 ? ' i' : ''); ui.c.innerHTML = DOT(c) + Kind(c) + (G.q.src ? ` in the ${G.q.src} and the ship` : ''); ui.c.className = cls; ui.c.hidden = G.phase === 'won'; for (const k of [ui.k, ui.k2]) { const e = k.firstChild; e.className = cls; e.textContent = Kind(c); } }
   /* every line on the picture goes through here: the stars read the round and the result from it */
-  function say(html, kind = '') { ui.t.innerHTML = html; ui.t.className = 'rg-t' + (kind === 'win' ? ' good' : kind === 'miss' ? ' bad' : ''); Game.say('Round ' + (G.level + 1) + '. ' + plain(html), kind); }
+  function say(html, how = '') { kind(); ui.t.innerHTML = html; ui.t.className = 'rg-t' + (how === 'win' ? ' good' : how === 'miss' ? ' bad' : ''); Game.say('Round ' + (G.level + 1) + '. ' + plain(html), how); }
   function top() { const n = LEVELS[G.level].rings; ui.n.innerHTML = `Round ${G.level + 1}<i>${Array.from({ length: n }, (z, i) => `<u class="${i < G.ring ? 'k' : i === G.ring ? 'w' : ''}"></u>`).join('')}</i>`; ui.h.innerHTML = Array.from({ length: LIVES }, (z, i) => SHIELD(i < G.lives)).join(''); ui.h.setAttribute('aria-label', G.lives + ' of ' + LIVES + ' shields left'); }
 
   /* ---------- playing */
   const flow = () => G.q.ask === 'M' ? G.pick : G.q.given, field = () => G.q.ask === 'B' ? G.pick : G.q.given;
   function panel() {
     const q = G.q, set = q.ask === 'M' ? flowName(q.c) : 'field';
-    ui.note.innerHTML = `The next ring is <b>${WORD[q.to]}</b>.<br>${q.src ? `The field comes from the ${q.src}. Look which way ${q.c > 0 ? 'its current goes' : 'its electrons go'}, and find ${nb(vB)} at the ship.` : `${q.ask === 'M' ? vB : q.c > 0 ? vI : 'The electron flow'} is <b>${WORD[q.given]}</b>.`}<br>Pick a direction for the ${q.src ? 'ship’s ' : ''}${set}, then press <b>Go</b>.`;
+    ui.note.innerHTML = `This ring: <b>${flowName(q.c)}</b>${q.src ? ` in the ${q.src} and in the ship` : ''}.<br>The ring is <b>${WORD[q.to]}</b>.<br>${q.src ? `The field comes from the ${q.src}. Look which way ${q.c > 0 ? 'its conventional current goes' : 'its electrons go'}, and find ${nb(vB)} at the ship.` : `${q.ask === 'M' ? vB : `The ${flowName(q.c)}${q.c > 0 ? ' ' + vI : ''}`} is <b>${WORD[q.given]}</b>.`}<br>Pick a direction for the ${q.src ? 'ship’s ' : ''}${set}, then press <b>Go</b>.`;
   }
   function ask() {
     G.phase = 'aim'; G.pick = null; G.F = null; G.seen = false; G.t = 0; const q = G.q; ui.box.classList.remove('fly'); look3('smile'); show3(); top(); panel();
-    say(q.src ? `The ${q.src} makes the field. Set the ship’s ${flowName(q.c)}.` : q.ask === 'M' ? `Set the ${flowName(q.c)} so that the ship flies through the ring.` : 'Set the field so that the ship flies through the ring.'); buttons();
+    ui.dirs.setAttribute('aria-label', `Direction of the ${q.src ? 'ship’s ' : ''}${q.ask === 'M' ? flowName(q.c) : 'field'}`);
+    say(q.src ? `Find the ${q.src}’s field, then set the ship’s arrow.` : `Set the ${q.ask === 'M' ? flowName(q.c) : 'field'} to reach the ring.`); buttons();
   }
   function buttons() { const aiming = G.phase === 'aim'; ui.go.textContent = G.phase === 'over' ? 'New rings' : G.phase === 'won' ? G.level === LEVELS.length - 1 ? 'Play again' : 'Next round' : 'Go'; ui.go.disabled = aiming ? !G.pick : !(G.phase === 'over' || G.phase === 'won'); for (const k of KEYS) { const b = ui.d[k]; b.disabled = !aiming; b.setAttribute('aria-pressed', aiming && G.pick === k); } ui.box.style.setProperty('--on', G.q.ask === 'B' ? '#6cc4ff' : G.q.c > 0 ? '#ff5a4f' : '#101a2c'); ui.box.style.setProperty('--ink', G.q.ask === 'B' ? '#0d1020' : '#fff'); }
   function choose(k) { if (G.phase !== 'aim') return; G.pick = k; G.F = null; aF.visible = ui.wF.visible = false; show3(); buttons(); Sfx.play('tick', { gain: 0.6 }); }
@@ -254,9 +258,9 @@ window.RingGame = (() => {
   }
   function miss() {
     G.lives--; top(); Game.done(false); const drift = !G.F;
-    if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields. New rings are ready for another try.', 'miss'); buttons(); return; }
+    if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields. New rings are ready.', 'miss'); buttons(); return; }
     G.phase = 'aim'; ui.box.classList.remove('fly'); look3('smile'); if (G.F) aF.scale.setScalar(0.94); G.pick = null; buttons();
-    say(drift ? `No force: the ${flowName(G.q.c)} was along the field. Try another direction.` : `Pushed ${nb(WORD[G.F])}, into the wall. Try another direction.`, 'miss');
+    say(drift ? `No force: ${flowName(G.q.c)} along the field.` : `Pushed ${nb(WORD[G.F])}, into the wall. Try again.`, 'miss');
   }
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(G.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function start(level, first) {
@@ -318,19 +322,19 @@ window.RingGame = (() => {
     face.position.copy(cam.position).sub(ship.position).normalize().multiplyScalar(0.66).addScaledVector(V(0, 1, 0).applyQuaternion(cam.quaternion), 0.07);
     if (G.roomG && G.roomG.userData.ring) { const s = reduce ? 1 : 1 + 0.035 * Math.sin(t * 4); G.roomG.userData.ring.scale.set(s, s, 1); }
     /* a hoop that would lie behind the words at the top waits until the ship flies */
-    if (G.roomG) for (const h of G.roomG.userData.hoops || []) h.visible = G.phase === 'fly' || scr(side.copy(h.position).add(G.at))[1] > (W <= 600 ? 74 : 52);
+    if (G.roomG) for (const h of G.roomG.userData.hoops || []) h.visible = G.phase === 'fly' || scr(side.copy(h.position).add(G.at))[1] > (W <= 600 ? 88 : 66);
     runSource(G.roomG, t); if (G.nextG && G.nextG !== 1) runSource(G.nextG, t);
     words(); for (const k of KEYS) { const p = scr(side.copy(vec(k)).multiplyScalar(TIP).add(ship.position)), b = ui.d[k]; b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; b._at = p; }
     R.setClearColor(SKY, 1); R.setScissorTest(false); R.setViewport(0, 0, W, H); R.render(scene, cam);
-    if (G.help) for (const [who, x0] of G.q.src ? [[hand, W - 10], [grip2, 0]] : [[hand, W - 10]]) { const s = G.k, x = x0 ? x0 - s : 10, y = 10; hand.visible = who === hand; grip2.visible = who === grip2; R.setScissorTest(true); R.setScissor(x + 2, y + 2, s - 4, s - 4); R.setViewport(x, y, s, s); R.setClearColor(0x34296e, 1); R.clear(); handCam.quaternion.copy(cam.quaternion); handCam.position.set(0.12 * (G.q.c > 0 ? 1 : -1), 0.1, 8.2).applyQuaternion(cam.quaternion); handCam.updateMatrixWorld(); R.render(handScene, handCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
+    if (G.help) for (const [who, x0] of G.q.src ? [[hand, W - 10], [grip2, 0]] : [[hand, W - 10]]) { const s = G.k, x = x0 ? x0 - s : 10, y = 10; hand.visible = who === hand; grip2.visible = who === grip2; R.setScissorTest(true); R.setScissor(x + 2, y + 2, s - 4, s - 4); R.setViewport(x, y, s, s); R.setClearColor(0x34296e, 1); R.clear(); handCam.quaternion.copy(cam.quaternion); const cap = s > 150 ? 20 : G.q.c > 0 ? 32 : 18; handCam.setViewOffset(s, s, 0, -cap / 2, s, s); handCam.position.set(0.12 * (G.q.c > 0 ? 1 : -1), 0.1, 8.2 * s / (s - cap)).applyQuaternion(cam.quaternion); handCam.updateMatrixWorld(); R.render(handScene, handCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
   };
-  G.size = (w, h) => { W = w; H = h; cam.aspect = w / h; const small = w <= 600; G.k = small ? 104 : h < 420 ? 112 : 168; for (const b of [ui.k, ui.k2]) b.style.width = b.style.height = G.k + 'px'; ui.box.classList.toggle('nar', small); ui.box.classList.toggle('mid', !small && w <= 760); const topR = small ? 62 : 22, foot = small && G.help ? 58 : 0, need = 7.5 * h / Math.max(120, h - topR - foot), halfV = Math.tan(cam.fov * Math.PI / 360) * 13.2 * 2; view.k = Math.max(need / halfV, 7.3 / (halfV * cam.aspect)); cam.setViewOffset(w, h, 0, (foot - topR) / 2, w, h); cam.updateProjectionMatrix();
+  G.size = (w, h) => { W = w; H = h; cam.aspect = w / h; const small = w <= 600; G.k = small ? 104 : h < 420 ? 112 : 168; for (const b of [ui.k, ui.k2]) b.style.width = b.style.height = G.k + 'px'; ui.box.classList.toggle('nar', small); ui.box.classList.toggle('rg-s', G.k < 150); ui.box.classList.toggle('mid', !small && w <= 760); const topR = small ? 80 : 42, foot = small && G.help ? 58 : 0, need = 7.5 * h / Math.max(120, h - topR - foot), halfV = Math.tan(cam.fov * Math.PI / 360) * 13.2 * 2; view.k = Math.max(need / halfV, 7.3 / (halfV * cam.aspect)); cam.setViewOffset(w, h, 0, (foot - topR) / 2, w, h); cam.updateProjectionMatrix();
     for (const m of sky.userData.p) { const [a, b] = m.userData.at; m.visible = cam.aspect > 1.2 || a === -17; m.position.set(-Math.sin(HOME.a) * Math.cos(HOME.e), -Math.sin(HOME.e), -Math.cos(HOME.a) * Math.cos(HOME.e)).multiplyScalar(45).add(V(Math.cos(HOME.a), 0, -Math.sin(HOME.a)).multiplyScalar(a * Math.min(1.25, cam.aspect / 1.56))).add(V(-Math.sin(HOME.a) * Math.sin(HOME.e), Math.cos(HOME.e), -Math.cos(HOME.a) * Math.sin(HOME.e)).multiplyScalar(b)); } };
   G.show = on => { if (on === G.on) return; G.on = Game.on = on; ui.box.hidden = !on; if (on) { lastT = 0; if (!G.q) start(0); else top(); } else { R.setScissorTest(false); R.setClearColor(0, 0); } };
   /* the first round's hand goes round all six directions, so that it points at none of them, and then to Go */
   window.POINT = [() => { if (!G.on || G.phase !== 'aim') return null; if (G.pick) return false; const p = ui.d[['U', 'I', 'R', 'D', 'O', 'L'][Math.floor(performance.now() / 1500) % 6]]._at; return p ? { x: p[0], y: p[1], stay: true } : null; }, 'go'];
-  window.INTRO = { t: 'Steer by Hand', c: '#c9a6ff', goal: 'Mr. Li’s ship has no engine and no brakes. Fly it through every ring with the motor force alone.', e: '<path d="M-2 0H66V66H-2z" fill="#2b2160"/><circle cx="10" cy="12" r="1.600" fill="#fff"/><circle cx="55" cy="50" r="1.600" fill="#fff"/><circle cx="20" cy="56" r="1.200" fill="#fff"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#0f1520" stroke-width="9"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#ffc02e" stroke-width="5"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#0f1520" stroke-width="7" fill="none"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#ffd60a" stroke-width="3.400" fill="none"/><ellipse cx="24" cy="46" rx="18" ry="6.500" fill="#7f5cff" stroke="#0f1520" stroke-width="2.400"/><path d="M11 44a13 13 0 0 1 26 0q-13 5-26 0z" fill="#f6f1e4" stroke="#0f1520" stroke-width="2.400"/><circle cx="24" cy="39" r="6" fill="#bfe9ff" stroke="#ff8f3d" stroke-width="2.400"/><path d="M20 38.500h3.200M24.800 38.500H28" stroke="#0f1520" stroke-width="2.600"/>',
-    steps: ['Look where the next ring is. One arrow is set for you.', 'Tap a direction for the other one. <b>Show a hand</b> reminds you what each part of the hand stands for.', 'Press <b>Go</b>. Hit a wall, or don’t move at all, and you lose a shield. You have three.'] };
+  window.INTRO = { t: 'Steer by Hand Rules', c: '#c9a6ff', goal: 'Mr. Li’s ship has no engine and no brakes. Fly it through every ring with the motor force alone.', e: '<path d="M-2 0H66V66H-2z" fill="#2b2160"/><circle cx="10" cy="12" r="1.600" fill="#fff"/><circle cx="55" cy="50" r="1.600" fill="#fff"/><circle cx="20" cy="56" r="1.200" fill="#fff"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#0f1520" stroke-width="9"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#ffc02e" stroke-width="5"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#0f1520" stroke-width="7" fill="none"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#ffd60a" stroke-width="3.400" fill="none"/><ellipse cx="24" cy="46" rx="18" ry="6.500" fill="#7f5cff" stroke="#0f1520" stroke-width="2.400"/><path d="M11 44a13 13 0 0 1 26 0q-13 5-26 0z" fill="#f6f1e4" stroke="#0f1520" stroke-width="2.400"/><circle cx="24" cy="39" r="6" fill="#bfe9ff" stroke="#ff8f3d" stroke-width="2.400"/><path d="M20 38.500h3.200M24.800 38.500H28" stroke="#0f1520" stroke-width="2.600"/>',
+    steps: ['Read the line at the top. It says <b>conventional current</b> or <b>electron flow</b>, and it can change from ring to ring.', 'Look where the next ring is. One arrow is set for you.', 'Tap a direction for the other one. <b>Show a hand</b> reminds you what each part of the hand stands for.', 'Press <b>Go</b>. Hit a wall, or don’t move at all, and you lose a shield. You have three.'] };
   G.setup = o => {
     R = o.renderer; stage = o.stage; reduce = o.reduce; 
     ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.LuminanceFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;

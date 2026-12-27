@@ -183,7 +183,7 @@ const SIMULATIONS = [
     page: 'sph3u/wire-to-electromagnet.html',
     about: "Coil a wire, add an iron core, and watch the compasses swing.",
     game: "Set the current in a scrapyard crane, and lift Mr. Li’s car." },
-  { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4', '12.5'], title: "Right-hand rules in 3D", play: "Steer by Hand",
+  { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4', '12.5'], title: "Right-hand rules in 3D", play: "Steer by Hand Rules",
     page: 'sph3u/right-hand-rules.html',
     about: "Turn a wire, a coil and a motor’s field around in 3D, and check each direction with your hand.",
     game: "Steer Mr. Li’s ship through the rings with nothing but the motor force." },
@@ -295,7 +295,7 @@ const SIMULATIONS = [
     about: "Balance the drop, then work out its charge." },
 
   // SPH4U, chapter 8
-  { course: 'SPH4U', chapters: [8], sections: ['8.1', '8.2', '8.3'], title: "Right-hand rules in 3D", play: "Steer by Hand",
+  { course: 'SPH4U', chapters: [8], sections: ['8.1', '8.2', '8.3'], title: "Right-hand rules in 3D", play: "Steer by Hand Rules",
     page: 'sph4u/right-hand-rules.html',
     about: "Turn a wire, a coil and a motor’s field around in 3D, and check each direction with your hand.",
     game: "Steer Mr. Li’s ship through the rings with nothing but the motor force." },
