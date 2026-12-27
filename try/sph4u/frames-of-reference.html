@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frames of reference · SPH4U</title>
+<meta name="description" content="A ball and a flash of light on a train, seen from two frames.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=67"></script>
+<script src="../assets/site.js?v=65"></script>
+<section class="sim" id="p-frames">
+  <div class="left">
+    <div class="stage"><canvas id="c0" role="img" aria-label="A passenger throwing a ball inside a train that passes a station, and a person watching from the platform."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>The train’s speed doubles. Which speeds change for a person on the platform: the ball’s, the flash’s or both?</span></p>
+      <p><b>Try</b> <span>Press Throw and flash in each view. Then change the train speed and do it again.</span></p>
+      <p><b>Explain</b> <span>Which measurement does everyone agree on? Why can’t you treat light like a very fast ball?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>A ball and a flash on a train</h1>
+    <p class="note">A passenger on a train throws a ball forward while the headlight flashes. The side of the train is cut away so that you can see inside. Compare what a passenger and a person on the platform measure.</p>
+    <div class="seg" role="group" aria-label="Frame of reference"><button id="vP" aria-pressed="true">Platform’s view</button><button id="vT" aria-pressed="false">Train’s view</button></div>
+    <div class="ctl"><label for="tv">Train speed v <output id="tvo"></output></label><input type="range" id="tv" min="0" max="60" step="1" value="30"></div>
+    <div class="ctl"><label for="bu">Ball speed u (relative to the train) <output id="buo"></output></label><input type="range" id="bu" min="0" max="40" step="1" value="20"></div>
+    <div class="row"><button class="btn acc" id="go0">Throw and flash</button></div>
+    <div id="r0"></div>
+  </div>
+</section>
+<footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
+
+<script src="../assets/people.js?v=1"></script>
+<script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/sound.js?v=23"></script>
+<script>
+{
+Sfx.use('flick');
+const $=id=>document.getElementById(id),{Rail}=Scenery;
+const TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a';
+const G=b=>1/Math.sqrt(1-b*b);
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){const g=x.createRadialGradient(px,py,0,px,py,r*3.2);g.addColorStop(0,'#fff');g.addColorStop(0.22,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,r*3.2,0,TAU);x.fill();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t,o){o=o||{};const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const st=o.streak||0,sh=o.shift||0;
+  for(const s of STARS){const a=0.45+0.4*Math.sin(t/700+s.p);const px=((s.x*W-sh*s.r)%W+W)%W;
+    if(st>2){x.strokeStyle='rgba(220,230,255,'+a*0.8+')';x.lineWidth=s.r;x.beginPath();x.moveTo(px,s.y*H);x.lineTo(px+st*s.r,s.y*H);x.stroke();}
+    else{x.fillStyle='rgba(220,230,255,'+a+')';x.beginPath();x.arc(px,s.y*H,s.r,0,TAU);x.fill();}}}
+function ship(x,cx,cy,len,ht,flame,t){
+  x.save();x.translate(cx,cy);x.scale(len/200,ht/50);
+  if(flame){const fl=36+10*Math.sin(t/60)+6*Math.sin(t/23);const g=x.createLinearGradient(-100,0,-100-fl,0);g.addColorStop(0,'rgba(255,240,180,1)');g.addColorStop(0.4,'rgba(255,150,40,.9)');g.addColorStop(1,'rgba(255,60,20,0)');
+    x.fillStyle=g;x.beginPath();x.moveTo(-98,-11);x.quadraticCurveTo(-100-fl,0,-98,11);x.closePath();x.fill();}
+  let g=x.createLinearGradient(0,-40,0,40);g.addColorStop(0,'#4b5568');g.addColorStop(1,'#1e2430');x.fillStyle=g;
+  x.beginPath();x.moveTo(-78,-20);x.lineTo(-100,-44);x.lineTo(-60,-20);x.fill();x.beginPath();x.moveTo(-78,20);x.lineTo(-100,44);x.lineTo(-60,20);x.fill();
+  g=x.createLinearGradient(0,-25,0,25);g.addColorStop(0,'#f4f7fb');g.addColorStop(0.55,'#b9c2d0');g.addColorStop(1,'#6d7787');x.fillStyle=g;
+  x.beginPath();x.moveTo(-96,-20);x.lineTo(50,-20);x.quadraticCurveTo(100,-14,104,0);x.quadraticCurveTo(100,14,50,20);x.lineTo(-96,20);x.quadraticCurveTo(-102,0,-96,-20);x.fill();
+  x.fillStyle=CY;x.fillRect(-90,4,130,4);
+  g=x.createLinearGradient(60,-12,90,8);g.addColorStop(0,'#bff0ff');g.addColorStop(1,'#1d6f9a');x.fillStyle=g;x.beginPath();x.ellipse(74,-5,18,8,0,0,TAU);x.fill();
+  x.fillStyle='#2a3140';x.fillRect(-104,-12,8,24);
+  for(let i=0;i<4;i++){x.fillStyle='#24303f';x.beginPath();x.ellipse(-50+i*26,-7,6,5,0,0,TAU);x.fill();x.fillStyle='rgba(130,220,255,.8)';x.beginPath();x.ellipse(-50+i*26,-7,4,3.4,0,0,TAU);x.fill();}
+  x.restore();}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
+
+/* ---------- 11.1 frames of reference ---------- */
+let view='P',throwT=null,groundOff=0;
+$('vP').onclick=()=>{view='P';$('vP').setAttribute('aria-pressed','true');$('vT').setAttribute('aria-pressed','false');};
+$('vT').onclick=()=>{view='T';$('vT').setAttribute('aria-pressed','true');$('vP').setAttribute('aria-pressed','false');};
+$('go0').onclick=()=>{throwT=0;if(+$('bu').value)Sfx.play('flick',{k:+$('bu').value/40,gain:1.6});};['tv','bu'].forEach(i=>$(i).addEventListener('input',()=>{throwT=null;}));
+function drawFrames(dt,t){
+  const {x,W,H}=fit($('c0'),0.6,1.0,560),v=+$('tv').value,u=+$('bu').value;const bx=0;
+  $('tvo').textContent=v+' m/s';$('buo').textContent=u+' m/s';
+  const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0b1430');sky.addColorStop(0.7,'#1f3c6e');sky.addColorStop(1,'#2a4a7a');x.fillStyle=sky;x.fillRect(0,0,W,H);
+  for(const s of STARS.slice(0,60)){x.fillStyle='rgba(230,238,255,'+(0.25+0.25*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H*0.5,s.r,0,TAU);x.fill();}
+  const k=W*0.8/(100*4.2),gy=H*0.72,tw=W*0.46,th=Math.min(W*0.42,320)*0.32,nar=W<600;
+  if(throwT!==null)throwT+=dt;const T=throwT??0,run=throwT!==null&&throwT<4.2;
+  const trainShift=view==='P'?v*k*Math.min(T,4.2):0;
+  if(view==='T')groundOff+=dt*v*k;else groundOff=0;
+  const tx0=W*0.03+trainShift;
+  /* station, rails and platform: drawn once, then slid along with the ground */
+  const rail=gy+th*0.12+4,plat=rail+10;Rail.station(x,W,rail,groundOff,W*1.6,nar);Rail.track(x,W,H,rail,plat,groundOff,W/10,nar);
+  const obsX=W*0.55-(view==='T'?groundOff%(W*1.6):0);
+  /* train */
+  const deck=gy-th*0.42,ph=Math.max(58,th*0.86);/* ph: the passenger's height */Rail.train(x,tx0,tw,deck,ph,gy,rail,view==='P'?trainShift:groundOff,nar);
+  const lamp={x:tx0+tw,y:deck+th*0.2},px=tx0+tw*0.07,hand={x:px+0.205*ph+1,y:deck-0.725*ph};/* the ball starts in the hand */glowDot(x,lamp.x,lamp.y,4,'rgba(255,240,180,.95)');
+  People.stand(x,px,deck,ph,1,{top:'#2fae70',hair:'#2a1c12',long:true,near:[[0.1,0.63],[0.2,0.69]]});
+  const ox=((obsX%(W*1.6))+W*1.6)%(W*1.6)-W*0.3;const oh=Math.min(88,(H-gy-th*0.12-14)*0.82);People.stand(x,ox,H-8,oh,0,{top:'#e0a800',pants:'#26324a',shoe:'#8a5530'});x.font='600 13px '+FONT;const nw=x.measureText('platform observer').width+12,room=ox+oh*0.2+4+nw<W-6;if(ox>20&&ox<W-20)txt(x,'platform observer',ox+(room?1:-1)*(oh*0.2+4),H-20,{s:13,c:'#ffd60a',a:room?'left':'right'});
+  /* ball and flash */
+  if(throwT!==null){const Tc=Math.min(T,4.2);
+    const ballX=hand.x+6+u*k*Tc;
+    x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(ballX,hand.y,6,0,TAU);x.fill();x.stroke();
+    const lx=lamp.x+Tc*W*3;if(lx<W+40){x.save();const lg=x.createLinearGradient(lamp.x,0,lx,0);lg.addColorStop(0,'rgba(255,240,180,0)');lg.addColorStop(1,'rgba(255,250,220,.95)');x.strokeStyle=lg;x.lineWidth=4;x.shadowColor='#fff3b0';x.shadowBlur=16;x.beginPath();x.moveTo(lamp.x,lamp.y);x.lineTo(lx,lamp.y);x.stroke();x.restore();}
+    pill(x,'ball: '+(view==='P'?(u+v):u)+' m/s',ballX+(ballX<tx0+tw*(nar?0.62:0.5)?10:-10),hand.y,{a:ballX<tx0+tw*(nar?0.62:0.5)?'left':'right',c:YE});
+    if(Tc<0.6)pill(x,'flash: c',Math.min(W-60,lamp.x+40),lamp.y-22,{a:'center',c:'#fff3b0'});}
+  /* velocity arrows, as long as the speeds */
+  const va=(ax,ay,l,col,t)=>{const d=Math.sign(l);if(Math.abs(l)<5)return;x.strokeStyle=x.fillStyle=col;x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+l-6*d,ay);x.stroke();x.beginPath();x.moveTo(ax+l+3*d,ay);x.lineTo(ax+l-8*d,ay-5);x.lineTo(ax+l-8*d,ay+5);x.closePath();x.fill();
+    const lx=ax+l+(d>0?9:-17);txt(x,t,lx,ay,{s:15,w:700,c:col});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,ay-9);x.lineTo(lx+8,ay-9);x.moveTo(lx+5,ay-11.5);x.lineTo(lx+8,ay-9);x.lineTo(lx+5,ay-6.5);x.stroke();};
+  if(view==='P')va(px-0.1*ph,Rail.roof(deck,ph)-(nar?13:16),v*W*0.0026,CY,'v');else va(W*0.94,deck-15,-v*W*0.0026,'#ffb347','v');
+  if(throwT===null){x.fillStyle=YE;x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(hand.x+6,hand.y,6,0,TAU);x.fill();x.stroke();va(hand.x+16,hand.y,u*W*0.0026,YE,'u');}
+  pill(x,view==='P'?'Platform\u2019s view: the train moves at '+v+' m/s':'Train\u2019s view: the platform moves back at '+v+' m/s',14,22);
+  tiles($('r0'),[['Ball, passenger measures',u+' m/s'],['Ball, platform measures',(u+v)+' m/s'],['Flash, passenger measures','c'],['Flash, platform measures','c']],
+    'Postulate 1: the laws of physics are the same in every inertial frame.<br>Postulate 2: light travels at c in every inertial frame.');
+}
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawFrames(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=1"></script>
+<script>
+Lab.setup({
+  run: 'go0',
+  predict: [
+    { control: 'tv', from: 10, to: 50, base: { bu: 20 }, run: false, read: 'Ball, platform', name: 'the ball’s speed measured on the platform', say: 'The train speeds up from 10 m/s to 50 m/s.' },
+    { control: 'tv', from: 10, to: 50, base: { bu: 20 }, run: false, read: 'Ball, passenger', name: 'the ball’s speed measured by the passenger', say: 'The train speeds up from 10 m/s to 50 m/s.' },
+  ],
+});
+</script>
+</body>
+</html>
