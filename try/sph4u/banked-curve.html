@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=64"></script>
-<script src="../assets/site.js?v=53"></script>
+<script src="../assets/site.js?v=54"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -232,8 +232,13 @@ function lever(z) { z = clamp(z, -1, 1); if (Math.abs(z) < REST) z = 0; J.lev = 
 const WAY = { ArrowUp: 1, ArrowDown: -1 }, busy = () => Game.on && (J.st === 'count' || J.st === 'drive') && !document.querySelector('.gi,dialog[open]');
 addEventListener('keydown', e => { const w = WAY[e.key]; if (!w || !busy() || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return; e.preventDefault(); if (e.repeat) return; J.key = w; lever(w * 0.45); });
 const letGo = () => { if (J.key) { J.key = 0; lever(0); } }; addEventListener('keyup', e => { if (WAY[e.key] === J.key) letGo(); }); addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
-/* its size and place: as large as the picture allows without reaching the panels above it */
-function stand(k, H, under) { const w = Math.round(clamp(($('view').parentElement.clientWidth || 390) * 0.08, 54, 68)), h = Math.round(Math.max(118, Math.min(w * 2.45, (H - under) / k - 16))), b = (window.footH || 0) + 8, t = [w, h, b].join(); if (gas.at !== t) { gas.at = t; gas.style.width = w + 'px'; gas.style.height = h + 'px'; gas.style.bottom = b + 'px'; } return (w + 8) * k; }
+/* its size and place: beside the road, level with the car and in from the edge, as large as the picture allows without reaching the panels above it.
+   Z is the scale of the road's picture. It answers how much of the picture's right side, in the road's own units, the road leaves free: at rest on a straight (road), in the curves (bend), and the road's width L */
+function stand(k, H, under, W, Z, nar) {
+  const cw = $('view').parentElement.clientWidth || 390, w = Math.round(clamp(cw * 0.08, 54, 68)), up = Math.round(clamp(H / k * 0.045, 8, 26)), h = Math.round(Math.max(118, Math.min(w * 2.45, (H - under) / k - 8 - up))), b = (window.footH || 0) + Math.max(8, Math.min(up, Math.round((H - under) / k - 8 - h)));
+  const wide = W / Z, u = k / Z, inn = clamp(cw * 0.08, 26, 34), least = (w + inn) * u, gap = nar ? 10 : 26, L = Math.min(wide - 110, 520, Math.max(430, (H / Z - 134) / Math.sin(35 * D)), wide - least - 2 * gap), flat = Math.max(gap, (wide - least - L) / 2), left = Math.min(flat + L + gap, wide - least), t = [w, h, b, Math.round((wide - left) / u - w)].join();
+  if (gas.at !== t) { gas.at = t; gas.style.width = w + 'px'; gas.style.height = h + 'px'; gas.style.bottom = b + 'px'; gas.style.right = t.split(',')[3] + 'px'; } return { L, road: wide - 2 * flat - L, bend: wide - left + 6 * u };
+}
 
 function step(dt) {
   const q = J.q; J.t += dt; J.fade = Math.max(0, J.fade - dt / 0.55); J.z = Kit.reduce ? +(J.st !== 'plan') : clamp(J.z + (J.st === 'plan' ? -1 : 1) * dt / 0.65, 0, 1);
@@ -346,9 +351,9 @@ function draw(dt) {
   if (J.st === 'plan') { const v = +$('gv').value; $('gvo').textContent = f(v) + ' m/s (' + f(v * 3.6, 0) + ' km/h)'; }
   const { x, W, H, nar } = fit($('view'), 0.68, 1, 560), z = soft(J.z), Rd = road(), strip = nar ? 30 : 34; back(x, W, H);
   /* the drive fills the whole picture. While planning, the map and the plan stand in front of it: beside the road on a wide screen, over all of it on a phone */
-  const Sw = nar ? W : mix(W * 0.6, W, z), k = W / ($('view').parentElement.clientWidth || W), mh = Math.round(nar ? Math.min(84, H * 0.23) : clamp(H * 0.25, 90, 130)), Y0 = strip + (nar ? 7 : 12), side = stand(k, H, Y0 + mh) + 6 * k;
+  const Sw = nar ? W : mix(W * 0.6, W, z), k = W / ($('view').parentElement.clientWidth || W), mh = Math.round(nar ? Math.min(84, H * 0.23) : clamp(H * 0.25, 90, 130)), Y0 = strip + (nar ? 7 : 12), Z = Math.min(Math.max(nar ? W : W * 0.62, 1) / 560, H / 430), side = stand(k, H, Y0 + mh, W, Z, nar);
   if (!nar || z > 0) {
-    const Z = Math.min(Math.max(nar ? W : W * 0.62, 1) / 560, H / 430), w = Sw / Z, h = H / Z, floor = h - 34, path = ahead(), path0 = path.tilt[0], free = soft(J.room) * side / Z, edge = 48 + (path0 < 0 ? free : 0), L = Math.min(w - 110, 520, Math.max(430, (floor - 100) / Math.sin(35 * D))), hw = 50, a0 = path0, flip = a0 < 0, a = Math.abs(a0), e = q.e, mx = X => flip ? w - X : X, flat = Math.max(8, (w - free - L) / 2), f0 = flip ? w - flat - L : flat, x0 = mix(f0, flip ? Math.min(edge, w - L * Math.cos(a) - 14) : Math.max(8, Math.min(edge, w - L * Math.cos(a) - Math.max(62, free + 16))), e), cx = x0 + L / 2 * Math.cos(a), vx = mix(f0 + L / 2, w * 0.4, e), s = q.y / HALF * (flip ? -1 : 1), hit = q.hit && { ...q.hit, k: q.hit.k * (1 - q.hit.back) };
+    const w = Sw / Z, h = H / Z, floor = h - 34, path = ahead(), path0 = path.tilt[0], there = soft(J.room), free = there * side.bend, edge = 48 + (path0 < 0 ? free + 9 * there : 0), L = mix(Math.min(w - 110, 520, Math.max(430, (floor - 100) / Math.sin(35 * D))), side.L, there), hw = 50, a0 = path0, flip = a0 < 0, a = Math.abs(a0), e = q.e, mx = X => flip ? w - X : X, flat = Math.max(8, (w - there * side.road - L) / 2), f0 = flip ? w - flat - L : flat, x0 = mix(f0, flip ? Math.min(edge, w - L * Math.cos(a) - 14) : Math.max(8, Math.min(edge, w - L * Math.cos(a) - Math.max(62, free + 16))), e), cx = x0 + L / 2 * Math.cos(a), vx = mix(f0 + L / 2, w * 0.4, e), s = q.y / HALF * (flip ? -1 : 1), hit = q.hit && { ...q.hit, k: q.hit.k * (1 - q.hit.back) };
     const B0 = { w, h, x0, floor, L, a, bend: 1e6, run: 0, cs: 1, flip, vx, u: L / 2 + s * (L / 2 - hw + Math.max(0, s) * 14), nar: false, hit, boxes: null, pizza: 1, t: J.t, ...Rd.o };
     x.save(); x.beginPath(); x.rect(0, 0, Sw, H); x.clip(); x.scale(Z, Z);
     Bank.trip(x, { ...B0, path, run: J.base + q.d * PX, cx: mx(cx), vx: mx(vx), top: strip / Z, turn: J.turn, houses: [[(J.end + DOCK - q.d) * PX + 300, J.st === 'end' ? J.won ? 1 : -1 : 0]], signs: J.c.map((c, i) => [(J.A[i] - EASE / 2 - 45 - q.d) * PX, c.dir, i + 1]) }); Bank.weather(x, B0);
@@ -365,7 +370,7 @@ function draw(dt) {
       if (i < 4) { sign(x, L0 + r - 2, Y0 + (nar ? 27 : 35), r, c.dir); txt(x, 'Curve ' + (i + 1) + ', ' + (c.dir > 0 ? 'left' : 'right'), tx, y1, { s: nar ? 14 : 17, w: 800, c: C.YE }); txt(x, left > 0 ? 'in ' + Math.ceil(left / 10) * 10 + ' m' : 'θ = ' + c.th + '°, r = ' + c.r + ' m', tx, y2, { s: W < 350 ? 11 : nar ? 12 : s, w: 700 }); } else { txt(x, 'All four curves done', L0, y1, { s: nar ? 13.5 : 17, w: 800, c: C.YE }); txt(x, 'The house is in ' + Math.max(0, Math.ceil((J.end - q.d) / 10) * 10) + ' m', L0, y2, { s: nar ? 12 : s, w: 700 }); }
       const t = J.limit - q.clock, y3 = Y0 + ch - (nar ? 15 : 19); pie(x, L0 + (nar ? 8 : 11), y3, nar ? 8.5 : 11, 2 - q.lost); txt(x, t >= 0 ? 'due in' : 'late by', L0 + (nar ? 23 : 30), y3, { s, w: 700, c: C.TM }); txt(x, Math.ceil(Math.abs(t)) + ' s', R0, y3, { a: 'right', s: s + 2, w: 800, c: t < 0 ? C.RD : '#fff' });
     }
-    if (gas.hidden || H - (parseFloat(gas.style.height) + 8) * k >= Y0 + mh) map(x, { x: W - m - mw, y: Y0, w: mw, h: mh }, nar, 1); /* on the shortest screens the lever needs the room */
+    if (gas.hidden || H - (parseFloat(gas.style.height) + parseFloat(gas.style.bottom) - (window.footH || 0)) * k >= Y0 + mh) map(x, { x: W - m - mw, y: Y0, w: mw, h: mh }, nar, 1); /* on the shortest screens the lever needs the room */
     if (!on) { const R = nar ? Math.min(41, (W - 2 * m - cw - mw) / 2 - 7) : Math.min(62, H * 0.107); dial(x, (m + cw + W - m - mw) / 2, Y0 + R + (nar ? 5 : 8), R, q.v, planned(), nar); }
     x.restore();
   }
