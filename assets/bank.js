@@ -1,4 +1,4 @@
-/* The banked curve, seen from behind the car: a road in true perspective that bends to the left, or to the right when it is drawn mirrored, cut open along the front.
+/* The banked curve, seen from behind the car: a road in true perspective that bends to the left, cut open along the front.
    Everything on the front cut lies in the plane of the page, so the bank angle, the car and the forces keep their exact angles.
    Bank.road(x, o)   sky, land, the road and its rail or wall. It runs away from the front cut
    Bank.cut(x, o)    the earth and the layers of the road along the front cut
@@ -8,11 +8,13 @@
         bend        radius of the curve in pixels   run     distance driven in pixels
         cs          car scale (1 is 100 pixels wide)   u    the car's middle along the slope, in pixels from the inner edge
         wet, snow    the road's surface      pizza   a pizza sign on the family car's roof, and slices that fly in a crash
-        flip        the caller draws mirrored, for a curve to the right: road markings, scenery and words stay the right way round
-        vx          where the eye is, if not at its usual place
-        rails       [side, from, to] for each guardrail: side 1 on the outer edge, -1 on the inner, from and to in pixels along the road
         ice, race, nar      boxes   200 kg boxes on board (a part of one is drawn thinner; null hides them)   wing   0 to 1
         hit         { side, k, t }: the car went off the outer (1) or inner (-1) edge t seconds ago; k from 0 to 1 is how hard }
+   Bank.trip(x, o)   the pizza game's view instead of Bank.road: one continuous road through curves to both sides, with a city, trees and weather.
+                     o.path: { s, k, tilt } at the same points for every frame: distance ahead in pixels, how sharply the road turns there (positive to the left,
+                     1 over the radius in pixels) and its bank angle in radians (positive when the right side is up). o.cx, o.vx: the middle of the road at the
+                     front cut and the eye. o.turn, o.t: the car's heading in radians and the time. o.houses: [distance ahead, mood 0, 1 or -1]
+   Bank.cut, car and crash draw a curve to the right when the caller mirrors them and sets o.flip, which keeps words readable
    Bank.crash(x, o)  dust and flying bits, over the car. The car's own place and dents come from o.hit too */
 window.Bank = (() => {
   const TAU = Math.PI * 2, EDGE = '#f1f5fb', INK = '#0b1220';
@@ -24,39 +26,120 @@ window.Bank = (() => {
   /* a point `s` pixels along the curve, X to the right of the inner edge and Y above the ground */
   function lens(o) { const { vx, vy, D } = eye(o), R = o.bend; return (X, Y, s) => { const t = s / R, q = R + X, z = q * Math.sin(t), k = D / (D + z); return [vx + (o.x0 + q * Math.cos(t) - R - vx) * k, vy + (o.floor - Y - vy) * k, k]; }; }
 
+  /* ---- the pizza game's scenery: a flat cartoon city at the edge of the hills */
+  const LOOK = { wet: { sky: ['#1a1840', '#262055', '#392a68', '#543573', '#7b4577'], back: '#4a3568', front: '#251f47', trees: '#1c3a3a', grass: '#245240', stripe: 'rgba(140,215,150,.1)', leaf: ['#2f7a4d', '#235c40'] }, snow: { sky: ['#2f426c', '#3d5684', '#50709e', '#6b8db6', '#91afcd'], back: '#6382a8', front: '#34496f', trees: '#54708c', grass: '#b4c6d4', stripe: 'rgba(255,255,255,.3)', leaf: ['#3f7a66', '#2f5d55'] }, ice: { sky: ['#0b1136', '#101a49', '#17275e', '#203a74', '#2d5488'], back: '#28416f', front: '#141f45', trees: '#16343f', grass: '#21504e', stripe: 'rgba(150,225,215,.09)', leaf: ['#2b7266', '#1f5650'] } };
+  const look = o => LOOK[o.snow ? 'snow' : o.ice ? 'ice' : 'wet'], hash = i => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
+  function skyline(x, o, vy, u) {
+    const { w } = o, C = look(o), n = C.sky.length, t = o.t || 0, cloud = (cx, cy, z, c) => { x.fillStyle = c; x.beginPath(); for (const [a, b, r] of [[-26, 0, 7], [-13, -5, 10], [4, -8, 13], [19, -3, 9], [31, 1, 6]]) { x.moveTo(cx + a * z + r * z, cy + b * z); x.arc(cx + a * z, cy + b * z, r * z, 0, TAU); } x.rect(cx - 30 * z, cy - 1 * z, 64 * z, 8 * z); x.fill(); };
+    C.sky.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, vy * (i / n) ** 0.85 - 0.5, w, vy + 1); });
+    const go = (o.turn || 0) * (o.nar ? 250 : 470) * 0.8, wrap = (a, P) => ((a % P) + P) % P;
+    /* stars, the moon and its dark patches */
+    if (!o.snow) { for (let i = 0; i < 34; i++) { const a = wrap(hash(i) * w * 1.3 + go * 0.8, w * 1.3), y = hash(i + 50) * vy * 0.62, r = (0.6 + hash(i + 90) * 0.8) * (o.nar ? 0.75 : 1); x.fillStyle = i % 5 ? 'rgba(255,255,255,.55)' : '#fff'; x.beginPath(); x.arc(a, y, r, 0, TAU); x.fill(); } }
+    if (o.ice) { for (const [c, y0, m] of [['rgba(70,220,170,.2)', 0.5, 1], ['rgba(120,240,200,.18)', 0.38, 1.7]]) { const top = [], low = []; for (let i = 0; i <= 24; i++) { const q = i / 24, y = vy * (y0 + 0.09 * Math.sin(q * 7 * m + go * 0.01 + t * 0.25) + 0.05 * Math.sin(q * 15 + t * 0.4)); top.push([w * q, y - vy * 0.16]); low.unshift([w * q, y + vy * 0.05]); } poly(x, [...top, ...low], c); } }
+    { const a = wrap(w * 0.2 + go * 0.8, w * 1.6), r = 15 * u, y = (o.top || 0) + (vy - (o.top || 0)) * 0.3; if (a < w + r && !o.snow && !o.nar) { x.fillStyle = 'rgba(255,240,200,.12)'; x.beginPath(); x.arc(a, y, r * 1.5, 0, TAU); x.fill(); x.fillStyle = '#f6e7bd'; x.strokeStyle = INK; x.lineWidth = 1.2; x.beginPath(); x.arc(a, y, r, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#e0cc98'; for (const [p, q, z] of [[-5, -4, 3.4], [4, 3, 4.2], [-3, 7, 2.2], [7, -6, 2]]) { x.beginPath(); x.arc(a + p * u, y + q * u, z * u, 0, TAU); x.fill(); } } }
+    for (let i = 0; i < 4; i++) cloud(wrap(w * (0.1 + i * 0.42) + go * 0.9 + t * 2, w * 1.7) - 40 * u, vy * [0.42, 0.62, 0.3, 0.55][i], u * [1.1, 0.8, 0.9, 1.2][i], o.snow ? 'rgba(235,242,250,.4)' : 'rgba(255,255,255,.07)');
+    /* two rows of buildings, some windows lit */
+    for (const [row, c, k, d0] of [[0, C.back, 0.9, 0.75], [1, C.front, 1, 1]]) { const d = 27 * u * d0, s0 = Math.floor(-go * d0 / d) - 1; for (let i = s0; i * d + go * d0 < w; i++) { const g = hash(i + row * 400), bw = d * (0.72 + 0.28 * hash(i + 7 + row * 400)), bh = (o.nar ? 0.72 : 1) * (14 + 46 * g * (0.45 + 0.55 * Math.sin(i * 0.21 + row) ** 2)) * u * k, a = i * d + go * d0, y = vy - 5 * u - bh; x.fillStyle = c; x.fillRect(a, y, bw, bh + 8 * u); if (g > 0.72) x.fillRect(a + bw * 0.44, y - 8 * u, 2 * u, 9 * u); else if (g > 0.5) x.fillRect(a + bw * 0.2, y - 4 * u, bw * 0.45, 5 * u);
+      if (row) for (let r = 0; r < 7; r++) for (let q = 0; q < 3; q++) { const wy = y + (4 + r * 6.5) * u; if (wy > vy - 8 * u || hash(i * 31 + r * 7 + q * 3) < 0.5) continue; x.fillStyle = hash(i + r * 5 + q) > 0.3 ? '#ffd76e' : '#ff9f5a'; x.fillRect(a + bw * (0.16 + 0.27 * q), wy, Math.max(1, 3 * u), Math.max(1.2, 3.4 * u)); } } }
+    /* a line of far trees */
+    x.fillStyle = C.trees; x.beginPath(); x.moveTo(0, vy + 1); for (let i = Math.floor(-go / (9 * u)) - 1; i * 9 * u + go < w + 10; i++) { const a = i * 9 * u + go, z = (8 + 9 * hash(i + 900)) * u; x.lineTo(a, vy - 3 * u); x.lineTo(a + 4.5 * u, vy - z); x.lineTo(a + 9 * u, vy - 3 * u); } x.lineTo(w, vy + 1); x.closePath(); x.fill();
+  }
+  /* a tree standing at p, k its scale: a fir or a round one, with snow on it in winter */
+  function tree(x, p, k, kind, o) {
+    if (k < 0.05) return; const [c, d] = look(o).leaf, X = a => p[0] + a * k, Y = a => p[1] - a * k, e = Math.max(0.6, 1.9 * k), q = z => z.map(([a, b]) => [X(a), Y(b)]); poly(x, q([[-4, 0], [4, 0], [3.4, 26], [-3.4, 26]]), '#6b4a33', INK, e);
+    if (kind) { for (const [y0, y1, r] of [[18, 56, 27], [38, 76, 22], [58, 98, 16]]) { poly(x, q([[-r, y0], [r, y0], [0, y1]]), c, INK, e); poly(x, q([[r * 0.2, y0 + 1.5], [r - 3, y0 + 1.5], [1, y1 - 6]]), d); if (o.snow) poly(x, q([[-r * 0.42, y1 - (y1 - y0) * 0.42], [-r * 0.14, y1 - (y1 - y0) * 0.5], [r * 0.1, y1 - (y1 - y0) * 0.4], [r * 0.42, y1 - (y1 - y0) * 0.42], [0, y1]]), '#f2f7fb'); } }
+    else { const blob = [[-15, 42, 16], [14, 40, 17], [-2, 60, 20], [0, 40, 17]]; for (const [m, f] of [[e, INK], [0, c]]) { x.fillStyle = f; for (const [a, b, r] of blob) { x.beginPath(); x.arc(X(a), Y(b), r * k + m, 0, TAU); x.fill(); } } x.fillStyle = d; for (const [a, b, r] of [[16, 36, 10], [6, 30, 9]]) { x.beginPath(); x.arc(X(a), Y(b), r * k, 0, TAU); x.fill(); } if (o.snow) { x.fillStyle = '#f2f7fb'; for (const [a, b, r] of [[-4, 70, 9], [8, 67, 8], [-19, 51, 6], [20, 50, 6]]) { x.beginPath(); x.arc(X(a), Y(b), r * k, 0, TAU); x.fill(); } } }
+  }
+  /* the customer's house with the customer in front. mood: 0 waiting, 1 happy, -1 not. own: draws the right way round */
+  function house(x, p, k, mood, o) {
+    x.save(); x.translate(p[0], p[1]); x.scale(k, k); const W = 2.2, sn = o.snow;
+    box(x, 34, -128, 14, 34, 0, '#a4553f', INK, W); poly(x, [[-58, 0], [-58, -70], [58, -70], [58, 0]], '#f0c66b', INK, W); for (const y of [-16, -32, -48, -64]) line(x, [[-56, y], [56, y]], '#d9a94e', 1.4); poly(x, [[-70, -68], [0, -122], [70, -68]], '#c2453f', INK, W); poly(x, [[8, -112], [62, -71], [10, -71]], '#a13733'); if (sn) poly(x, [[-70, -68], [0, -122], [70, -68], [56, -66], [40, -74], [22, -78], [0, -96], [-24, -78], [-42, -76], [-56, -65]], '#f5f9fc', INK, 1.4);
+    for (const a of [-46, 22]) { box(x, a, -54, 24, 24, 1.5, '#ffe58a', INK, W); line(x, [[a + 12, -54], [a + 12, -30]], INK, 1.5); line(x, [[a, -42], [a + 24, -42]], INK, 1.5); } box(x, -12, -48, 24, 48, 2, '#7a4a2e', INK, W); x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(6, -23, 2.2, 0, TAU); x.fill(); box(x, -20, -5, 40, 6, 1, '#9aa5b8', INK, 1.6);
+    /* the customer, out by the road */
+    x.translate(-84, 6); const hop = mood > 0 ? -5 * Math.abs(Math.sin((o.t || 0) * 6)) : 0, S = '#e3ab7c'; x.fillStyle = 'rgba(6,10,20,.3)'; x.beginPath(); x.ellipse(0, 1, 15, 3.5, 0, 0, TAU); x.fill(); x.translate(0, hop);
+    const limb = (q, c, z) => { line(x, q, INK, z + 3); line(x, q, c, z); }; limb([[-4, -26], [-5, -3]], '#35508c', 6); limb([[4, -26], [5, -3]], '#35508c', 6); for (const a of [-6, 6]) box(x, a - 5, -4, 10, 5, 2, '#f3f5f9', INK, 1.4);
+    if (mood > 0) { limb([[-8, -46], [-17, -58], [-14, -70]], '#8b5fd0', 5); limb([[8, -46], [17, -58], [14, -70]], '#8b5fd0', 5); } else if (!mood) { limb([[-8, -46], [-13, -36], [-12, -27]], '#8b5fd0', 5); limb([[8, -46], [15, -52], [13, -63]], '#8b5fd0', 5); }
+    poly(x, [[-9, -50], [9, -50], [8, -25], [-8, -25]], '#8b5fd0', INK, 1.8); if (mood < 0) { limb([[-9, -46], [-12, -38], [5, -36]], '#8b5fd0', 5); limb([[9, -46], [12, -37], [-4, -40]], '#8b5fd0', 5); }
+    for (const [a, y] of mood > 0 ? [[-14, -72], [14, -72]] : mood < 0 ? [[7, -36], [-6, -40.5]] : [[-12, -25], [13, -65]]) { x.beginPath(); x.arc(a, y, 3.6, 0, TAU); x.fillStyle = S; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); }
+    x.beginPath(); x.arc(0, -61, 10, 0, TAU); x.fillStyle = S; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke(); poly(x, [[-10.5, -60], [-11, -68], [-5, -74], [4, -74], [11, -68], [10.5, -61], [7, -66], [0, -68], [-7, -66]], '#4a2c1c', INK, 1.4); x.fillStyle = INK; for (const a of [-3.6, 3.6]) { x.beginPath(); x.arc(a, -61, 1.4, 0, TAU); x.fill(); } x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); if (mood > 0) { x.arc(0, -58, 4, 0.15, Math.PI - 0.15); x.closePath(); x.fillStyle = '#fff'; x.fill(); } else if (mood < 0) x.arc(0, -52.5, 3.4, Math.PI + 0.4, -0.4); else { x.moveTo(-2.5, -55.5); x.lineTo(2.5, -55.5); } x.stroke(); if (mood < 0) { line(x, [[-6, -65.5], [-2, -63.8]], INK, 1.5); line(x, [[6, -65.5], [2, -63.8]], INK, 1.5); }
+    x.restore();
+  }
+  /* rain or snow over the view */
+  function weather(x, o) {
+    if (!o.wet && !o.snow || !o.pizza) return; const { w, h, nar } = o, t = o.t || 0, n = nar ? 34 : 70, H = o.floor; x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
+    if (o.wet) { x.strokeStyle = 'rgba(190,215,245,.42)'; x.lineWidth = nar ? 1 : 1.4; x.beginPath(); for (let i = 0; i < n; i++) { const v = 1.5 + hash(i), y = ((hash(i + 20) + t * v) % 1) * (H + 30) - 20, a = hash(i + 60 + Math.floor(hash(i + 20) + t * v)) * w * 1.1, l = (nar ? 8 : 14) * (0.7 + 0.5 * hash(i)); x.moveTo(a, y); x.lineTo(a - l * 0.22, y + l); } x.stroke(); }
+    else { x.fillStyle = '#fff'; for (let i = 0; i < n; i++) { const v = 0.09 + 0.07 * hash(i), u = hash(i + 20) + t * v, y = (u % 1) * (H + 12) - 6, a = (hash(i + 60 + Math.floor(u)) * w * 1.1 + 12 * Math.sin(t * 1.2 + i) + w) % w; x.beginPath(); x.arc(a, y, (1.1 + 1.5 * hash(i + 5)) * (nar ? 0.7 : 1), 0, TAU); x.fill(); } }
+    x.restore();
+  }
+
+  function trip(x, o) {
+    const { w, h, floor, L, nar, ice, wet, snow, run, path, cx, vx } = o, { vy, D } = eye(o), u = nar ? 0.55 : 1, C = look(o), sm = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+    /* follow the road ahead: where its middle is, which way it heads and how it is banked */
+    const S = path.s, A = [], K = path.k, B = path.tilt; let X = 0, Z = 0, F = 0; for (let j = 0; j < S.length; j++) { if (j) { const d = S[j] - S[j - 1], m = (K[j] + K[j - 1]) / 2 * d; /* the view never turns past the side, so the far end of the road is always there to see */ const g = 1.25 * Math.tanh((F + m / 2) / 1.25); X -= Math.sin(g) * d; Z += Math.cos(g) * d; F += m; } const g = 1.25 * Math.tanh(F / 1.25); A.push({ s: S[j], X, Z, c: Math.cos(g), n: Math.sin(g), b: B[j], sb: Math.sin(B[j]), cb: Math.cos(B[j]), H: L / 2 * Math.abs(Math.sin(B[j])) }); }
+    const far = A[A.length - 1].s, last = A.length - 1; let hint = 0; const at = s => { if (A[hint].s > s) hint = 0; while (hint < last - 1 && A[hint + 1].s < s) hint++; const p = A[hint], q = A[hint + 1], t = Math.max(0, Math.min(1, (s - p.s) / (q.s - p.s))), r = {}; for (const k in p) r[k] = p[k] + (q[k] - p[k]) * t; return r; };
+    const eyeTo = (Xw, Y, Zw) => { const k = D / (D + Math.max(-D * 0.4, Zw)); return [vx + (cx + Xw - vx) * k, vy + (floor - Y - vy) * k, k]; }, land = (a, d, Y = 0) => eyeTo(a.X + d * a.c, Y, a.Z + d * a.n), deck = (a, d, Y = 0) => land(a, d * a.cb, a.H + d * a.sb + Y);
+    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); skyline(x, o, vy, u); x.fillStyle = C.grass; x.fillRect(0, vy, w, h - vy);
+    for (const sd of [-1, 1]) for (const [p, q] of [[95, 150], [215, 300], [400, 560], [760, 1000]]) poly(x, [...A.map(a => land(a, sd * (L / 2 + p * u))), ...A.slice().reverse().map(a => land(a, sd * (L / 2 + q * u)))], C.stripe);
+    const E = L / 2, cr = nar ? 12 : 18, tone = snow ? { base: '#9aabbc', worn: '#74859a', seam: '#8595a7', lip: '#e4ecf3', skirt: '#c6d3de' } : ice ? { base: '#6d9fbd', worn: '#8bbad3', seam: '#6d9fbd', lip: '#7b8f8c', skirt: '#2d6660' } : { base: '#2e3b50', worn: '#222c3f', seam: '#263145', lip: '#6b6a63', skirt: '#2c5f47' };
+    const bands = ice ? [[-0.2, -0.13, tone.worn], [0.13, 0.17, tone.worn]] : [[-0.17, -0.1, tone.worn], [0.1, 0.17, tone.worn], ...(wet ? [[-0.29, -0.24, '#3e5470'], [-0.03, 0.04, '#394c67'], [0.25, 0.28, '#3e5470']] : [])];
+    /* things that stay at one place on the road, wherever the car is */
+    const list = (gap, from, to, go) => { const k0 = Math.floor(run / gap), s0 = -(run - k0 * gap), out = []; for (let i = 0; i < 160; i++) { const s = s0 + i * gap; if (s > Math.min(far, to)) break; if (s >= from) out.push(go(s, k0 + i)); } return out; };
+    const things = [];
+    list(nar ? 170 : 300, 0, 3600, s => { if (!ice) things.push([s, 0, () => { const a = at(s); line(x, [deck(a, -E * 0.88), deck(a, E * 0.88)], tone.seam, Math.max(0.6, 2 * land(a, 0)[2])); }]); });
+    list(ice ? (nar ? 60 : 105) : nar ? 110 : 190, 0, 3200, (s, i) => things.push([s, 0, () => { const d = (hash(i * 3.7) - 0.5) * 0.64 * L; if (ice) return line(x, [deck(at(s), d), deck(at(s + (nar ? 26 : 46)), d)], '#d3eaf6', Math.max(0.6, 2.4 * land(at(s), 0)[2])); if (s < 0) return; const l = nar ? 30 : 52, q = []; for (let j = 0; j < 14; j++) q.push(deck(at(Math.max(0, s + l / 2 * (1 + Math.sin(j * TAU / 14)))), d + L * 0.045 * Math.cos(j * TAU / 14))); poly(x, q, snow ? '#dfe8f0' : '#5d7fa3'); }]));
+    /* trees stand on the ground on both sides; none where the bank is so high that only a treetop would show */
+    for (const sd of [-1, 1]) list(nar ? 150 : 250, nar ? 14 : 24, 6000, (s, i) => { const z = hash(i * 2.3 + (sd > 0 ? 77 : 0)), a = at(s), up = sd * a.sb * L; if (up > 50 * u || sd > 0 && (o.houses || []).some(q => s > q[0] - 330 * u && s < q[0] + 60 * u)) return; const p = land(a, sd * (E + (nar ? 74 : 120) + (nar ? 90 : 170) * z)), k = p[2] * u * (0.95 + 0.5 * hash(i + 40 + sd)) * Math.min(1, (50 * u - up) / (22 * u)); if (k > 0.05) things.push([s, up > 6 ? -1 : 3, () => tree(x, p, k, hash(i + 11 + sd * 5) > 0.42, o)]); });
+    /* the guardrail follows the outer edge of every bank and sinks away where the road is flat */
+    const lift = (a, sd) => sm((sd * a.sb * L / (90 * u) - 0.12) / 0.5), hit = o.hit && o.hit.side > 0 ? o.hit.k * 9 * u * Math.min(1, o.hit.t / 0.06) : 0, out = s => hit * Math.max(0, 1 - s / (170 * u)) ** 1.5, rail = (a, sd, y, m = 1) => land(a, sd * (E * a.cb + cr * 0.5 + out(a.s) * m), 2 * a.H + y * u * lift(a, sd));
+    for (const sd of [-1, 1]) {
+      list(nar ? 80 : 140, 0, 4200, s => { const a = at(s); if (lift(a, sd) > 0.05) things.push([s, 1, () => line(x, [rail(a, sd, 0), rail(a, sd, 22)], '#6d7c94', Math.max(0.7, 5 * u * land(a, 0)[2]))]); });
+      list(nar ? 320 : 560, nar ? 40 : 70, 9000, s => { const a = at(s), z = lift(a, sd); if (z > 0.05) things.push([s, 2, () => { const p = land(a, sd * (E * a.cb + cr * 0.9), 2 * a.H), k = p[2] * u * z; if (k < 0.05) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(0.8, 3 * k)); const bw = 30 * k, bh = 36 * k, b0 = p[1] - 72 * k, c = q => p[0] - sd * (0.5 - q) * -bw; box(x, p[0] - bw / 2, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.6, 1.4 * k)); poly(x, [[0.62, 0.14], [0.88, 0.14], [0.42, 0.5], [0.88, 0.86], [0.62, 0.86], [0.14, 0.5]].map(([q, r]) => [p[0] + sd * (q - 0.5) * bw, b0 + bh * r]), '#1a1f2c'); }]); });
+    }
+    for (const [s, mood] of o.houses || []) if (s > 8 && s < Math.min(far, 9000)) things.push([s, 3, () => { const a = at(s), p = land(a, E + (nar ? 82 : 128)); house(x, p, p[2] * u * 1.35, mood, o); }]);
+    things.sort((p, q) => q[0] - p[0] || p[1] - q[1]);
+    /* from far to near in pieces, so that a near bank hides what lies behind it */
+    const G = 5; let n = 0; for (let j1 = last; j1 > 0; j1 -= G) {
+      const j0 = Math.max(0, j1 - G), q = A.slice(j0, Math.min(last, j1 + 1) + 1), back = q.slice().reverse(), strip = (f, g, c) => poly(x, [...q.map(f), ...back.map(g)], c), s0 = j0 ? A[j0].s : -1, mine = []; while (n < things.length && things[n][0] > s0) mine.push(things[n++]);
+      for (const t of mine) if (t[1] < 0) t[2]();
+      for (const sd of [-1, 1]) { if (q.some(a => sd * a.sb > 0.004)) strip(a => land(a, sd * (E * a.cb + cr), Math.max(0, sd * a.sb) * L), a => land(a, sd * (E * a.cb + cr + Math.max(0, sd * a.sb) * L * 0.35)), tone.skirt); strip(a => land(a, sd * E * a.cb, Math.max(0, sd * a.sb) * L), a => land(a, sd * (E * a.cb + cr), Math.max(0, sd * a.sb) * L), tone.lip); }
+      strip(a => deck(a, -E), a => deck(a, E), tone.base); for (const [d0, d1, c] of bands) strip(a => deck(a, d0 * L), a => deck(a, d1 * L), c);
+      for (const t of mine) if (t[1] === 0) t[2]();
+      strip(a => deck(a, -0.385 * L), a => deck(a, -0.36 * L), '#ffcf3f'); strip(a => deck(a, 0.36 * L), a => deck(a, 0.385 * L), '#f4f7fb');
+      for (const t of mine) if (t[1] === 1) t[2]();
+      for (const sd of [-1, 1]) if (q.some(a => lift(a, sd) > 0.02)) { strip(a => rail(a, sd, 9), a => rail(a, sd, 22, 1.25), '#a9b6c9'); strip(a => rail(a, sd, 14, 1.1), a => rail(a, sd, 16.5, 1.1), '#75849d'); line(x, q.filter(a => lift(a, sd) > 0.02).map(a => rail(a, sd, 22, 1.25)), '#e3eaf4', 1); }
+      for (const t of mine) if (t[1] > 1) t[2]();
+    }
+    x.restore(); trip.far = A.map(a => land(a, 0));
+  }
+
   function road(x, o) {
     const { w, h, floor, L, a, nar, ice, race, run, wet, snow } = o, { vy } = eye(o), P = lens(o), S = Math.sin(a), Co = Math.cos(a), n = 32, far = o.bend * 1.3, at = [], u = nar ? 0.55 : 1; for (let i = 0; i <= n; i++) at.push(far * (i / n) ** 2.4);
     const on = (d, s, up = 0) => P(d * Co, d * S + up, s), band = (d0, d1, c) => poly(x, [...at.map(s => on(d0, s)), ...at.slice().reverse().map(s => on(d1, s))], c), side = (X0, Y0, X1, Y1, c) => poly(x, [...at.map(s => P(X0, Y0, s)), ...at.slice().reverse().map(s => P(X1, Y1, s))], c);
     const each = (gap, from, go) => { const s0 = -(run % gap), k0 = Math.floor(run / gap); for (let i = Math.min(38, Math.floor(far / gap)); i >= 0; i--) { const s = s0 + i * gap; if (s >= from && s < far) go(s, k0 + i); } };
     x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
     /* dusk sky, hills and, far away, a flyover or a grandstand: all dim */
-    const own = () => { if (o.flip) { x.translate(w, 0); x.scale(-1, 1); } }, U = d => o.flip ? L - d : d, strip = (d0, d1, c) => band(U(d0), U(d1), c); x.save(); own();
     const g = x.createLinearGradient(0, 0, 0, vy); g.addColorStop(0, '#0e1a33'); g.addColorStop(1, '#27456b'); x.fillStyle = g; x.fillRect(0, 0, w, vy + 1); const hill = (amp, c, f, ph) => { x.beginPath(); x.moveTo(0, vy + 1); for (let i = 0; i <= 40; i++) { const q = i / 40; x.lineTo(w * q, vy - amp * u * (0.55 + 0.3 * Math.sin(q * f + ph) + 0.15 * Math.sin(q * f * 2.7 + ph * 2))); } x.lineTo(w, vy + 1); x.closePath(); x.fillStyle = c; x.fill(); }; hill(34, '#213c5e', 7, 1); 
     if (race) { const q = w * 0.62, b = w * 0.34, t = 24 * u; x.fillStyle = '#2a4468'; poly(x, [[q, vy], [q, vy - t * 0.45], [q + b, vy - t], [q + b, vy]], '#2a4468'); for (let i = 1; i < 4; i++) line(x, [[q + 3, vy - t * 0.45 * i / 4], [q + b, vy - t * i / 4]], '#3b5a83', 1); poly(x, [[q - 4, vy - t * 1.35], [q + b, vy - t * 1.75], [q + b, vy - t * 1.6], [q - 4, vy - t * 1.2]], '#35527a'); for (const i of [0.2, 0.55, 0.9]) line(x, [[q + b * i, vy - t * 1.3], [q + b * i, vy - t * 0.6]], '#35527a', 1.2); }
     else { const y = vy - 17 * u; x.fillStyle = '#35527a'; x.fillRect(w * 0.5, y, w * 0.5, 5 * u); x.fillStyle = '#2e4a70'; for (let q = w * 0.56; q < w; q += 62 * u) x.fillRect(q, y, 5 * u, vy - y); }
     hill(12, '#1f3b45', 11, 3);
-    x.restore();
     const grass = x.createLinearGradient(0, vy, 0, floor); grass.addColorStop(0, snow ? '#6d879b' : '#1f3f3c'); grass.addColorStop(1, snow ? '#a9bccb' : '#2b5339'); x.fillStyle = grass; x.fillRect(0, vy, w, h - vy);
     /* mown stripes on the grass inside the curve keep its bend readable */
-    for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(p * u, 0, q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); if (o.pizza) for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(L - p * u, 0, L - q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); side(-20 * u, 0, 0, 0, race ? '#8a7350' : snow ? '#dfe8f0' : '#6b6a63');
+    for (const [p, q] of [[-150, -95], [-300, -215], [-560, -400]]) side(p * u, 0, q * u, 0, snow ? 'rgba(255,255,255,.16)' : 'rgba(120,190,130,.07)'); side(-20 * u, 0, 0, 0, race ? '#8a7350' : snow ? '#dfe8f0' : '#6b6a63');
     /* grass on top of the bank, then the road */
-    const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], snow ? '#dfe8f0' : o.pizza ? '#6b6a63' : '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : snow ? '#9aabbc' : wet ? '#2e3b50' : '#3c4452');
-    if (ice) { strip(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); strip(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else { if (wet) { strip(L * 0.2, L * 0.25, 'rgba(150,195,235,.2)'); strip(L * 0.47, L * 0.55, 'rgba(150,195,235,.16)'); strip(L * 0.75, L * 0.78, 'rgba(150,195,235,.2)'); } for (const q of [0.36, 0.64]) strip(L * (q - 0.035), L * (q + 0.035), snow ? 'rgba(52,64,82,.62)' : 'rgba(12,17,28,.22)'); }
+    const top = [L * Co, L * S], cr = nar ? 12 : 18; side(top[0], top[1], top[0] + cr, top[1], snow ? '#dfe8f0' : '#335f40'); band(0, L, ice ? '#6d9fbd' : race ? '#323846' : snow ? '#9aabbc' : wet ? '#2e3b50' : '#3c4452');
+    if (ice) { band(L * 0.3, L * 0.36, 'rgba(226,244,255,.28)'); band(L * 0.62, L * 0.65, 'rgba(226,244,255,.22)'); } else { if (wet) { band(L * 0.2, L * 0.25, 'rgba(150,195,235,.2)'); band(L * 0.47, L * 0.55, 'rgba(150,195,235,.16)'); band(L * 0.75, L * 0.78, 'rgba(150,195,235,.2)'); } for (const q of [0.36, 0.64]) band(L * (q - 0.035), L * (q + 0.035), snow ? 'rgba(52,64,82,.62)' : 'rgba(12,17,28,.22)'); }
     /* puddles, or drifts of snow */
-    if (wet || snow) each(nar ? 110 : 190, 0, (s, i) => { const d = U(L * (0.2 + 0.6 * ((i * 0.618 + 1000) % 1))), l = (nar ? 30 : 52), wd = L * 0.045, q = []; if (s + l > far) return; for (let j = 0; j < 14; j++) q.push(on(d + wd * Math.cos(j * TAU / 14), s + l / 2 * (1 + Math.sin(j * TAU / 14)))); poly(x, q, snow ? 'rgba(240,246,252,.75)' : 'rgba(150,200,240,.42)'); });
-    if (ice) each(nar ? 60 : 105, 0, (s, i) => { const d = U(L * (0.16 + 0.66 * ((i * 0.618 + 1000) % 1))); if (s + 40 < far) line(x, [on(d, s), on(d, s + (nar ? 26 : 46))], 'rgba(240,250,255,.42)', Math.max(0.6, 2.4 * on(0, s)[2])); });
+    if (wet || snow) each(nar ? 110 : 190, 0, (s, i) => { const d = L * (0.2 + 0.6 * ((i * 0.618 + 1000) % 1)), l = (nar ? 30 : 52), wd = L * 0.045, q = []; if (s + l > far) return; for (let j = 0; j < 14; j++) q.push(on(d + wd * Math.cos(j * TAU / 14), s + l / 2 * (1 + Math.sin(j * TAU / 14)))); poly(x, q, snow ? 'rgba(240,246,252,.75)' : 'rgba(150,200,240,.42)'); });
+    if (ice) each(nar ? 60 : 105, 0, (s, i) => { const d = L * (0.16 + 0.66 * ((i * 0.618 + 1000) % 1)); if (s + 40 < far) line(x, [on(d, s), on(d, s + (nar ? 26 : 46))], 'rgba(240,250,255,.42)', Math.max(0.6, 2.4 * on(0, s)[2])); });
     else each(nar ? 170 : 300, 0, s => line(x, [on(L * 0.06, s), on(L * 0.94, s)], 'rgba(10,15,25,.4)', Math.max(0.6, 2 * on(0, s)[2])));
     if (race) { const gp = nar ? 38 : 64, kerb = (d0, d1) => { band(d0, d1, '#e9eef6'); each(gp * 2, -gp, s => { const p = Math.max(0, s), q = Math.min(far, s + gp); if (q > p) poly(x, [on(d0, p), on(d1, p), on(d1, q), on(d0, q)], '#d2485a'); }); }; kerb(0, L * 0.065); kerb(L * 0.935, L); band(L * 0.085, L * 0.1, '#e9eef6'); band(L * 0.9, L * 0.915, '#e9eef6'); }
-    else { strip(L * 0.115, L * 0.14, '#ffcf3f'); strip(L * 0.86, L * 0.885, '#f4f7fb'); }
+    else { band(L * 0.115, L * 0.14, '#ffcf3f'); band(L * 0.86, L * 0.885, '#f4f7fb'); }
     /* a steel guardrail with curve signs, or a concrete wall with a fence */
     const X = top[0] + cr * 0.5, Y = top[1], post = (s, y0, y1, c, wd) => { const p = P(X, Y + y0 * u, s), q = P(X, Y + y1 * u, s); line(x, [p, q], c, Math.max(0.8, wd * u * p[2])); }, bump = o.hit && o.hit.side > 0 ? o.hit.k * 9 * u * Math.min(1, o.hit.t / 0.06) : 0, out = s => race ? 0 : bump * Math.max(0, 1 - s / (170 * u)) ** 1.5, rail = (y0, y1, c) => poly(x, [...at.map(s => P(X + out(s), Y + y0 * u, s)), ...at.slice().reverse().map(s => P(X + out(s) * 1.25, Y + y1 * u, s))], c);
     if (race) { each(nar ? 90 : 160, 0, s => post(s, 26, 62, '#5d7090', 2.4)); for (const y of [38, 50, 62]) line(x, at.map(s => P(X, Y + y * u, s)), 'rgba(130,150,185,.55)', 1); rail(0, 26, '#8d99ac'); rail(20, 26, '#4f79c9'); if (bump) { const q = 60 + 260 * o.hit.k, z = [0, q * 0.5 * u, q * u]; for (const [y, d] of [[6, 1], [11, 0.75], [15.5, 0.5]]) line(x, z.map((s, i) => P(X, Y + (y + (i === 1 ? 1.4 : 0)) * u, s * d)), '#3f4a5e', nar ? 1.4 : 2.4); } each(nar ? 130 : 230, 0, s => post(s, 1, 19, '#6b778c', 1.6)); }
-    else for (const [sd, from, to] of o.rails || [[1, 0, far]]) {
-      /* one guardrail, turned down into the ground at any end that shows, with curve signs behind it on the outer edge */
-      const end = Math.min(to, far), X1 = sd > 0 ? X : -cr * 0.5, Y1 = sd > 0 ? Y : 0, z = o.rails ? s => Math.max(0, Math.min(1, from > 0 ? (s - from) / (90 * u) : 1, to < far ? (to - s) / (90 * u) : 1)) : () => 1; if (end <= from) continue;
-      const list = o.rails ? [from, ...at.filter(s => s > from && s < end), ...(from > 0 ? [from + 90 * u] : []), ...(to < far ? [to - 90 * u] : []), end].filter(s => s >= from && s <= end).sort((p, q) => p - q) : at, pt = (s, y, m) => P(X1 + sd * out(s) * m, Y1 + y * u * z(s), s), strap = (y0, y1, c) => poly(x, [...list.map(s => pt(s, y0, 1)), ...list.slice().reverse().map(s => pt(s, y1, 1.25))], c), here = (gap, a0, go) => each(gap, a0, s => { if (s >= from && s <= end) go(s); });
-      here(nar ? 80 : 140, 0, s => { const p = P(X1, Y1, s), q = P(X1, Y1 + 22 * u * z(s), s); line(x, [p, q], '#6d7c94', Math.max(0.8, 5 * u * p[2])); }); strap(9, 22, '#a9b6c9'); strap(14, 16.5, '#75849d'); line(x, list.map(s => pt(s, 22, 1.25)), '#e3eaf4', 1);
-      if (sd > 0) here(nar ? 320 : 560, nar ? 40 : 70, s => { const p = P(X + cr * 0.4, Y, s), k = p[2] * u; if (k < 0.1) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(1, 3 * k)); const bw = 30 * k, bh = 36 * k, a0 = p[0] - bw / 2, b0 = p[1] - 72 * k; box(x, a0, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.8, 1.4 * k)); poly(x, [[a0 + bw * 0.62, b0 + bh * 0.14], [a0 + bw * 0.88, b0 + bh * 0.14], [a0 + bw * 0.42, b0 + bh * 0.5], [a0 + bw * 0.88, b0 + bh * 0.86], [a0 + bw * 0.62, b0 + bh * 0.86], [a0 + bw * 0.14, b0 + bh * 0.5]], '#1a1f2c'); });
+    else {
+      each(nar ? 80 : 140, 0, s => post(s, 0, 22, '#6d7c94', 5)); rail(9, 22, '#a9b6c9'); rail(14, 16.5, '#75849d'); line(x, at.map(s => P(X + out(s) * 1.25, Y + 22 * u, s)), '#e3eaf4', 1);
+      each(nar ? 320 : 560, nar ? 40 : 70, s => { const p = P(X + cr * 0.4, Y, s), k = p[2] * u; if (k < 0.1) return; line(x, [p, [p[0], p[1] - 40 * k]], '#8d9ab0', Math.max(1, 3 * k)); const bw = 30 * k, bh = 36 * k, a0 = p[0] - bw / 2, b0 = p[1] - 72 * k; box(x, a0, b0, bw, bh, 2 * k, '#f5c63c', '#1a1f2c', Math.max(0.8, 1.4 * k)); poly(x, [[a0 + bw * 0.62, b0 + bh * 0.14], [a0 + bw * 0.88, b0 + bh * 0.14], [a0 + bw * 0.42, b0 + bh * 0.5], [a0 + bw * 0.88, b0 + bh * 0.86], [a0 + bw * 0.62, b0 + bh * 0.86], [a0 + bw * 0.14, b0 + bh * 0.5]], '#1a1f2c'); });
     }
     x.restore();
   }
@@ -64,8 +147,11 @@ window.Bank = (() => {
   function cut(x, o) {
     const { w, h, x0, floor, L, a, nar, ice, snow } = o, turf = snow ? '#dfe8f0' : '#4f8a5c', S = Math.sin(a), Co = Math.cos(a), T = [x0 + L * Co, floor - L * S], cr = nar ? 12 : 18, q = [Math.min(w - 2, T[0] + cr + (floor - T[1]) * 0.35), floor], E = [[0, floor], [x0, floor], T, [T[0] + cr, T[1]], q, [w, floor]];
     x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); poly(x, [...E, [w, h], [0, h]], '#3a3029'); line(x, [[0, floor + 1.5], [x0, floor + 1.5]], turf, nar ? 3 : 4); line(x, [T, [T[0] + cr, T[1]], q, [w, floor + 1.5]], turf, nar ? 3 : 4);
+    /* layers of soil in the pizza game's bank */
+    if (o.pizza) { x.save(); x.beginPath(); E.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.lineTo(w, h); x.lineTo(0, h); x.closePath(); x.clip(); const top = floor - L * 0.62, z = nar ? 0.55 : 1; [[0, '#6b5040'], [34, '#5a4236'], [84, '#4a372f'], [132, '#3d2e29']].forEach(([d, c], i) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, h); for (let j = 0; j <= 20; j++) { const X = x0 + (w - x0) * j / 20, g = floor - Math.max(0, Math.min(X - x0, L * Co)) * Math.tan(a); x.lineTo(j ? X : 0, Math.min(floor + 2, i ? g + d * z + 5 * z * Math.sin(j * 1.1 + i * 2) : top - 200)); } x.lineTo(w, h); x.closePath(); x.fill(); }); x.fillStyle = '#33272a'; x.fillRect(0, floor + (nar ? 2 : 3), w, h); x.restore(); line(x, [[0, floor + 1.5], [x0, floor + 1.5]], turf, nar ? 3 : 4); line(x, [T, [T[0] + cr, T[1]], q, [w, floor + 1.5]], turf, nar ? 3 : 4); }
     /* stones in the fill, kept inside the bank */
     let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; rnd(); rnd(); x.fillStyle = '#4f4337'; for (let i = 0; i < 60; i++) { const d = rnd() * L * Co, y = rnd() * L * 0.62 + 5; if (d * Math.tan(a) - y < (nar ? 14 : 26)) continue; x.beginPath(); x.ellipse(x0 + d, floor - y, nar ? 1.8 : 3, nar ? 1.1 : 1.9, i, 0, TAU); x.fill(); }
+    if (o.pizza) for (let i = 0; i < 9; i++) { const d = (0.3 + 0.68 * hash(i + 3)) * L * Co, y = hash(i + 33) * d * Math.tan(a), z = (nar ? 3.4 : 7) * (0.7 + 0.7 * hash(i + 70)); if (d * Math.tan(a) - y < (nar ? 20 : 40) || y < z) continue; poly(x, [[-1, 0.3], [-0.7, -0.6], [0.1, -0.85], [0.9, -0.4], [1, 0.35], [0.2, 0.75]].map(p => [x0 + d + p[0] * z, floor - y + p[1] * z]), i % 2 ? '#8b8794' : '#75717f', INK, nar ? 1 : 1.5); }
     /* asphalt on a gravel bed */
     x.translate(x0, floor); x.rotate(-a); const t = nar ? 3.6 : 7; x.fillStyle = '#7a6f62'; x.fillRect(0, t, L, t * 0.45); x.fillStyle = ice ? '#4b5a6b' : '#232936'; x.fillRect(0, 0, L, t); if (ice) { x.fillStyle = '#d8f1ff'; x.fillRect(0, 0, L, t * 0.36); } x.strokeStyle = ice ? '#f2fbff' : '#a5b2c6'; x.lineWidth = nar ? 1.4 : 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(L, 0); x.stroke(); x.restore();
   }
@@ -164,5 +250,5 @@ window.Bank = (() => {
     if (side > 0 && t < 0.2) { const c = [far - 2 * cs - S * 16 * cs + 6 * cs, floor - tall - Co * 24 * cs], R = (9 + 21 * k) * cs * (t < 0.05 ? 0.5 + t * 10 : 1 - (t - 0.05) * 2.5); for (const [m, col, ed] of [[1, '#ffd23f', '#0b1220'], [0.52, '#fff', null]]) poly(x, Array.from({ length: 16 }, (_, i) => { const q = R * m * (i % 2 ? 0.5 : i % 4 ? 0.85 : 1.1); return [c[0] + q * Math.cos(i * TAU / 16 + 0.2), c[1] + q * Math.sin(i * TAU / 16 + 0.2)]; }), col, ed, nar ? 0.9 : 1.4); }
     x.restore();
   }
-  return { road, cut, car, crash };
+  return { road, cut, car, crash, trip, weather, tree };
 })();

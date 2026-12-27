@@ -78,7 +78,7 @@
       steps: ['On the first swing, you push. Press <b>Push</b> each time you want to push him.', 'On the next three, a pusher keeps to your beat. Use <b>Start timing</b> to time his swing.', 'Set the <b>Push frequency</b> and press <b>Start pushing</b>. Ring the bell before the pushes run out.'] },
     /* ---- both courses */
     'motion-graphs': { t: 'Match the Graph', c: '#7cc8ff', e: 'graph', goal: 'Get Mr. Li’s scooter to ride exactly like the graph says.',
-      steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph and choose how he starts.', 'Press <b>Start</b> and keep his line on the graph.'] },
+      steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph, then choose how he starts.', 'Set the lever under the graph and press <b>Start</b>.', 'Move the lever, or press the arrow keys, to keep his line inside the band.'] },
     'projectile-motion': [
       { when: 'commander', t: 'Defend the Castle!', c: '#8fa8ff', e: 'ball', goal: 'Knock the enemy commander off the horse. You get three cannonballs.',
         steps: ['Read where the commander is: how far away, and how far up or down.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Fire</b>. Miss three times and the army keeps coming.'] },

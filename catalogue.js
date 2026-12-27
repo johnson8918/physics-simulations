@@ -50,7 +50,7 @@ const SIMULATIONS = [
   // SPH3U, chapter 1
   { course: 'SPH3U', chapters: [1], sections: ['1.3b', '1.4'], title: "Motion graphs",
     page: 'sph3u/motion-graphs.html',
-    about: "Drive a car and watch its position, velocity and acceleration graphs draw together." },
+    about: "Ride Mr. Li’s scooter to match a graph, or drive a car and watch all three graphs draw together." },
 
   // SPH3U, chapter 2
   { course: 'SPH3U', chapters: [2], sections: ['2.2b'], title: "Crossing the river",
@@ -181,7 +181,7 @@ const SIMULATIONS = [
   // SPH4U, chapter 1
   { course: 'SPH4U', chapters: [1], sections: ['1.1', '1.2'], title: "Motion graphs",
     page: 'sph4u/motion-graphs.html',
-    about: "Drive a car and watch its position, velocity and acceleration graphs draw together." },
+    about: "Ride Mr. Li’s scooter to match a graph, or drive a car and watch all three graphs draw together." },
   { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Projectile motion",
     page: 'sph4u/projectile-motion.html',
     about: "Defend a castle with a cannon, or fire from level ground, and watch both velocity components." },
