@@ -352,9 +352,9 @@ html.full .tw>.panel,html.full.bare .tw>.panel{grid-area:4/1}}
     /* the panel's height changes, and with it the room for the picture in full screen */
     all.forEach(b => b.addEventListener('click', () => { if (document.documentElement.matches('.wide,.full')) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); }));
     if (location.hash === '#game' && bg.getAttribute('aria-pressed') !== 'true') bg.click();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=12'; document.head.append(s); } /* the start screen and the How to play button */
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=14'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=1'; document.head.append(s); } /* the game's buttons on the picture */
-    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=5'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
+    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=7'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 

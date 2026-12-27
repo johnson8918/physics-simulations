@@ -20,6 +20,8 @@
     'crossing-a-river': { box: { gx: 'm', gh: '°', gt: 's' } },
     'river-crossing': { box: { gx: 'm', gh: '°', gt: 's' } },
     'circuits': { fine: ['gi'], box: { gi: 'A' } },
+    'faraday-ring': { fine: ['ga'], box: { ga: 'turns' } },
+    'terminal-speed': { box: { ga: 'm²', gc: 'm²', gh: 'm' } },
     'coffee-for-mr-li': { box: { ga: t => /mass/i.test(t) ? 'g' : '°C' } },
     'doppler-and-mach-cone': { box: { gv: 'km/h', gm: '', gt: 's' } },
     'elevator': { box: { gs: 'N' } },
@@ -74,7 +76,7 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
   /* what was typed, as a number: 15, 15.2, 15,2, 14,000, 1.5e3, 1.5 × 10^3 or 1.5 × 10³, with or without its unit. null when it is none of these */
   const UP = '⁰¹²³⁴⁵⁶⁷⁸⁹', read = (t, unit, lo, hi) => {
     t = t.trim().replace(/[−–]/g, '-').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, q => '^' + [...q].map(c => c === '⁻' ? '-' : UP.indexOf(c)).join(''));
-    const u = unit.replace(/^× 10.*? /, ''); if (u && t.toLowerCase().endsWith(u.toLowerCase())) t = t.slice(0, -u.length);
+    const u = unit.replace(/^× 10.*? /, ''); for (const w of [u, u.replace('²', '^2'), u.replace('²', '2')]) if (w && t.toLowerCase().endsWith(w.toLowerCase())) { t = t.slice(0, -w.length); break; }
     t = t.replace(/\s+/g, '').replace(/[×x*·]10\^?\(?([+-]?\d+)\)?$/i, 'e$1');
     if (/^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(t)) { const v = +t.replace(/,/g, ''); if (v >= lo && v <= hi || t.split(',').length > 2) return v; }
     t = t.replace(',', '.'); return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t) ? +t : null;

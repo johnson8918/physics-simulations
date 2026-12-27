@@ -68,6 +68,10 @@
     /* ---- Grade 11 */
     'circuits': { t: 'Don’t Blow the Fuse', c: '#ffd35c', e: 'note', goal: 'Get Mr. Li’s house ready for the party without blowing the fuse.',
       steps: ['Read what each device needs and how much current the fuse can take.', 'Choose <b>Series</b> or <b>Parallel</b> for each device.', 'Work out the current through the fuse, then type it in or use the slider.', 'Press <b>Throw the switch</b>, or tap it in the picture. The wiring and your number both have to be right.'] },
+    'faraday-ring': { t: 'Boom or Brew', c: '#ffc27a', e: 'mug', goal: 'Wind the transformer so that Mr. Li’s coffee maker gets the voltage it needs.',
+      steps: ['Read the numbers on the machine.', 'Work out the missing number of <b>turns</b>, then type it in or use the slider.', 'Press <b>Switch on</b>. Too little and he falls asleep. Too much and it goes boom.'] },
+    'terminal-speed': { t: 'Catch That Pizza', c: '#8fc8ea', e: 'pizza', goal: 'Catch Mr. Li’s falling pizza, then land softly enough to save his coffee.',
+      steps: ['Read the numbers and work out the <b>body area</b> he needs. Type it in or use the slider, then press <b>Jump!</b>', 'Answer one quick question while he falls.', 'Work out the parachute’s <b>area</b>, or the <b>height</b> where it is fully open. Press <b>Open the parachute</b>.', 'Too fast spills the coffee. Too slow, and the wind takes him into the river.'] },
     'coffee-for-mr-li': { t: 'Coffee for Mr. Li', c: '#5fd0c0', e: 'mug', goal: 'Mix the coffee to exactly the temperature Mr. Li ordered.',
       steps: ['Read his order on the chalkboard. One number is missing.', 'Work it out, then type it in or use the slider.', 'Press <b>Pour and serve</b> and brace for his review.'] },
     'elevator': { t: 'Guess the Scale', c: '#7cc8ff', e: 'scale', goal: 'Work out what the scale will read before you ride.',
