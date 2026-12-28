@@ -1,6 +1,7 @@
 /* The Share button in the bar over the picture, between Expand and Full screen, on every page (Johnson, Dec 27: "a share button next to the expand and full screen ... for students to share their high scores").
    It shares the tab that is open: the game, the simulation, or the quiz while it is open. Each has its own address:
      .../banked-curve.html#game   .../banked-curve.html#simulation   .../pulses.html#quiz   .../pulses.html (a page with one side only)
+   A page with a toggle of its own can give window.ShowSide, the word for the side that is open: .../refraction.html?show=light#simulation
    The address decides the side for that visit, whatever the visitor's own mode is, and changes nothing that they have saved.
    The panel (his words: "the first link says copy link, and then the next button says copy score plus link"):
      Copy link             the link alone
@@ -37,7 +38,7 @@ window.Share = (() => {
     const gt = D.querySelector('.gt'), b = gt && gt.querySelectorAll('button')[1], quizOn = !!D.querySelector('.vw .qz-in.on'), tab = !!e.play && !!b;
     const side = quizOn ? 'quiz' : tab && b.getAttribute('aria-pressed') === 'true' ? 'game' : 'simulation', kind = side === 'game' && gt.dataset.kind === 'challenge' ? 'challenge' : side;
     /* the page's own clean address. The course is named only where one page serves both */
-    const url = location.origin + location.pathname + (same.length > 1 && e !== same[0] ? '?course=' + e.course : '') + (side === 'quiz' ? '#quiz' : tab ? '#' + side : '');
+    const url = location.origin + location.pathname + (same.length > 1 && e !== same[0] ? '?course=' + e.course : side !== 'game' && side !== 'quiz' && window.ShowSide && ShowSide() ? '?show=' + ShowSide() : '') + (side === 'quiz' ? '#quiz' : tab ? '#' + side : '');
     const name = side === 'game' ? e.play : e.title, z = side === 'game' && score(page) || { stars: 0, list: [] };
     const text = z.stars ? [name, ...z.list.map(t => '  • ' + t), 'Can you beat it?'].join('\n') : name;
     return { side, kind, url, name, stars: z.stars, text, subject: z.stars ? name + (/[.!?]$/.test(name) ? ' ' : ': ') + 'Can you beat my score?' : name };

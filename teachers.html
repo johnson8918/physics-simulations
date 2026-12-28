@@ -84,9 +84,9 @@ header #book{margin-top:5px;color:#c4cee0;font-size:15px}
 </div>
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">This page needs JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes, and free for any teacher to use.</p></div></footer>
-<script src="catalogue.js?v=83"></script>
-<script src="assets/sheets.js?v=24"></script>
-<script src="assets/teachers.js?v=8"></script>
+<script src="catalogue.js?v=84"></script>
+<script src="assets/sheets.js?v=25"></script>
+<script src="assets/teachers.js?v=9"></script>
 <script>
 {
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -103,9 +103,9 @@ function words(s) {
 }
 /* the sheets to print, from assets/sheets.js. An investigation is about the simulation, so it shows in Education mode */
 function sheets(s) {
-  const k = s.page.split('/').pop().replace('.html', ''), i = !games && SHEETS.investigations[k], name = esc(games ? s.play || s.title : s.demo || s.title);
+  const k = s.page.split('/').pop().replace('.html', ''), two = SHEETS.sides[k], i = !games && !two && SHEETS.investigations[k], name = esc(games ? s.play || s.title : s.demo || s.title);
   const a = (url, icon, words, c = '') => `<a${c} href="${esc(url)}" target="_blank" rel="noopener" aria-label="${words}: ${name}, opens in a new tab">${SHEETS[icon]}${words}</a>`;
-  const all = (i ? a(SHEETS.pdf(i.sheet), 'clip', 'Investigation lab', ' class="i"') + (i.lab ? a(SHEETS.pdf(i.lab), 'clip', 'Longer lab' + (i.minutes ? `, ${i.minutes} min` : '')) : '') : '') + (SHEETS.worksheets.includes(k) ? a(SHEETS.worksheet(k, s.course, games), 'print', 'Worksheet') : '');
+  const all = (i ? a(SHEETS.pdf(i.sheet), 'clip', 'Investigation lab', ' class="i"') + (i.lab ? a(SHEETS.pdf(i.lab), 'clip', 'Longer lab' + (i.minutes ? `, ${i.minutes} min` : '')) : '') : '') + (two ? (games ? '' : two.map(q => a(SHEETS.pdf(SHEETS.investigations[q[0]].sheet), 'clip', 'Lab: ' + q[1], ' class="i"')).join('')) + two.map(q => a(SHEETS.worksheet(q[0], s.course, games), 'print', 'Worksheet: ' + q[1])).join('') : SHEETS.worksheets.includes(k) ? a(SHEETS.worksheet(k, s.course, games), 'print', 'Worksheet') : '');
   return all && `<div class="sh">${all}</div>`;
 }
 function entry(s, n) {

@@ -91,9 +91,7 @@ const FIVE = {
     game: { 'Steer by Hand Rules': 'Round 1 starts with conventional current and switches to electron flow after two rings, so ask which hand to use before each ring. Everyone opens that hand and turns it until the palm pushes the ship toward the ring. Read the direction from the thumbs, set it and press **Go**. A wrong pick costs a shield, so ask for a second opinion first.',
       '*': 'Put one question on the projector and count down from three, so that everyone shows a hand at the same moment. Pick the answer that most hands show, and let the hand on the screen go through it. Anyone who had it another way turns their hand slowly to compare.' } },
   'sph3u/motor-and-generator': {
-    sim: 'Run the **Motor** with the **Split ring**, and ask what the coil will do with slip rings instead. Swap them and watch for half a minute. Then switch to **Generator**, and ask which ring gives a voltage like the one from a wall outlet.' },
-  'sph3u/split-ring': {
-    sim: 'Press **Step 1**, and have students find the force on each side of both coils with RHR #3. Do the same at **Step 3**, and ask what is different between the two motors now. Then press **Play** to see what comes of it.' },
+    sim: 'Open **Compare rings** at **Step 1**, and have students find the force on each side of both coils with RHR #3. Do the same at **Step 3**, ask what is different now, and press **Play**. Then switch to **Generator**, and ask which ring gives a voltage like the one from a wall outlet.' },
   'sph3u/faraday-ring': {
     sim: 'Ask what the needle will do when the switch closes and stays closed. Press **Close the switch**, wait a while, and open it again. Students describe in one sentence what was happening to the field each time the needle moved.',
     game: 'Ask only one thing first: does the voltage have to step up or step down? Then pairs work out the missing number of turns. Press **Switch on** with the most common answer, and let Mr. Li be the judge.' },
@@ -170,12 +168,9 @@ const FIVE = {
   'sph4u/helical-motion': {
     sim: 'Set the electric field to 0 and give the charge some velocity along the magnetic field. Students sketch the path as seen **From the end** and **From the side**, and you check both views. Then add the electric field, and ask what happens to the distance between the coils.',
     game: 'Half of the class uses the distance across to find the speed across the field. The other half uses the distance between the patches to find the speed along it. Press **Launch** and see if the bears cheer.' },
-  'sph4u/water-waves': {
-    sim: 'Ask which of v, f and λ stays the same when the waves cross into the shallow water. Lower **Shallow-water speed**, and let students check with the readings. Then turn the waves, and ask for a sketch of the ray on both sides of the step.',
-    game: 'Find the angle in the shallow water from the two distances, with a right triangle. Then pairs work back to the angle of the wave machine, and find the frequency that the board needs. Press **Make waves** and see how the surfer does.' },
   'sph4u/refraction': {
-    sim: 'Put glass on top and air below, and raise **Angle of incidence** slowly from 0°. Students use the two indices to work out where the refracted beam disappears, and you go there to check. Swap the two media, and ask if it can happen that way too.',
-    game: 'Each lock is one problem, from the law of reflection to a light pipe. For lock 4, ask the class first what happens at an angle that is a little too small, and let them see the light escape. In lock 5, start at the side of the pipe with the critical angle and work back to the mirror. Then ask where people use pipes for light.' },
+    sim: 'With **Water waves**, ask which of v, f and λ stays the same in the shallow water, and lower **Shallow-water speed** to check. Then switch to **Light** with glass on top and air below, and students use the two indices to work out where the refracted beam disappears. Swap the two media, and ask if it can happen that way too.',
+    game: 'Start with Wave 1: find the angle in the shallow water from the two distances, and work back to the wave machine. After that, each lock is one problem with light, and every stage can be picked on its own. For lock 4, ask first what happens at an angle that is a little too small.' },
   'sph4u/diffraction': {
     sim: 'Ask if a wider gap or a narrower gap makes the waves spread out more. Change only **Gap width**, then only **Wavelength**, and write down w/λ each time. Ask from which values on the spreading becomes strong.',
     game: 'Students sketch the harbour and the directions behind the gap where the water stays calm. Each group works out a gap that turns one of those directions toward the boats. Test their gaps with **Open the gate**, one after the other.' },

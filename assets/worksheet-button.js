@@ -29,8 +29,8 @@ html:not(.full) .vw.b2 :is(.vw-x,.vw-f)>span,.vw.b3 .st-q,.vw.b4 .ws-b>span,.vw.
     a.className = 'ws-b'; a.target = '_blank'; a.rel = 'noopener'; a.title = 'Open the worksheet of this page, ready to print'; a.setAttribute('aria-label', 'Worksheet, opens in a new tab, ready to print');
     a.innerHTML = '<svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V2h10v6M6 16H3.5A1.5 1.5 0 0 1 2 14.500v-5A1.5 1.5 0 0 1 3.500 8h15A1.5 1.5 0 0 1 20 9.500v5a1.5 1.5 0 0 1-1.500 1.500H16"/><path d="M6 13h10v7H6z"/></svg><span>Worksheet</span>';
     /* the worksheet's Back link leads to the tab it was opened from */
-    const link = () => { const g = tabs.querySelectorAll('button')[1]; a.href = `../worksheet.html?game=${name}&course=${course.toUpperCase()}${g && g.getAttribute('aria-pressed') === 'true' ? '' : '&from=simulation'}`; };
-    link(); new MutationObserver(link).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] });
+    const link = () => { const g = tabs.querySelectorAll('button')[1]; a.href = `../worksheet.html?game=${window.SheetKey ? SheetKey() : name}&course=${course.toUpperCase()}${g && g.getAttribute('aria-pressed') === 'true' ? '' : '&from=simulation'}`; };
+    link(); addEventListener('part', link); new MutationObserver(link).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] });
     const put = bar.querySelector('.st-b') || bar.querySelector('.vw-x'); if (put) put.before(a); else bar.append(a); fit();
   };
   /* site.js makes the bar when the page is ready */

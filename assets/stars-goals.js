@@ -116,13 +116,9 @@ window.StarGoals = (() => {
       ['Reverse the current in the wire and in the solenoid', (s, m) => { const n = s.did.rev || 0; if (n > (m.n || 0)) { if (s.on('#mWire')) m.w = 1; if (s.on('#mSol')) m.s = 1; m.n = n; } return m.w && m.s; }],
       ['Compare the force on a positive charge and on an electron', (s, m) => { if (s.on('#mForce') && s.on('#wCharge')) { if (s.on('#qPos')) m.p = 1; if (s.on('#qNeg')) m.e = 1; } return m.p && m.e; }]],
     'motor-and-generator': [
+      ['Compare the two rings at all four steps', s => s.on('#oC') && [1, 2, 3].every(k => s.did['steps>' + k])],
       ['Get the motor stuck, rocking back and forth', s => s.on('#oM') && s.on('#oSlip') && s.v('ow') !== 0],
-      ['Make a generator that gives AC', s => s.on('#oG') && s.on('#oSlip') && s.v('ow') !== 0],
-      ['Make a generator that gives DC', s => s.on('#oG') && s.on('#oSplit') && s.v('ow') !== 0]],
-    'split-ring': [
-      ['Go through all four steps', s => [1, 2, 3].every(k => s.did['steps>' + k])],
-      ['Turn both coils by hand to where the forces can’t turn them', s => near(s.v('an') % 180, 90, 2)],
-      ['Press Play and watch for 8 s: which motor keeps going?', (s, m) => s.held(m, s.did.play && /Pause/.test((document.getElementById('play') || {}).textContent || ''), 8)]],
+      ['Make a generator that gives AC, then one that gives DC', (s, m) => { if (s.on('#oG') && s.v('ow') !== 0) { if (s.on('#oSlip')) m.a = 1; if (s.on('#oSplit') && m.a) m.d = 1; } return m.a && m.d; }]],
     'faraday-ring': [
       ['Make the needle swing one way, then the other', (s, m) => { const n = s.t('Needle'); if (/right/.test(n)) m.r = 1; if (/left/.test(n)) m.l = 1; return m.r && m.l; }],
       ['With the transformer, get more voltage out than you put in', s => s.on('#kind [data-v=tr]') && s.on('#src [data-v=ac]') && s.r('Secondary voltage') > s.v('vp')], 'mystery'],
@@ -186,12 +182,9 @@ window.StarGoals = (() => {
     'helical-motion': [
       ['Make the charge go around in a flat circle', s => s.did.go && s.v('e') === 0 && s.v('vl') === 0 && s.v('vp') > 0 && s.v('b') !== 0],
       ['Make the charge slow down, turn and come back along the field', s => s.did.go && (s.v('vl') > 0 ? /left/ : /right/).test(s.t('Velocity along')) && s.v('vl') !== 0], 'mystery'],
-    'water-waves': [
-      ['Make λ₂ exactly half of λ₁', s => near(s.r('λ₂') / s.r('λ₁'), 0.5, 0.006)],
-      ['Bend the waves by 25° or more', s => s.v('wa0') - s.r('θ₂') >= 25], 'mystery'],
     'refraction': [
-      ['Trap all of the light inside the top medium', s => s.r('Reflected') === 100],
-      ['Bend the light by 15° or more toward the normal', s => s.v('th1') - s.r('θ₂') >= 15], 'mystery'],
+      ['With water waves, make λ₂ exactly half of λ₁', s => s.on('#wave [data-v=water]') && near(s.r('λ₂') / s.r('λ₁'), 0.5, 0.006)],
+      ['With light, trap all of it inside the top medium', s => s.on('#wave [data-v=light]') && s.r('Reflected') === 100], 'mystery'],
     'diffraction': [
       ['Get a strong spread through a gap wider than 4 cm', s => s.v('gw') > 4 && /[Ss]trong/.test(s.t('Spreading'))],
       ['Send waves through as an almost straight beam', s => /Small/.test(s.t('Spreading'))],

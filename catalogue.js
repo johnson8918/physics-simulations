@@ -188,10 +188,7 @@ const SIMULATIONS = [
     game: "Steer Mr. Li’s ship through the rings with nothing but the motor force." },
   { course: 'SPH3U', chapters: [12, 13], sections: ['12.6', '13.4'], title: "DC motor and generator",
     page: 'sph3u/motor-and-generator.html',
-    about: "Swap split rings for slip rings and see what the coil does." },
-  { course: 'SPH3U', chapters: [12], sections: ['12.6'], title: "Why motors need a split ring",
-    page: 'sph3u/split-ring.html',
-    about: "Run two motors side by side, one with a split ring and one without, and watch the current in each side of the coil." },
+    about: "Run a coil as a motor or a generator, then race a split ring against plain rings." },
 
   // SPH3U, chapter 13
   { course: 'SPH3U', chapters: [13], sections: ['13.1', '13.5'], title: "Faraday’s ring and the transformer", play: "Boom or Brew",
@@ -312,14 +309,10 @@ const SIMULATIONS = [
     game: "Steer a charge from the solar wind so that it lights the aurora." },
 
   // SPH4U, chapter 9
-  { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Water waves", play: "Surf’s Up",
-    page: 'sph4u/water-waves.html',
-    about: "Send waves from deep into shallow water, and compare v, f and λ.",
-    game: "Set the wave machine to send a surfer the perfect wave." },
-  { course: 'SPH4U', chapters: [9], sections: ['9.2'], title: "Refraction and total internal reflection", short: "Refraction", play: "Laser Heist",
+  { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Refraction: water waves and light", short: "Refraction", play: "Beach Heist",
     page: 'sph4u/refraction.html',
-    about: "Aim a laser from one medium into another, and look for the critical angle.",
-    game: "Open the vault of the coffee museum with a laser, mirrors, glass and jelly." },
+    about: "Send water waves or a laser across a boundary, and see how far they bend.",
+    game: "Surf the laser ashore, then open the vault of the coffee museum with it." },
   { course: 'SPH4U', chapters: [9], sections: ['9.3'], title: "Diffraction through a gap", short: "Diffraction", play: "Calm Harbour",
     page: 'sph4u/diffraction.html',
     about: "Change the gap and the wavelength, and watch waves spread out behind a barrier.",

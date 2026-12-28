@@ -7,10 +7,10 @@
    Three sliders or more: leave the page out. For the games see buttons.js. */
 (() => {
   const PAGES = {
-    'ball-on-a-bus': 'acc | go re', 'motor-and-generator': 'ow', 'half-life': 'n0 | go re', 'light-clock': 'b1 | z1', 'length-contraction': 'b3', 'simultaneity': 'be | go re', 'refraction': 'th1',
+    'ball-on-a-bus': 'acc | go re', 'motor-and-generator': 'ow sp an | play again', 'half-life': 'n0 | go re', 'light-clock': 'b1 | z1', 'length-contraction': 'b3', 'simultaneity': 'be | go re', 'refraction': 'th1',
     'chain-reaction': 'rd | go re', 'hot-objects': 'tt | heat keep', 'wire-to-electromagnet': 'ci nl | on rev', 'muon-race': 'b2 | go2', 'alpha-beta-gamma': 'th | go re',
     'wave-particles': 'am fr | go re', 'thin-films': 'th wl', 'heating-curve': 'pw ms | re', 'particle-or-wave': 'pn pa', 'lenzs-law': 'bb ww | go re', 'pulses': 'aA aB | uGo uPause uRe',
-    'split-ring': 'sp an | play again', 'hearing-range': 'st vo | play', 'frames-of-reference': 'tv bu | go0', 'millikan-oil-drop': 'mV md | mNew mRev', 'diffraction': 'gw gl', 'orbits-and-energy': 'oh ov | oGo oRe',
+    'hearing-range': 'st vo | play', 'frames-of-reference': 'tv bu | go0', 'millikan-oil-drop': 'mV md | mNew mRev', 'diffraction': 'gw gl', 'orbits-and-energy': 'oh ov | oGo oRe',
     'doppler-and-mach-cone': 'dm dT', 'elevator': 'ms ac', 'two-point-sources': 'sd sl', 'twin-trip': 'd4 b4 | go4', 'electrons-one-at-a-time': 've dd vb db | f1 f2 f3', 'electromagnetic-waves': 'ya la | go', 'ac-generator-and-motor': 'gs gp ms mf | play again',
     'friction-up-close': 'fa ma | ramp again', 'electric-field-lines': 'eA eB', 'terminal-speed': 'mm ar | go ch re', 'roller-coaster': 'ch cf | cGo cRe'
   };

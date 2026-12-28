@@ -6,7 +6,8 @@
 (() => {
   const start = () => {
     const stage = document.querySelector('.stage'), panel = document.querySelector('.panel'), list = window.PREDICT || {};
-    const bits = location.pathname.replace(/\.html$/, '').split('/').slice(-2), Q = list[bits.join('/')] || list[bits[1]];
+    const bits = location.pathname.replace(/\.html$/, '').split('/').slice(-2), found = list[bits.join('/')] || list[bits[1]], all4 = [].concat(found || []);
+    let Q = all4[0]; /* a page with a toggle has a list of questions. on: the button that belongs to one, and the one whose button is pressed is asked */
     if (!stage || !panel || !Q || !window.Lab || !Lab.first || window.PredictFirst) return;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, find = s => document.querySelector(/^[\w-]+$/.test(s) ? '#' + s : s);
 
@@ -50,7 +51,7 @@
     /* ---------- every setting as it is now, to put back later. What a page keeps outside its controls comes from Q.keep or from the page's own PageState():
        a function that looks, and gives back a function that puts it back */
     const mine = e => !e.closest('.lab,.st,.gt') && e.type !== 'hidden', val = e => e.type === 'checkbox' ? e.checked : e.value, on = b => b.getAttribute('aria-pressed') === 'true';
-    const all = s => [...panel.querySelectorAll(s)].filter(mine), again = (Q.run || []).filter(s => /^#(\w*re|again)$/i.test(s));
+    const all = s => [...panel.querySelectorAll(s)].filter(mine), again = all4.flatMap(q => q.run || []).filter(s => /^#(\w*re|again)$/i.test(s));
     /* buttons that say which of two states they are in */
     const FLIP = /^(Play|Pause|Resume|Shake|Stop shaking|(Open|Close) the switch|Turn the current (on|off)|Unscrew bulb 2|Screw bulb 2 back in)$/;
     const note = () => ({ v: all('input,select').map(e => [e, val(e)]), b: all('[aria-pressed=true]'), p: all('button').filter(b => FLIP.test(text(b))).map(b => [b, text(b)]), x: [Q.keep, window.PageState].filter(Boolean).map(f => f()) });
@@ -94,8 +95,11 @@
     /* ---------- the card. It has five steps: the question, the run, what happened with three reasons, and which reason is right */
     const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
     const tie = s => s.replace(/(\d) (?=(?:m|cm|mm|nm|km|s|N|J|kg|g|Hz|V|A|Ω|W|T|°C|µs|eV|m\/s|km\/h)\b)/g, '$1\u00a0').replace(/ (\S{1,6})$/, '\u00a0$1');
-    const plain = s => s.replace(/^\*/, ''), picks = Q.a.map(plain), right = Q.a.findIndex(s => s[0] === '*');
-    const whys = Q.r.map(q => Array.isArray(q) ? { t: q[0], fix: q[1] } : { t: plain(q) });
+    const plain = s => s.replace(/^\*/, ''), choose = () => {
+      Q = all4.find(q => q.on && on(find(q.on))) || all4.find(q => !q.on) || all4[0];
+      picks = Q.a.map(plain); right = Q.a.findIndex(s => s[0] === '*'); whys = Q.r.map(q => Array.isArray(q) ? { t: q[0], fix: q[1] } : { t: plain(q) });
+    };
+    let picks, right, whys; choose();
     const YES = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#1f9d57"/><path d="M4.800 9.400l2.900 2.900 5.500-6.200" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>', NO = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#c2560a"/><path d="M5.800 5.800l6.400 6.400M12.200 5.800l-6.400 6.400" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/></svg>';
     const sr = t => `<span class="lab-sr">${t}</span>`;
     let ui = null, guess = -1, reason = -1;
@@ -165,15 +169,15 @@
     }
 
     Lab.first({
-      same: Q.same || [],
-      enter() { was = note(); wrap(); },                                                           /* Predict first is pressed */
+      same: all4.flatMap(q => q.same || []),
+      enter() { was = note(); choose(); wrap(); },                                                           /* Predict first is pressed */
       async fresh() { stop(); hold(false); lock(false); ui = null; await ready(); restore(base); },   /* before every question, the old ones too */
       ask,                                                                                           /* the first question, on the card it is given */
       leave() { stop(); hold(false); lock(false); ui = null; const w = was; was = null; if (w) restore(w); }, /* back to how the student had it */
     });
     /* the game takes the page over, so the question goes first, before the game sets anything */
     document.addEventListener('click', e => { if (Lab.predicting && e.target.closest && e.target.closest('.gt button')) panel.querySelector('.lab [data-m=off]').click(); }, true);
-    window.PredictFirst = { Q, get busy() { return !!job; }, get first() { return first; }, reading, num, note, restore };
+    window.PredictFirst = { get Q() { return Q; }, get busy() { return !!job; }, get first() { return first; }, reading, num, note, restore };
   };
   /* the page's own script has set itself up by now */
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => setTimeout(start)); else start();

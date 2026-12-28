@@ -18,13 +18,14 @@ const SHEETS = {
   /* a clipboard with a small graph, and a printer */
   SHEETS.clip = pic('<path d="M7.500 4H5.500A1.500 1.500 0 0 0 4 5.500v13A1.500 1.500 0 0 0 5.500 20h11a1.500 1.500 0 0 0 1.500-1.500v-13A1.500 1.500 0 0 0 16.500 4h-2M8 2h6v4H8zM7.500 15.500l2.500-3.500 2 2 3-4"/>');
   SHEETS.print = pic('<path d="M6 8V2h10v6M6 16H3.500A1.500 1.500 0 0 1 2 14.500v-5A1.500 1.500 0 0 1 3.500 8h15A1.500 1.500 0 0 1 20 9.500v5a1.500 1.500 0 0 1-1.500 1.500H16M6 13h10v7H6z"/>');
+  SHEETS.sides = { 'refraction': [['water-waves', 'waves', 'water'], ['refraction', 'light', 'light']] };
   SHEETS.pdf = file => root + 'investigations/' + file;
   SHEETS.worksheet = (name, course, game) => `${root}worksheet.html?game=${name}&course=${course}${game ? '' : '&from=simulation'}`;
 
   const go = () => {
     const panel = document.querySelector('.panel'), sim = panel && panel.parentElement, at = /\/(sph\du)\/([\w-]+)(?:\.html)?$/i.exec(location.pathname);
     if (!panel || !sim.matches('.sim') || !at) return;
-    const name = at[2], inv = SHEETS.investigations[name], ws = SHEETS.worksheets.includes(name), game = document.querySelectorAll('.gt button')[1]; if (!inv && !ws && !game) return;
+    const name = at[2], sides = SHEETS.sides[name], side = () => sides && sides[window.SheetSide ? SheetSide() : 0], inv = SHEETS.investigations[name], ws = SHEETS.worksheets.includes(name), game = document.querySelectorAll('.gt button')[1]; if (!inv && !ws && !game) return;
     const bar = document.querySelector('.vw'), head = document.querySelector('.inv h2');
     const css = document.createElement('style'); css.textContent = `
 .inv .is-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:4px}.inv .is-h h2{flex:1 1 auto;margin:0}
@@ -48,6 +49,11 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
     const printables = play => {
       const set = document.createElement('div'); set.className = inv && ws ? 'is-g is-2' : 'is-g'; set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Printables');
       set.innerHTML = `<span class="is-l" aria-hidden="true">${SHEETS.print}Printables</span>`;
+      if (sides) { /* the simulation has the lab and the worksheet of the side that is open; the game uses both worksheets */
+        const C = at[1].toUpperCase(), both = play ? sides.map(q => link('is-w', SHEETS.worksheet(q[0], C, true), 'Worksheet: ' + q[1], 'Worksheet: ' + q[1])) : [link('is-i', '#', 'Investigation lab', ''), link('is-w', '#', 'Worksheet', '')]; set.className = 'is-g is-2'; set.append(...both); if (play) return set;
+        const word = () => { const q = side(); both[0].href = SHEETS.pdf(SHEETS.investigations[q[0]].sheet); both[1].href = SHEETS.worksheet(q[0], C, false); both.forEach((a, i) => { const t = ['Lab: ', 'Worksheet: '][i] + q[1]; a.textContent = t; a.setAttribute('aria-label', (i ? '' : 'Investigation ') + t[0].toLowerCase() + t.slice(1) + ', printable, opens in a new tab'); }); };
+        word(); addEventListener('part', word); return set;
+      }
       if (inv) set.append(link('is-i', SHEETS.pdf(inv.sheet), 'Investigation lab', 'Investigation lab'));
       if (ws) set.append(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase(), play), 'Worksheet', 'Worksheet')); return set;
     };
@@ -57,6 +63,7 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
     if (inv && bar) {
       const a = link('ws-b is-p', SHEETS.pdf(inv.sheet), 'Investigation lab', SHEETS.print + '<span class="is-n">Investigation lab</span><span class="is-s">Lab</span>'), next = bar.querySelector('.ws-b,.st-b') || bar.querySelector('.vw-x');
       if (next) next.before(a); else bar.append(a); pill = a;
+      if (sides) { const go2 = () => { a.href = SHEETS.pdf(SHEETS.investigations[side()[0]].sheet); }; go2(); addEventListener('part', go2); }
     }
     /* which one is open: the simulation, the game, or a quiz. The right-hand rules have a quiz of their own beside the game */
     const tabs = game && game.parentElement, quizTab = !!tabs && /quiz/i.test(tabs.getAttribute('aria-label') || ''), open = () => game && game.getAttribute('aria-pressed') === 'true' ? quizTab ? 'quiz' : 'game' : panel.matches('.quizzing') ? 'quiz' : '';
@@ -68,7 +75,7 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
     };
     if (game && box) {
       SHEETS.how = () => { how = document.createElement('div'); how.className = 'inv is-how'; how.hidden = true; const h = document.createElement('h2'), ol = document.createElement('ol'); ol.className = 'is-o'; how.append(heading(h, true), ol); box.after(how); last = null; see(); };
-      const s = document.createElement('script'); s.src = root + 'assets/how.js?v=' + /*HOW*/10401354/*END*/; document.head.append(s);
+      const s = document.createElement('script'); s.src = root + 'assets/how.js?v=' + /*HOW*/10401355/*END*/; document.head.append(s);
     }
     see(); if (game) new MutationObserver(see).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] }); if (game) new MutationObserver(see).observe(panel, { attributes: true, attributeFilter: ['class'] });
   };
