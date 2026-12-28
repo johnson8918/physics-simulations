@@ -53,6 +53,10 @@ h3{margin-top:1px;font-size:18.5px;font-weight:780;line-height:1.22;letter-spaci
 .top a:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 article p{margin-top:11px;max-width:74ch;font-size:16px;line-height:1.5;text-wrap:pretty}
 article p b{font-weight:750}
+.sh{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.sh a{position:relative;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:4px 13px 4px 11px;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px;font-weight:700;line-height:1.2}
+.sh a::after{content:"";position:absolute;inset:-4px}.sh a:hover{box-shadow:inset 0 0 0 2px var(--ink)}.sh .i{background:#ffd60a;box-shadow:none}.sh .i:hover{background:#ffe98a}.sh svg{flex:none;width:17px;height:17px}
+@media print{.sh{display:none}}
 footer{background:#0b1020;color:#c4cee0;font-size:15px}
 footer .wrap{padding-block:26px calc(28px + env(safe-area-inset-bottom))}
 footer a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -79,6 +83,7 @@ header #book{margin-top:5px;color:#c4cee0;font-size:15px}
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">This page needs JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes, and free for any teacher to use.</p></div></footer>
 <script src="catalogue.js?v=81"></script>
+<script src="assets/sheets.js?v=1"></script>
 <script src="assets/teachers.js?v=6"></script>
 <script>
 {
@@ -94,9 +99,16 @@ function words(s) {
   if (t && typeof t === 'object') t = t[s.play] || t['*'];
   return t || (games && s.game) || s.about;
 }
+/* the sheets to print, from assets/sheets.js. An investigation is about the simulation, so it shows in Education mode */
+function sheets(s) {
+  const k = s.page.split('/').pop().replace('.html', ''), i = !games && SHEETS.investigations[k], name = esc(games ? s.play || s.title : s.demo || s.title);
+  const a = (url, icon, words, c = '') => `<a${c} href="${esc(url)}" target="_blank" rel="noopener" aria-label="${words}: ${name}, opens in a new tab">${SHEETS[icon]}${words}</a>`;
+  const all = (i ? a(SHEETS.pdf(i.sheet), 'clip', 'Investigation sheet', ' class="i"') + (i.lab ? a(SHEETS.pdf(i.lab), 'clip', 'Longer lab' + (i.minutes ? `, ${i.minutes} min` : '')) : '') : '') + (SHEETS.worksheets.includes(k) ? a(SHEETS.worksheet(k, s.course, games), 'print', 'Worksheet') : '');
+  return all && `<div class="sh">${all}</div>`;
+}
 function entry(s, n) {
   const pic = s.page.split('/').pop().replace('.html', '.webp'), name = games ? s.play || s.title : s.demo || s.title;
-  return `<article><a class="top" href="${simLink(s, n)}${games ? '#game' : ''}"><img src="assets/previews/${games ? 'game/' : ''}small/${pic}" alt="" width="104" height="65" loading="lazy"><span><span class="tag">${esc(simTag(s))}</span><h3>${esc(name)}</h3></span></a><p>${rich(words(s))}</p></article>`;
+  return `<article><a class="top" href="${simLink(s, n)}${games ? '#game' : ''}"><img src="assets/previews/${games ? 'game/' : ''}small/${pic}" alt="" width="104" height="65" loading="lazy"><span><span class="tag">${esc(simTag(s))}</span><h3>${esc(name)}</h3></span></a><p>${rich(words(s))}</p>${sheets(s)}</article>`;
 }
 function draw() {
   const mine = SIMULATIONS.filter(s => !s.draft && s.course === course && (!games || s.game)), all = [...new Set(mine.map(s => s.chapters[0]))].sort((a, b) => a - b);

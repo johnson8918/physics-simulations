@@ -27,6 +27,8 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | sweep.mp3 | built from brushing teeth, freesound 218196, and brushing teeth.wav, freesound 61534 | edhutschek, cognito perceptu | CC0 |
 | wheels.mp3, rattle.mp3 | built from Shopping Cart 01.wav, freesound 434885, and Skateboard rolling down concrete ramp.wav, freesound 243765 | Sonicorchestra, Bruno_Garcez | CC0 |
 | sip.mp3 | cut from a coffee slurp, freesound 568043, and gulping, freesound 841516 | benkenart, aobowser | CC0 |
+| bolt1.mp3 | thunderstorm-raw-data.flac, freesound 24524 | Erdie | CC BY 3.0 |
+| bolt2.mp3 | Thunder.wav, freesound 156993 | chrscrwfrd18 | CC0 |
 | rocket.mp3 | Rocket launch, freesound | Sanderboah | CC0 |
 | steam.mp3 | Steam/hiss, freesound 234782 | wubitog | CC0 |
 | bite.mp3, blades.mp3 | Skates on Ice.wav, freesound 593623 | Rehanjo | CC0 |
