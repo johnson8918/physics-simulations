@@ -208,7 +208,7 @@ window.Crossing = (() => {
     place(bl, bt, bw, W); const knownH = !asks('h'), hd = dir(m.h);
     if (!nar || !after) { txt(x, `Crossing ${J.n + 1} of 5`, l, c.y + (nar ? 15 : 18), { s: 13, w: 700, c: C.TM }); txt(x, `river ${m.W} m wide`, l, y0, { s, w: 700 }); sym(x, 'v', N[0], l, y0 + rh, { s, c: C.YE, vec: knownH, tail: ` = ${f(m.v)} m/s` + (knownH ? ' ' + hd : '') }); sym(x, 'v', N[1], l, y0 + 2 * rh, { s, c: C.CY, tail: ` = ${f(m.w)} m/s [E]` }); }
     if (after) { if (nar) triangle(x, { x: 4, y: c.y + 2, w: W - bw - 14, h: c.h - 6 }, m, q, nar); else triangle(x, { x: c.x + 6, y: y0 + 2.6 * rh, w: c.w - 12, h: bt - y0 - 2.6 * rh - 8 }, m, q, nar); }
-    else if (!nar) { const top = y0 + (knownH ? 2.6 : 3.1) * rh, room = bt - top - 6, r = Math.min(62, room * 0.4); if (room > 96) { compass(x, c.x + c.w / 2 - 8, top + room * 0.58, r, m.h, true); if (!knownH) txt(x, `heading ${hd}`, l, y0 + 3 * rh, { s, w: 700, c: C.YE }); } }
+    else if (!nar) { const top = y0 + (knownH ? 2.6 : 3.75) * rh, room = bt - top - 6, r = Math.min(62, room * 0.4); if (room > 96) { compass(x, c.x + c.w / 2 - 8, top + room * 0.58, r, m.h, true); if (!knownH) txt(x, `heading ${hd}`, l, y0 + 3 * rh, { s, w: 700, c: C.YE }); } }
     if (nar && !after && !knownH) txt(x, `heading ${hd}`, l + 118, c.y + 15, { s: 13, w: 700, c: C.YE });
     Game.banner(x, W, nar, S);
 
