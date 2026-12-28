@@ -170,11 +170,8 @@ const Sfx = (() => {
     board: { s: 0.2, top: 0.42, soft: 0.15, make(o, R, k, n) {
       slap(o, R, 0.75, 0.007, 1500); hiss(o, R, { lo: 90, hi: 330, up: 0.0012, d: 0.02, a: 2.4 }, n); hiss(o, R, { lo: 200, hi: 700, up: 0.0008, d: 0.013, a: 1.2 }, n);
       notes(o, R, [[118, 0.02, 0.5], [173, 0.017, 0.4], [246, 0.013, 0.28]], n); } },
-    /* nothing but net: cords brushing past the ball, a soft rush that falls away, then the net dropping back. Noise only, so there is no note in it anywhere */
-    swish: { s: 0.42, hit: 0.012, top: 0.21, soft: 0.5, make(o, R, k, n) {
-      hiss(o, R, { lo: 1200, hi: 7500, hi1: 3000, g: 0.09, up: 0.03, stay: 0.035, d: 0.042, a: 1 }, n);
-      for (let i = 0; i < 60; i++) { const u = (i + 0.5 * (n() + 1)) / 60; hiss(o, R, { at: 0.006 + 0.13 * u, lo: 1500, hi: 3500 + 3500 * Math.abs(n()), up: 0.002, d: 0.004 + 0.004 * Math.abs(n()), a: 0.5 * Math.abs(n()) * (1 - 0.8 * u) }, n); }
-      hiss(o, R, { at: 0.15, lo: 1200, hi: 3600, up: 0.02, d: 0.03, a: 0.3 }, n); airy(o, R, 900); } },
+    /* nothing but net. A recording: a ball dropping through a basketball net */
+    swish: { s: 0.27, hit: 0.002, top: 0.26, soft: 0.65, file: 1, one: 1, make(o, R, k) { take(o, 'swish'); } },
     /* the crowd when a shot goes in: some fifty voices, each with its own pitch, start and length, shaped by the mouth into aah, yeah and woo, with a few whistles */
     cheer: { s: 3.4, one: 1, top: 0.2, soft: 0.45, make(o, R, k, n) {
       const N = o.length, B = 32, U = () => (n() + 1) / 2, mouths = [[720, 1150, 2500], [830, 1320, 2850], [570, 1850, 2620], [660, 1640, 2380], [410, 900, 2350], [480, 1040, 2700], [780, 1480, 3000]], S = [];
