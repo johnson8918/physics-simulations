@@ -300,7 +300,7 @@ const Slingshot = (() => {
     /* the path, the probe and its two arrows */
     /* a flight that reaches its gate ends at the small planet: how far along the last stretch a point is, 0 at the gate and 1 at the planet */
     const last = p => { if (!goalAt || !G.F || G.F.k !== 'win') return -1; const s = S(p), [a, b, g2, z] = goalAt; return ((s[0] - a) * Math.cos(g2) + (s[1] - b) * Math.sin(g2)) / z + 1; }, there = G.p && G.trail.length ? last(G.p) : -1;
-    if (G.trail.length) trail([...G.trail, ...(G.ph === 'hit' || G.lap >= TAU * 1.01 ? [] : [G.p])].filter(p => last(p) < 0.62), YE, nar ? 2.4 : 3.4);
+    if (G.trail.length) trail([...G.trail, ...(G.ph === 'hit' || G.lap >= TAU * 1.01 || G.trail.length >= 2600 ? [] : [G.p])].filter(p => last(p) < 0.62), YE, nar ? 2.4 : 3.4);
     let sp = null, sv = 0, alt = 0; const wait = (s, a, l) => { const e = nar ? 15 : 24; cup(x, s[0], s[1], a, k, t); Ink.arrow(x, s[0] + e * 1.35 * Math.cos(a), s[1] + e * 1.35 * Math.sin(a), s[0] + (e * 1.35 + l) * Math.cos(a), s[1] + (e * 1.35 + l) * Math.sin(a), '#fff', nar ? 3.6 : 4.6, '#070b1c'); };
     if (n === 0 && (sets || G.ph === 'wait')) { if (sets) G.orb += dt * TAU / 9; const q = P.R + r.h, s = S([q * Math.cos(G.orb), q * Math.sin(G.orb)]); cup(x, ...s, -(G.orb + Math.PI / 2), k, t); sv = Sling.vcirc(P.GM, q); alt = r.h; }
     else if (sets) { /* parked at the edge of the picture, on its way in */
