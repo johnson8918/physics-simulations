@@ -21,17 +21,17 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=81"></script>
-<script src="../assets/site.js?v=127"></script>
+<script src="../catalogue.js?v=82"></script>
+<script src="../assets/site.js?v=129"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
-      <p><b>Predict</b> <span>One launch starts 1,000 km up and another starts 15,000 km up. Which one needs the greater speed for a circular orbit?</span></p>
-      <p><b>Try</b> <span>Work out the speed before you launch. Check which distance goes in for r.</span></p>
-      <p><b>Explain</b> <span>A launch that is a little too fast doesn’t make a bigger circle. What path does it take, and why?</span></p>
+      <p><b>Predict</b> <span>A probe leaves a low orbit at 1.0 km/s more than escape speed. Far from Earth, is it moving at 1.0 km/s, or faster?</span></p>
+      <p><b>Try</b> <span>In leg 3, pass in front of Earth instead of behind it. Watch the arrows measured from the Sun.</span></p>
+      <p><b>Explain</b> <span>The probe gains kinetic energy when it passes behind Earth, with its engine off. Where does that energy come from?</span></p>
       </div>
       <div class="forS">
       <p><b>Predict</b> <span>You launch a little slower than the circular-orbit speed. What path will the satellite follow?</span></p>
@@ -44,9 +44,13 @@
     <h1>Orbits and energy</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
-    <p class="note">Your satellite is launched sideways. Set its speed so that it stays in the green lane for one full lap.</p>
-    <div class="ctl"><label for="gv">Launch speed <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="2" max="12" step="0.02" value="10" data-unit="km/s"></div>
-    <div class="row"><button class="btn acc" id="ggo">Launch</button><button class="btn" id="gnew">New altitude</button></div>
+    <p class="note" id="gnote"></p>
+    <div class="seg" id="gseg" role="group" aria-label="Leg"><button data-v="0" aria-label="Leg 1, leave Earth">1</button><button data-v="1" aria-label="Leg 2, around Venus">2</button><button data-v="2" aria-label="Leg 3, past Earth again">3</button><button data-v="3" aria-label="Leg 4, brake at Mars">4</button><button data-v="4" aria-label="Leg 5, deliver the coffee">5</button></div>
+    <div class="ctl"><label for="gh"><span>Closest altitude <i>h</i></span> <output id="gho"></output></label><input type="range" id="gh" autocomplete="off" min="500" max="15000" step="100" value="500" data-unit="km"></div>
+    <div class="ctl"><label for="ga"><span id="gal">Speed after the boost <i>v</i></span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="7" max="14" step="0.02" value="7" data-unit="km/s"></div>
+    <div class="seg" id="gside" data-pic role="group" aria-label="Which side of Earth to pass" hidden><button data-v="back" aria-pressed="false">Behind Earth</button><button data-v="front" aria-pressed="false">In front of Earth</button></div>
+    <div class="ctl"><label for="gd"><span>Speed to lose Δ<i>v</i></span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0.1" max="6" step="0.02" value="0.1" data-unit="km/s"></div>
+    <div class="row"><button class="btn acc" id="ggo">Boost!</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
@@ -62,7 +66,7 @@
     </div>
   </div>
 </section>
-<footer><p>Uses G = 6.67 × 10⁻¹¹ N·m²/kg². The satellite is drawn far larger than to scale, and the Moon is only scenery.<span class="forG" hidden> Earth has a mass of 5.97 × 10²⁴ kg and a radius of 6,370 km. The green lane is within 5% of the launch distance from Earth’s centre.</span></p></footer>
+<footer><p>Uses G = 6.67 × 10⁻¹¹ N·m²/kg².<span class="forS"> The satellite is drawn far larger than to scale, and the Moon is only scenery.</span><span class="forG" hidden> Mass and radius: Earth 5.97 × 10²⁴ kg and 6,370 km, Venus 4.87 × 10²⁴ kg and 6,050 km, Mars 6.42 × 10²³ kg and 3,390 km. Each leg uses the gravity of one planet only, and “very far away” means that this planet’s pull no longer matters. The trip between the planets takes years, so it is left out. The game accepts answers a little off: 0.3 km/s at Venus’s gate, 0.15 km/s at the gate to Mars, 1.7° for the bend at Venus, and 6% of the lane’s radius at Mars. The probe is drawn far larger than to scale.</span></p></footer>
 
 <script src="../assets/things.js?v=1"></script>
 <script src="../assets/scenery.js?v=5"></script>
@@ -71,6 +75,9 @@
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=8"></script>
 <script src="../assets/space.js?v=1"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/ink.js?v=1"></script>
+<script src="../assets/slingshot.js?v=2"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -252,50 +259,7 @@ function drawOrbits(dt,t){
     'E<sub>g</sub> = −GMm / r, v<sub>c</sub> = √(GM / r), v<sub>esc</sub> = √(2GM / r)');
 }
 
-/* ---- Reach orbit: set the launch speed for a circular orbit at the altitude given. Space is silent, so only the launch, a fall to Earth and a win are heard ---- */
-const LANE=0.05,J={st:'aim',t:0,p:null,v:null,trail:[],r0:0,view:0,turn:0,hit:0};
-function gFresh(){const old=J.r0;for(let i=0;i<50;i++){J.r0=RE+1000*Game.rnd(600,20000,100);if(Math.abs(J.r0/old-1)>0.15||!old)break;}gReady('Reach a circular orbit '+gkm(J.r0)+' up');}
-const gkm=r=>Math.max(0,Math.round((r-RE)/1e4)*10).toLocaleString()+' km';
-function gReady(say){J.st='aim';J.p=[0,J.r0];J.v=[0,0];J.trail=[];J.turn=0;J.hit=0;J.view=0;$('ggo').textContent='Launch';$('ggo').disabled=false;$('gnew').disabled=false;if(say)Game.say(say);}
-function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh();if(J.st==='lost')gReady();const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.v0=+$('gv').value*1000;J.v=[J.v0,0];J.trail=[[0,J.r0]];J.lo=J.hi=J.r0;J.st='fly';J.t=0;J.fall=false;Sfx.play('rocket',{k:0.7});Game.say('');$('ggo').disabled=true;$('gnew').disabled=true; }, 'first');}
-function gEnd(won,say){J.st=won?'won':'lost';Game.done(won);if(won)Sfx.play('claps',{gain:0.7});Game.say(say,won?'win':'miss');$('ggo').disabled=false;$('gnew').disabled=false;$('ggo').textContent=won?'Next launch':'Try again';}
-/* velocity Verlet, small steps: a circular lap takes 7 s and drifts by less than a thousandth of its radius */
-function gStep(h){const A=()=>{const k=-GG*ME/Math.hypot(...J.p)**3;return [k*J.p[0],k*J.p[1]];};const p=J.p,v=J.v,a0=Math.atan2(p[0],p[1]);let a=A();v[0]+=a[0]*h/2;v[1]+=a[1]*h/2;p[0]+=v[0]*h;p[1]+=v[1]*h;a=A();v[0]+=a[0]*h/2;v[1]+=a[1]*h/2;let d=Math.atan2(p[0],p[1])-a0;if(d<-Math.PI)d+=TAU;if(d>Math.PI)d-=TAU;J.turn+=d;}
-function gRun(dt){const vc=Math.sqrt(GG*ME/J.r0),h=dt*TAU*J.r0/vc/7,n=80;
-  for(let i=0;i<n;i++){gStep(h/n);const r=Math.hypot(...J.p);J.lo=Math.min(J.lo,r);J.hi=Math.max(J.hi,r);
-    if(r<=RE){const k=RE/r;J.p=[J.p[0]*k,J.p[1]*k];J.fall=true;Sfx.play('thud',{k:0.4,gain:0.7});if(J.st==='fly')gEnd(false,'It fell back and hit Earth');break;}
-    if(J.st!=='fly')continue;const Et=(J.v[0]**2+J.v[1]**2)/2-GG*ME/r;
-    if(J.lo>=J.r0*(1-LANE)&&J.hi<=J.r0*(1+LANE)){if(J.turn>=TAU)gEnd(true,'Circular orbit! One full lap in the lane');}
-    /* out of the lane: wait for the far side of the path, or until it is a long way off */
-    else if(r>3.2*J.r0)gEnd(false,Et>=0?'It flew away and will never come back':'It climbed out of the lane, past '+gkm(r)+' up');
-    else if(J.turn>=Math.PI)gEnd(false,J.hi>J.r0*(1+LANE)?'It climbed out of the lane, up to '+gkm(J.hi):'It dipped out of the lane, down to '+gkm(J.lo));}
-  const l=J.trail[J.trail.length-1];if(l&&Math.hypot(J.p[0]-l[0],J.p[1]-l[1])>J.r0*0.012&&J.turn<TAU*1.02&&Math.hypot(...J.p)<9*J.r0)J.trail.push([...J.p]);}
-function drawGame(dt,t){
-  const {x,W,H}=fit($('c3'),0.7,1.15,640);const now=reduce?0:t;space(x,W,H,now*1000);Drag.show(x,[]);const nar=W<600,top=nar?46:44,low=nar?30:34,cx=W/2,cy=top+(H-top-low)/2,half=Math.min(cx-10,(H-top-low)/2-6);
-  if((J.st==='fly'||(J.st!=='aim'&&!J.fall&&Math.hypot(...J.p)<9*J.r0))&&dt)gRun(dt);if(J.fall)J.hit+=dt;
-  const v0=+$('gv').value,r=Math.hypot(...J.p),base=Math.max(1.6*RE,1.16*J.r0);$('gvo').textContent=f2(v0)+' km/s';
-  /* the near edge of the Moon, where an astronaut follows the launch. Only scenery: it keeps clear of the lane */
-  const gr=nar?{x:34,y:H-30,R:120}:{x:W*0.062,y:H-H*0.13,R:H*0.42},ak=nar?0.5:H/660,ax=gr.x+(nar?-6:W*0.012);Deep.ground(x,W,H,gr,nar?0:H/640);Deep.astronaut(x,ax,Deep.level(gr,ax)+3,ak,J.st==='aim'?'wait':J.st==='fly'?'watch':J.st==='won'?'win':'miss',now);
-  /* the view widens as the satellite climbs, up to three times */
-  const want=J.st==='aim'?base:Math.max(base,Math.min(3*base,Math.max(J.hi||0,r)*1.08));J.view=J.view?J.view+(want-J.view)*Math.min(1,dt*6):want;const sc=half/J.view,S=p=>[cx+p[0]*sc,cy-p[1]*sc],R=J.r0*sc,won=J.st==='won',won2=won?0.42:0.2;
-  /* the lane */
-  x.lineWidth=2*LANE*R;x.strokeStyle=won?'#2fae68':'#1f5f4c';x.beginPath();x.arc(cx,cy,R,0,TAU);x.stroke();x.lineWidth=nar?1.6:2.2;x.strokeStyle=won?'#b8ffd6':'#3ddc84';for(const k of [1-LANE,1+LANE]){x.beginPath();x.arc(cx,cy,R*k,0,TAU);x.stroke();}
-  /* arrowheads along the lane show the way round */
-  {const N=nar?10:14,z=Math.min(nar?5:8,LANE*R*0.55);x.lineWidth=nar?2:2.8;x.lineCap=x.lineJoin='round';x.strokeStyle=won?'#d8ffe8':'#4fae83';for(let i=0;i<N;i++){const g=((i+(now*0.12)%1)/N)*TAU-Math.PI/2;if(won||J.st==='aim'&&Math.abs(Math.atan2(Math.sin(g+Math.PI/2),Math.cos(g+Math.PI/2)))<(nar?.62:.44))continue;x.save();x.translate(cx+R*Math.cos(g),cy+R*Math.sin(g));x.rotate(g+Math.PI/2);x.beginPath();x.moveTo(-z*0.6,-z);x.lineTo(z*0.6,0);x.lineTo(-z*0.6,z);x.stroke();x.restore();}}
-  Deep.air(x,cx,cy,RE*sc);Scenery.Globe.draw(x,cx,cy,Math.round(RE*sc*2)/2);
-  if(J.trail.length>1){x.lineJoin='round';x.beginPath();J.trail.forEach((p,i)=>{const a=S(p);i?x.lineTo(...a):x.moveTo(...a);});if(J.turn<TAU*1.02)x.lineTo(...S(J.p));x.strokeStyle='#070b1c';x.lineWidth=nar?5:6.6;x.stroke();x.strokeStyle=YE;x.lineWidth=nar?2.4:3.4;x.stroke();}
-  const [a,b]=S(J.p),size=nar?.84:1.25,seen=a>-20&&a<W+20&&b>-20&&b<H+20;
-  if(J.fall)Deep.boom(x,a,b,Math.atan2(b-cy,a-cx),nar?12:18,J.hit);
-  else if(seen)Deep.satellite(x,a,b,Math.atan2(-J.p[1],-J.p[0])*-1+Math.PI/2,size,now);
-  /* a win: sparks fly out from the satellite */
-  if(won){J.hit+=dt;if(J.hit<1.6&&!reduce)for(let i=0;i<12;i++){const g=i*TAU/12+0.2,q=(nar?26:40)+(nar?46:80)*(1-(1-J.hit/1.6)**2)*(i%2?1:0.7);Deep.spark(x,a+q*Math.cos(g),b+q*Math.sin(g),(nar?6:9)*(1-J.hit/1.6),i%3?'#ffe04a':'#b8ffd6');}}
-  if(J.st==='aim'){const q=nar?27:40,l=12+v0/11.2*(nar?46:66);arrow(x,a+q,b,a+q+l,b,'#fff',nar?3.4:4.6);vtx(x,'v','',a+q+l+(nar?12:16),b+3,{c:'#fff',a:'center',s:nar?15:20,h:1});}
-  txt(x,J.st==='aim'?'Launch altitude: '+gkm(J.r0):'Altitude: '+gkm(r),W-14,H-(nar?14:20),{s:nar?13:17,w:750,h:1,a:'right'});
-  Game.banner(x,W,nar);if(J.st==='fly'&&window.TimeBar)TimeBar(TAU-J.turn,TAU);
-  const h='<div class="tiles">'+[['Launch altitude',gkm(J.r0)],['Earth’s radius','6,370 km'],['Earth’s mass','5.97 × 10²⁴ kg'],['G','6.67 × 10⁻¹¹ N·m²/kg²']].map(([k,v])=>'<div class="tile"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>',el=$('gout');if(el._h!==h){el._h=h;el.innerHTML=h;}}
-$('ggo').onclick=gGo;$('gnew').onclick=()=>{if(J.st!=='fly')gFresh();};$('gv').addEventListener('input',()=>{if(J.st==='lost')gReady('Reach a circular orbit '+gkm(J.r0)+' up');});
-gFresh();Game.setup({canvas:'c3',aria:'Earth with a green lane around it at the launch altitude, and a satellite waiting to be launched sideways.',draw:drawGame});
-window.GameTest={J,go:gGo,fresh:gFresh,step:gRun,ready:gReady};
+Slingshot.setup();
 
 /* animation loop */
 let last=performance.now();

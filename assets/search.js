@@ -57,7 +57,7 @@
     'sph4u/bungee-jump': 'elastic potential energy hookes law spring constant conservation of energy cord gravity',
     'sph4u/airbag-crash': 'impulse momentum force time graph crash car safety collision average force',
     'sph4u/collisions-2d': 'conservation of momentum elastic inelastic collision glancing kinetic energy pool billiards air hockey vectors 1d 2d one dimension two dimensions',
-    'sph4u/orbits-and-energy': 'satellite escape velocity escape speed gravitational potential energy kepler ellipse universal gravitation earth total energy space',
+    'sph4u/orbits-and-energy': 'slingshot gravity assist mars venus probe coffee satellite escape velocity escape speed gravitational potential energy kepler ellipse universal gravitation earth total energy space',
     'sph4u/electric-field-lines': 'coulombs law point charge dipole equipotential electric field force electrostatics',
     'sph4u/electric-potential': 'voltage electric potential energy equipotential point charge potential difference electrostatics',
     'sph4u/millikan-oil-drop': 'elementary charge parallel plates electric field electron quantized charge uniform field',

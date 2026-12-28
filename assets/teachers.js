@@ -148,7 +148,7 @@ const FIVE = {
     game: 'Students sketch the shot and mark the spot where ball A has to hit ball B, and one of them shoots. After each try, the class decides if the next one should be faster, slower or aimed differently. End by asking what makes B stop where it does.' },
   'sph4u/orbits-and-energy': {
     sim: 'Set **Launch speed** a little below the circular-orbit speed, and have everyone sketch the path before you launch. Do the same a little above that speed, and at the escape speed. Write ΣE beside each sketch, and ask what its sign tells you.',
-    game: 'Give everyone the launch altitude and two minutes to find the speed for a circular orbit. Launch with three different answers from the class. If the satellite leaves the lane, check which distance was used for r.' },
+    game: 'Each leg is one problem, so the class can fly the whole trip in one period. Legs 1, 2 and 4 use energy, leg 3 uses relative velocity, and leg 5 starts from the period. For leg 3, students draw Earth’s velocity and the probe’s velocity from Earth tip to tail, before and after. Then ask what Earth lost.' },
   'sph4u/electric-field-lines': {
     sim: 'Choose **Dipole** and have students sketch the field first. Change the left charge to +2 µC, and ask what happens to the number of lines before you tick **Show the line count**. Then move the probe, and hunt together for the spot where the field is zero.',
     game: 'Play the first two rinks. Before each shot, everyone points along the net force on the puck, and then along the path that they think it will take. Watch the shot, and ask when those two directions are not the same.' },

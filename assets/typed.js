@@ -42,7 +42,7 @@
     'charges-in-a-magnetic-field': { box: { gB: 'T' } },
     'diffraction': { box: { gg: 'm' } },
     'helical-motion': { box: { gvp: '× 10⁶ m/s', gvl: '× 10⁶ m/s' } },
-    'orbits-and-energy': { box: { gv: 'km/s' } },
+    'orbits-and-energy': { fine: ['ga', 'gh', 'gd'], box: { ga: 'km/s', gh: 'km', gd: 'km/s' } },
     'photoelectric-effect': { box: { gl: 'nm' } },
     'ramp-and-friction': { box: { gs: '°', gw: '' } },
     'refraction': { box: { ga: '°' } },

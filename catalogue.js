@@ -276,10 +276,10 @@ const SIMULATIONS = [
     game: "Aim a pool shot so that the ball stops right at the pocket." },
 
   // SPH4U, chapter 6
-  { course: 'SPH4U', chapters: [6], sections: ['6.2'], title: "Orbits and energy", play: "Stay in the Lane",
+  { course: 'SPH4U', chapters: [6], sections: ['6.2'], title: "Orbits and energy", play: "Slingshot to Mars",
     page: 'sph4u/orbits-and-energy.html',
     about: "Launch a satellite into orbit, or fast enough to escape.",
-    game: "Set the launch speed that keeps a satellite in the green lane for a full lap." },
+    game: "Send a coffee to Mars, with a little help from the gravity of Venus and Earth." },
 
   // SPH4U, chapter 7
   { course: 'SPH4U', chapters: [7], sections: ['7.3a', '7.3b', '7.5'], title: "Electric field lines", play: "Hands Off the Puck!",

@@ -40,7 +40,7 @@ window.Stars = (() => {
     'terminal-speed': { n: 3, noun: 'jump', win: /Soft landing|Right on the X/ },
     'airbag-crash': { n: 4, noun: 'round' },
     'half-life': { n: 4, noun: 'round' },
-    'bungee-jump': { n: 5, noun: 'jump' }, 'photoelectric-effect': { n: 4, noun: 'door', word: 'Open' }, 'ramp-and-friction': { n: 4, noun: 'run' },
+    'orbits-and-energy': { n: 5, noun: 'leg' }, 'bungee-jump': { n: 5, noun: 'jump' }, 'photoelectric-effect': { n: 4, noun: 'door', word: 'Open' }, 'ramp-and-friction': { n: 4, noun: 'run' },
     'roller-coaster': { n: 5, noun: 'ride', word: 'Open', at: said(/Ride (\d)/, () => text($('gname'))) },
     'chain-reaction': { n: 3, noun: 'shift' },
     'electric-field-lines': { n: 8, noun: 'rink', word: 'Score on', by: 'say', at: () => [...$('hrk').children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
@@ -88,7 +88,7 @@ window.Stars = (() => {
     'flight-in-wind': ['Land in the right city once', 'Land in the right city 3 times', 'Land in the right city 5 times'],
     'friction-up-close': ['Stop one stone on the button', 'Stop 3 stones on the button', 'Stop 5 stones on the button'],
     'helical-motion': ['Light the aurora once', 'Light the aurora 3 times', 'Light the aurora 5 times'],
-    'orbits-and-energy': ['Fly one full lap in the lane', 'Fly 3 full laps in the lane', 'Fly 5 full laps in the lane'],
+    'orbits-and-energy': ['Fly one leg right', 'Fly all 5 legs right', 'Fly all 5 legs right, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'refraction': ['Hit one fish', 'Hit 3 fish', 'Hit 5 fish'],
     'twin-trip': ['Get one trip right', 'Get 3 trips right', 'Get 5 trips right'],
     'two-point-sources': ['Get one duck home', 'Get 3 ducks home', 'Get 5 ducks home'],
@@ -302,7 +302,7 @@ window.Stars = (() => {
     /* ---- the game */
     const slip = {}, clean = () => { for (const k in slip) slip[k] = 0; };
     function judge(was) { me().g = stars(name); earned(was); }
-    const level = () => rule.n ? rule.at ? rule.at() : said(/(?:Round|Swing|Throw|Jump|Door|Run|Shift) (\d+)/)() : 0;
+    const level = () => rule.n ? rule.at ? rule.at() : said(/(?:Round|Swing|Throw|Jump|Door|Run|Shift|Leg|Lock) (\d+)/)() : 0;
     function round(won, say = '') {
       const at = level(); if (!won) { slip[at] = (slip[at] || 0) + 1; return; }
       const s = me(), was = stars(name); s.w = (s.w || 0) + 1;
