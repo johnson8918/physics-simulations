@@ -344,6 +344,6 @@ const LightsOut = (() => {
     Sfx.use('toggle', 'snap', 'bang', 'tink', 'clunk', 'claps'); start(0); Game.setup({ canvas: 'view', aria: 'A cottage at night in a storm, with its front wall cut away. Its rooms are dark, and eyes shine in them. Outside, Mr. Li stands beside a battery. Metal posts at the battery and at each lamp can be joined with wires.', draw, leave() { G.sel = -1; G.drag = null; Sfx.cut(); $('view').style.cursor = ''; if (G.st !== 'set') ready(); } });
   }
   /* for the hand of the first round: drag from the battery to a lamp */
-  const spot = () => G.n === 0 && !G.w.length && L ? { x: POST[0].x, y: POST[0].y, drag: [POST[2].x - POST[0].x, POST[2].y - POST[0].y], stay: true } : null;
+  const spot = () => G.n === 0 && !G.w.length && L ? { x: POST[0].x, y: POST[0].y, drag: [POST[2].x - POST[0].x, POST[2].y - POST[0].y], only: 1, stay: true } : null;
   return { G, setup, start, go, ready, join, draw, spot, posts: () => POST, man };
 })();
