@@ -1,15 +1,15 @@
 /* The sheets to print. apply.py writes the two lists: the worksheets from worksheets.js, the investigation sheets from its own investigations.txt.
    On the page for teachers: a link to every sheet of a card.
-   On a page, with its Simulation tab open, all in the look of the game's Worksheet button:
-     - in the heading row of the Investigate box: a large button to the investigation sheet, where there is one, and a smaller one to the worksheet
-     - in the bar over the picture: the investigation sheet, where the game has its Worksheet button. That one is for the game only
+   On a page, with its Simulation tab open:
+     - in the heading row of the Investigate box: "Printables", with one printer, then Investigation lab, where there is one, and Worksheet
+     - in the bar over the picture: Investigation lab, where the game has its Worksheet button. That one is for the game only
    With the game open, and in full screen, the page is as it was.
    Student sheets only. No key and no solutions, because anyone can open this site */
 const SHEETS = {
   /* a page's name */
   worksheets: /*WORKSHEETS*/["airbag-crash","banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","elevator","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","half-life","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"]/*END*/,
   /* a page's name: sheet, the one that the button opens; lab, a longer one for the page for teachers, and its minutes */
-  investigations: /*INVESTIGATIONS*/{"roller-coaster":{"sheet":"roller-coaster-investigation.pdf","lab":"roller-coaster-lab.pdf","minutes":35},"motion-graphs":{"sheet":"motion-graphs-investigation.pdf"},"crossing-a-river":{"sheet":"crossing-a-river-investigation.pdf"},"projectile-motion":{"sheet":"projectile-motion-investigation.pdf"},"golf-on-a-slope":{"sheet":"golf-on-a-slope-investigation.pdf"},"river-crossing":{"sheet":"river-crossing-investigation.pdf"},"flight-in-wind":{"sheet":"flight-in-wind-investigation.pdf"},"ramp-and-friction":{"sheet":"ramp-and-friction-investigation.pdf"},"cart-and-hanging-mass":{"sheet":"cart-and-hanging-mass-investigation.pdf"},"ball-on-a-bus":{"sheet":"ball-on-a-bus-investigation.pdf"},"rotating-frames":{"sheet":"rotating-frames-investigation.pdf"},"banked-curve":{"sheet":"banked-curve-investigation.pdf"},"vertical-loop":{"sheet":"vertical-loop-investigation.pdf"},"three-point-shot":{"sheet":"three-point-shot-investigation.pdf"},"cart-on-a-table":{"sheet":"cart-on-a-table-investigation.pdf"},"third-law":{"sheet":"third-law-investigation.pdf"},"tug-of-war":{"sheet":"tug-of-war-investigation.pdf"},"mass-on-a-spring":{"sheet":"mass-on-a-spring-investigation.pdf"},"bungee-jump":{"sheet":"bungee-jump-investigation.pdf"},"airbag-crash":{"sheet":"airbag-crash-investigation.pdf"},"collisions-2d":{"sheet":"collisions-2d-investigation.pdf"},"terminal-speed":{"sheet":"terminal-speed-investigation.pdf"},"elevator":{"sheet":"elevator-investigation.pdf"},"friction-up-close":{"sheet":"friction-up-close-investigation.pdf"},"coffee-for-mr-li":{"sheet":"coffee-for-mr-li-investigation.pdf"},"orbits-and-energy":{"sheet":"orbits-and-energy-investigation.pdf"},"electric-field-lines":{"sheet":"electric-field-lines-investigation.pdf"},"electric-potential":{"sheet":"electric-potential-investigation.pdf"},"millikan-oil-drop":{"sheet":"millikan-oil-drop-investigation.pdf"},"heating-curve":{"sheet":"heating-curve-investigation.pdf"},"alpha-beta-gamma":{"sheet":"alpha-beta-gamma-investigation.pdf"},"half-life":{"sheet":"half-life-investigation.pdf"},"chain-reaction":{"sheet":"chain-reaction-investigation.pdf"}}/*END*/,
+  investigations: /*INVESTIGATIONS*/{"roller-coaster":{"sheet":"roller-coaster-investigation.pdf","lab":"roller-coaster-lab.pdf","minutes":35},"motion-graphs":{"sheet":"motion-graphs-investigation.pdf"},"crossing-a-river":{"sheet":"crossing-a-river-investigation.pdf"},"projectile-motion":{"sheet":"projectile-motion-investigation.pdf"},"golf-on-a-slope":{"sheet":"golf-on-a-slope-investigation.pdf"},"river-crossing":{"sheet":"river-crossing-investigation.pdf"},"flight-in-wind":{"sheet":"flight-in-wind-investigation.pdf"},"ramp-and-friction":{"sheet":"ramp-and-friction-investigation.pdf"},"cart-and-hanging-mass":{"sheet":"cart-and-hanging-mass-investigation.pdf"},"ball-on-a-bus":{"sheet":"ball-on-a-bus-investigation.pdf"},"rotating-frames":{"sheet":"rotating-frames-investigation.pdf"},"banked-curve":{"sheet":"banked-curve-investigation.pdf"},"vertical-loop":{"sheet":"vertical-loop-investigation.pdf"},"three-point-shot":{"sheet":"three-point-shot-investigation.pdf"},"cart-on-a-table":{"sheet":"cart-on-a-table-investigation.pdf"},"third-law":{"sheet":"third-law-investigation.pdf"},"tug-of-war":{"sheet":"tug-of-war-investigation.pdf"},"mass-on-a-spring":{"sheet":"mass-on-a-spring-investigation.pdf"},"bungee-jump":{"sheet":"bungee-jump-investigation.pdf"},"airbag-crash":{"sheet":"airbag-crash-investigation.pdf"},"collisions-2d":{"sheet":"collisions-2d-investigation.pdf"},"terminal-speed":{"sheet":"terminal-speed-investigation.pdf"},"elevator":{"sheet":"elevator-investigation.pdf"},"friction-up-close":{"sheet":"friction-up-close-investigation.pdf"},"coffee-for-mr-li":{"sheet":"coffee-for-mr-li-investigation.pdf"},"orbits-and-energy":{"sheet":"orbits-and-energy-investigation.pdf"},"electric-field-lines":{"sheet":"electric-field-lines-investigation.pdf"},"electric-potential":{"sheet":"electric-potential-investigation.pdf"},"millikan-oil-drop":{"sheet":"millikan-oil-drop-investigation.pdf"},"heating-curve":{"sheet":"heating-curve-investigation.pdf"},"alpha-beta-gamma":{"sheet":"alpha-beta-gamma-investigation.pdf"},"half-life":{"sheet":"half-life-investigation.pdf"},"chain-reaction":{"sheet":"chain-reaction-investigation.pdf"},"charges-in-a-magnetic-field":{"sheet":"charges-in-a-magnetic-field-investigation.pdf"},"loudspeaker":{"sheet":"loudspeaker-investigation.pdf"},"helical-motion":{"sheet":"helical-motion-investigation.pdf"},"water-waves":{"sheet":"water-waves-investigation.pdf"}}/*END*/,
 };
 {
   const root = document.currentScript.src.replace(/assets\/sheets\.js.*$/, ''), FONT = '"Hanken Grotesk",system-ui,sans-serif';
@@ -26,31 +26,31 @@ const SHEETS = {
     const name = at[2], inv = SHEETS.investigations[name], ws = SHEETS.worksheets.includes(name); if (!inv && !ws) return;
     const game = document.querySelectorAll('.gt button')[1], bar = document.querySelector('.vw'), head = document.querySelector('.inv h2');
     const css = document.createElement('style'); css.textContent = `
-.inv .is-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:4px}.inv .is-h h2{flex:1 1 auto;margin:0}
-.inv .is-h a{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;min-height:32px;padding:0 12px;border-radius:9px;background:#e9eef6;box-shadow:inset 0 0 0 1px #c5cedc;color:#0f1520;font:800 13.500px/1.15 ${FONT};white-space:nowrap;text-decoration:none;touch-action:manipulation}
-.inv .is-h a::after{content:"";position:absolute;inset:-5px 0}.inv .is-h svg{flex:none;width:17px;height:17px}
-.inv .is-h a.is-i{min-height:46px;padding:0 18px;gap:10px;border-radius:12px;box-shadow:inset 0 0 0 2px #0f1520;font-size:17px}.inv .is-h a.is-i::after{inset:0}.inv .is-h .is-i svg{width:22px;height:22px}
+.inv .is-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:4px}.inv .is-h h2{flex:1 1 auto;margin:0}
+.inv .is-g{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.inv .is-l{display:inline-flex;align-items:center;gap:6px;margin-right:2px;color:var(--mute);font:700 13.500px/1.2 ${FONT}}.inv .is-l svg{flex:none;width:16px;height:16px}
+.inv .is-h a{position:relative;flex:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;padding:0 14px;border-radius:9px;background:#e9eef6;box-shadow:inset 0 0 0 1px #aab6c9;color:#0f1520;font:700 15px/1.15 ${FONT};white-space:nowrap;text-decoration:none;touch-action:manipulation}
+.inv .is-h a::after{content:"";position:absolute;inset:-4px 0}
+.inv .is-h a.is-i{box-shadow:inset 0 0 0 2px #0f1520;font-weight:800}
 .inv .is-h a:hover{background:#fff}.inv .is-h a:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
-/* no room for both beside the heading: the worksheet stays there, and the investigation sheet gets a row of its own */
-@media(max-width:1100px){.inv .is-h a.is-i{order:1;flex:1 0 100%;padding:0 8px}}
-@media(max-width:374px){.inv .is-h a.is-i{font-size:15px}.inv .is-h a.is-w i{display:none}}
-@media(max-width:340px){.inv .is-h a.is-i{font-size:14px;gap:7px}}
+/* a phone: with two buttons, the word gets a line and the two share the next one */
+@media(max-width:560px),(max-width:960px) and (max-height:500px) and (orientation:landscape){.inv .is-2,.inv .is-2 .is-l{flex:1 0 100%}.inv .is-2 a{flex:1 1 auto;min-height:42px;padding:0 8px}.inv .is-2 a::after{inset:-1px 0}}
 /* some browser extensions add a mark of their own beside a link to a PDF: it looked like an empty button */
 .inv .is-h a:not(.is-i):not(.is-w),.vw a.is-p+a:not(.ws-b){display:none!important}
-/* over the picture. The bar gives up words before it gives up a button: here the word "sheet" goes and "Investigation" stays */
-.vw a.is-p span{display:inline}.vw.b3 a.is-p i{display:none}.vw.b4 a.is-p.is-p>span{display:inline}.is-h i,.vw a.is-p i{font-style:normal}html.full .vw a.is-p.is-p{display:none!important}
+/* over the picture. The bar gives up words before it gives up a button: here "Investigation lab" turns into "Lab" */
+.vw a.is-p .is-s{display:none}.vw.b3 a.is-p.is-p .is-n,.vw.b4 a.is-p.is-p .is-n{display:none}.vw.b3 a.is-p.is-p .is-s,.vw.b4 a.is-p.is-p .is-s{display:inline}html.full .vw a.is-p.is-p{display:none!important}
 ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not(.is-p){display:none}' : ''}
-@media print{.inv .is-h a{display:none}}`; document.head.append(css);
-    const link = (cls, url, what, words) => { const a = document.createElement('a'); a.className = cls; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.title = `Open the ${what.toLowerCase()} of this simulation, ready to print`; a.setAttribute('aria-label', what + ', printable, opens in a new tab'); a.innerHTML = SHEETS.print + words; return a; };
+@media print{.inv .is-g{display:none}}`; document.head.append(css);
+    const link = (cls, url, what, words) => { const a = document.createElement('a'); a.className = cls; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.title = `Open the ${what.toLowerCase()} of this simulation, ready to print`; a.setAttribute('aria-label', what + ', printable, opens in a new tab'); a.innerHTML = words; return a; };
     const all = [];
     if (head) {
-      const row = document.createElement('div'); row.className = 'is-h'; head.before(row); row.append(head);
-      if (inv) all.push(link('is-i', SHEETS.pdf(inv.sheet), 'Investigation sheet', 'Investigation sheet (printable)'));
-      if (ws) all.push(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase()), 'Worksheet', '<span>Worksheet<i> (printable)</i></span>'));
-      row.append(...all);
+      const row = document.createElement('div'), set = document.createElement('div'); row.className = 'is-h'; set.className = inv && ws ? 'is-g is-2' : 'is-g'; set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Printables');
+      set.innerHTML = `<span class="is-l" aria-hidden="true">${SHEETS.print}Printables</span>`;
+      if (inv) set.append(link('is-i', SHEETS.pdf(inv.sheet), 'Investigation lab', 'Investigation lab'));
+      if (ws) set.append(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase()), 'Worksheet', 'Worksheet'));
+      head.before(row); row.append(head, set); all.push(set);
     }
     if (inv && bar) {
-      const a = link('ws-b is-p', SHEETS.pdf(inv.sheet), 'Investigation sheet', '<span>Investigation<i> sheet</i></span>'), next = bar.querySelector('.ws-b,.st-b') || bar.querySelector('.vw-x');
+      const a = link('ws-b is-p', SHEETS.pdf(inv.sheet), 'Investigation lab', SHEETS.print + '<span class="is-n">Investigation lab</span><span class="is-s">Lab</span>'), next = bar.querySelector('.ws-b,.st-b') || bar.querySelector('.vw-x');
       if (next) next.before(a); else bar.append(a); all.push(a);
     }
     /* they belong to the simulation: with the game open, the page stays as it was */
