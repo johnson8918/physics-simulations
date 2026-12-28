@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Impulse and airbags · SPH4U</title>
+<meta name="description" content="Run the same crash twice and compare the force on the dummy as time passes.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script>window.INTRO = { t: 'Mr. Li vs. the Wall', c: '#ffd9a8', e: '<path d="M3 47h58v9H3z" fill="#6d7480" stroke="#0f1520" stroke-width="2.4"/><path d="M50 12h12v38H50z" fill="#b9bfc8" stroke="#0f1520" stroke-width="2.4"/><path d="M50 24h12M50 37h12M56 12v12M55 24v13M57 37v13" stroke="#8791a0" stroke-width="1.6" fill="none"/><path d="M4 44V31l8-2 6-11h15l8 11 3 1 1 3-1 3 2 2v6z" fill="#3f8f8b" stroke="#0f1520" stroke-width="2.4"/><path d="M20.500 21H31l5.500 8H16.500z" fill="#d9eef7" stroke="#0f1520" stroke-width="1.8"/><path d="M31 27a4.500 4.500 0 1 1 0 .1z" fill="#fff" stroke="#0f1520" stroke-width="1.8"/><circle cx="14" cy="45" r="5.600" fill="#dfe6ee" stroke="#0f1520" stroke-width="3"/><circle cx="37" cy="45" r="5.600" fill="#dfe6ee" stroke="#0f1520" stroke-width="3"/><path d="M42 20l1.500 4 4-1-2.500 3.500" fill="#ffd60a" stroke="#0f1520" stroke-width="1.600"/>', goal: 'Set the airbag so that Mr. Li stops safely. Not too stiff, and not too soft.', steps: ['Read his mass, his speed, the room d in front of him and the ouch line.', 'Work out a <b>Stopping time Δt</b> that is safe, then type it in or use the slider.', 'Press <b>Crash!</b> Stay at least 5% clear of the ouch line and of the steering wheel.'] };</script>
+<script src="../catalogue.js?v=83"></script>
+<script src="../assets/site.js?v=132"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Two crash test dummies in the same crash, one without an airbag and one with, above graphs of force against time."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Is the softest airbag always the safest one? What could go wrong?</span></p>
+      <p><b>Try</b> <span>Before each crash, find the shortest and the longest stopping time that are safe. Then pick one between them.</span></p>
+      <p><b>Explain</b> <span>What stays the same in every try of a round, whichever airbag you pick? What does the airbag change?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>Both dummies have the same mass and speed. Which force–time graph will have the larger area under it?</span></p>
+      <p><b>Try</b> <span>Run the crash and compare the two graphs. Then change the stopping times, one at a time.</span></p>
+      <p><b>Explain</b> <span>What is the same in both crashes, and why must it be? What does the airbag change?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Impulse and airbags</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">The car has hit the wall and stopped, but Mr. Li hasn’t. The airbag and his seat belt slow him down evenly until he stops. Pick how long that takes.</p>
+    <p class="note">Keep the average force under the ouch line, and don’t let his chest move farther than d, or he hits the steering wheel. No two airbags are exactly alike, so stay at least 5% clear of both limits.</p>
+    <div class="seg" id="gseg" role="group" aria-label="Round"><button data-v="0" aria-label="Round 1, a city street">1</button><button data-v="1" aria-label="Round 2, the highway">2</button><button data-v="2" aria-label="Round 3, a tiny car">3</button><button data-v="3" aria-label="Round 4, after a big lunch">4</button></div>
+    <div class="ctl"><label for="gt"><span>Stopping time Δt</span> <output id="gto"></output></label><input type="range" id="gt" autocomplete="off" min="10" max="200" step="1" value="10"></div>
+    <div class="row"><button class="btn acc" id="ggo" style="flex:1">Crash!</button><button class="btn" id="gnew" style="flex:1">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Both cars hit the wall at the same speed and stop. Each dummy keeps moving until the steering wheel or the airbag stops it. A dark plate on the dummy adds 10 kg.</p>
+    <style>.stage canvas{touch-action:manipulation}[hidden]{display:none!important}</style>
+    <div class="row"><button class="btn acc" id="go" style="flex:1">Run the crash</button><button class="btn" id="pz">Pause</button></div>
+    <div class="ctl"><label for="ve">Speed before the crash <output id="veo"></output></label><input type="range" id="ve" min="6" max="12" step="0.5" value="10"></div>
+    <div class="ctl"><label for="ms">Mass of each dummy <output id="mso"></output></label><input type="range" id="ms" min="50" max="90" step="10" value="70"></div>
+    <div class="ctl"><label for="t1"><span>Δt with no airbag</span> <output id="t1o"></output></label><input type="range" id="t1" min="15" max="40" step="1" value="25"></div>
+    <div class="ctl"><label for="t2"><span>Δt with the airbag</span> <output id="t2o"></output></label><input type="range" id="t2" min="50" max="100" step="1" value="80"></div>
+    <label class="sw">Show the average force <input type="checkbox" id="av"></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><p>Slowed about 30 times. Each stop is modelled as one smooth push (half of a sine wave) that brings the dummy to rest, with no seat belt and no rebound. A real crash force is bumpier. The graphs show only the push from the steering wheel or the airbag.<span class="forG" hidden> In the game, the airbag and the seat belt together push with a steady force, so the average force is also the greatest one. In a real crash the force rises and falls, and its peak is higher than the average. The clock starts when he touches the airbag, and the film is slowed about 14 times. Always wear your seat belt.</span></p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/sound.js?v=25"></script>
+<script src="../assets/game.js?v=8"></script>
+<script src="../assets/airbag.js?v=6"></script>
+<script>
+{
+Sfx.use('bang', 'crunch', 'puff', 'smack', 'whump');
+const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, tiles, unit, set, loop, width, LS, LR, LP } = Kit;
+/* lengths in metres from the left of each picture once the car has stopped at t = 0 */
+const CHEST = 0.65, GAP = 0.15, BAG = 0.62, DASH = CHEST + GAP + BAG, HOOD0 = 0.78, CRUSH = 0.36, NOSE = 1.76, WALL = NOSE + HOOD0 - CRUSH, OFF = 0.28, TEND = 0.185, FMAX = 115;
+const T0 = () => -0.44 / $('ve').value;
+let t = T0(), run = false, paused = false, done = false;
+$('go').onclick = () => { Sfx.cut(); t = T0(); run = true; paused = done = false; Sfx.ready(0.96 / $('ve').value); }; $('pz').onclick = () => { if (run) { paused = !paused; if (paused) Sfx.cut(); } };
+['ve', 'ms', 't1', 't2'].forEach(i => $(i).addEventListener('input', () => { if (!done) { Sfx.cut(); run = paused = false; t = T0(); } }));
+/* one stop: free motion to the contact at tc, then F = Fm sin(πu/T), so v falls as (1 + cos)/2 and the distance is vT/2 */
+function stop(v, m, T, reach) { const tc = reach / v, Fm = Math.PI * m * v / (2 * T); return { tc, T, Fm, J: m * v, F: q => q < tc || q > tc + T ? 0 : Fm * Math.sin(Math.PI * (q - tc) / T), v: q => q < tc ? v : q > tc + T ? 0 : v * (1 + Math.cos(Math.PI * (q - tc) / T)) / 2, x: q => { if (q <= 0) return 0; if (q < tc) return v * q; const u = Math.min(q - tc, T); return reach + v * (u + T / Math.PI * Math.sin(Math.PI * u / T)) / 2; } }; }
+function marker(x, px, py, r) { disc(x, px, py, r, '#ffd60a', null); x.fillStyle = '#141b29'; for (const a of [0, Math.PI]) { x.beginPath(); x.moveTo(px, py); x.arc(px, py, r, a, a + Math.PI / 2); x.fill(); } x.strokeStyle = '#141b29'; x.lineWidth = Math.max(1.2, r * 0.18); x.beginPath(); x.arc(px, py, r, 0, TAU); x.stroke(); }
+
+/* two bones from a to b; s picks the side the joint bends to */
+const joint = (a, b, p, q, s) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = clamp(Math.hypot(dx, dy), 0.02, p + q - 1e-4), th = Math.atan2(dy, dx) + s * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
+const ease = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
+
+function scene(x, B, S, bag, v, m) {
+  const k = B.w / (WALL + OFF + 0.2), gy = B.y + B.h - (B.nar ? 9 : 13), car = t < 0 ? v * t : 0, X = q => B.x + (q + OFF + car) * k, Y = q => gy - q * k, P = (a, b) => [X(a), Y(b)], d = S.x(t), O = '#0a101d', lw = B.nar ? 1.3 : 2, big = !B.nar;
+  /* a shape in car lengths: two numbers go to a point, four curve to it, six curve twice */
+  const shape = (ps, fill, st = O, w = lw, open) => { x.beginPath(); ps.forEach((p, i) => { const q = []; for (let n = 0; n < p.length; n += 2) q.push(...P(p[n], p[n + 1])); i ? q.length === 6 ? x.bezierCurveTo(...q) : q.length === 4 ? x.quadraticCurveTo(...q) : x.lineTo(...q) : x.moveTo(...q); }); if (!open) x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (st) { x.strokeStyle = st; x.lineWidth = w; x.lineJoin = x.lineCap = 'round'; x.stroke(); } };
+  const seam = (ps, c = 'rgba(10,16,29,.55)', w = lw * 0.7) => shape(ps, null, c, w, true), bar = (ps, w0, w1, c) => People.limb(x, ps.map(q => P(...q)), w0 * k, w1 * k, c, O, big ? 1.6 : 1.1), dot = (a, b, r, c, st = O, w = lw * 0.8) => disc(x, X(a), Y(b), r * k, c, st, w);
+  const BL = '#3568c9', BD = '#264d98', BH = '#6f9bee', nose = Math.min(NOSE + HOOD0, WALL - car), c = clamp((NOSE + HOOD0 - nose) / CRUSH, 0, 1);
+  x.save(); x.beginPath(); x.rect(B.x, B.y, B.w, B.h); x.clip(); x.fillStyle = '#101a2d'; x.fillRect(B.x, B.y, B.w, B.h);
+  /* the test hall floor, with a mark every 0.25 m */
+  x.fillStyle = '#2a354b'; x.fillRect(B.x, gy, B.w, B.h); line(x, [[B.x, gy], [B.x + B.w, gy]], '#8a9ab5', 1.6); for (let q = 0.1; q < 3; q += 0.25) line(x, [[B.x + q * k, gy + 3], [B.x + (q + 0.1) * k, gy + 3]], '#56657f', big ? 2 : 1.4);
+  /* concrete block with a striped edge */
+  { const wx = B.x + (WALL + OFF) * k, wt = gy - 1.12 * k, ww = B.x + B.w - wx + 4, h = 1.12 * k; x.fillStyle = '#8c95a6'; x.fillRect(wx, wt, ww, h); x.save(); x.beginPath(); x.rect(wx, wt, ww, h); x.clip();
+    for (let i = 0; i < 7; i++) { const q = wt + (0.13 + i * 0.165) * k; line(x, [[wx, q], [wx + ww, q]], 'rgba(10,16,29,.42)', 1.1); line(x, [[wx + (i % 2 ? 0.05 : 0.13) * k, q], [wx + (i % 2 ? 0.05 : 0.13) * k, q + 0.165 * k]], 'rgba(10,16,29,.42)', 1.1); }
+    for (let i = 0; i < 26; i++) { const a = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1, b = Math.abs(Math.sin(i * 78.233 + 1) * 24634.6) % 1; x.fillStyle = i % 3 ? 'rgba(10,16,29,.28)' : 'rgba(255,255,255,.35)'; x.fillRect(wx + a * 0.2 * k, wt + (0.14 + b * 0.84) * k, big ? 2 : 1.2, big ? 1.6 : 1); }
+    x.fillStyle = '#ffd60a'; x.fillRect(wx, wt, ww, 0.12 * k); x.fillStyle = '#1b2333'; for (let i = -1; i < 5; i++) { const q = wx + i * 0.09 * k; x.beginPath(); x.moveTo(q, wt + 0.12 * k); x.lineTo(q + 0.045 * k, wt + 0.12 * k); x.lineTo(q + 0.105 * k, wt); x.lineTo(q + 0.06 * k, wt); x.fill(); }
+    x.restore(); x.strokeStyle = O; x.lineWidth = lw; x.strokeRect(wx, wt, ww, h + 4); }
+
+  /* inside of the car, seen where the near door has been cut away */
+  shape([[-0.7, 0.2], [-0.7, 1.4], [1.42, 1.42], [1.95, 0.94], [1.86, 0.22]], '#1d2a45', null); shape([[0.1, 0.98], [0.1, 1.36], [1.38, 1.37], [1.74, 1.07], [1.72, 0.98]], '#31486f', null); seam([[0.1, 0.98], [1.72, 0.98]], '#46618f', lw * 0.9); if (big) { seam([[0.3, 0.7], [0.3, 0.8, 0.4, 0.8], [1.2, 0.82]], '#33486f'); rr(x, X(1.0), Y(0.9), 0.17 * k, 0.045 * k, 3); x.fillStyle = '#46618f'; x.fill(); }
+  shape([[1.42, 1.4], [1.95, 0.95], [1.9, 0.95], [1.36, 1.4]], '#9fd8f5', null);
+  /* carpet and toe board */
+  shape([[-0.7, 0.2], [1.52, 0.2], [1.72, 0.5], [1.8, 0.5], [1.8, 0.14], [-0.7, 0.14]], '#2f3b54', O, lw * 0.7);
+  /* seat: rail, cushion, reclined back and headrest */
+  shape([[0.3, 0.2], [0.34, 0.28], [0.86, 0.28], [0.9, 0.2]], '#5f6d88'); bar([[0.29, 0.98], [0.265, 1.12]], 0.035, 0.035, '#aab5c6');
+  shape([[0.17, 1.1], [0.16, 1.3, 0.25, 1.31], [0.35, 1.31, 0.35, 1.2], [0.36, 1.07, 0.27, 1.06], [0.18, 1.06, 0.17, 1.1]], '#56657f'); shape([[0.28, 0.3], [0.21, 0.62, 0.17, 0.92], [0.17, 1.03, 0.28, 1.02], [0.38, 1.01, 0.4, 0.9], [0.42, 0.6, 0.5, 0.36]], '#56657f'); shape([[0.3, 0.3], [0.26, 0.4, 0.38, 0.41], [0.82, 0.44], [0.97, 0.45, 0.96, 0.35], [0.95, 0.27, 0.86, 0.27], [0.36, 0.26]], '#65758f'); seam([[0.27, 0.9], [0.29, 0.62, 0.36, 0.44]], 'rgba(10,16,29,.4)'); seam([[0.42, 0.34], [0.88, 0.35]], 'rgba(10,16,29,.4)');
+
+  /* the dummy leans forward as it slides. Its chest is always at CHEST + d */
+  const th = (-9 + 30 * ease(d / 0.8) + 4 * clamp((d - 0.8) / 0.2, 0, 1)) * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), TL = 0.5, hip = [CHEST + d - 0.36 * sn - 0.125 * cs, 0.45], at = (a, s) => [hip[0] + a * sn + s * cs, hip[1] + a * cs - s * sn], sho = at(TL - 0.04, -0.015), hit = S.F(t) / S.Fm, late = ease((t - S.tc) / S.T);
+  const SKIN = '#f0a03c', LITE = '#ffcf7a', FAR = '#b8752a', STEEL = '#aab5c6', ank = [Math.min(1.16 + 0.55 * d, 1.55), 0.27], knee = joint(hip, ank, 0.37, 0.36, 1), leg = (o, cl, near) => { const h = [hip[0] + o, hip[1]], n = [knee[0] + o, knee[1]], a = [ank[0] + o, ank[1]]; bar([h, n], 0.14, 0.105, cl); bar([n, a], 0.1, 0.075, cl); shape([[a[0] - 0.05, 0.3], [a[0] + 0.03, 0.3], [a[0] + 0.05, 0.255, a[0] + 0.14, 0.25], [a[0] + 0.17, 0.205], [a[0] - 0.055, 0.205]], near ? '#3b4760' : '#2a3347'); dot(n[0], n[1], 0.038, near ? STEEL : '#76829a'); };
+  leg(0.045, FAR); leg(0, SKIN, 1);
+  /* arms: hands on the lap, then swinging forward */
+  const go = ease(d / 0.6), arm = (o, cl, near) => { const s = [sho[0] + o, sho[1]], top = bag ? 0.86 : 0.8, goal = [mix(hip[0] + 0.3, Math.min(s[0] + 0.42, bag ? 9 : 1.68), go) + o, mix(0.56, top, go)], el = joint(s, goal, 0.27, 0.25, -1), r = Math.min(1, 0.519 / Math.hypot(goal[0] - s[0], goal[1] - s[1])), ha = [s[0] + (goal[0] - s[0]) * r, s[1] + (goal[1] - s[1]) * r]; bar([s, el], 0.085, 0.07, cl); bar([el, ha], 0.068, 0.055, cl); dot(ha[0], ha[1], 0.042, near ? LITE : FAR); dot(el[0], el[1], 0.026, near ? STEEL : '#76829a'); if (near) dot(s[0], s[1], 0.045, STEEL); };
+  arm(0.04, FAR);
+
+  /* dashboard with its display, then the steering wheel on its column. The dummy pushes both in when there is no airbag */
+  const dent = bag ? 0 : Math.max(0, d - GAP - BAG), wx = DASH + dent, dd = Math.max(0, wx - 1.5);
+  shape([[1.92, 0.95], [1.6 + dd * 0.4, 0.99], [1.55 + dd * 0.7, 0.98, 1.54 + dd, 0.92], [1.54 + dd, 0.8], [1.6 + dd * 0.8, 0.68], [1.7, 0.62], [1.86, 0.6]], '#4a5872'); seam([[1.58 + dd * 0.8, 0.86], [1.72 + dd * 0.3, 0.84], [1.86, 0.86]], 'rgba(10,16,29,.5)'); if (big) { shape([[1.63 + dd * 0.4, 0.99], [1.645 + dd * 0.4, 1.035], [1.75, 1.03], [1.77, 0.975]], '#38445c'); if (dent > 0.03) for (const q of [0, 0.05, 0.1]) seam([[1.57 + dd + q, 0.95 - q * 0.3], [1.61 + dd * 0.8 + q, 0.83], [1.6 + dd * 0.8 + q, 0.7]], 'rgba(10,16,29,.6)'); }
+  bar([[wx + 0.02, 0.755], [1.72, 0.66]], 0.05, 0.06, '#38445c');
+  { const u = [0.34, 0.94], R = 0.18, bend = Math.min(0.05, dent * 0.4), rim = q => [wx + 0.03 + u[0] * q * R - bend * q * q, 0.76 + u[1] * q * R]; bar([rim(-1), rim(-0.5), rim(0), rim(0.5), rim(1)], 0.036, 0.036, '#232c3f'); bar([[wx + 0.012, 0.715], [wx + 0.038, 0.8]], 0.062, 0.062, bag && c > 0.03 ? '#8a95a9' : '#38445c'); }
+
+  /* airbag: bursts out of the wheel as the front of the car folds, is full when the dummy reaches it, then flattens and goes slack */
+  if (bag && c > 0.02) {
+    const g = Math.min(1, c * 1.3), full = 1 - (1 - g) * (1 - g) * (1 - g * 0.3), dp = Math.min(BAG * full, DASH - CHEST - d), sq = clamp(1 - dp / BAG, 0, 1), press = g >= 1 ? sq : 0, puff = Math.min(1, full * 1.15), slack = ease((t - S.tc) / (TEND - S.tc)), l = DASH - dp, r = DASH + 0.02, w = r - l, up = (0.055 + 0.265 * puff) * (1 + 0.22 * press - 0.12 * slack), dn = (0.055 + 0.235 * puff) * (1 + 0.12 * press), cy = 0.765, lean = sn / cs * press;
+    const soft = w * 0.07 * (1 - press), rb = 0.13 * press * press, L0 = [l + soft + lean * up * 0.5, cy + up * 0.5], L1 = [l + soft - lean * dn * 0.45, cy - dn * 0.45], wob = (1 - g) * 0.035;
+    shape([[r, cy + 0.06], [r + 0.02 + rb * 1.5, cy + up * 0.6 + wob, r - w * 0.12 + rb * 1.2, cy + up, r - w * 0.42 + rb * 0.5, cy + up + wob], [l + w * 0.27 + lean * up * 0.6, cy + up, L0[0] + w * 0.05, cy + up * 0.84, L0[0], L0[1]], [l - soft * 0.35 - wob, cy + up * 0.16, l - soft * 0.35 + wob, cy - dn * 0.12, L1[0], L1[1]], [L1[0] + w * 0.05, cy - dn * 0.84, l + w * 0.27, cy - dn, r - w * 0.42 + rb * 0.4, cy - dn - wob], [r - w * 0.1 + rb, cy - dn, r + 0.02 + rb * 1.3, cy - dn * 0.55, r, cy - 0.06]], '#f4f7fc');
+    if (big || puff > 0.6) { seam([[r - w * 0.3, cy + up * 0.88], [r - w * 0.52, cy, r - w * 0.3, cy - dn * 0.88]], '#a9b6cb', lw * 0.8); seam([[r - 0.01, cy + 0.05], [r - w * 0.16, cy + up * 0.35, r - w * 0.2, cy + up * 0.6]], '#c3cddd', lw * 0.7); seam([[r - 0.01, cy - 0.05], [r - w * 0.16, cy - dn * 0.35, r - w * 0.2, cy - dn * 0.6]], '#c3cddd', lw * 0.7); }
+    if (big && (slack > 0.1 || g < 1)) { x.save(); x.globalAlpha = Math.max(slack, 1 - g); seam([[l + w * 0.25, cy + up * 0.66], [l + w * 0.42, cy + up * 0.5, l + w * 0.36, cy + up * 0.28]], '#8f9db5', lw * 0.7); seam([[l + w * 0.2, cy - dn * 0.3], [l + w * 0.4, cy - dn * 0.42, l + w * 0.42, cy - dn * 0.7]], '#8f9db5', lw * 0.7); x.restore(); }
+    /* gas leaving the vents while the dummy presses in */
+    const vent = Math.sin(Math.PI * clamp((t - S.tc) / S.T, 0, 1)); if (vent > 0.05) for (let i = 0; i < 4; i++) { const q = ((t * 28 + i * 0.25) % 1 + 1) % 1; x.save(); x.globalAlpha = vent * (1 - q) * 0.6; dot(r + 0.03 + q * 0.13, cy + up * 0.72 + 0.04 * (i % 2) + q * 0.05, 0.018 + q * 0.026, '#dfe7f3', null); x.restore(); }
+  }
+
+  /* body: pelvis, chest with rib lines, mass plates, neck and head */
+  dot(hip[0], hip[1], 0.092, SKIN); shape([[...at(-0.05, -0.085)], [...at(0.2, -0.105), ...at(TL - 0.09, -0.115)], [...at(TL + 0.015, -0.115), ...at(TL + 0.015, -0.03)], [...at(TL + 0.015, 0.075), ...at(TL - 0.06, 0.115)], [...at(0.36, 0.14), ...at(0.24, 0.115)], [...at(0.1, 0.09), ...at(-0.05, 0.095)]], SKIN);
+  const plates = Math.round((m - 50) / 10); for (let i = 0; i < plates; i++) { const q = 0.03 + i * 0.105; shape([at(q, -0.118), at(q + 0.062, -0.122), at(q + 0.062, 0.128), at(q, 0.118)], '#4a5872', O, lw * 0.8); } if (big && !plates) for (const q of [0.24, 0.3, 0.36]) seam([at(q, -0.02), at(q - 0.005, 0.1)], 'rgba(10,16,29,.35)');
+  { const nod = th * 0.45 + (bag ? 0.16 : 0.14) * hit + 0.1 * late, back2 = 0.9 * Math.max(0, d - 0.88), nk = at(TL - 0.01, 0), hd = [nk[0] + 0.045 + 0.16 * Math.sin(nod) * 0.6 - back2, nk[1] + 0.205 * Math.cos(nod * 0.8)], R = 0.128, H = (a, b) => [hd[0] + (a * Math.cos(nod) + b * Math.sin(nod)) * R, hd[1] + (b * Math.cos(nod) - a * Math.sin(nod)) * R];
+    bar([nk, [mix(nk[0], hd[0], 0.62) - 0.012, mix(nk[1], hd[1], 0.62)]], 0.085, 0.078, STEEL); if (big) for (const q of [0.22, 0.42]) { const a = mix(nk[0], hd[0], q), b = mix(nk[1], hd[1], q); line(x, [P(a - 0.036, b + 0.01), P(a + 0.036, b - 0.01)], O, 1.4); }
+    shape([H(-0.05, 1.04), [...H(0.86, 1.02), ...H(0.93, 0.2)], H(1.07, -0.12), H(0.92, -0.24), [...H(0.96, -0.9), ...H(0.42, -0.98)], [...H(0, -0.95), ...H(-0.32, -0.78)], [...H(-1.05, -0.6), ...H(-1.04, 0.1)], [...H(-1, 1.02), ...H(-0.05, 1.04)]], LITE); if (big) { seam([H(0.45, -0.52), H(0.86, -0.5)], O, 1.5); seam([H(-0.95, 0.42), [...H(-0.1, 0.62), ...H(0.78, 0.6)]], 'rgba(10,16,29,.35)'); }
+    const mk = H(-0.06, 0.02); marker(x, X(mk[0]), Y(mk[1]), (big ? 0.056 : 0.062) * k); dot(...H(0.62, 0.16), big ? 0.014 : 0.016, O, null); }
+  if (big) marker(x, X(hip[0]), Y(hip[1]), 0.042 * k); arm(0, SKIN, 1);
+
+  /* near side of the body: roof, pillars, rear door, sill */
+  shape([[-0.7, 1.4], [-0.1, 1.5, 0.6, 1.49], [1.25, 1.485, 1.47, 1.41], [1.99, 0.965], [1.93, 0.93], [1.42, 1.365], [1.2, 1.425, 0.55, 1.42], [0, 1.42, -0.7, 1.33]], BL); if (big) seam([[-0.5, 1.44], [0.1, 1.475, 0.6, 1.465], [1.2, 1.46, 1.42, 1.405]], BH, lw * 0.8); if (big) { bar([[1.38, 1.385], [1.36, 1.33]], 0.02, 0.02, '#232c3f'); shape([[1.325, 1.34], [1.38, 1.355], [1.385, 1.27], [1.335, 1.255]], '#232c3f'); }
+  shape([[-0.7, 0.9], [0.0, 0.93], [0.03, 1.4], [0.09, 1.41], [0.1, 0.9], [0.07, 0.3], [-0.7, 0.3]], BL); shape([[-0.7, 0.96], [-0.05, 0.98], [-0.03, 1.36], [-0.7, 1.3]], '#7fb6d6', O, lw * 0.7); seam([[0.0, 0.93], [-0.02, 0.34], [-0.7, 0.34]], BD, lw); shape([[-0.17, 0.82], [-0.06, 0.825], [-0.06, 0.79], [-0.17, 0.785]], '#cfd8e6', O, lw * 0.6);
+  shape([[-0.7, 0.13], [1.66, 0.13], [1.66, 0.2], [1.6, 0.235], [0.14, 0.235], [0.07, 0.3], [-0.7, 0.3]], BD); if (big) seam([[0.14, 0.235], [1.6, 0.235]], BH, lw * 0.8);
+  /* front end: three panels of the hood fold one after the other, front first, and the nose always meets the wall */
+  { const A0 = NOSE + 0.17, Ls = (NOSE + HOOD0 - A0) / 3, cr = [clamp(3 * c - 2, 0, 1), clamp(3 * c - 1, 0, 1), clamp(3 * c, 0, 1)], y0 = [0.95, 0.915, 0.87, 0.8], top = [[A0, y0[0]]], peaks = []; let a = A0; cr.forEach((q, i) => { const L = Ls - CRUSH / 3 * q, h = Math.sqrt(Math.max(0, Ls * Ls - L * L)) / 2 * [0.95, 1, 0.7][i], pk = [a + L * 0.5, (y0[i] + y0[i + 1]) / 2 + 0.008 + h]; a += L; peaks.push([pk, q]); top.push(pk, [a, y0[i + 1] - 0.012 * q]); });
+    const n = a, wc = NOSE + 0.17 - 0.05 * c, AR = 0.285, arch = []; for (let i = 0; i <= 14; i++) { const g = Math.PI * i / 14; arch.push([wc + AR * Math.cos(g), 0.2 + AR * Math.sin(g)]); } const F0 = 1.6, arc2 = arch.filter(q => q[0] < n - 0.012);
+    shape([[F0, 0.13], [F0 + 0.015, 0.47], [1.7, 0.72, 1.9, 0.92], ...top, [n, 0.3], [n - 0.01, 0.17], [Math.max(...arc2.map(q => q[0])), 0.17], ...arc2, [wc - AR, 0.13]], BL);
+    if (big || c > 0.4) peaks.forEach(([q, s], i) => { if (s > 0.1) { x.save(); x.globalAlpha = s; seam([q, [q[0] - 0.02, q[1] - 0.15], [q[0] + 0.015, Math.max(0.52, q[1] - 0.36)]], O, lw * 0.75); if (big) seam([[q[0] - 0.012, q[1] - 0.03], [q[0] - 0.035, q[1] - 0.15], [q[0] - 0.005, Math.max(0.55, q[1] - 0.33)]], BH, lw * 0.6); x.restore(); } });
+    seam([[F0 + 0.07, 0.52], [1.78, 0.72, 1.95, 0.84]], BD, lw * 0.9);
+    const q = cr[2], hl = 0.12 * (1 - 0.55 * q); shape([[n - hl - 0.01, 0.75], [n - 0.012, 0.735], [n - 0.008, 0.62], [n - hl * 0.7, 0.62]], q > 0.5 ? '#aeb7c6' : '#fff3b0', O, lw * 0.8); if (big && q > 0.5) seam([[n - hl * 0.8, 0.72], [n - hl * 0.4, 0.68], [n - hl * 0.5, 0.63]], O, 1.2);
+    rr(x, X(n - 0.085 + 0.03 * q), Y(0.42), (0.085 - 0.03 * q) * k, 0.2 * k, 0.025 * k); x.fillStyle = '#38445c'; x.fill(); x.strokeStyle = O; x.lineWidth = lw * 0.9; x.stroke();
+    /* wheel: tire, rim, spokes, hub. It turns while the car rolls */
+    const spin = -(car - 0) / 0.235, wy = 0.235; dot(wc, wy - 0.002, 0.235, '#141b29', '#8a9ab5', lw * 0.8); dot(wc, wy, 0.155, '#cfd8e6'); for (let i = 0; i < 5; i++) { const g = spin + i * TAU / 5; bar([[wc + 0.045 * Math.cos(g), wy + 0.045 * Math.sin(g)], [wc + 0.135 * Math.cos(g), wy + 0.135 * Math.sin(g)]], 0.034, 0.022, '#7d8aa3'); } dot(wc, wy, 0.042, '#56657f'); }
+
+  /* force on the dummy */
+  const F = S.F(t) / 1000; if (F > 0.4) { const cx = X(CHEST + d), y = Y(0.76), Lf = F / FMAX * 1.15 * k; if (Lf > 4) { arrow(x, cx + 1.5, y, cx - Lf - 3, y, O, B.nar ? 5.5 : 8); arrow(x, cx, y, cx - Lf, y, '#ff3d55', B.nar ? 3 : 4.6); } sym(x, 'F', '', cx - Math.max(Lf, 0.5 * k) - 7, y, { a: 'right', c: '#ff7d8c', s: B.nar ? 14 : 18 }); }
+  x.restore(); x.strokeStyle = 'rgba(140,165,210,.35)'; x.lineWidth = 1.2; x.strokeRect(B.x, B.y, B.w, B.h);
+}
+
+Airbag.setup();
+loop((dt, now) => {
+  if (Game.on) return Game.draw(now * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.69, 1.32, 550), v = +$('ve').value, m = +$('ms').value, TA = $('t1').value / 1000, TB = $('t2').value / 1000, avg = $('av').checked;
+  $('veo').textContent = f(v) + ' m/s'; $('mso').textContent = m + ' kg'; $('t1o').textContent = f(TA * 1000, 0) + ' ms'; $('t2o').textContent = f(TB * 1000, 0) + ' ms'; set($('go'), run || done ? 'Run it again' : 'Run the crash'); $('pz').disabled = !run; set($('pz'), paused && run ? 'Resume' : 'Pause');
+  if (run && !paused && !(t === T0() && Sfx.wait() > dt / 2)) { t += dt / (t < -CRUSH / v ? 12 : 30); if (t >= TEND) { t = TEND; run = false; done = true; } }
+  const S = [stop(v, m, TA, GAP + BAG), stop(v, m, TB, GAP)];
+  /* a bang at the wall, then crumpling that lasts as long as the folding on the screen; a larger peak force on a dummy sounds harder. due: real seconds left, since the film slows from 12 to 30 times at the wall */
+  if (run && !paused) { const hit = -CRUSH / v, wall = t < hit && dt ? Math.ceil((hit - t) * 12 / dt - 1e-6) * dt : 0, due = q => t < hit && q <= hit ? (q - t) * 12 : wall + (q - t - wall / 12) * 30, held = t === T0() ? Sfx.wait() : 0, soon = (e, q, o) => Sfx.soon(e, e, due(q) + held, o); soon('bang', hit, { k: v / 12 }); soon('crunch', hit * 0.985, { k: v / 12, rate: 1.1 * v / (30 * CRUSH) }); soon('puff', hit * 0.98, { k: v / 12, rate: 0.8 }); soon('smack', S[0].tc, { k: S[0].Fm / 1e5, rate: 0.85 }); soon('whump', S[1].tc, { k: S[1].Fm / 3e4, rate: 0.85 }); } back(x, W, H, false);
+  const gp = nar ? 8 : 18, mg = nar ? 8 : 18, cw = (W - 2 * mg - gp) / 2, top = nar ? 52 : 40, sh = nar ? cw * 0.74 : Math.min(250, cw * 0.66), gT = top + sh + (nar ? 34 : 38), gB = H - (nar ? 58 : 60), pmax = 90 * 12;
+  /* the momentum label starts a clear gap after the longer title, measured in the font on screen, so the two arrows also start at the same place */
+  const titleW = width(x, 'No airbag', nar ? 14.5 : 18, 800), pAt = nar ? 14 : Math.max(cw * 0.36, titleW + 26 + 18), tEnd = width(x, 't (ms)', nar ? 12 : 12.5, 700);
+  [0, 1].forEach(i => {
+    const X0 = mg + i * (cw + gp), s = S[i], col = i ? C.CY : C.OR; txt(x, i ? 'Airbag' : 'No airbag', X0, nar ? 15 : 21, { s: nar ? 14.5 : 18, w: 800, c: col });
+    /* momentum of the dummy */
+    const p = m * s.v(t), ax = X0 + pAt, ay = nar ? 38 : 22, room = cw - pAt - 6; sym(x, 'p', '', ax - (nar ? 14 : 18), ay, { c: C.GN, s: nar ? 15 : 18, tail: p < 1 ? ' = 0' : '' }); if (p >= 1) arrow(x, ax, ay, ax + Math.max(3, p / pmax * room), ay, C.GN, nar ? 3.6 : 5);
+    scene(x, { x: X0, y: top, w: cw, h: sh, nar }, s, i === 1, v, m);
+    /* force–time graph, the same scales on both sides */
+    const gx = X0 + (nar ? 25 : 34), gw = cw - (nar ? 27 : 38), px = q => gx + q / 0.185 * gw, py = q => gB - q / FMAX * (gB - gT); x.fillStyle = 'rgba(140,165,210,.07)'; x.fillRect(gx, gT, gw, gB - gT);
+    for (const q of [0, 50, 100]) { line(x, [[gx, py(q)], [gx + gw, py(q)]], q ? 'rgba(150,175,220,.18)' : '#8a9ab5', q ? 1 : 1.5); txt(x, q, gx - 5, py(q), { a: 'right', s: nar ? 12 : 12.5, c: C.TM }); } line(x, [[gx, gT], [gx, gB]], '#8a9ab5', 1.5);
+    for (const q of [0, 50, 100, 150]) { if (q > 0 && px(q / 1000) + 24 > gx + gw - tEnd) continue; line(x, [[px(q / 1000), gB], [px(q / 1000), gB + 4]], '#8a9ab5', 1.3); txt(x, q, px(q / 1000), gB + 13, { a: 'center', s: nar ? 12 : 12.5, c: C.TM }); } txt(x, 't (ms)', gx + gw, gB + 13, { a: 'right', s: nar ? 12 : 12.5, w: 700, c: C.TM });
+    txt(x, 'F (kN)', X0, gT - 14, { s: nar ? 12.5 : 14, w: 700, c: C.TM }); const end = s.tc + s.T, over = t >= end; if (over) txt(x, 'area = ' + f(LR(i ? 'Impulse, airbag' : 'Impulse, no airbag', s.J, 1), 0) + ' N·s', gx + gw, gT - 14, { a: 'right', s: nar ? 12.5 : 14.5, w: 700, c: col });
+    const pts = []; for (let j = 0; j <= 60; j++) { const q = s.tc + s.T * j / 60; if (q > t) break; pts.push([px(q), py(s.F(q) / 1000)]); } if (t > s.tc && !over) pts.push([px(t), py(s.F(t) / 1000)]);
+    if (pts.length > 1) { x.save(); x.globalAlpha = 0.4; x.fillStyle = col; x.beginPath(); x.moveTo(pts[0][0], gB); pts.forEach(q => x.lineTo(...q)); x.lineTo(pts[pts.length - 1][0], gB); x.fill(); x.restore(); } if (t > 0) line(x, [[px(0), gB], ...(t > s.tc ? pts : []), [px(Math.max(0, over ? t : t > s.tc ? t : t)), py(s.F(t) / 1000)]], col, 2.8);
+    if (avg && over) { const a = s.J / s.T / 1000; line(x, [[px(s.tc), gB], [px(s.tc), py(a)], [px(end), py(a)], [px(end), gB]], '#fff', 2, [5, 4]); }
+    /* stopping time, marked under the axis */
+    const by = gB + 34; line(x, [[px(s.tc), by], [px(end), by]], '#fff', 2); for (const q of [s.tc, end]) line(x, [[px(q), by - 5], [px(q), by + 5]], '#fff', 2); txt(x, 'Δt', clamp((px(s.tc) + px(end)) / 2, gx + 8, gx + gw - 8), by + (nar ? 14 : 16), { a: 'center', s: nar ? 13 : 14.5, w: 700 });
+  });
+  const ok = S.map(s => t >= s.tc + s.T), n0 = q => f(q, 0), J = i => ok[i] ? unit(n0(S[i].J), 'N·s') + ' [back]' : '?', A = i => ok[i] ? unit(f(S[i].J / S[i].T / 1000), 'kN') + ' [back]' : '?', vec = q => `<span class="v">${q}</span>`;
+  LP('J with the airbag', f(S[1].J, 0) + ' N·s'); LP('F with the airbag', f(S[1].J / S[1].T / 1000) + ' kN');
+  tiles($('out'), [['Impulse, no airbag', J(0)], ['Impulse, airbag', J(1)], ['Average force, no airbag', A(0)], ['Average force, airbag', A(1)]], `<span class="nb">${vec('J')} = ${vec('F')}Δt = Δ${vec('p')}</span>`);
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 't2', from: 50, to: 100, base: { ve: 10, ms: 70, t1: 25 }, read: 'F with the airbag', name: 'the average force on the dummy with the airbag', say: 'The airbag takes longer to stop the dummy, 100 ms instead of 50 ms.' },
+    { control: 't2', from: 50, to: 100, base: { ve: 10, ms: 70, t1: 25 }, read: 'J with the airbag', name: 'the impulse on the dummy with the airbag', say: 'The airbag takes longer to stop the dummy, 100 ms instead of 50 ms.' },
+    { control: 've', from: 6, to: 12, base: { ms: 70, t1: 25, t2: 80 }, read: 'J with the airbag', name: 'the impulse on the dummy with the airbag', say: 'The car goes from 6 m/s to 12 m/s before the crash.' },
+  ],
+  mystery: { control: 't1', name: 'the stopping time Δt with no airbag', unit: 'ms', how: 'Run the crash. Use the impulse and the average force.' },
+  real: { 'Impulse, no airbag': 0.02, 'Impulse, airbag': 0.02, 'Average force, no airbag': 0.03, 'Average force, airbag': 0.03 },
+  table: { read: ['Impulse, no airbag', 'Impulse, airbag', 'Average force, no airbag', 'Average force, airbag'] },
+});
+</script>
+</body>
+</html>
