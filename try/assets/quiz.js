@@ -3,6 +3,7 @@
    Load it after kit.js, the page's own scripts and quiz-button.js, then the page's own questions from assets/quiz/. A page without a game
    gets the tabs Simulation and Quiz. A page with a game keeps its two tabs, and there the quiz opens over the simulation. Both have the Quiz
    button in the window's bar. While the quiz is open the simulation stands still and is silent, exactly as the student left it.
+   On a computer the quiz takes the middle of the page: the question, the picture and the answer under each other, and the list below them.
    An address that ends in #quiz opens the quiz.
 
    Quiz.setup({ note, ask: [{ id, make(r) { return q; } }] })      five different ones make a round; make is called afresh each time
@@ -10,7 +11,10 @@
    q   ask      the question, one short sentence
        see      what the picture shows, for a student who can't see it. No answer in it
        opts     three choices under the picture, or
-       spots    the names of the places on the picture that can be tapped, for the same student
+       spots    the names of the places on the picture that can be tapped, three or more, for the same student
+       drag     instead of tapping, something can be carried to one of the spots: { at(g) → [x, y] where it waits, draw(g, x, y), r: how big }.
+                Tapping the place, or Enter on it, puts it there too. After the answer the picture draws the thing itself
+       hint     the line under the picture before the answer, if the usual one doesn't say it
        right    the number of the right one, from 0
        why      one short line, shown after any answer. Or why(i), with the student's choice
        draw(g)  draws one frame. g.x, g.W, g.H, g.nar (a phone), g.dt, g.t (seconds since the question came up),
@@ -22,39 +26,44 @@ window.Quiz = (() => {
   const stage = document.querySelector('.stage'), panel = document.querySelector('.panel'), sim = document.querySelector('.sim'), $ = s => box.querySelector(s);
   const css = document.createElement('style'); css.textContent = `
 .qz{background:#0b1322;color:#e9eef6}
-.qz-q{display:flex;align-items:center;gap:14px;min-height:62px;padding:9px 16px 8px;box-sizing:border-box}
-.qz-q h2{flex:1;margin:0;font:750 20px/1.22 "Hanken Grotesk",system-ui,sans-serif;text-wrap:balance;outline:0}
+.qz-q{display:flex;align-items:center;gap:14px;min-height:62px;padding:9px 16px 8px;box-sizing:border-box}.qz-q::before{content:"";flex:none;width:124px}
+.qz-q h2{flex:1;margin:0;font:750 20px/1.22 "Hanken Grotesk",system-ui,sans-serif;text-wrap:balance;text-align:center;outline:0}
 .qz-d{display:flex;gap:6px;flex:none}.qz-d i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:2px solid #5b6b84;box-sizing:border-box;font:800 12px/1 "Hanken Grotesk",system-ui,sans-serif;color:#0b1322}
 .qz-d .now{border-color:#fff}.qz-d .ok{background:#3ddc84;border-color:#3ddc84}.qz-d .no{background:#ff9aa4;border-color:#ff9aa4}
 .qz-pic{position:relative}.qz-s{position:absolute;margin:0;padding:0;border:0;border-radius:12px;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.qz-s:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}.qz-s:disabled{cursor:default;pointer-events:none}
+.qz-s:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}.qz-s:disabled{cursor:default;pointer-events:none}.qz-g{position:absolute;border-radius:50%;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}.qz-g.on{cursor:grabbing}.qz-pic:has(.qz-g.on) .qz-s{cursor:grabbing}
 .qz-f{display:flex;align-items:center;justify-content:center;gap:12px;min-height:80px;padding:10px 16px 12px;box-sizing:border-box}.qz-f [hidden]{display:none!important}
-.qz-o{display:flex;flex:1;gap:10px}.qz-o button{flex:1 1 0;min-height:50px;padding:5px 10px;border:2px solid #5b6b84;border-radius:12px;background:#1a2338;color:#fff;font:700 16px/1.15 "Hanken Grotesk",system-ui,sans-serif;text-wrap:balance;cursor:pointer;touch-action:manipulation}
+.qz-o{display:flex;flex:1;gap:10px;max-width:860px}.qz-o button{flex:1 1 0;min-height:50px;padding:5px 10px;border:2px solid #5b6b84;border-radius:12px;background:#1a2338;color:#fff;font:700 16px/1.15 "Hanken Grotesk",system-ui,sans-serif;text-wrap:balance;cursor:pointer;touch-action:manipulation}
 .qz-o button:hover{border-color:#ffd60a;background:#24304c}.qz-o button:focus-visible,.qz-b:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
 .qz-h{flex:1;margin:0;color:#b9c4d6;font:600 16px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-align:center}
-.qz-r{flex:1;margin:0;font:500 16.5px/1.32 "Hanken Grotesk",system-ui,sans-serif;text-wrap:pretty}.qz-r b{font-weight:800}.qz-r sub,.qz-r sup{font-size:.72em;line-height:0}.qz-r .y{color:#3ddc84}.qz-r .n{color:#ff9aa4}
+.qz-r{flex:0 1 auto;max-width:700px;margin:0;font:500 16.5px/1.32 "Hanken Grotesk",system-ui,sans-serif;text-wrap:pretty}.qz-r b{font-weight:800}.qz-r sub,.qz-r sup{font-size:.72em;line-height:0}.qz-r .y{color:#3ddc84}.qz-r .n{color:#ff9aa4}
 .qz-b{flex:none;min-width:112px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:#ffd60a;color:#0f1520;font:800 17px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer;touch-action:manipulation}.qz-b:hover{background:#ffe465}.qz-b.back{min-width:0;padding:0 16px;border:2px solid #5b6b84;background:#1a2338;color:#fff}.qz-b.back:hover{border-color:#ffd60a;background:#24304c}
 .panel.qz-on>:not(.qz-p,.sim-tags,h1,:has(>h1)),.panel.qz-on .sfx{display:none!important}.panel:not(.qz-on)>.qz-p{display:none}
 .qz-p{display:grid;gap:12px}.qz-p ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}.qz-p li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;font-size:15px;line-height:1.35;color:var(--mute)}.qz-p li b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);font-size:12px;line-height:1}
 .qz-p .now{color:var(--ink);font-weight:600}.qz-p .ok b{background:#157a45;border-color:#157a45;color:#fff}.qz-p .no b{background:#b3263a;border-color:#b3263a;color:#fff}
-.qz-go .inv,.qz-go~footer{display:none!important}.qz-go .stage>canvas{display:none!important}
+.qz-go .inv,.qz-go~footer{display:none!important}.qz-go .stage>:is(canvas,.sd,.df){display:none!important}
 html.full.bare .panel.qz-on{display:none!important}
-@media(max-width:600px){.qz-q{gap:10px;min-height:66px;padding:8px 12px}.qz-q h2{font-size:18px}.qz-d{gap:4px}.qz-d i{width:15px;height:15px;font-size:9.5px;border-width:1.6px}.qz-f{min-height:128px;gap:10px;padding:8px 12px 12px;flex-wrap:wrap;align-content:center}.qz-o{gap:7px}.qz-o button{min-height:58px;padding:5px 6px;font-size:15px}.qz-r{flex:1 1 100%;font-size:15.5px;line-height:1.28}.qz-b{flex:1;min-height:46px}.qz-b.back{flex:1.5;padding:0 8px;font-size:15.5px}}
-@media(max-width:880px) and (orientation:portrait),(max-width:600px){html:not(.full,.wide) .sim.qz-go .win{position:relative}}
-@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.qz-q{min-height:38px;padding:4px 10px}.qz-q h2{font-size:15.5px}.qz-f{min-height:56px;padding:4px 10px 6px;flex-wrap:nowrap}.qz-o button{min-height:44px;font-size:14px}.qz-r{flex:1;font-size:14px}.qz-b,.qz-b.back{flex:none;min-height:44px;min-width:84px}}
+@media(min-width:881px) and (min-height:540px){html:not(.wide,.full) .sim.qz-go{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px 9px}html:not(.wide,.full) .qz-go .left{display:contents}
+html:not(.wide,.full) .qz-go .gt{grid-area:1/2;margin:0 0 -18px}html:not(.wide,.full) .sim.qz-go .win{grid-area:2/2;position:relative;top:0!important;justify-self:center;margin:0}html:not(.wide,.full) .sim.qz-go>.panel{grid-area:3/1/4/-1;width:100%;max-width:1160px;justify-self:center}
+.qz-go>.panel.qz-on{gap:10px}.qz-go>.panel.qz-on h1{font-size:19px}.qz-p ol{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}.qz-p li{font-size:14px;line-height:1.3}
+html.full .sim.qz-go{grid-template-columns:minmax(0,1fr)}html.full .panel.qz-on{display:none!important}}
+@media(max-width:600px){.qz-q::before{display:none}.qz-q{gap:10px;min-height:66px;padding:8px 12px}.qz-q h2{font-size:18px}.qz-d{gap:4px}.qz-d i{width:15px;height:15px;font-size:9.5px;border-width:1.6px}.qz-f{min-height:128px;gap:10px;padding:8px 12px 12px;flex-wrap:wrap;align-content:center}.qz-o{gap:7px}.qz-o button{min-height:58px;padding:5px 6px;font-size:15px}.qz-r{flex:1 1 100%;max-width:none;font-size:15.5px;line-height:1.28}.qz-b{flex:1;min-height:46px}.qz-b.back{flex:1.5;padding:0 8px;font-size:15.5px}}
+@media(max-width:880px) and (orientation:portrait),(max-width:600px){html:not(.full,.wide) .sim.qz-go .win{position:relative;top:0!important}}
+@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.qz-q::before{display:none}.qz-q{min-height:38px;padding:4px 10px}.qz-q h2{font-size:15.5px}.qz-f{min-height:56px;padding:4px 10px 6px;flex-wrap:nowrap}.qz-o button{min-height:44px;font-size:14px}.qz-r{flex:1;font-size:14px}.qz-b,.qz-b.back{flex:none;min-height:44px;min-width:84px}}
 @media print{.qz{display:none}}`;
   document.head.append(css);
 
   /* ---------- while the quiz is open the page's own loop waits: a function that asks for a frame again and again is a loop ---------- */
-  const raf = window.requestAnimationFrame.bind(window), seen = new WeakMap(); let held = [], on = false;
-  window.requestAnimationFrame = f => { const n = (seen.get(f) || 0) + 1; seen.set(f, n); if (on && n > 3) { held.push(f); return 0; } return raf(f); };
+  const raf = window.requestAnimationFrame.bind(window), seen = new WeakMap(); let held = [], on = false, hook = null;
+  /* other scripts of the site stand in for it too and pass on a new function each time, so this one has to stay the outermost */
+  const guard = () => { if (window.requestAnimationFrame === hook) return; const under = window.requestAnimationFrame.bind(window), h = f => { if (h !== hook) return under(f); const n = (seen.get(f) || 0) + 1; seen.set(f, n); if (on && n > 3) { held.push(f); return 0; } return under(f); }; window.requestAnimationFrame = hook = h; }; guard();
 
   const box = document.createElement('div'); box.className = 'qz'; box.hidden = true;
   box.innerHTML = '<div class="qz-q"><h2 tabindex="-1"></h2><div class="qz-d" aria-hidden="true"></div></div><div class="qz-pic"><canvas role="img"></canvas></div><div class="qz-f"><div class="qz-o" role="group" aria-label="Choices"></div><p class="qz-h"></p><p class="qz-r" role="status"></p><button type="button" class="qz-b back" hidden>Back to the simulation</button><button type="button" class="qz-b next">Next</button></div>';
-  stage.append(box); const canvas = $('canvas'), pic = $('.qz-pic'), say = $('.qz-r'), next = $('.next'), leave = $('.back'), opts = $('.qz-o'), hint = $('.qz-h');
+  stage.append(box); const canvas = $('canvas'), pic = $('.qz-pic'), say = $('.qz-r'), next = $('.next'), leave = $('.back'), opts = $('.qz-o'), hint = $('.qz-h'), mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
   const side = document.createElement('div'); side.className = 'qz-p'; panel.append(side);
 
-  const Q = { random: Math.random, on: false }; let cfg = null, list = [], at = 0, q = null, t = 0, a = -1, pick = -1, spots = [], hot = -1, last = 0, back2 = false;
+  const Q = { random: Math.random, on: false }; let cfg = null, list = [], at = 0, q = null, t = 0, a = -1, pick = -1, spots = [], hot = -1, last = 0, back2 = false, held2 = null, grip = null, home = [0, 0];
   const r = { num: (lo, hi, s = 1) => +(lo + Math.floor(Q.random() * (Math.round((hi - lo) / s) + 1)) * s).toFixed(6), pick: l => l[Math.floor(Q.random() * l.length)], flip: () => Q.random() < 0.5, mix: l => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Q.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; } };
   r.int = (lo, hi) => r.num(lo, hi);
   const TICK = '✓', CROSS = '✕', nb = s => s.replace(/(\d) (°C|[ΩVANJ]|cm|mm|nm|kg|Hz|m\/s)(?![\w])/g, '$1\u00a0$2').replace(/ ([=÷×]) /g, '\u00a0$1\u00a0'); /* a number stays on one line with its unit, and so does a short equation */
@@ -92,37 +101,58 @@ html.full.bare .panel.qz-on{display:none!important}
     const end = over(), done = pick >= 0 && !end; $('h2').textContent = nb(q.ask); canvas.setAttribute('aria-label', q.see || q.ask);
     $('.qz-d').innerHTML = list.map((e, i) => `<i class="${e.pick < 0 ? i === at ? 'now' : '' : e.pick === e.q.right ? 'ok' : 'no'}">${e.pick < 0 ? '' : e.pick === e.q.right ? TICK : CROSS}</i>`).join('');
     opts.hidden = !q.opts || done; if (q.opts && !done) { opts.innerHTML = ''; q.opts.forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.onclick = () => answer(i); opts.append(b); }); }
-    hint.hidden = !!q.opts || done || end; hint.textContent = 'Tap your answer on the picture.';
+    hint.hidden = !!q.opts || done || end; hint.textContent = q.hint || (mouse ? 'Click' : 'Tap') + ' your answer on the picture.';
     say.hidden = !done; if (done) { const ok = pick === q.right; say.innerHTML = `<b class="${ok ? 'y' : 'n'}">${ok ? 'Yes!' : 'Not quite.'}</b> ${ok || !q.opts ? '' : `It’s “${q.opts[q.right]}”. `}${typeof q.why === 'function' ? q.why(pick) : q.why}`; say.innerHTML = nb(say.innerHTML); } else say.textContent = '';
     next.hidden = !done && !end; leave.hidden = !end; next.textContent = end ? 'New round' : back2 || at === list.length - 1 ? 'Results' : 'Next';
     pic.querySelectorAll('.qz-s').forEach(b => b.remove()); spots = (q.spots || []).map((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'qz-s'; b.setAttribute('aria-label', s); b.disabled = done; b.onclick = () => answer(i); b.onpointerenter = b.onfocus = () => { hot = i; }; b.onpointerleave = b.onblur = () => { if (hot === i) hot = -1; }; pic.append(b); return b; });
+    if (grip) { grip.remove(); grip = null; } held2 = null; if (q.drag && !done && !end) carry();
     side.innerHTML = `<p class="note">${cfg.note || ''} Nothing is marked or saved.</p><ol>${list.map((e, i) => `<li class="${e.pick < 0 ? i === at ? 'now' : '' : e.pick === e.q.right ? 'ok' : 'no'}"><b aria-hidden="true">${e.pick < 0 ? i + 1 : e.pick === e.q.right ? TICK : CROSS}</b><span>${e.pick < 0 && i !== at ? 'Question ' + (i + 1) : e.q.ask}</span></li>`).join('')}</ol>`;
-    size();
+  }
+
+  /* something to carry: a round handle over it, which follows the finger. Let go over a place and that is the answer */
+  function carry() {
+    grip = document.createElement('div'); grip.className = 'qz-g'; const e0 = grip, over = e => { const b = canvas.getBoundingClientRect(), k = (canvas.W || b.width) / b.width; held2 = [(e.clientX - b.left) * k, (e.clientY - b.top) * k]; hot = -1; let near = 1e9; spots.forEach((s, i) => { const [l, u, w, h] = s._s.split(',').map(v => v * k), dx = Math.abs(held2[0] - l - w / 2), dy = Math.abs(held2[1] - u - h / 2), d = Math.hypot(dx, dy); if (dx < w / 2 + 16 && dy < h / 2 + 16 && d < near) { near = d; hot = i; } }); };
+    grip.onpointerdown = e => { e.preventDefault(); e0.setPointerCapture(e.pointerId); e0.classList.add('on'); over(e); }; grip.onpointermove = e => { if (held2) over(e); };
+    grip.onpointerup = () => { const i = hot; e0.classList.remove('on'); held2 = null; hot = -1; if (i >= 0) answer(i); }; grip.onpointercancel = () => { e0.classList.remove('on'); held2 = null; hot = -1; }; pic.append(grip);
+  }
+
+  /* how big the picture is. A phone, and a computer window that is very low, go by the site's own rule. Otherwise as big as the screen has room for between the question and the
+     answer, in the middle of the page, with a drawing 700 to 900 wide */
+  const roomy = matchMedia('(min-width:881px) and (min-height:540px)');
+  function view() {
+    if (!roomy.matches) { if (stage._qz) { stage._qz = ''; stage.style.width = ''; } const { footH, footSet } = window; window.footH = $('.qz-q').offsetHeight + $('.qz-f').offsetHeight; window.footSet = 1; /* the room that the words take; the sliders on the picture have a number of their own there */ const v = fit(canvas, 0.54, 0.98, 460); window.footH = footH; window.footSet = footSet; return v; }
+    const has = document.documentElement.classList, full = has.contains('full'), tall = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; }, foot = $('.qz-q').offsetHeight + $('.qz-f').offsetHeight;
+    const most = full || has.contains('wide') ? innerWidth - 24 : Math.min(1160, sim.clientWidth - 40), low = Math.max(300, innerHeight - foot - (full ? 34 + Math.max(tall('.gt'), tall('.vw')) : (has.contains('wide') ? 30 : 100) + tall('.gt') + tall('.vw')));
+    const r = clamp(low / most, 0.46, 0.56), w = Math.floor(Math.min(most, low / r)), h = Math.round(w * r), k = w > 900 ? 900 / w : Math.max(1, 390 / h), d = Math.min(devicePixelRatio || 1, 2);
+    if (stage._qz !== w + 'px' || stage.style.width !== stage._qz) stage.style.width = stage._qz = w + 'px';
+    const pw = Math.round(w * d), ph = Math.round(h * d); if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; canvas.style.height = h + 'px'; }
+    const x = canvas.getContext('2d'); x.setTransform(d / k, 0, 0, d / k, 0, 0); x.clearRect(0, 0, w * k, h * k); canvas.W = w * k; return { x, W: w * k, H: h * k, nar: false };
   }
 
   /* ---------- the frame ---------- */
   const mark = (x, px, py, ok, k = 12) => { disc(x, px, py, k, ok ? C.GN : '#ff9aa4', '#0b1322', 2.5); const z = k * 0.42; ok ? line(x, [[px - z, py], [px - z * 0.2, py + z * 0.8], [px + z * 1.05, py - z * 0.8]], '#0b1322', k * 0.24) : [1, -1].forEach(s => line(x, [[px - z * 0.8, py - s * z * 0.8], [px + z * 0.8, py + s * z * 0.8]], '#0b1322', k * 0.24)); };
   function frame(now) {
-    if (!on) return; const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    if (!on) return; guard(); const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
     if (!reduce) { t += dt; if (a >= 0) a += dt; } else if (a >= 0) a = q.end || 3;
-    const { x, W, H, nar } = fit(canvas, 0.54, 0.98, 460), k = (parseFloat(canvas.style.height) || H) / H, put = [];
+    const { x, W, H, nar } = view(), k = (parseFloat(canvas.style.height) || H) / H, put = [];
     const g = { x, W, H, nar, dt: reduce ? 0 : dt, t, a, done: a >= 0, pick, spot(i, px, py, w, h, o = {}) { put.push([i, px, py, w, h, o]); } };
     try { x.save(); q.draw(g); x.restore(); } catch (e) { console.error(e); }
     for (const [i, px, py, w, h, o] of put) {
       const b = spots[i]; if (!b) continue; const bw = Math.max(w * k, 44), bh = Math.max(h * k, 44), s = [px * k - bw / 2, py * k - bh / 2, bw, bh].map(v => Math.round(v)).join(); if (b._s !== s) { b._s = s; const [l, u, c, d] = s.split(','); b.style.cssText = `left:${l}px;top:${u}px;width:${c}px;height:${d}px`; }
       const ok = a >= 0 && i === q.right, bad = a >= 0 && i === pick && !ok; if (o.bare && i !== hot || a >= 0 && !ok && !bad) continue;
-      x.save(); if (!ok && !bad && i !== hot) x.setLineDash([5, 5]); x.strokeStyle = ok ? C.GN : bad ? '#ff9aa4' : i === hot ? C.YE : 'rgba(255,255,255,.6)'; x.lineWidth = ok || bad || i === hot ? 3 : 1.6; rr(x, px - w / 2, py - h / 2, w, h, o.r ?? 10); x.stroke(); x.restore(); if (ok || bad) mark(x, px + w / 2 - (o.in || 0), py - h / 2 + (o.in || 0), ok, nar ? 10 : 12);
+      const beat = reduce ? 0 : Math.max(0, Math.sin(t * 4.4)) * Math.max(0, 1 - t / 2.8); /* the places swell twice as the question comes up, so that everyone sees where to tap */
+      x.save(); rr(x, px - w / 2 - beat * 3, py - h / 2 - beat * 3, w + beat * 6, h + beat * 6, (o.r ?? 10) + beat * 3); if (i === hot && a < 0) { x.fillStyle = 'rgba(255,214,10,.14)'; x.fill(); } if (!ok && !bad && i !== hot) x.setLineDash([5, 5]); x.strokeStyle = ok ? C.GN : bad ? '#ff9aa4' : i === hot ? C.YE : `rgba(255,255,255,${0.7 + 0.3 * beat})`; x.lineWidth = ok || bad || i === hot ? 3 : 1.8 + beat; x.stroke(); x.restore(); if (ok || bad) mark(x, px + w / 2 - (o.in || 0), py - h / 2 + (o.in || 0), ok, nar ? 10 : 12);
     }
+    if (q.drag && grip && a < 0) { home = q.drag.at(g); const [px, py] = held2 || home, z = q.drag.r || 26, s = Math.max(z * 2 * k, 48); x.save(); if (!held2) { const b = reduce ? 0 : Math.sin(t * 3); x.setLineDash([6, 5]); x.strokeStyle = C.YE; x.lineWidth = 2; x.beginPath(); x.arc(px, py, z + 5 + b * 2, 0, TAU); x.stroke(); } x.restore(); x.save(); q.drag.draw(g, px, py, !!held2); x.restore(); const c = `left:${Math.round(home[0] * k - s / 2)}px;top:${Math.round(home[1] * k - s / 2)}px;width:${Math.round(s)}px;height:${Math.round(s)}px`; if (grip._c !== c) grip.style.cssText = grip._c = c; }
     raf(frame);
   }
-  const size = () => { const h = on ? $('.qz-q').offsetHeight + $('.qz-f').offsetHeight : 0; if (window.footH !== h) { window.footH = h; dispatchEvent(new Event('resize')); } };
 
   /* ---------- the two tabs, the same as on a page with a game ---------- */
   function open(v) {
-    if (v === on) return; on = Q.on = v; if (v && window.Sfx && Sfx.cut) Sfx.cut(); { const off = panel.querySelector('.lab [data-m=off]'); if (v && off && off.getAttribute('aria-pressed') !== 'true') off.click(); }
-    if (tabs) tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', !!i === v)); knob.mark(v); box.hidden = !v; panel.classList.toggle('qz-on', v); sim.classList.toggle('qz-go', v); window.footSet = v ? 1 : 0;
-    if (v) { last = 0; if (!list.length) round(); else paint(); raf(frame); } else { size(); const h = held; held = []; h.forEach(f => raf(f)); }
-    if (document.documentElement.matches('.wide,.full')) raf(() => dispatchEvent(new Event('resize')));
+    if (v === on) return; on = Q.on = v; guard(); if (v && window.Sfx && Sfx.cut) Sfx.cut(); { const off = panel.querySelector('.lab [data-m=off]'); if (v && off && off.getAttribute('aria-pressed') !== 'true') off.click(); }
+    if (tabs) tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', !!i === v)); knob.mark(v); box.hidden = !v; panel.classList.toggle('qz-on', v); sim.classList.toggle('qz-go', v);
+    if (!v && stage._qz) { stage._qz = ''; stage.style.width = ''; } if (v) { last = 0; if (!list.length) round(); else paint(); raf(frame); } else { const h = held; held = []; h.forEach(f => window.requestAnimationFrame(f)); }
+    raf(() => dispatchEvent(new Event('resize')));
   }
   let tabs = null, knob = null;
   const twoTabs = () => {
@@ -131,9 +161,8 @@ html.full.bare .panel.qz-on{display:none!important}
     tabs.innerHTML = `<button type="button" aria-pressed="true" title="Explore the simulation">${icon('<path d="M3 5h5M13 5h6M3 11h9M17 11h2M3 17h2M10 17h9"/><circle cx="10.5" cy="5" r="2.2"/><circle cx="14.5" cy="11" r="2.2"/><circle cx="7.5" cy="17" r="2.2"/>')}Simulation</button><button type="button" aria-pressed="false" title="Answer five questions with moving pictures">${icon('<path d="M12.5 2H5.8A1.8 1.8 0 0 0 4 3.8v14.4A1.8 1.8 0 0 0 5.8 20h10.4a1.8 1.8 0 0 0 1.8-1.8V7.5zM12.5 2v5.5H18M7.6 13.4l2.4 2.5 4.4-4.9M7.6 7h1.6"/>')}Quiz</button>`; }
   tabs.children[0].onclick = () => open(false); tabs.children[1].onclick = () => open(true);
   };
-  addEventListener('resize', () => { if (on) size(); });
   Q.setup = c => { cfg = c; const game = !!document.querySelector('.gt'), put = () => { sim.classList.add('tw'); (sim.querySelector('.left') || sim).prepend(tabs); }; if (!game) { twoTabs(); document.readyState === 'loading' ? addEventListener('DOMContentLoaded', put) : put(); } knob = QuizButton({ tab: !game, open: () => open(true), close: () => open(false) }); };
-  Q.ids = () => cfg.ask.map(k => k.id); Q.start = (...ids) => { open(true); round(ids.length ? ids : null); }; Q.state = () => ({ q, at, a, pick, list }); Q.answer = answer; Q.next = go;
+  Q.ids = () => cfg.ask.map(k => k.id); Q.start = (...ids) => { open(true); round(ids.length ? ids : null); }; Q.state = () => ({ q, at, a, pick, list }); Q.answer = answer; Q.next = go; Q.grip = () => grip;
 
   /* ---------- drawing helpers that several pages share ---------- */
   const A = Q.art = { back, mark };
@@ -151,6 +180,17 @@ html.full.bare .panel.qz-on{display:none!important}
   A.fbd = (x, px, py, s, name, forces, o = {}) => {
     const h = s / 2; for (const [deg, len, sub, col, ch = 'F', dx = 0] of forces) { if (!len) continue; const c = Math.cos(deg * Math.PI / 180), v = -Math.sin(deg * Math.PI / 180), e = (h + 2) / Math.max(Math.abs(c), Math.abs(v)), a0 = px + dx + c * e, b0 = py + v * e, a1 = a0 + c * len, b1 = b0 + v * len, z = o.s || 15; o.hollow === sub ? hollow(x, a0, b0, deg, len, col) : arrow(x, a0, b0, a1, b1, col, o.w || 3.2); const wide = z * (0.5 + 0.36 * String(sub).length); if (Math.abs(v) < 0.2) { sym(x, ch, sub, a0 + c * Math.max(len * 0.52, wide / 2), b0 + z * (o.low ? 1.25 : -0.95), { a: 'center', c: col, s: z }); continue; } /* over a sideways arrow, so that it needs no room past the tip */ sym(x, ch, sub, a1 + c * (wide + 3) + (dx ? Math.sign(dx) * wide : 0), b1 + v * (z * 0.75 + 3) - (dx ? v * (z + 6) : 0), { a: 'center', c: col, s: z }); }
     x.fillStyle = o.fill || '#1b2333'; x.fillRect(px - h, py - h, s, s); x.strokeStyle = o.edge || '#e9eef6'; x.lineWidth = 2.2; x.strokeRect(px - h, py - h, s, s); if (name) txt(x, name, px, py + 0.5, { a: 'center', s: o.ns || Math.min(14, s * 0.42), w: 800 });
+  };
+  /* words beside points, each on the side with the most room: items [px, py, words, colour], and circles [px, py, r] to keep clear of (the points themselves count) */
+  A.notes = (g, items, keep = [], r = 17) => {
+    const { x, W, H, nar } = g, s = nar ? 13.5 : 16, h = s + 8, C0 = [...keep, ...items.map(q => [q[0], q[1], r])], put = [];
+    for (const [px, py, t, c] of items) {
+      const w = width(x, t, s, 750) + 10, d = r + 5; let best = null, low = 1e9;
+      for (const [i, [a, b]] of [[px + d, py - h / 2], [px - d - w, py - h / 2], [px - w / 2, py + d - 2], [px - w / 2, py - d - h + 2], [px + d * 0.6, py + d * 0.6], [px - d * 0.6 - w, py + d * 0.6], [px + d * 0.6, py - d * 0.6 - h], [px - d * 0.6 - w, py - d * 0.6 - h]].entries()) {
+        let bad = i * 0.5 + (a < 4 || b < 4 || a + w > W - 4 || b + h > H - 26 ? 500 : 0); for (const [u, v, q] of C0) { const m = Math.hypot(u - clamp(u, a, a + w), v - clamp(v, b, b + h)); if (m < q) bad += (q - m) * 6; } for (const [u, v, q] of put) if (a < u + q + 3 && a + w > u - 3 && b < v + h + 2 && b + h > v - 2) bad += 200; if (bad < low) { low = bad; best = [a, b, w]; }
+      }
+      put.push(best); x.fillStyle = 'rgba(10,16,29,.82)'; rr(x, best[0], best[1], w, h, 7); x.fill(); txt(x, t, best[0] + w / 2, best[1] + h / 2 + 0.5, { a: 'center', s, w: 750, c });
+    }
   };
   A.ease = (v, a0, a1) => { const u = clamp((v - a0) / (a1 - a0), 0, 1); return u * u * (3 - 2 * u); };
   return Q;
