@@ -385,7 +385,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     if ((location.hash === '#game' || location.hash !== '#simulation' && kept()) && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     /* the page's name goes with the open tab */
     const see = () => { inGame = bg.getAttribute('aria-pressed') === 'true'; nameAll(); }; new MutationObserver(see).observe(bg, { attributes: true, attributeFilter: ['aria-pressed'] }); see();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=19'; document.head.append(s); } /* the start screen and the How to play button */
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=20'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=5'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=4'; document.head.append(s); } /* the hand that shows the first steps in a game */
     { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=14'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
