@@ -172,7 +172,7 @@
       leave() { stop(); hold(false); lock(false); ui = null; const w = was; was = null; if (w) restore(w); }, /* back to how the student had it */
     });
     /* the game takes the page over, so the question goes first, before the game sets anything */
-    document.addEventListener('click', e => { if (Lab.predicting && e.target.closest && e.target.closest('.gt')) panel.querySelector('.lab [data-m=off]').click(); }, true);
+    document.addEventListener('click', e => { if (Lab.predicting && e.target.closest && e.target.closest('.gt button')) panel.querySelector('.lab [data-m=off]').click(); }, true);
     window.PredictFirst = { Q, get busy() { return !!job; }, get first() { return first; }, reading, num, note, restore };
   };
   /* the page's own script has set itself up by now */
