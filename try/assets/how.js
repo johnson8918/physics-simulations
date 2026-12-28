@@ -47,6 +47,8 @@ SHEETS.HOW = {
   'two-point-sources': ['Set the <b>Wavelength</b> and pick the nodal line that the duck follows.', 'Press <b>Paddle</b>. Within 40 cm of P is home.'],
   'water-waves': ['Set the <b>Angle of incidence</b> and the <b>Frequency</b>.', 'Press <b>Make waves</b>. They need the right wavelength, and their middle has to pass within 50 cm of the surfer.'],
   'wire-to-electromagnet': ['Work out the current or the number of turns that gives the field the load needs.', 'Press <b>Lift</b>, then <b>Turn the current off</b> above the trailer.', 'Load all five to win.'],
+  'circuit-builder quiz': ['Tap your answer on the picture. A part with a yellow ring can also be dragged into place.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
+  'electric-potential quiz': ['Tap your answer on the picture. A bead with a yellow ring can also be dragged into place.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
   quiz: ['Tap your answer on the picture, or one of the three choices under it.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
 };
 SHEETS.how();
