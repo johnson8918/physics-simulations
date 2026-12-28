@@ -19,7 +19,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim" id="p-efield">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
@@ -27,7 +27,7 @@
       <h2>Investigate</h2>
       <div class="forG" hidden>
       <p><b>Predict</b> <span>Before each shot, point to where the net force on the puck will aim. Is that the way the puck will go?</span></p>
-      <p><b>Try</b> <span>Shoot, watch the two arrows on the puck, then move one charge at a time. Compare rink 2 with rink 3.</span></p>
+      <p><b>Try</b> <span>Shoot, watch the two arrows on the puck, then move one charge at a time. Compare level 2 with level 3.</span></p>
       <p><b>Explain</b> <span>When does the puck follow the field arrows, and when does it cross them? What happens to the force when a charge is twice as far away?</span></p>
       </div>
       <div class="forS">
@@ -274,7 +274,8 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 </script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script>
 /* Electric field hockey: put fixed charges on the ice so that their field steers a charged puck into the net */
 {
@@ -332,7 +333,7 @@ const sg = q => (q > 0 ? '+' : '−') + Math.abs(q), onIce = () => K.Q.filter(c 
 function rink(i, flip = Game.random() < 0.5) { K.i = i; L = flip ? mirror(RINKS[i]) : RINKS[i]; K.flip = flip; K.Q = L.give.map(q => ({ q, on: false, x: 0, y: 0 })); K.sel = 0; K.last = null; K.held = null; Object.assign(G, READY); PAL.at = null; for (const k in GV) GV[k] = 0; buttons(); aim(); }
 const title = () => `Rink ${K.i + 1}: ${L.name}`;
 function aim() { K.st = 'aim'; K.t = 0; K.S = null; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = rest() ? 'Let go of the puck' : 'Pass the puck'; $('gclr').disabled = false; $('gclr').textContent = 'Clear the ice'; $('gnote').textContent = L.say; Game.say(title()); sync(); score(); }
-function score() { const n = K.won.filter(Boolean).length; $('hscore').textContent = `Rinks won: ${n} of ${RINKS.length}. Shots: ${K.shots}`; [...$('hrk').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === K.i); b.classList.toggle('won', K.won[i]); b.setAttribute('aria-label', `Rink ${i + 1}${K.won[i] ? ', won' : ''}`); }); }
+function score() { const n = K.won.filter(Boolean).length; $('hscore').textContent = `Levels won: ${n} of ${RINKS.length}. Shots: ${K.shots}`; [...$('hrk').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === K.i); b.classList.toggle('won', K.won[i]); b.setAttribute('aria-label', `Level ${i + 1}, ${Levels.how(i + 1)}: ${RINKS[i].name}${K.won[i] ? ', won' : ''}`); }); }
 function buttons() {
   $('hq').innerHTML = K.Q.map((c, i) => `<button data-i="${i}" aria-pressed="${i === 0}">${sg(c.q)}&nbsp;µC</button>`).join('');
   [...$('hq').children].forEach((b, i) => { b.onclick = () => { K.sel = i; sync(); }; });
@@ -365,7 +366,7 @@ function verdict() {
   if (S.end === 'boards') return `Into the boards. ${d}`; if (S.end === 'wall') return 'Thunk! Into the wall'; if (S.end === 'post') return 'Ping! Off the post'; if (S.end === 'net') return 'Into the outside of the net'; if (S.end === 'goalie') return 'Blocked! Mr. Li makes the save';
   if (S.end === 'time') return '10 s are up, and no goal'; return S.hit.q * L.puck.q < 0 ? `It stuck to the ${sg(S.hit.q)} µC charge` : `It ran into the ${sg(S.hit.q)} µC charge`;
 }
-function over() { K.st = 'done'; K.end = K.t; K.t0 = K.t; if (K.win) K.won[K.i] = true; else K.last = K.S.P; $('ggo').disabled = $('gclr').disabled = false; $('ggo').textContent = K.win ? (K.won.every(Boolean) ? 'Play on' : 'Next rink') : 'Shoot again'; $('gclr').textContent = K.win ? 'Play it again' : 'Clear the ice'; Game.say(verdict(), K.win ? 'win' : 'miss'); score(); }
+function over() { K.st = 'done'; K.end = K.t; K.t0 = K.t; if (K.win) K.won[K.i] = true; else K.last = K.S.P; $('ggo').disabled = $('gclr').disabled = false; $('ggo').textContent = K.win ? (K.won.every(Boolean) ? 'Play on' : 'Next level') : 'Shoot again'; $('gclr').textContent = K.win ? 'Play it again' : 'Clear the ice'; Game.say(verdict(), K.win ? 'win' : 'miss'); score(); }
 
 /* ---------- moving a charge by hand ---------- */
 const cv = $('c4'), spot = c => c.on ? [V.X(c.x), V.Y(c.y)] : V.slot(K.Q.indexOf(c));

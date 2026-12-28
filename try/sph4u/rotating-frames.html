@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A turntable from above, with a rider holding a rope tied to the centre pole. Round it are a mat with a padded wall and a grid of 1 metre squares"></canvas></div>
@@ -59,7 +59,8 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/sound.js?v=25"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script>
 {
 const { $, C, TAU, D, f, clamp, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
@@ -203,7 +204,7 @@ Kit.loop((dt, now) => {
    A throw leaves the thrower's place at speed u over the deck, so over the ground it also has the velocity w x r of that place. After that nothing pushes it. */
 const EDGE = 1.6, REACH = 0.25, HAND = 0.3, SLOW = 0.25, OUT = 2.27, INK = '#0b111d', SKIN = '#f0c9a0';
 const WHO = [{ name: 'Mr. Li', p: [0, 0], top: '#e5383b', sleeve: '#f25c54', hair: '#15181f', shine: '#66738b', shoe: '#a8683c', leg: '#4f79bd', li: 1 }, { name: 'Ms. Vector', p: [EDGE, 0], top: '#b48cff', sleeve: '#c9acff', hair: '#7a4526', shine: '#b87d4e', shoe: '#7a4fd0', leg: '#5a6fae', tail: 1 }, { name: 'Mr. Joule', p: [-EDGE, 0], top: '#2fb380', sleeve: '#a9ecc9', hair: '#d5dae3', shine: '#fbfcfe', shoe: '#8a5a3c', leg: '#8f7a62', bald: 1 }];
-const PLAY = [[0, 1], [1, 2], [2, 0], [0, 2], [2, 1], [1, 0]]; /* every way across: the one who catches throws next */
+const PLAY = [[0, 1], [0, 2], [2, 0], [1, 0], [1, 2], [2, 1]]; /* every way across, from the easiest to the hardest: from the centre, to the centre, then edge to edge */
 const K = { st: 'aim', view: 'P', n: 0, first: 0, clean: true, phi: 0.5, psi: Math.PI / 2, tau: 0, sign: 0 };
 const turned = (p, q) => { const c = Math.cos(q), s = Math.sin(q); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; }, gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 const ends = () => { const [i, j] = PLAY[K.n], a = WHO[i].p, b = WHO[j].p; return { i, j, a, b, to: Math.atan2(b[1] - a[1], b[0] - a[0]) }; }, up = () => Math.PI / 2 - ends().to;
@@ -218,9 +219,9 @@ function toss(a) {
 }
 /* a new way of turning. The straight throw always misses, and a throw that works always exists */
 function spin(way) { K.sign = way; K.shown = 0; do { K.T = Game.rnd(4, 8, 1); K.u = Game.rnd(4, 7, 1); } while (K.T * K.u < 24 || K.T * K.u > 36); K.w = K.sign * TAU / K.T; }
-/* the first round starts either way, and each new round starts the opposite way to the one before. After three throws it reverses */
+/* the first round starts either way, and each new round starts the opposite way to the one before. After every throw it reverses */
 function fresh() { K.start = K.start ? -K.start : Game.pick([1, -1]); spin(K.start); K.n = K.first = 0; K.clean = true; aim(true); }
-function aim(zero) { K.st = 'aim'; K.r = null; K.tau = 0; Sfx.cut(); if (zero) Game.set('ga', 0); const { i, j } = ends(); Game.say(`${K.n % 3 || !zero ? '' : `The platform ${K.n ? 'now ' : ''}turns ${K.sign > 0 ? 'counterclockwise' : 'clockwise'}. `}Throw ${K.n + 1} of 6: ${WHO[i].name} to ${WHO[j].name}`); }
+function aim(zero) { K.st = 'aim'; K.r = null; K.tau = 0; Sfx.cut(); if (zero) Game.set('ga', 0); const { i, j } = ends(); Game.say(`${!zero ? '' : `The platform ${K.n ? 'now ' : ''}turns ${K.sign > 0 ? 'counterclockwise' : 'clockwise'}. `}Throw ${K.n + 1} of 6: ${WHO[i].name} to ${WHO[j].name}`); }
 function fling(again) { if (!again) K.r = toss(-$('ga').value * D); K.phi0 = again ? K.phi0 : K.phi; K.again = !!again; K.st = 'fly'; K.tau = K.r.t0 - Sfx.wait() * SLOW; Sfx.play('flick', { k: 0.8 }); }
 function landed() {
   const { i, j } = ends(), r = K.r, won = r.got === j; K.tau = r.end; K.phi = K.phi0 + K.w * r.end; K.st = 'done'; if (K.again) return;
@@ -234,7 +235,7 @@ Sfx.bank.palms = { s: 0.2, top: 0.3, soft: 0.5, make(o, R, k, n) { /* a rubber b
 Sfx.bank.bounce = Sfx.bank.palms; /* what is heard when sound is switched on: game.js has a water drop there */
 Sfx.use('flick', 'palms', 'turf', 'claps');
 Kit.seg($('gv'), v => { K.view = v; });
-$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else { K.n++; if (K.n === 3) spin(-K.sign); K.clean = true; aim(true); } } };
+$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else { K.n++; spin(-K.sign); K.clean = true; aim(true); } } };
 $('gre').onclick = () => { if (K.st === 'done') fling(true); };
 
 /* ---- the playground, the platform and the people. Both backgrounds are painted once on a hidden canvas, in metres, and then only turned */
@@ -442,7 +443,7 @@ function play(dt) {
   { const q = z => S([A[0] + z * Math.cos(to + a), A[1] + z * Math.sin(to + a)]); Drag.show(x, [{ own: true, id: 'ga', how: 'rim', off: K.st !== 'aim' || gnd, seg: [q(0.95), q(0.4)], at: q(0.82), R: 6, turn: [...P, 1] }]); }
   /* the panel */
   const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;
-  Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'New round' : 'Next throw'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
+  Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'Play again' : 'Next level'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
   Kit.set($('score'), `Caught on the first try: ${K.first} of ${K.n + (won ? 1 : 0)}`);
   Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? '<span style="font-size:.78em;font-weight:800;color:inherit">counterclockwise</span>' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Centre to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
 }

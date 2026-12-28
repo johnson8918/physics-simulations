@@ -99,7 +99,7 @@
   for (const k of ['pointerdown', 'focusin', 'keydown']) addEventListener(k, e => { if (mine(e) && (k !== 'focusin' || e.target.matches('input:not([type=range])'))) quiet = 6; }, true); /* some pages put the focus on a slider themselves */
   addEventListener('input', e => { if (mine(e) && (e.isTrusted || quiet > 0.6 || window.Drag && Drag.grabbed)) { quiet = 6; changed = performance.now(); } }, true);
   /* the round, where a game says it: "Jump 1 of 5", "Ride 2: ...". 0 where it doesn't */
-  const round = () => { for (const t of [window.Game && Game.text, ...['gnote', 'gname'].map(i => $(i) && $(i).textContent)]) { const m = /\b(?:Round|Jump|Crossing|Place|Ride|Shift|Run|Door|Car|Throw|Swing|Mission|Case|Hunt|Stone|Order) (\d+)\b/.exec(t || ''); if (m) return +m[1]; } return 0; };
+  const round = () => { for (const t of [window.Game && Game.text, ...['gnote', 'gname'].map(i => $(i) && $(i).textContent)]) { const m = /\b(?:Level|Job|Lock|Leg|Rink|Jet|Round|Jump|Crossing|Place|Ride|Shift|Run|Door|Car|Throw|Swing|Mission|Case|Hunt|Stone|Order) (\d+)\b/.exec(t || ''); if (m) return +m[1]; } return 0; };
   /* still in the first round: it says so, or nothing is won yet */
   const first = () => { const n = round(); if (n) return n === 1; const e = $('score') || $('hscore'), m = e && /(\d+) (?:of|points)/.exec(e.textContent); return !m || m[1] === '0'; };
   const AFRESH = /^\s*(?:New (?:match|shift|party|trip|night|show|set|park|hunt|round)\b|Start over|Play again|Reset score)/i;

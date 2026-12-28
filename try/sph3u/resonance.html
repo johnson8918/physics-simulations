@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Three buildings of different heights on a city street in an earthquake, above a graph of sway against frequency."></canvas></div>
@@ -100,7 +100,8 @@ loop((dt, t) => {
 });
 }
 </script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
 /* The game: push Mr. Li on a playground swing until his shoes ring a bell. It rings only if the pushes keep the swing's own rhythm (resonance) */
@@ -373,7 +374,7 @@ function strip(x, W, H, bot, nar, r, some) {
 function panel(r, run, done) {
   const h = hand(), was = K.ui, now = [K.n, K.st, h, K.won, K.timing, q.push ? 1 : 0, q.log.length].join(); $('gfo').textContent = f($('gf').value, 3) + ' Hz';
   if (was !== now) { K.ui = now; $('gbeat').hidden = h; $('gsw').hidden = h || K.st !== 'aim'; $('gre').hidden = K.st === 'done' || !h && run || h && K.st === 'aim'; set($('gre'), h ? 'Start over' : 'Swing again'); set($('gsw'), K.timing ? 'Stop timing' : 'Start timing'); $('gsw').classList.toggle('acc', false);
-    set($('ggo'), done ? !K.won ? 'Try again' : K.n === 3 ? 'New match' : 'Next swing' : h ? 'Push' : run ? 'Stop' : 'Start pushing'); $('gf').disabled = K.st !== 'aim'; set($('gnote'), h ? 'You’re pushing. Give him a push whenever you think it will help, and ring the bell with his shoes before your pushes run out.' : r.small ? 'A small pusher this time, about half as strong, so the beat has to be closer. Both pushers keep to the beat you set, and never look up.' : 'Your pusher has headphones on and eyes on a phone. They push to the beat you set, and never look up. Each swing set has its own chains.'); set($('score'), `Bells on the first try: ${K.first} of ${K.st === 'done' ? K.done : K.n}`); }
+    set($('ggo'), done ? !K.won ? 'Try again' : K.n === 3 ? 'New match' : 'Next level' : h ? 'Push' : run ? 'Stop' : 'Start pushing'); $('gf').disabled = K.st !== 'aim'; set($('gnote'), h ? 'You’re pushing. Give him a push whenever you think it will help, and ring the bell with his shoes before your pushes run out.' : r.small ? 'A small pusher this time, about half as strong, so the beat has to be closer. Both pushers keep to the beat you set, and never look up.' : 'Your pusher has headphones on and eyes on a phone. They push to the beat you set, and never look up. Each swing set has its own chains.'); set($('score'), `Bells on the first try: ${K.first} of ${K.st === 'done' ? K.done : K.n}`); }
   tiles($('gout'), [['Bar to belt', unit(f(r.L, 1), 'm')], ...(h ? [] : [['Stopwatch', unit(f(K.watch, 2), 's')]]), ['Pushes', `${run || done ? q.log.length : 0} of ${r.most}`], ['Highest swing forward', run || done ? Math.round(Math.max(0, q.top) / D) + '°' : K.seen ? Math.round(K.seen / D) + '°' : '–'], ['The bell is at', Math.round(r.goal / D) + '°']]);
 }
 /* a small brass bell: the notes of a struck bell, the high ones gone first; and a soft pat of hands on a sweater */

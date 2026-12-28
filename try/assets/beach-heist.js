@@ -14,7 +14,7 @@ window.BeachHeist = (() => {
   Game.setup = c => { parts[parts.w ? 'l' : 'w'] = { c, go: $('ggo').onclick, neu: $('gnew').onclick }; };
   Game.say = (t, k = '') => {
     if (!ready) return; won = k === 'win'; if (won && wave()) t = HERE[PLAN[at][1]]; else t = t.replace(/^Lock (\d) of 5/, 'Lock $1');
-    say(t, k); if (won) $('ggo').textContent = at < 6 ? 'Next stage' : 'New heist';
+    say(t, k); if (won) $('ggo').textContent = at < 6 ? 'Next level' : 'New heist';
   };
   function go(i) {
     at = i; won = false; Sfx.cut(); const w = wave(); document.querySelectorAll('#gseg button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));

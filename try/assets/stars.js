@@ -32,19 +32,19 @@ window.Stars = (() => {
   const $ = id => document.getElementById(id), text = e => e ? e.textContent.replace(/\s+/g, ' ').trim() : '';
   const pressed = names => { const b = [...document.querySelectorAll('.panel [aria-pressed=true]')].map(text); return names.findIndex(n => b.includes(n)) + 1; };
   const said = (re, from = () => last) => () => { const m = re.exec(from()); return m ? +m[1] : 0; };
-  const cross = { n: 5, noun: 'crossing', at: said(/Crossing (\d)/, () => text($('gnote'))) };
+  const cross = { n: 5, noun: 'crossing', at: said(/(?:Level|Crossing) (\d)/, () => text($('gnote'))) };
   const RULES = {
     'refraction': { n: 7, noun: 'stage', from: 5, names: ['Wave 1', 'Lock 1', 'Lock 2', 'Wave 2', 'Lock 3', 'Lock 4', 'Lock 5'], at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
-    'circuits': { n: 5, noun: 'round' }, 'wire-to-electromagnet': { n: 5, noun: 'round' }, 'tug-of-war': { n: 4, noun: 'round' },
+    'circuits': { n: 5, noun: 'level' }, 'wire-to-electromagnet': { n: 5, noun: 'level' }, 'tug-of-war': { n: 4, noun: 'level' },
     'crossing-a-river': cross, 'river-crossing': cross,
     'doppler-and-mach-cone': { n: 5, noun: 'coffee', word: 'Save', from: 5, at: said(/Jet (\d) of 5/) },
     'resonance': { n: 4, noun: 'swing', by: 'say' }, 'rotating-frames': { n: 6, noun: 'throw', by: 'say' },
     'sound-waves': { n: 5, noun: 'goose', many: 'geese', word: 'Find', tries: 2, at: said(/Place (\d)/) },
     'terminal-speed': { n: 3, noun: 'jump', win: /Soft landing|Right on the X/ },
-    'airbag-crash': { n: 4, noun: 'round' },
-    'half-life': { n: 4, noun: 'round' },
+    'airbag-crash': { n: 4, noun: 'level' },
+    'half-life': { n: 4, noun: 'level' },
     'orbits-and-energy': { n: 5, noun: 'leg' }, 'bungee-jump': { n: 5, noun: 'jump' }, 'photoelectric-effect': { n: 4, noun: 'door', word: 'Open' }, 'ramp-and-friction': { n: 4, noun: 'run' },
-    'roller-coaster': { n: 5, noun: 'ride', word: 'Open', at: said(/Ride (\d)/, () => text($('gname'))) },
+    'roller-coaster': { n: 5, noun: 'ride', word: 'Open', at: said(/(?:Level|Ride) (\d)/, () => text($('gname'))) },
     'chain-reaction': { n: 3, noun: 'shift' },
     'electric-field-lines': { n: 8, noun: 'rink', word: 'Score on', by: 'say', at: () => [...$('hrk').children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'guitar-strings': { n: 6, tries: 2, noun: 'string', word: 'Tune', names: ['E', 'A', 'D', 'G', 'B', 'E'], at: () => ['Low E', 'A', 'D', 'G', 'B', 'High E'].findIndex(s => last.startsWith(s + ' string')) + 1 },
@@ -52,13 +52,13 @@ window.Stars = (() => {
     'banked-curve': { n: 3, noun: 'road', word: 'Deliver on', names: ['Wet road', 'Snow', 'Black ice'], at: () => pressed(['Wet road', 'Snow', 'Black ice']), best: [/with (\d+) s to spare/, 'best time left ', ' s'] },
     'projectile-motion': { lives: 3, act: 'Hit a target', ball: 'cannonball' }, 'golf-on-a-slope': { lives: 3, act: 'Make a hole', ball: 'ball' }, 'three-point-shot': { lives: 3, act: 'Make a shot', ball: 'ball' },
     'loudspeaker': { lives: 3, act: 'Get a song right', ball: 'try', balls: 'tries', once: /The cone pushes out/ }, 'muon-race': { lives: 3, act: 'Win a round', ball: 'try', balls: 'tries' },
-    'right-hand-rules': { n: 5, noun: 'round', tries: 2 },
+    'right-hand-rules': { n: 5, noun: 'level', tries: 2 },
   };
   /* ---------- the three goals of each game, in its own words. The numbers must match RULES. A game that isn't here gets the general words in goalsOf */
   const SAY = {
-    'circuits': ['Win one round', 'Win all 5 rounds', 'Win all 5 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'circuits': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'wire-to-electromagnet': ['Lift one load', 'Lift all 5 loads', 'Lift all 5 loads, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'tug-of-war': ['Win one round', 'Win all 4 rounds', 'Win all 4 rounds, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'tug-of-war': ['Beat one level', 'Beat all 4 levels', 'Beat all 4 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'crossing-a-river': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'river-crossing': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'doppler-and-mach-cone': ['Save one coffee', 'Save all 5 coffees', 'Save all 5 coffees, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
@@ -80,7 +80,7 @@ window.Stars = (() => {
     'three-point-shot': ['Make a basket', 'Make a basket with 2\u00a0balls\u00a0or\u00a0fewer', 'Make a basket with your first ball'],
     'loudspeaker': ['Get any song right', 'After song 1, get one right in 2\u00a0tries\u00a0or\u00a0fewer', 'After song 1, get one right on the first try'],
     'muon-race': ['Win a round', 'Win a round in 2\u00a0tries\u00a0or\u00a0fewer', 'Win a round on the first try'],
-    'right-hand-rules': ['Finish one round', 'Finish all 5 rounds', 'Finish all 5 rounds, losing one\u00a0shield\u00a0or\u00a0none\u00a0in\u00a0each'],
+    'right-hand-rules': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, losing one\u00a0shield\u00a0or\u00a0none\u00a0in\u00a0each'],
     'charges-in-a-magnetic-field': ['Catch one ion', 'Catch 3 ions', 'Catch 5 ions'],
     'coffee-for-mr-li': ['Get one coffee right', 'Get 3 coffees right', 'Get 5 coffees right'],
     'collisions-2d': ['Stop B at the pocket once', 'Stop B at the pocket 3 times', 'Stop B at the pocket 5 times'],
@@ -293,8 +293,8 @@ window.Stars = (() => {
       const set = (e, h) => { if (e._h !== h) e.innerHTML = e._h = h; };
       box.classList.toggle('calm', !g); b.classList.toggle('calm', !g); set(q('.st-nm'), SET(g)); set(q('summary span'), row(n)); b.classList.toggle('won', won !== null); set(b, row(n, SET(g), 1, won ?? 3) + (won !== null ? `<span class="st-w">${n} of 3 stars</span>` : '<span class="st-q" aria-hidden="true">?</span>')); fit(); set(q('ul'), texts.map((t, i) => `<li>${star(on[i])}<span>${t}<span hidden>${on[i] ? ', done' : ''}</span></span></li>`).join(''));
       const lv = q('.st-l'); lv.hidden = !(g && rule.n);
-      if (g && rule.n) { const chip = i => { const v = (s.l || {})[i + (rule.from || 0)], t = rule.names ? rule.names[i - 1] : i; return `<i class="${v ? 'w' : ''}" role="img" aria-label="${rule.noun} ${t}: ${v === 2 ? `won in ${tries(rule)} tries or fewer` : v ? 'won' : 'not yet'}">${v === 2 ? star(1) : v ? TICK : ''}${t}</i>`; }, up = t => t && t[0].toUpperCase() + t.slice(1);
-        const k = rule.groups ? rule.n / rule.groups.length : rule.n; set(lv, (rule.groups || [up(rule.names && !/^\d/.test(rule.names[0]) ? '' : many(rule)) || '']).map((t, j) => (j ? '<u></u>' : '') + (t ? `<b>${t}</b>` : '') + Array.from({ length: k }, (z, i) => chip(j * k + i + 1)).join('')).join('')); }
+      if (g && rule.n) { const chip = i => { const v = (s.l || {})[i + (rule.from || 0)], t = rule.names ? rule.names[i - 1] : i; return `<i class="${v ? 'w' : ''}" role="img" aria-label="${window.Levels ? 'level' : rule.noun} ${t}: ${v === 2 ? `won in ${tries(rule)} tries or fewer` : v ? 'won' : 'not yet'}">${v === 2 ? star(1) : v ? TICK : ''}${t}</i>`; }, up = t => t && t[0].toUpperCase() + t.slice(1);
+        const k = rule.groups ? rule.n / rule.groups.length : rule.n; set(lv, (rule.groups || [up(rule.names && !/^\d/.test(rule.names[0]) ? '' : window.Levels ? 'levels' : many(rule)) || '']).map((t, j) => (j ? '<u></u>' : '') + (t ? `<b>${t}</b>` : '') + Array.from({ length: k }, (z, i) => chip(j * k + i + 1)).join('')).join('')); }
       set(q('.st-s'), g ? rule.n && !rule.best ? n === 2 ? 'Play any of them again and win it in fewer tries.' : '' : (z => z ? z[0].toUpperCase() + z.slice(1) + '.' : '')(bestOf(name, rule)) : '');
       set(q('.st-n'), kept());
     }
@@ -304,7 +304,7 @@ window.Stars = (() => {
     /* ---- the game */
     const slip = {}, clean = () => { for (const k in slip) slip[k] = 0; };
     function judge(was) { me().g = stars(name); earned(was); }
-    const level = () => rule.n ? rule.at ? rule.at() : said(/(?:Round|Swing|Throw|Jump|Door|Run|Shift|Leg|Lock) (\d+)/)() : 0;
+    const level = () => rule.n ? rule.at ? rule.at() : said(/(?:Level|Round|Swing|Throw|Jump|Door|Run|Shift|Leg|Lock|Job|Stage|Wave) (\d+)/)() : 0;
     function round(won, say = '') {
       const at = level(); if (!won) { slip[at] = (slip[at] || 0) + 1; return; }
       const s = me(), was = stars(name); s.w = (s.w || 0) + 1;

@@ -27,7 +27,7 @@ const FIVE = {
     sim: 'Set one light skater and one heavy skater, and ask which one will feel the larger force. Press **Push** and compare the two force arrows. Change **Who does the pushing** and ask the same question again.' },
   'sph3u/tug-of-war': {
     sim: 'Give the two teams different shoes and the same mass. Raise the push on the floor slowly while the class watches the two friction bars, and stop before anyone slips. Each student writes down which team will slide first and why, and then you keep going.',
-    game: 'In round 1, half of the class finds the largest static friction on Mr. Li’s team, and the other half does the same for your team with one choice of soles. Agree on a number and press **Heave!** Ask if the win was close enough for the rules of this round.' },
+    game: 'In level 1, half of the class finds the largest static friction on Mr. Li’s team, and the other half does the same for your team with one choice of soles. Agree on a number and press **Heave!** Ask if the win was close enough for the rules of this round.' },
   'sph3u/terminal-speed': {
     sim: 'Press **Jump**, and have students put up a hand when they think that the speed has stopped changing. Compare the two force arrows at that moment. Then press **Open parachute**, ask which way the skydiver accelerates, and use the graphs to settle it.',
     game: 'Start from the forces on Mr. Li, and work out the body area that he needs as a class. Type it in, press **Jump!** and let one student answer the question that comes up during the fall. Groups work out the landing.' },
@@ -39,7 +39,7 @@ const FIVE = {
     game: 'The first stone asks for the release speed. Find the stone’s acceleration together from the friction, and let pairs work back from the button. Throw with the most common answer, and ask if a heavier stone would need another speed.' },
   'sph3u/roller-coaster': {
     sim: 'With no friction, ask if the cart can get over a hill that is taller than its start. Lower **Starting height** and press **Release** to find out. Then add some friction, and ask where the missing energy went. For a second round, choose **Race A to B**, let everyone vote on which car gets there first and which is moving fastest at B, and run it with and without friction.',
-    game: 'Ride 1 gives the braking force, so pairs only look for a starting height that clears everything and stops at the mark. Press **Test the ride** with one of their answers. Ask what would change with a heavier car.' },
+    game: 'Level 1 gives the braking force, so pairs only look for a starting height that clears everything and stops at the mark. Press **Test the ride** with one of their answers. Ask what would change with a heavier car.' },
   'sph3u/coffee-for-mr-li': {
     sim: 'Set 200 g of hot water and 200 g of cold salt water, and have everyone guess if the final temperature will be above, below or exactly halfway. Press **Pour and stir**. Then use only 50 g of salt water, and ask which liquid will change temperature more.',
     game: 'Copy Mr. Li’s order into a table of m, c, T_i and T_f. Pairs have three minutes to find the missing number, and then you press **Pour and serve**. If he doesn’t like it, check the signs of the two temperature changes first.' },
@@ -88,7 +88,7 @@ const FIVE = {
   'sph3u/right-hand-rules': {
     sim: 'Tick **Predict first** and show the straight wire. Everyone holds up a right hand and uses RHR #1 to find the field in front of the wire, and then you untick it to check. Do it again with the current reversed, and then with **Solenoid** and RHR #2.',
     /* the ring game goes by its name; until it is on the page, the line under it is for the ten questions */
-    game: { 'Steer by Hand Rules': 'Round 1 starts with conventional current and switches to electron flow after two rings, so ask which hand to use before each ring. Everyone opens that hand and turns it until the palm pushes the ship toward the ring. Read the direction from the thumbs, set it and press **Go**. A wrong pick costs a shield, so ask for a second opinion first.',
+    game: { 'Steer by Hand Rules': 'Level 1 starts with conventional current and switches to electron flow after two rings, so ask which hand to use before each ring. Everyone opens that hand and turns it until the palm pushes the ship toward the ring. Read the direction from the thumbs, set it and press **Go**. A wrong pick costs a shield, so ask for a second opinion first.',
       '*': 'Put one question on the projector and count down from three, so that everyone shows a hand at the same moment. Pick the answer that most hands show, and let the hand on the screen go through it. Anyone who had it another way turns their hand slowly to compare.' } },
   'sph3u/motor-and-generator': {
     sim: 'Open **Compare rings** at **Step 1**, and have students find the force on each side of both coils with RHR #3. Do the same at **Step 3**, ask what is different now, and press **Play**. Then switch to **Generator**, and ask which ring gives a voltage like the one from a wall outlet.' },
@@ -127,7 +127,7 @@ const FIVE = {
     sim: 'Choose **Rolling ball**, and ask what each observer will see when the bus brakes. Press **Brake** and watch it from **On the bus**, then from **On the platform**. Students draw one free-body diagram for each observer, and name the object that causes every force.' },
   'sph4u/rotating-frames': {
     sim: 'Students draw the path that the rider will follow after letting go, as seen from above the ground. Press **Let go** in **Ground view**, then do it again in **Turntable view**. Ask which real forces act on the rider before and after.',
-    game: 'Before the first throw, everyone writes down where to aim: left of the catcher, right of the catcher or straight ahead. Press **Throw**, then **Watch again** in the other view. After three throws, ask the class to put a rule into words.' },
+    game: 'Before the first throw, everyone writes down where to aim: left of the catcher, right of the catcher or straight ahead. Press **Throw**, then **Watch again** in the other view. The platform turns the other way after each throw, so after two throws, ask the class to put a rule into words.' },
   'sph4u/banked-curve': {
     sim: 'With no friction, ask what the car will do if it goes a little too fast, and try it. Then change **Bank angle**, and have groups work out the new speed that holds the curve. Press **Use the no-friction speed** to check their answers.',
     game: 'Before anyone presses **Go**, split the four curves among four groups. Each group writes a speed for its curve on the board. One student drives while the others call out the next speed.' },
@@ -146,10 +146,10 @@ const FIVE = {
     game: 'Students sketch the shot and mark the spot where ball A has to hit ball B, and one of them shoots. After each try, the class decides if the next one should be faster, slower or aimed differently. End by asking what makes B stop where it does.' },
   'sph4u/orbits-and-energy': {
     sim: 'Set **Launch speed** a little below the circular-orbit speed, and have everyone sketch the path before you launch. Do the same a little above that speed, and at the escape speed. Write ΣE beside each sketch, and ask what its sign tells you.',
-    game: 'Each leg is one problem, so the class can fly the whole trip in one period. Legs 1, 2 and 4 use energy, leg 3 uses relative velocity, and leg 5 starts from the period. For leg 3, students draw Earth’s velocity and the probe’s velocity from Earth tip to tail, before and after. Then ask what Earth lost.' },
+    game: 'Each leg is one problem, so the class can fly the whole trip in one period. Levels 1, 2 and 4 use energy, level 3 uses relative velocity, and level 5 starts from the period. For level 3, students draw Earth’s velocity and the probe’s velocity from Earth tip to tail, before and after. Then ask what Earth lost.' },
   'sph4u/electric-field-lines': {
     sim: 'Choose **Dipole** and have students sketch the field first. Change the left charge to +2 µC, and ask what happens to the number of lines before you tick **Show the line count**. Then move the probe, and hunt together for the spot where the field is zero.',
-    game: 'Play the first two rinks. Before each shot, everyone points along the net force on the puck, and then along the path that they think it will take. Watch the shot, and ask when those two directions are not the same.' },
+    game: 'Play the first two levels. Before each shot, everyone points along the net force on the puck, and then along the path that they think it will take. Watch the shot, and ask when those two directions are not the same.' },
   'sph4u/electric-potential': {
     sim: 'Choose one positive charge and ask which way a positive bead will go, then press **Let go**. Change the bead to **Negative** and ask again. For each trip, students say what happened to the potential, and then what happened to the potential energy.' },
   'sph4u/millikan-oil-drop': {
@@ -157,7 +157,7 @@ const FIVE = {
   'sph4u/right-hand-rules': {
     sim: 'Choose **Motor force** and tick **Predict first**. Everyone opens the right hand, with the fingers along the field and the thumb along the current, and says which way the wire is pushed. Untick it to check, then try **Moving charge** with an electron and ask which hand to use.',
     /* the ring game goes by its name; until it is on the page, the line under it is for the ten questions */
-    game: { 'Steer by Hand Rules': 'Every round switches between conventional current and electron flow, so ask which hand to use before each ring. In round 3 a wire makes the field, and in round 4 a coil: find that field together first, then open the hand and turn it until the palm pushes the ship toward the ring. In round 5 some rings ask for the direction in the wire itself.',
+    game: { 'Steer by Hand Rules': 'Every round switches between conventional current and electron flow, so ask which hand to use before each ring. In level 3 a wire makes the field, and in level 4 a coil: find that field together first, then open the hand and turn it until the palm pushes the ship toward the ring. In level 5 some rings ask for the direction in the wire itself.',
       '*': 'One student reads the question aloud, and everyone shows a hand at the same moment. Pick the answer that most hands show, and let the hand on the screen go through it. Then ask what would change in the picture to turn the answer around.' } },
   'sph4u/charges-in-a-magnetic-field': {
     sim: 'Tick **Hide the path**, have everyone use RHR #3 to find which way the ion will curve, and press **Launch ion** to check. Change the sign of the charge, then the direction of the field, and predict each time. End with **Fire isotope pair**, and ask why there are two landing spots.',

@@ -399,7 +399,7 @@ const Airbag = (() => {
     const strip = nar ? 40 : 38, low = nar ? 142 : clamp(H * 0.345, 158, 196), sh = H - strip - low; x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, H); scene(x, W, strip, sh, nar, now); Game.banner(x, W, nar, strip);
     const y = strip + sh, m = nar ? 6 : 10, gw = nar ? Math.round(W * 0.385) : Math.round(clamp(W * 0.31, 236, 300)); line(x, [[0, y], [W, y]], INK, 3); for (const [a, w] of [[m, gw], [m * 2 + gw, W - gw - 3 * m]]) { rr(x, a, y + m, w, low - 2 * m, 10); x.fillStyle = '#121d30'; x.fill(); x.strokeStyle = '#2c3d58'; x.lineWidth = 1.4; x.stroke(); }
     givens(x, m, y + m, gw, low - 2 * m, nar); graph(x, m * 2 + gw, y + m, W - gw - 3 * m, low - 2 * m, nar);
-    const busy = G.st === 'drive' || G.st === 'stop', over = G.st === 'over'; $('gto').textContent = typed() + ' ms'; $('gt').disabled = busy || over; $('ggo').disabled = $('gnew').disabled = busy; set($('ggo'), over ? G.won ? G.n === 3 ? 'Start over' : 'Next round' : 'Try again' : 'Crash!'); $('gnew').hidden = over && G.won; document.querySelectorAll('#gseg button').forEach(b => { b.disabled = busy; });
+    const busy = G.st === 'drive' || G.st === 'stop', over = G.st === 'over'; $('gto').textContent = typed() + ' ms'; $('gt').disabled = busy || over; $('ggo').disabled = $('gnew').disabled = busy; set($('ggo'), over ? G.won ? G.n === 3 ? 'Start over' : 'Next level' : 'Try again' : 'Crash!'); $('gnew').hidden = over && G.won; document.querySelectorAll('#gseg button').forEach(b => { b.disabled = busy; });
     readings(over);
   }
   function readings(over) {

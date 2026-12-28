@@ -26,7 +26,8 @@ window.Game = (() => {
   G.rnd = (a, b, step) => { const n = Math.round((b - a) / step); return +(a + Math.floor(G.random() * (n + 1)) * step).toFixed(6); };
   G.pick = q => q[Math.floor(G.random() * q.length)];
   G.set = (id, v) => { const e = $(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
-  G.say = (t, kind = '') => { if (t === G.text && kind === G.kind) return; G.text = t; G.kind = kind; if (live) live.textContent = t; };
+  const LV = window.Levels; /* levels.js: a game with four rounds or more */
+  G.say = (t, kind = '') => { if (t === G.text && kind === G.kind) return; G.text = t; G.kind = kind; if (LV) LV.see(); if (live) live.textContent = LV ? LV.read(t) : t; };
   G.no = (t, off = '') => { if (G.kind !== 'no') G.was = [G.text, G.kind]; G.text = t; G.kind = 'no'; G.off = off; if (live) { live.textContent = ''; setTimeout(() => { if (G.text === t && G.kind === 'no') live.textContent = t; }, 80); } if (window.Nope) Nope.game(); };
   G.back = () => { if (G.kind === 'no') [G.text, G.kind] = G.was; }; /* the line from before the refusal */
   G.done = won => { G.tries++; if (won) G.won++; const e = $('score'); if (e) e.textContent = `Score: ${G.won} of ${G.tries}`; };
@@ -83,14 +84,14 @@ window.Game = (() => {
   }
   G.banner = (x, W, nar, strip = 0) => {
     if (strip) { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, strip); }
-    if (!G.text) return; let s = nar ? 15.5 : 18, c = G.kind === 'win' ? '#ffe04a' : G.kind === 'miss' ? '#ffb3a7' : '#f4f7fb', w = width(x, G.text, s, 800), rows = [G.text];
-    if (w > W - 24) { const q = G.text.split(' '); let k = 1, best = 1e9; for (let i = 1; i < q.length; i++) { const d = Math.max(width(x, q.slice(0, i).join(' '), s, 800), width(x, q.slice(i).join(' '), s, 800)); if (d < best) { best = d; k = i; } } rows[0] = q.slice(0, k).join(' '); rows[1] = q.slice(k).join(' '); if (strip && strip < 34) s = 13; }
+    const said = LV ? LV.shown(G.text) : G.text; if (!said) return; let s = nar ? 15.5 : 18, c = G.kind === 'win' ? '#ffe04a' : G.kind === 'miss' ? '#ffb3a7' : '#f4f7fb', w = width(x, said, s, 800), rows = [said];
+    if (w > W - 24) { const q = said.split(' '); let k = 1, best = 1e9; for (let i = 1; i < q.length; i++) { const d = Math.max(width(x, q.slice(0, i).join(' '), s, 800), width(x, q.slice(i).join(' '), s, 800)); if (d < best) { best = d; k = i; } } rows[0] = q.slice(0, k).join(' '); rows[1] = q.slice(k).join(' '); if (strip && strip < 34) s = 13; }
     if (G.kind === 'no' && window.Nope) return Nope.plate(x, W, rows, i => (strip ? strip / 2 + 1 - (rows.length - 1) * (s + 1) / 2 : nar ? 17 : 22) + i * (s + (strip ? 1 : 4)), s, strip, G.off);
     rows.forEach((t, i) => txt(x, t, W / 2, (strip ? strip / 2 + 1 - (rows.length - 1) * (s + 1) / 2 : nar ? 17 : 22) + i * (s + (strip ? 1 : 4)), { a: 'center', s, w: 800, c }));
   };
   function show(on) {
     if (on !== G.on && cfg.leave && !on) cfg.leave(); G.on = on; last = 0;
-    document.querySelectorAll('.forS').forEach(e => { e.hidden = on; }); document.querySelectorAll('.forG').forEach(e => { e.hidden = !on; });
+    document.querySelectorAll('.forS').forEach(e => { e.hidden = on; }); document.querySelectorAll('.forG').forEach(e => { e.hidden = !on; }); if (LV) LV.see();
     $('gview').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'game') === on)); document.querySelector('.panel').classList.toggle('gm', on);
     const c = $(cfg.canvas); if (on) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', cfg.aria); } else if (simAria) c.setAttribute('aria-label', simAria); else { c.removeAttribute('role'); c.removeAttribute('aria-label'); }
   }
