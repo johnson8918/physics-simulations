@@ -92,20 +92,24 @@ window.RingGame = (() => {
     }); return faces[mood];
   }
 
+  /* ---------- the two kinds of flow, told apart by color everywhere: the ship, its conductor, the wires and coils, the frame round the picture */
+  const TONE = c => c > 0 ? { hull: 0xff8576, belt: 0xc4262e, wire: 0xd95a43, frame: '#ff5a4f' } : { hull: 0xf3f6ff, belt: 0x25344f, wire: 0xa9b7dc, frame: '#93a9de' };
+  let toned = 0;
+  function tone(c) { if (toned === c) return; toned = c; const u = ship.userData.body.userData, q = TONE(c); u.hull.material = toon(q.hull); u.belt.material = toon(q.belt); ui.box.style.setProperty('--flow', q.frame); }
   /* ---------- the ship */
   function buildShip() {
     ship = new THREE.Group(); scene.add(ship); const body = new THREE.Group(); ship.add(body); ship.userData.body = body;
-    const hull = solid(new THREE.SphereGeometry(0.62, 40, 28), toon(0xf6f1e4)); hull.scale.set(1.04, 0.92, 1.04); body.add(hull);
-    const belt = solid(new THREE.TorusGeometry(0.64, 0.085, 12, 48), toon(0x7f5cff), 0.035); belt.rotation.x = Math.PI / 2; put(belt, 0, -0.12, 0, body); body.userData.belt = belt;
+    const hull = solid(new THREE.SphereGeometry(0.62, 40, 28), toon(TONE(1).hull)); hull.scale.set(1.04, 0.92, 1.04); body.add(hull);
+    const belt = solid(new THREE.TorusGeometry(0.64, 0.085, 12, 48), toon(0x7f5cff), 0.035); belt.rotation.x = Math.PI / 2; put(belt, 0, -0.12, 0, body); body.userData.belt = belt; body.userData.hull = hull;
     for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, leg = solid(new THREE.SphereGeometry(0.15, 18, 14), toon(0xff8f3d), 0.035); leg.scale.set(1, 0.62, 1); put(leg, 0.44 * Math.cos(a), -0.56, 0.44 * Math.sin(a), body); }
     /* a small aerial, off the axes */
     const mast = solid(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8), toon(0x8b93a8), 0.025); mast.rotation.z = 0.6; put(mast, -0.36, 0.62, -0.1, body); put(solid(new THREE.SphereGeometry(0.07, 14, 12), toon(0xff5a4f), 0.03), -0.46, 0.77, -0.1, body);
     face = new THREE.Sprite(new THREE.SpriteMaterial({ map: look('smile') })); face.scale.set(0.8, 0.8, 1); body.add(face);
     /* the conductor goes right through the ship, and what moves in it shows on both ends */
-    rod = new THREE.Group(); ship.add(rod); const wire = solid(new THREE.CylinderGeometry(0.07, 0.07, 2.1, 18), toon(0xe08a48), 0.035); rod.add(wire); rod.visible = false;
+    rod = new THREE.Group(); ship.add(rod); const wire = solid(new THREE.CylinderGeometry(0.07, 0.07, 2.1, 18), toon(TONE(1).wire), 0.035); rod.add(wire); rod.visible = false;
     const disc = (fill, plus) => picture(128, 128, x => { x.fillStyle = '#0d1020'; x.beginPath(); x.arc(64, 64, 63, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 54, 0, TAU); x.fill(); x.fillStyle = fill; x.beginPath(); x.arc(64, 64, 45, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillRect(38, 57, 52, 14); if (plus) x.fillRect(57, 38, 14, 52); });
-    rod.userData = { p: new THREE.SpriteMaterial({ map: disc('#d92b45', true) }), e: new THREE.SpriteMaterial({ map: disc('#101a2c', false) }), dots: [], turn: new THREE.Quaternion(), u: 0 };
-    for (let i = 0; i < 8; i++) { const s = new THREE.Sprite(rod.userData.p); s.scale.setScalar(0.25); rod.add(s); rod.userData.dots.push(s); }
+    rod.userData = { wire, p: new THREE.SpriteMaterial({ map: disc('#d92b45', true) }), e: new THREE.SpriteMaterial({ map: disc('#101a2c', false) }), dots: [], turn: new THREE.Quaternion(), u: 0 };
+    for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(rod.userData.p); s.scale.setScalar(0.32); rod.add(s); rod.userData.dots.push(s); }
     aM = arrow(COL.I, 0.085); aB = arrow(COL.B, 0.085); aF = arrow(COL.F, 0.11, 0.42); ship.add(aM, aB, aF);
     ui.wI = word((x, e) => { x.lineCap = 'round'; x.lineWidth = 19 + e; x.beginPath(); x.moveTo(141, 44); x.lineTo(115, 126); x.moveTo(116, 44); x.lineTo(166, 44); x.moveTo(90, 126); x.lineTo(140, 126); x.stroke(); }, '#ff7a70'); ui.wE = word((x, e) => { letter(x, 'e', 40, 84, 62, e, 0); letter(x, 'flow', 162, 84, 62, e, 0); x.lineCap = 'round'; x.lineWidth = 8 + e; x.beginPath(); x.moveTo(66, 58); x.lineTo(84, 58); x.stroke(); }, '#ffffff');
     ui.wB = word((x, e) => { letter(x, 'B', 124, 96, 104, e); over(x, 88, 176, 34, e); }, '#8fd2ff'); ui.wF = word((x, e) => { letter(x, 'F', 108, 92, 104, e); letter(x, 'M', 166, 122, 54, e, 0); over(x, 78, 158, 30, e); }, '#ffe04a');
@@ -128,7 +132,7 @@ window.RingGame = (() => {
   /* ---------- a wire or a coil that makes the field. Its field line stays hidden until Go */
   const REACH = 2.75; let stubGeo, wireGeo, turnGeo, coneGeo, coneMat, coneE, lineMat, headMat, circleGeo, stemGeo;
   function buildSource(room, q) {
-    const u = room.userData, g = new THREE.Group(); if (u.source) room.remove(u.source); room.add(g); u.source = g; u.q = q; u.flow = u.hub = null; const copper = toon(0xe08a48), S = vec(q.s).multiplyScalar(q.src === 'wire' ? REACH : REACH + 0.2), at = [], mat = q.c > 0 ? rod.userData.p : rod.userData.e, tip = (p, d, k = 1, m = q.c > 0 ? coneMat : coneE) => { const h = solid(coneGeo, m, 0.03); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.setScalar(k); g.add(h); return h; }, field = new THREE.Group(); field.visible = false; g.add(field); u.field = field;
+    const u = room.userData, g = new THREE.Group(); if (u.source) room.remove(u.source); room.add(g); u.source = g; u.q = q; u.flow = u.hub = null; const copper = toon(TONE(q.c).wire), S = vec(q.s).multiplyScalar(q.src === 'wire' ? REACH : REACH + 0.2), at = [], mat = q.c > 0 ? rod.userData.p : rod.userData.e, tip = (p, d, k = 1, m = q.c > 0 ? coneMat : coneE) => { const h = solid(coneGeo, m, 0.03); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.setScalar(k); g.add(h); return h; }, field = new THREE.Group(); field.visible = false; g.add(field); u.field = field;
     const mark = (p, d) => { const h = new THREE.Mesh(coneGeo, headMat); h.position.copy(p); h.quaternion.setFromUnitVectors(UP, d); h.scale.set(0.62, 0.8, 0.62); field.add(h); };
     const name = (q.c > 0 ? ui.wI : ui.wE).clone(); name.visible = true; g.add(name); u.name = name;
     if (q.src === 'wire' && !q.w) { /* the student sets this one: a stand with a stub each way it can go */
@@ -146,7 +150,7 @@ window.RingGame = (() => {
       u.flow = f => { const i = Math.floor(f * N) % N, th = near + q.c * (f * N - i) * TAU; return on(th, (i - 2) * 0.27); }; u.count = 20; u.namePos = S.clone(); u.nameWay = b; u.coil = true;
       const l = new THREE.Mesh(stemGeo, lineMat); l.quaternion.setFromUnitVectors(UP, b); l.position.copy(vec(q.s)).multiplyScalar(0.35); field.add(l); for (const y of [-1.5, 1.35]) mark(b.clone().multiplyScalar(y).addScaledVector(vec(q.s), 0.35), b);
     }
-    u.dots = Array.from({ length: u.count }, () => { const s = new THREE.Sprite(mat); s.scale.setScalar(q.src === 'wire' ? 0.25 : 0.19); g.add(s); return s; });
+    u.dots = Array.from({ length: u.count }, () => { const s = new THREE.Sprite(mat); s.scale.setScalar(q.src === 'wire' ? 0.34 : 0.24); g.add(s); return s; });
   }
   function runSource(g, t) { const u = g && g.userData; if (u && u.hub) u.hub.scale.setScalar(reduce ? 1 : 1 + 0.07 * Math.sin(t * 4)); if (!u || !u.flow) return; const way = V(0, 0, 0).copy(cam.position).sub(g.position).normalize(); u.dots.forEach((s, i) => s.position.copy(u.flow((i / u.count + t * (reduce ? 0.02 : 0.06)) % 1)).addScaledVector(way, 0.12)); u.field.visible = !!G.seen && g === G.roomG;
     const Y = V(0, 1, 0).applyQuaternion(cam.quaternion), X = V(1, 0, 0).applyQuaternion(cam.quaternion), d = u.nameWay; let nx = -d.dot(Y), ny = d.dot(X); const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
@@ -196,7 +200,7 @@ window.RingGame = (() => {
 .rg-d{position:absolute;left:0;top:0;pointer-events:auto;min-width:46px;height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;display:grid;place-items:center}
 .rg-d span{display:block;min-width:30px;padding:4px 9px 5px;border-radius:99px;border:2.5px solid #0d1020;background:#fffaf0;color:#0d1020;font:800 14.5px/1.1 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 2px 0 #0d1020;text-align:center}
 .rg-d:hover span{background:#ffe465}.rg-d[aria-pressed=true] span{background:var(--on,#ff5a4f);color:var(--ink,#fff);border-color:var(--edge,#0d1020)}.rg-d:focus-visible{outline:none}.rg-d:focus-visible span{outline:3px solid #22b8f0;outline-offset:2px}
-.rg-d:disabled{cursor:default}.rg.fly .rg-d{opacity:0;pointer-events:none}.rg-d{transition:opacity .15s}.rg-d.no{display:none}.rg.sw::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 9px var(--flow);opacity:0;animation:rg-fr 1.8s ease-out}.rg.sw .rg-w .rg-c{animation:rg-pop .6s cubic-bezier(.2,1.4,.4,1)}@keyframes rg-fr{0%,55%{opacity:1}100%{opacity:0}}@keyframes rg-pop{0%{transform:scale(.55)}55%{transform:scale(1.04)}100%{transform:none}}
+.rg-d:disabled{cursor:default}.rg.fly .rg-d{opacity:0;pointer-events:none}.rg-d{transition:opacity .15s}.rg-d.no{display:none}.rg::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 5px var(--flow)}.rg-s1{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;cursor:pointer}.rg-s1[hidden]{display:none}.rg.sign .rg-d{opacity:0;pointer-events:none}.rg.sw::before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 16px var(--flow);opacity:0;animation:rg-fr 1.8s ease-out}.rg.sw .rg-w .rg-c{animation:rg-pop .6s cubic-bezier(.2,1.4,.4,1)}@keyframes rg-fr{0%,55%{opacity:1}100%{opacity:0}}@keyframes rg-pop{0%{transform:scale(.55)}55%{transform:scale(1.04)}100%{transform:none}}
 .rg-w{position:absolute;left:12px;right:12px;top:9px;text-align:center;font-size:17px;line-height:1.25;text-shadow:0 0 5px var(--dark,#120e30),0 0 5px var(--dark,#120e30),0 1px 3px var(--dark,#120e30);text-wrap:balance;padding:0 96px}.rg-c{font-weight:800;color:#fff;font-size:1.4em;line-height:1.2}.rg.mid .rg-w .rg-c{font-size:1.2em}.rg.nar .rg-c span{display:block;font-size:.7143em;line-height:1.25}.rg.nar .rg-c span::first-letter{text-transform:uppercase}.rg.nar .rg-c i{display:none}.rg-c i{font-style:normal}.rg-c.i{color:#ffa198}.rg-c svg{width:1em;height:1em;vertical-align:-.13em;margin-right:.35em}.rg-k .rg-c{position:absolute;left:2px;right:2px;top:5px;text-align:center;font-size:12.5px;line-height:1.2;pointer-events:none}.rg.rg-s .rg-k .rg-c{font-size:11.5px}.rg-t b{color:#ffe04a}.rg-t.bad{color:#ffb8ae}.rg-t.good{color:#ffe04a}
 .rg-h{position:absolute;right:12px;top:9px;display:flex;gap:4px}.rg-h svg{width:25px;height:25px}.rg-n{position:absolute;left:14px;top:9px;font-size:15px;line-height:1.35;color:#d9d3ff;text-align:left}
 .rg-n i{display:flex;gap:4px;margin-top:3px}.rg-n i u{width:10px;height:10px;border-radius:9px;border:2.5px solid #8f86c9;box-sizing:border-box}.rg-n i u.k{background:#ffc02e;border-color:#ffc02e}.rg-n i u.w{border-color:#fff}
@@ -207,8 +211,8 @@ window.RingGame = (() => {
   function buildUI() {
     const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
     const e = ui.box = document.createElement('div'); e.className = 'rg'; e.hidden = true;
-    e.innerHTML = '<div class="rg-n"></div><div class="rg-h" role="img"></div><div class="rg-w" role="status"><div class="rg-c"></div><div class="rg-t"></div></div><div id="rgdirs" role="group" aria-label="Direction">' + KEYS.map(k => `<button type="button" class="rg-d" data-k="${k}" aria-pressed="false"><span>${CAP[k]}</span></button>`).join('') + '</div><div class="rg-k" hidden><div class="rg-c"></div></div><div class="rg-k rg-k2" hidden><div class="rg-c"></div></div>';
-    stage.append(e); ui.n = e.querySelector('.rg-n'); ui.h = e.querySelector('.rg-h'); ui.t = e.querySelector('.rg-t'); ui.c = e.querySelector('.rg-c'); ui.dirs = e.querySelector('#rgdirs'); ui.k = e.querySelector('.rg-k'); ui.k2 = e.querySelector('.rg-k2'); ui.d = {};
+    e.innerHTML = '<div class="rg-n"></div><div class="rg-h" role="img"></div><div class="rg-w" role="status"><div class="rg-c"></div><div class="rg-t"></div></div><div id="rgdirs" role="group" aria-label="Direction">' + KEYS.map(k => `<button type="button" class="rg-d" data-k="${k}" aria-pressed="false"><span>${CAP[k]}</span></button>`).join('') + '</div><div class="rg-k" hidden><div class="rg-c"></div></div><div class="rg-k rg-k2" hidden><div class="rg-c"></div></div><canvas class="rg-s1" aria-hidden="true" hidden></canvas>';
+    stage.append(e); ui.n = e.querySelector('.rg-n'); ui.h = e.querySelector('.rg-h'); ui.t = e.querySelector('.rg-t'); ui.c = e.querySelector('.rg-c'); ui.dirs = e.querySelector('#rgdirs'); ui.sign = e.querySelector('.rg-s1'); ui.sign.onclick = endSign; ui.k = e.querySelector('.rg-k'); ui.k2 = e.querySelector('.rg-k2'); ui.d = {};
     e.querySelectorAll('.rg-d').forEach(b => { ui.d[b.dataset.k] = b; b.onclick = () => choose(b.dataset.k); });
     ui.go = $('ggo'); ui.hint = $('ghand'); ui.note = $('gnote'); ui.seg = [...document.querySelectorAll('#gseg button')]; ui.seg.forEach((b, i) => { b.title = LEVELS[i].name[0].toUpperCase() + LEVELS[i].name.slice(1); b.setAttribute('aria-label', `Round ${i + 1}: ${LEVELS[i].name}`); b.onclick = () => start(+b.dataset.r); }); ui.go.onclick = go; ui.hint.onclick = () => help(!G.help);
     /* turning the view, and turning the hand in its own corner */
@@ -238,17 +242,43 @@ window.RingGame = (() => {
   function ask() {
     G.phase = 'aim'; G.pick = null; G.F = null; G.seen = false; G.t = 0; const q = G.q; ui.box.classList.remove('fly'); look3('smile'); show3(); top(); panel();
     ui.dirs.setAttribute('aria-label', `Direction of the ${q.ask === 'W' ? 'wire’s ' : q.src ? 'ship’s ' : ''}${q.ask === 'B' ? 'field' : flowName(q.c)}`);
-    if (G.was && G.was !== q.c) swap(); G.was = q.c; ship.userData.body.userData.belt.material = toon(q.c > 0 ? 0xe5493f : 0x25344f);
+    if (G.was !== q.c) { SG.from = G.was || 0; SG.to = q.c; SG.t = 0; SG.on = true; ui.box.classList.add('sign'); if (!SG.from) tone(q.c); } else tone(q.c); G.was = q.c;
     say(q.ask === 'W' ? 'Set the wire’s arrow to reach the ring.' : q.src ? `Find the ${q.src}’s field, then set the ship’s arrow.` : `Set the ${q.ask === 'M' ? flowName(q.c) : 'field'} to reach the ring.`); buttons();
   }
-  /* the flow is not the one of the ring before: the line at the top jumps up and the picture gets a frame for a moment */
-  function swap() { const b = ui.box; b.style.setProperty('--flow', G.q.c > 0 ? '#ff5a4f' : '#fff'); b.classList.remove('sw'); void b.offsetWidth; b.classList.add('sw'); }
+  /* the flow is not the one of the ring before. A sign stops the game for three seconds: the charges stream one way, turn over and stream the other way,
+     and the ship, its wires and the frame round the picture change color. A tap puts it away. The first ring of a visit gets a short sign without the switch */
+  const SG = { on: false, t: 0, from: 0, to: 1 }, FLIP = 0.9, WIPE = 0.45, puffs = [];
+  function swap() { const b = ui.box; tone(SG.to); b.classList.remove('sw'); void b.offsetWidth; b.classList.add('sw'); Sfx.play('toggle'); }
+  function endSign() { if (!SG.on) return; if (SG.from && SG.t < FLIP) swap(); SG.on = false; ui.box.classList.remove('sign'); ui.sign.hidden = true; SG.puff = 0; }
+  function runSign(dt) {
+    if (SG.puff !== undefined) { SG.puff += dt; const u = Math.min(1, SG.puff / 0.75), X = V(1, 0, 0).applyQuaternion(cam.quaternion), Y = V(0, 1, 0).applyQuaternion(cam.quaternion); puffs.forEach((s, i) => { const a = i / puffs.length * TAU, d = 0.75 + 1.25 * easeOut(u); s.visible = u < 1 && !reduce; s.material = toned > 0 ? rod.userData.p : rod.userData.e; s.scale.setScalar(0.42 * (1 - u * u) + 0.01); s.position.copy(ship.position).addScaledVector(X, d * Math.cos(a)).addScaledVector(Y, d * Math.sin(a)); }); if (u >= 1) SG.puff = undefined; }
+    if (!SG.on || document.querySelector('.panel.gi-off')) return; /* it waits behind the start screen */
+    const was = SG.t; SG.t += dt; if (SG.from && was < FLIP && SG.t >= FLIP) swap(); if (SG.t > (SG.from ? 3.1 : 1.9)) return endSign();
+    const k = Math.min(2, window.devicePixelRatio || 1), c = ui.sign, w = Math.round(W * k), h = Math.round(H * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } c.hidden = false; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); drawSign(x, SG.t);
+  }
+  function drawSign(x, t) {
+    const end = SG.from ? 3.1 : 1.9, inn = reduce ? 1 : easeOut(clamp(t / 0.28)), out = clamp((end - t) / 0.25), a = Math.min(1, inn, out), h = Math.min(W <= 600 ? 178 : 214, H * 0.56), mid = H * 0.53, u = SG.from ? reduce ? +(t >= FLIP) : soft(clamp((t - FLIP) / WIPE)) : 1;
+    x.globalAlpha = a; x.fillStyle = 'rgba(6,5,20,.62)'; x.fillRect(0, 0, W, H); x.save(); x.translate(0, mid); x.scale(1, 0.2 + 0.8 * inn);
+    const half = (c, x0, x1) => { if (x1 - x0 < 0.5) return; x.save(); x.beginPath(); x.rect(x0, -h / 2 - 6, x1 - x0, h + 12); x.clip(); band(x, c, h, t); x.restore(); }, cut = -20 + (W + 40) * u;
+    half(SG.to, 0, Math.min(W, cut)); if (SG.from && u < 1) { half(SG.from, Math.max(0, cut), W); x.fillStyle = '#ffe04a'; x.fillRect(cut - 4, -h / 2 - 6, 8, h + 12); }
+    x.restore(); x.globalAlpha = 1;
+  }
+  /* one side of the sign: the name of the flow, big charges on their way along a wire, and which charges they are */
+  function band(x, c, h, t) {
+    const S = W <= 600 ? 1 : 1.25, big = Math.min(W <= 600 ? 34 : 46, (W - 36) / 10.2), face = (s, w = 800) => { x.font = w + ' ' + s + 'px "Hanken Grotesk",Arial,sans-serif'; }, k = Math.min(1, h / (178 * S));
+    x.fillStyle = c > 0 ? '#c4262e' : '#101a2c'; x.fillRect(0, -h / 2, W, h); x.fillStyle = '#fff'; x.fillRect(0, -h / 2 - 5, W, 5); x.fillRect(0, h / 2, W, 5);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffe04a'; face(16 * S * k); x.fillText(SG.from ? 'The flow switches!' : 'Check the flow first', W / 2, -h / 2 + 19 * S * k);
+    x.fillStyle = '#fff'; face(big * Math.sqrt(k)); x.fillText(Kind(c), W / 2, -h / 2 + 53 * S * k);
+    const y = -h / 2 + 105 * S * k, R = 20 * S * k, gap = 3.1 * R, run = (reduce ? 0 : t * 105 * S * c); x.fillStyle = '#0d1020'; x.fillRect(0, y - 9 * S * k, W, 18 * S * k); x.fillStyle = c > 0 ? '#ff9a8c' : '#a9b7dc'; x.fillRect(0, y - 6 * S * k, W, 12 * S * k);
+    for (let i = -2; i * gap < W + 2 * gap; i++) { const p = i * gap + ((run % gap) + gap) % gap; x.fillStyle = '#0d1020'; x.beginPath(); x.arc(p, y, R + 2, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(p, y, R, 0, TAU); x.fill(); x.fillStyle = c > 0 ? '#d92b45' : '#101a2c'; x.beginPath(); x.arc(p, y, R * 0.83, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillRect(p - R * 0.5, y - R * 0.13, R, R * 0.26); if (c > 0) x.fillRect(p - R * 0.13, y - R * 0.5, R * 0.26, R); }
+    x.fillStyle = '#fff'; face(Math.min(17 * S * k, (W - 24) / 23), 700); x.fillText((c > 0 ? 'Positive' : 'Negative') + ' charges move. Which hand do you need?', W / 2, -h / 2 + 154 * S * k);
+  }
   function buttons() { const aiming = G.phase === 'aim'; ui.go.textContent = G.phase === 'over' ? 'New rings' : G.phase === 'won' ? G.level === LEVELS.length - 1 ? 'Play again' : 'Next round' : 'Go'; ui.go.disabled = aiming ? !G.pick : !(G.phase === 'over' || G.phase === 'won'); for (const k of KEYS) { const b = ui.d[k]; b.disabled = !aiming || shut(G.q, k); b.classList.toggle('no', shut(G.q, k)); b.setAttribute('aria-pressed', aiming && G.pick === k); } ui.box.style.setProperty('--on', G.q.ask === 'B' ? '#6cc4ff' : G.q.c > 0 ? '#ff5a4f' : '#101a2c'); ui.box.style.setProperty('--ink', G.q.ask === 'B' ? '#0d1020' : '#fff'); ui.box.style.setProperty('--edge', G.q.ask === 'B' || G.q.c > 0 ? '#0d1020' : '#fff'); }
-  function choose(k) { if (G.phase !== 'aim' || shut(G.q, k)) return; G.pick = k; if (G.q.ask === 'W') { G.q.w = G.q.c > 0 ? k : OPP[k]; G.seen = false; buildSource(G.roomG, G.q); } G.F = null; aF.visible = ui.wF.visible = false; show3(); buttons(); Sfx.play('tick', { gain: 0.6 }); }
+  function choose(k) { if (G.phase !== 'aim' || shut(G.q, k)) return; endSign(); G.pick = k; if (G.q.ask === 'W') { G.q.w = G.q.c > 0 ? k : OPP[k]; G.seen = false; buildSource(G.roomG, G.q); } G.F = null; aF.visible = ui.wF.visible = false; show3(); buttons(); Sfx.play('tick', { gain: 0.6 }); }
   /* the arrows, the conductor and the field as they are set now */
   function show3() {
     const f = flow(), b = G.q.src && !G.seen ? null : field(), c = G.q.c; rod.visible = !!f; aM.visible = !!f; ui.wI.visible = !!f && c > 0; ui.wE.visible = !!f && c < 0; aB.visible = ui.wB.visible = !!b; fieldG.visible = !!b && !G.q.src;
-    if (f) { rod.userData.turn.setFromUnitVectors(UP, vec(f)); aM.position.copy(vec(f)).multiplyScalar(0.98); aim(aM, f); aM.scale.setScalar(0.58); aM.userData.mat.color.setHex(c > 0 ? COL.I : COL.e); rod.userData.dots.forEach(d => { d.material = c > 0 ? rod.userData.p : rod.userData.e; }); }
+    if (f) { rod.userData.turn.setFromUnitVectors(UP, vec(f)); aM.position.copy(vec(f)).multiplyScalar(0.98); aim(aM, f); aM.scale.setScalar(0.58); aM.userData.mat.color.setHex(c > 0 ? COL.I : COL.e); rod.userData.wire.material = toon(TONE(c).wire); rod.userData.dots.forEach(d => { d.material = c > 0 ? rod.userData.p : rod.userData.e; }); }
     if (b) { const clash = f && (f === b || f === OPP[b]); aB.position.copy(vec(b)).multiplyScalar(0.62); aim(aB, b); aB.scale.setScalar(0.94); aB.visible = ui.wB.visible = !clash || G.q.ask !== 'B' && f === OPP[b]; fieldG.quaternion.setFromUnitVectors(UP, vec(b)); spread(b); }
   }
   /* four field lines that pass clear of the ship and of one another, as seen from the usual place */
@@ -358,11 +388,11 @@ window.RingGame = (() => {
   }
   let lastT = 0;
   G.frame = ms => {
-    const t = ms / 1000, dt = Math.min(0.05, lastT ? t - lastT : 0); lastT = t; G.clock = t; tick(dt); hum(dt);
+    const t = ms / 1000, dt = Math.min(0.05, lastT ? t - lastT : 0); lastT = t; G.clock = t; tick(dt); hum(dt); runSign(dt);
     const lead = G.phase === 'fly' ? 1 - Math.exp(-dt * 7) : 1 - Math.exp(-dt * 6), goal = G.phase === 'fly' || G.phase === 'won' ? ship.position : G.at; view.at.lerp(goal, lead); place();
     rod.quaternion.slerp(rod.userData.turn, 1 - Math.exp(-dt * 14)); if (reduce) rod.quaternion.copy(rod.userData.turn);
     const r = rod.userData; r.u = (r.u + dt * (reduce ? 0.06 : 0.22)) % 1; off.copy(cam.position).sub(ship.position).normalize().applyQuaternion(qt.copy(rod.quaternion).invert()).multiplyScalar(0.1);
-    r.dots.forEach((d, i) => { const y = ((i / 8 + r.u) % 1 - 0.5) * 2.0; d.position.set(off.x, y + off.y, off.z); d.visible = Math.abs(y) > 0.7; });
+    r.dots.forEach((d, i) => { const y = ((i / 6 + r.u) % 1 - 0.5) * 2.1; d.position.set(off.x, y + off.y, off.z); d.visible = Math.abs(y) > 0.7; });
     fieldG.position.copy(G.at); for (const [c, u] of fieldG.userData.heads) c.position.y = (((u + t * (reduce ? 0.03 : 0.12)) % 1) - 0.5) * 3.8;
     face.position.copy(cam.position).sub(ship.position).normalize().multiplyScalar(0.66).addScaledVector(V(0, 1, 0).applyQuaternion(cam.quaternion), 0.07);
     if (G.roomG && G.roomG.userData.ring) { const s = reduce ? 1 : 1 + 0.035 * Math.sin(t * 4); G.roomG.userData.ring.scale.set(s, s, 1); }
@@ -377,9 +407,9 @@ window.RingGame = (() => {
     for (const m of sky.userData.p) { const [a, b] = m.userData.at; m.visible = cam.aspect > 1.2 || a === -17; m.position.set(-Math.sin(HOME.a) * Math.cos(HOME.e), -Math.sin(HOME.e), -Math.cos(HOME.a) * Math.cos(HOME.e)).multiplyScalar(45).add(V(Math.cos(HOME.a), 0, -Math.sin(HOME.a)).multiplyScalar(a * Math.min(1.25, cam.aspect / 1.56))).add(V(-Math.sin(HOME.a) * Math.sin(HOME.e), Math.cos(HOME.e), -Math.cos(HOME.a) * Math.sin(HOME.e)).multiplyScalar(b)); } };
   G.show = on => { if (on === G.on) return; G.on = Game.on = on; ui.box.hidden = !on; if (on) { lastT = 0; if (!G.q) start(0); else top(); } else { R.setScissorTest(false); R.setClearColor(0, 0); } };
   /* the first round's hand goes round all six directions, so that it points at none of them, and then to Go */
-  window.POINT = [() => { if (!G.on || G.phase !== 'aim') return null; if (G.pick) return false; const p = ui.d[['U', 'I', 'R', 'D', 'O', 'L'].filter(k => !shut(G.q, k))[Math.floor(performance.now() / 1500) % (G.q.ask === 'W' ? 4 : 6)]]._at; return p ? { x: p[0], y: p[1], stay: true } : null; }, 'go'];
+  window.POINT = [() => { if (!G.on || G.phase !== 'aim' || SG.on) return null; if (G.pick) return false; const p = ui.d[['U', 'I', 'R', 'D', 'O', 'L'].filter(k => !shut(G.q, k))[Math.floor(performance.now() / 1500) % (G.q.ask === 'W' ? 4 : 6)]]._at; return p ? { x: p[0], y: p[1], stay: true } : null; }, 'go'];
   window.INTRO = { t: 'Steer by Hand Rules', c: '#c9a6ff', goal: 'Mr. Li’s ship has no engine and no brakes. Fly it through every ring with the motor force alone.', e: '<path d="M-2 0H66V66H-2z" fill="#2b2160"/><circle cx="10" cy="12" r="1.600" fill="#fff"/><circle cx="55" cy="50" r="1.600" fill="#fff"/><circle cx="20" cy="56" r="1.200" fill="#fff"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#0f1520" stroke-width="9"/><ellipse cx="45" cy="19" rx="12" ry="15" fill="none" stroke="#ffc02e" stroke-width="5"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#0f1520" stroke-width="7" fill="none"/><path d="M33 31l13-13M46 18l-8 1.500M46 18l-1.500 8" stroke="#ffd60a" stroke-width="3.400" fill="none"/><ellipse cx="24" cy="46" rx="18" ry="6.500" fill="#7f5cff" stroke="#0f1520" stroke-width="2.400"/><path d="M11 44a13 13 0 0 1 26 0q-13 5-26 0z" fill="#f6f1e4" stroke="#0f1520" stroke-width="2.400"/><circle cx="24" cy="39" r="6" fill="#bfe9ff" stroke="#ff8f3d" stroke-width="2.400"/><path d="M20 38.500h3.200M24.800 38.500H28" stroke="#0f1520" stroke-width="2.600"/>',
-    steps: ['Read the line at the top. It says <b>conventional current</b> or <b>electron flow</b>, and it switches partway through a round.', 'Look where the next ring is. One arrow is set for you, and later a wire or a coil makes the field.', 'Tap a direction for the other one. <b>Show a hand</b> reminds you what each part of the hand stands for.', 'Press <b>Go</b>. Hit a wall, or don’t move at all, and you lose a shield. You have three.'] };
+    steps: ['A <b>red ship</b> means conventional current. A <b>white ship</b> means electron flow. A big sign shows every time it switches, partway through a round.', 'Look where the next ring is. One arrow is set for you, and later a wire or a coil makes the field.', 'Tap a direction for the other one. <b>Show a hand</b> reminds you what each part of the hand stands for.', 'Press <b>Go</b>. Hit a wall, or don’t move at all, and you lose a shield. You have three.'] };
   G.setup = o => {
     R = o.renderer; stage = o.stage; reduce = o.reduce; 
     ramp = new THREE.DataTexture(new Uint8Array([165, 215, 255]), 3, 1, THREE.LuminanceFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
@@ -388,11 +418,11 @@ window.RingGame = (() => {
     padGeo = new THREE.LatheGeometry([[0, -0.15], [0.56, -0.15], [0.65, -0.12], [0.7, -0.05], [0.7, 0.05], [0.65, 0.12], [0.56, 0.15], [0, 0.15]].map(p => new THREE.Vector2(...p)), 36); padGeo.computeVertexNormals(); white = flat(0xffffff); stitch = new THREE.BoxGeometry(0.72, 0.09, 0.02);
     ringGeo = new THREE.TorusGeometry(0.86, 0.125, 16, 56); hoopGeo = new THREE.TorusGeometry(0.8, 0.055, 12, 48); starGeo = new THREE.SphereGeometry(0.15, 14, 10); starGeo.scale(0.75, 0.75, 1);
     wireGeo = new THREE.CylinderGeometry(0.075, 0.075, 4.8, 18); stubGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.5, 18); turnGeo = new THREE.TorusGeometry(0.62, 0.06, 12, 44); coneGeo = new THREE.ConeGeometry(0.17, 0.36, 18); circleGeo = new THREE.TorusGeometry(REACH, 0.022, 8, 120); stemGeo = new THREE.CylinderGeometry(0.022, 0.022, 4.4, 8); coneMat = flat(COL.I); coneE = flat(COL.e); lineMat = flat(0x4a9fe6); headMat = flat(0x9ad8ff);
-    buildSky(); buildField(); buildShip(); buildBits(); buildUI(); dress(0); if (Sfx.bank && Sfx.bank.saucer) Sfx.use('saucer');
+    buildSky(); buildField(); buildShip(); buildBits(); buildUI(); dress(0); if (Sfx.bank && Sfx.bank.saucer) Sfx.use('saucer', 'toggle'); for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(rod.userData.p); s.visible = false; s.renderOrder = 15; scene.add(s); puffs.push(s); }
     handScene = new THREE.Scene(); handScene.add(new THREE.HemisphereLight(0xffffff, 0x555555, 0.95)); const l = new THREE.DirectionalLight(0xffffff, 0.75); l.position.set(3, 5, 4); handScene.add(l); handCam = new THREE.PerspectiveCamera(28, 1, 0.1, 20); hand = new THREE.Group(); grip2 = new THREE.Group(); handScene.add(hand, grip2);
     G.size(o.w, o.h);
   };
   /* for the tests */
-  G.T = { DIR, KEYS, push, deal, source, wireField, shut, LEVELS, start, choose, go, view, ui, scr, get worst() { return worst; }, get ship() { return ship; }, get cam() { return cam; }, get parts() { return { aM, aB, aF, rod, fieldG, hand }; } };
+  G.T = { SG, endSign, get toned() { return toned; }, DIR, KEYS, push, deal, source, wireField, shut, LEVELS, start, choose, go, view, ui, scr, get worst() { return worst; }, get ship() { return ship; }, get cam() { return cam; }, get parts() { return { aM, aB, aF, rod, fieldG, hand }; } };
   return G;
 })();
