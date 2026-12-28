@@ -175,7 +175,7 @@ const FIVE = {
     game: 'Find the angle in the shallow water from the two distances, with a right triangle. Then pairs work back to the angle of the wave machine, and find the frequency that the board needs. Press **Make waves** and see how the surfer does.' },
   'sph4u/refraction': {
     sim: 'Put glass on top and air below, and raise **Angle of incidence** slowly from 0°. Students use the two indices to work out where the refracted beam disappears, and you go there to check. Swap the two media, and ask if it can happen that way too.',
-    game: 'Take a vote: should the spear go above the fish that you see, right at it or below it? Throw once with the choice of the class. Then draw the ray from the fish to the eye together, and work out the aim for the next fish.' },
+    game: 'Each lock is one problem, from the law of reflection to a light pipe. For lock 4, ask the class first what happens at an angle that is a little too small, and let them see the light escape. In lock 5, start at the side of the pipe with the critical angle and work back to the mirror. Then ask where people use pipes for light.' },
   'sph4u/diffraction': {
     sim: 'Ask if a wider gap or a narrower gap makes the waves spread out more. Change only **Gap width**, then only **Wavelength**, and write down w/λ each time. Ask from which values on the spreading becomes strong.',
     game: 'Students sketch the harbour and the directions behind the gap where the water stays calm. Each group works out a gap that turns one of those directions toward the boats. Test their gaps with **Open the gate**, one after the other.' },

@@ -66,7 +66,7 @@
     'sph4u/loudspeaker': 'magnetic force on a conductor f=ilb voice coil current motor force sound speaker cone magnet turns',
     'sph4u/helical-motion': 'helix aurora lorentz force pitch spiral magnetic field charged particle solar wind cyclotron',
     'sph4u/water-waves': 'refraction universal wave equation ripple tank wavelength frequency speed depth shallow',
-    'sph4u/refraction': 'snells law index of refraction critical angle total internal reflection laser light optics apparent depth fibre',
+    'sph4u/refraction': 'laser heist mirror law of reflection vault snells law index of refraction critical angle total internal reflection laser light optics apparent depth fibre',
     'sph4u/diffraction': 'gap wavelength barrier spreading huygens ripple tank harbour',
     'sph4u/particle-or-wave': 'newton corpuscular theory huygens principle wave theory of light refraction speed of light in water model',
     'sph4u/two-point-sources': 'interference nodal line antinodal path difference constructive destructive ripple tank',
