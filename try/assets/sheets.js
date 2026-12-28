@@ -35,6 +35,8 @@ const SHEETS = {
 @media(max-width:1100px){.inv .is-h a.is-i{order:1;flex:1 0 100%;padding:0 8px}}
 @media(max-width:374px){.inv .is-h a.is-i{font-size:15px}.inv .is-h a.is-w i{display:none}}
 @media(max-width:340px){.inv .is-h a.is-i{font-size:14px;gap:7px}}
+/* some browser extensions add a mark of their own beside a link to a PDF: it looked like an empty button */
+.inv .is-h a:not(.is-i):not(.is-w),.vw a.is-p+a:not(.ws-b){display:none!important}
 /* over the picture. The bar gives up words before it gives up a button: here the word "sheet" goes and "Investigation" stays */
 .vw a.is-p span{display:inline}.vw.b3 a.is-p i{display:none}.vw.b4 a.is-p.is-p>span{display:inline}.is-h i,.vw a.is-p i{font-style:normal}html.full .vw a.is-p.is-p{display:none!important}
 ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not(.is-p){display:none}' : ''}
