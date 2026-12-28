@@ -709,6 +709,8 @@ function draw(dt, now) {
   }; if (lost && S.end === 'boards') burst();
   /* things standing on the ice, from the far side to the near side */
   const jobs = [], endAt = S ? S.P[S.P.length - 1] : null; const inNet = won || (S && fly && ((px - L.goal.x) * L.goal.ux + (py - L.goal.y) * L.goal.uy) < 0.02);
+  /* a puck that goes past behind the net is drawn before it, so that the net stands in front of the puck and a miss doesn't look like a goal */
+  const byNet = !won && !!S && (L.goal.uy > 0 ? py < L.goal.y - GD && Math.abs(px - L.goal.x) < GW / 2 + 0.09 : L.goal.ux && py < L.goal.y - GW / 2 && (px - L.goal.x) * L.goal.ux < 0.09 && (px - L.goal.x) * L.goal.ux > -GD - 0.09); if (byNet) puck(x, X(px), Y(py), L.puck.q);
   net(x, false, 0); for (const w of L.walls || []) jobs.push([Math.max(w[1], w[3]) - (w[0] === w[2] ? 0.02 : 0), () => wall(x, w, lost && S.end === 'wall' && S.hit === w ? kick : 0)]);
   for (const c of L.bolt || []) jobs.push([c.y - 0.5, () => charge(x, X(c.x), Y(c.y), c.q, { bolt: 1 })]);
   for (const c of Q) if (!held || held.c !== c) jobs.push([c.y - 0.5, () => charge(x, X(c.x), Y(c.y), c.q, { ring: K.st === 'aim' && c === K.Q[K.sel] })]);
@@ -721,7 +723,7 @@ function draw(dt, now) {
   }
   /* first of all, so that no charge is ever hidden behind the skater */
   if (PAL.see) { const hx = X(PAL.at[0]), hy = Y(PAL.at[1]) - 0.2 * s, l = Math.hypot(X(px) - hx, Y(py) - hy) || 1; jobs.push([-2, () => skater(x, [(X(px) - hx) / l, (Y(py) - hy) / l], now)]); }
-  { const deep = won ? Math.min(1, after / 0.12) : 0, a = X(px - L.goal.ux * deep * 0.025), b = Y(py - L.goal.uy * deep * 0.025); jobs.push([py, () => puck(x, a, b, L.puck.q)]); }
+  { const deep = won ? Math.min(1, after / 0.12) : 0, a = X(px - L.goal.ux * deep * 0.025), b = Y(py - L.goal.uy * deep * 0.025); if (!byNet) jobs.push([py, () => puck(x, a, b, L.puck.q)]); }
   jobs.push([inNet || !L.goal.uy ? L.goal.y + (L.goal.uy ? 0.01 : GW / 2) : L.goal.y - 0.04, () => net(x, true, won ? Math.max(0, 1 - after * 4) * 3 : 0)]);
   jobs.sort((a, b) => a[0] - b[0]).forEach(j => j[1]());
   /* arrows on the puck: the electric force and the velocity */
