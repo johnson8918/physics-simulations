@@ -46,10 +46,11 @@ Quiz.setup({
 
     { id: 'way', make(r) {
       const dir = r.pick([1, -1]), rise = r.flip(), s = r.pick([1, -1]) * r.num(0.05, 0.1, 0.01), P = (rise ? 0.25 : 0.75) + s, turn = r.num(0.42, 0.58, 0.02), right = dir < 0 ? 0 : 1;
-      return { ask: `The yellow dot is moving ${rise ? 'up' : 'down'} right now. Which way is the wave travelling?`, see: `One moment of a transverse wave on a rope. A yellow dot on a slope of the wave is moving ${rise ? 'up' : 'down'}.`, opts: ['To the left', 'To the right', 'It could be either way'], right, end: 1.1, test: { dir, P },
+      return { ask: `The yellow dot is moving ${rise ? 'up' : 'down'} right now. Which way is the wave travelling?`, see: `One moment of a transverse wave on a rope. A yellow dot on a slope of the wave is moving ${rise ? 'up' : 'down'}.`, spots: ['To the left', 'To the right', 'It could be either way'], right, end: 1.1, test: { dir, P },
         why: `The dot moves ${rise ? 'up toward the crest' : 'down toward the trough'} that arrives next. That ${rise ? 'crest' : 'trough'} is on its ${SIDE[dir]}, so the wave travels to the ${WAY[dir]}.`,
         draw(g) {
-          const { x, W, H, nar } = g, lam = W * (nar ? 0.78 : 0.5), X = W * turn, A = H * 0.2, w = { y0: H * 0.53, lam, A, dir, x0: X - dir * P * lam, at0: X }, ph = run(g.a, 0.3, P % 0.5); back(x, W, H); rest(g, w); if (g.done) goes(g, dir); else txt(x, 'Travelling left, or right?', W / 2, nar ? 20 : 26, { a: 'center', s: nar ? 14 : 16, w: 700, c: WAVE });
+          const { x, W, H, nar } = g, lam = W * (nar ? 0.78 : 0.5), X = W * turn, A = H * 0.2, w = { y0: H * 0.57, lam, A, dir, x0: X - dir * P * lam, at0: X }, ph = run(g.a, 0.3, P % 0.5); back(x, W, H); rest(g, w);
+          { const y = nar ? 32 : 36, o = nar ? 112 : 150, L = nar ? 64 : 84; [-1, 1, 0].forEach((d, i) => { if (g.done && i !== right && i !== g.pick) return; if (d) { fat(x, W / 2 + d * o, y, d > 0 ? 0 : 180, L, !g.done ? WAVE : i === right ? C.GN : '#ff9aa4', nar ? 11 : 13); g.spot(i, W / 2 + d * o, y, L + 18, 44, { r: 12, in: 4 }); } else { const s = nar ? 15 : 17, wd = width(x, 'Either way', s, 750) + (nar ? 28 : 40); x.fillStyle = '#1a2338'; rr(x, W / 2 - wd / 2, y - 20, wd, 40, 20); x.fill(); txt(x, 'Either way', W / 2, y + 0.5, { a: 'center', s, w: 750 }); g.spot(i, W / 2, y, wd, 40, { r: 20, in: 5 }); } }); }
           medium(g, w, ph, [X]); trail(x, w, X, 0, ph); const q = at(w, X, ph); if (!g.done) { const v = rise ? -1 : 1, b = 4 * (0.5 + 0.5 * Math.sin(g.t * 4)); fat(x, q[0], q[1] + v * (38 + b), rise ? 90 : 270, 42, YE, 9); } bead(x, q);
         } }; } },
 
@@ -69,7 +70,7 @@ Quiz.setup({
             if (k === 'T') { line(x, [[c[0], c[1] - R], [c[0], c[1] + R]], col, 3); bead(x, [c[0], c[1] - R * Math.cos(TAU * u)], YE, 6.5); }
             if (k === 'L') { line(x, [[c[0] - R, c[1]], [c[0] + R, c[1]]], col, 3); bead(x, [c[0] + R * Math.sin(TAU * u), c[1]], YE, 6.5); }
             if (k === 'C') { x.strokeStyle = col; x.lineWidth = 3; x.beginPath(); x.arc(c[0], c[1], R, 0, TAU); x.stroke(); bead(x, [c[0] + dir * R * Math.sin(TAU * u), c[1] - R * Math.cos(TAU * u)], YE, 6.5); }
-            if (k === 'W') { const L = b.w * 0.36, f = v => [c[0] + dir * (-L + 2 * L * v), c[1] - R * 0.7 * Math.sin(TAU * 2 * v)], p = []; for (let j = 0; j <= 60; j++) p.push(f(j / 60)); line(x, p, col, 3); bead(x, f((u * 0.5) % 1), YE, 6.5); } x.restore(); }, { right, max: 230 });
+            if (k === 'W') { const L = b.w * 0.36, f = v => [c[0] + dir * (-L + 2 * L * v), c[1] - R * 0.7 * Math.sin(TAU * 2 * v)], p = []; for (let j = 0; j <= 60; j++) p.push(f(j / 60)); line(x, p, col, 3); bead(x, f((u * 0.5) % 1), YE, 6.5); } x.restore(); }, { right, max: 270 });
         } }; } },
 
     { id: 'length', make(r) {
@@ -111,14 +112,15 @@ Quiz.setup({
     { id: 'later', make(r) {
       const dir = r.pick([1, -1]), top = r.flip(), half = r.flip(), end = half ? (top ? -1 : 1) : 0, kinds = r.mix(['yes', 'ride', half ? 'mid' : 'stay']), right = kinds.indexOf('yes'); /* starts at a crest or a trough; the wave moves on by a half or a quarter of a wavelength */
       const PLACE = { 1: 'at the crest', 0: 'at equilibrium', [-1]: 'at the trough' };
-      return { ask: `The wave moves on by ${half ? 'half a' : 'a quarter of a'} wavelength. Where is the yellow dot now?`, see: `A rope with a wave that travels to the ${WAY[dir]}. The yellow dot is ${top ? 'on a crest' : 'in a trough'}. Three rings, A, B and C, mark places it could be.`, spots: kinds.map((k, i) => 'Place ' + 'ABC'[i]), right, end: 9, test: { dir, top, half, kinds },
+      return { ask: `The wave moves on by ${half ? 'half a' : 'a quarter of a'} wavelength. Where is the yellow dot now?`, see: `A rope with a wave that travels to the ${WAY[dir]}. The yellow dot is ${top ? 'on a crest' : 'in a trough'}. Three rings, A, B and C, mark places it could be.`, spots: kinds.map((k, i) => 'Place ' + 'ABC'[i]), right, end: 9, test: { dir, top, half, kinds }, hint: 'Drag the yellow dot to its new place, or tap the place.',
+        drag: { r: 15, at(g) { const { W, H } = g; return [W * (dir > 0 ? 0.36 : 0.64), H * 0.53 - (top ? 1 : -1) * H * 0.22]; }, draw(g, px, py) { bead(g.x, [px, py], YE, 10); } },
         why: `The dot stays at its own spot along the rope. It moves from the ${top ? 'crest' : 'trough'} to ${half ? top ? 'the trough' : 'the crest' : 'equilibrium'} while the wave moves on.`,
         draw(g) {
           const { x, W, H, nar } = g, lam = W * (nar ? 0.62 : 0.46), X = W * (dir > 0 ? 0.36 : 0.64), w = { y0: H * 0.53, lam, dir, A: H * 0.22, x0: top ? X : X + lam / 2, at0: X }, go = half ? 0.5 : 0.25, ph = g.done ? go * ease(g.a, 0.2, half ? 3 : 2) : 0, s = top ? 1 : -1; back(x, W, H); rest(g, w); goes(g, dir); medium(g, w, ph, [X]); trail(x, w, X, 0, ph);
           const place = { yes: [X, w.y0 - end * w.A], mid: [X, w.y0], stay: [X, w.y0 + s * w.A], ride: [X + dir * go * lam, w.y0 - s * w.A] };
           if (g.done && ph) { const q = at(w, X + dir * lam * ph, ph); x.fillStyle = WAVE; x.save(); x.translate(q[0], q[1] - s * 24); if (!top) x.rotate(Math.PI); x.beginPath(); x.moveTo(-8, -6); x.lineTo(8, -6); x.lineTo(0, 7); x.fill(); x.restore(); }
           kinds.forEach((k, i) => { if (g.done && i !== right && i !== g.pick) return; const c = place[k], col = g.done ? i === right ? C.GN : '#ff9aa4' : '#fff'; x.save(); x.setLineDash([4, 4]); disc(x, c[0], c[1], 13, 'rgba(10,16,29,.72)', col, 2.2); x.restore(); if (!g.done || i !== right) txt(x, 'ABC'[i], c[0], c[1] + 0.8, { a: 'center', s: 14, w: 800, c: col }); g.spot(i, c[0], c[1], 40, 40, { r: 20, in: 4 }); });
-          bead(x, at(w, X, ph));
+          if (g.done) bead(x, at(w, X, ph));
         } }; } },
   ],
 });
