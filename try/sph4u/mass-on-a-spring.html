@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mass on a spring · SPH4U</title>
+<meta name="description" content="Pull a block back, let go, and follow its force, velocity and energy.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=84"></script>
+<script src="../assets/site.js?v=133"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A block on an air track, sliding back and forth on a coiled spring held by a lab stand, with an energy graph, energy bars and a position graph."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You pull the block back twice as far. Will each cycle take longer?</span></p>
+      <p><b>Try</b> <span>Pause the block at the end of its path, then at the centre. Then switch on the second block and watch them race.</span></p>
+      <p><b>Explain</b> <span>Where is the force greatest, and where is the speed greatest? How do the periods and energies of the two blocks compare?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Mass on a spring</h1>
+    <p class="note">The block slides on a frictionless air track. The block and each slab on it are 0.5 kg. Here x is how far the spring is stretched or squeezed from its natural length.</p>
+    <div class="ctl"><label for="kk">Spring constant k <output id="kko"></output></label><input type="range" id="kk" min="20" max="120" step="5" value="60"></div>
+    <div class="ctl"><label for="mm">Mass m <output id="mmo"></output></label><input type="range" id="mm" min="0.5" max="4" step="0.1" value="1.5"></div>
+    <p class="dr-hint">Pull the block to the right and let go.</p>
+    <div class="ctl dr"><label for="aa">Pulled back A <output id="aao"></output></label><input type="range" id="aa" min="0.05" max="0.3" step="0.01" value="0.24" data-unit="m"></div>
+    <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Reset</button></div>
+    <label class="sw">Race a block pulled half as far <input type="checkbox" id="rc"></label>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Shown at half speed. The spring has no mass and obeys Hooke’s law.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, axes, tiles, unit, set, loop, reduce , LS, LR, LP } = Kit, { Bench } = Scenery;
+let t = 0, on = !reduce, was = false, grip = null;
+$('go').onclick = () => on = !on; $('re').onclick = () => { t = 0; on = false; };
+['kk', 'mm', 'aa'].forEach(i => $(i).oninput = () => { t = 0; });
+$('rc').onchange = () => { t = 0; };
+/* a stiffer spring is drawn with thicker wire; more mass is drawn as more 0.5 kg slabs on the block */
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), k = +$('kk').value, m = +$('mm').value, A = +$('aa').value, w = Math.sqrt(k / m), T = TAU / w, race = $('rc').checked;
+  if (on) t += dt * 0.5; $('kko').textContent = f(k, 0) + ' N/m'; $('mmo').textContent = f(m) + ' kg'; $('aao').textContent = f(A, 2) + ' m'; set($('go'), on ? 'Pause' : 'Play');
+  const X = A * Math.cos(w * t), v = -A * w * Math.sin(w * t), F = -k * X, Ee = 0.5 * k * X * X, Ek = 0.5 * m * v * v, E = 0.5 * k * A * A;
+  back(x, W, H);
+
+  /* one lane, or two when racing */
+  const lanes = race ? 2 : 1, top = nar ? 18 : 22, lh = nar ? (race ? 72 : Math.min(124, Math.max(112, H * 0.3))) : (race ? 92 : 136), bs = nar ? (race ? 32 : 42) : (race ? 44 : 58), wall = nar ? 14 : 26, x0 = W * (nar ? 0.56 : 0.55), px = (W - x0 - bs / 2 - (nar ? 10 : 24)) / 0.3;
+  for (let i = 0; i < lanes; i++) {
+    const a = i ? A / 2 : A, xx = a * Math.cos(w * t), vv = -a * w * Math.sin(w * t), fl = top + lh * (i + 1) - (nar ? 22 : 22), cy = fl - bs / 2, cx = x0 + xx * px;
+    const z = nar ? 0.85 : 1; Bench.track(x, 0, W, fl, nar ? 0.9 : 1); Bench.stand(x, wall, cy, fl, bs + (nar ? 4 : 12), z);
+    line(x, [[x0, fl - bs + 2], [x0, fl + 8]], 'rgba(255,255,255,.4)', 1.4, [4, 4]); Bench.coil(x, wall, cx - bs * 0.46, cy, bs * 0.27, (0.9 + k / 120 * 3) * (nar ? 0.78 : 1), nar ? 13 : 16);
+    Bench.block(x, cx, fl, bs, cy, (m - 0.5) / 0.5, bs * 0.6 / 7, i ? '#c084fc' : '#e6a23c', i ? '#8f6bd0' : '#b9c4d6'); txt(x, f(m) + ' kg', cx, fl - bs * 0.19 - 0.5, { a: 'center', s: bs < 40 ? 10 : nar ? 12 : 14, w: 800, c: '#141b29' });
+    if (!i) grip = { key: 'aa', y: cy, look: 'body', R: bs * 0.62, dir: 'ew', r: bs * 0.7 };
+    if (!race) { const vm = A * w, Fm = k * A, ar = (val, mx, most, y, col, ch, sub) => { const L = Math.abs(val) / Math.sqrt(mx * most) * (nar ? 84 : 140), s = Math.sign(val); if (L < 4) { sym(x, ch, sub, cx, y, { a: 'center', c: col, s: 15, tail: ' = 0' }); return; } arrow(x, cx, y, cx + s * L, y, col, 3.6); const room = s > 0 ? W - cx - L : cx - L; room > 34 ? sym(x, ch, sub, cx + s * (L + 8), y, { a: s > 0 ? 'left' : 'right', c: col, s: 15 }) : sym(x, ch, sub, cx - s * 8, y, { a: s > 0 ? 'right' : 'left', c: col, s: 15 }); }; ar(F, Fm, 36, cy - bs / 2 - 14, C.RD, 'F', 's'); ar(v, vm, 4.6, cy - bs / 2 - (nar ? 35 : 38), C.CY, 'v', ''); }
+    else txt(x, 'A = ' + f(a, 3).replace(/0$/, '') + ' m', wall + 8, fl - bs - 9, { s: nar ? 12.5 : 14, w: 700, c: i ? C.PU : C.OR });
+    if (i === lanes - 1) { txt(x, 'x = 0', x0, fl + (nar ? 19 : 21), { a: 'center', s: 13, c: C.TM }); if (!race) for (const s of [-1, 1]) { const q = x0 + s * A * px; line(x, [[q, fl + 1], [q, fl + 10]], '#e9eef6', 2); if (A * px > 44) txt(x, (s > 0 ? '+' : '−') + 'A', q, fl + (nar ? 19 : 21), { a: 'center', s: 13, c: C.TM }); } }
+  }
+  /* pulling the block holds it still; letting go starts it, if it was moving before */
+  if (grip) Drag.show(x, [{ ...grip, x: x0 + X * px, set: { aa: a => (a - x0) / px }, grab: () => { was = on || !t && !reduce; on = false; t = 0; }, drop: () => { on = was; t = 0; } }]);
+  const y1 = top + lh * lanes + (nar ? 22 : 24);
+
+  /* energy against position */
+  const G = nar ? { x: 44, y: y1 + 20, w: W * 0.49 - 44, h: H - y1 - 58 } : { x: 62, y: y1 + 26, w: W * 0.47 - 62, h: H - y1 - 74 }, Em = 6, g = axes(x, { ...G, x0: -0.32, x1: 0.32, y0: 0, y1: Em, xt: nar ? (G.w < 158 ? 0.3 : 0.15) : 0.1, yt: 2, s: nar ? 11 : 12, fx: q => f(q, nar ? 2 : 1), fy: q => f(q, 0) });
+  txt(x, 'Energy (J)', G.x - (nar ? 34 : 46), G.y - 15, { s: 13, w: 700 }); txt(x, 'x (m)', G.x + G.w, G.y + G.h + (nar ? 27 : 31), { a: 'right', s: 13, c: C.TM });
+  const pb = []; for (let q = -0.32; q <= 0.3201; q += 0.005) { const e = 0.5 * k * q * q; if (e <= Em) pb.push([g.px(q), g.py(e)]); } line(x, pb, C.GN, 2.6); line(x, [[g.px(-A), g.py(E)], [g.px(A), g.py(E)]], C.YE, 2.6);
+  line(x, [[g.px(X), g.py(0)], [g.px(X), g.py(Ee)]], C.GN, 5); line(x, [[g.px(X), g.py(Ee)], [g.px(X), g.py(E)]], C.OR, 5); disc(x, g.px(X), g.py(Ee), 5, C.GN, '#fff', 1.8);
+  if (race) { const e2 = E / 4, x2 = X / 2; line(x, [[g.px(-A / 2), g.py(e2)], [g.px(A / 2), g.py(e2)]], C.PU, 2.4); disc(x, g.px(x2), g.py(0.5 * k * x2 * x2), 4.5, C.PU, '#fff', 1.6); }
+
+  /* energy bars */
+  const Bx = nar ? { x: W * 0.53, y: y1 - 2, w: W * 0.47 - 10, h: (H - y1) * 0.55 } : { x: W * 0.51, y: y1 + 8, w: W * 0.49 - 20, h: (H - y1) * 0.42 }, bx = Bx.x + (nar ? 74 : 84), bw = Bx.w - (nar ? 138 : 156), rh = (Bx.h - 14) / 3; panel(x, Bx.x, Bx.y, Bx.w, Bx.h);
+  [['elastic', Ee, C.GN], ['kinetic', Ek, C.OR], ['total', E, C.YE]].forEach(([n, e, c], i) => { if (nar) { const y = Bx.y + 5 + rh * i, w = Bx.w - 24, h = Math.max(6, Math.min(12, rh - 22)); txt(x, n, Bx.x + 12, y + 11, { s: 12.5, w: 700, c }); if (LS('Energy')) txt(x, f(e, E < 0.1 ? 3 : 2) + ' J', Bx.x + Bx.w - 12, y + 11, { a: 'right', s: 12.5, w: 700 }); x.fillStyle = 'rgba(255,255,255,.08)'; rr(x, Bx.x + 12, y + 20, w, h, 3); x.fill(); x.fillStyle = c; if (e / E > 0.004) { rr(x, Bx.x + 12, y + 20, Math.max(2, w * e / Em), h, 3); x.fill(); } return; }
+    const y = Bx.y + 7 + rh * (i + 0.5), h = Math.min(16, rh * 0.6); txt(x, n, bx - 10, y, { a: 'right', s: 13.5, w: 700, c }); x.fillStyle = 'rgba(255,255,255,.08)'; rr(x, bx, y - h / 2, bw, h, 4); x.fill(); x.fillStyle = c; if (e / E > 0.004) { rr(x, bx, y - h / 2, Math.max(2, bw * e / Em), h, 4); x.fill(); } if (LS('Energy')) txt(x, f(e, E < 0.1 ? 3 : 2) + ' J', Bx.x + Bx.w - 12, y, { a: 'right', s: 13.5, w: 700 }); });
+
+  /* position against time, last few seconds */
+  const Py = Bx.y + Bx.h + (nar ? 28 : 40), P = { x: nar ? W * 0.53 + 30 : W * 0.51 + 40, y: Py, w: nar ? W * 0.47 - 46 : W * 0.49 - 64, h: H - Py - (nar ? 14 : 20) }, sp = 4, q = axes(x, { ...P, x0: -sp, x1: 0, y0: -0.32, y1: 0.32, yt: 0.3, s: nar ? 11 : 12, fy: z => z ? f(z) : '0' });
+  txt(x, 'x (m), last 4 s', P.x, P.y - (nar ? 12 : 14), { s: 13, w: 700, c: C.OR });
+  const tr = (a, c) => { const p = []; for (let u = Math.max(-sp, -t); u <= 0.0001; u += 0.02) p.push([q.px(u), q.py(a * Math.cos(w * (t + u)))]); p.push([q.px(0), q.py(a * Math.cos(w * t))]); line(x, p, c, 2.6); disc(x, q.px(0), q.py(a * Math.cos(w * t)), 4.5, c, '#fff', 1.6); }; if (race) tr(A / 2, C.PU); tr(A, C.OR);
+
+  LP('Total energy', f(E, 2) + ' J');
+  tiles($('out'), [['Spring force', unit(f(Math.abs(F)), 'N')], ['Speed', unit(f(Math.abs(v), 2), 'm/s')], ['Period T', unit(f(T, 2), 's')], ['Fastest speed', unit(f(A * w, 2), 'm/s')]], 'E<sub>e</sub> = ½kx², E<sub>k</sub> = ½mv², T = 2π√(m/k)');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'aa', from: 0.1, to: 0.3, base: { kk: 60, mm: 1.5, rc: false }, read: 'Period', name: 'the period', say: 'The mass is pulled back three times as far, from 0.10 m to 0.30 m.' },
+    { control: 'mm', from: 0.5, to: 2, base: { kk: 60, aa: 0.2, rc: false }, read: 'Period', name: 'the period', say: 'The mass goes from 0.5 kg to 2.0 kg.' },
+    { control: 'mm', from: 0.5, to: 2, base: { kk: 60, aa: 0.2, rc: false }, read: 'Total energy', name: 'the total energy', say: 'The mass goes from 0.5 kg to 2.0 kg, pulled back 0.20 m both times.' },
+  ],
+  mystery: { control: 'kk', name: 'the spring constant k', unit: 'N/m', hide: ['Spring force'], base: { rc: false }, how: 'Use the period, or an energy reading, to work it out.' },
+  real: { 'Period': 0.02, 'Fastest': 0.02 }, calc: ['Energy'],
+  table: { read: ['Period', 'Fastest', 'Total energy'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/mass-on-a-spring.js?v=7"></script>
+</body>
+</html>
