@@ -242,9 +242,6 @@ const Sfx = (() => {
     /* a recording: one slide of a rubber sole on a wood floor. socks: the same slide, dulled to cloth */
     scuff: { s: 0.56, top: 0.32, soft: 0.3, file: 1, one: 1, make(o, R, k) { take(o, 'scuff'); } },
     socks: { s: 0.56, top: 0.16, soft: 0.3, file: 1, one: 1, of: 'scuff', make(o, R, k) { take(o, 'scuff'); dull(o, R, 1500); } },
-    /* recordings: two cracks of lightning close by, each with its own short thunder */
-    bolt1: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt1'); } },
-    bolt2: { s: 2, top: 0.27, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bolt2'); } },
     /* a recording: a long slurp of hot coffee, then a swallow */
     sip: { s: 1.49, top: 0.24, soft: 0.6, hit: 0.2, file: 1, one: 1, make(o, R, k) { take(o, 'sip'); } },
     /* a wooden box dragged over a wooden floor: strokes of a wood plane, slowed and laid over one another, heard through a hollow box that catches and slips */

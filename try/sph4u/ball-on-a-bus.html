@@ -42,7 +42,7 @@
 </section>
 <footer><p>The rolling ball is taken as frictionless, so the floor only holds it up. A real one would pick up a little of the bus’s acceleration. The padded walls stop it without a bounce, and the pendulum soon stops swinging. ΣF and a in each diagram are for the ball, as that observer measures them. g = 9.81 m/s².</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/people.js?v=2"></script>
+<script src="../assets/people.js?v=3"></script>
 <script src="../assets/scenery.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/sound.js?v=23"></script>
@@ -128,32 +128,7 @@ function room(c, k, full) {
 /* Mr. Li's head at any stage of a turn, the same drawing as in the coffee shop on sph3u/coffee-for-mr-li.html. u goes from 0 (faces left) to 1 (faces the viewer); f from -1 (left) through 0 (the viewer) to 1 (right) */
 const faceTo = (() => {
 const { mix } = Kit, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, rgb = c => `rgb(${c.map(Math.round)})`, blend = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
-const TURN = (() => {
-  const curve = q => { const o = [q[0]]; for (const p of q.slice(1)) { const a = o[o.length - 1]; if (p.length < 4) o.push(p); else for (let i = 1; i <= 12; i++) { const k = i / 12; o.push([(1 - k) ** 2 * a[0] + 2 * k * (1 - k) * p[0] + k * k * p[2], (1 - k) ** 2 * a[1] + 2 * k * (1 - k) * p[1] + k * k * p[3]]); } } return o; };
-  const N = 180, reach = (Q, a) => { const c = Math.cos(a), s = Math.sin(a); let m = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], ex = q[0] - p[0], ey = q[1] - p[1], d = c * ey - s * ex; if (Math.abs(d) < 1e-9) continue; const t = (p[0] * ey - p[1] * ex) / d, k = (p[0] * s - p[1] * c) / d; if (t > m && k >= -1e-6 && k <= 1 + 1e-6) m = t; } return m; };
-  const side = curve([[0.62, 0.62], [0.98, 0.2, 0.9, -0.3], [0.7, -1, -0.1, -1], [-0.82, -0.98, -0.86, -0.22], [-0.88, -0.02], [-1.08, 0.2, -1.02, 0.3], [-0.88, 0.32], [-0.9, 0.62], [-0.82, 1.02, -0.36, 1.02], [0.3, 1.02, 0.62, 0.62]]), front = curve([[-0.94, -0.3], [-0.98, 0.46, -0.6, 0.78], [-0.34, 1.02, 0, 1.02], [0.34, 1.02, 0.6, 0.78], [0.98, 0.46, 0.94, -0.3], [0.9, -1, 0, -1], [-0.9, -1, -0.94, -0.3]]);
-  return {
-    face: Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [Math.cos(a), Math.sin(a), reach(side, a), reach(front, a)]; }),
-    crown: [[[0.66, 0.5], [0.98, 0.02]], [[1.1, 0.2, 1.1, -0.4], [1.02, -0.17, 1.06, -0.36]], [[1.12, -1.1, 0.5, -1.26], [1.18, -0.86, 0.8, -1.16]], [[-0.1, -1.5, -0.66, -1.22], [0.4, -1.52, -0.2, -1.36]], [[-1.06, -1.02, -0.94, -0.56], [-0.86, -1.34, -1.04, -0.78]], [[-0.94, -0.56, -0.94, -0.56], [-1.16, -0.4, -0.98, 0.02]]],
-    /* from the far temple round to the back of his neck: new tips come in from the far side as the near ones move away */
-    fringe: [[[-0.92, -0.54], [-0.84, -0.3]], [[-0.9, -0.525], [-0.68, -0.52]], [[-0.88, -0.507], [-0.42, -0.38]], [[-0.86, -0.49], [-0.2, -0.6]], [[-0.84, -0.473], [0.06, -0.4]], [[-0.81, -0.446], [0.3, -0.62]], [[-0.78, -0.42], [0.52, -0.4]], [[-0.7, -0.6], [0.74, -0.5]], [[-0.5, -0.4], [0.86, -0.3]], [[-0.36, -0.58], [0.89, -0.22]], [[-0.14, -0.36], [0.91, -0.17]], [[-0.02, -0.34, 0, 0.02], [0.92, -0.14, 0.93, -0.11]], [[0.18, 0.06], [0.95, -0.06]], [[0.24, -0.16], [0.955, -0.05]], [[0.46, -0.1], [0.96, -0.04]], [[0.42, 0.34], [0.97, -0.01]], [[0.6, 0.36, 0.66, 0.5], [0.975, 0, 0.98, 0.02]]],
-    strands: [[[[-0.66, -0.96], [-0.72, -0.66]], [[-0.24, -0.84, -0.02, -0.52], [-0.6, -1, -0.2, -1.14]]], [[[-0.3, -1.08], [-0.2, -0.76]], [[0.16, -0.9, 0.4, -0.5], [0, -1.04, 0.36, -1.18]]], [[[0.16, -1.12], [0.34, -0.76]], [[0.6, -1, 0.78, -0.5], [0.56, -0.98, 0.82, -0.86]]]],
-  };
-})();
-function turnHead(x, X, Y, r, u, smile) {
-  const { EDGE, SKIN, LI } = People, m = ([a, b]) => a.map((v, i) => (i % 2 ? Y : X) + r * mix(v, b[i], u)), at = (a, b) => [X + a * r, Y + b * r], lw = Math.max(1.1, r * 0.075), go = (q, first) => q.forEach((p, i) => first && !i ? x.moveTo(...p) : p.length > 2 ? x.quadraticCurveTo(...p) : x.lineTo(...p)), pen2 = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(); }, G = '#0b0e14';
-  const ear = (a, b, w, h, c, l) => { x.beginPath(); x.ellipse(...at(a, b), w * r, h * r, 0, 0, TAU); x.fillStyle = SKIN; x.fill(); pen2(c, l); };
-  x.save(); x.lineCap = x.lineJoin = 'round'; if (u > 0.35) ear(mix(-0.72, -0.96, smooth((u - 0.35) / 0.65)), 0.1, 0.16, 0.24, EDGE, lw);
-  x.beginPath(); TURN.face.forEach(([c, s, a, b], i) => { const k = mix(a, b, u), p = at(c * k, s * k); i ? x.lineTo(...p) : x.moveTo(...p); }); x.closePath(); x.fillStyle = SKIN; x.fill(); pen2(EDGE, lw);
-  x.beginPath(); go(TURN.crown.map(m), true); go(TURN.fringe.map(m)); x.closePath(); x.fillStyle = LI.hair; x.fill(); pen2(EDGE, lw); if (r > 9) for (const [i, s] of TURN.strands.entries()) { const up = i === 1 ? 0.15 * r * Math.sin(Math.PI * u) : 0; x.beginPath(); go(s.map(m).map(q => q.map((v, j) => j % 2 ? v - up : v)), true); pen2('#6f7c93', Math.max(0.9, r * 0.05)); }
-  /* the near ear slides round until his cheek hides half of it */
-  { const v = smooth((u - 0.45) / 0.55), a = mix(0.32, 0.96, Math.sin(u * Math.PI / 2)); x.save(); if (v > 0) { x.beginPath(); x.rect(X + mix(a - 0.22, 0.965, v) * r, Y - r, 2 * r, 2 * r); x.clip(); } ear(a, mix(0.18, 0.1, u), mix(0.15, 0.16, u), mix(0.21, 0.24, u), rgb(blend([168, 116, 76], [244, 247, 251], smooth((u - 0.3) / 0.5))), mix(Math.max(0.9, r * 0.06), lw, u)); x.restore(); }
-  const bar = (q, w) => { x.beginPath(); go(q.map(m), true); pen2(G, w); }, fw = Math.max(1.15, r * 0.13), L = [mix(-0.86, 0.14, u), mix(-0.4, 0.74, u)], Fa = [mix(-0.87, -0.74, u), mix(-0.87, -0.14, u)], top = mix(-0.14, -0.16, u), low = mix(0.24, 0.26, u), far = u > 0.03;
-  const lens = ([a, b], eye, R) => { x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); x.fillStyle = '#f7fafe'; x.fill(); x.save(); x.clip(); x.beginPath(); x.arc(...at(eye, 0.06), Math.max(0.9, R * r), 0, TAU); x.fillStyle = People.INK; x.fill(); x.restore(); x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); x.lineJoin = 'round'; pen2(G, fw); };
-  bar([[[0.26, 0.02], [0.94, -0.04]], [[-0.4, 0], [0.74, -0.02]]], Math.max(1.2, r * 0.09)); if (far) { if (u > 0.6) bar([[[-0.87, 0], [-0.94, -0.04]], [[-0.87, 0], [-0.74, -0.02]]], Math.max(1.2, r * 0.09)); lens(Fa, mix(-0.9, -0.44, u), 0.095); bar([[[-0.87, 0], [-0.14, 0]], [[-0.86, 0], [0.14, 0]]], Math.max(1.4, r * 0.11)); } lens(L, mix(-0.67, 0.44, u), mix(0.09, 0.095, u));
-  { const s = smile, a = [mix(-0.5, -0.4, s), mix(0.62, 0.54, s)], c = [mix(-0.68, -0.6, s), mix(0.62, 0.76, s)], b = [mix(-0.86, -0.84, s), mix(0.62, 0.58, s)], A = [mix(0.28, 0.32, s), mix(0.64, 0.56, s)], C = [0, mix(0.64, 0.86, s)], B = [mix(-0.28, -0.32, s), mix(0.64, 0.56, s)]; x.beginPath(); go([m([a, A]), m([[...c, ...b], [...C, ...B]])], true); pen2(People.INK, Math.max(mix(1, 1.1, u), r * mix(0.08, 0.1, u))); }
-  x.restore();
-}
+const turnHead = (x, X, Y, r, u, smile) => People.turn(x, X, Y, r, u, { li: true, smile });
 return (x, X, Y, r, f, happy) => { const u = 1 - Math.abs(f); if (u <= 0 || u >= 1) return People.head(x, X, Y, r, u >= 1 ? 0 : Math.sign(f), { li: true, mood: happy ? 'smile' : 'flat' }); x.save(); x.translate(X, Y); x.scale(f > 0 ? -1 : 1, 1); turnHead(x, 0, 0, r, u, happy ? 1 : 0); x.restore(); };
 })();
 /* where an observer looks: a faint dashed line from the eyes to the ball */
