@@ -141,7 +141,7 @@ const Airbag = (() => {
         p.mark([at(50.5, -5), [...at(48, 2), ...at(50.5, 6)]], '#343b49', p.e); if (p.big) p.mark([at(2, -10), at(1, 10 + belly)], '#343b49', p.e);
         /* seat belt: from the pillar over his shoulder, down to the buckle, and across his lap */
         { const w = 4.2 * p.k, q = [[-o.room - 46, 118], at(47, -8), [...at(30, 4), ...at(4, -7)]], z = [at(4, -9), [...at(1, 3), ...at(-1, 11 + belly)]]; for (const [col, lw] of [[INK, w + 1.5 * p.e], ['#c9d2de', w]]) { p.mark([q[0], q[1]], col, lw); p.mark([q[1], q[2]], col, lw); p.mark(z, col, lw); } }
-        { const [a, b] = p.P(...hd); p.x.save(); p.x.translate(a, b); p.x.rotate(nod); People.head(inked(p.x), 0, 0, 11 * p.k, 1, { li: !o.knock, hair: People.LI.hair, mood: o.mood }); if (o.knock) ruffled(p.x, 11 * p.k, o.knock, o.wob || 0); p.x.restore(); }
+        { const [a, b] = p.P(...hd); p.x.save(); p.x.translate(a, b); p.x.rotate(nod); People.head(inked(p.x), 0, 0, 11 * p.k, 1, { li: true, bare: !!o.knock, mood: o.mood }); if (o.knock) ruffled(p.x, 11 * p.k, o.knock, o.wob || 0); p.x.restore(); }
       }, arm };
     function arm(far) {
       const s = [sho[0] + (far ? 4 : 0), sho[1] - 1], H = o.hands && o.hands[far ? 1 : 0] || [far ? 6 + (o.push || 0) : 2.5 + (o.push || 0), far ? 93 : 86], R = 31, Q = 28, gap = Math.hypot(H[0] - s[0], H[1] - s[1]), z = Math.min(1, (R + Q - 1) / gap), h = [s[0] + (H[0] - s[0]) * z, s[1] + (H[1] - s[1]) * z], el = joint(s, h, R, Q, -1), col = far ? A.far : A.top, g = Math.atan2(-(h[1] - el[1]), h[0] - el[0]);
@@ -152,7 +152,6 @@ const Airbag = (() => {
   /* after a hard hit: a few locks stick out of his usual hair, and his glasses hang crooked on his nose. Head at (0, 0), radius r, facing right; z from 0 to 1 */
   function ruffled(x, r, z, wob) {
     x.save(); x.scale(r, r); x.lineJoin = x.lineCap = 'round';
-    /* no eyebrow under the frame: with his glasses at a slant it would look like a frown */ x.fillStyle = People.SKIN; x.fillRect(0.34, -0.27, 0.46, 0.18);
     /* each lock: two points inside the hair, the tip, and how far it bends */
     for (const [a, b, c, d, u, v, n] of [[-1.04, -0.5, -0.86, -0.86, -1.42, -0.92, 0.06], [-0.86, -0.84, -0.56, -1.12, -1.2, -1.42, 0.1], [-0.6, -1.1, -0.24, -1.2, -0.74, -1.66, 0.14], [0.62, -1.12, 0.86, -0.82, 1.24, -1.14, -0.04], [0.56, -0.74, 0.84, -0.66, 0.92, -0.24, 0.1], [-1, -0.04, -0.88, 0.24, -1.26, 0.2, -0.05]]) {
       const m = (a + c) / 2, q = (b + d) / 2, U = mix(m, u, z), V = mix(q, v, z);
@@ -160,8 +159,8 @@ const Airbag = (() => {
     }
     /* the glasses turn about the nose: the arm has come off his ear */
     x.translate(0.9, 0.04 + 0.16 * z); x.rotate(0.42 * z + wob); x.translate(-0.9, -0.04);
-    x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.2 / r, 0.09); x.beginPath(); x.moveTo(-0.26, 0.02); x.lineTo(0.4, 0); x.stroke();
-    x.beginPath(); x.rect(0.4, -0.14, 0.46, 0.38); x.fillStyle = '#f7fafe'; x.fill(); x.lineWidth = Math.max(1.15 / r, 0.13); x.stroke(); x.restore();
+    x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.2 / r, 0.09); x.beginPath(); x.moveTo(-0.3, 0.02); x.lineTo(0.45, -0.04); x.stroke();
+    x.beginPath(); x.rect(0.45, -0.15, 0.38, 0.4); x.fillStyle = '#f7fafe'; x.fill(); x.lineWidth = Math.max(1.15 / r, 0.115); x.stroke(); x.restore();
     /* his eye, seen over or through the lens */
     x.fillStyle = INK; x.beginPath(); x.arc(mix(0.67, 0.62, z) * r, 0.05 * r, Math.max(0.9, 0.1 * r), 0, TAU); x.fill();
   }

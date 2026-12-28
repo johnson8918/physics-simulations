@@ -167,7 +167,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 }
 </script>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/people.js?v=3"></script>
+<script src="../assets/people.js?v=4"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=8"></script>
 <script>
@@ -376,13 +376,28 @@ function door(x, V, now) {
   /* the sign and the light over the door */ box(x, sx - sw / 2, sy - sh / 2, sw, sh, 4, R.k === 3 ? '#d9322f' : '#24513f', INK, 2); txt(x, D.sign, sx, sy + 1, { a: 'center', s: ss, w: 800, c: '#fff' });
   const go2 = K.st === 'done' && K.won, bad = K.st === 'done' && !K.won && K.free && K.Ek > R.need, col = go2 ? '#3ddc84' : bad && Math.sin(now * 7) > 0 ? '#ff5a4a' : '#7a2a26', la = sx, lb = nar ? sy : sy - sh / 2 - 9; if (!nar) { x.save(); x.beginPath(); x.arc(la, lb + 8, 9, Math.PI, 0); x.closePath(); x.fillStyle = col; x.fill(); x.restore(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke(); }
 }
+/* a hot coffee to go: a paper cup with a cardboard sleeve and a dark lid. (a, b): the middle of the sleeve, h: his height */
+function coffee(x, a, b, h, now) {
+  const k = h * (h >= 150 ? 0.0122 : 0.0124), P = (p, q) => [a + p * k, b + q * k], lw = Math.max(1, k * 0.42), side = q => 3.25 - 0.115 * (q + 5), part = (p, c, w = lw) => { x.beginPath(); p.forEach((q, i) => i ? q.length > 2 ? x.quadraticCurveTo(...P(q[0], q[1]), ...P(q[2], q[3])) : x.lineTo(...P(...q)) : x.moveTo(...P(...q))); x.closePath(); x.fillStyle = c; x.fill(); if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke(); } }, band = (t, u, o = 0) => [[-side(t) - o, t], [0, t + 0.7, side(t) + o, t], [side(u) + o, u], [0, u + 0.7, -side(u) - o, u]];
+  x.save(); x.lineJoin = x.lineCap = 'round';
+  /* steam from the little hole in the lid */
+  for (const [p, t] of [[-1.5, 0], [0.9, 1.7]]) { const s = reduce ? 0 : now * 2.2 + t; x.beginPath(); for (let i = 0; i <= 10; i++) { const u = i / 10; x.lineTo(...P(p + Math.sin(u * 5.2 + s) * (0.35 + 0.55 * u), -8.3 - u * 4.6)); } x.strokeStyle = 'rgba(255,255,255,.62)'; x.lineWidth = Math.max(1.1, k * 0.5); x.stroke(); }
+  part(band(-5, 5), '#f6f1e6'); if (h >= 150) { x.save(); x.globalAlpha = 0.5; part([[1.5, -4.6], [side(-5) - 0.3, -4.9], [side(5) - 0.25, 5], [1.1, 5.2]], '#d9d0bd', 0); x.restore(); }
+  part(band(-2.7, 2.9, 0.18), '#b9824f'); if (h >= 150) { for (const p of [-1.7, 0, 1.7]) { x.beginPath(); x.moveTo(...P(p * 1.05, -1.9)); x.lineTo(...P(p * 0.9, 3.0)); x.strokeStyle = '#a06b3c'; x.lineWidth = Math.max(0.7, k * 0.22); x.stroke(); } }
+  /* the lid: a rim, a raised top and the sip hole */
+  part([[-2.75, -6.1], [-2.45, -7.4, -1.9, -7.4], [1.9, -7.4], [2.45, -7.4, 2.75, -6.1]], '#3d4553'); part([[-3.75, -6.2], [3.75, -6.2], [3.6, -4.75], [-3.6, -4.75]], '#4d5666'); if (h >= 150) { x.beginPath(); x.moveTo(...P(-3.1, -5.75)); x.lineTo(...P(1.6, -5.75)); x.strokeStyle = '#7d8798'; x.lineWidth = Math.max(0.8, k * 0.28); x.stroke(); }
+  x.restore();
+}
 function waiter(x, V, now) {
   const [a, b, h] = V.li, won = K.st === 'done' && K.won && K.open > 0.35, D = DOORS[R.k]; oval(x, a, b - 1, h * 0.17, h * 0.022, '#8f7f62', null);
   const o = { li: true, palms: true, mood: won ? D.mood : K.st === 'done' ? 'flat' : 'smile' };
   /* the arms: waiting with a coffee mug, cheering, stepping back, or head in hands */
   if (won && R.k === 0) { o.near = [[0.13, 0.72], [0.15, 0.86]]; o.far = [[0.16, 0.7], [0.21, 0.83]]; } else if (won && R.k === 3) { o.near = [[0.13, 0.75], [0.075, 0.87]]; o.far = [[0.16, 0.78], [0.1, 0.9]]; } else if (won) { o.near = [[0.12, 0.66], [0.21, 0.74]]; o.far = [[0.14, 0.69], [0.24, 0.79]]; } else o.near = [[0.02, 0.59], [0.13, 0.62]];
   People.stand(x, a, b, h, -1, o);
-  if (!won) { const big = h >= 150, u = h * (big ? 0.044 : 0.034), mx = a - h * (big ? 0.178 : 0.165), my = b - h * (big ? 0.63 : 0.645); line(x, [[mx - u * 0.9, my - u * 0.3], [mx - u * 1.9, my - u * 0.2], [mx - u * 1.8, my + u * 1.1], [mx - u * 0.9, my + u * 0.9]], INK, 2.6); box(x, mx - u, my - u * 1.2, u * 2.1, u * 2.7, u * 0.4, '#ffe04a', INK, 1.5); if (!reduce) for (const k of [-0.4, 0.5]) { x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= 8; i++) x.lineTo(mx + k * u + Math.sin(i * 0.9 + now * 3) * u * 0.28, my - u * 1.6 - i * u * 0.26); x.stroke(); } /* his fingers close round the mug */ if (big) People.hand(x, [a - 0.108 * h, b - 0.612 * h], Math.atan2(-0.02, -0.11), h * 0.078, 1); }
+  if (won && R.k === 3) { coffee(x, a - h * 0.215, b - h * 0.052, h, now); return; } /* both hands on his head: the coffee waits on the floor */
+  /* he holds the cup by its sleeve: the cup first, then his hand with the fingers round it */
+  { const [[p, q], [c, d]] = o.near, E = [a - p * h, b - q * h], N = [a - c * h, b - d * h], l = Math.hypot(N[0] - E[0], N[1] - E[1]), z = [(N[0] - E[0]) / l, (N[1] - E[1]) / l], e = clamp(h * 0.016, 1.1, 1.8); const f = Math.abs(z[0]); coffee(x, N[0] + z[0] * h * (h >= 150 ? 0.042 : 0.03) - (1 - f) * h * 0.012, N[1] + z[1] * h * 0.024 - f * h * 0.012, h, now);
+    if (h >= 150) People.hand(x, [N[0] - z[0] * 0.018 * h, N[1] - z[1] * 0.018 * h], Math.atan2(z[1], z[0]), 0.086 * h, 1, People.SKIN, People.EDGE, e); else { const r = 0.03 * h, y = N[1] + z[1] * h * 0.01; for (const [g, c] of [[e, People.EDGE], [0, People.SKIN]]) { x.fillStyle = c; x.beginPath(); x.arc(N[0] - z[0] * 0.008 * h, y, r + g, 0, TAU); x.fill(); } } }
 }
 function draw(dt, now) {
   const { x, W, H } = simFit($('c7'), 0.75, 1.08, 680), nar = W < 600, V = plan(W, H, nar), lam = K.st === 'look' ? +$('gl').value : K.lam, bright = +$('gb').value / 100, on = K.st !== 'look' && K.t > 0; if (window.Drag) Drag.show(x, []);
