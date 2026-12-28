@@ -190,9 +190,9 @@ html.full .sim.qz-go{grid-template-columns:minmax(0,1fr)}html.full .panel.qz-on{
   };
   /* words beside points, each on the side with the most room: items [px, py, words, colour], and circles [px, py, r] to keep clear of (the points themselves count) */
   A.notes = (g, items, keep = [], r = 17) => {
-    const { x, W, H, nar } = g, s = nar ? 13.5 : 16, h = s + 8, C0 = [...keep, ...items.map(q => [q[0], q[1], r])], put = [];
+    const { x, W, H, nar } = g, s = nar ? 13.5 : 16, h = s + 8, C0 = [...keep, ...items.map(q => [q[0], q[1], r + 4])], put = [];
     for (const [px, py, t, c] of items) {
-      const w = width(x, t, s, 750) + 10, d = r + 5; let best = null, low = 1e9;
+      const w = width(x, t, s, 750) + 10, d = r + 9; let best = null, low = 1e9;
       for (const [i, [a, b]] of [[px + d, py - h / 2], [px - d - w, py - h / 2], [px - w / 2, py + d - 2], [px - w / 2, py - d - h + 2], [px + d * 0.6, py + d * 0.6], [px - d * 0.6 - w, py + d * 0.6], [px + d * 0.6, py - d * 0.6 - h], [px - d * 0.6 - w, py - d * 0.6 - h]].entries()) {
         let bad = i * 0.5 + (a < 4 || b < 4 || a + w > W - 4 || b + h > H - 26 ? 500 : 0); for (const [u, v, q] of C0) { const m = Math.hypot(u - clamp(u, a, a + w), v - clamp(v, b, b + h)); if (m < q) bad += (q - m) * 6; } for (const [u, v, q] of put) if (a < u + q + 3 && a + w > u - 3 && b < v + h + 2 && b + h > v - 2) bad += 200; if (bad < low) { low = bad; best = [a, b, w]; }
       }
