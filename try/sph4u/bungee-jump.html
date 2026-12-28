@@ -316,7 +316,7 @@ function round(n) { J.n = n; J.g = deal(n); $('k1').hidden = !usesL(n); $('k2').
 for (const i of ['gl', 'gk']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end' && J.won) return; if (J.st === 'end') Game.say(ASK[J.n]); ready(); });
 document.querySelectorAll('.nudge button').forEach(b => { b.onclick = () => { const e = $(b.dataset.for); if (!e.disabled) Game.set(e.id, +(+e.value + b.dataset.by * e.step).toFixed(1)); }; });
 $('gnew').onclick = () => { Sfx.cut(); round(0); };
-$('ggo').onclick = () => { if (J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end') { if (J.won) return round((J.n + 1) % 5); ready(); Game.say(ASK[J.n]); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.q = body(chosen()); J.st = 'crouch'; J.t = 0; Game.say(J.g.vi ? 'Boing!' : 'Ready...'); }, J.g); };
+$('ggo').onclick = () => { if (J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end') { if (J.won) return round((J.n + 1) % 5); ready(); Game.say(ASK[J.n]); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.q = body(chosen()); J.st = 'crouch'; J.t = 0; Game.say(J.g.vi ? 'Boing!' : 'Ready...'); }, 'first'); };
 /* the verdict. e: how far below the calm water line his lowest point would be, with no river in the way */
 function judge(j) {
   const e = lowest(j) - j.h, dip = Math.abs(e) <= TOE + 1e-9, Fx = j.k * (lowest(j) - j.L); if (dip && j.Fx) { const u = Fx / j.Fx - 1; if (Math.abs(u) > 0.05 + 1e-9) return { ok: false, dip, e, Fx, say: u > 0 ? 'Toes dipped, but the cord pulled too hard' : 'Toes dipped, but the cord pulled too gently' }; }

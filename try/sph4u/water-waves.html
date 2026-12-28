@@ -172,7 +172,7 @@ const ask = () => `Send the surfer waves with λ₂ = ${f(R.need, 1)} m`;
 function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Make waves'; Game.say(ask()); }
 function go() {
   if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
-  if (window.Countdown && Countdown.start) return Countdown.start(send, R); send();
+  send();
 }
 function send() {
   K.a = +$('gq').value; K.f = +$('gf').value; Object.assign(K, { r: sent(R, K.a, K.f) }); K.hit = Math.abs(K.r.off) <= NEAR; K.fits = Math.abs(K.r.lam / R.need - 1) <= FIT; K.won = K.hit && K.fits; const s1 = Math.sin(K.a * D), c2 = Math.cos(K.r.b * D);

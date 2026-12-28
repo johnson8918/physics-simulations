@@ -306,7 +306,7 @@ function press() {
   if (K.st === 'done') { if (!K.won) return ready(false); if (K.n === 3) return match(); K.n++; K.clean = true; return ready(true); }
   if (hand()) { const r = round(); if (K.st === 'aim') { K.st = 'run'; K.seen = null; } if (q.push || q.log.length >= r.most) return; shove(q); Game.say(`Push ${q.log.length} of ${r.most}`); return; }
   if (K.st === 'run') return over(false, true);
-  const count = window.Countdown && Countdown.start || (go => go()); count(() => { K.f = +$('gf').value; K.timing = false; K.st = 'run'; K.seen = null; K.pull = 0.9; K.from = q.th; q.top = 0; Game.say(`Pushing at ${f(K.f, 3)} Hz`); }, round());
+  K.f = +$('gf').value; K.timing = false; K.st = 'run'; K.seen = null; K.pull = 0.9; K.from = q.th; q.top = 0; Game.say(`Pushing at ${f(K.f, 3)} Hz`);
 }
 function again() { if (hand()) return ready(false); if (K.st === 'aim') { free(); K.timing = false; K.watch = 0; } }
 function clock() { if (K.st !== 'aim' || hand()) return; if (!K.timing) K.watch = 0; K.timing = !K.timing; }
