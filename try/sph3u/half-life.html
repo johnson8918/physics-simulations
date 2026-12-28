@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Half-life · SPH3U</title>
+<meta name="description" content="Date a museum’s finds from what’s left and spot the fake, or watch hundreds of nuclei decay at random and still follow a smooth curve.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<script>window.INTRO = { t: 'Spot the Fake', c: '#ffe08a', e: '<g stroke="#0f1520" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"><path d="M10 54h44v6H10z" fill="#6d4526"/><path d="M14 54V26a18 18 0 0 1 36 0v28z" fill="#d9ecf0"/><path d="M18 47L34 33q2-1.500 4 0l9 14z" fill="#f6dfae"/><path d="M17 47h30v3.500H17z" fill="#7cbf4e"/><path d="M17 50.500h30V54H17z" fill="#e7b873"/><path d="M20 14l26 9-3 9-26-9z" fill="#fffaf0" stroke="#c9252d"/><path d="M23 20l17 6" stroke="#c9252d" stroke-width="3"/></g>', goal: 'Mr. Li runs a museum, and in each of its four rooms one find is a fake. Use half-life to catch it.', steps: ['Choose a find and read what the lab measured.', 'Work out its age. Drag it onto the timeline, type the age in or use the slider, then press <b>Place it</b>.', 'One age doesn’t fit its label. Choose that find and press <b>Stamp FAKE</b>.', 'Press <b>Open the doors</b>. You get three tries before new finds come in.'] };</script>
+</head>
+<body>
+<script src="../catalogue.js?v=81"></script>
+<script src="../assets/site.js?v=126"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A grid of nuclei decaying at random beside a graph of the amount left against time."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Two finds each have 25% of their isotope left. Must they be the same age?</span></p>
+      <p><b>Try</b> <span>Before you calculate, use the number of half-lives to put the four finds in order from youngest to oldest.</span></p>
+      <p><b>Explain</b> <span>Why can’t carbon-14 date a stone, a mug or a real dinosaur bone?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>Half of the nuclei are gone after one half-life. How many will be left after two?</span></p>
+      <p><b>Try</b> <span>Tap one nucleus to mark it, then press Start. Repeat a few times, with 100 nuclei and with 900.</span></p>
+      <p><b>Explain</b> <span>Can you tell when your marked nucleus will decay? Which run stays closer to the curve, and why?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Half-life</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label for="gd"><span id="gdl">Age of find 1</span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0" max="30000" step="100" value="15000"></div>
+    <div class="row"><button class="btn" id="gst" data-side="left">Stamp FAKE</button><button class="btn acc" id="ggo">Place it</button><button class="btn" id="gnew">New finds</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div class="tiles" id="glist"></div>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Each dot is one radioactive nucleus. In every half-life h, each one has a 50% chance of decaying, no matter how old it is.</p>
+    <div class="ctl"><label for="iso">Isotope</label><select id="iso"><option value="0">Iodine-131 · h = 8.0 days</option><option value="1">Carbon-14 · h = 5730 years</option><option value="2">Barium-141 · h = 18 min</option></select></div>
+    <div class="ctl"><label for="n0">Number of nuclei A₀ <output id="n0o"></output></label><input type="range" id="n0" min="10" max="30" step="5" value="20"></div>
+    <div class="row"><button class="btn acc" id="go">Start</button><button class="btn" id="re">New sample</button></div>
+    <label class="sw">Show the predicted curve <input type="checkbox" id="cv" checked></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Ages come straight from <span class="nb">A = A₀(½)<sup>t/h</sup></span>. Real labs also correct for changes in the carbon-14 in the air, and they find how much is left in a rock or in well water by also counting the atoms it turned into. Rock ages tell when the crystals formed. The Geiger counter’s clicks are sped up. No real museum approved these finds.</p></div></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=23"></script>
+<script>
+{
+Sfx.use('tick');
+const { $, C, TAU, f, clamp, fit, back, txt, rr, line, disc, axes, tiles, unit, set, loop , LS, LR, LP } = Kit;
+const ISO = [[8, 'days', 'I-131', 1], [5730, 'years', 'C-14', 0], [18, 'min', 'Ba-141', 0]], END = 6, PER = 2.6;
+let side = 20, live = [], when = [], t = 0, on = false, mark = -1, trace = [], fl = [], geo = null;
+function fresh() { side = Math.round(+$('n0').value); live = Array(side * side).fill(true); when = live.map(() => -Math.log2(1 - Math.random())); t = 0; on = false; trace = [[0, 1]]; fl = []; if (mark >= side * side) mark = -1; }
+fresh();
+$('go').onclick = () => { if (t >= END) fresh(); on = !on; };
+$('re').onclick = fresh; $('n0').oninput = () => { mark = -1; fresh(); }; $('iso').onchange = fresh;
+$('view').addEventListener('pointerdown', e => { if (!geo || window.Game && Game.on) return; const [ex, ey] = Kit.at($('view'), e), i = Math.floor((ex - geo.x) / geo.c), j = Math.floor((ey - geo.y) / geo.c); if (i >= 0 && j >= 0 && i < side && j < side) mark = mark === j * side + i ? -1 : j * side + i; });
+$('view').style.touchAction = 'manipulation'; $('view').style.cursor = 'pointer';
+
+loop((dt, T) => {
+  if (window.Game && Game.on) return Game.draw(T * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.6, 1, 480), [h, u, name] = ISO[+$('iso').value], n = side * side;
+  if (on) { t = Math.min(END, t + dt / PER); for (let i = 0; i < n; i++) if (live[i]) { const w = (when[i] - t) * PER; if (w < 0.6) Sfx.soon('n' + i, 'tick', w, { k: 0.5 }); } /* a click for each decay, as a radiation detector gives */ for (let i = 0; i < n; i++) if (live[i] && when[i] <= t) { live[i] = false; fl.push({ i, a: Math.random() * TAU, s: 0 }); } trace.push([t, live.filter(Boolean).length / n]); if (t >= END) on = false; }
+  const left = live.filter(Boolean).length; set($('go'), on ? 'Pause' : t >= END ? 'Run again' : t ? 'Resume' : 'Start'); $('n0o').textContent = n;
+  back(x, W, H);
+  const S = nar ? Math.min(W * 0.5, H - 90) : Math.min(W * 0.46, H - 76), gx = nar ? 12 : 24, gy = nar ? Math.max(40, (H - S) / 2) : 50, c = S / side; geo = { x: gx, y: gy, c };
+  txt(x, name + ' sample', gx, gy - 20, { s: 14, w: 700 }); txt(x, left + ' left', gx + S, gy - 20, { s: 14, w: 700, a: 'right', c: C.YE });
+  for (let i = 0; i < n; i++) { const px = gx + (i % side + 0.5) * c, py = gy + ((i / side | 0) + 0.5) * c; if (live[i]) disc(x, px, py, c * 0.36, C.YE, c > 12 ? '#fff' : null, 1); else disc(x, px, py, c * 0.36, '#26324a', null); }
+  if (mark >= 0) { const px = gx + (mark % side + 0.5) * c, py = gy + ((mark / side | 0) + 0.5) * c; x.strokeStyle = '#ff5a6a'; x.lineWidth = 3; x.beginPath(); x.arc(px, py, Math.max(c * 0.62, 9), 0, TAU); x.stroke(); }
+  fl = fl.filter(p => (p.s += dt * 2.2) < 1); x.save(); x.beginPath(); x.rect(gx - 8, gy - 8, S + 12, S + 16); x.clip();
+  fl.forEach(p => { const px = gx + (p.i % side + 0.5) * c, py = gy + ((p.i / side | 0) + 0.5) * c, a = p.s * 60, b = a + 14; x.globalAlpha = 1 - p.s; line(x, [[px + a * Math.cos(p.a), py + a * Math.sin(p.a)], [px + b * Math.cos(p.a), py + b * Math.sin(p.a)]], '#ff9f43', 2.5); disc(x, px, py, c * (0.36 + p.s * 0.4), 'rgba(255,159,67,.55)', null); }); x.restore();
+
+  const G = nar ? { x: gx + S + 52, y: gy, w: W - gx - S - 52 - 14, h: S - 4 } : { x: gx + S + 70, y: gy, w: W - gx - S - 70 - 34, h: H - gy - 62 };
+  const g = axes(x, { ...G, x0: 0, x1: END, y0: 0, y1: 1, xt: nar ? 2 : 1, yt: 0.25, s: nar ? 11 : 12, fx: v => Math.round(v) ? (Math.round(v) === 1 ? 'h' : Math.round(v) + 'h') : '0', fy: v => Math.round(v * 100) + '%' });
+  txt(x, 'Amount left A', nar ? G.x - 20 : G.x, G.y - 20, { s: 13, w: 700, c: C.YE }); txt(x, nar ? 't (half-lives)' : 'Time t (half-lives)', G.x + G.w, G.y + G.h + 32, { a: 'right', s: 13, c: C.TM });
+  if ($('cv').checked) { const p = []; for (let q = 0; q <= END; q += 0.05) p.push([g.px(q), g.py(0.5 ** q)]); line(x, p, 'rgba(233,238,246,.75)', 1.8, [6, 5]); for (let k = 1; k < END; k++) disc(x, g.px(k), g.py(0.5 ** k), 3, '#e9eef6', null); }
+  if (t) { line(x, trace.map(p => [g.px(p[0]), g.py(p[1])]), C.YE, 3); }
+  disc(x, g.px(t), g.py(left / n), 5.5, C.YE, '#fff', 1.8);
+
+  const el = t * h, m = mark < 0 ? 'Tap one to mark it' : live[mark] ? 'Not decayed yet' : 'Decayed after ' + unit(f(when[mark], 2), 'half-lives');
+  const r = [['Time passed', unit(el >= 1000 ? Math.round(el / 10) * 10 : f(el, el < 100 ? 1 : 0), u)], ['Half-lives', f(t, 2)], ['Nuclei left', left]]; if ($('cv').checked) r.push(['Predicted', Math.round(n * 0.5 ** t)]); r.push(['Your marked nucleus', m, 1]);
+  LP('Share left after 2 half-lives', '25%'); LP('Number left after 2 half-lives', String(Math.round(n / 4))); LP('Half-life h', h + ' ' + u);
+  tiles($('out'), r, 'A = A₀(½)<sup>t/h</sup>');
+});
+}
+</script>
+<script src="../assets/game.js?v=8"></script>
+<style>.panel:not(.gm) .sfx{display:flex}</style>
+<script src="../assets/half-life-game.js?v=2"></script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'rerun',
+  predict: [
+    { control: 'iso', from: '0', to: '1', base: { n0: 20 }, read: 'Share left', name: 'the share left after 2 half-lives', say: 'The sample changes from iodine-131 to carbon-14, which decays far more slowly.' },
+    { control: 'n0', from: 10, to: 30, base: { iso: '0' }, read: 'Half-life h', name: 'the half-life', say: 'The iodine-131 sample goes from 100 nuclei to 900 nuclei.' },
+    { control: 'n0', from: 10, to: 30, base: { iso: '0' }, read: 'Number left', name: 'the number left after 2 half-lives', say: 'The iodine-131 sample goes from 100 nuclei to 900 nuclei.' },
+  ],
+  table: { skip: ['gd'], read: ['Half-lives', 'Nuclei left'], names: { iso: 'Isotope' } },
+});
+</script>
+</body>
+</html>

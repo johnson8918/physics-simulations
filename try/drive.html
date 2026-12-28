@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Drive look</title><style>body{font:12px monospace;margin:2px}iframe{border:1px solid #888}pre{margin:0;white-space:pre-wrap}</style></head><body>
+<button id="n">Next</button> <pre id="o">loading</pre><iframe id="f" aria-hidden="true"></iframe>
+<script>
+/* lv 0 wet, 1 snow, 2 ice. stops: metres, or splash, joined by commas. bad=1 leaves the brake off so that the car crashes */
+const q=new URLSearchParams(location.search),LV=+(q.get('lv')||0),stops=(q.get('stops')||'').split(',').filter(Boolean),W0=+(q.get('w')||1366),H0=+(q.get('h')||760);f.width=W0;f.height=H0;let W,G,hold=0,queue=[],si=0,times=[],errs=[],log=[],state='';
+addEventListener('error',e=>{document.getElementById('o').textContent='ERR '+e.message+' '+e.lineno});
+const put=s=>{o.textContent=s};
+setTimeout(()=>{f.src=(q.get('try')?'':'../')+'sph4u/banked-curve.html'+(q.get('tab')==='sim'?'':'#game')},4000);
+f.onload=()=>{W=f.contentWindow;if(W.location.href==='about:blank')return;W.addEventListener('error',e=>errs.push(e.message));const raf=W.requestAnimationFrame.bind(W);let lastT=0;W.requestAnimationFrame=c=>raf(t=>{if(hold){queue.push(c);return}const a=performance.now();c(t);const b=performance.now();if(W.GameTest&&W.GameTest.J.st==='drive')times.push([b-a,lastT?t-lastT:0]);lastT=t;after()});setTimeout(begin,1500)};
+const stars=()=>{const e=W.document.querySelector('.vw .st-r');return e?e.getAttribute('aria-label'):'-'};
+function begin(){const s=[...W.document.querySelectorAll('.gi button')].find(b=>/Start/.test(b.textContent));if(s)s.click();G=W.GameTest;if(q.get('tab')==='sim'){put('simulation, errors: '+(errs.join('; ')||'none'));return}
+ setTimeout(()=>{if(LV)G.level(LV);log.push('before: '+stars());setTimeout(()=>{const J=G.J;if(!q.get('look'))G.press();put('counting down')},600)},900)}
+const summ=()=>{const d=times.map(x=>x[0]).sort((a,b)=>a-b),g=times.map(x=>x[1]).filter(Boolean).sort((a,b)=>a-b),m=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);return `${times.length} frames: drawing mean ${m(d).toFixed(1)} ms, slowest 1 in 20 ${(d[Math.floor(d.length*.95)]||0).toFixed(1)} ms; between frames mean ${m(g).toFixed(1)} ms, 1 in 20 over ${(g[Math.floor(g.length*.95)]||0).toFixed(1)} ms`};
+function after(){if(!G)return;const J=G.J,Q=J.q;if(J.st==='drive'&&!q.get('bad')){const i=G.coming(Q.d),v=i<4?G.at(i,0).v0:20;G.lever(Math.max(-1,Math.min(1,(v-Q.v)*.5)))}
+ const s=stops[si];if(s&&J.st==='drive'){const hit=s==='splash'?Math.max(...J.spray)>.6&&Q.v>12:Q.d>=+s;if(hit){si++;hold=1;say('stopped at '+Math.round(Q.d)+' m, '+Q.v.toFixed(1)+' m/s, curve '+(Q.i+1)+' bend '+Q.e.toFixed(2)+', spray '+J.spray.map(z=>z.toFixed(2)))}}
+ if(J.st!==state){state=J.st;if(state==='end'){setTimeout(()=>{const n=(J.marks.p||[]).length;log.push('speeds '+J.went.map(v=>v.toFixed(1))+' for '+J.c.map((c,i)=>G.at(i,0).v0.toFixed(1))+', started at '+J.v0);log.push('end: '+(J.won?'delivered':'not delivered')+', crashes '+Q.lost+', '+stars()+', marks kept '+n);say(summ())},2500)}else if(state==='drive')put('driving')}}
+const say=s=>put(log.concat(s,'errors: '+(errs.join('; ')||'none')).join('\n'));
+n.onclick=()=>{hold=0;const k=queue;queue=[];put('driving on');k.forEach(c=>W.requestAnimationFrame(c))};
+</script></body></html>

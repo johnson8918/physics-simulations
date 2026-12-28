@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sound waves in air · SPH3U</title>
+<meta name="description" content="Find a hidden goose from the echo of a clap, or watch air particles wiggle in place while a sound wave travels past them.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=81"></script>
+<script src="../assets/site.js?v=126"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>On a colder day, will the echo from the same spot take more time, less time or the same time?</span></p>
+      <p><b>Try</b> <span>Sketch the path of the sound from the clap back to Mr.&nbsp;Li before you calculate anything.</span></p>
+      <p><b>Explain</b> <span>How can you tell which echo came from the goose? What does the echo from a wall tell you?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>A sound travels from the speaker to your ear. Does the air near the speaker travel to your ear too?</span></p>
+      <p><b>Try</b> <span>Send one pulse and watch only the yellow particle. Then play a tone and follow a particle farther away.</span></p>
+      <p><b>Explain</b> <span>Which way do the particles move compared with the wave? What changes when you raise the frequency, and what stays the same?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Sound waves in air</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="row"><button class="btn acc" id="gcl">Clap</button></div>
+    <div class="ctl"><label for="gd">Distance d from Mr.&nbsp;Li to the goose <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="1" max="200" step="0.1" value="10" data-unit="m"></div>
+    <div class="row"><button class="btn acc" id="ggo" disabled>Send Mr.&nbsp;Li</button><button class="btn" id="gnew">New hunt</button></div>
+    <p id="score">Pages back: 0 of 5</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">A speaker pushes on the air in a 2.0 m tube. The yellow particle is one bit of air. C marks a compression and R a rarefaction.</p>
+    <div class="seg" role="group" aria-label="Sound" id="mode"><button data-v="tone" aria-pressed="true">Steady tone</button><button data-v="pulse" aria-pressed="false">One pulse</button></div>
+    <div class="ctl"><label for="fr">Frequency f <output id="fro"></output></label><input type="range" id="fr" min="200" max="900" step="20" value="400"></div>
+    <div class="ctl"><label for="am">Amplitude A <output id="amo"></output></label><input type="range" id="am" min="1" max="5" step="0.5" value="4"></div>
+    <p class="dr-hint">Drag the knob on the tube to pick the particle.</p>
+    <div class="ctl dr"><label for="ps">Yellow particle at <output id="pso"></output></label><input type="range" id="ps" min="0.2" max="1.8" step="0.05" value="0.8" data-unit="m"></div>
+    <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Start again</button></div>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Distances along the ground are to scale. People, lockers and the goose are drawn larger. Uses <span class="nb">v = 331.4 + 0.606T</span>. The echo from a real goose would be too faint to hear.</p></div><div class="forS"><p>Slowed down 600 times, with the wiggles drawn far larger than life. Air at 20 °C, so <span class="nb">v = 331.4 + 0.606T = 343.5 m/s</span>.</p></div></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/sound.js?v=23"></script>
+<script>
+{
+Sfx.use('pure');
+const { $, C, TAU, f, clamp, fit, back, txt, rr, line, arrow, disc, nice, axes, tiles, unit, set, seg, loop, reduce , LS, LR, LP } = Kit;
+const V = 343.5, RHO = 1.2, LEN = 2, SLOW = 600; let mode = 'tone', t = 0.0045, on = !reduce;
+seg($('mode'), v => { mode = v; t = 0; on = true; });
+$('go').onclick = () => { if (mode === 'pulse' && t > LEN / V + 1.2 / +$('fr').value) t = 0; on = !on; }; $('re').onclick = () => { t = 0; on = true; };
+$('fr').oninput = () => { if (mode === 'pulse') t = 0; };
+const N = 490, DOTS = Array.from({ length: N }, (_, i) => { const c = 49, r = N / c; return [((i % c) - 0.5 + (Math.random() - 0.5) * 0.95) / 46, (Math.floor(i / c) + 0.5 + (Math.random() - 0.5) * 0.8) / r]; });
+/* displacement s and pressure change, at distance d and time t; u counts cycles since the wave arrived */
+const wave = (d, t, A, fr) => { const u = fr * (t - d / V); if (u <= 0) return [0, 0]; if (mode === 'pulse') return u >= 1 ? [0, 0] : [A * Math.sin(Math.PI * u) ** 2, RHO * V * A * Math.PI * fr * Math.sin(TAU * u)]; return [A * Math.sin(TAU * u), RHO * V * A * TAU * fr * Math.cos(TAU * u)]; };
+
+loop((dt, T) => {
+  if (window.Game && Game.on) return Game.draw(T * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), fr = +$('fr').value, A = +$('am').value * 1e-6, d0 = +$('ps').value, lam = V / fr;
+  /* heard at its real pitch, though the picture is slowed down */
+  if (on && dt && mode === 'tone') Sfx.hold('pure', 0.25 + 0.75 * A / 5e-6, fr / 400);
+  if (on) t += dt / SLOW; if (mode === 'pulse' && t > LEN / V + 1.6 / fr) on = false;
+  $('fro').textContent = f(fr, 0) + ' Hz'; $('amo').textContent = f(A * 1e6) + ' µm'; $('pso').textContent = f(d0, 2) + ' m'; set($('go'), on ? 'Pause' : 'Play');
+  back(x, W, H);
+  const L = nar ? 46 : 74, R = W - (nar ? 14 : 28), wd = R - L, X = d => L + d / LEN * wd, big = (nar ? 8.5 : 17) / 5e-6, top = nar ? 26 : 40, low = !nar && H < 460, th = H * (nar ? 0.27 : low ? 0.25 : 0.29), s = d => wave(d, t, A, fr);
+
+  /* tube, speaker and air */
+  x.fillStyle = 'rgba(120,160,230,.08)'; x.fillRect(L, top, wd, th); line(x, [[L, top], [R, top]], '#8a9ab5', 2.4); line(x, [[L, top + th], [R, top + th]], '#8a9ab5', 2.4);
+  const cone = X(0) + s(0)[0] * big, bw = nar ? 16 : 26; x.fillStyle = '#33415c'; x.strokeStyle = '#cfd8e6'; x.lineWidth = 1.8; rr(x, L - bw - (nar ? 18 : 30), top + th * 0.28, bw, th * 0.44, 4); x.fill(); x.stroke();
+  x.fillStyle = '#ff9f43'; x.beginPath(); x.moveTo(L - (nar ? 18 : 30), top + th * 0.34); x.lineTo(cone, top + 2); x.lineTo(cone, top + th - 2); x.lineTo(L - (nar ? 18 : 30), top + th * 0.66); x.closePath(); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke();
+  const r = nar ? 2 : 2.9; x.fillStyle = '#7fd4f7'; x.beginPath(); for (const [u, v] of DOTS) { const d = u * LEN, px = X(d) + s(d)[0] * big, py = top + 6 + v * (th - 12); if (px > R - r || px < cone + r || Math.abs(d - d0) < 0.012) continue; x.moveTo(px + r, py); x.arc(px, py, r, 0, TAU); } x.fill();
+  const fx = X(d0), fy = top + th * 0.5, sx = s(d0)[0] * big, Ap = A * big;
+  line(x, [[fx, top + 3], [fx, top + th - 3]], 'rgba(255,214,10,.75)', 1.5, [4, 4]); disc(x, fx + sx, fy, nar ? 5 : 7, C.YE, '#0a101d', 1.8);
+  txt(x, nar ? 'Wave travels this way' : 'The wave travels this way', L, nar ? 13 : 20, { s: nar ? 12 : 14, w: 700, c: C.TM }); { const w = Kit.width(x, nar ? 'Wave travels this way' : 'The wave travels this way', nar ? 12 : 14, 700); arrow(x, L + w + 8, nar ? 13 : 20, L + w + (nar ? 44 : 70), nar ? 13 : 20, C.TM, 2.6); }
+  /* centres of compressions and rarefactions */
+  const cy = top + th + (nar ? 11 : 15); const mark = (u, c, col) => { const d = V * (t - u / fr); if (d > 0.02 && d < LEN - 0.02) txt(x, c, X(d), cy, { a: 'center', s: nar ? 13 : 16, w: 800, c: col }); };
+  if (mode === 'pulse') { mark(0.25, 'C', C.OR); mark(0.75, 'R', C.CY); } else for (let k = 0; k < fr * t; k++) { mark(k, 'C', C.OR); mark(k + 0.5, 'R', C.CY); }
+
+  /* pressure along the tube, lined up with it */
+  const pm = nice(RHO * V * 5e-6 * TAU * fr * 1.05 * (mode === 'pulse' ? 0.5 : 1)), gy = cy + (nar ? 27 : low ? 32 : 38), gh = H * (nar || low ? 0.17 : 0.18), g = axes(x, { x: L, y: gy, w: wd, h: gh, x0: 0, x1: LEN, y0: -pm, y1: pm, xt: 0.5, yt: pm, s: nar ? 10.5 : 12, fx: v => f(v, 1), fy: v => v ? f(v, pm < 2 || pm % 1 ? 1 : 0) : '0' });
+  txt(x, 'Pressure change (Pa)', L, gy - (nar ? 9 : 13), { s: nar ? 12 : 13, w: 700, c: C.TX }); txt(x, nar ? 'd (m)' : 'Distance (m)', R, gy - (nar ? 9 : 13), { a: 'right', s: nar ? 12 : 13, c: C.TM });
+  { const p = []; for (let i = 0; i <= 260; i++) { const d = LEN * i / 260; p.push([X(d), g.py(s(d)[1])]); } line(x, p, C.GN, 2.8); }
+
+  /* displacement of the yellow particle against time */
+  const y2 = gy + gh + (nar ? 40 : low ? 46 : 56), h2 = H - y2 - (nar ? 20 : 26), sp = 0.012, t1 = Math.max(sp, t), t0 = t1 - sp, am = 5, q = axes(x, { x: L, y: y2, w: wd, h: h2, x0: t0 * 1000, x1: t1 * 1000, y0: -am, y1: am, xt: 2, yt: 5, s: nar ? 10.5 : 12, fx: v => f(v, 0) });
+  txt(x, nar ? 'Yellow particle: displacement (µm)' : 'Displacement of the yellow particle (µm)', L, y2 - (nar ? 9 : 13), { s: nar ? 12 : 13, w: 700, c: C.YE }); txt(x, nar ? 't (ms)' : 'Time (ms)', R, y2 - (nar ? 9 : 13), { a: 'right', s: nar ? 12 : 13, c: C.TM });
+  { const p = []; for (let i = 0; i <= 260; i++) { const u = t0 + sp * i / 260; if (u > t) break; p.push([q.px(u * 1000), q.py(wave(d0, u, A, fr)[0] * 1e6)]); } if (p.length > 1) { line(x, p, C.YE, 2.8); const e = p[p.length - 1]; disc(x, e[0], e[1], nar ? 4 : 5, C.YE, '#fff', 1.6); } }
+
+  Drag.show(x, [{ x: fx, y: top + (nar ? 5 : 0), R: 8, dir: 'ew', set: { ps: a => (a - L) / wd * LEN } }]);
+  LP('Speed of the sound', f(V, 0) + ' m/s');
+  tiles($('out'), [['Wave has travelled', unit(f(Math.min(t * V, 99.9)), 'm')], ['Particle is off centre by', unit(f(Math.abs(s(d0)[0]) * 1e6), 'µm')], ['Wavelength λ', unit(f(lam, 2), 'm')], ['Period T', unit(f(1000 / fr, 2), 'ms')]], mode === 'tone' && LS('fr') ? `Speaker: y = ${f(A * 1e6)} sin(360° × ${f(fr, 0)}t), with y in µm` : 'v = f λ');
+});
+}
+</script>
+<script src="../assets/game.js?v=8"></script>
+<style>.panel:not(.gm) .sfx{display:flex}</style>
+<script>
+/* The game: Mr. Li claps in the dark, and the time of the echo tells how far away the goose with the answer key is */
+{
+const { $, C, D, TAU, f, clamp, mix, fit, txt, width, disc, tiles, unit, set } = Kit;
+/* ---------- the physics: distance in metres, time in seconds. The sound goes out at v, and each echo is back after 2d/v */
+const speed = T => 331.4 + 0.606 * T, NET = 1; /* the net reaches this far each way */
+const echoes = r => [[r.d, 1], ...(r.shut ? [[r.L - r.p, 0]] : []), ...(r.back ? [[r.p, -1]] : [])].map(([d, who]) => ({ d, who, t: 2 * d / r.v })).sort((a, b) => a.t - b.t);
+/* a new hiding place. L: length of the hallway, field or rink as drawn, p: where he claps, from the left end, d: from him to the goose */
+const PLACES = [
+  () => { const v = Math.round(speed(Game.rnd(20, 28, 1))); return { at: 'hall', v, say: 'v', L: 90, p: 0, d: Game.rnd(24, 42, 0.1), tm: 0.6 }; },
+  () => { const T = Game.rnd(-25, -10, 1); return { at: 'field', T, v: speed(T), say: 'T', L: 110, p: 0, d: Game.rnd(30, 52, 0.1), tm: 0.6 }; },
+  () => { const T = Game.rnd(3, 9, 1); return { at: 'hall', T, v: speed(T), say: 'T', L: Game.rnd(84, 92, 0.1), p: 0, d: Game.rnd(46, 74, 0.1), shut: 1, tm: 0.6 }; },
+  () => { const T = Game.rnd(-20, -8, 1); return { at: 'rink', T, v: speed(T), say: 'T', L: 61, p: Game.rnd(17, 27, 0.5), d: Game.rnd(24, 35, 0.1), shut: 1, back: 1, know: 1, tm: 0.35 }; },
+  () => { const T = Game.rnd(34, 44, 1); return { at: 'hall', T, v: speed(T), say: '?', L: Game.rnd(80, 92, 0.1), p: 0, d: Game.rnd(30, 74, 0.1), shut: 1, know: 1, hot: 1, tm: 0.6 }; },
+];
+/* fair: the echoes stand apart on the screen, and guessing 343.5 m/s where the air is colder or warmer misses */
+const fair = (r, n) => { const e = echoes(r); return e.every((q, i) => q.t >= 0.1 && q.t < r.tm * 0.94 && (!i || q.t - e[i - 1].t >= r.tm * 0.11)) && (!n || Math.abs(r.d * (343.5 / r.v - 1)) > 1.15); };
+const hide = n => { let r; do r = PLACES[n](); while (!fair(r, n)); return r; };
+/* ---------- the drawing. People and things in metres, k pixels to a metre, much larger than the distances along the ground */
+const INK = '#14202e', dark = (c, q = 0.78) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * q).toString(16).padStart(2, '0')).join(''), soft = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = clamp(Math.hypot(dx, dy), Math.abs(p - q) + 1e-3, p + q - 1e-4), t = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(t), a[1] + p * Math.sin(t)]; };
+/* an outlined limb through points p with a width at each. e: the outline */
+function limb(x, p, w, col, e) {
+  const go = g => { x.beginPath(); p.forEach(([a, b], i) => { x.moveTo(a + w[i] / 2 + g, b); x.arc(a, b, w[i] / 2 + g, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, r = w[i] / 2 + g, s = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * s, d - v * s); x.lineTo(c + u * s, d + v * s); x.closePath(); } }); x.fill('nonzero'); };
+  if (e) { x.fillStyle = INK; go(e); } x.fillStyle = col; go(0);
+}
+/* a closed shape through points (four numbers: a curve), with an outline e wide */
+const trace = (x, q) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); };
+function form(x, q, col, e, edge = INK) { trace(x, q); x.closePath(); x.lineJoin = 'round'; if (col) { x.fillStyle = col; x.fill(); } if (e) { x.strokeStyle = edge; x.lineWidth = e; x.stroke(); } }
+const pen = (x, q, col, w) => { trace(x, q); x.strokeStyle = col; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
+const box = (x, l, t, w, h, col, e, edge) => form(x, [[l, t], [l + w, t], [l + w, t + h], [l, t + h]], col, e, edge);
+const seeded = n => { let s = n * 7919 + 13; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
+
+/* ---- Mr. Li from the side, facing right. His head is 10 units in radius */
+const FACE = 'M-6.2 6.2Q-9.8 2 -9 -3Q-7 -10 1 -10Q7.7 -9.8 8.5 -4.2Q8.8 -2.4 8.4 -1Q9.3 .6 10.5 2Q11.3 3.3 9.9 3.75Q9.1 3.85 8.95 4.25Q8.85 4.75 9.45 5.1Q9.95 5.55 9.05 6.05Q9.8 6.55 9.2 7.2Q8.5 7.65 8.8 8.3Q8.95 10 6.4 10.4Q3.2 10.85 0 9.65Q-3.8 8.2 -6.2 6.2Z';
+const LOCKS = 'M-6.6 5Q-11.2 2 -11.2 -4Q-11.4 -11 -5 -12.8Q1 -15.2 6.8 -12.4Q11 -10 9.6 -5.4L8 -3.8L6.8 -6.2L5 -3.6L3.4 -6L1.4 -3.4L.1 -1.6L-.4 1L-1.9 .6L-2.4 -1.6L-4.7 -1L-4.4 3.6Q-6 3.8 -6.6 5Z';
+const SKIN = '#f0bd93', TOP = '#ffc93c', JEANS = '#3f62a0', HEAD = 0.13;
+function head(x, a, b, r, turn, mood, snow) {
+  const e = clamp(r * 0.13, 1.1, 2.4) * 10 / r, z = Math.max(1, 6 / r); x.save(); x.translate(a, b); x.rotate(turn); x.scale(r / 10, r / 10); x.lineJoin = x.lineCap = 'round';
+  const E = list => { for (const [d, fill, edge, w = 1] of list) { const p = Game.path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(p); } } };
+  E([[FACE, SKIN, INK, e], ['M-4.8 7.4Q0 10.2 4.4 9.6Q8.4 9.4 8.6 6.6Q4 8.4 -1 5.6Z', dark(SKIN, 0.9)], [LOCKS, '#1b1d26', INK, e], ['M-8 -5Q-6 -10 -1 -11M-4 -5Q-1 -9.4 4 -10.4M1.6 -6.4Q4 -8.8 7 -9.2', 0, '#5d6980', 1.1], ['M-4.6 1.6Q-4.6 -.8 -2.8 -.6Q-1.2 0 -1.8 2.4Q-2.4 4.4 -3.6 4Q-4.6 3.4 -4.6 1.6Z', SKIN, INK, e * 0.7], ['M-3.6 2.9Q-2.6 2.6 -2.9 .6M8.5 2.5Q7.9 3 8.5 3.7M8.7 7.6Q8.3 7.7 7.9 7.4', 0, 'rgba(120,66,34,.75)', 0.6]]);
+  const brow = q => E([[q, 0, '#1b1d26', 1.7 * z]]);
+  if (mood === 'wow') { E([['M4.5 0A1.85 2.4 0 1 0 8.2 0A1.85 2.4 0 1 0 4.5 0Z', '#fff', INK, 0.9], ['M5.9 .2A.95 1 0 1 0 7.8 .2A.95 1 0 1 0 5.9 .2Z', INK]]); brow('M3.4 -5.2Q5.6 -6.8 7.8 -5.4'); }
+  else if (mood === 'glee') { E([['M5 .8Q6.4 -1.8 7.8 .8', 0, INK, 1.4 * z]]); brow('M3.6 -4.2Q5.6 -6 7.8 -4.6'); }
+  else if (mood === 'ouch') { E([['M5 -1.4L7.4 .2L5.2 1.6', 0, INK, 1.4 * z]]); brow('M3.6 -4.6L7.8 -3.2'); }
+  else if (mood === 'hush') { E([['M5 .2Q6.4 1.4 7.8 .2', 0, INK, 1.4 * z]]); brow('M3.6 -4Q5.6 -5.2 7.8 -4'); }
+  else { E([['M5.55 0A1 1.4 0 1 0 7.55 0A1 1.4 0 1 0 5.55 0Z', INK]]); brow('M3.8 -3.8Q5.8 -5 7.8 -4'); }
+  E([['M-3 -.2L4.3 -.7', 0, INK, 1.5 * z], ['M4.3 -2.9L8.4 -2.9L8.4 2.5L4.3 2.5Z', 'rgba(255,255,255,.3)', INK, 1.6 * z], ['M8.5 -.4L9.3 .4', 0, INK, 1.4 * z]]);
+  E(mood === 'wow' ? [['M5.5 6.6Q5.6 4.9 7.4 5Q9.2 5.2 9.1 7Q8.8 8.8 7.2 8.7Q5.6 8.5 5.5 6.6Z', '#5b1d22', INK, 0.8]] : mood === 'glee' ? [['M3.6 4.5Q6.4 5.5 9 5.6Q8 9.6 5.4 8.3Q3.9 7.2 3.6 4.5Z', '#5b1d22', INK, 1], ['M4.2 5Q6.6 5.8 8.7 5.9L8.3 7Q6 6.9 4.5 6.1Z', '#fff']] : mood === 'ouch' ? [['M5 7.2Q5.9 5.4 6.8 6.8Q7.7 8 9 6.1', 0, INK, 1.3 * z]] : mood === 'hush' ? [['M6 6.2L9 6', 0, INK, 1.3 * z]] : [['M4.4 5.4Q6.4 7.6 9 6', 0, INK, 1.3 * z]]);
+  if (snow) E([['M-10.6 -7.6Q-12.4 -11 -8.6 -12.6Q-8 -17 -3 -16.4Q.6 -19.4 4.4 -16.4Q9.6 -16.4 9.6 -12.4Q12.6 -10.6 10 -7.6Q6 -9.6 2 -8.4Q-4 -10 -10.6 -7.6Z', '#fff', INK, e]]);
+  x.restore();
+}
+/* a brown shoe: the sole at y = 0, the ankle above x = 0, toes to the right, in metres */
+const SHOE = [['M-.088 -.03L-.088 -.002L-.024 -.002L-.02 -.02L.19 -.014L.19 -.03Z', '#2a2230', 1], ['M-.07 -.13Q-.1 -.07 -.088 -.028L.186 -.026Q.2 -.062 .14 -.074Q.07 -.084 .054 -.134Z', '#8a4f28', 1], ['M.05 -.11L.082 -.092M.066 -.092L.1 -.076', 0, 0, '#f2dcc0', 0.009], ['M.13 -.062Q.156 -.06 .17 -.048', 0, 0, '#c07c48', 0.009]];
+/* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
+function foot(x, e, shade) { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, col, w] of SHOE) { const p = Game.path(d); if (fill) { x.fillStyle = shade ? dark(fill, 0.8) : fill; x.fill(p); } if (edge || col) { x.strokeStyle = col || INK; x.lineWidth = w || e; x.stroke(p); } } }
+const HANDS = 0.2, ARM = [0.27, 0.245], LEG = [0.42, 0.41], HIP = 0.875, STEP = 0.62; /* STEP: how far he gets with one step */
+/* q: { walk: metres walked (in his own size) or null, clap: 0 apart to 1 together or null, hold: { g: where his far hand is on the pole, a: which way the pole points } or null, hand: where the near hand is when it holds something else, mood, lean, snow }
+   returns where his near hand is, in pixels */
+function man(x, px, py, k, q) {
+  const e = clamp(k * 0.02, 1.1, 2.4), lean = (q.lean || 0) * D, go = q.walk !== null && q.walk !== undefined, ph = go ? q.walk / STEP / 2 : 0, bob = go ? 0.014 * Math.cos(ph * 2 * TAU) : 0, hip = [0, (go ? HIP : 0.907) + bob - (q.dip || 0)], up = [Math.sin(lean), Math.cos(lean)], fw = [up[1], -up[0]];
+  const P = p => [px + p[0] * k, py - p[1] * k], in2 = (a, b) => [hip[0] + up[0] * a + fw[0] * b, hip[1] + up[1] * a + fw[1] * b], at = (a, b) => P(in2(a, b)), T = 0.5, sh = in2(T - 0.03, 0.005);
+  /* a foot stays put on the ground for half of each cycle, and swings forward for the other half */
+  const step = a => { a -= Math.floor(a); if (a < 0.5) return [STEP * (0.5 - 2 * a), 0, 0]; const u = (a - 0.5) * 2; return [STEP * (-0.5 + soft(u)), 0.1 * Math.sin(Math.PI * u), 0.42 * Math.sin(Math.PI * u) * (1 - u) * 2 - 0.18 * u * (1 - u) * 4 * u]; };
+  const leg = f => { const s = go ? step(ph + (f ? 0.5 : 0)) : [f ? 0.09 : -0.09, 0, 0], c = f ? dark(JEANS, 0.74) : JEANS, an = [s[0], s[1] + 0.09], kn = joint(hip, an, ...LEG, 1), [a, b] = P([s[0], s[1]]); limb(x, [P([mix(an[0], kn[0], 0.4), mix(an[1], kn[1], 0.4)]), P(an)], [0.084 * k, 0.084 * k], f ? '#d5dce6' : '#fbfcfe', e); x.save(); x.translate(a, b); x.scale(k, k); x.rotate(s[2]); foot(x, e / k, f); x.restore(); const cu = [mix(an[0], kn[0], 0.1), mix(an[1], kn[1], 0.1)]; cuffed(x, P(kn), P(an), 0.115 * k, 0.114 * k, INK, e, () => limb(x, [hip, kn, cu].map(P), [0.175 * k, 0.138 * k, 0.108 * k], c, e)); if (k > 45) { const K = P(kn); pen(x, [[K[0] - 0.05 * k, K[1] + 0.012 * k], [K[0] - 0.01 * k, K[1] + 0.03 * k, K[0] + 0.03 * k, K[1] + 0.014 * k]], dark(c, 0.74), e * 0.7); } };
+  /* a sleeve to the wrist and a rounded hand with a thumb. aim: which way the fingers point; side: the side the thumb is on */
+  const arm = (w, f, bend, aim, side, fist) => {
+    const s = [sh[0] + (f ? 0.03 : 0), sh[1]], el = joint(s, w, ...ARM, bend), r = Math.hypot(w[0] - s[0], w[1] - s[1]), m = ARM[0] + ARM[1] - 1e-3; if (r > m) w = [s[0] + (w[0] - s[0]) * m / r, s[1] + (w[1] - s[1]) * m / r];
+    const c = f ? dark(TOP, 0.8) : TOP, sk = f ? dark(SKIN, 0.86) : SKIN, a = aim === null ? Math.atan2(w[1] - el[1], w[0] - el[0]) : aim, g = [Math.cos(a), Math.sin(a)], n = [-g[1] * side, g[0] * side], J = (u, v) => P([w[0] + g[0] * u + n[0] * v, w[1] + g[1] * u + n[1] * v]);
+    const shape = z => { limb(x, [J(0.005, 0), J(0.045, 0), J(fist ? 0.06 : 0.095, 0)], [0.075 * k + z, 0.1 * k + z, (fist ? 0.095 : 0.078) * k + z], z ? INK : sk, 0); limb(x, [J(0.02, 0.03), J(fist ? 0.065 : 0.055, fist ? 0.045 : 0.068)], [0.044 * k + z, 0.038 * k + z], z ? INK : sk, 0); };
+    shape(2 * e); shape(0); limb(x, [s, el, w].map(P), [0.125 * k, 0.106 * k, 0.088 * k], c, e); limb(x, [[mix(el[0], w[0], 0.84), mix(el[1], w[1], 0.84)], w].map(P), [0.09 * k, 0.088 * k], dark(c, 0.84), 0); return J(0.05, 0);
+  };
+  let near, far; /* where the wrists are */
+  if (q.clap !== null && q.clap !== undefined) { const o = 1 - q.clap; far = [[0.33 + 0.02 * o, 1.06 - 0.13 * o], -1, 0.35 - 0.35 * o, 1]; near = [[0.33 - 0.03 * o, 1.165 + 0.16 * o], -1, 0.25 + 0.35 * o, -1]; }
+  else if (q.hold) { /* both hands round one straight pole: the far hand at hold.g, the near hand further down it */
+    const { g, a } = q.hold, grip = p => { const t = Math.atan2(p[1] - sh[1], p[0] - sh[0]); return [[p[0] - 0.05 * Math.cos(t), p[1] - 0.05 * Math.sin(t)], -1, t, 1, 1]; }; far = grip(g); near = grip([g[0] - HANDS * Math.cos(a), g[1] - HANDS * Math.sin(a)]);
+  }
+  else if (q.hand) { near = [q.hand, q.hand[1] > 1.3 ? -1 : -1, null, 1, 1]; far = [[0.02, 0.86], -1, null, -1]; }
+  else { const s = go ? Math.sin(ph * TAU) : 0; near = [[0.03 + 0.2 * s, 0.875 + 0.05 * Math.abs(s)], -1, null, 1]; far = [[0.05 - 0.2 * s, 0.875 + 0.05 * Math.abs(s)], -1, null, 1]; }
+  arm(far[0], 1, far[1], far[2], far[3], far[4]); leg(1); leg(0);
+  /* neck, sweater and head */
+  form(x, [at(T - 0.02, -0.05), at(T + 0.13, -0.036), at(T + 0.13, 0.05), at(T - 0.02, 0.056)], dark(SKIN, 0.88), e);
+  const B = [[-0.07, -0.092], [T * 0.4, -0.106], [T - 0.06, -0.118], [T + 0.036, -0.112, T + 0.048, -0.054], [T + 0.052, 0.046], [T + 0.03, 0.098, T - 0.05, 0.108], [T * 0.45, 0.116], [-0.07, 0.098]].map(p => p.length === 4 ? [...at(p[0], p[1]), ...at(p[2], p[3])] : at(...p));
+  form(x, B, TOP, 0); form(x, [at(-0.07, -0.092), at(T * 0.4, -0.106), at(T - 0.06, -0.118), at(T + 0.04, -0.07), at(T * 0.75, -0.058), at(T * 0.35, -0.05), at(-0.07, -0.046)], dark(TOP, 0.86), 0); form(x, [at(-0.07, -0.092), at(-0.02, -0.096), at(-0.02, 0.102), at(-0.07, 0.098)], dark(TOP, 0.8), 0); form(x, [at(T + 0.005, -0.066), at(T + 0.082, -0.054), at(T + 0.082, 0.062), at(T + 0.005, 0.07)], dark(TOP, 0.88), e * 0.8); form(x, B, 0, e);
+  head(x, ...at(T + 0.2, 0.026), HEAD * k, lean * 0.4 + (q.nod || 0), q.mood, q.snow);
+  if (q.pole) q.pole();
+  return arm(near[0], 0, near[1], near[2], near[3], near[4]);
+}
+/* the landing net, one stiff straight piece: pole and hoop on one line. g: where the upper hand holds it, a: which way it points (on the screen, in radians), slide: how far the
+   hands have moved up the pole. part 0: all that is behind something in the net, 1: all that is in front of it, 2: only the pole below that hand. up: how high the bag stands over what is in it, 0 when it hangs empty */
+const HOOP = 0.44, SHAFT = 0.75, BUTT = 0.3; /* half the length of the hoop; the pole above and below that hand */
+function net(x, g, a, k, part, up = 0, slide = 0, lag = 0) {
+  const e = clamp(k * 0.02, 1.1, 2.4), c = Math.cos(a), s = Math.sin(a), at = t => [g[0] + c * t * k, g[1] + s * t * k], n0 = SHAFT - slide, m = at(n0 + HOOP), A = at(n0), B = at(n0 + 2 * HOOP), w = 0.036 * k, thin = 0.075 * k;
+  const rim = front => { const lo = c < 0 !== front; for (const [col, l] of [[INK, w + 1.7 * e], [front ? '#e3e9ef' : '#c4ced8', w]]) { x.beginPath(); x.ellipse(...m, HOOP * k, thin, a, lo ? 0 : Math.PI, lo ? Math.PI : TAU); x.strokeStyle = col; x.lineWidth = l; x.lineCap = 'butt'; x.stroke(); } };
+  const shaft = to => { const z = at(-BUTT - slide), u = at(-BUTT - slide + 0.15); pen(x, [z, to], INK, 0.045 * k + 1.6 * e); pen(x, [z, to], '#c98242', 0.045 * k); pen(x, [z, u], '#2f6f8f', 0.05 * k); };
+  if (part === 2) shaft(at(0.06)); else if (!part) rim(false); else {
+    /* the bag: hanging down from the hoop, or standing over what has been caught */
+    const drop = [m[0] + lag * k, Math.max(A[1], B[1]) + 0.24 * k], hang = [A, [mix(A[0], drop[0], 0.2), mix(A[1], drop[1], 0.9), ...drop], [mix(B[0], drop[0], 0.2), mix(B[1], drop[1], 0.75), ...B]], top = m[1] - up * k, stood = [A, [A[0] - 0.02 * k, top + 0.02 * k, m[0], top], [B[0] + 0.02 * k, top + 0.02 * k, ...B]], q = up ? stood : hang;
+    const shape = () => { trace(x, q); if (up) x.ellipse(...m, HOOP * k, thin, a, 0, Math.PI); x.closePath(); }; shape(); x.fillStyle = up ? 'rgba(236,246,250,.08)' : 'rgba(236,246,250,.3)'; x.fill(); x.save(); shape(); x.clip(); const ys = [A[1], B[1], up ? top : drop[1]], xs = [A[0], B[0], drop[0]], l = Math.min(...xs) - 0.1 * k, t = Math.min(...ys) - 0.1 * k; mesh(x, l, t, Math.max(...xs) + 0.1 * k - l, Math.max(...ys) + 0.15 * k - t, k); x.restore(); trace(x, q); x.strokeStyle = '#f4fafc'; x.lineWidth = e * 0.8; x.lineCap = 'round'; x.stroke();
+    if (!up) rim(false); rim(true); shaft(A);
+  }
+}
+function mesh(x, l, t, w, h, k) { const s = Math.max(7, 0.12 * k); x.beginPath(); for (let i = -h; i < w + h; i += s) { x.moveTo(l + i, t); x.lineTo(l + i + h, t + h); x.moveTo(l + i, t); x.lineTo(l + i - h, t + h); } x.strokeStyle = 'rgba(244,250,252,.72)'; x.lineWidth = Math.max(0.8, 0.012 * k); x.stroke(); }
+
+/* ---- the Canada goose, facing left, its feet at (a, b). o: { look: head turned up, open: beak open 0 to 1, flap: wings up 0 to 1, page: has the page in its beak, rise: legs straight, chest and head up, 0 to 1, t } */
+function goose(x, a, b, k, o = {}) {
+  const e = clamp(k * 0.017, 1.1, 2.4), M = v => v * k, F = (q, c, w = e) => form(x, q.map(p => p.map(M)), c, w), f = o.flap || 0, h = 0.075 * (o.rise || 0); x.save(); x.translate(a, b); x.scale(o.right ? 1 : -1, 1);
+  for (const s of [-0.03, 0.09]) { pen(x, [[M(s), M(-0.2 - h)], [M(s + 0.01), M(-0.02)]], INK, M(0.03) + 1.4 * e); pen(x, [[M(s), M(-0.2 - h)], [M(s + 0.01), M(-0.02)]], '#4a4038', M(0.03)); F([[s - 0.02, 0], [s + 0.02, -0.035], [s + 0.11, 0]], '#4a4038', e * 0.8); }
+  x.translate(0, M(-0.3 - h)); x.rotate(-0.17 * (o.rise || 0)); x.translate(0, M(0.3)); /* the whole body goes up on its legs, and the chest tips up */
+  F([[-0.36, -0.36], [-0.3, -0.42], [-0.16, -0.44], [0.02, -0.53, 0.17, -0.46], [0.27, -0.38, 0.22, -0.26], [0.12, -0.13, -0.04, -0.15], [-0.22, -0.17, -0.36, -0.36]], '#a98a68'); F([[0.2, -0.43], [0.27, -0.36, 0.22, -0.26], [0.13, -0.14, 0, -0.16], [0.13, -0.24, 0.2, -0.43]], '#e8d9c0', 0); F([[-0.36, -0.36], [-0.24, -0.27, -0.12, -0.2], [-0.22, -0.2, -0.36, -0.36]], '#fff', 0);
+  { x.save(); x.translate(M(0.1), M(-0.4)); x.rotate(f * 1.15); x.translate(M(-0.1), M(0.4)); F([[-0.33 - 0.06 * f, -0.375], [-0.1, -0.46, 0.1, -0.4], [0.08, -0.24, -0.1, -0.27], [-0.24, -0.29, -0.33 - 0.06 * f, -0.375]], '#7d6247', e * 0.8); for (const j of [0, 0.045, 0.09]) pen(x, [[M(-0.2 + j), M(-0.355 + j * 0.5)], [M(-0.08 + j), M(-0.3 + j * 0.2), M(0.03 + j * 0.3), M(-0.33 + j * 0.4)]], '#a98a68', e * 0.8); x.restore(); }
+  const n = Math.sin((o.t || 0) * 1.3) * 0.006, hx = 0.25 + n, hy = o.low ? -0.62 : -0.8; for (const [c, w] of [[INK, 0.085 * k + 2 * e], ['#1d222b', 0.085 * k]]) pen(x, [[M(0.17), M(-0.4)], [M(0.3), M(-0.56), M(hx), M(hy)]], c, w);
+  x.translate(M(hx), M(hy)); x.rotate(-(o.look || 0)); x.rotate(0.17 * (o.rise || 0)); beak(x, k, e, o); x.restore();
+}
+/* its head, facing right, at (0, 0), in metres times k */
+function beak(x, k, e, o) {
+  const F = (q, c, w = e) => form(x, q.map(p => p.map(v => v * k)), c, w), g = 0.3 * (o.open || 0), P = (a, b, t) => [a * Math.cos(t) - b * Math.sin(t), a * Math.sin(t) + b * Math.cos(t)];
+  if (o.page) { x.save(); x.translate(0.13 * k, 0.012 * k); x.rotate(0.5); page(x, 0, 0, k); x.restore(); }
+  if (g) F([[0.03, 0.0], [0.15, -0.02 + 0.05 * o.open], [0.05, 0.03]], '#c4544e', 0);
+  F([[0.05, -0.002], P(0.165, 0.012, g), P(0.05, 0.034, g * 0.6)], '#2b2f38', e * 0.8); F([[0.05, -0.037], P(0.172, 0.0, -g * 0.7), [0.05, 0.004]], '#2b2f38', e * 0.8);
+  F([[-0.065, 0.02], [-0.075, -0.07, 0.01, -0.07], [0.07, -0.065, 0.068, 0], [0.06, 0.05, 0, 0.052], [-0.05, 0.055, -0.065, 0.02]], '#1d222b'); F([[-0.05, -0.01], [-0.01, -0.03, 0.02, 0.0], [0.015, 0.04, -0.02, 0.05], [-0.05, 0.04, -0.05, -0.01]], '#fff', 0);
+  const s = Math.max(1.2, 0.013 * k); disc(x, 0.028 * k, -0.022 * k, s, '#fff', null); disc(x, 0.031 * k, -0.021 * k, s * 0.6, '#000', null);
+}
+/* one page of the answer key, held at its top */
+function page(x, a, b, k, big = 1) { const w = 0.22 * k * big, h = 0.29 * k * big, e = clamp(k * 0.016, 1, 2); box(x, a - w / 2, b - 0.03 * k, w, h, '#fffdf4', e); for (let i = 0; i < 4; i++) { const y = b - 0.03 * k + h * (0.3 + 0.17 * i); pen(x, [[a - w * 0.18, y], [a + w * (0.34 - 0.1 * (i % 2)), y]], '#9aa7b6', Math.max(1, 0.014 * k)); pen(x, [[a - w * 0.38, y - h * 0.02], [a - w * 0.32, y + h * 0.035], [a - w * 0.24, y - h * 0.06]], '#e5384f', Math.max(1, 0.014 * k)); } pen(x, [[a - w * 0.3, b - 0.03 * k + h * 0.14], [a + w * 0.3, b - 0.03 * k + h * 0.14]], INK, Math.max(1.2, 0.022 * k)); }
+/* ---- what else can end up in the net, each standing at (a, b) and as tall as DECOY says */
+const DECOY = { hall: 0.95, field: 0.98, rink: 0.8 };
+function decoy(x, at, a, b, k) {
+  const e = clamp(k * 0.017, 1.1, 2.4), Q = q => q.map(p => p.map((v, i) => i % 2 ? b + v * k : a + v * k));
+  if (at === 'hall') { /* a mop, upside down in its bucket */ pen(x, Q([[0.02, -0.2], [0.05, -0.62]]), INK, 0.045 * k + 1.6 * e); pen(x, Q([[0.02, -0.2], [0.05, -0.62]]), '#c98242', 0.045 * k); form(x, Q([[-0.07, -0.62], [-0.2, -0.7, -0.2, -0.5], [-0.13, -0.56], [-0.12, -0.44], [-0.05, -0.54], [0.0, -0.42], [0.05, -0.54], [0.12, -0.42], [0.14, -0.55], [0.23, -0.46], [0.26, -0.7, 0.14, -0.64], [0.13, -0.84, 0.04, -0.84], [-0.06, -0.82, -0.07, -0.62]]), '#dfe6ec', e); pen(x, Q([[-0.02, -0.76], [-0.05, -0.6]]), '#a9b6c2', e); pen(x, Q([[0.06, -0.77], [0.06, -0.58]]), '#a9b6c2', e); form(x, Q([[-0.2, -0.3], [0.2, -0.3], [0.165, -0.04], [-0.165, -0.04]]), '#e8a628', e); form(x, Q([[-0.215, -0.33], [0.215, -0.33], [0.21, -0.27], [-0.21, -0.27]]), '#f6c04a', e); for (const s of [-0.12, 0.12]) disc(x, a + s * k, b - 0.03 * k, 0.032 * k, '#3a4658', INK, e * 0.8); }
+  else if (at === 'field') { for (const [y, r] of [[-0.2, 0.23], [-0.52, 0.165], [-0.78, 0.115]]) disc(x, a, b + y * k, r * k, '#f7fbfd', INK, e); for (const s of [-0.045, 0.03]) disc(x, a + s * k, b - 0.8 * k, Math.max(1.3, 0.014 * k), INK, null); form(x, Q([[-0.01, -0.775], [-0.15, -0.75], [-0.01, -0.74]]), '#ff8a3c', e * 0.7); pen(x, Q([[-0.14, -0.56], [-0.32, -0.68], [-0.36, -0.64]]), '#6b4526', Math.max(1.6, 0.022 * k)); pen(x, Q([[0.14, -0.56], [0.32, -0.7], [0.38, -0.68]]), '#6b4526', Math.max(1.6, 0.022 * k)); pen(x, Q([[-0.12, -0.665], [0, -0.63, 0.12, -0.665]]), '#e5384f', 0.05 * k); }
+  else { /* a pylon in a toque */ form(x, Q([[-0.2, -0.05], [0.2, -0.05], [0.22, 0], [-0.22, 0]]), '#e2692a', e); form(x, Q([[-0.135, -0.05], [-0.045, -0.56], [0.045, -0.56], [0.135, -0.05]]), '#ff7f35', e); form(x, Q([[-0.105, -0.22], [-0.077, -0.38], [0.077, -0.38], [0.105, -0.22]]), '#fff', e * 0.6); form(x, Q([[-0.115, -0.5], [-0.11, -0.68, 0, -0.68], [0.11, -0.68, 0.115, -0.5]]), '#d8433b', e); form(x, Q([[-0.125, -0.54], [0.125, -0.54], [0.125, -0.47], [-0.125, -0.47]]), '#fff4e2', e * 0.8); disc(x, a, b - 0.7 * k, 0.04 * k, '#fff4e2', INK, e * 0.8); }
+}
+/* ---------- the three places, each painted once and kept. Distances along the ground are to scale (X); heights go by the size of the people (k) */
+const CALM = { hall: { wall: '#a9c3c5', low: '#8fafb4', lock: ['#5f8ea6', '#6797ae'], line: '#456f86', floor: '#cdc6b6', tile: '#bcb4a2', ceil: '#dbe5e4', beam: '#c3d1d1' }, hot: { wall: '#d6c3a6', low: '#c4ab8b', lock: ['#a4786a', '#ad8172'], line: '#7d564b', floor: '#d3c8b4', tile: '#c1b59f', ceil: '#ece4d5', beam: '#d8ccb8' } };
+function hallway(g, V, r) {
+  const { W, X, k, top, fy, base } = V, C1 = CALM[r.hot ? 'hot' : 'hall'], e = clamp(k * 0.016, 1, 2), Y = m => fy - m * k, wy = Y(0) - 0.04 * k, ct = Math.max(top, Y(3.02)), end = X(r.L);
+  g.fillStyle = C1.wall; g.fillRect(0, top, W, wy - top); g.fillStyle = C1.ceil; g.fillRect(0, top, W, Math.max(0, Y(2.92) - top)); g.fillStyle = C1.beam; g.fillRect(0, Y(2.92), W, 0.05 * k); g.fillStyle = C1.low; g.fillRect(0, Y(0.16), W, 0.16 * k); 
+  /* banks of lockers with a classroom door, a fountain or a notice board between them */
+  const lw = clamp(0.2 * k, 9, 17), n = 7, gap = 0.98 * k, lt = Y(1.92), lh = Y(0.1) - lt; let a = V.nar ? 4 : 10, i = 0;
+  while (a < end - lw * 2) {
+    const m = Math.min(n, Math.floor((end - 4 - a) / lw)); if (m < 2) break; box(g, a, lt, m * lw, lh, C1.lock[0], 0); for (let j = 0; j < m; j++) { const l = a + j * lw; if (j % 2) box(g, l, lt, lw, lh, C1.lock[1], 0); pen(g, [[l, lt], [l, lt + lh]], C1.line, 1); for (const s of [0.07, 0.1, 0.13]) pen(g, [[l + lw * 0.28, lt + lh * s], [l + lw * 0.72, lt + lh * s]], C1.line, 1); box(g, l + lw * 0.68, lt + lh * 0.46, Math.max(2, lw * 0.14), lh * 0.075, '#dfe7ea', 0); } box(g, a, lt, m * lw, lh, 0, e, C1.line); box(g, a - 1, Y(0.1), m * lw + 2, 0.06 * k, C1.line, 0);
+    a += m * lw; if (a + gap > end - 6) break; const c = a + gap / 2, w = gap * 0.66, what = i++ % 3;
+    if (what === 0) { box(g, c - w / 2, Y(2.05), w, 2.01 * k, '#b98a5e', e, '#7a5636'); box(g, c + w * 0.02, Y(1.82), w * 0.32, 0.62 * k, '#dfeef2', e * 0.8, '#7a5636'); disc(g, c - w * 0.34, Y(0.98), Math.max(1.6, 0.03 * k), '#e8c36a', '#7a5636', 1); box(g, c - 0.13 * k, Y(2.3), 0.26 * k, 0.13 * k, '#f6f2e4', 1, '#7a5636'); pen(g, [[c - 0.07 * k, Y(2.235)], [c + 0.07 * k, Y(2.235)]], '#7a5636', Math.max(1, 0.03 * k)); }
+    else if (what === 1) { box(g, c - w * 0.6, Y(1.9), w * 1.2, 0.72 * k, '#c79a6b', e, '#7a5636'); [[-0.46, 1.82, 0.3, '#fff8e6'], [-0.08, 1.78, 0.22, '#ffd35c'], [0.2, 1.84, 0.26, '#cfe9d8'], [-0.36, 1.46, 0.24, '#f6b9a8'], [0.02, 1.5, 0.36, '#dff0f7']].forEach(([u, y, z, col]) => box(g, c + u * w, Y(y), z * w * 1.02, 0.25 * k, col, 0)); }
+    else { box(g, c - 0.19 * k, Y(1.02), 0.38 * k, 0.4 * k, '#dfe7ea', e, '#6d8590'); box(g, c - 0.23 * k, Y(1.08), 0.46 * k, 0.08 * k, '#f4f8f9', e, '#6d8590'); pen(g, [[c - 0.1 * k, Y(1.08)], [c - 0.1 * k, Y(1.15), c - 0.02 * k, Y(1.14)]], '#6d8590', Math.max(1.5, 0.03 * k)); disc(g, c, Y(1.86), 0.16 * k, '#fbfdfd', '#51636d', e); pen(g, [[c, Y(1.86)], [c, Y(1.96)]], '#51636d', 1.6); pen(g, [[c, Y(1.86)], [c + 0.07 * k, Y(1.83)]], '#51636d', 1.6); }
+    a += gap;
+  }
+  /* the floor, its tiles, and the wall at each end seen from the side */
+  g.fillStyle = C1.floor; g.fillRect(0, wy, W, base - wy); g.strokeStyle = C1.tile; g.lineWidth = 1; g.beginPath(); for (let m = 0; m <= 200; m += 5) { const u = X(m) , mid = W / 2; g.moveTo(mid + (u - mid) * 0.985, wy); g.lineTo(u, base); } g.moveTo(0, wy + (base - wy) * 0.42); g.lineTo(W, wy + (base - wy) * 0.42); g.stroke(); box(g, 0, wy - 0.07 * k, W, 0.07 * k, C1.line, 0);
+  /* outside, past the far end */
+  const w = Math.max(6, 0.1 * k); g.save(); g.beginPath(); g.rect(end, top, W - end, base - top); g.clip(); night(g, V, 5); g.fillStyle = '#d7e6f0'; g.fillRect(end, wy, W - end, base - wy); g.restore();
+  /* the end wall over the doors, and the doors: shut, or swung open to the outside */
+  box(g, end, top, w, Y(2.12) - top, '#8b9aa0', e, '#4a5a64'); if (r.shut) { box(g, end, Y(2.12), w, 2.12 * k + 0.1 * k, '#b4483d', e, '#6d2620'); box(g, end - w * 0.45, Y(1.06), w * 0.5, 0.12 * k, '#dfe7ea', e * 0.8, '#4a5a64'); } else { const dw = Math.min(W - end - w - 3, 0.62 * k); if (dw > 6) { form(g, [[end + w, Y(2.12)], [end + w + dw, Y(2.02)], [end + w + dw, Y(-0.06)], [end + w, Y(0)]], '#b4483d', e, '#6d2620'); form(g, [[end + w + dw * 0.3, Y(1.78)], [end + w + dw * 0.72, Y(1.74)], [end + w + dw * 0.72, Y(1.2)], [end + w + dw * 0.3, Y(1.2)]], '#9fc3d6', e * 0.7, '#6d2620'); } }
+  { const s = 0.3 * k; box(g, end - s * 1.7, Y(2.6), s * 1.5, s * 0.72, '#2f9c66', e * 0.8, '#1e6b46'); const cx = end - s * 1.25, cy = Y(2.6) + s * 0.36; disc(g, cx, cy - s * 0.17, s * 0.075, '#fff', null); pen(g, [[cx - s * 0.02, cy - s * 0.06], [cx - s * 0.07, cy + s * 0.08], [cx + s * 0.06, cy + s * 0.24]], '#fff', Math.max(1, s * 0.08)); pen(g, [[cx - s * 0.07, cy + s * 0.08], [cx - s * 0.2, cy + s * 0.2]], '#fff', Math.max(1, s * 0.08)); pen(g, [[cx + s * 0.3, cy], [cx + s * 0.72, cy]], '#fff', Math.max(1, s * 0.09)); pen(g, [[cx + s * 0.55, cy - s * 0.13], [cx + s * 0.72, cy], [cx + s * 0.55, cy + s * 0.13]], '#fff', Math.max(1, s * 0.09)); }
+  if (r.p === 0) { const lx = X(0) - (V.nar ? 30 : 44); if (lx > 1) box(g, lx - w, top, w, wy - top, '#8b9aa0', e, '#4a5a64'); g.fillStyle = '#26323f'; if (lx - w > 0) g.fillRect(0, top, lx - w, base - top); }
+}
+/* the lamps of the hallway: lit near him, off elsewhere */
+function lamps(x, V, lit) { const { X, k, top, fy } = V, y = fy - 2.93 * k, h = Math.max(4, 0.07 * k), w = 5.2 * V.kx; if (y < top + 2) return; for (let m = 5; m < V.end - 3; m += 10) { const on = lit(X(m)); box(x, X(m) - w / 2, y, w, h, on > 0.5 ? '#fff3c4' : '#54626e', 1.2, on > 0.5 ? '#c9a94e' : '#39444e'); } }
+/* a winter night: sky in flat bands, a moon, stars and a far line of trees */
+function night(g, V, seed) {
+  const { W, k, top, fy } = V, R = seeded(seed), hor = fy - 0.55 * k, bands = ['#1b2c4e', '#21355a', '#294066', '#334c72']; bands.forEach((c, i) => { g.fillStyle = c; const h = (hor - top) / 4; g.fillRect(0, top + i * h, W, h + 1); });
+  g.fillStyle = '#dfe9f5'; for (let i = 0; i < 46; i++) { const s = R() < 0.2 ? 1.5 : 0.9; g.beginPath(); g.arc(W * R(), top + (hor - top) * 0.62 * R(), s, 0, TAU); g.fill(); } disc(g, W * 0.8, top + (hor - top) * 0.24, 0.17 * k, '#f3ead0', null); disc(g, W * 0.8 + 0.07 * k, top + (hor - top) * 0.24 - 0.04 * k, 0.15 * k, '#1f3256', null);
+}
+const pine = (g, a, b, h, c) => { for (const [u, w] of [[0, 0.32], [0.26, 0.26], [0.52, 0.18]]) form(g, [[a - w * h, b - u * h], [a, b - (u + 0.48) * h], [a + w * h, b - u * h]], c, 0); };
+const snowy = (g, V, c, edge, h, seed, bot) => { const { W, k } = V, R = seeded(seed), q = [[-4, bot]]; let a = -4; q.push([a, h - 0.05 * k]); while (a < W + 4) { const s = k * (0.5 + 0.5 * R()); q.push([a + s / 2, h - k * (0.1 + 0.1 * R()), a + s, h - 0.03 * k * R()]); a += s; } q.push([a, bot]); form(g, q, c, 0); trace(g, q.slice(1, -1)); g.strokeStyle = edge; g.lineWidth = clamp(k * 0.018, 1.2, 2.2); g.stroke(); };
+function outdoors(g, V, r) {
+  const { W, X, k, top, fy, base } = V, e = clamp(k * 0.018, 1.1, 2.2), Y = m => fy - m * k, hor = Y(0.55), R = seeded(9), rink = r.at === 'rink'; night(g, V, 3);
+  for (let i = 0; i < W / (0.36 * k); i++) pine(g, i * 0.38 * k + R() * 8, hor + 3, k * (0.55 + 0.42 * R()), i % 3 ? '#223b52' : '#1d3349');
+  /* the school, a few windows lit */
+  { const a = rink ? W * 0.05 : W * 0.4, w = 2.7 * k, h = 0.86 * k; box(g, a, hor - h, w, h + 4, '#39506f', e, '#1a2b44'); box(g, a + w * 0.36, hor - h * 1.32, w * 0.27, h * 0.34, '#425a7a', e, '#1a2b44'); box(g, a - 3, hor - h - 3, w + 6, 6, '#e8f1f8', 0); for (let i = 0; i < 9; i++) for (const j of [0, 1]) box(g, a + w * (0.045 + i * 0.106), hor - h * (0.82 - 0.42 * j), w * 0.06, h * 0.22, (i * 5 + j * 3) % 7 < 2 ? '#ffdf8a' : '#22354f', 0); }
+  g.fillStyle = '#b9cfe2'; g.fillRect(0, hor, W, base - hor);
+  if (rink) {
+    /* the ice and its lines, where they are on a real rink; the far boards; the boards at each end from the side */
+    const a = X(0), b = X(r.L), by = Y(0.06), bh = 0.68 * k; g.fillStyle = '#dcecf5'; g.fillRect(a, by, b - a, base - by); const mark = (m, c, w) => { const u = X(m), mid = W / 2; form(g, [[mid + (u - mid) * 0.985 - w / 2, by], [mid + (u - mid) * 0.985 + w / 2, by], [u + w / 2, base], [u - w / 2, base]], c, 0); }; mark(3.4, '#e39a9a', 2); mark(r.L - 3.4, '#e39a9a', 2); mark(22.9, '#8fb0dc', V.nar ? 3 : 5); mark(r.L - 22.9, '#8fb0dc', V.nar ? 3 : 5); mark(r.L / 2, '#e39a9a', V.nar ? 3 : 5);
+    box(g, a, by - bh, b - a, bh, '#eef4f8', 0); box(g, a, by - 0.1 * k, b - a, 0.1 * k, '#f0cf62', 0); for (let m = 1; m < 12; m++) pen(g, [[a + (b - a) * m / 12, by - bh], [a + (b - a) * m / 12, by - 0.1 * k]], '#c4d3de', 1); [[0.09, '#e5a08f'], [0.3, '#93c0dc'], [0.52, '#e8c878'], [0.76, '#9ccab0']].forEach(([u, c]) => box(g, a + (b - a) * u, by - bh * 0.78, (b - a) * 0.13, bh * 0.42, c, 0)); box(g, a, by - bh - 0.05 * k, b - a, 0.06 * k, '#5f87ae', e * 0.8, '#2c4a68');
+    for (const [u, s] of [[a, -1], [b, 1]]) { const w = Math.max(6, 0.1 * k), l = s < 0 ? u - w : u; box(g, l, Y(1.02), w, 1.02 * k + 0.12 * k, '#f4f8fa', e, '#2c4a68'); box(g, l, Y(0.08), w, 0.2 * k, '#f0cf62', e * 0.7, '#2c4a68'); box(g, l + w * 0.3, Y(1.72), w * 0.4, 0.7 * k, 'rgba(200,230,245,.55)', e * 0.7, '#7fa3bb'); }
+  } else {
+    /* a football field under snow: yard lines showing through, the uprights, and a bank of ploughed snow along the back */
+    snowy(g, V, '#e4eff7', '#93aec6', Y(0.62), 4, Y(0.02)); g.fillStyle = '#d5e4ef'; g.fillRect(0, Y(0.08), W, base - Y(0.08)); g.strokeStyle = '#c0d3e2'; g.lineWidth = 2; g.beginPath(); for (let m = 0; m <= 130; m += 10) { const u = X(m), mid = W / 2; g.moveTo(mid + (u - mid) * 0.985, Y(0.08)); g.lineTo(u, base); } g.stroke();
+    { const u = X(101), h = 2.1 * k; for (const [c, w] of [[INK, 0.05 * k + 2 * e * 0.7], ['#f0c23c', 0.05 * k]]) { pen(g, [[u, Y(0.04)], [u, Y(0.8)]], c, w); pen(g, [[u - 0.3 * k, Y(0.8) - h * 0.5], [u - 0.3 * k, Y(0.8)], [u + 0.3 * k, Y(0.8)], [u + 0.3 * k, Y(0.8) - h * 0.5]], c, w); } }
+  }
+}
+/* ---------- the rounds ---------- */
+const SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.497; /* REACH: from his feet to the middle of the net, in his own metres */
+const K = { n: 0, st: 'aim', t: 0, u: 0, now: 0, tries: TRIES, back: 0, heard: false, fade: 0, all: 0, goal: 0, snow: false, him: 0, face: 1, walked: 0, end: '' }; let r = null, E = [];
+/* st: 'aim' waiting, 'clap' at real speed, 'slow' the same slowed down, 'walk', 'net' the net comes down, 'miss', 'win', 'home' on his way back */
+const WHERE = { hall: ['hallway', 'doors'], field: ['field', ''], rink: ['rink', 'boards'] }, THING = { hall: 'a mop', field: 'a snowman', rink: 'a pylon' };
+const ask = () => Game.say(!K.heard ? `Place ${K.n + 1} of 5: clap and listen` : E.length > 2 ? 'Three echoes. How far to his right is the goose?' : E.length > 1 ? 'Two echoes. How far away is the goose?' : 'How far away is the goose?');
+function place(n) { K.n = n; r = hide(n); E = echoes(r); K.st = 'aim'; K.t = 0; K.heard = false; K.tries = TRIES; K.fade = 1; K.all = 0; K.snow = false; K.him = 0; K.face = 1; K.end = ''; Sfx.cut(); Game.set('gd', 10); ask(); }
+function hunt() { K.back = 0; place(0); }
+function clap() { if (K.st !== 'aim') return; K.st = 'clap'; K.t = -LEAD; Sfx.ready(LEAD); Game.say('Clap!'); }
+function send() {
+  if (K.st === 'win') return K.n === 4 ? hunt() : place(K.n + 1); if (K.st !== 'aim' || !K.heard) return;
+  K.goal = +$('gd').value; K.st = 'walk'; K.u = 0; K.walked = 0; K.face = 1; K.snow = false; const far = r.L - r.p - 1; K.end = K.goal > far ? r.shut ? 'bump' : r.at === 'field' && K.goal < 107 ? 'net' : 'off' : 'net'; Game.say(`Mr. Li is going ${f(K.goal, K.goal % 1 && K.goal * 10 % 1 ? 2 : 1)} m`);
+}
+const left = () => K.tries === 1 ? '1 try left' : `${K.tries} tries left`;
+function verdict() {
+  K.t = 0; const hit = K.end === 'net' && Math.abs(K.goal - r.d) <= NET + 1e-9; if (hit) { K.st = 'win'; K.back++; Sfx.play('honk', { k: 0.8 }); Game.done(true); score(); Game.say(K.n === 4 ? 'The answer key is back. The goose had corrected two answers' : `Got it! Page ${K.n + 1} of 5 is back`, 'win'); return; }
+  K.st = 'miss'; K.tries--; const w = WHERE[r.at], what = K.end === 'bump' ? `Mr. Li walked into the ${w[1]}.` : K.end === 'off' ? r.at === 'hall' ? 'Mr. Li is out in the parking lot.' : 'Mr. Li walked right off the field.' : `No goose, only ${THING[r.at]}.`; Game.say(`${what} ${K.tries ? left() : 'The goose has moved'}`, 'miss'); if (K.end === 'bump') Sfx.play('thud', { k: 0.5 });
+}
+const score = () => set($('score'), `Pages back: ${K.back} of 5`);
+function move(dt, V) {
+  K.now += dt; K.fade = Math.max(0, K.fade - dt * 2.6); K.all += clamp((K.st === 'win' ? 1 : 0) - K.all, -dt * 2, dt * 2);
+  if (K.st === 'clap') {
+    if (K.t === -LEAD && Sfx.wait() > 0) return; K.t += dt; if (K.t < 0.02) Sfx.soon('clap', 'handclap', Math.max(0, -K.t), { k: 0.9 }); E.forEach((q, i) => { if (K.t < q.t + 0.03) Sfx.soon('echo' + i, 'clapback', Math.max(0, q.t - K.t), { k: q.who === 1 ? 0.32 : 0.5 }); });
+    if (K.t >= r.tm + 0.25) { K.st = 'slow'; K.t = -0.034; Game.say('Again, slowed down 10 times'); }
+  } else if (K.st === 'slow') { K.t += dt / SLOW; if (K.t >= r.tm) { K.st = 'aim'; K.heard = true; ask(); } }
+  else if (K.st === 'walk') { const far = V.stop(K), go = far - V.home, T = clamp(Math.abs(go) / (V.k * 2), 0.5, 3.6); K.u = Math.min(1, K.u + dt / T); K.him = go / V.kx * K.u; K.walked = Math.abs(go) * K.u / V.k; if (K.u >= 1) { if (K.end === 'net') { K.st = 'net'; K.t = 0; } else verdict(); } }
+  else if (K.st === 'net') { K.t += dt; if (K.t >= 0.36) verdict(); }
+  else if (K.st === 'miss') { const was = K.t; K.t += dt; if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (K.t > 2.9) { K.st = 'home'; K.u = 1; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
+  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else { const snow = K.snow, d = r.d; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; } } }
+  else if (K.st === 'win') K.t += dt;
+}
+/* ---------- the picture ---------- */
+function view(W, H, nar) {
+  const top = nar ? 38 : 38, rec = nar ? Math.min(126, H * 0.32) : clamp(H * 0.27, 128, 158), strip = nar ? 19 : 23, base = H - rec - strip, deep = r.know ? nar ? 40 : 52 : nar ? 24 : 36, fy = base - deep, k = Math.min((fy - top) / 3.02, nar ? 62 : 98), rink = r.at === 'rink', ml = rink ? nar ? 12 : 20 : nar ? 40 : 66, mr = rink ? ml : nar ? 30 : 54, range = rink ? 61 : r.at === 'hall' ? 92 : 106, kx = (W - ml - mr) / range, X = m => ml + m * kx, home = X(r.p);
+  return { W, H, nar, top, rec, strip, base, fy, k, kx, X, home, end: r.L, stop: K => K.end === 'bump' ? X(r.L) - 0.41 * k : K.end === 'off' ? W + 0.9 * k : Math.max(home - 0.35 * k, X(r.p + K.goal) - REACH * k) };
+}
+function draw(dt, now) {
+  if (K.st === 'clap' && K.last !== undefined) dt = clamp(now - K.last, dt, 0.25); K.last = now; /* the echoes stay on time even where the picture is drawn slowly */
+  const { x, W, H, nar } = fit($('view'), 0.72, 1, 640), V = view(W, H, nar); move(dt, V); const { X, k, kx, top, base, fy, home } = V, st = K.st, him = home + K.him * kx, win = st === 'win';
+  x.save(); x.beginPath(); x.rect(0, top, W, base - top); x.clip();
+  Game.put(x, Game.sheet(x, 'place', [K.n, r.at, r.L, r.p, r.shut].join(), W, H, g => { g.save(); g.beginPath(); g.rect(0, top, W, base - top); g.clip(); (r.at === 'hall' ? hallway : outdoors)(g, V, r); g.restore(); }), 0, 0);
+  const IN = 0.75 * k, OUT = (r.at === 'hall' ? 1.75 : 1.6) * k; if (r.at === 'hall') lamps(x, V, m => Math.max(K.all, Math.abs(m - him) < OUT * 0.8 ? 1 : 0));
+  { const a = (r.at === 'hall' ? 0.74 : 0.5) * (1 - K.all), g = x.createLinearGradient(him - OUT, 0, him + OUT, 0), c = q => `rgba(9,17,36,${(a * q).toFixed(3)})`, s = (OUT - IN) / OUT / 2; for (const [p, q] of [[0, 1], [s, 0], [1 - s, 0], [1, 1]]) g.addColorStop(p, c(q)); x.fillStyle = g; x.fillRect(0, top, W, base - top); }
+  if (st === 'aim' && K.heard || st === 'walk') Drag.lit(x, 'gd', x => aimAt(x, V));
+  { const a = V.X(r.p + +$('gd').value); Drag.show(x, [{ own: true, key: 'gd', x: a, y: V.fy, box: [a - 0.2 * V.k, V.fy - 0.06 * V.k, 0.4 * V.k, 0.12 * V.k], how: 'ew', gap: 0.2 * V.k + 6, off: st !== 'aim' || !K.heard || a > V.W - 0.2 * V.k, set: { gd: p => (Math.min(p, V.W - 0.21 * V.k) - V.X(r.p)) / (V.X(1) - V.X(0)) } }]); } /* the ring stays in the picture; the slider and the box go farther */
+  if (K.st !== 'win') floorMark(x, home, fy, k); if (r.know) spans(x, V);
+  const tx = X(r.p + K.goal), netting = st === 'net' || (win || st === 'miss') && K.end === 'net', e = clamp(k * 0.02, 1.1, 2.4), shade = (a, w) => { x.fillStyle = 'rgba(16,28,46,.28)'; x.beginPath(); x.ellipse(a, fy + 1, w * k, 0.05 * k, 0, 0, TAU); x.fill(); };
+  /* the net is one straight piece from start to finish. u: 0 over his shoulder, 1 down on the floor */
+  const u = st === 'net' ? soft(K.t / 0.3) : netting ? 1 : 0, short = netting ? clamp((REACH * k - (tx - him)) / k, 0, 0.62) * u : 0, down = netting && st !== 'net', hold = { g: [mix(0.22, 0.44, u), mix(1.12, 0.78, u) + 0.1 * Math.sin(Math.PI * u)], a: mix(120, -27.4, u) * D }, G = [him + hold.g[0] * k, fy - hold.g[1] * k], cx = down ? him + (REACH - short) * k : tx;
+  /* what is in the net */
+  if (down) { shade(cx, 0.44); net(x, G, -hold.a, k, 0, 0.8, short); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; goose(x, cx + 0.02 * k + j, fy, k * 0.96, { t: K.now, low: 1, open: g ? 0.9 : 0, look: 0.12, flap: 0.12 * Math.max(0, 1 - K.t) }); } else decoy(x, r.at, cx, fy, k); }
+  /* Mr. Li */
+  shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'slow'; if (idle) stand(x, him - 0.42 * k, fy, k);
+  const q = { mood: 'smile' }, tw = K.st === 'clap' ? K.t : 9; if (st === 'clap') { q.clap = tw < 0 ? soft(1 - Math.abs(tw / LEAD + 0.36) / 0.64 > 0 && tw < -LEAD * 0.36 ? 0 : (tw + LEAD * 0.36) / (LEAD * 0.36)) : 1; if (tw < -LEAD * 0.36) q.clap = 0; q.mood = tw > 0.1 ? 'hush' : 'smile'; if (tw > 0.5) q.clap = null; } else if (st === 'slow') { q.clap = K.t < 0 ? soft(1 + K.t / 0.034) : K.t < 0.07 ? 1 : null; q.mood = 'hush'; }
+  if (st === 'walk' || st === 'home') { q.walk = K.walked; q.hold = hold; q.lean = 4; q.mood = st === 'home' ? 'ouch' : 'smile'; } if (st === 'net' || down) { q.hold = hold; q.lean = mix(4, 24, u); q.dip = 0.12 * u; } if (win) q.mood = 'glee'; if (st === 'miss') { if (K.end === 'net') q.mood = K.t < 1 ? 'wow' : 'ouch'; else { q.hold = hold; q.lean = -9 * Math.exp(-K.t * 1.6); q.mood = 'ouch'; } } q.snow = K.snow;
+  /* over his shoulder it lies behind him, for the swing it comes round to the front. When he walks home the picture of him is turned round, net and all */
+  const carry = q.hold && !u; if (carry) q.pole = () => net(x, G, -hold.a, k, 2); else if (q.hold) q.pole = () => net(x, G, -hold.a, k, 1, down ? 0.8 : 0, short, down ? 0 : -0.12 * Math.sin(Math.PI * u));
+  x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } if (carry) net(x, G, -hold.a, k, 1); man(x, him, fy, k, q); x.restore();
+  if (win) { trip(x, V, soft(K.t / 0.7)); }
+  if (st === 'miss' && K.end === 'bump' && K.t < 1.3) stars(x, him + 0.16 * k, fy - 1.72 * k, k);
+  waves(x, V, IN, OUT);
+  if (st === 'miss' && K.t > 0.55) tease(x, V, him, K.end === 'net' ? cx + 0.55 * k : him + 0.3 * k);
+  if (K.fade > 0) { x.fillStyle = `rgba(7,12,24,${soft(K.fade).toFixed(3)})`; x.fillRect(0, top, W, base - top); } x.restore();
+  ruler(x, V); recorder(x, V); pages(x, V, win ? K.t > 1.25 ? K.back : K.back - 1 : K.back); if (win && K.t < 1.25) { const u = clamp((K.t - 0.35) / 0.9, 0, 1), [sx, sy] = slot(V, K.back - 1), s = soft(u); page(x, mix(tx - 0.24 * k, sx, s), mix(fy - 0.62 * k, sy, s) - 0.6 * k * Math.sin(Math.PI * u), mix(k * 1.1, (nar ? 12 : 17) / 0.22, s)); } Game.banner(x, W, nar, top); panel();
+}
+/* on a miss the goose itself pops up close to us, on the side with more room, and honks at him: up on its legs, chest out, wings half open */
+function tease(x, V, him, to) {
+  const { W, base, nar, k, top } = V, t = K.t, up = soft((t - 0.55) / 0.3) * soft((2.85 - t) / 0.25), hk = (a, b) => soft((t - a) / 0.1) * soft((b - t) / 0.14), o = Math.max(hk(0.9, 1.32), hk(1.48, 1.92)), z = Math.min(nar ? 150 : 215, (base - top) * 0.72), L = him - 0.6 * k, right = W - to > L, w = 0.44 * z, a = right ? clamp(to + (W - to) * 0.5, Math.min(to + w, W - w), W - w) : clamp(L * 0.5, w, Math.max(w, L - w)), b = base - 0.03 * z + (1 - up) * 1.02 * z;
+  goose(x, a, b, z, { right: !right, open: o, rise: o, look: 0.1 + 0.2 * o, flap: 0.5 * o, t: 0 }); if (o > 0.5) { const s = nar ? 25 : 38, h = width(x, 'HONK!', s, 900) / 2 + 6; Game.label(x, 'HONK!', clamp(a + (right ? -1 : 1) * 0.2 * z, h, W - h), b - 0.98 * z - s * 0.62, { s, w: 900, c: '#ffe04a' }); }
+}
+/* a cross of tape on the floor where he claps */
+function floorMark(x, a, b, k) { x.save(); x.translate(a, b + 0.07 * k); x.scale(1, 0.4); const s = 0.09 * k; for (const q of [-1, 1]) pen(x, [[-s, -s * q], [s, s * q]], '#ffe04a', Math.max(2, 0.05 * k)); x.restore(); }
+/* a ring on the ground where the net will come down, for the distance in the box. Past the edge of the picture: an arrow */
+function aimAt(x, V) { const { X, fy, k, W } = V, a = X(r.p + (K.st === 'walk' ? K.goal : +$('gd').value)), out = a > W - 0.2 * k, w = Math.max(1.8, 0.026 * k); for (const [c, l] of [[INK, w + 2.4], ['#ffe04a', w]]) { x.strokeStyle = c; x.lineWidth = l; x.lineCap = x.lineJoin = 'round'; x.beginPath(); if (out) { const q = W - 9, h = 0.09 * k; x.moveTo(q - 3 * h, fy); x.lineTo(q, fy); x.moveTo(q - h, fy - h); x.lineTo(q, fy); x.lineTo(q - h, fy + h); } else { x.ellipse(a, fy, 0.2 * k, 0.06 * k, 0, 0, TAU); x.moveTo(a + 1, fy); x.arc(a, fy, 0.8, 0, TAU); } x.stroke(); } }
+/* the net on its own, leaning beside him while he claps */
+function stand(x, a, b, k) { net(x, [a, b - (BUTT + 0.03) * k], -94 * D, k, 1); }
+function stars(x, a, b, k) { for (let i = 0; i < 4; i++) { const t = K.t * 5 + i * TAU / 4, u = a + Math.cos(t) * 0.24 * k, v = b + Math.sin(t) * 0.06 * k, s = 0.055 * k; x.beginPath(); for (let j = 0; j < 10; j++) { const z = j % 2 ? s * 0.45 : s, w = j * Math.PI / 5 - Math.PI / 2; x.lineTo(u + z * Math.cos(w), v + z * Math.sin(w)); } x.closePath(); x.fillStyle = '#ffe04a'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); } }
+/* the pages won back, in the corner */
+const slot = (V, i) => [V.W * (V.nar ? 0.45 : 0.5) + (i - 2) * (V.nar ? 16 : 24), V.H - V.rec + (V.nar ? 5.5 : 6.5)];
+function pages(x, V, n) { const w = V.nar ? 12 : 17, z = w / 0.22; for (let i = 0; i < 5; i++) { const [a, b] = slot(V, i); if (i < n) page(x, a, b, z); else { Kit.rr(x, a - w / 2, b - 0.03 * z, w, 0.29 * z, 2); x.strokeStyle = '#6d7f9b'; x.lineWidth = 1.2; x.stroke(); } } }
+/* a measured length with a bar at each end and its words in the middle, on the floor */
+function measure(x, a, b, y, words, s, c = '#fff') { const w = width(x, words, s, 800) / 2 + 6, m = (a + b) / 2, tight = b - a < 2 * w + 14; for (const [col, l] of [[INK, 4.6], [c, 2]]) { x.strokeStyle = col; x.lineWidth = l; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, y - 5); x.lineTo(a, y + 5); x.moveTo(b, y - 5); x.lineTo(b, y + 5); if (tight) { x.moveTo(a, y); x.lineTo(b, y); } else { x.moveTo(a, y); x.lineTo(m - w, y); x.moveTo(m + w, y); x.lineTo(b, y); } x.stroke(); } Game.label(x, words, tight ? b + 8 : m, y + 0.5, { a: tight ? 'left' : 'center', s, c }); }
+function spans(x, V) { const { X, fy, base, nar } = V, s = nar ? 12.5 : 14.5, y2 = base - (nar ? 9 : 12), y1 = y2 - (nar ? 16 : 20); measure(x, X(0) + 1, X(r.L) - 1, y2, f(r.L, 1) + ' m', s); if (r.p) measure(x, X(0) + 1, X(r.p), y1, f(r.p, 1) + ' m', s); void fy; }
+/* after a catch: the way the sound went, there and back */
+function trip(x, V, u) {
+  const { X, fy, k, nar, home } = V, a = home + 0.1 * k, b = X(r.p + r.d), s = nar ? 13 : 16;
+  [[2.67, a, b, clamp(u * 2, 0, 1), '#ffe04a', ' there'], [2.42, b, a, clamp(u * 2 - 1, 0, 1), '#ffc07a', ' back']].forEach(([h, p, q, v, c, w]) => {
+    const y = fy - h * k + (r.at === 'hall' ? 0 : -0.1 * k), e = mix(p, q, v), g = Math.sign(q - p), t = f(r.d, 1) + ' m' + (nar ? '' : w), z = width(x, t, s, 800) / 2 + 7, m = (a + b) / 2; if (Math.abs(e - p) < 12) return;
+    for (const [col, l] of [[INK, 6.5], [c, 3]]) { x.strokeStyle = col; x.lineWidth = l; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(p, y); if (g * (e - (m - g * z)) > 0) { x.lineTo(m - g * z, y); if (g * (e - (m + g * z)) > 0) x.moveTo(m + g * z, y); } if (!(g * (e - (m - g * z)) > 0 && g * (e - (m + g * z)) <= 0)) { x.lineTo(e, y); x.moveTo(e - g * 9, y - 5.5); x.lineTo(e, y); x.lineTo(e - g * 9, y + 5.5); } x.stroke(); }
+    if (g * (e - m) > 0) Game.label(x, t, m, y + 0.5, { s, c });
+  });
+}
+/* the clap going out into the dark, and what comes back. They can be seen only near him */
+function waves(x, V, IN, OUT) {
+  if (K.st !== 'clap' && K.st !== 'slow' || K.t <= 0) return; const { kx, k, fy, top, W, home } = V, ox = home + 0.36 * k, oy = fy - 1.12 * k, s = r.v * K.t * kx, see = OUT * 1.25, show = q => clamp((see - Math.abs(q)) / (see * 0.45), 0, 1);
+  x.save(); x.beginPath(); x.rect(0, r.at === 'hall' ? Math.max(top, fy - 2.9 * k) : top, W, fy - Math.max(top, r.at === 'hall' ? fy - 2.9 * k : top) + 0.02 * k); x.clip(); x.lineCap = 'round';
+  const arc = (cx, R, a0, a1, c, w, al) => { if (R <= 1 || al <= 0) return; x.globalAlpha = al; x.beginPath(); x.arc(cx, oy, R, a0, a1); for (const [col, l] of [['rgba(9,17,36,.55)', w + 2.4], [c, w]]) { x.strokeStyle = col; x.lineWidth = l; x.stroke(); } };
+  for (const j of [2, 1, 0]) { const R = s - j * 0.085 * k, w = [3.6, 2.8, 2][j], z = [1, 0.75, 0.5][j]; arc(ox, R, -1.15, 1.15, '#ffe04a', w, show(R) * z); if (r.back) arc(ox, R, Math.PI - 1.15, Math.PI + 1.15, '#ffe04a', w, show(R) * z);
+    for (const q of E) { const g = q.who < 0 ? -1 : 1, p = 2 * q.d * kx - s + j * 0.085 * k, B = 1.7 * k; if (p < -0.1 * k || p > see) continue; const cx = ox + g * (p + B); arc(cx, B, g > 0 ? Math.PI - 0.85 : -0.85, g > 0 ? Math.PI + 0.85 : 0.85, '#ffab5c', (q.who === 1 ? 0.8 : 1) * w, show(p) * z); } }
+  x.restore();
+}
+/* a strip with the distance along the ground, in metres */
+function ruler(x, V) { const { W, X, base, strip, nar } = V, m = base + strip / 2 + 2, s = nar ? 12 : 13.5; x.fillStyle = '#16233a'; x.fillRect(0, base, W, strip); const last = Math.floor(r.L / 10) * 10; for (let i = 0; i <= last; i += 10) { const big = !(i % 20) || !nar, a = X(i); pen(x, [[a, base], [a, base + (big ? 5 : 4)]], '#cfd8e6', 1.6); if (big) txt(x, i === last || nar && i === Math.floor(last / 20) * 20 ? i + ' m' : i, a, m + 1.5, { a: 'center', s, w: 700, c: '#cfd8e6' }); } }
+/* ---------- the recorder: what his phone's microphone picks up */
+const hum = i => 0.012 * (Math.sin(i * 12.9898) * 43758.5453 % 1);
+const heardAt = t => { let y = 0; const b = (u, a) => u < 0 || u > 0.08 ? 0 : a * (1 - Math.exp(-u / 0.0006)) * Math.exp(-u / 0.009) * Math.cos(TAU * 210 * u); y += b(t, 1); for (const q of E) y += b(t - q.t, q.who === 1 ? 0.4 : 0.62); return y; };
+function recorder(x, V) {
+  const { W, H, nar, rec } = V, y0 = H - rec, L = nar ? 14 : 26, R = W - (nar ? 16 : 28), w = R - L, hd = nar ? 22 : 28, s = nar ? 14.5 : 17, ax = H - (nar ? 19 : 22), t0 = -0.02 * r.tm / 0.6, px = t => L + (t - t0) / (r.tm - t0) * w; x.fillStyle = '#0b1322'; x.fillRect(0, y0, W, rec);
+  /* what he knows about the air */
+  const gy = y0 + hd / 2 + 2; if (r.say === 'v') Kit.sym(x, 'v', '', L, gy, { s, w: 800, vec: false, c: '#ffe04a', tail: ` = ${f(r.v, 0)} m/s` }); else { const a = therm(x, L + 5, gy, nar ? 15 : 19, r.say === '?'); txt(x, r.say === '?' ? 'T = ?' : `T = ${f(r.T, 0)} °C`, a, gy, { s, w: 800, c: '#ffe04a' }); }
+  const live = K.st === 'clap' || K.st === 'slow', note = K.st === 'clap' ? 'Real speed' : live || K.heard ? 'Slowed down 10 times' : 'Microphone'; txt(x, note, R, gy, { a: 'right', s: nar ? 13 : 14.5, w: 700, c: '#a3afc2' });
+  const st = y0 + hd + 3, rows = nar ? 13 : 16, two = E.some((q, i) => i && px(q.t) - px(E[i - 1].t) < (nar ? 56 : 68)), pt = st + rows * (two ? 2 : 1) + 3, mid = (pt + ax) / 2, amp = (ax - pt) / 2 - 2; x.fillStyle = '#0f1c30'; Kit.rr(x, L - 6, st - 2, w + 12, ax - st + 2, 6); x.fill();
+  for (let i = 0; i * 0.1 <= r.tm + 1e-9; i++) { const a = px(i * 0.1), last = (i + 1) * 0.1 > r.tm + 1e-9; Kit.line(x, [[a, pt], [a, ax]], 'rgba(150,175,220,.16)', 1); if (!last || a < R - 70) txt(x, i ? f(i * 0.1, 1) : '0', a, ax + (nar ? 9 : 11), { a: 'center', s: nar ? 11.5 : 13, w: 600, c: '#a3afc2' }); } txt(x, 'Time (s)', R, ax + (nar ? 9 : 11), { a: 'right', s: nar ? 11.5 : 13, w: 700, c: '#a3afc2' });
+  const till = K.st === 'clap' || K.st === 'slow' ? K.t : K.heard ? r.tm : -1; Kit.line(x, [[L, mid], [R, mid]], 'rgba(61,220,132,.28)', 1.2);
+  if (till > t0) { const p = [], n = Math.round(w * 2), z = Math.min(till, r.tm); for (let i = 0; i <= n; i++) { const t = t0 + (r.tm - t0) * i / n; if (t > z) break; p.push([px(t), mid - amp * clamp(heardAt(t) + hum(i), -1, 1)]); } if (p.length > 1) { x.save(); x.lineJoin = 'round'; Kit.line(x, p, C.GN, nar ? 1.4 : 1.7); x.restore(); if (till < r.tm) disc(x, ...p[p.length - 1], nar ? 2.6 : 3.4, '#fff', null); } }
+  if (K.st === 'slow' && K.t > 0 || K.heard && K.st !== 'clap') { txt(x, 'Clap', px(0) + (nar ? 0 : 2), st + rows / 2 + 1, { s: nar ? 12 : 14, w: 700, c: '#cfd8e6' }); E.forEach((q, i) => { if (till < q.t) return; const a = px(q.t), y = st + rows / 2 + 1 + (two && i % 2 ? rows : 0), t = f(q.t, 3) + ' s', tw = width(x, t, nar ? 13.5 : 15.5, 800), at = clamp(a, L + tw / 2, R - tw / 2 + 4); Kit.line(x, [[a, y + rows / 2], [a, ax]], 'rgba(255,224,74,.8)', 1.3, [3, 3]); txt(x, t, at, y, { a: 'center', s: nar ? 13.5 : 15.5, w: 800, c: '#ffe04a' }); }); }
+}
+/* a small thermometer; popped: the glass broken at the top. Returns where the words can start */
+function therm(x, a, b, h, popped) { const w = h * 0.3, col = '#e5384f'; Kit.rr(x, a - w / 2, b - h * 0.55, w, h * 0.8, w / 2); x.fillStyle = '#f4f7fb'; x.fill(); disc(x, a, b + h * 0.32, h * 0.24, col, '#f4f7fb', 1.6); const u = popped ? 1 : clamp((r.T + 30) / 80, 0.1, 0.9); x.fillStyle = col; x.fillRect(a - w * 0.2, b + h * 0.2 - h * 0.62 * u, w * 0.4, h * 0.62 * u + 2); if (popped) for (const [p, q] of [[-0.5, -0.72], [0, -0.86], [0.5, -0.72]]) disc(x, a + p * h * 0.6, b + q * h, h * 0.07, col, null); return a + h * 0.24 + 8; }
+const NOTE = [
+  'A goose has stolen the answer key to Friday’s test, and it’s hiding somewhere in the dark hallway. The far doors are open, so only the goose sends an echo back.',
+  'It wriggled out of the net and flew to the football field. All Mr.&nbsp;Li has out here is a thermometer.',
+  'Back inside, the heat is off. The far doors are shut now, so they send an echo too.',
+  'The outdoor rink has boards at both ends, and Mr.&nbsp;Li stands between them. The goose is somewhere to his right.',
+  'The heat is stuck on, and the thermometer has popped. The hallway was measured, though, and the far doors are shut.',
+];
+function panel() {
+  const now = [K.n, K.st, K.heard, K.tries, r.d, K.back].join(); if (K.ui === now) return; K.ui = now; const aim = K.st === 'aim', win = K.st === 'win';
+  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.')); set($('gcl'), K.heard ? 'Clap again' : 'Clap'); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next place' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win); $('ggo').classList.toggle('acc', K.heard); $('gnew').hidden = win && K.n === 4 || !K.n && !K.heard; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
+  const nm = ['Echo', 'Second echo', 'Third echo'], q = [r.say === 'v' ? ['Speed of sound v', unit(f(r.v, 0), 'm/s')] : ['Air temperature T', r.say === '?' ? '?' : unit(f(r.T, 0), '°C')]]; if (r.know) q.push([r.at === 'rink' ? 'Length of the rink' : 'Length of the hallway', unit(f(r.L, 1), 'm')]); if (r.p) q.push(['Left boards to Mr.&nbsp;Li', unit(f(r.p, 1), 'm')]);
+  E.forEach((c, i) => q.push([E.length > 1 && !i ? 'First echo' : nm[i], K.heard ? unit(f(c.t, 3), 's') : '–'])); q.push(['Tries left', String(K.tries)]); tiles($('gout'), q);
+}
+/* ---------- sounds. A hand clap: a very short burst from cupped palms, with a little of the room. Its echo: the same, softer and duller. A Canada goose: a low note that breaks into a higher one */
+{
+  const burst = (o, R, at, a, n, hi, d) => { let y = 0, z = 0, l = 0; const m = 1 - Math.exp(-TAU * hi / R), q = 1 - Math.exp(-TAU * 500 / R), c = 2 * Math.exp(-Math.PI * 420 / R) * Math.cos(TAU * 1250 / R), g = Math.exp(-TAU * 420 / R); let y1 = 0, y2 = 0; for (let i = Math.round(at * R), t = 0; i < o.length && t < 0.2; i++, t += 1 / R) { const s = n() * Math.min(1, t / 0.0004) * Math.exp(-t / d); y += m * (s - y); z += m * (y - z); l += q * (z - l); const b = z - l, p = b + c * y1 - g * y2; y2 = y1; y1 = p; o[i] += a * (b * 1.6 + p * 0.22); } };
+  Sfx.bank.handclap = { s: 0.3, top: 0.34, soft: 0.5, make(o, R, k, n) { for (const [t, a] of [[0, 0.5], [0.006, 1], [0.031, 0.16], [0.052, 0.09], [0.083, 0.05]]) burst(o, R, t, a, n, 5200, 0.0065); } };
+  Sfx.bank.clapback = { s: 0.3, top: 0.2, soft: 0.8, make(o, R, k, n) { for (const [t, a] of [[0, 0.6], [0.007, 1], [0.03, 0.3], [0.055, 0.16]]) burst(o, R, t, a, n, 2300, 0.011); } };
+  Sfx.bank.honk = { s: 0.95, top: 0.24, soft: 0.7, make(o, R, k, n) { const F = [[640, 260, 0.2], [1180, 200, 1], [2300, 380, 1.5]].map(([h, b, a]) => { const g = Math.exp(-Math.PI * b / R); return { c: 2 * g * Math.cos(TAU * h / R), g: g * g, a: a * (1 - g), y1: 0, y2: 0 }; }); for (const [at, a] of [[0, 1], [0.48, 0.85]]) { let w = 0; for (let i = Math.round(at * R), t = 0; t < 0.42 && i < o.length; i++, t += 1 / R) { const hi = t > 0.085, u = hi ? (t - 0.085) / 0.27 : t / 0.085, fr = (hi ? 545 - 75 * u * u : 330 + 40 * u) * (1 + 0.012 * n()), e = hi ? Math.min(1, u * 14 + 0.45) * Math.max(0, 1 - Math.max(0, u - 0.62) / 0.38) : 0.62 * Math.min(1, t / 0.014); w = (w + fr / R) % 1; const s = ((w < 0.28 ? 1 - w / 0.28 * 0.4 : -0.31) + 0.1 * n()) * e; let y = 0; for (const q of F) { const v = s + q.c * q.y1 - q.g * q.y2; q.y2 = q.y1; q.y1 = v; y += q.a * v; } o[i] += a * y; } } } };
+  Sfx.use('handclap', 'clapback', 'honk', 'thud');
+}
+$('gcl').onclick = clap; $('ggo').onclick = send; $('gnew').onclick = hunt; $('gd').oninput = () => { $('gdo').textContent = f($('gd').value, 1) + ' m'; };
+$('view').addEventListener('click', () => { if (Game.on && K.st === 'aim' && !K.heard) clap(); });
+document.addEventListener('keydown', e => { if (!Game.on || e.key !== ' ' || e.repeat || e.target.closest && e.target.closest('button,input,select,a,summary,dialog,[tabindex]:not(.stage)')) return; e.preventDefault(); if (K.st === 'win') send(); else clap(); });
+hunt(); Game.setup({ canvas: 'view', aria: 'A long dark hallway from the side. Mr. Li stands at one end with a landing net. Under it, a screen shows the clap and its echoes on a time axis.', draw, leave() { Sfx.cut(); if (K.st === 'win') return; if (K.st === 'miss' || K.st === 'home') { if (!K.tries) return place(K.n); } K.st = 'aim'; K.him = 0; K.face = 1; ask(); } });
+if (window.__test) window.GameTest = { K, get r() { return r; }, set r(v) { r = v; E = echoes(v); K.ui = ''; }, get E() { return E; }, hide, echoes, speed, place, clap, send };
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'am', from: 1, to: 5, base: { pre: '#mode [data-v=tone]', fr: 400 }, read: 'Speed of the', name: 'the speed of the sound', say: 'The sound gets louder. Its amplitude goes from 1.0 µm to 5.0 µm.' },
+    { control: 'fr', from: 200, to: 800, base: { pre: '#mode [data-v=tone]', am: 4 }, read: 'Speed of the', name: 'the speed of the sound', say: 'The pitch goes up, from 200 Hz to 800 Hz.' },
+    { control: 'fr', from: 200, to: 800, base: { pre: '#mode [data-v=tone]', am: 4 }, read: 'Wavelength', name: 'the wavelength', say: 'The pitch goes up, from 200 Hz to 800 Hz.' },
+  ],
+  mystery: { control: 'fr', name: 'the frequency', unit: 'Hz', hide: ['Period'], base: { pre: '#mode [data-v=tone]' }, how: 'The air is at 20 °C. Use the wavelength or a graph to work it out.' },
+  real: { 'Wavelength': 0.02 },
+  table: { skip: ['ps', 'gd'], read: ['Wavelength', 'Period'] },
+});
+</script>
+</body>
+</html>
