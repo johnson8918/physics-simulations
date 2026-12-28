@@ -54,5 +54,19 @@ window.Arms = (() => {
     if (o.mitt) { part(p.mitt); part(p.mthumb); x.fillStyle = o.cuff || skin; x.beginPath(); x.rect(-1.6, -4.2, 3, 8.4); x.fill(); x.stroke(); } else { part(p.palm); part(p.thumb); x.lineWidth = 0.9; x.stroke(p.lines); }
     x.restore();
   }
-  return { elbow, wrong, hand };
+  /* a fist round something, drawn over it. Its middle is P. d: 1 if the thing lies to the right of the hand, -1 to the left. back: the direction from the hand to the elbow. r: the head's radius.
+     len: how far the fingers reach, thumb: 0 without. The thing itself is drawn by o.draw, in units of r / 19, with the hand's middle at (0, 0) and the thing towards +x. turn tips the hand and the thing together */
+  function grip(x, P, o) {
+    const k = o.r / 19 * 1.2, line = o.line || '#14202e', skin = o.skin || '#e8b98f', e = (o.e || 1.6) / k, n = Math.hypot(...o.back) || 1, u = [o.back[0] / n, o.back[1] / n], len = o.len || 4.4; x.save(); x.lineJoin = x.lineCap = 'round';
+    const pose = () => { x.translate(P[0], P[1]); x.scale(k * o.d, k); x.rotate(o.turn || 0); }; if (o.draw) { x.save(); pose(); o.draw(x, e); x.restore(); }
+    /* the wrist, the back of the hand, four fingers that close over the front, and the thumb. The outline goes round all of them, and the lines between the fingers are thin */
+    const w = [u[0] * 9 / 1 * o.d, u[1] * 9], q = -(o.turn || 0), W = [w[0] * Math.cos(q) - w[1] * Math.sin(q), w[0] * Math.sin(q) + w[1] * Math.cos(q)], back = () => { x.beginPath(); x.moveTo(-1, -5.800); x.quadraticCurveTo(-7, -6, -6.800, 0); x.quadraticCurveTo(-7, 6, -1, 5.800); x.closePath(); }, wrist = () => { x.beginPath(); x.moveTo(-2, 0); x.lineTo(W[0], W[1]); }, R = [0, 0.5, 0.3, -0.7], finger = i => { const y = -5.800 + 2.900 * i, b = len + R[i] - 1.450; x.beginPath(); x.moveTo(-3, y); x.lineTo(b, y); x.arc(b, y + 1.450, 1.450, -Math.PI / 2, Math.PI / 2); x.lineTo(-3, y + 2.900); x.closePath(); }, thumb = () => { x.beginPath(); x.moveTo(-4.500, -4.600); x.quadraticCurveTo(-3.200, -8.800, 1, -8.900); x.lineTo(4.200, -8.900); x.arc(4.200, -7.300, 1.600, -Math.PI / 2, Math.PI / 2); x.lineTo(1.200, -5.700); x.quadraticCurveTo(-1, -5, -1.800, -3.200); x.closePath(); };
+    pose(); const all = [back, () => finger(0), () => finger(1), () => finger(2), () => finger(3)]; if (o.thumb !== 0) all.push(thumb);
+    x.strokeStyle = line; x.lineCap = 'butt'; wrist(); x.lineWidth = 6.600 + 2 * e; x.stroke(); x.lineCap = 'round'; x.lineWidth = 2 * e; for (const f of all) { f(); x.stroke(); } x.strokeStyle = x.fillStyle = skin; x.lineCap = 'butt'; wrist(); x.lineWidth = 6.600; x.stroke(); x.lineCap = 'round'; for (const f of all) { f(); x.fill(); }
+    x.strokeStyle = 'rgba(96,52,24,.8)'; x.lineWidth = Math.max(0.6, 0.9 / k); for (const i of k < 0.62 ? [2] : [1, 2, 3]) { x.beginPath(); x.moveTo(-1.600, -5.800 + 2.900 * i); x.lineTo(len + Math.min(R[i - 1], R[i]) - 1, -5.800 + 2.900 * i); x.stroke(); } if (o.thumb !== 0) { x.beginPath(); x.moveTo(-1.200, -4.600); x.quadraticCurveTo(-0.200, -5.700, 1.400, -5.750); x.lineTo(4, -5.750); x.stroke(); }
+    x.restore();
+  }
+  /* a mug for grip's draw: its handle is in the fist */
+  const mug = (col, o = {}) => (x, e) => { const S = q => { x.beginPath(); x.moveTo(8.200, -6); x.bezierCurveTo(-2.500, -8.500, -2.500, 8.500, 8.400, 5.600); x.strokeStyle = q[0]; x.lineWidth = q[1]; x.stroke(); }, line = o.line || '#14202e'; S([line, 3 + 2 * e]); S([col, 3]); x.beginPath(); x.moveTo(7, -10.500); x.lineTo(25.500, -10.500); x.lineTo(24.600, 9); x.quadraticCurveTo(24.300, 11.300, 21, 11.300); x.lineTo(11.500, 11.300); x.quadraticCurveTo(8.200, 11.300, 7.900, 9); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = line; x.lineWidth = e; x.stroke(); if (o.top !== 0) { x.beginPath(); x.ellipse(16.250, -10.500, 9.250, 2.700, 0, 0, Math.PI * 2); x.fillStyle = o.top || '#fff'; x.fill(); x.stroke(); } x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.500; x.beginPath(); x.moveTo(10.500, -5); x.lineTo(11, 5); x.stroke(); };
+  return { elbow, wrong, hand, grip, mug };
 })();

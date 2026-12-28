@@ -74,14 +74,14 @@ const FIVE = {
     game: 'Do the first jet together: work out its Mach number and press **Set the alarm**. For the second jet, students draw the jet, its cone and Mr. Li at the moment the boom arrives. The time comes from that triangle.' },
   'sph3u/resonance': {
     sim: 'Press **Nudge**, and have the class put the three buildings in order from slowest to fastest sway. Give each row a building. Raise **Ground frequency** slowly from its lowest value, and each row calls out when its building sways most.',
-    game: 'On the first swing you push by hand, and the class claps whenever Mr. Li needs a push. On the second, press **Start timing** and count several full swings together. Everyone works out the push frequency, and the bell tells you who was right.' },
+    game: 'Jobs 1 and 4 review energy from Chapter 5, so start with job 3 if you only want resonance. In job 3, let the class set a frequency that is a little too high and watch the swing grow and then die down. Before job 5, each group picks a number of storeys and predicts which tower falls. A wrong answer brings down the wrong one.' },
   'sph3u/circuit-builder': {
     sim: 'Start with **Parallel** and add an ammeter beside the battery. Ask if the battery’s current will go up or down with one more bulb in parallel, then add it. Do the same in series, and ask why the two answers aren’t the same.' },
   'sph3u/connecting-meters': {
     sim: 'Choose **Ammeter** and follow the three steps on the screen. Before each step, the class says what the bulb will do, and step 2 is a common mistake on purpose. Then one student connects the **Voltmeter** while the others give directions.' },
   'sph3u/circuits': {
     sim: 'Untick **Show the readings** and choose **Mixed**. Students rank the three bulbs from brightest to dimmest, and then you turn the readings on. Before you press **Unscrew bulb 2**, ask what the other two bulbs will do.',
-    game: 'Show round 1, and ask how the devices have to be connected so that each one gets its voltage. Half of the class checks the voltages, and the other half works out the current through the fuse. Press **Throw the switch** only when both halves agree.' },
+    game: 'In round 1, let the class wire the two lamps in series first, so that everyone sees them go dim. From then on, half of the class checks the voltages and the other half works out the current. Press **Turn it on** only when both halves agree. After round 5, ask which lamps go out when one burns out.' },
   'sph3u/wire-to-electromagnet': {
     sim: 'Start with the straight wire and no current. Students point to where they think one of the compasses will turn, and then you press **Turn the current on**. Switch to **Coil**, collect ideas for making its field stronger, and try each one.',
     game: 'Read the field on the load’s tag, solve for the current together and press **Lift**. Ask what would happen with twice the current and half as many turns. The next load asks for the number of turns, so it works as an exit question.' },

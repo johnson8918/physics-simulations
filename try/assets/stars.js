@@ -34,11 +34,11 @@ window.Stars = (() => {
   const said = (re, from = () => last) => () => { const m = re.exec(from()); return m ? +m[1] : 0; };
   const cross = { n: 5, noun: 'crossing', at: said(/(?:Level|Crossing) (\d)/, () => text($('gnote'))) };
   const RULES = {
-    'refraction': { n: 7, noun: 'stage', from: 5, names: ['Wave 1', 'Wave 2', 'Lock 1', 'Lock 2', 'Lock 3', 'Lock 4', 'Lock 5'], at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
+    'refraction': { n: 7, noun: 'level', from: 5, names: ['Wave 1', 'Wave 2', 'Lock 1', 'Lock 2', 'Lock 3', 'Lock 4', 'Lock 5'], at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'circuits': { n: 5, noun: 'level' }, 'wire-to-electromagnet': { n: 5, noun: 'level' }, 'tug-of-war': { n: 4, noun: 'level' },
     'crossing-a-river': cross, 'river-crossing': cross,
     'doppler-and-mach-cone': { n: 5, noun: 'coffee', word: 'Save', from: 5, at: said(/Jet (\d) of 5/) },
-    'resonance': { n: 4, noun: 'swing', by: 'say' }, 'rotating-frames': { n: 6, noun: 'throw', by: 'say' },
+    'resonance': { n: 5, noun: 'job', word: 'Finish' }, 'rotating-frames': { n: 6, noun: 'throw', by: 'say' },
     'sound-waves': { n: 5, noun: 'goose', many: 'geese', word: 'Find', tries: 2, at: said(/Place (\d)/) },
     'terminal-speed': { n: 3, noun: 'jump', win: /Soft landing|Right on the X/ },
     'airbag-crash': { n: 4, noun: 'level' },
@@ -62,7 +62,7 @@ window.Stars = (() => {
     'crossing-a-river': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'river-crossing': ['Make one crossing', 'Make all 5 crossings', 'Make all 5 crossings, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'doppler-and-mach-cone': ['Save one coffee', 'Save all 5 coffees', 'Save all 5 coffees, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'resonance': ['Ring one bell', 'Ring all 4 bells', 'Ring all 4 bells, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'resonance': ['Finish one job', 'Finish all 5 jobs', 'Finish all 5 jobs, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'rotating-frames': ['Get one throw caught', 'Get all 6 throws caught', 'Get all 6 caught, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'sound-waves': ['Find the goose once', 'Find it in all 5 places', 'Find it in all 5 places, with 2\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'terminal-speed': ['Land one jump safely', 'Land all 3 jumps safely', 'Land all 3 safely, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],

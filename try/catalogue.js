@@ -160,10 +160,10 @@ const SIMULATIONS = [
     game: "Work out when the sonic boom arrives, and cover Mr. Li’s coffee just in time." },
 
   // SPH3U, chapter 10
-  { course: 'SPH3U', chapters: [10], sections: ['9.4', 'Nelson 10.4'], title: "Resonance in buildings", play: "Swing Time",
+  { course: 'SPH3U', chapters: [10], sections: ['9.4', 'Nelson 10.4'], title: "Resonance in buildings", play: "Wrecking Ball",
     page: 'sph3u/resonance.html',
     about: "Shake three buildings at different frequencies, and find out which one sways most.",
-    game: "Push Mr. Li on a swing until his shoes ring the bell." },
+    game: "Swing a wrecking ball, knock down the decaf factory, and save the coffee shop." },
 
   // SPH3U, chapter 11
   { course: 'SPH3U', chapters: [11], sections: ['11.1 to 11.9'], title: "Circuit builder",
@@ -172,10 +172,10 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [11], sections: ['11.3', '11.5', '11.8'], title: "Connecting meters",
     page: 'sph3u/connecting-meters.html',
     about: "Learn to connect an ammeter, a voltmeter and an ohmmeter, and see what the usual mistakes do." },
-  { course: 'SPH3U', chapters: [11], sections: ['11.6', '11.7', '11.8', '11.9'], title: "Circuits and brightness", play: "Don’t Blow the Fuse",
+  { course: 'SPH3U', chapters: [11], sections: ['11.6', '11.7', '11.8', '11.9'], title: "Circuits and brightness", play: "Lights Out",
     page: 'sph3u/circuits.html',
     about: "Compare bulbs in series and in parallel, and follow the charges around the circuit.",
-    game: "Wire Mr. Li’s house for a party without blowing the fuse." },
+    game: "Wire a dark cottage, light every room, and see who’s hiding inside." },
 
   // SPH3U, chapter 12
   { course: 'SPH3U', chapters: [12], sections: ['12.2', '12.4'], title: "From a wire to an electromagnet", play: "Scrapyard Crane",
