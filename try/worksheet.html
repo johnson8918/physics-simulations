@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=860">
+<meta name="robots" content="noindex">
+<title>Worksheet</title>
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url("assets/fonts/hanken-grotesk.woff2") format("woff2");font-weight:100 900;font-display:block}
+html{background:#dfe4ec;color-scheme:light}
+body{margin:0;font-family:"Hanken Grotesk",system-ui,sans-serif}
+.bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px}
+.bar a,.bar button{box-sizing:border-box;min-height:48px;padding:0 22px;display:inline-flex;align-items:center;border:2px solid #0f1520;border-radius:12px;background:#fff;color:#0f1520;font:700 18px/1 "Hanken Grotesk",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.bar button{background:#ffd60a}.bar :focus-visible{outline:3px solid #1f7fd1;outline-offset:2px}
+/* the Print button stays in sight. This page is drawn 860 wide and shrunk on a phone, so there its buttons are twice as big */
+.bar{position:sticky;top:0;z-index:1;background:#dfe4ec}.bar button{gap:10px;min-height:52px;font-size:20px;font-weight:800}.bar svg{width:24px;height:24px}
+.small .bar{gap:20px;padding:22px}.small .bar a,.small .bar button{min-height:100px;padding:0 34px;border-width:4px;border-radius:24px;font-size:36px}.small .bar svg{width:44px;height:44px}
+#none{max-width:600px;margin:40px auto;padding:0 20px;font-size:20px;text-align:center}
+@media screen{.paper{box-shadow:0 2px 16px rgba(15,21,32,.25);margin-bottom:30px!important}}
+@media print{html{background:none}.bar{display:none}}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" id="print"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V2h10v6M6 16H3.5A1.5 1.5 0 0 1 2 14.5v-5A1.5 1.5 0 0 1 3.5 8h15A1.5 1.5 0 0 1 20 9.5v5a1.5 1.5 0 0 1-1.5 1.5H16M6 13h10v7H6z"/></svg>Print this worksheet</button><a id="back" href="index.html">Back to the game</a></div>
+<main id="sheet"></main>
+<script src="catalogue.js"></script>
+<script src="assets/stars.js?v=19"></script>
+<script src="assets/worksheets.js?v=18"></script>
+<script>
+if (Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('small');
+(() => {
+  const q = new URLSearchParams(location.search), name = q.get('game') || '', all = SIMULATIONS.filter(s => s.page.split('/').pop() === name + '.html'), s = all.find(z => z.course === q.get('course')) || all[0], box = document.getElementById('sheet'), back = document.getElementById('back');
+  const css = document.createElement('style'); css.textContent = Worksheets.CSS; document.head.append(css);
+  document.getElementById('print').onclick = () => print();
+  if (!s || !Worksheets.S[name]) { document.getElementById('print').remove(); back.textContent = 'All games'; box.innerHTML = '<p id="none">There is no worksheet here. Open a page that has a game and press Worksheet.</p>'; return; }
+  { const sim = q.get('from') === 'simulation'; back.href = simLink(s) + (sim ? '#simulation' : '#game'); if (sim) back.textContent = 'Back to the simulation'; } document.title = Worksheets.S[name].t + ', worksheet';
+  box.innerHTML = Worksheets.html(name, s.course, simTag(s));
+})();
+</script>
+</body>
+</html>
