@@ -1,6 +1,9 @@
 /* The sheets to print. apply.py writes the two lists: the worksheets from worksheets.js, the investigation sheets from its own investigations.txt.
    On the page for teachers: a link to every sheet of a card.
-   On a page, with its Simulation tab open: a large button to the investigation sheet beside that tab, where there is one, and the worksheet as a small link beside the page's sections. The Worksheet button over the picture is for the game only.
+   On a page, with its Simulation tab open, all in the look of the game's Worksheet button:
+     - in the heading row of the Investigate box: a large button to the investigation sheet, where there is one, and a smaller one to the worksheet
+     - in the bar over the picture: the investigation sheet, where the game has its Worksheet button. That one is for the game only
+   With the game open, and in full screen, the page is as it was.
    Student sheets only. No key and no solutions, because anyone can open this site */
 const SHEETS = {
   /* a page's name */
@@ -21,44 +24,38 @@ const SHEETS = {
     const panel = document.querySelector('.panel'), sim = panel && panel.parentElement, at = /\/(sph\du)\/([\w-]+)(?:\.html)?$/i.exec(location.pathname);
     if (!panel || !sim.matches('.sim') || !at) return;
     const name = at[2], inv = SHEETS.investigations[name], ws = SHEETS.worksheets.includes(name); if (!inv && !ws) return;
-    let tabs = document.querySelector('.gt'); const game = tabs && tabs.querySelectorAll('button')[1];
+    const game = document.querySelectorAll('.gt button')[1], bar = document.querySelector('.vw'), head = document.querySelector('.inv h2');
     const css = document.createElement('style'); css.textContent = `
-.gt a.is-b{order:1;flex:1.5 1 0;display:flex;align-items:center;justify-content:center;gap:9px;box-sizing:border-box;min-height:44px;margin:0 0 6px;padding:4px 12px;border-radius:12px;background:#ffd60a;color:#0f1520;font:800 17px/1.12 ${FONT};text-align:center;text-decoration:none;touch-action:manipulation}
-.gt a.is-b:hover{background:#ffe98a}.gt a.is-b:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}.gt a.is-b[hidden],.sim-tags a.ws-q[hidden]{display:none}
-.gt a.is-b b{font-weight:inherit;white-space:nowrap}
-.gt.is-3>button:first-of-type{order:0}.gt.is-3>button{order:2}
-@media(min-width:881px) and (max-width:1120px){.gt.is-3 button{padding:0 6px;font-size:16px}.gt.is-3 a.is-b{font-size:16px}}
-@media(max-width:880px){.gt a.is-b{min-height:42px;margin-bottom:4px;font-size:16px}}
-@media(max-width:560px),(max-width:960px) and (max-height:500px) and (orientation:landscape){.tw .gt.is-3{gap:5px}.gt.is-3 svg{display:none}.tw .gt.is-3 button{flex:1 1 auto;padding:0 6px;font-size:14.500px}.gt.is-3 a.is-b{flex:1 1 auto;padding:4px 6px;font-size:14px}}
-@media(max-width:374px){.gt.is-3 a.is-b{font-size:13.500px}}
-@media(max-width:350px){.tw .gt.is-3{flex-wrap:wrap}.gt.is-3 a.is-b{order:-1;flex:1 0 100%;margin:0 14px 2px;font-size:15.500px}}
-/* a page with no game: the button stands alone over the picture */
-.tw .gt.is-1{justify-content:flex-start;margin-bottom:-14px}.gt.is-1 a.is-b{flex:0 1 auto;padding:4px 22px}.tw.is-w .win{border-radius:18px}
-@media(max-width:880px){.tw .gt.is-1{margin-bottom:-6px;padding:0 14px}.gt.is-1 a.is-b{flex:1}.tw.is-w .win{border-radius:0 0 16px 16px}}
-@media(max-width:960px) and (max-height:500px) and (orientation:landscape){.gt a.is-b{min-height:36px;margin-bottom:6px}.tw .gt.is-1{margin:0;padding:0}.tw.is-w .win{border-radius:14px}}
-html.full .gt a.is-b,html.full .gt.is-1{display:none!important}
-/* the worksheet, small and quiet, at the right end of the line of sections */
-.sim-tags a.ws-q{position:relative;display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:2px 2px 2px 8px;color:var(--ink);font:650 14.500px/1.4 ${FONT};text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}
-.sim-tags a.ws-q::after{content:"";position:absolute;inset:-10px -6px}.sim-tags a.ws-q svg{width:16px;height:16px;color:var(--mute)}
-.sim-tags a.ws-q:hover{text-decoration-thickness:2px}.sim-tags a.ws-q:focus-visible{outline:3px solid #22b8f0;outline-offset:2px;border-radius:6px}
-${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b{display:none}' : ''}
-@media print{.sim-tags a.ws-q{display:none}}`; document.head.append(css);
-    let big, small;
-    if (inv) {
-      big = document.createElement('a'); big.className = 'is-b'; big.href = SHEETS.pdf(inv.sheet); big.target = '_blank'; big.rel = 'noopener';
-      big.title = 'Open the investigation sheet of this simulation, ready to print'; big.setAttribute('aria-label', 'Investigation sheet, printable PDF, opens in a new tab');
-      big.innerHTML = SHEETS.clip + '<span><b>Investigation sheet</b> <b>(printable)</b></span>';
-      if (!tabs) { tabs = document.createElement('div'); tabs.className = 'gt is-1'; (sim.querySelector('.left') || sim).prepend(tabs); sim.classList.add('tw', 'is-w'); }
-      tabs.append(big);
+.inv .is-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:4px}.inv .is-h h2{flex:1 1 auto;margin:0}
+.inv .is-h a{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;min-height:32px;padding:0 12px;border-radius:9px;background:#e9eef6;box-shadow:inset 0 0 0 1px #c5cedc;color:#0f1520;font:800 13.500px/1.15 ${FONT};white-space:nowrap;text-decoration:none;touch-action:manipulation}
+.inv .is-h a::after{content:"";position:absolute;inset:-5px 0}.inv .is-h svg{flex:none;width:17px;height:17px}
+.inv .is-h a.is-i{min-height:46px;padding:0 18px;gap:10px;border-radius:12px;box-shadow:inset 0 0 0 2px #0f1520;font-size:17px}.inv .is-h a.is-i::after{inset:0}.inv .is-h .is-i svg{width:22px;height:22px}
+.inv .is-h a:hover{background:#fff}.inv .is-h a:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
+/* no room for both beside the heading: the worksheet stays there, and the investigation sheet gets a row of its own */
+@media(max-width:1100px){.inv .is-h a.is-i{order:1;flex:1 0 100%;padding:0 8px}}
+@media(max-width:374px){.inv .is-h a.is-i{font-size:15px}.inv .is-h a.is-w i{display:none}}
+@media(max-width:340px){.inv .is-h a.is-i{font-size:14px;gap:7px}}
+/* some browser extensions add a mark of their own beside a link to a PDF: it looked like an empty button */
+.inv .is-h a:not(.is-i):not(.is-w),.vw a.is-p+a:not(.ws-b){display:none!important}
+/* over the picture. The bar gives up words before it gives up a button: here the word "sheet" goes and "Investigation" stays */
+.vw a.is-p span{display:inline}.vw.b3 a.is-p i{display:none}.vw.b4 a.is-p.is-p>span{display:inline}.is-h i,.vw a.is-p i{font-style:normal}html.full .vw a.is-p.is-p{display:none!important}
+${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not(.is-p){display:none}' : ''}
+@media print{.inv .is-h a{display:none}}`; document.head.append(css);
+    const link = (cls, url, what, words) => { const a = document.createElement('a'); a.className = cls; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.title = `Open the ${what.toLowerCase()} of this simulation, ready to print`; a.setAttribute('aria-label', what + ', printable, opens in a new tab'); a.innerHTML = SHEETS.print + words; return a; };
+    const all = [];
+    if (head) {
+      const row = document.createElement('div'); row.className = 'is-h'; head.before(row); row.append(head);
+      if (inv) all.push(link('is-i', SHEETS.pdf(inv.sheet), 'Investigation sheet', 'Investigation sheet (printable)'));
+      if (ws) all.push(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase()), 'Worksheet', '<span>Worksheet<i> (printable)</i></span>'));
+      row.append(...all);
     }
-    if (ws) {
-      const row = panel.querySelector('.sim-tags'); small = document.createElement('a'); small.className = 'ws-q'; small.href = SHEETS.worksheet(name, at[1].toUpperCase()); small.target = '_blank'; small.rel = 'noopener';
-      small.title = 'Open the worksheet of this page, ready to print'; small.setAttribute('aria-label', 'Worksheet, opens in a new tab, ready to print'); small.innerHTML = SHEETS.print + 'Worksheet'; if (row) row.append(small);
+    if (inv && bar) {
+      const a = link('ws-b is-p', SHEETS.pdf(inv.sheet), 'Investigation sheet', '<span>Investigation<i> sheet</i></span>'), next = bar.querySelector('.ws-b,.st-b') || bar.querySelector('.vw-x');
+      if (next) next.before(a); else bar.append(a); all.push(a);
     }
-    /* both belong to the simulation: with the game open, the page stays as it was */
-    const see = () => { const on = !!game && game.getAttribute('aria-pressed') === 'true'; if (big) { big.hidden = on; if (game) tabs.classList.toggle('is-3', !on); } if (small) small.hidden = on; if (window.BarFit) BarFit(); };
+    /* they belong to the simulation: with the game open, the page stays as it was */
+    const see = () => { const on = !!game && game.getAttribute('aria-pressed') === 'true'; for (const a of all) a.hidden = on; if (window.BarFit) BarFit(); };
     see(); if (game) new MutationObserver(see).observe(game, { attributes: true, attributeFilter: ['aria-pressed'] });
-    dispatchEvent(new Event('resize')); /* the picture makes room for the button */
   };
   if (!/teachers(\.html)?$/.test(location.pathname)) document.readyState === 'loading' ? addEventListener('DOMContentLoaded', go) : go();
 }
