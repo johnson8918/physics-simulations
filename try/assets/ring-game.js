@@ -228,7 +228,7 @@ window.RingGame = (() => {
   const flowName = c => c > 0 ? 'conventional current' : 'electron flow', Kind = c => c > 0 ? 'Conventional current' : 'Electron flow', plain = h => h.replace(/<[^>]+>/g, '');
   /* which kind of current it is, over the line in every round: the same words and the same + and - as on the circuits pages */
   const DOT = c => `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.500" fill="${c > 0 ? '#ff5a4f' : '#101a2c'}" stroke="#fff" stroke-width="2.200"/><path d="M5.500 10h9${c > 0 ? 'M10 5.500v9' : ''}" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>`;
-  function kind() { const c = G.q.c, cls = 'rg-c' + (c > 0 ? ' i' : ''); ui.c.innerHTML = `${DOT(c)}${Kind(c)}<i>: </i><span>${c > 0 ? 'positive' : 'negative'} charges move</span>`; ui.c.className = cls; ui.c.hidden = G.phase === 'won'; for (const k of [ui.k, ui.k2]) { const e = k.firstChild; e.className = cls; e.textContent = Kind(c); } }
+  function kind() { const c = G.q.c, cls = 'rg-c' + (c > 0 ? ' i' : ''); ui.c.innerHTML = `${DOT(c)}${Kind(c)}<i>: </i><span>${c > 0 ? 'positive' : 'negative'} charges move</span>`; ui.c.className = cls; ui.c.hidden = G.phase === 'won' || G.phase === 'over'; for (const k of [ui.k, ui.k2]) { const e = k.firstChild; e.className = cls; e.textContent = Kind(c); } }
   /* every line on the picture goes through here: the stars read the round and the result from it */
   function say(html, how = '') { kind(); ui.t.innerHTML = html; ui.t.className = 'rg-t' + (how === 'win' ? ' good' : how === 'miss' ? ' bad' : ''); Game.say('Round ' + (G.level + 1) + '. ' + plain(html), how); }
   function top() { const n = LEVELS[G.level].rings; ui.n.innerHTML = `Round ${G.level + 1}<i>${Array.from({ length: n }, (z, i) => `<u class="${i < G.ring ? 'k' : i === G.ring ? 'w' : ''}"></u>`).join('')}</i>`; ui.h.innerHTML = Array.from({ length: LIVES }, (z, i) => SHIELD(i < G.lives)).join(''); ui.h.setAttribute('aria-label', G.lives + ' of ' + LIVES + ' shields left'); }
@@ -240,7 +240,7 @@ window.RingGame = (() => {
     ui.note.innerHTML = `<b>Round ${G.level + 1}:</b> ${LEVELS[G.level].name}.<br>This ring: <b>${flowName(q.c)}</b>${q.src ? ` in the ${q.src} and in the ship` : ''}.<br>The ring is <b>${WORD[q.to]}</b>.<br>${q.ask === 'W' ? own + ' The wire makes the field.' : q.src ? `The field comes from the ${q.src}. Look which way ${q.c > 0 ? 'its conventional current goes' : 'its electrons go'}, and find ${nb(vB)} at the ship.` : q.ask === 'M' ? `${vB} is <b>${WORD[q.given]}</b>.` : own}<br>Pick a direction for the ${q.ask === 'W' ? 'wire’s ' : q.src ? 'ship’s ' : ''}${set}, then press <b>Go</b>.`;
   }
   function ask() {
-    G.phase = 'aim'; G.pick = null; G.F = null; G.seen = false; G.t = 0; const q = G.q; ui.box.classList.remove('fly'); look3('smile'); show3(); top(); panel();
+    G.phase = 'aim'; G.pick = null; G.F = null; G.seen = false; G.t = 0; G.bare = false; ui.k.hidden = !G.help; const q = G.q; ui.box.classList.remove('fly'); look3('smile'); show3(); top(); panel();
     ui.dirs.setAttribute('aria-label', `Direction of the ${q.ask === 'W' ? 'wire’s ' : q.src ? 'ship’s ' : ''}${q.ask === 'B' ? 'field' : flowName(q.c)}`);
     if (G.was !== q.c) { SG.from = G.was || 0; SG.to = q.c; SG.t = 0; SG.on = true; ui.box.classList.add('sign'); if (!SG.from) tone(q.c); } else tone(q.c); G.was = q.c;
     say(q.ask === 'W' ? 'Set the wire’s arrow to reach the ring.' : q.src ? `Find the ${q.src}’s field, then set the ship’s arrow.` : `Set the ${q.ask === 'M' ? flowName(q.c) : 'field'} to reach the ring.`); buttons();
@@ -289,11 +289,11 @@ window.RingGame = (() => {
     const inv = new THREE.Quaternion().setFromUnitVectors(UP, d).invert(); got.forEach((g, i) => fieldG.children[i].position.copy(g[0]).applyQuaternion(inv));
   }
   const look3 = m => { face.material.map = look(m); };
-  function help(v) { G.help = v; G.size(W, H); ui.k2.hidden = true; ui.k.hidden = !v; ui.hint.textContent = v ? 'Hide the hand' : 'Show a hand'; ui.hint.setAttribute('aria-pressed', v); if (v) newHand(); }
+  function help(v) { G.help = v; G.size(W, H); ui.k2.hidden = true; ui.k.hidden = !v || G.bare; ui.hint.textContent = v ? 'Hide the hand' : 'Show a hand'; ui.hint.setAttribute('aria-pressed', v); if (v) newHand(); }
   const made = {};
   /* rounds with a wire or a coil have a second hand: the grip of RHR #1 or #2 */
   function newGrip() {
-    grip2.clear(); const src = G.q.src; ui.k2.hidden = !(G.help && src); if (!src) return; const left = G.q.c < 0, k = left ? -1 : 1, id = src + k, wire = src === 'wire', turn = () => grip2.quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, -k * 0.35, 0)));
+    grip2.clear(); const src = G.q.src; ui.k2.hidden = !(G.help && src) || G.bare; if (!src) return; const left = G.q.c < 0, k = left ? -1 : 1, id = src + k, wire = src === 'wire', turn = () => grip2.quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, -k * 0.35, 0)));
     if (!made[id]) { const kind = wire ? 'grip' : 'coil', h = Hands.make(left), [y, z] = Hands.hole[kind], all = [h], dy = -0.55; h.userData.bend(kind, 1); h.position.y = dy;
       const flowC = left ? COL.e : COL.I, flowW = left ? ui.wE : ui.wI, a = arrow(wire ? flowC : COL.B, 0.075, 0.42); a.visible = true; a.position.set(k * (wire ? 1.15 : 1.2), y + dy - (wire ? 0.42 : 0.2), 0.05); a.quaternion.setFromUnitVectors(UP, V(k, 0, 0)); a.scale.set(1, 0.6, 1); all.push(a);
       const put2 = (w, x, y, z) => { const t = w.clone(); t.visible = true; t.scale.set(0.95, 0.6, 1); t.position.set(x, y, z); all.push(t); }; put2(wire ? flowW : ui.wB, k * 1.5, y + dy - (wire ? 0.95 : 0.75), 0.05);
@@ -310,13 +310,15 @@ window.RingGame = (() => {
     const a = (color, at, to, len, w, by) => { const g = arrow(color, 0.07, 0.42); g.visible = true; g.position.set(...at); g.quaternion.setFromUnitVectors(UP, V(...to)); g.scale.set(1, len, 1); const t = w.clone(); t.visible = true; t.scale.set(0.95, 0.6, 1); t.position.set(at[0] + to[0] * len + by[0], at[1] + to[1] * len + by[1], at[2] + to[2] * len + by[2]); hand.add(g, t); };
     a(COL.B, [0.03, 1.28, 0], [0, 1, 0], 0.55, ui.wB, [k * 0.42, -0.3, 0]); a(left ? COL.e : COL.I, [k * 1.24, -0.28, 0], [k, 0, 0], 0.5, left ? ui.wE : ui.wI, [-k * 0.2, left ? -0.4 : -0.42, 0]); a(COL.F, [k * 0.1, -0.6, 0.2], [0, 0, 1], 1, ui.wF, [-k * 0.3, -0.42, 0]);
     made[k] = [...hand.children]; turn(); }
+  /* a round is over, won or lost: no arrow, word, field line, wire, coil, hand or sign stays behind. The next question puts them back */
+  function clear() { G.bare = true; endSign(); for (const o of [rod, aM, aB, aF, fieldG, ui.wI, ui.wE, ui.wB, ui.wF]) o.visible = false; if (G.roomG.userData.source) G.roomG.userData.source.visible = false; ui.k.hidden = ui.k2.hidden = true; }
   function go() {
     if (G.phase === 'over') return start(G.level); if (G.phase === 'won') return start((G.level + 1) % LEVELS.length); if (G.phase !== 'aim' || !G.pick) return;
     G.F = push(flow(), field(), G.q.c); G.seen = true; show3(); G.phase = 'push'; G.t = 0; ui.box.classList.add('fly'); buttons(); say(G.F ? `The ship is pushed ${nb(WORD[G.F])}!` : 'No force on the ship&nbsp;…'); if (G.F) Sfx.play('whump', { gain: 0.5 });
   }
   function miss() {
     G.lives--; top(); Game.done(false); const drift = !G.F;
-    if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields. New rings are ready.', 'miss'); buttons(); return; }
+    if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields. New rings are ready.', 'miss'); clear(); buttons(); return; }
     G.phase = 'aim'; ui.box.classList.remove('fly'); look3('smile'); if (G.F) aF.scale.setScalar(0.94); G.pick = null; buttons();
     say(drift ? `No force: ${flowName(G.q.c)} along the field.` : `Pushed ${nb(WORD[G.F])}, into the ${G.F === G.q.s ? G.q.src : 'wall'}. Try again.`, 'miss');
   }
@@ -332,7 +334,7 @@ window.RingGame = (() => {
       else if (t > 0.5) { G.phase = 'drift'; G.t = 0; }
     } else if (G.phase === 'fly') { /* a steady push: the distance grows with the square of the time, and past the hoops the ship eases into the next room */
       const T = 1.75, u = clamp(t / T), s = SPAN * (u < 0.55 ? u * u / 0.55 : 0.55 + (u - 0.55) * 2 - (u - 0.55) ** 2 / 0.45), at = dir.clone().multiplyScalar(s); ship.position.copy(G.at).add(at);
-      if (!G.through && s > GATE) { G.through = true; chime = 0; aF.visible = ui.wF.visible = false; burst(G.at.clone().addScaledVector(dir, GATE), dir, 26, 4.2); Sfx.play('ding', { gain: 1.3 }); top(); }
+      if (!G.through && s > GATE) { G.through = true; chime = 0; aF.visible = ui.wF.visible = false; burst(G.at.clone().addScaledVector(dir, GATE), dir, 26, 4.2); Sfx.play('ding', { gain: 1.3 }); top(); if (G.nextG === 1) clear(); }
       if (!G.nextG && u > 0.02) { G.next = G.at.clone().addScaledVector(dir, SPAN); const last = G.ring + 1 >= LEVELS[G.level].rings; G.old = q; if (!last) { G.ring++; G.q = deal(q.to); G.ring--; G.nextG = buildRoom(G.q, G.next); G.qNext = G.q; G.q = q; } else G.nextG = 1; }
       if (u >= 1) { G.through = false; ship.position.copy(G.next); drop(G.roomG); G.at.copy(G.next); G.ring++; aF.visible = ui.wF.visible = false;
         if (G.nextG === 1) { G.nextG = null; G.roomG = new THREE.Group(); G.phase = 'won'; G.t = 0; top(); burst(ship.position, V(0, 1, 0), 40, 4.5); Game.done(true); say(`Round ${G.level + 1} done, with ${G.lives} of ${LIVES} shields left! ${G.level < LEVELS.length - 1 ? 'Next: ' + LEVELS[G.level + 1].name + '.' : 'That was the last one.'}`, 'win'); Sfx.play('claps', { gain: 0.6 }); buttons(); }
@@ -401,7 +403,7 @@ window.RingGame = (() => {
     runSource(G.roomG, t); if (G.nextG && G.nextG !== 1) runSource(G.nextG, t);
     words(); for (const k of KEYS) { const p = scr(side.copy(vec(k)).multiplyScalar(TIP).add(ship.position)), b = ui.d[k]; b.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-50%)`; b._at = p; }
     R.setClearColor(look5.sky, 1); R.setScissorTest(false); R.setViewport(0, 0, W, H); R.render(scene, cam);
-    if (G.help) for (const [who, x0] of G.q.src ? [[hand, W - 10], [grip2, 0]] : [[hand, W - 10]]) { const s = G.k, x = x0 ? x0 - s : 10, y = 10; hand.visible = who === hand; grip2.visible = who === grip2; R.setScissorTest(true); R.setScissor(x + 2, y + 2, s - 4, s - 4); R.setViewport(x, y, s, s); R.setClearColor(look5.inset, 1); R.clear(); handCam.quaternion.copy(cam.quaternion); const cap = s > 150 ? 20 : G.q.c > 0 ? 32 : 18; handCam.setViewOffset(s, s, 0, -cap / 2, s, s); handCam.position.set(0.12 * (G.q.c > 0 ? 1 : -1), 0.1, 8.2 * s / (s - cap)).applyQuaternion(cam.quaternion); handCam.updateMatrixWorld(); R.render(handScene, handCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
+    if (G.help && !G.bare) for (const [who, x0] of G.q.src ? [[hand, W - 10], [grip2, 0]] : [[hand, W - 10]]) { const s = G.k, x = x0 ? x0 - s : 10, y = 10; hand.visible = who === hand; grip2.visible = who === grip2; R.setScissorTest(true); R.setScissor(x + 2, y + 2, s - 4, s - 4); R.setViewport(x, y, s, s); R.setClearColor(look5.inset, 1); R.clear(); handCam.quaternion.copy(cam.quaternion); const cap = s > 150 ? 20 : G.q.c > 0 ? 32 : 18; handCam.setViewOffset(s, s, 0, -cap / 2, s, s); handCam.position.set(0.12 * (G.q.c > 0 ? 1 : -1), 0.1, 8.2 * s / (s - cap)).applyQuaternion(cam.quaternion); handCam.updateMatrixWorld(); R.render(handScene, handCam); R.setScissorTest(false); R.setViewport(0, 0, W, H); }
   };
   G.size = (w, h) => { W = w; H = h; cam.aspect = w / h; const small = w <= 600; G.k = small ? 104 : h < 420 ? 112 : 168; for (const b of [ui.k, ui.k2]) b.style.width = b.style.height = G.k + 'px'; ui.box.classList.toggle('nar', small); ui.box.classList.toggle('rg-s', G.k < 150); ui.box.classList.toggle('mid', !small && w <= 760); const topR = small ? 100 : 48, foot = small && G.help ? 58 : 0, need = 7.5 * h / Math.max(120, h - topR - foot), halfV = Math.tan(cam.fov * Math.PI / 360) * 13.2 * 2; view.k = Math.max(need / halfV, 7.3 / (halfV * cam.aspect)); cam.setViewOffset(w, h, 0, (foot - topR) / 2, w, h); cam.updateProjectionMatrix();
     for (const m of sky.userData.p) { const [a, b] = m.userData.at; m.visible = cam.aspect > 1.2 || a === -17; m.position.set(-Math.sin(HOME.a) * Math.cos(HOME.e), -Math.sin(HOME.e), -Math.cos(HOME.a) * Math.cos(HOME.e)).multiplyScalar(45).add(V(Math.cos(HOME.a), 0, -Math.sin(HOME.a)).multiplyScalar(a * Math.min(1.25, cam.aspect / 1.56))).add(V(-Math.sin(HOME.a) * Math.sin(HOME.e), Math.cos(HOME.e), -Math.cos(HOME.a) * Math.sin(HOME.e)).multiplyScalar(b)); } };
