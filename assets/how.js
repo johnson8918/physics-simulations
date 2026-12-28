@@ -34,7 +34,7 @@ SHEETS.HOW = {
   'ramp-and-friction': ['Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping anywhere in the yellow zone in front of the coffee booth counts.'],
   'refraction': ['Pick <b>Spear</b> or <b>Laser pointer</b>.', 'Work out your <b>Aim</b>, measured from the vertical, and set it.', 'Press <b>Throw</b> or <b>Shine</b> and hit the fish.'],
   'resonance': ['On the first swing, press <b>Push</b> to push him.', 'On the next three, time his swing, set the <b>Push frequency</b> and press <b>Start pushing</b>.', 'Ring the bell before the pushes run out.'],
-  'right-hand-rules': ['Read which current it is, and look where the next ring is.', 'Tap a direction for the missing arrow and press <b>Go</b>.', 'Fly through every ring. You have three shields.'],
+  'right-hand-rules': ['Check the ship: red means conventional current, white means electron flow. A sign shows each switch.', 'Tap a direction for the missing arrow and press <b>Go</b>.', 'Fly through every ring. You have three shields.'],
   'right-hand-rules quiz': ['Read the question and line up your own hand with the picture.', 'Pick your answer. Then the hand on the screen shows how it goes.', 'Ten questions make a round.'],
   'river-crossing': ['Work out what the crossing asks for: where he lands, how long it takes or the heading.', 'Set it and press <b>Set off</b>. Within 4 m or 1 s counts.'],
   'roller-coaster': ['Set the <b>Starting height</b>, and from ride 2 on the <b>Braking force</b> too.', 'Press <b>Test the ride</b>. Clear everything, stay on budget and stop within 1.5 m of the mark.'],

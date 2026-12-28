@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=81"></script>
-<script src="../assets/site.js?v=126"></script>
+<script src="../assets/site.js?v=127"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -64,7 +64,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=8"></script>
-<script src="../assets/bank.js?v=11"></script>
+<script src="../assets/bank.js?v=12"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script>
 {
@@ -287,7 +287,7 @@ function place(d) { if (d < RUN) { const h = J.way[0].h; return [[J.shop[0] + d 
 
 /* the map. A small one, without the trees and the pond, goes along on the drive */
 function map(x, M, nar, mini) {
-  const land = M, S = road().o, Lk = { wet: ['#2f6b49', '#387a52', '#3f8fc4'], snow: ['#b9cad8', '#c9d7e2', '#8fc0de'], ice: ['#27605a', '#2f6e66', '#a5dcf0'] }[Object.keys(S)[0]], tiny = nar || mini || land.h < 165, wee = !mini && land.w < 118;
+  const land = M, S = road().o, Lk = { wet: ['#2f6b49', '#387a52', '#3f8fc4'], snow: ['#b9cad8', '#c9d7e2', '#8fc0de'], ice: ['#325f6b', '#3b6b78', '#a5dcf0'] }[Object.keys(S)[0]], tiny = nar || mini || land.h < 165, wee = !mini && land.w < 118;
   const wd = mini ? (nar ? 6 : 8) : wee ? 6.5 : tiny ? 9 : 13, pad = mini ? (nar ? 17 : 23) : wee ? 23 : tiny ? 37 : 52, fitK = () => Math.min((land.w - 2 * pad) / (J.box[2] - J.box[0]), (land.h - 2 * pad) / (J.box[3] - J.box[1])); let k = fitK(); const id = mini ? 'small' : 'large';
   /* turn the whole route so that it fills the panel */
   J.fit = J.fit || {}; const F = J.fit[id]; if (!F || F.c !== J.c || F.s !== land.w + 'x' + land.h) { let best = 0, a = 0; for (let n = 0; n < 4; n++) { lay(n * TAU / 4); const z = fitK(); if (z > best * 1.02) { best = z; a = n; } } J.fit[id] = { c: J.c, s: land.w + 'x' + land.h, a }; } lay(J.fit[id].a * TAU / 4); k = fitK();
