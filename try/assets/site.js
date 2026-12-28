@@ -181,7 +181,7 @@ html.full.bare .panel{grid-area:3/1;display:flex;flex-direction:row;flex-wrap:wr
 html.full.bare .panel>:not(.vw-k),html.full.bare .panel :is(.dr-hint,.note,.formula,h1){display:none}
 html.full.bare .panel>.row{order:-1;flex:none;gap:8px;margin:0}
 html.full.bare .panel>.ctl{flex:1 1 170px;max-width:260px}html.full.bare .panel>.flow{flex:0 1 auto;max-width:none}
-@media(min-width:961px){html.full.bare .panel .ctl:has(>.seg>:nth-child(4)){flex:0 1 auto;max-width:none}}
+@media(min-width:961px){html.full.bare .panel .ctl:has(>.seg>:nth-child(3)){flex:0 1 auto;max-width:none}}
 html.full.bare .panel .ctl:not(.ty-on)>label{flex-wrap:wrap;gap:0 10px}
 html.full.bare .panel>.two{flex:1 1 300px;max-width:460px}
 html.full.bare .panel>.seg{flex:0 1 auto;margin:0}html.full.bare .panel .seg button{padding:0 10px;white-space:nowrap}
