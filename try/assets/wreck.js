@@ -247,7 +247,7 @@ const b = thin ? { x0: at, y0, h, vy: [0.6, 0.5, 0.4, 0.2, 0][i], x1: at + [0.22
       if (since < 0) { const q = P([COL + 0.02, 5 * BH + (nar ? 0.26 : 0.17)]); label(x, n === 0 ? `Falls at ${f(r.v, 1)} m/s` : `Takes ${r.E} J`, q[0] + (n === 0 ? X(0.1) : 0), q[1], { s: fs }); }
     }
     if (n === 2) { wall(x, TIP + r.D / S + BALL + 0.19, since, 'win', true); if (G.st === 'fly' && G.hit < 0) { label(x, `Rock ${clamp(Math.ceil(G.rk.t * G.a), 1, Wreck.ROCKS)} of ${Wreck.ROCKS}`, X(TIP), Y(r.L / S + LOW + 0.5), { s: fs }); label(x, 'Shown 4 times as fast', X(0.12), Y(0) + (nar ? 16 : 20), { s: fs - 2, a: 'left' }); } }
-    if (n === 1) { label(x, on ? G.t < G.a ? `${nar ? 'Go' : 'Letting go'} in ${f(Math.max(0, G.a - G.t), 1)} s` : '' : `Wait: ${f(v, 2)} s`, X(nar ? HOIST - 0.42 : 3.85), nar ? Y(0.98) : Y(1.32), { s: fs, a: nar ? 'right' : 'center', c: YE }); }
+    if (n === 1) { label(x, on ? G.t < G.a ? `${nar ? 'Go' : 'Letting go'} in ${f(Math.max(0, G.a - G.t), 1)} s` : '' : `Wait: ${f(v, 2)} s`, X(nar ? HOIST - 0.42 : 3.85), Y(1.32), { s: fs, a: nar ? 'right' : 'center', c: YE }); }
     ball(x, r, (n === 0 || n === 1 || n === 3) && (!on || n === 1 && G.t < G.a)); if (n === 3 && !on && !nar) { const c = P(ballAt()); label(x, r.m + ' kg', c[0], c[1] + 1, { s: 12.5 }); }
     if (bad && G.mt < 1.6) Ink.say(x, 'HONK!', X(SHOP + 0.34), Y(2.62), W, H, { s: nar ? 12 : 15, top: strip + 4, gap: 9, side: -1 }); Game.banner(x, W, nar, strip);
   }
