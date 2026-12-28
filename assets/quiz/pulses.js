@@ -26,7 +26,7 @@ Quiz.setup({
           line(x, [[0, y0], [wall, y0]], 'rgba(255,255,255,.25)', 1.3, [5, 6]); const f = X => y0 - u * h * (bump(X, c, w) + s * bump(X, 2 * wall - c, w)); Things.wall(x, wall + 12, y0 - u * 2.15, y0 + u * 2.15, W, y0, !free); if (free) Things.pole(x, wall, y0 - u * 2.1, y0 + u * 2.1, wall + 12, f(wall));
           Things.rope(x, f, 0, free ? wall - 7 : wall - 1); txt(x, free ? 'Free end' : 'Fixed end', wall - 12, y0 - (h > 0 ? -1 : 1) * u * 1.75, { a: 'right', s: nar ? 13.5 : 15, w: 700 });
           const back2 = c > wall, p = back2 ? 2 * wall - c : c; if (Math.abs(c - wall) > w * 1.6) way(x, p, y0 - u * h * (back2 ? s : 1) * 1.36, back2 ? -1 : 1, nar ? 36 : 46, back2 ? LEFT : RIGHT);
-          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = kinds[i] * h, m = b.h * 0.24, e = b.x + b.w - 16, y = b.cy + 3, q = b.x + b.w * 0.5, W2 = b.w * 0.085; mini(x, b.x, e, y, X => m * k * bump(X, q, W2)); wallMini(x, e, y, b.h * 0.3, free, y); if (k) way(x, q, y - m * k - Math.sign(k) * (nar ? 11 : 14), -1, nar ? 24 : 32, LEFT, 2.8); }, { right, max: 250 });
+          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = kinds[i] * h, m = b.h * 0.24, e = b.x + b.w - 16, y = b.cy + 3, q = b.x + b.w * 0.5, W2 = b.w * 0.085; mini(x, b.x, e, y, X => m * k * bump(X, q, W2)); wallMini(x, e, y, b.h * 0.3, free, y); if (k) way(x, q, y - m * k - Math.sign(k) * (nar ? 11 : 14), -1, nar ? 24 : 32, LEFT, 2.8); }, { right, max: 280 });
         } }; } },
 
     { id: 'overlap', make(r) {
@@ -38,7 +38,7 @@ Quiz.setup({
           const { x, W, H, nar } = g, z = zone(g), w = W * (nar ? 0.065 : 0.05), y0 = z.y0, u = z.u, m = W / 2, d0 = W * 0.29; let d = enter(g, W * 0.4, d0); if (g.done) { const v = d0 / 1.5, a = g.a; d = a < 1.5 ? d0 - v * a : a < 2.9 ? 0 : -Math.min(W * 0.34, (a - 2.9) * v); } back(x, W, H); squares(g, y0, u, 3);
           const f = X => y0 - u * (p1 * bump(X, m - d, w) + p2 * bump(X, m + d, w)); if (g.done && Math.abs(d) < w * 2.5) for (const [h, c, col] of [[p1, m - d, RIGHT], [p2, m + d, LEFT]]) { const q = []; for (let X = Math.max(0, c - 4 * w); X <= c + 4 * w; X += 3) q.push([X, y0 - u * h * bump(X, c, w)]); line(x, q, col, 2.2, [6, 5]); }
           Things.rope(x, f, 0, W); if (Math.abs(d) > w * 1.5) for (const [h, c, dir, col] of [[p1, m - d, 1, RIGHT], [p2, m + d, -1, LEFT]]) way(x, c, y0 - u * h - Math.sign(h) * 19, dir, nar ? 36 : 46, col);
-          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = b.h * 0.125, y = b.cy + 3; for (let j = -3; j <= 3; j++) line(x, [[b.x, y - j * k], [b.x + b.w, y - j * k]], j ? 'rgba(150,175,220,.2)' : 'rgba(255,255,255,.3)', 1); mini(x, b.x, b.x + b.w, y, X => k * kinds[i] * bump(X, b.cx, b.w * 0.13)); }, { right, max: 250 });
+          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = b.h * 0.125, y = b.cy + 3; for (let j = -3; j <= 3; j++) line(x, [[b.x, y - j * k], [b.x + b.w, y - j * k]], j ? 'rgba(150,175,220,.2)' : 'rgba(255,255,255,.3)', 1); mini(x, b.x, b.x + b.w, y, X => k * kinds[i] * bump(X, b.cx, b.w * 0.13)); }, { right, max: 280 });
         } }; } },
 
     { id: 'after', make(r) {
@@ -49,7 +49,7 @@ Quiz.setup({
           const { x, W, H, nar } = g, z = zone(g), w = W * (nar ? 0.065 : 0.05), y0 = z.y0, u = z.u * 1.12, m = W / 2, d0 = W * 0.3, d = g.done ? Math.max(-W * 0.3, d0 - Math.max(0, g.a - 0.2) * W * 0.14) : enter(g, W * 0.42, d0); back(x, W, H); line(x, [[0, y0], [W, y0]], 'rgba(255,255,255,.25)', 1.3, [5, 6]);
           Things.rope(x, X => y0 - u * (p1 * bump(X, m - d, w) + p2 * bump(X, m + d, w)), 0, W); if (Math.abs(d) > w * 1.5) for (const [h, c, dir, col] of [[p1, m - d, 1, RIGHT], [p2, m + d, -1, LEFT]]) way(x, c, y0 - u * h - Math.sign(h) * 19, dir, nar ? 36 : 46, col);
           boxes(g, z.yb, z.bh, 3, (i, b) => { const s = b.h * 0.12, y = b.cy + 3, q = b.w * 0.23, v = b.w * 0.075, k = kinds[i], L = k === 'pass' ? p2 : p1, R = k === 'pass' ? p1 : p2; if (k === 'merge') { mini(x, b.x, b.x + b.w, y, X => s * (p1 + p2) * bump(X, b.cx, v)); return; }
-            mini(x, b.x, b.x + b.w, y, X => s * (L * bump(X, b.cx - q, v) + R * bump(X, b.cx + q, v))); for (const [h, c, dir] of [[L, b.cx - q, -1], [R, b.cx + q, 1]]) way(x, c, y - s * h - Math.sign(h) * 12, dir, nar ? 22 : 30, dir > 0 ? RIGHT : LEFT, 2.8); }, { right, max: 250 });
+            mini(x, b.x, b.x + b.w, y, X => s * (L * bump(X, b.cx - q, v) + R * bump(X, b.cx + q, v))); for (const [h, c, dir] of [[L, b.cx - q, -1], [R, b.cx + q, 1]]) way(x, c, y - s * h - Math.sign(h) * 12, dir, nar ? 22 : 30, dir > 0 ? RIGHT : LEFT, 2.8); }, { right, max: 280 });
         } }; } },
 
     { id: 'ropes', make(r) {
@@ -64,7 +64,7 @@ Quiz.setup({
           const nm = (t2, px) => txt(x, t2, px, z.yb - (nar ? 15 : 18), { a: 'center', s: nar ? 13.5 : 15, w: 600, c: C.TM }); nm(heavy2 ? 'light rope' : 'heavy rope', W * 0.25); nm(heavy2 ? 'heavy rope' : 'light rope', W * 0.75);
           if (c < J - w * 1.6) way(x, c, y0 - u - 20, 1, nar ? 36 : 46, RIGHT); if (c > J + w * 1.4) { way(x, 2 * J - c, y0 - u * R - Math.sign(R) * 20, -1, nar ? 36 : 46, LEFT); way(x, J + sp * v2 * t, y0 - u * T - 20, 1, nar ? 36 : 46, RIGHT); }
           boxes(g, z.yb + 4, z.bh, 3, (i, b) => { const k = kinds[i], m = b.h * 0.2, y = b.cy + 3, q = b.w * 0.24, v = b.w * 0.075; mini(x, b.x, b.cx, y, X => 0.6 * m * k[0] * bump(X, b.cx - q, v), heavy2 ? 2.6 : 6.5, heavy2 ? ROPE : '#c79a5b'); mini(x, b.cx, b.x + b.w, y, X => m * k[1] * bump(X, b.cx + q, v), heavy2 ? 6.5 : 2.6, heavy2 ? '#c79a5b' : ROPE); disc(x, b.cx, y, 4.5, '#c4313f', '#f1f5fb', 1.3);
-            way(x, b.cx - q, y - k[0] * (0.6 * m + 13), -1, nar ? 22 : 30, LEFT, 2.8); way(x, b.cx + q, y - k[1] * (m + 13), 1, nar ? 22 : 30, RIGHT, 2.8); }, { right, max: 250 });
+            way(x, b.cx - q, y - k[0] * (0.6 * m + 13), -1, nar ? 22 : 30, LEFT, 2.8); way(x, b.cx + q, y - k[1] * (m + 13), 1, nar ? 22 : 30, RIGHT, 2.8); }, { right, max: 280 });
         } }; } },
 
     { id: 'missing', make(r) {
@@ -75,21 +75,22 @@ Quiz.setup({
         draw(g) {
           const { x, W, H, nar } = g, z = zone(g), w = W * (nar ? 0.075 : 0.058), y0 = z.y0, u = z.u, m = W / 2, d = g.done ? Math.min(W * 0.28, Math.max(0, g.a - 0.6) * W * 0.14) : 0; back(x, W, H); squares(g, y0, u, 3); const one = (h, c, col) => { const q = []; for (let X = Math.max(0, c - 4 * w); X <= Math.min(W, c + 4 * w); X += 3) q.push([X, y0 - u * h * bump(X, c, w)]); line(x, q, col, 3, [7, 5]); };
           Things.rope(x, X => y0 - u * (p1 * bump(X, m + d, w) + p2 * bump(X, m - d, w)), 0, W); if (d < w * 2.2) { one(p1, m + d, RIGHT); if (g.done) one(p2, m - d, LEFT); } if (d > w * 1.5) { way(x, m + d, y0 - u * p1 - Math.sign(p1) * 19, 1, nar ? 36 : 46, RIGHT); way(x, m - d, y0 - u * p2 - Math.sign(p2) * 19, -1, nar ? 36 : 46, LEFT); }
-          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = b.h * 0.125, y = b.cy + 3; for (let j = -3; j <= 3; j++) line(x, [[b.x, y - j * k], [b.x + b.w, y - j * k]], j ? 'rgba(150,175,220,.2)' : 'rgba(255,255,255,.3)', 1); const q = []; for (let X = b.x; X <= b.x + b.w; X += 2) q.push([X, y - k * kinds[i] * bump(X, b.cx, b.w * 0.13)]); line(x, q, LEFT, 3, [7, 5]); }, { right, max: 250 });
+          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = b.h * 0.125, y = b.cy + 3; for (let j = -3; j <= 3; j++) line(x, [[b.x, y - j * k], [b.x + b.w, y - j * k]], j ? 'rgba(150,175,220,.2)' : 'rgba(255,255,255,.3)', 1); const q = []; for (let X = b.x; X <= b.x + b.w; X += 2) q.push([X, y - k * kinds[i] * bump(X, b.cx, b.w * 0.13)]); line(x, q, LEFT, 3, [7, 5]); }, { right, max: 280 });
         } }; } },
 
     { id: 'hidden', make(r) {
-      const kind = r.pick(['fixed', 'free', 'none']), h = r.pick([1, -1]), right = ['fixed', 'free', 'none'].indexOf(kind), s = { fixed: -1, free: 1, none: 0 }[kind];
-      return { ask: 'What is behind the board?', see: `A pulse, ${flip(h)}, travels to the right on a rope and goes behind a board. ${s ? `A pulse comes back out, ${flip(h * s)}.` : 'Nothing comes back out.'}`, opts: ['A fixed end', 'A free end', 'No end: the rope goes on'], right, end: 3, test: { kind, back: s * h, h },
+      const kind = r.pick(['fixed', 'free', 'none']), h = r.pick([1, -1]), kinds = r.mix(['fixed', 'free', 'none']), right = kinds.indexOf(kind), s = { fixed: -1, free: 1, none: 0 }[kind];
+      return { ask: 'What is behind the board?', see: `A pulse, ${flip(h)}, travels to the right on a rope and goes behind a board. ${s ? `A pulse comes back out, ${flip(h * s)}.` : 'Nothing comes back out.'}`, spots: kinds.map(k => ({ fixed: 'A fixed end', free: 'A free end', none: 'No end: the rope goes on' })[k]), right, end: 3, test: { kind, kinds, back: s * h, h },
         why: { fixed: 'The pulse came back on the other side of the rope. That only happens at a fixed end.', free: 'The pulse came back on the same side of the rope. That happens at a free end.', none: 'Nothing came back, so nothing reflected the pulse. It is still travelling along the rope.' }[kind],
         draw(g) {
-          const { x, W, H, nar } = g, y0 = H * 0.5, u = H * 0.17, w = W * (nar ? 0.06 : 0.045), bx = W * (nar ? 0.6 : 0.62), wall = W * 0.86, sp = W * 0.27, T = 5.6, len = 2 * wall + w * 3, t = reduce && !g.done ? T - 0.01 : (g.done ? g.t : g.t) % T, c = Math.min(W * 0.02 + sp * t, len); back(x, W, H); line(x, [[0, y0], [W, y0]], 'rgba(255,255,255,.22)', 1.3, [5, 6]);
+          const { x, W, H, nar } = g, z = zone(g), top0 = z.yb - (nar ? 6 : 8), y0 = top0 * 0.5, u = top0 * 0.17, w = W * (nar ? 0.06 : 0.045), bx = W * (nar ? 0.6 : 0.62), wall = W * 0.86, sp = W * 0.27, T = 5.6, len = 2 * wall + w * 3, t = reduce && !g.done ? T - 0.01 : (g.done ? g.t : g.t) % T, c = Math.min(W * 0.02 + sp * t, len); back(x, W, H); line(x, [[0, y0], [W, y0]], 'rgba(255,255,255,.22)', 1.3, [5, 6]);
           const end = kind === 'none' ? W : wall, f = X => y0 - u * h * (bump(X, c, w) + (s ? s * bump(X, 2 * wall - c, w) : 0)); if (kind !== 'none') { Things.wall(x, wall + 12, y0 - u * 2.15, y0 + u * 2.15, W * 0.96, y0, kind === 'fixed'); if (kind === 'free') Things.pole(x, wall, y0 - u * 2.1, y0 + u * 2.1, wall + 12, f(wall)); }
           Things.rope(x, f, 0, kind === 'free' ? wall - 7 : kind === 'fixed' ? wall - 1 : W);
           /* what went in and what came out stay marked, so that a late look still shows both */
           const mark = (h2, px, y, dir, t2, col) => { txt(x, t2, W * (nar ? 0.05 : 0.07), y, { s: nar ? 14 : 16, w: 700, c: col }); const a = W * (nar ? 0.27 : 0.22), L = W * (nar ? 0.2 : 0.16), q = []; if (h2) { for (let X = 0; X <= L; X += 2) q.push([a + X, y + u * 0.22 * Math.sign(h2) - u * 0.42 * h2 * bump(X, L / 2, L * 0.17)]); line(x, q, col, 2.6, [6, 4]); way(x, a + L + (nar ? 24 : 32), y, dir, nar ? 28 : 36, col, 3); } else txt(x, 'nothing', a, y, { s: nar ? 14 : 16, w: 600, c: C.TM }); };
-          const seen = g.t > 5.2 || reduce || g.done; if (c > W * 0.16 || seen) mark(h, 0, H * 0.1, 1, 'Went in:', RIGHT); if (seen || s && 2 * wall - c < bx - w * 1.4 || !s && c > 2 * wall - bx + w) mark(s * h, 0, H * 0.9, -1, 'Came out:', LEFT);
-          const up = g.done ? ease(g.a, 0.1, 0.9) : 0, B = W * 0.98 - bx, top = y0 - u * 2.35 - up * H; x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.fillStyle = '#6b4a2a'; x.strokeStyle = '#d9a65c'; x.lineWidth = 2.5; rr(x, bx, top, B, u * 4.7, 8); x.fill(); x.stroke(); for (let i = 1; i < 5; i++) line(x, [[bx + 2, top + i * u * 0.94], [bx + B - 2, top + i * u * 0.94]], 'rgba(30,18,8,.45)', 2); txt(x, '?', bx + B / 2, top + u * 2.35, { a: 'center', s: nar ? 54 : 78, w: 800, c: '#ffe1a8' }); x.restore();
+          const seen = g.t > 5.2 || reduce || g.done; if (c > W * 0.16 || seen) mark(h, 0, top0 * 0.09, 1, 'Went in:', RIGHT); if (seen || s && 2 * wall - c < bx - w * 1.4 || !s && c > 2 * wall - bx + w) mark(s * h, 0, top0 * 0.92, -1, 'Came out:', LEFT);
+          const up = g.done ? ease(g.a, 0.1, 0.9) : 0, B = W * 0.98 - bx, top = y0 - u * 2.35 - up * H; x.save(); x.beginPath(); x.rect(0, 0, W, top0); x.clip(); x.fillStyle = '#6b4a2a'; x.strokeStyle = '#d9a65c'; x.lineWidth = 2.5; rr(x, bx, top, B, u * 4.7, 8); x.fill(); x.stroke(); for (let i = 1; i < 5; i++) line(x, [[bx + 2, top + i * u * 0.94], [bx + B - 2, top + i * u * 0.94]], 'rgba(30,18,8,.45)', 2); txt(x, '?', bx + B / 2, top + u * 2.35, { a: 'center', s: nar ? 54 : 70, w: 800, c: '#ffe1a8' }); x.restore();
+          boxes(g, z.yb, z.bh, 3, (i, b) => { const k = kinds[i], y = b.cy - (nar ? 2 : 4), e = b.x + b.w * 0.62, hh = b.h * 0.27; mini(x, b.x, k === 'none' ? b.x + b.w : e, y, () => 0); if (k === 'none') way(x, b.x + b.w * 0.62, y - (nar ? 13 : 16), 1, nar ? 26 : 36, C.TM, 2.8); else wallMini(x, e, y, hh, k === 'free', y); txt(x, { fixed: 'Fixed end', free: 'Free end', none: 'No end' }[k], b.cx, b.y + b.h - (nar ? 13 : 16), { a: 'center', s: nar ? 14 : 16.5, w: 700 }); }, { right, max: 280 });
         } }; } },
   ],
 });

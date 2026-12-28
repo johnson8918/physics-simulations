@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=81"></script>
-<script src="../assets/site.js?v=125"></script>
+<script src="../assets/site.js?v=126"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A coil on rings between magnet poles N and S, seen from a raised corner, beside a graph that draws as the coil turns."></canvas></div>
@@ -143,5 +143,9 @@ Lab.setup({
   table: { skip: ['gp', 'ms', 'mf'], first: [{ name: 'Rings', get: () => Lab.picked('#rings button') }], read: ['Frequency', 'Pulses', 'Vpeak', 'Vrms'] },
 });
 </script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/ac-generator-and-motor.js?v=7"></script>
 </body>
 </html>

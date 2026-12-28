@@ -1,7 +1,7 @@
 /* Quiz for Standing waves (SPH3U 9.2b to 9.4). u runs from 0 to 1 along the string or pipe. How far each place moves, at most:
    string sin(n·180°·u), open pipe cos(n·180°·u), pipe closed at the left sin(n·90°·u) with n odd. */
 {
-const { C, TAU, clamp, back, txt, rr, line, arrow, disc, mix, reduce } = Kit, { boxes, ease, span, tag } = Quiz.art, YE = C.YE, BLUE = '#22b8f0', P = Math.PI;
+const { C, TAU, clamp, back, txt, rr, line, arrow, disc, mix, reduce, width } = Kit, { boxes, ease, span, tag } = Quiz.art, YE = C.YE, BLUE = '#22b8f0', P = Math.PI;
 const env = (type, n, u) => type === 'S' ? Math.sin(n * P * u) : type === 'O' ? Math.cos(n * P * u) : Math.sin(n * P * u / 2), nth = n => n + ({ 1: 'st', 2: 'nd', 3: 'rd' }[n] || 'th');
 const curve = (x, a, b, y, f, col, w, dash) => { const p = [], n = Math.max(60, Math.round((b - a) / 3)); for (let i = 0; i <= n; i++) p.push([a + (b - a) * i / n, y - f(i / n)]); line(x, p, col, w, dash); };
 /* a pipe cut open along its length; closed: a cap at the left */
@@ -11,30 +11,36 @@ const lobes = (x, a, b, y, A, f, col = BLUE, w = 2.2) => { curve(x, a, b, y, u =
 const air = (x, a, b, y, h, f, ph, nar) => { const n = Math.round((b - a) / (nar ? 11 : 13)), d = (b - a) / n; x.fillStyle = 'rgba(255,214,10,.8)'; for (let i = 0; i <= n; i++) for (let j = -2; j <= 2; j++) { x.beginPath(); x.arc(a + i * d + f(i / n) * ph * d * 0.95, y + j * h * 0.36, nar ? 1.9 : 2.3, 0, TAU); x.fill(); } };
 const beat = (t, n) => reduce ? 1 : Math.cos(TAU * t * (0.35 + 0.12 * n));
 const KIND = { S: 'string', O: 'pipe, open at both ends', C: 'pipe, closed at the left end' };
-const scene = (g, o = {}) => ({ a: g.W * (g.nar ? 0.09 : 0.13), b: g.W * (g.nar ? 0.93 : 0.87), y: g.H * (o.y || 0.42), A: g.H * (o.A || 0.17) });
+const scene = (g, o = {}) => ({ a: g.W * (g.nar ? 0.1 : 0.12), b: g.W * (g.nar ? 0.9 : 0.88), y: g.H * (o.y || 0.42), A: g.H * (o.A || 0.17) });
 const strung = (g, s, n, ph, w = 3.5) => { const { x, nar } = g; Things.sonometer(x, s.a, s.b, s.y, s.y + s.A * 1.32, nar ? 26 : 44); curve(x, s.a, s.b, s.y, u => s.A * env('S', n, u) * ph, '#e9f7ff', w); };
+/* the choices in words, in a row across the picture */
+const pills = (g, list, right, py) => { const { x, W, nar } = g, s = nar ? 14.5 : 18, h = nar ? 40 : 44, gap = nar ? 8 : 24, w = list.map(t => width(x, t, s, 750) + (nar ? 20 : 40)); let l = (W - w.reduce((a, b) => a + b) - gap * (list.length - 1)) / 2; list.forEach((t, i) => { const px = l + w[i] / 2; l += w[i] + gap; if (g.done && i !== right && i !== g.pick) return; x.fillStyle = '#1a2338'; rr(x, px - w[i] / 2, py - h / 2, w[i], h, h / 2); x.fill(); txt(x, t, px, py + 0.5, { a: 'center', s, w: 750 }); g.spot(i, px, py, w[i], h, { r: h / 2, in: 6 }); }); };
+/* a small folded paper that hangs on the string */
+const rider = (x, px, py, k = 1, turn = 0) => { x.save(); x.translate(px, py); x.rotate(turn); x.scale(k, k); for (const [e, c] of [[-1, '#dfe6f0'], [1, '#ffffff']]) { x.beginPath(); x.moveTo(0, -13); x.lineTo(e * 12, 9); x.lineTo(e * 5, 12); x.lineTo(0, -2); x.closePath(); x.fillStyle = c; x.fill(); x.strokeStyle = '#0b1220'; x.lineWidth = 1.4; x.lineJoin = 'round'; x.stroke(); } x.restore(); };
 
 Quiz.setup({
   note: 'Questions about standing waves on strings and in pipes.',
   ask: [
     { id: 'harmonic', make(r) {
-      const type = r.pick(['S', 'S', 'O', 'C', 'C']), n = type === 'C' ? r.pick([3, 5]) : type === 'O' ? r.pick([2, 3, 4]) : r.pick([2, 3, 4, 5]), list = type === 'C' ? n === 3 ? [2, 3, 4] : [3, 4, 5] : type === 'O' ? [n - 1, n, n + 1] : [n, n + 1, n + 2 > 5 ? n - 1 : n + 2].sort((p, q) => p - q), right = list.indexOf(n);
-      return { ask: `Which harmonic is this ${type === 'S' ? 'string' : 'pipe'} playing?`, see: `A standing wave ${type === 'S' ? 'on a' : 'in a'} ${KIND[type]}, moving slowly.`, opts: list.map(k => nth(k) + ' harmonic'), right, end: 4, test: { type, n, list },
+      const type = r.pick(['S', 'S', 'O', 'C', 'C']), n = type === 'C' ? r.pick([3, 5]) : type === 'O' ? r.pick([2, 3, 4]) : r.pick([2, 3, 4, 5]), list = r.pick([n - 2, n - 1, n].filter(k => k > 0).map(k => [k, k + 1, k + 2])), right = list.indexOf(n);
+      return { ask: `Which harmonic is this ${{ S: 'string', O: 'pipe, open at both ends,', C: 'pipe, closed at one end,' }[type]} playing?`, see: `A standing wave ${type === 'S' ? 'on a' : 'in a'} ${KIND[type]}, moving slowly.`, spots: list.map(k => nth(k) + ' harmonic'), right, end: 4, test: { type, n, list },
         why: type === 'C' ? `Count quarter wavelengths: ${n} fit in the pipe, so n = ${n}. A pipe closed at one end only has odd harmonics.` : `Count half wavelengths, from node to node: ${n} fit ${type === 'S' ? 'on the string' : 'in the pipe'}, so n = ${n}.`,
         draw(g) {
-          const { x, W, H, nar } = g, s = scene(g, { y: 0.44, A: type === 'S' ? 0.2 : 0.21 }), ph = beat(g.t, n), f = u => env(type, n, u), y = s.y + s.A * (type === 'S' ? 1.32 : 1) + (type === 'S' ? 48 : 40); back(x, W, H); txt(x, type === 'S' ? 'String' : type === 'O' ? 'Pipe, open at both ends' : 'Pipe, closed at one end', W / 2, nar ? 22 : 26, { a: 'center', s: nar ? 15 : 17, w: 700 });
+          const { x, W, H, nar } = g, s = scene(g, { y: 0.47, A: type === 'S' ? 0.2 : 0.21 }), ph = beat(g.t, n), f = u => env(type, n, u), y = s.y + s.A * (type === 'S' ? 1.32 : 1) + (type === 'S' ? 40 : 34); back(x, W, H); pills(g, list.map(k => nth(k) + ' harmonic'), right, nar ? 30 : 34);
           if (type === 'S') { lobes(x, s.a, s.b, s.y, s.A, f, 'rgba(34,184,240,.45)', 1.6); strung(g, s, n, ph); } else { pipe(x, s.a, s.b, s.y, s.A, type === 'C'); lobes(x, s.a, s.b, s.y, s.A * 0.86, f); air(x, s.a, s.b, s.y, s.A * 0.8, f, ph, nar); }
           if (g.done) { const cells = type === 'O' ? null : n, L = s.b - s.a, cut = type === 'O' ? Array.from({ length: n }, (_, i) => [(2 * i + 1) / (2 * n)]).flat() : null; const seg = (u0, u1, t, k) => { if (g.a < 0.3 + k * 0.45 && !reduce) return; span(x, s.a + L * u0 + 2, y, s.a + L * u1 - 2, y, YE, 2.4); txt(x, t, s.a + L * (u0 + u1) / 2, y + 21, { a: 'center', s: nar ? 14 : 17, w: 800, c: YE }); };
-            if (cells) for (let i = 0; i < n; i++) seg(i / n, (i + 1) / n, i + 1, i); else { for (let i = 0; i < n - 1; i++) seg(cut[i], cut[i + 1], i + 1, i); if (g.a > 0.3 + (n - 1) * 0.45 || reduce) { seg(0, cut[0], '½', 0); seg(cut[n - 1], 1, '½', 0); } } txt(x, type === 'C' ? `${n} quarter wavelengths` : type === 'O' ? `${n - 1} + ½ + ½ = ${n} half wavelengths` : `${n} half wavelengths`, W / 2, y + (nar ? 45 : 48), { a: 'center', s: nar ? 14 : 16, w: 700, c: YE }); }
+            if (cells) for (let i = 0; i < n; i++) seg(i / n, (i + 1) / n, i + 1, i); else { for (let i = 0; i < n - 1; i++) seg(cut[i], cut[i + 1], i + 1, i); if (g.a > 0.3 + (n - 1) * 0.45 || reduce) { seg(0, cut[0], '½', 0); seg(cut[n - 1], 1, '½', 0); } } txt(x, type === 'C' ? `${n} quarter wavelengths` : type === 'O' ? `${n - 1} + ½ + ½ = ${n} half wavelengths` : `${n} half wavelengths`, W / 2, y + (nar ? 45 : 46), { a: 'center', s: nar ? 14 : 16, w: 700, c: YE }); }
         } }; } },
 
     { id: 'still', make(r) {
       const n = r.pick([3, 4, 5]), k = r.int(1, n - 1), kinds = r.mix(['node', 'anti', 'slope']), right = kinds.indexOf('node'), j = r.pick([0, 1, 2].filter(i => i < n && i !== k - 1)), m = r.pick([...Array(n).keys()].filter(i => i !== j)), side = r.pick([0.22, 0.78]), at = { node: k / n, anti: (j + 0.5) / n, slope: (m + side) / n };
-      return { ask: 'The string is stopped for a photo. Which dot stays still when it moves again?', see: 'A string on a wooden box, bent into a standing wave and stopped in time. Three dots, A, B and C, sit on it.', spots: ['Dot A', 'Dot B', 'Dot C'], right, end: 2.5, test: { n, at, kinds },
+      return { ask: 'The string is stopped for a photo. Which dot stays still when it moves again?', see: 'A string on a wooden box, bent into a standing wave and stopped in time. Three dots, A, B and C, sit on it.', spots: ['Dot A', 'Dot B', 'Dot C'], right, end: 2.5, test: { n, at, kinds }, hint: 'Drag the paper to the dot that stays still, or tap the dot.',
+        drag: { at(g) { this.r = g.nar ? 20 : 24; return [g.W / 2, g.H - (g.nar ? 38 : 38)]; }, draw(g, px, py) { rider(g.x, px, py + 1, g.nar ? 1.1 : 1.4); } },
         why: 'It sits at a node, where the two waves always cancel. Every other dot moves up and down, and the antinodes move the most.',
         draw(g) {
-          const { x, W, H, nar } = g, s = scene(g, { y: 0.45, A: 0.24 }), ph = g.done ? Math.cos(TAU * 0.6 * Math.max(0, g.a - 0.2)) : 1; back(x, W, H); line(x, [[s.a, s.y], [s.b, s.y]], 'rgba(255,255,255,.3)', 1.3, [5, 6]); if (g.done) lobes(x, s.a, s.b, s.y, s.A, u => env('S', n, u), 'rgba(34,184,240,.45)', 1.6); strung(g, s, n, ph);
+          const { x, W, H, nar } = g, s = scene(g, { y: 0.43, A: 0.24 }), ph = g.done ? Math.cos(TAU * 0.6 * Math.max(0, g.a - 0.2)) : 1; back(x, W, H); line(x, [[s.a, s.y], [s.b, s.y]], 'rgba(255,255,255,.3)', 1.3, [5, 6]); if (g.done) lobes(x, s.a, s.b, s.y, s.A, u => env('S', n, u), 'rgba(34,184,240,.45)', 1.6); strung(g, s, n, ph);
           kinds.forEach((q, i) => { const u = at[q], X = s.a + (s.b - s.a) * u, A = s.A * env('S', n, u), Y = s.y - A * ph, ok = i === right; if (g.done && !ok) line(x, [[X, s.y - A], [X, s.y + A]], 'rgba(255,154,164,.8)', 3); disc(x, X, Y, nar ? 11 : 13, g.done && ok ? '#157a45' : '#1a4f8a', '#fff', 2); txt(x, 'ABC'[i], X, Y + 0.8, { a: 'center', s: 14.5, w: 800 }); g.spot(i, X, Y, 38, 38, { r: 19, in: 3 }); });
+          if (g.done) { const u = at[kinds[g.pick]], X = s.a + (s.b - s.a) * u, A = s.A * env('S', n, u), still = g.pick === right, k = nar ? 1 : 1.2, base = s.y + s.A * 1.32 - 10, e = Math.max(0, g.a - 0.2), Y0 = s.y - A - 31; /* thrown off, unless it hangs at a node */ if (still) rider(x, X, s.y - 31, k); else { const Y = Math.min(base, Y0 - H * 0.35 * e + H * 0.9 * e * e), down = Y >= base, X2 = X + (X < W / 2 ? 1 : -1) * Math.min(e, 0.95) * W * 0.07; rider(x, reduce ? X + (X < W / 2 ? 1 : -1) * W * 0.066 : X2, reduce ? base : Y, k, down || reduce ? 1.4 : e * 2.4); } }
         } }; } },
 
     { id: 'length', make(r) {

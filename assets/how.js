@@ -49,6 +49,9 @@ SHEETS.HOW = {
   'wire-to-electromagnet': ['Work out the current or the number of turns that gives the field the load needs.', 'Press <b>Lift</b>, then <b>Turn the current off</b> above the trailer.', 'Load all five to win.'],
   'circuit-builder quiz': ['Tap your answer on the picture. A part with a yellow ring can also be dragged into place.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
   'electric-potential quiz': ['Tap your answer on the picture. A bead with a yellow ring can also be dragged into place.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
-  quiz: ['Tap your answer on the picture, or one of the three choices under it.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
+  'third-law quiz': ['Tap your answer on the picture.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
+  'pulses quiz': ['Tap your answer on the picture.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
+  'frames-of-reference quiz': ['Tap your answer on the picture.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
+  quiz: ['Tap your answer on the picture. Something with a yellow ring can also be dragged into place.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
 };
 SHEETS.how();
