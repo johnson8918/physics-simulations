@@ -1,12 +1,12 @@
 /* Beach Heist: the game on sph4u/refraction.html (SPH4U 9.1, 9.2). It joins two games into one story of seven stages:
-   wave 1 (the surfer brings the laser), locks 1 and 2, wave 2 (the surfer brings the sugar), locks 3, 4 and 5.
+   wave 1 (the surfer brings the laser), wave 2 (the surfer brings the sugar), then locks 1 to 5.
    The waves are in surf.js, the locks in laser.js, each with its own physics. This file only says whose turn it is.
    Load after game.js and before surf.js and laser.js, and call BeachHeist.start() after both. */
 window.BeachHeist = (() => {
-  const { $, disc, txt, set } = Kit, PLAN = [['w', 0], ['l', 0], ['l', 1], ['w', 1], ['l', 2], ['l', 3], ['l', 4]], INK = '#0e2430';
-  const NAMES = ['Wave 1', 'Lock 1', 'Lock 2', 'Wave 2', 'Lock 3', 'Lock 4', 'Lock 5'];
+  const { $, disc, txt, set } = Kit, PLAN = [['w', 0], ['w', 1], ['l', 0], ['l', 1], ['l', 2], ['l', 3], ['l', 4]], INK = '#0e2430';
+  const NAMES = ['Wave 1', 'Wave 2', 'Lock 1', 'Lock 2', 'Lock 3', 'Lock 4', 'Lock 5'];
   const NEED = 'Set the angle and the frequency so that the middle of the waves passes within 50 cm of the surfer, with the wavelength λ₂ that the board needs.';
-  const NOTE = ['The coffee museum stands right on the beach, but the laser for the heist is still out in the water with the surfer. Send a wave to bring it in. ' + NEED, 'The next lock needs syrup, and Mr. Li is out of sugar. The surfer went back for a bag of it. ' + NEED];
+  const NOTE = ['The coffee museum stands right on the beach, but the laser for the heist is still out in the water with the surfer. Send a wave to bring it in. ' + NEED, 'One of the locks needs syrup, and Mr. Li is out of sugar. The surfer went back for a bag of it. ' + NEED];
   const HERE = ['Surf’s up! The laser is ashore.', 'Surf’s up! The sugar is ashore.'];
   const parts = {}, setup = Game.setup, say = Game.say; let at = 0, won = false, ready = false;
   const wave = () => PLAN[at][0] === 'w', me = () => parts[PLAN[at][0]];

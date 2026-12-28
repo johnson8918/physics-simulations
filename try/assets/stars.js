@@ -34,7 +34,7 @@ window.Stars = (() => {
   const said = (re, from = () => last) => () => { const m = re.exec(from()); return m ? +m[1] : 0; };
   const cross = { n: 5, noun: 'crossing', at: said(/(?:Level|Crossing) (\d)/, () => text($('gnote'))) };
   const RULES = {
-    'refraction': { n: 7, noun: 'stage', from: 5, names: ['Wave 1', 'Lock 1', 'Lock 2', 'Wave 2', 'Lock 3', 'Lock 4', 'Lock 5'], at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
+    'refraction': { n: 7, noun: 'stage', from: 5, names: ['Wave 1', 'Wave 2', 'Lock 1', 'Lock 2', 'Lock 3', 'Lock 4', 'Lock 5'], at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'circuits': { n: 5, noun: 'level' }, 'wire-to-electromagnet': { n: 5, noun: 'level' }, 'tug-of-war': { n: 4, noun: 'level' },
     'crossing-a-river': cross, 'river-crossing': cross,
     'doppler-and-mach-cone': { n: 5, noun: 'coffee', word: 'Save', from: 5, at: said(/Jet (\d) of 5/) },
