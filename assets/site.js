@@ -408,7 +408,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       views(panel);
     }
     if (window.DRAGS || window.Drag) if (!document.querySelector('script[src*="assets/pointer.js"]')) { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=4'; document.head.append(s); } /* the hand on what can be dragged, on a page with no game */
-    { const s = document.createElement('script'); s.src = root + 'assets/sheets.js?v=17'; document.head.append(s); } /* the investigation sheet and the worksheet in the Investigate box, and the investigation sheet in the bar over the picture */
+    { const s = document.createElement('script'); s.src = root + 'assets/sheets.js?v=18'; document.head.append(s); } /* the investigation sheet and the worksheet in the Investigate box, and the investigation sheet in the bar over the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/worksheet-button.js?v=1'; document.head.append(s); } /* the Worksheet button over the picture, and room for the whole bar */
     if (document.querySelector('.stage')) { const s = document.createElement('script'); s.src = root + 'assets/simbar.js?v=2'; document.head.append(s); } /* the sliders on the picture, on the Simulation side */
     { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=18'; document.head.append(s); } /* achievement stars, best scores and worksheets */
