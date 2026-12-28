@@ -59,7 +59,7 @@
 <script src="../assets/people.js?v=3"></script>
 <script src="../assets/sound.js?v=23"></script>
 <script src="../assets/game.js?v=8"></script>
-<script src="../assets/bungee.js?v=8"></script>
+<script src="../assets/bungee.js?v=9"></script>
 <script>
 {
 Sfx.use('motor', 'ding', 'snap', 'wind', 'brakes', 'clunk');
@@ -132,6 +132,21 @@ function cabin(x, W, H, k, alarm) {
 
 /* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
 const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
+/* how he feels about the reading on the scale: 0 at his true weight, down to -1 (sad) as it reads more, up to 1 (happy) as it reads less. Never the direction he moves in */
+const feel = load => { const d = 1 - load, q = Math.abs(d); return q < 0.012 ? 0 : Math.sign(d) * Math.sqrt(clamp((q - 0.012) / 0.39, 0, 1)); };
+let felt = 0;
+/* his eyes and mouth at the feeling v, on a head 10 across from its middle to its side. r: that size in pixels; a small face gets bolder lines */
+const mien = (v, r) => (E, part, s, x) => {
+  const h = Math.max(0, v), d = Math.max(0, -v), up = (a, b) => { const u = clamp((h - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, w = clamp(17 / r, 1, 1.55), n = q => q.toFixed(2);
+  if (part === 'eye') { x.scale(s, 1); const c = up(0.3, 0.62), y = 0.6 + 0.6 * d - 0.3 * c, q = 1.4 * (1 - c), p = 1.25 + 0.15 * d;
+    if (q > 0.25) E([[`M${n(-p)} ${n(y)}A${n(p)} ${n(q)} 0 1 0 ${n(p)} ${n(y)}A${n(p)} ${n(q)} 0 1 0 ${n(-p)} ${n(y)}Z`, INK]]);
+    /* the lid: level, or an arc that closes the eye in a laugh, or low at the outer corner when he is sad */
+    E([[`M-2.3 ${n(-1.1 - 0.75 * d + 2 * c)}Q${n(0.2 * d)} ${n(-1.8 - 0.1 * d - 0.5 * c)} 2.3 ${n(-1.1 + 1.75 * d + 2 * c)}`, 0, INK, (1 + 0.45 * Math.max(c, d)) * w]]); return; }
+  if (d) { const W = 2.3 + 1.1 * d, y = 7.7 + 1.5 * d; E([[`M${n(-W)} ${n(y)}Q0 ${n(y - 4.4 * d)} ${n(W)} ${n(y)}`, 0, INK, (1.2 + 0.1 * d) * w]]); return; }
+  const W = 2.4 + 2.7 * h, y = 7.5 - 1.8 * h, o = up(0.42, 0.95), a = y + 3.4 * h * (1 - o) + 1.5 * o, b = y + 3.4 * h + 4.9 * o, Y = [n(-W), n(y), n(W)];
+  if (o < 0.04) { E([[`M${Y[0]} ${Y[1]}Q0 ${n(a)} ${Y[2]} ${Y[1]}`, 0, INK, (1.2 + 0.3 * h) * w]]); return; }
+  const lips = `M${Y[0]} ${Y[1]}Q0 ${n(a)} ${Y[2]} ${Y[1]}Q0 ${n(b)} ${Y[0]} ${Y[1]}Z`, t = Math.min(1.7, (b - a) * 0.24); E([[lips, '#5b1d22', INK, 1.1 * w], [`M${n(-W * 0.8)} ${n(y + (a - y) * 0.36 + 0.3)}Q0 ${n(a + 0.35)} ${n(W * 0.8)} ${n(y + (a - y) * 0.36 + 0.3)}Q0 ${n(a + 0.35 + 2 * t)} ${n(-W * 0.8)} ${n(y + (a - y) * 0.36 + 0.3)}Z`, '#fff']]);
+};
 /* front view of Mr. Li; the hip drops as the legs bend under a larger force, arms and hair lift when nothing pushes on them */
 function person(x, cx, fy, h, load, air) {
   const { EDGE, SKIN, LI, limb, head, hand } = People, u = h / 100, big = h >= 110, e = clamp(u * 1.1, 1.1, 2), bend = clamp((load - 1) * 16, 0, 10) * u, hip = fy - 45 * u + bend, neck = hip - 32 * u, hy = neck - 11.5 * u, kn = bend * 0.75, out = c => { x.fillStyle = c; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineJoin = 'round'; x.stroke(); };
@@ -140,6 +155,9 @@ function person(x, cx, fy, h, load, air) {
   x.beginPath(); x.moveTo(cx - 4 * u, neck - 1.5 * u); x.quadraticCurveTo(cx - 12.5 * u, neck, cx - 12.6 * u, neck + 6 * u); x.lineTo(cx - 9.6 * u, hip + 2 * u); x.lineTo(cx + 9.6 * u, hip + 2 * u); x.lineTo(cx + 12.6 * u, neck + 6 * u); x.quadraticCurveTo(cx + 12.5 * u, neck, cx + 4 * u, neck - 1.5 * u); x.closePath(); out(LI.top);
   x.beginPath(); x.rect(cx - 4.4 * u, neck - 4 * u, 8.8 * u, 5.6 * u); out(LI.far);
   head(x, cx, hy, 10.6 * u, 0, { li: true, air, mood: air ? 'wow' : load > 1.02 ? 'flat' : 'smile' });
+  /* on an ordinary ride his eyes and mouth follow the scale: clean lenses and a clean chin, then the new ones */
+  if (!cut) { const r = 10.6 * u, z = r / 10, E = q => { for (const [d, fill, col, w] of q) { const p = Game.path(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (col) { x.strokeStyle = col; x.lineWidth = w; x.stroke(p); } } }, go = mien(felt, r), at = (a, b, s, part, k) => { x.save(); x.translate(a, b); x.scale(k, k); go(E, part, s, x); x.restore(); };
+    x.save(); x.translate(cx, hy); x.scale(z, z); x.lineJoin = x.lineCap = 'round'; E([['M-5.2 5.4Q0 4.4 5.2 5.4Q4.6 9.2 0 9.4Q-4.6 9.2 -5.2 5.4Z', SKIN], ['M-6.7 -.9H-2.100V1.900H-6.700ZM2.100 -.9H6.700V1.900H2.100Z', '#f7fafe']]); for (const s of [-1, 1]) at(s * 4.4, 0.35, s, 'eye', 0.8); at(0, -0.5, 0, 'mouth', 0.92); x.restore(); }
 }
 /* ---------- the calm pictures of the simulation: a plain dark wall, a plain shaft, a slate car, and the man of the bungee jump page without his harness ---------- */
 const Plain = {
@@ -172,7 +190,7 @@ const Plain = {
   man(x, px, py, h, load, falling, dt) {
     const k = h / 1.74, z = x.getTransform().a || 1, w = 2 * k, up = 2.05 * k, dn = 0.15 * k, e = clamp(k * 0.008, 0.75, 1.2); this.air = clamp(this.air + (falling ? 1 : -1) * dt / 0.22, 0, 1); const a = this.air * this.air * (3 - 2 * this.air);
     this.pad = this.pad || [0, 1].map(() => document.createElement('canvas')); const c = this.pad, G = c.map(c => { const W = Math.ceil(w * z), H = Math.ceil((up + dn) * z); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); return g; });
-    G[0].setTransform(z, 0, 0, z, 0, 0); Bungee.man(G[0], w / 2, up, k, this.pose(load, a), { plain: true, small: 0.93, hair: a > 0.5 ? 'up' : 'dry', mood: a > 0.3 ? 'wow' : load > 1.12 ? 'squeeze' : load < 0.9 ? 'glee' : 'calm' });
+    G[0].setTransform(z, 0, 0, z, 0, 0); Bungee.man(G[0], w / 2, up, k, this.pose(load, a), { plain: true, small: 0.93, mien: cut ? null : mien(felt, 0.163 * k), hair: a > 0.5 ? 'up' : 'dry', mood: a > 0.3 ? 'wow' : load > 1.12 ? 'squeeze' : load < 0.9 ? 'glee' : 'calm' });
     G[0].setTransform(1, 0, 0, 1, 0, 0); G[0].globalCompositeOperation = 'source-atop'; G[0].fillStyle = 'rgba(52,74,112,.17)'; G[0].fillRect(0, 0, c[0].width, c[0].height); G[0].globalCompositeOperation = 'source-over'; G[1].drawImage(c[0], 0, 0); G[1].globalCompositeOperation = 'source-in'; G[1].fillStyle = '#dfe8f5'; G[1].fillRect(0, 0, c[1].width, c[1].height);
     const A = px - w / 2, B = py - up, W = c[0].width / z, H = c[0].height / z; for (let i = 0; i < 12; i++) x.drawImage(c[1], A + e * Math.cos(i * TAU / 12), B + e * Math.sin(i * TAU / 12), W, H); x.drawImage(c[0], A, B, W, H);
   },
@@ -192,6 +210,7 @@ loop(dt => {
     if (cut) { Sfx.soon('bite', 'clunk', plan.length === 2 ? left1 : plan.length === 3 ? 9 : 0, { k: 1 }); Sfx.soon('snap', 'snap', plan.length === 3 ? left1 : 0, { k: 0.9 }); Sfx.soon('stop', 'clunk', plan.length === 1 ? left1 : plan.length ? 9 : 0, { k: 0.7 }); } else Sfx.soon('ding', 'ding', plan.length === 1 ? left1 : plan.length ? 9 : 0); }
   const Fg = m * g, FN = Math.max(0, m * (g + a)), load = FN / Fg; if (d || !hist.length) hist.push([clock, v, FN]); while (hist[0][0] < clock - span() - 0.1) hist.shift();
   sq = sq === null ? FN : sq + (FN - sq) * (1 - Math.exp(-Math.min(0.05, dt) * 16));
+  felt += (feel(sq / Fg) - felt) * (1 - Math.exp(-Math.min(0.05, dt) * 7));
   if (gm && state !== 'set' && plan.length && window.TimeBar) TimeBar(plan.reduce((t, q) => t + q[1], 0) - (cur ? cur[1] - left : 0));
   const calm = !gm; if (calm) Game.put(x, Game.sheet(x, 'plain', [Math.round(W), Math.round(H0)].join(), W, H0, q => Plain.back(q, W, H0)), 0, 0); else back(x, W, H0, false); if (bar) { Game.banner(x, W, nar, bar); x.save(); x.translate(0, bar); }
 
