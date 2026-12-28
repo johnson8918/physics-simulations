@@ -121,12 +121,14 @@ html.full .sim.qz-go{grid-template-columns:minmax(0,1fr)}html.full .panel.qz-on{
      answer, in the middle of the page, with a drawing 700 to 900 wide */
   const roomy = matchMedia('(min-width:881px) and (min-height:540px)');
   let lift = false;
+  /* the site's own top bar stays in view in a wide window: the page stops under it */
+  const head = () => { const b = document.querySelector('.sb-top'); return b && getComputedStyle(b).position === 'sticky' ? b.offsetHeight : 0; };
   function view() {
     if (!roomy.matches) { if (stage._qz) { stage._qz = ''; stage.style.width = ''; } const { footH, footSet } = window; window.footH = $('.qz-q').offsetHeight + $('.qz-f').offsetHeight; window.footSet = 1; /* the room that the words take; the sliders on the picture have a number of their own there */ const v = fit(canvas, 0.54, 0.98, 460); window.footH = footH; window.footSet = footSet; return v; }
     const has = document.documentElement.classList, full = has.contains('full'), tall = s => { const e = document.querySelector(s); return e ? e.offsetHeight : 0; }, foot = $('.qz-q').offsetHeight + $('.qz-f').offsetHeight;
     const most = full || has.contains('wide') ? innerWidth - 24 : Math.min(1160, sim.clientWidth - 40), bars = tall('.gt') + tall('.vw'), above = full ? 0 : Math.max(0, Math.round(document.querySelector('.gt').getBoundingClientRect().top + scrollY));
     /* what stands over the tabs takes room too. In a low window the page moves up when the quiz opens, so that the picture can still be big */
-    const under = innerHeight - foot - bars - above - 10; lift = !full && under < 370; const low = Math.max(290, full ? innerHeight - foot - 34 - Math.max(tall('.gt'), tall('.vw')) : lift ? innerHeight - foot - bars - 18 : under);
+    const under = innerHeight - foot - bars - above - 10; lift = !full && under < 370; const low = Math.max(290, full ? innerHeight - foot - 34 - Math.max(tall('.gt'), tall('.vw')) : lift ? innerHeight - foot - bars - 18 - head() : under);
     const r = clamp(low / most, 0.46, 0.56), w = Math.floor(Math.min(most, low / r)), h = Math.round(w * r), k = w > 900 ? 900 / w : Math.max(1, 390 / h), d = Math.min(devicePixelRatio || 1, 2);
     if (stage._qz !== w + 'px' || stage.style.width !== stage._qz) stage.style.width = stage._qz = w + 'px';
     const pw = Math.round(w * d), ph = Math.round(h * d); if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; canvas.style.height = h + 'px'; }
@@ -157,7 +159,7 @@ html.full .sim.qz-go{grid-template-columns:minmax(0,1fr)}html.full .panel.qz-on{
     if (tabs) tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', !!i === v)); knob.mark(v); box.hidden = !v; panel.classList.toggle('qz-on', v); sim.classList.toggle('qz-go', v);
     if (!v && stage._qz) { stage._qz = ''; stage.style.width = ''; } if (v) { last = 0; if (!list.length) round(); else paint(); raf(frame); } else { const h = held; held = []; h.forEach(f => window.requestAnimationFrame(f)); }
     raf(() => dispatchEvent(new Event('resize')));
-    if (v) raf(() => raf(() => raf(() => { if (!on || !roomy.matches || !lift) return; const y = document.querySelector('.gt').getBoundingClientRect().top - 8; if (y > 2) scrollBy({ top: y, behavior: reduce ? 'auto' : 'smooth' }); })));
+    if (v) raf(() => raf(() => raf(() => { if (!on || !roomy.matches || !lift) return; const y = document.querySelector('.gt').getBoundingClientRect().top - 8 - head(); if (y > 2) scrollBy({ top: y, behavior: reduce ? 'auto' : 'smooth' }); })));
   }
   let tabs = null, knob = null;
   const twoTabs = () => {
