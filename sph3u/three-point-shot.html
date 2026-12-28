@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=83"></script>
-<script src="../assets/site.js?v=130"></script>
+<script src="../assets/site.js?v=132"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
@@ -43,10 +43,10 @@
 </section>
 <footer><p><b>In:</b> the ball drops through the hoop from above, before it touches the floor. <b>Perfect:</b> it goes in without touching the rim or the backboard. The player lets go at the top of the jump, so the jump adds height but no launch speed. Distances are measured from the ball. Hoop, ball and line are full FIBA size, with <span class="nb">g = 9.81 m/s²</span> and no air resistance.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/sound.js?v=23"></script>
+<script src="../assets/sound.js?v=24"></script>
 <script>
 {
-Sfx.use('flick', 'bounce', 'rim', 'board', 'swish', 'buzzer', 'claps', 'cheer');
+Sfx.use('release', 'bounce', 'rim', 'board', 'swish', 'buzzer', 'claps', 'cheer');
 const { $, C, D, TAU, f, clamp, mix, fit, txt, rr, line, arrow, sym, disc, tiles, unit, set, loop, LS, LR, LP } = Kit;
 const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81;
 /* FIBA sizes in metres: the ring's top edge is 3.05 high, 0.45 across inside and 0.151 from the board; a size 7 ball is 0.76 around */
@@ -284,7 +284,7 @@ loop(dt => {
   { const busy = hop && hop.s > -ready(hop.J) + 1e-6; if (clock <= dt * 1.5) { at = HX - p.d; plant(); } if (!busy) ready1 = go(HX - p.d, dt, !shot); if (waiting && hop && !busy) hop = null; }
   if (hop && (ready1 || hop.s > -ready(hop.J) + 1e-6)) { hop.s += dt; if (hop.s > rise(hop.J) + ABSORB + 0.05) { const J = jump(p.h); hop = Math.abs(J - hop.J) > 0.001 ? { J, s: -ready(J) } : null; } }
   if (waiting && !hop && ready1) { waiting = false; shot = shoot(p.v, p.deg, p.h, p.d); live = true; play = GameTab.on; t = -ready(jump(p.h)); }
-  if (shot && live) { t += dt; Sfx.soon('flick', 'flick', -t, { k: Math.max(0, (shot.v - 6) / 7) }); for (const e of shot.snd) Sfx.soon(e, e.what, e.t - t, { k: e.v / 7 }); if (shot.made) { const w = shot.madeT + 0.12 - t; Sfx.soon('buzzer', 'buzzer', w + 0.3); /* the buzzer, once the net has been heard */ Sfx.soon('cheer', 'cheer', w, { k: shot.perfect ? shot.three ? 1 : 0.8 : 0.55 }); if (shot.perfect && shot.three) Sfx.soon('claps', 'claps', w); } /* the crowd cheers as its arms go up, only when the ball goes in */ const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
+  if (shot && live) { t += dt; Sfx.soon('release', 'release', -t, { k: Math.max(0, (shot.v - 6) / 7) }); for (const e of shot.snd) Sfx.soon(e, e.what, e.t - t, { k: e.v / 7 }); if (shot.made) { const w = shot.madeT + 0.12 - t; Sfx.soon('buzzer', 'buzzer', w + 0.3); /* the buzzer, once the net has been heard */ Sfx.soon('cheer', 'cheer', w, { k: shot.perfect ? shot.three ? 1 : 0.8 : 0.55 }); if (shot.perfect && shot.three) Sfx.soon('claps', 'claps', w); } /* the crowd cheers as its arms go up, only when the ball goes in */ const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
   /* the picture zooms out for a high shot */
   const head = 48, fl = nar ? 60 : 78, need = Math.max(4.35, p.h + (p.v * Math.sin(an)) ** 2 / (2 * g) + 0.25), far0 = Math.max(LEFT, 1.02 - Math.min(at, HX - p.d)); left = left && Math.abs(left - far0) > 0.0005 && !Kit.reduce ? left + (far0 - left) * Math.min(1, dt * 6) : far0; const wide = left + RIGHT, want = Math.min(W / wide, (H - fl - head) / need); zoom = zoom && Math.abs(zoom - want) > 0.005 && !Kit.reduce ? zoom + (want - zoom) * Math.min(1, dt * 7) : want;
   const s = Math.min(zoom || want, W / wide), mid = (W - wide * s) / 2, X = m => mid + (m + left) * s, Y = m => H - fl - m * s, floor = Y(0), joy = told && shot && shot.perfect && shot.three, cheer = told && shot && shot.made;

@@ -150,6 +150,16 @@ const Sfx = (() => {
     turf: { s: 0.3, top: 0.3, soft: 0.3, make(o, R, k, n) { notes(o, R, [[112, 0.012, 0.55], [176, 0.01, 0.5], [262, 0.007, 0.35]], n); hiss(o, R, { lo: 90, hi: 480, up: 0.0012, d: 0.011, a: 1.3 }, n); hiss(o, R, { at: 0.001, lo: 900, hi: 2800, up: 0.002, d: 0.012, a: 0.22 + 0.15 * k }, n); for (let i = 0; i < 12; i++) { const u = Math.abs(n()); hiss(o, R, { at: 0.01 + 0.09 * u, lo: 1500, hi: 5000, up: 0.001, d: 0.003, a: 0.12 * (1.1 - u) * Math.abs(n()) }, n); } } },
     /* a basketball leaving the fingertips */
     flick: { s: 0.2, top: 0.08, soft: 0.7, make(o, R, k, n) { hiss(o, R, { lo: 500, hi: 2200, up: 0.003, d: 0.045, a: 1 }, n); tone(o, R, { f: 190, f1: 130, d: 0.025, a: 0.35 }); } },
+    /* a basketball shot leaving the hand: the arm and wrist brushing the air, highest at the snap of the wrist, then four fingertips sliding off the pebbled leather, one just after another. Air and skin only: no knock, no note */
+    release: { s: 0.42, hit: 0.17, top: 0.15, soft: 0.6, make(o, R, k, n) {
+      let l1 = 0, b1 = 0, l2 = 0, b2 = 0, u = 0; const H = 0.155, m = 1 - Math.exp(-TAU * 14 / R);
+      for (let i = 0; i < o.length; i++) {
+        const t = i / R, z = t / H, e = z < 1 ? z ** 2.4 * (1.7 - 0.7 * z) : Math.exp(-(((t - H) / 0.075) ** 1.35)), hz = z < 1 ? 320 + (520 + 380 * k) * z ** 2 : 380 + (460 + 380 * k) * Math.exp(-(t - H) / 0.07), c = 2 * Math.sin(Math.PI * hz / R);
+        u += m * (n() - u); const x = n(); l1 += c * b1; b1 += c * (x - l1 - 1.1 * b1); l2 += c * b2; b2 += c * (b1 - l2 - 1.1 * b2); o[i] = b2 * e * (1 + 9 * u);
+      }
+      let p = 0; for (const v of o) p = Math.max(p, Math.abs(v)); for (let i = 0; i < o.length; i++) o[i] *= 0.62 / p;
+      each([[-0.012, 0.5], [-0.004, 0.75], [0.003, 0.9], [0.011, 0.6]], ([at, a]) => hiss(o, R, { at: 0.166 + at, lo: 900, hi: 2900 + 900 * k, up: 0.006, d: 0.0075, a: 0.42 * a }, n));
+      hiss(o, R, { at: 0.158, lo: 1300, hi: 4200, up: 0.014, d: 0.022, a: 0.16 }, n); airy(o, R, 230); } },
     /* a basketball on a gym floor: a real recording. v turns every second one down a shade, so that a row of bounces doesn't sound like a machine */
     bounce: { s: 0.28, hit: 0.0015, top: 0.46, soft: 0.03, pow: 1.6, make(o, R, k, n, v) { clip(o, R, 'floor', v ? 0.97 : 1); if (k < 1) dull(o, R, 5000); } },
     /* the ball on the rim: a short dull knock, mostly the ball, with a trace of the steel that is gone in a few hundredths of a second */

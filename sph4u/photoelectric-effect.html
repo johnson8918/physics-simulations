@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=83"></script>
-<script src="../assets/site.js?v=130"></script>
+<script src="../assets/site.js?v=132"></script>
 <section class="sim" id="p-photo">
   <div class="left">
     <div class="stage"><canvas id="c7" role="img" aria-label="A lamp shining on a metal plate in a vacuum tube, and a graph of maximum kinetic energy against frequency."></canvas></div>
@@ -168,7 +168,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 </script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=5"></script>
-<script src="../assets/sound.js?v=23"></script>
+<script src="../assets/sound.js?v=24"></script>
 <script src="../assets/game.js?v=8"></script>
 <script>
 /* The electric-eye door: light on a metal plate has to free electrons with the right kinetic energy before the lock opens */
@@ -330,7 +330,10 @@ function tube(x, V, dt, now, on, bright, lam) {
   /* photons on the way, more of them in brighter light */ if (on) { const n = Math.round(1 + bright * (nar ? 7 : 11)), L = nar ? 24 : 36; for (let i = 0; i < n; i++) { const s = (now * 0.85 + i * 0.618) % 1, k = ((i * 0.755 + 0.17) % 1 - 0.5) * 0.78, q = 0.06 + 0.88 * s, sa = lx - sin * hw * 2 * k * -1, sb = ly + cos * hw * 2 * k * -1, ta = px + 8, tb = cy + ph * 0.86 * k; photon(x, mix(sa, ta, q), mix(sb, tb, q), Math.atan2(tb - sb, ta - sa), L, inv ? '#cbb8ff' : lam > 380 && lam < 440 ? '#d9c8ff' : '#ffffff', inv, nar ? 2.8 : 4); } }
   /* freed electrons: how many follows the brightness, how fast follows E_k */
   const run = on && K.t > 0.45 && K.free; if (run) { K.acc += dt * (4 + 34 * bright); while (K.acc > 1) { K.acc--; K.els.push({ s: 0, y: (Math.random() - 0.5) * 0.8, v: Math.sqrt(K.Ek) * (0.55 + 0.45 * Math.sqrt(Math.random())), g: (Math.random() - 0.5) * 0.12 }); } }
-  const far = qx - px - 14 * u; K.els = K.els.filter(e => (e.s += dt * e.v * 1.05) < 1); for (const e of K.els) electron(x, px + 8 + e.s * far, clamp(cy + (e.y + e.g * e.s) * ph, cy - ph / 2, cy + ph / 2), nar ? 3 : 4.6);
+  const far = qx - px - 14 * u; K.els = K.els.filter(e => { e.s += dt * e.v * 1.05; if (e.s < 1) return true; K.hit = Math.min(1, (K.hit || 0) + 0.35); return false; });
+  /* the collector lights up as electrons land on it */ K.hit = Math.max(0, (K.hit || 0) - dt * 1.6); if (K.hit > 0.01) { const gl = x.createRadialGradient(qx, cy, 0, qx, cy, ph * 0.6); gl.addColorStop(0, `rgba(120,190,255,${0.45 * K.hit})`); gl.addColorStop(1, 'rgba(120,190,255,0)'); x.fillStyle = gl; x.fillRect(qx - ph * 0.6, cy - ph * 0.6, ph * 1.2, ph * 1.2); }
+  const er = nar ? 3.6 : 5.6; for (const e of K.els) { const ex = px + 8 + e.s * far, ey = clamp(cy + (e.y + e.g * e.s) * ph, cy - ph / 2, cy + ph / 2), tl = Math.min(far * 0.22, e.v * (nar ? 26 : 40)), tg = x.createLinearGradient(ex - tl, ey, ex, ey); tg.addColorStop(0, 'rgba(110,180,255,0)'); tg.addColorStop(1, 'rgba(110,180,255,0.55)'); x.strokeStyle = tg; x.lineWidth = er * 1.1; x.lineCap = 'round'; x.beginPath(); x.moveTo(Math.max(px + 8, ex - tl), ey); x.lineTo(ex, ey); x.stroke();
+    const hg = x.createRadialGradient(ex, ey, 0, ex, ey, er * 2.6); hg.addColorStop(0, 'rgba(130,195,255,0.5)'); hg.addColorStop(1, 'rgba(130,195,255,0)'); x.fillStyle = hg; x.fillRect(ex - er * 2.6, ey - er * 2.6, er * 5.2, er * 5.2); electron(x, ex, ey, er); }
   /* the front of the glass: edge, shine, caps */ G(); x.strokeStyle = '#a9cbe6'; x.lineWidth = nar ? 2 : 2.6; x.stroke();
   for (const k of [0, 1]) { const c = nar ? 10 : 19, ca = k ? ga + gw - c : ga; box(x, ca, cy - gh * 0.23, c, gh * 0.46, 3, '#c79a4a', INK, 1.8); for (const y of [-0.1, 0, 0.1]) line(x, [[ca + 2.5, cy + gh * y], [ca + c - 2.5, cy + gh * y]], '#8f6a2c', 1.5); }
   /* the lamp, on a bracket clamped to the glass */ { const ba = lx - cos * 30 * u, bb = ly - sin * 30 * u; line(x, [[ba, bb], [ba + 3 * u, gt]], INK, 9 * u); line(x, [[ba, bb], [ba + 3 * u, gt]], '#8fa0b4', 5 * u); box(x, ba - 13 * u, gt - 5 * u, 32 * u, 8 * u, 2, '#8fa0b4', INK, 1.6); } x.save(); x.translate(lx, ly); x.rotate(aim); x.scale(u, u); box(x, -40, -13, 24, 26, 4, '#5d6d84', INK, 2); for (const k of [-35, -30, -25]) line(x, [[k, -9], [k, 9]], '#2b384c', 2, []); poly(x, [[-17, -14], [-2, -18], [-2, 18], [-17, 14]], '#e4574f', INK, 2); box(x, -2, -17, 6, 34, 2.5, inv ? '#d5cdf5' : tint(lam), INK, 1.8); x.restore();
