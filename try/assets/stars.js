@@ -302,7 +302,7 @@ window.Stars = (() => {
     /* ---- the game */
     const slip = {}, clean = () => { for (const k in slip) slip[k] = 0; };
     function judge(was) { me().g = stars(name); earned(was); }
-    const level = () => rule.n ? rule.at ? rule.at() : said(/(?:Round|Swing|Throw|Jump|Door|Run|Shift) (\d+)/)() : 0;
+    const level = () => rule.n ? rule.at ? rule.at() : said(/(?:Round|Swing|Throw|Jump|Door|Run|Shift|Leg|Lock) (\d+)/)() : 0;
     function round(won, say = '') {
       const at = level(); if (!won) { slip[at] = (slip[at] || 0) + 1; return; }
       const s = me(), was = stars(name); s.w = (s.w || 0) + 1;
