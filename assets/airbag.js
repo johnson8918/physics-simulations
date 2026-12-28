@@ -62,7 +62,7 @@ const Airbag = (() => {
   const DRIVE = 1.25, FOLD = 0.32;
   function go() {
     if (G.st === 'drive' || G.st === 'stop') return; if (G.st === 'over') { if (G.won) return start((G.n + 1) % 4); return ready(); }
-    const count = window.Countdown && Countdown.start || (z => z()); count(() => { G.run = crash(G.r, T()); G.st = 'drive'; G.t = 0; Game.say('Here comes the wall...'); }, G.r);
+    G.run = crash(G.r, T()); G.st = 'drive'; G.t = 0; Game.say('Here comes the wall...');
   }
 
   /* ---------- drawing: cm, turned into pixels by P. e: the width of an outline */

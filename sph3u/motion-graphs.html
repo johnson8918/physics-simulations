@@ -57,7 +57,7 @@
     <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Reset</button></div>
     <div>
       <label class="sw">Show the slope of each graph <input type="checkbox" id="sl" checked></label>
-      <label class="sw"><span>Shade the area under <span class="nb">v–t</span></span> <input type="checkbox" id="ar"></label>
+      <label class="sw"><span>Shade the area under <span class="nb">v–t</span></span> <input type="checkbox" id="ar" checked></label>
     </div>
     <div id="out"></div>
     </div>
@@ -131,6 +131,13 @@ function car(x, cx, y, s, roll, brake, reverse) {
   x.restore();
 }
 
+/* the tangent at (a, b): a white line through the point with an arrowhead at its later end, so it points the way the graph is going. It passes through the point, so it doesn't read as a velocity arrow.
+   up: its angle on the picture. box: left, top, right, bottom. It gets shorter near an edge, but the head never reaches the point */
+function tangent(x, a, b, up, nar, [x0, y0, x1, y1]) {
+  const c = Math.cos(up), s = -Math.sin(up), r = nar ? 34 : 48, h = nar ? 9 : 11, INK = '#0b1220', far = (d, least) => clamp(Math.min(d > 0 ? (x1 - a) / c : (a - x0) / c, Math.abs(s) < 1e-6 ? r : d * s < 0 ? (b - y0) / Math.abs(s) : (y1 - b) / Math.abs(s)), least, r), f1 = far(1, h + 12), f0 = far(-1, 0), P = (l, w) => [a + c * l - s * w, b + s * l + c * w];
+  x.save(); x.lineCap = x.lineJoin = 'round'; for (const [col, e] of [[INK, 3], ['#fff', 0]]) { x.strokeStyle = x.fillStyle = col; x.beginPath(); x.moveTo(...P(-f0, 0)); x.lineTo(...P(f1 - h * 0.7, 0)); x.lineWidth = 2.2 + e; x.stroke(); x.beginPath(); x.moveTo(...P(f1, 0)); x.lineTo(...P(f1 - h, h * 0.5)); x.lineTo(...P(f1 - h, -h * 0.5)); x.closePath(); if (e) { x.lineWidth = e; x.stroke(); } x.fill(); } x.restore();
+}
+
 loop((dt, now) => {
   if (Game.on) return Game.draw(now * 1000);
   const { x, W, H, nar } = fit($('view'), 0.74, 1, 590), vi = +$('vi').value, drag = way === 'g', ready = drag && !live && rec.length < 2;
@@ -165,7 +172,7 @@ loop((dt, now) => {
     line(x, [[g.px(t), y], [g.px(t), y + gh]], 'rgba(233,238,246,.45)', 1.2, [4, 4]);
     if (goal && i === 0) { const z = []; for (let q = 0; q <= 8.001; q += 0.05) z.push([g.px(q), g.py(goal.d(q))]); line(x, z, 'rgba(233,238,246,.85)', 2, [7, 6]); }
     const P = trail(fn, g); P.forEach((p, j) => { line(x, p, col, 3); if (i === 1 && j) line(x, [P[j - 1][P[j - 1].length - 1], p[0]], col, 1.6, [3, 4]); });
-    if (i < 2 && $('sl').checked && !ready) { const kx = gw / T, ky = gh / (2 * M), ang = Math.atan2(sl * ky, kx), r = nar ? 32 : 46; x.save(); x.beginPath(); x.rect(L, y - 6, gw + 8, gh + 12); x.clip(); line(x, [[g.px(t) - r * Math.cos(ang), g.py(fn(t)) + r * Math.sin(ang)], [g.px(t) + r * Math.cos(ang), g.py(fn(t)) - r * Math.sin(ang)]], '#fff', 2); x.restore(); }
+    if (i < 2 && $('sl').checked && !ready) { tangent(x, g.px(t), g.py(fn(t)), Math.atan2(sl * gh / (2 * M), gw / T), nar, [L, g.px(t) < L + 115 ? y - 3 : y - 10, L + gw + (nar ? 24 : 32), y + gh + 10]); }
     disc(x, g.px(t), g.py(fn(t)), 5, col, '#fff', 1.8);
     sym(x, ch, '', L + 1, y - 10, { c: col, s: 14, tail: ' (' + u + ')' });
   });

@@ -18,8 +18,9 @@ html.full #hear{width:auto;flex:none}
 .pk{display:grid;grid-template-columns:repeat(6,minmax(38px,1fr));gap:6px}
 .pk .btn{padding:0;min-width:0}
 .pk .btn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#0f1520}
-.ctl.v6{margin-bottom:-8px}
-.ctl.v6 label i{font-style:normal;color:var(--mute);font-weight:600}
+.ctl.v6{margin-bottom:-3px}
+.ctl.v6 label span{white-space:nowrap}
+.ctl.v6 .mu{margin:-2px 0 0;font-size:13px;line-height:1.35;color:var(--mute);white-space:nowrap}.ctl.v6 .mu sup{line-height:0}html.full.bare .panel>.forS>.ctl.v6{flex-basis:206px}
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@ html.full #hear{width:auto;flex:none}
     </div>
     <div class="forS">
     <div class="seg" id="vw" role="group" aria-label="View"><button data-v="six" aria-pressed="true">Six strings</button><button data-v="one" aria-pressed="false">One string</button></div>
-    <p class="note v6">Tap a string to pluck it. Each one has its own linear density µ, and all six are 0.648 m long. Slide a tension and listen.</p>
+    <p class="note v6">Tap a string to pluck it. Each one has its own fixed linear density µ, and all six are 0.648 m long. Slide a tension and listen.</p>
     <div class="row pk v6" id="pk" role="group" aria-label="Pluck a string"></div>
     <div class="row v6"><button class="btn acc" id="strum">Strum</button><button class="btn" id="std">Standard tuning</button></div>
     <i id="six"></i>
@@ -106,7 +107,7 @@ class Swing {
 /* ---- the simulation ---- */
 const SLOW6 = 200, SLOW1 = 400, S = { view: 'six', pick: 0, T: SET.map(s => s.T), sw: SET.map(() => new Swing()), one: new Swing(), pulse: null, heard: SET.map(() => -9), clock: 0 };
 $('pk').innerHTML = SET.map((s, i) => `<button class="btn" type="button" data-i="${i}" aria-label="Pluck the ${s.say} string" aria-pressed="${!i}">${s.n}</button>`).join('');
-$('six').outerHTML = SET.map((s, i) => `<div class="ctl v6"><label for="t${i}"><span>${s.say[0].toUpperCase() + s.say.slice(1)} <i>µ = ${sciH(s.mu)} kg/m</i></span> <output id="t${i}o"></output></label><input type="range" id="t${i}" autocomplete="off" min="20" max="200" step="0.1" value="${s.T}" data-unit="N" aria-label="Tension of the ${s.say} string"></div>`).join('');
+$('six').outerHTML = SET.map((s, i) => `<div class="ctl v6"><label for="t${i}"><span>${s.say[0].toUpperCase() + s.say.slice(1)} string, tension</span> <output id="t${i}o"></output></label><p class="mu">µ is fixed at ${sciH(s.mu)} kg/m</p><input type="range" id="t${i}" autocomplete="off" min="20" max="200" step="0.1" value="${s.T}" data-unit="N" aria-label="${s.say[0].toUpperCase() + s.say.slice(1)} string, tension"></div>`).join('');
 const fills = e => { const u = () => e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min) * 100 + '%'); e.addEventListener('input', u); u(); };
 const hard = () => +$('hard').value / 100, freq = i => pitch(S.T[i], SET[i].mu, L0);
 const choose = i => { S.pick = i; $('pk').querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };

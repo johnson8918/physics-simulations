@@ -83,7 +83,7 @@ wet: [['M-9.7 1.2Q-11.2 -4 -9.8 -7.6Q-7.2 -11.8 0 -12Q7.2 -11.8 9.8 -7.6Q11.2 -4
     /* his eyes, glasses, nose and mouth move over together when he turns and lifts his chin */
     x.save(); x.translate(-1.7 * T, -1 * F.tip); x.scale(1 - 0.08 * T, 1);
     /* eyes first, then the glasses, then the hair over them */
-    const eye = (s) => { x.save(); x.translate(s * 4.4, 0.5); if (m === 'wow') E([['M-2.7 0A2.7 2.9 0 1 0 2.7 0A2.7 2.9 0 1 0 -2.7 0Z', '#fff', INK, 0.9 * z], [`M-1.05 ${0.4}A1.05 1.15 0 1 0 1.05 ${0.4}A1.05 1.15 0 1 0 -1.05 ${0.4}Z`, INK]]);
+    const eye = (s) => { x.save(); x.translate(s * 4.4, 0.5); if (o.mien) o.mien(E, 'eye', s, x); else if (m === 'wow') E([['M-2.7 0A2.7 2.9 0 1 0 2.7 0A2.7 2.9 0 1 0 -2.7 0Z', '#fff', INK, 0.9 * z], [`M-1.05 ${0.4}A1.05 1.15 0 1 0 1.05 ${0.4}A1.05 1.15 0 1 0 -1.05 ${0.4}Z`, INK]]);
       else if (m === 'scared' || m === 'full') E([['M-2.4 0A2.4 2.5 0 1 0 2.4 0A2.4 2.5 0 1 0 -2.4 0Z', '#fff', INK, 0.9 * z], ['M-1.1 1.1A1.1 1.1 0 1 0 1.1 1.1A1.1 1.1 0 1 0 -1.1 1.1Z', INK]]);
       else if (m === 'squeeze' || m === 'spit') { x.scale(s, 1); E([['M1.9 -1.6L-1.4 .3L1.9 2', 0, INK, 1.4 * z]]); }
       else if (m === 'breath') E([['M-2 .2Q0 1.9 2 .2', 0, INK, 1.4 * z]]);
@@ -96,7 +96,7 @@ wet: [['M-9.7 1.2Q-11.2 -4 -9.8 -7.6Q-7.2 -11.8 0 -12Q7.2 -11.8 9.8 -7.6Q11.2 -4
     x.translate(MOUTH[0] * T, 0);
     /* mouths. On the calm picture (small is set) three of them are a little larger and plainer, so that they still read on a phone */
     const big = !!o.small, tiny = big && r < 15;
-    if (m === 'full') E([['M-1.6 7.6Q0 6.9 1.6 7.6M-.9 8.7L.9 8.7', 0, INK, 1.2]]);
+    if (o.mien) o.mien(E, 'mouth', 0, x); else if (m === 'full') E([['M-1.6 7.6Q0 6.9 1.6 7.6M-.9 8.7L.9 8.7', 0, INK, 1.2]]);
     else if (m === 'spit') E([['M-2.1 7.7A2.1 1.9 0 1 0 2.1 7.7A2.1 1.9 0 1 0 -2.1 7.7Z', '#dc8a72', INK, 1], ['M-1.1 7.7A1.1 1 0 1 0 1.1 7.7A1.1 1 0 1 0 -1.1 7.7Z', '#5b1d22'], ...(ck > 0.25 ? [[`M4.2 6.2Q5.2 7.8 4 9.2`, 0, '#b97b50', 1]] : [])]);
     else if (m === 'dribble') E([['M-2 7.2Q0 6.5 2 7.2Q1.6 9 0 9Q-1.6 9 -2 7.2Z', '#5b1d22', INK, 1]]);
     else if (m === 'breath') E([['M-2.1 7.9A2.1 2.4 0 1 0 2.1 7.9A2.1 2.4 0 1 0 -2.1 7.9Z', '#5b1d22', INK, 1], ['M-1.3 9.3Q0 8.2 1.3 9.3Q0 10.4 -1.3 9.3Z', '#e2685f']]);
@@ -122,7 +122,7 @@ wet: [['M-9.7 1.2Q-11.2 -4 -9.8 -7.6Q-7.2 -11.8 0 -12Q7.2 -11.8 9.8 -7.6Q11.2 -4
   const lips = (P, F, chin) => { const a = P.nod * RAD, u = (-1.7 + MOUTH[0] * 0.92) * F.turn, v = (chin ? 11.2 : MOUTH[1]) - F.tip, c = 0.0175; return [(u * Math.cos(a) - v * Math.sin(a)) * c, 1.495 + (P.up || 0) - (u * Math.sin(a) + v * Math.cos(a)) * c]; };
   /* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
   const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
-  /* o: mood, hair ('dry', 'up', 'wet'), wet, load (0 to 1: how full the backpack is), umb (0: none, size of the umbrella), broken, part, plain (true: no harness) */
+  /* o: mood, hair ('dry', 'up', 'wet'), wet, load (0 to 1: how full the backpack is), umb (0: none, size of the umbrella), broken, part, plain (true: no harness), mien(E, part, side): draws his eyes ('eye', for each side) and mouth ('mouth') in place of a mood, for a face that changes smoothly */
   function man(x, px, py, k, P, o = {}) {
     X = x; const e = edge(k), hy = P.up || 0, S = q => [q[0] * k, -q[1] * k], wet = o.wet, top = wet ? dark(SHIRT, 0.82) : SHIRT, legs = wet ? dark(JEANS, 0.82) : JEANS;
     x.save(); x.translate(px, py); x.translate(0, -0.95 * k); x.rotate(P.lean * RAD); x.translate(0, 0.95 * k); x.lineJoin = x.lineCap = 'round';
