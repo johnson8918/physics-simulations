@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform high above the water, with a close-up of him and bars for each kind of energy."></canvas></div>
@@ -60,7 +60,8 @@
 <footer><p>Uses g = 9.81 m/s². The cord has no mass and obeys Hooke’s law. In the picture of the whole jump, Mr. Li is drawn larger than the heights around him.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script src="../assets/bungee.js?v=9"></script>
 <script>
 {
@@ -345,7 +346,7 @@ function draw(dt) {
   const rh = nar ? 21 : 27, two = !nar && pw > 300, lines = two ? Math.ceil(rows.length / 2) : rows.length, gh = rh * lines + (nar ? 12 : 20), ch = H - py - m - gh - (nar ? 6 : 10), ey = py + ch + (nar ? 6 : 10); closeup(x, px, py, pw, ch, st, nar, 'Close-up'); card(x, px, ey, pw, gh, nar);
   rows.forEach(([a, b, v, hot], i) => { const col = two && i >= lines ? 1 : 0, y = ey + (nar ? 6 : 10) + rh * ((i - col * lines) + 0.5), l = px + (nar ? 11 : 18) + col * (pw / 2 - 4), s = nar ? 14.5 : 17, z = B.sub(x, a, b, l, y, s, hot ? C.YE : '#b9c7da'); txt(x, ' = ' + v, z, y, { s, w: 800, c: hot ? C.YE : '#fff' }); });
   $('glo').textContent = f(val('gl'), 1) + ' m'; $('gko').textContent = f(val('gk'), 0) + ' N/m';
-  const go = J.st === 'crouch' || J.st === 'fly', end = J.st === 'end', lock = go || end && J.won; for (const i of ['gl', 'gk']) { $(i).disabled = lock; } document.querySelectorAll('.nudge button').forEach(b => { b.disabled = lock; }); $('ggo').disabled = go; set($('ggo'), end ? J.won ? n === 4 ? 'New set of jumps' : 'Next jump' : 'Try again' : 'Jump!'); $('gnew').hidden = end && J.won && n === 4;
+  const go = J.st === 'crouch' || J.st === 'fly', end = J.st === 'end', lock = go || end && J.won; for (const i of ['gl', 'gk']) { $(i).disabled = lock; } document.querySelectorAll('.nudge button').forEach(b => { b.disabled = lock; }); $('ggo').disabled = go; set($('ggo'), end ? J.won ? n === 4 ? 'New set of jumps' : 'Next level' : 'Try again' : 'Jump!'); $('gnew').hidden = end && J.won && n === 4;
   if (end && J.won) { const c = J.g, l = q.low, X = l - q.L, r = [['E<sub>g(i)</sub> = mgh', unit(f(c.m * G * c.h / 1000, 2), 'kJ')]]; if (c.vi) r.push(['E<sub>k(i)</sub> = ½mv<sub>i</sub>²', unit(f(0.5 * c.m * c.vi ** 2 / 1000, 2), 'kJ')]); if (c.F) r.push(['W<sub>f</sub> = F<sub>air</sub>d', unit(f(c.F * l / 1000, 2), 'kJ')]); r.push(['E<sub>g(f)</sub> = mg(h − d)', unit(f(c.m * G * (c.h - l) / 1000, 2), 'kJ')], ['E<sub>e(f)</sub> = ½kx²', unit(f(0.5 * q.k * X * X / 1000, 2), 'kJ')], ['Stretch x', unit(f(X, 1), 'm')], ['Lowest point d = L + x', unit(f(l, 1), 'm')]); if (c.Fx) r.push(['Pull of the cord F<sub>x</sub> = kx', unit(f(q.k * X, 0), 'N')]); show(r); } else show(null);
 }
 const show = r => { const h = r ? '<div class="tiles">' + r.map(([k, v]) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>' : ''; if ($('gout')._h !== h) $('gout').innerHTML = $('gout')._h = h; };

@@ -131,7 +131,7 @@ const Slingshot = (() => {
     return g;
   }
   function finish() {
-    if (G.st !== 'fly') return; const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New trip' : 'Next leg' : 'Try again';
+    if (G.st !== 'fly') return; const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New trip' : 'Next level' : 'Try again';
     if (won) Sfx.play('claps', { gain: 0.7 }); mood(won ? G.n === 4 ? 'final' : 'win' : 'miss');
     const I = Sling.R3all(input()), slip = !won && Sling.slips(G.r).find(([, s]) => ['a', 'h', 'd'].every(k => s[k] === undefined || !USE[G.n].includes('g' + k) || Math.abs(s[k] / I[k] - 1) < 0.006) && (!s.side || s.side === G.side)); let t = won ? YES[G.n](F) : missed(F);
     if (slip && HINT[slip[0]]) t += ' ' + HINT[slip[0]]; Game.say(t, won ? 'win' : 'miss');

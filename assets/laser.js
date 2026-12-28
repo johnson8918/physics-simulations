@@ -92,7 +92,7 @@ const LaserHeist = (() => {
     const F = G.F = Heist.fire(G.r, val()); G.st = 'fly'; G.t = 0; $('ggo').disabled = true; Game.say(''); mood('watch'); Sfx.play('toggle', { k: 0.8 }); const L = F.path; let s = 0; G.at = [0]; for (let i = 1; i < L.length; i++) { s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); G.at.push(s); } G.len = s;
   }
   function finish() {
-    const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New heist' : 'Next lock' : 'Try again'; mood(won ? G.n === 4 ? 'final' : 'win' : 'miss');
+    const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New heist' : 'Next level' : 'Try again'; mood(won ? G.n === 4 ? 'final' : 'win' : 'miss');
     Sfx.play(won ? 'clunk' : 'buzzer', { gain: won ? 0.9 : 0.35 }); if (won && G.n === 4) Sfx.play('claps', { gain: 0.6 }); const a = Heist.R3(val()), slip = !won && Heist.slips(G.r).find(([, v]) => Math.abs(Heist.R3(v) / a - 1) < 0.005); let t = won ? YES[G.n] : missed(F);
     const h = slip && HINT[slip[0]] && HINT[slip[0]][G.n]; if (h) t += ' ' + h; Game.say(t, won ? 'win' : 'miss');
   }

@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
@@ -109,7 +109,8 @@ loop((dt, T) => {
 });
 }
 </script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
 /* The game: Mr. Li claps in the dark, and the time of the echo tells how far away the goose with the answer key is */
@@ -423,7 +424,7 @@ const NOTE = [
 ];
 function panel() {
   const now = [K.n, K.st, K.heard, K.tries, r.d, K.back].join(); if (K.ui === now) return; K.ui = now; const aim = K.st === 'aim', win = K.st === 'win';
-  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.')); set($('gcl'), K.heard ? 'Clap again' : 'Clap'); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next place' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win); $('ggo').classList.toggle('acc', K.heard); $('gnew').hidden = win && K.n === 4 || !K.n && !K.heard; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
+  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.')); set($('gcl'), K.heard ? 'Clap again' : 'Clap'); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next level' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win); $('ggo').classList.toggle('acc', K.heard); $('gnew').hidden = win && K.n === 4 || !K.n && !K.heard; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
   const nm = ['Echo', 'Second echo', 'Third echo'], q = [r.say === 'v' ? ['Speed of sound v', unit(f(r.v, 0), 'm/s')] : ['Air temperature T', r.say === '?' ? '?' : unit(f(r.T, 0), '°C')]]; if (r.know) q.push([r.at === 'rink' ? 'Length of the rink' : 'Length of the hallway', unit(f(r.L, 1), 'm')]); if (r.p) q.push(['Left boards to Mr.&nbsp;Li', unit(f(r.p, 1), 'm')]);
   E.forEach((c, i) => q.push([E.length > 1 && !i ? 'First echo' : nm[i], K.heard ? unit(f(c.t, 3), 's') : '–'])); q.push(['Tries left', String(K.tries)]); tiles($('gout'), q);
 }

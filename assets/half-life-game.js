@@ -295,7 +295,7 @@ function end() {
   const off = r.off === 1 ? 'one of the dates is off' : `${['', '', 'two', 'three', 'all four'][r.off]} of the dates are off`.replace('all four of the', 'all four');
   Game.say(won ? f.win : r.right || r.off > 1 ? off[0].toUpperCase() + off.slice(1) : r.off ? `Find ${J.stamp + 1} is real, and ${off}` : `Your dates are right, but find ${J.stamp + 1} is real`, won ? 'win' : 'miss');
   J.li = won ? f.li : r.off === 0 ? Game.pick(REAL) : Game.pick(MISS); if (won) { J.sel = J.stamp; play('whump', { k: 0.7 }); }
-  $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = won ? J.n === 3 ? 'New tour' : 'Next round' : J.st === 'out' ? 'New finds' : 'Try again'; tiles();
+  $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = won ? J.n === 3 ? 'New tour' : 'Next level' : J.st === 'out' ? 'New finds' : 'Try again'; tiles();
   if (won) work(); else $('gout').innerHTML = `<p class="note">${J.st === 'out' ? 'That was the third try, so four new finds are coming.' : (J.bad === 1 ? 'Two more tries' : 'One more try') + ' with these finds.' + (r.off ? ' Red flags stand in the wrong place.' : ' Every flag is right, so the fake is another one.')}</p>`;
 }
 /* after a win only: his method with this round's numbers */

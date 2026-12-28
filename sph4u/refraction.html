@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -37,7 +37,7 @@
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
     <p class="note" id="gnote"></p>
-    <div class="seg" id="gseg" role="group" aria-label="Stage"><button data-v="0" aria-label="Wave 1, the laser"><svg viewBox="0 0 20 14" width="17" height="12" aria-hidden="true"><path d="M1 9q3-6 6 0t6 0 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>1</button><button data-v="1" aria-label="Lock 1, the mirror"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>1</button><button data-v="2" aria-label="Lock 2, out of the glass"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>2</button><button data-v="3" aria-label="Wave 2, the sugar"><svg viewBox="0 0 20 14" width="17" height="12" aria-hidden="true"><path d="M1 9q3-6 6 0t6 0 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>2</button><button data-v="4" aria-label="Lock 3, the tank of syrup"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>3</button><button data-v="5" aria-label="Lock 4, the light alarm"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>4</button><button data-v="6" aria-label="Lock 5, the jelly pipe"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>5</button></div>
+    <div class="seg" id="gseg" role="group" aria-label="Stage"><button data-v="0" aria-label="Wave 1, the laser"><svg viewBox="0 0 20 14" width="17" height="12" aria-hidden="true"><path d="M1 9q3-6 6 0t6 0 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>1</button><button data-v="1" aria-label="Wave 2, the sugar"><svg viewBox="0 0 20 14" width="17" height="12" aria-hidden="true"><path d="M1 9q3-6 6 0t6 0 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>2</button><button data-v="2" aria-label="Lock 1, the mirror"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>1</button><button data-v="3" aria-label="Lock 2, out of the glass"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>2</button><button data-v="4" aria-label="Lock 3, the tank of syrup"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>3</button><button data-v="5" aria-label="Lock 4, the light alarm"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>4</button><button data-v="6" aria-label="Lock 5, the jelly pipe"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>5</button></div>
     <div class="ctl"><label for="gq">Angle of incidence θ₁ <output id="gqo"></output></label><input type="range" id="gq" min="0" max="65" step="1" value="15"></div>
     <div class="ctl"><label for="gf">Frequency f <output id="gfo"></output></label><input type="range" id="gf" min="0.8" max="3" step="0.05" value="1"></div>
     <div class="ctl" hidden><label for="ga"><span id="gal">Tilt of the mirror</span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0" max="80" step="0.1" value="5"></div>
@@ -219,11 +219,12 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):part==='water'?drawWater
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script src="../assets/ink.js?v=1"></script>
-<script src="../assets/beach-heist.js?v=1"></script>
+<script src="../assets/beach-heist.js?v=2"></script>
 <script src="../assets/surf.js?v=1"></script>
-<script src="../assets/laser.js?v=3"></script>
+<script src="../assets/laser.js?v=4"></script>
 <script>BeachHeist.start();</script>
 <script src="../assets/lab.js?v=4"></script>
 <script>

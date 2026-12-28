@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim" id="p-photo">
   <div class="left">
     <div class="stage"><canvas id="c7" role="img" aria-label="A lamp shining on a metal plate in a vacuum tube, and a graph of maximum kinetic energy against frequency."></canvas></div>
@@ -169,7 +169,8 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script>
 /* The electric-eye door: light on a metal plate has to free electrons with the right kinetic energy before the lock opens */
 {
@@ -205,7 +206,7 @@ function go() {
   K.lam = +$('gl').value; K.E = energy(K.lam); K.Ek = r2(K.E - R.m.W); K.free = K.E > R.m.W && K.Ek > 0; K.st = 'on'; K.t = -Sfx.wait(); K.els = []; K.acc = 0; K.dim = +$('gb').value; K.said = false; Sfx.play('tick', { k: 0.6 }); $('ggo').disabled = true; $('gnew').style.display = 'none'; Game.say('');
 }
 function over() {
-  const gap = r2(K.Ek - R.need); K.won = K.free && Math.abs(gap) <= NEAR + 1e-9; K.st = 'done'; if (K.lam !== K.last) Game.done(K.won); K.last = K.lam; $('ggo').disabled = false; $('ggo').textContent = K.won ? 'Next door' : 'Switch off'; $('gnew').style.display = K.won ? 'none' : '';
+  const gap = r2(K.Ek - R.need); K.won = K.free && Math.abs(gap) <= NEAR + 1e-9; K.st = 'done'; if (K.lam !== K.last) Game.done(K.won); K.last = K.lam; $('ggo').disabled = false; $('ggo').textContent = K.won ? 'Next level' : 'Switch off'; $('gnew').style.display = K.won ? 'none' : '';
   Game.say(K.won ? DOORS[R.k].win : !K.free ? 'Not one electron came out' : gap < 0 ? `Too slow: only ${f(K.Ek, 2)} eV of kinetic energy` : `Too fast: ${f(K.Ek, 2)} eV of kinetic energy`, K.won ? 'win' : 'miss');
 }
 $('ggo').onclick = () => { if (K.st === 'done' && !K.won) { off(); return; } go(); }; $('gnew').onclick = fresh;

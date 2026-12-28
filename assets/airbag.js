@@ -29,11 +29,12 @@ const Airbag = (() => {
     if (r.lunch) q.push(['lunch', LI * r.v / r.F], ['lunch', LI * r.v / r.F / (1 - CLEAR)], ['lunch', (LI * r.v / r.F / (1 - CLEAR) + hi * (1 - CLEAR)) / 2], ['lunch', (LI * r.v / r.F + hi) / 2]); q.push(['energy', r.m * r.v * r.v / 2 / r.F], ['g', J(r) / (r.F + r.m * 9.81)]); return q;
   }
   /* the rounds: speed (m/s in the first, km/h after that), room (m, then cm), q: how many times longer the longest time is than the shortest, X: the longest time in ms */
+  /* d stays under 0.36 m: with more room than that, a man of 167 cm could only hold the wheel with straight arms */
   const PLAN = [
-    { v: [7, 14, 0.5], d: [0.36, 0.52, 0.01], q: [1.62, 1.74], X: [55, 138] },
-    { v: [50, 72, 1], kmh: 1, d: [0.36, 0.53, 0.01], q: [1.36, 1.43], X: [42, 75] },
-    { v: [20, 42, 1], kmh: 1, d: [0.25, 0.32, 0.005], cm: 1, q: [1.3, 1.36], X: [45, 105] },
-    { v: [30, 55, 1], kmh: 1, d: [0.36, 0.52, 0.005], cm: 1, lunch: [13, 18, 0.5], q: [1.22, 1.26], X: [52, 118] }];
+    { v: [6, 14, 0.5], d: [0.29, 0.35, 0.01], q: [1.62, 1.74], X: [45, 114] },
+    { v: [40, 62, 1], kmh: 1, d: [0.29, 0.35, 0.01], q: [1.33, 1.39], X: [38, 62] },
+    { v: [20, 42, 1], kmh: 1, d: [0.25, 0.28, 0.005], cm: 1, q: [1.3, 1.36], X: [45, 98] },
+    { v: [30, 55, 1], kmh: 1, d: [0.29, 0.35, 0.005], cm: 1, lunch: [13, 18, 0.5], q: [1.22, 1.26], X: [42, 82] }];
   function deal(n) {
     /* one longest time is drawn first, evenly spread, and then a speed and a room that give it: so no single answer fits many deals */
     const p = PLAN[n]; for (;;) {
@@ -104,19 +105,19 @@ const Airbag = (() => {
     mark([[L + 14, 150], [L + 10, 100]], '#5e6d83', 9 * p.k);
     x.restore();
     /* seat: rail, back, headrest, cushion. It stands where the room puts him, and he sits on it */
-    const L0 = restLean(room) * Math.PI / 180, s = hipAt(c, -room, L0)[0] + 3, up = sitY(c) - 57, tilt = Math.sin(L0) + 0.105, S = q => q.map(p => p.map((v, i) => i % 2 ? v + up : s + v + (p[i + 1] - 50) * tilt)), D = q => q.map(p => p.map((v, i) => i % 2 ? v + up : s + v));
+    const L0 = restLean(room) * Math.PI / 180, s = hipAt(c, -room, L0)[0] + 5.5, up = sitY(c) - 57, tilt = Math.sin(L0) + 0.105, S = q => q.map(p => p.map((v, i) => i % 2 ? v + up : s + v + (p[i + 1] - 50) * tilt)), D = q => q.map(p => p.map((v, i) => i % 2 ? v + up : s + v));
     box(s - 24, Math.max(26, 28 + up), 42, 7, 2, '#5b6878'); limb(S([[-29, 110], [-32, 122]]), 3, 3, '#aeb9c6');
     shape(S([[-42, 119], [-45, 142, -34, 143], [-22, 143, -23, 131], [-21, 117, -31, 116], [-41, 115, -42, 119]]), '#45536a');
     shape(S([[-12, 38], [-24, 40, -27, 58], [-40, 105], [-42, 116, -32, 116], [-21, 116, -19, 104], [-10, 68, -2, 54]]), '#45536a'); mark(S([[-28, 107], [-18, 68, -12, 56]]), '#5f6f88', p.e);
     shape(D([[-20, 36], [-22, 50, -8, 50], [26, 52], [40, 52, 39, 43], [38, 34, 28, 34]]), '#51617a'); mark(D([[-12, 42], [30, 43]]), '#6c7d97', p.e);
     /* dashboard, screen, cup holder shelf */
     shape([[62, 100], [22, 104], [13, 103, 12, 95], [12, 84], [14, 74, 24, 72], [40, 68], [62, 66]], '#39465a'); mark([[16, 90], [40, 88]], '#56657d', p.e);
-    { const a = heel(c, s - 3); limb([[a + 20, 46], [a + 15, 31]], 3, 3.6, '#6b788b'); } /* pedal, under the ball of his foot */
+    { const a = heel(c, s - 5.5); limb([[a + 20, 46], [a + 15, 31]], 3, 3.6, '#6b788b'); } /* pedal, under the ball of his foot */
     if (o.lunch) { /* what is left of lunch, on the back seat */ for (const [a, b, q] of [[-112, 52, 0], [-111, 64, 1], [-112, 76, 2]]) { box(a, b, 17, 11, 1.5, ['#e8553f', '#fff6e8', '#e8553f'][q], INK, p.e * 0.8); box(a - 1, b + 9, 19, 3.4, 1, '#d8c4a0', INK, p.e * 0.8); } }
   }
   /* the steering wheel on its column. push: cm that he pushes it in */
   function steer(p, push, open) {
-    const a = push; p.limb([[3 + a, 79], [30, 70]], 7, 8, '#2a3444'); p.limb([[-2.5 + a, 61], [0.5 + a, 70], [3 + a, 79], [5 + a, 88], [6.5 + a, 97]], 3.6, 3.6, '#222b38'); p.box(-0.5 + a, 71, 7, 16, 2.6, open ? '#8b98a9' : '#39465a', INK, p.e * 0.9);
+    const a = push; p.limb([[3 + a, 79], [30, 70]], 7, 8, '#2a3444'); p.limb([[-1.5 + a, 61], [0.3 + a, 70], [1.8 + a, 79], [3 + a, 88], [3.8 + a, 97]], 3.6, 3.6, '#222b38'); p.box(-0.5 + a, 71, 7, 16, 2.6, open ? '#8b98a9' : '#39465a', INK, p.e * 0.9);
   }
   /* the bag. l: its face, from his face down to his belly [[x, y] x3]; g: 0 to 1, how full it is; slack: 0 to 1 */
   function bag(p, g, face, push, slack, vent, puff = 1, press = 0, top = 60) {
@@ -129,40 +130,40 @@ const Airbag = (() => {
   }
   const x1 = (p, q) => p.mark(q, '#bccadb', p.e * 0.9);
 
-  /* Mr. Li, to scale for his 167 cm, in cm: 49 from hip to shoulder, 30 for the upper arm and 30 from the elbow to the middle of the hand, 41 for the thigh and 41 for the shin.
+  /* Mr. Li, to scale for his 167 cm, in cm: 49 from hip to shoulder, 28 for the upper arm and 28 from the elbow to the middle of the hand (so an arm to the fingertips is about 0.7 of a leg to the heel), 41 for the thigh and 41 for the shin.
      The lengths never change. SIT is the height of his hip in this car; his feet stand where his legs reach the pedals comfortably */
-  const BACK = 49, ARM = 30, LEG = 41, CHESTY = 36, SKULL = 10.2;
+  const BACK = 49, ARM = 28, LEG = 41, CHESTY = 36, SKULL = 10.2;
   const sitY = c => c.tiny ? 51.5 : c.long ? 49 : 51, heel = (c, hx) => Math.min(c.tiny ? 12 : 25, hx + 63);
   /* his hip for a chest at c and a lean of th */
   const hipAt = (car, c, th) => [c - CHESTY * Math.sin(th) - 12 * Math.cos(th), sitY(car)];
-  /* how far he leans at the wheel: back in his seat where the wheel is near, upright where it is far, so his hands always reach it */
-  const restLean = room => mix(-9, 8, clamp((room - 33) / 18, 0, 1));
+  /* how far he leans at the wheel: back in his seat where the wheel is near, upright where it is farther, so his elbows are always bent */
+  const restLean = room => mix(-8, 4, clamp((room - 26) / 10, 0, 1));
   /* c: where the front of his chest is (0 is the wheel). lean in degrees. o: { car, room, nod (his head against his neck, radians), hop (his hips off the seat), kick (his feet, [forward, up]), jelly (his belly after lunch), mood, knock (0 to 1: hair ruffled and glasses crooked), wob (the glasses rock, radians), hands: [near, far] or null for the wheel, lunch, cup } */
   function body(p, c, lean, o) {
-    const { SKIN } = People, A = { ...People.LI }, th = lean * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), belly = o.lunch ? 5 + (o.jelly || 0) : 0, h0 = hipAt(o.car, c, th), hip = [h0[0], h0[1] + (o.hop || 0)], at = (u, v) => [hip[0] + u * sn + v * cs, hip[1] + u * cs - v * sn], sho = at(BACK, 0), neck = at(BACK + 6, 0.5), nod = th * 0.35 + (o.nod || 0), hd = [neck[0] + 3 * Math.cos(nod) + 13 * Math.sin(nod), neck[1] + 13 * Math.cos(nod) - 3 * Math.sin(nod)];
+    const { SKIN } = People, A = { ...People.LI }, th = lean * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), belly = o.lunch ? 1.6 + 0.5 * (o.jelly || 0) : 0, h0 = hipAt(o.car, c, th), hip = [h0[0], h0[1] + (o.hop || 0)], at = (u, v) => [hip[0] + u * sn + v * cs, hip[1] + u * cs - v * sn], sho = at(BACK, 0), neck = at(BACK + 6, 0.5), nod = th * 0.35 + (o.nod || 0), hd = [neck[0] + 3 * Math.cos(nod) + 13 * Math.sin(nod), neck[1] + 13 * Math.cos(nod) - 3 * Math.sin(nod)];
     const kick = o.kick || [0, 0], ank = [heel(o.car, hip[0]) + kick[0], 33 + kick[1]], knee = joint(hip, ank, LEG, LEG, 1);
     return { reach: [Math.hypot(ank[0] - hip[0], ank[1] - hip[1]), o.hands ? Math.max(...o.hands.map(h => Math.hypot(h[0] - sho[0], h[1] - sho[1]))) : 0], hip, at, sho, neck, hd, nod, belly, knee, ank, face: hd[0] + 10.7 * Math.cos(nod) - 1.5 * Math.sin(nod), brow: hd[1] - 4 * Math.cos(nod) - 7 * Math.sin(nod),
       far() { leg(p, [hip[0] + 3, hip[1]], [knee[0] + 4, knee[1]], [ank[0] + 4, ank[1]], A.farPants, '#6b3f20'); arm(1); },
       near() {
         leg(p, hip, knee, ank, A.pants, A.shoe);
-        p.limb([neck, [mix(neck[0], hd[0], 0.6) - 1, mix(neck[1], hd[1], 0.5)]], 9, 8.6, SKIN);
+        p.limb([neck, [mix(neck[0], hd[0], 0.6) - 1, mix(neck[1], hd[1], 0.5)]], 8.2, 7.8, SKIN);
         /* back, shoulder, chest and belly. The shoulder is round and runs into the sleeve */
-        p.shape([at(-7, -10), [...at(8, -11.5), ...at(20, -10.5)], [...at(34, -11.5), ...at(44, -10.5)], [...at(54, -9.5), ...at(55.5, -2)], [...at(56, 4.5), ...at(50, 8)], [...at(43, 12), ...at(35, 11.8)], [...at(18, 11 + belly * 1.6), ...at(6, 10.5 + belly)], [...at(-4, 9.5 + belly), ...at(-8, 4)]], A.top);
-        p.mark([at(54, -4.5), [...at(51.5, 2), ...at(53.5, 5)]], '#343b49', p.e); if (p.big) p.mark([at(2, -9.5), at(1, 9.5 + belly)], '#343b49', p.e);
+        p.shape([at(-6, -7.5), [...at(8, -7.6), ...at(20, -6.4)], [...at(34, -8), ...at(44, -7.8)], [...at(53.5, -7.2), ...at(55, -1)], [...at(55.5, 4.5), ...at(50, 8)], [...at(44, 11.8), ...at(37, 11.8)], [...at(24, 9.2 + belly * 0.7), ...at(12, 7.8 + belly)], [...at(0, 7.6 + belly * 0.5), ...at(-6.5, 5)]], A.top);
+        p.mark([at(54, -4.5), [...at(51.5, 2), ...at(53.5, 5)]], '#343b49', p.e); if (p.big) p.mark([at(1.5, -7.2), at(1, 7.4 + belly * 0.6)], '#343b49', p.e);
         /* seat belt: from the pillar over his shoulder, down to the buckle, and across his lap */
-        { const w = 4.2 * p.k, q = [o.belt, at(51, -7), [...at(32, 5), ...at(4, -6.5)]], z = [at(4, -8.5), [...at(1, 3), ...at(-1, 10.5 + belly)]]; for (const [col, lw] of [[INK, w + 1.5 * p.e], ['#c9d2de', w]]) { p.mark([q[0], q[1]], col, lw); p.mark([q[1], q[2]], col, lw); p.mark(z, col, lw); } }
+        { const w = 3.8 * p.k, q = [o.belt, at(51, -5.5), [...at(32, 4.5), ...at(4, -4.5)]], z = [at(4, -6.2), [...at(1, 2), ...at(-0.5, 7.4 + belly * 0.6)]]; for (const [col, lw] of [[INK, w + 1.5 * p.e], ['#c9d2de', w]]) { p.mark([q[0], q[1]], col, lw); p.mark([q[1], q[2]], col, lw); p.mark(z, col, lw); } }
         { const [a, b] = p.P(...hd); p.x.save(); p.x.translate(a, b); p.x.rotate(nod); People.head(inked(p.x), 0, 0, SKULL * p.k, 1, { li: true, bare: !!o.knock, mood: o.mood }); if (o.knock) ruffled(p.x, SKULL * p.k, o.knock, o.wob || 0); p.x.restore(); }
       }, arm };
     function arm(far) {
       const H = o.hands && o.hands[far ? 1 : 0] || (far ? FAR : NEAR), s0 = [sho[0] + (far ? 3 : 0), sho[1] - 2], g0 = Math.hypot(H[0] - s0[0], H[1] - s0[1]);
       /* the shoulder comes a little forward for a far reach, as a real one does; the arm itself never stretches */
-      const give = clamp(g0 - 2 * ARM + 0.5, 0, 8.5), s = [s0[0] + (H[0] - s0[0]) / g0 * give, s0[1] + (H[1] - s0[1]) / g0 * give], z = Math.min(1, (2 * ARM - 0.5) / (g0 - give)), h = [s[0] + (H[0] - s[0]) * z, s[1] + (H[1] - s[1]) * z], el = joint(s, h, ARM, ARM, -1), col = far ? A.far : A.top, g = Math.atan2(-(h[1] - el[1]), h[0] - el[0]);
+      const give = clamp(g0 - 2 * ARM + 0.5, 0, 3), s = [s0[0] + (H[0] - s0[0]) / g0 * give, s0[1] + (H[1] - s0[1]) / g0 * give], z = Math.min(1, (2 * ARM - 0.5) / (g0 - give)), h = [s[0] + (H[0] - s[0]) * z, s[1] + (H[1] - s[1]) * z], el = joint(s, h, ARM, ARM, -1), col = far ? A.far : A.top, g = Math.atan2(-(h[1] - el[1]), h[0] - el[0]);
       G.short = Math.max(G.short || 0, g0 - give - 2 * ARM); if (!far && o.cup) o.cup(h, g); const w = [mix(el[0], h[0], 0.83), mix(el[1], h[1], 0.83)];
-      hand(p, w, g, 1, far); p.limb([s, el, [mix(el[0], h[0], 0.76), mix(el[1], h[1], 0.76)]], 11, 7.2, col);
+      o.pose = [s, el, h]; hand(p, w, g, 1, far); p.limb([s, el, [mix(el[0], h[0], 0.76), mix(el[1], h[1], 0.76)]], 8.6, 5.9, col);
     }
   }
   /* where he holds the wheel: on its rim */
-  const NEAR = [4, 84], FAR = [6, 93];
+  const NEAR = [2.2, 83], FAR = [3.4, 91];
   /* after a hard hit: a few locks stick out of his usual hair, and his glasses hang crooked on his nose. Head at (0, 0), radius r, facing right; z from 0 to 1 */
   function ruffled(x, r, z, wob) {
     x.save(); x.scale(r, r); x.lineJoin = x.lineCap = 'round';
@@ -180,9 +181,9 @@ const Airbag = (() => {
   }
   const hand = (p, w, g, thumb, far) => { const [a, b] = p.P(...w); People.hand(p.x, [a, b], g, 11.4 * p.k, -thumb, far ? '#d3a277' : People.SKIN, INK, p.e * 0.75); };
   function leg(p, h, n, a, c, shoe) {
-    p.limb([[mix(n[0], a[0], 0.75), mix(n[1], a[1], 0.75)], a], 8, 7, '#fbfcfe');
+    p.limb([[mix(n[0], a[0], 0.75), mix(n[1], a[1], 0.75)], a], 7, 6.4, '#fbfcfe');
     p.shape([[a[0] - 6, a[1] - 7], [a[0] - 6.5, a[1] + 1.5], [a[0] + 4, a[1] + 2.5], [a[0] + 17, a[1] + 0.5, a[0] + 16, a[1] - 7]], shoe); p.mark([[a[0] - 5.5, a[1] - 5.6], [a[0] + 15, a[1] - 5.6]], INK, p.e * 0.8);
-    const t = 1 - 5 / Math.max(6, Math.hypot(a[0] - n[0], a[1] - n[1])); p.limb([h, n, [mix(n[0], a[0], t), mix(n[1], a[1], t)]], 15.5, 10, c);
+    const t = 1 - 5 / Math.max(6, Math.hypot(a[0] - n[0], a[1] - n[1])); p.limb([h, n, [mix(n[0], a[0], t), mix(n[1], a[1], t)]], 12.8, 8.4, c);
   }
 
   /* the outside of the car, with the door off. c0: 0 to 1, how far the front has folded */
@@ -274,7 +275,7 @@ const Airbag = (() => {
   function film(q, r, car) {
     const tiny = car.tiny;
     const calm = Kit.reduce, E = q.end * SLOW, room = r.d * 100, V = 100 * r.v / SLOW, n = Math.ceil((BEFORE + E + AFTER) / STEP) + 1, keys = ['c', 'lean', 'nod', 'hx', 'hy', 'fx', 'fy', 'kx', 'ky', 'hop', 'jelly', 'puff'], K = {}; keys.forEach(k => { K[k] = new Float32Array(n); });
-    const G0 = q.F / r.m / 9.81, hard = clamp(G0 / 45, 0, 1.5), soft = q.wheel, wait = soft ? 0.45 : 0.05 + 0.12 * (1 - Math.min(1, hard)), dip = calm ? 0 : 3.2 * clamp((54 - room) / 9, 0.1, 1), lag = Math.min(FOLD, 2 * dip / V);
+    const G0 = q.F / r.m / 9.81, hard = clamp(G0 / 45, 0, 1.5), soft = q.wheel, wait = soft ? 0.45 : 0.05 + 0.12 * (1 - Math.min(1, hard)), dip = calm ? 0 : 3.2 * clamp((40 - room) / 11, 0.3, 1), lag = Math.min(FOLD, 2 * dip / V);
     /* a spring: w how quick, z how soon it stops swinging */
     const sp = (s, goal, w, z) => { if (calm) { w = Math.min(w, 11); z = 1; } s[1] += (w * w * (goal - s[0]) - 2 * z * w * s[1]) * STEP; s[0] += s[1] * STEP; return s[0]; };
     const c = [0, 0], L0 = restLean(room), sin0 = Math.sin(L0 * Math.PI / 180), lean = [L0, 0], nod = [0, 0], hx = [NEAR[0], 0], hy = [NEAR[1], 0], fx = [FAR[0], 0], fy = [FAR[1], 0], kx = [0, 0], ky = [0, 0], hop = [0, 0], jelly = [0, 0], puff = [0, 0];
@@ -293,7 +294,7 @@ const Airbag = (() => {
       /* hands: the bag knocks them off the wheel, they fly out in front, then they drop and bounce on his knees */
       const ch = -room + C, lap = knees(car, ch, L0), late = over ? u - E - wait - 0.1 : -1, low = ease((C - 6) / 16); /* deep in the bag his hands are lower, in front of his chest, clear of his face */
       if (!flung && u > -FOLD * 0.45) { flung = true; if (!calm) { hy[1] = 150; fy[1] = 170; hx[1] = -70; fx[1] = -40; } }
-      const H = !flung ? [...NEAR, ...FAR] : late > 0 ? lap : [Math.min(9, ch + 47), mix(103, 79, low), Math.min(11, ch + 52), mix(110, 84, low)], w = late > 0 ? 8.5 : 15, z = late > 0 ? 0.5 : 0.42; sp(hx, H[0], w, z + 0.2); sp(hy, H[1], w, z); sp(fx, H[2], w * 0.93, z + 0.2); sp(fy, H[3], w * 0.93, z);
+      const H = !flung ? [...NEAR, ...FAR] : late > 0 ? lap : [Math.min(9, ch + 43), mix(103, 79, low), Math.min(11, ch + 47), mix(110, 84, low)], w = late > 0 ? 8.5 : 15, z = late > 0 ? 0.5 : 0.42; sp(hx, H[0], w, z + 0.2); sp(hy, H[1], w, z); sp(fx, H[2], w * 0.93, z + 0.2); sp(fy, H[3], w * 0.93, z);
       hx[0] = Math.min(hx[0], 10); fx[0] = Math.min(fx[0], 12.5); hy[0] = Math.min(hy[0], 114); fy[0] = Math.min(fy[0], 117); for (const [s, lo] of [[hy, Math.min(lap[1], 84) - 1.5], [fy, Math.min(lap[3], 86) - 1.5]]) if (s[0] < lo) { s[0] = lo; s[1] = Math.abs(s[1]) * 0.35; }
       /* feet and seat */
       sp(ky, push && !calm ? 3 + 5 * Math.min(1.2, hard) : 0, 15, 0.4); if (ky[0] < 0) { ky[0] = 0; ky[1] = Math.abs(ky[1]) * 0.35; } sp(kx, push && !calm ? tiny ? 1.5 : 3 : 0, 14, 0.6);
@@ -307,7 +308,7 @@ const Airbag = (() => {
   }
   const still = room => ({ c: 0, lean: restLean(room), nod: 0, hx: NEAR[0], hy: NEAR[1], fx: FAR[0], fy: FAR[1], kx: 0, ky: 0, hop: 0, jelly: 0, puff: 0 });
   /* his hands on his thighs, near the knees, for a chest at ch: [near x, y, far x, y] */
-  const knees = (car, ch, L0) => { const h = hipAt(car, ch, L0 * Math.PI / 180), a = [heel(car, h[0]), 33], n = joint(h, a, LEG, LEG, 1), g = Math.atan2(n[1] - h[1], n[0] - h[0]), x = mix(h[0], n[0], 0.74) - 8.5 * Math.sin(g), y = mix(h[1], n[1], 0.74) + 8.5 * Math.cos(g); return [x, y, x + 5, y + 1.5]; };
+  const knees = (car, ch, L0) => { const h = hipAt(car, ch, L0 * Math.PI / 180), a = [heel(car, h[0]), 33], n = joint(h, a, LEG, LEG, 1), g = Math.atan2(n[1] - h[1], n[0] - h[0]), x = mix(h[0], n[0], 0.74) - 7.2 * Math.sin(g), y = mix(h[1], n[1], 0.74) + 7.2 * Math.cos(g); return [x, y, x + 5, y + 1.5]; };
 
   /* ---------- the scene. S: { x, W, top, H (of the scene), n, r, drive (cm still to go), fold, s (cm he has moved), g (bag), t... } */
   function scene(x, W, top, h, nar, now) {
@@ -329,7 +330,7 @@ const Airbag = (() => {
     const SIPT = 2.1, sip = G.won && over ? ease((end - 1.5) / 0.6) * (1 - ease((end - 3.5) / 0.7)) : 0, hold = G.won && over ? ease((end - 0.95) / 0.5) : 0;
     p.y = 0; const lift = jig + (crashed && !Kit.reduce ? 2.6 * Math.exp(-5.5 * (u + FOLD)) * Math.abs(Math.sin(13 * (u + FOLD))) : 0); const P0 = pen(x, ox, gy - lift * k, k); P0.big = p.big;
     cabin(P0, c, room, { lunch: r.lunch });
-    const L1 = restLean(room) * Math.PI / 180, o = { car: c, belt: [hipAt(c, -room, L1)[0] - 37 + 68 * (Math.sin(L1) + 0.105), 118 + sitY(c) - 51], room, nod: B.nod + dizzy, hop: B.hop, kick: [B.kx, B.ky], jelly: B.jelly, mood, knock, wob, lunch: r.lunch, push, tiny: c.tiny, hands: [[B.hx, B.hy], [B.fx, B.fy]] };
+    const L1 = restLean(room) * Math.PI / 180, o = { car: c, belt: [hipAt(c, -room, L1)[0] - 34.5 + 68 * (Math.sin(L1) + 0.105), 118 + sitY(c) - 51], room, nod: B.nod + dizzy, hop: B.hop, kick: [B.kx, B.ky], jelly: B.jelly, mood, knock, wob, lunch: r.lunch, push, tiny: c.tiny, hands: [[B.hx, B.hy], [B.fx, B.fy]] };
     const cupAt = [21, 104]; if (hold > 0) { const b0 = body(P0, ch, lean, { ...o, hands: null }), mouth = [b0.hd[0] + 14, b0.hd[1] - 8.5]; o.hands[0] = [mix(mix(o.hands[0][0], ch + 32, hold), mouth[0] - 1, sip), mix(mix(o.hands[0][1], 84, hold), mouth[1] + 1, sip)]; if (end > 1.2) o.cup = (hd) => { const [a, b] = P0.P(hd[0] + 3, hd[1] - 5); cup(x, a, b, k * 1.05, -0.75 * sip); }; }
     const him = body(P0, ch, lean, o); him.far();
     if (!(G.won && over && end > 1.2) && !((bad || soft) && over)) { const spill = kind.startsWith('near') && over ? 0.18 * Math.sin(Math.min(1, end / 0.4) * Math.PI) : 0, [a, b] = P0.P(...cupAt); cup(x, a, b, k * 1.05, spill); }
@@ -356,7 +357,7 @@ const Airbag = (() => {
       const s = nar ? 13 : 15.5, t = 'd = ' + (r.cm ? f(room, 1) + ' cm' : f(r.d, 2) + ' m'); x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; tag(x, t, ox + 9 + width(x, t, s, 800) / 2, y + hR / 2 + 0.5, s); }
     /* the clock */
     if (G.st === 'stop' || over) { const s = nar ? 12.5 : 15.5, a = nar ? 9 : 16, b = gy + (nar ? 9 : 12), u = 't = ' + f((over ? q.end : tt) * 1000, 0) + ' ms'; for (const [z, w] of [[u, a], ['v = ' + f(over ? 0 : st.v, 1) + ' m/s', a + (nar ? 68 : 96)]]) { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; tag(x, z, w + width(x, z, s, 800) / 2, b + 0.5, s); } }
-    x.restore(); G.view = { k, ox, gy, room, head: him.hd, hands: o.hands, face: him.face, chest: ch, leg: him.reach[0], arm: him.reach[1], hip: him.hip, knee: him.knee, ank: him.ank, sho: him.sho, short: G.short };
+    x.restore(); G.view = { k, ox, gy, room, head: him.hd, hands: o.hands, face: him.face, chest: ch, leg: him.reach[0], arm: him.reach[1], hip: him.hip, knee: him.knee, ank: him.ank, sho: him.sho, pose: o.pose, short: G.short };
   }
   /* words over the picture: a dark edge round each letter keeps them readable */
   function tag(x, t, a, b, s, c = '#fff') { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3.6; x.strokeText(Kit.minus(t), a, b); x.fillStyle = c; x.fillText(Kit.minus(t), a, b); }
@@ -399,7 +400,7 @@ const Airbag = (() => {
     const strip = nar ? 40 : 38, low = nar ? 142 : clamp(H * 0.345, 158, 196), sh = H - strip - low; x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, H); scene(x, W, strip, sh, nar, now); Game.banner(x, W, nar, strip);
     const y = strip + sh, m = nar ? 6 : 10, gw = nar ? Math.round(W * 0.385) : Math.round(clamp(W * 0.31, 236, 300)); line(x, [[0, y], [W, y]], INK, 3); for (const [a, w] of [[m, gw], [m * 2 + gw, W - gw - 3 * m]]) { rr(x, a, y + m, w, low - 2 * m, 10); x.fillStyle = '#121d30'; x.fill(); x.strokeStyle = '#2c3d58'; x.lineWidth = 1.4; x.stroke(); }
     givens(x, m, y + m, gw, low - 2 * m, nar); graph(x, m * 2 + gw, y + m, W - gw - 3 * m, low - 2 * m, nar);
-    const busy = G.st === 'drive' || G.st === 'stop', over = G.st === 'over'; $('gto').textContent = typed() + ' ms'; $('gt').disabled = busy || over; $('ggo').disabled = $('gnew').disabled = busy; set($('ggo'), over ? G.won ? G.n === 3 ? 'Start over' : 'Next round' : 'Try again' : 'Crash!'); $('gnew').hidden = over && G.won; document.querySelectorAll('#gseg button').forEach(b => { b.disabled = busy; });
+    const busy = G.st === 'drive' || G.st === 'stop', over = G.st === 'over'; $('gto').textContent = typed() + ' ms'; $('gt').disabled = busy || over; $('ggo').disabled = $('gnew').disabled = busy; set($('ggo'), over ? G.won ? G.n === 3 ? 'Start over' : 'Next level' : 'Try again' : 'Crash!'); $('gnew').hidden = over && G.won; document.querySelectorAll('#gseg button').forEach(b => { b.disabled = busy; });
     readings(over);
   }
   function readings(over) {

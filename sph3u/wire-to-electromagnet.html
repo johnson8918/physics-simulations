@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Compasses on a card around a current-carrying wire, which can be wound into a coil with an iron core."></canvas><div id="gbtn" hidden><button class="btn acc" id="ggo">Lift</button><button class="btn" id="goff" hidden>Turn the current off</button></div></div>
@@ -224,7 +224,8 @@ loop((dt, T) => {
 });
 }
 </script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style><style id="gcss">#gbtn{position:absolute;z-index:2;display:grid}#gbtn .btn{min-height:0;height:100%;width:100%;padding:0 6px;border-radius:12px;font-size:inherit;font-weight:800;line-height:1.15;text-wrap:balance;border:0}#gbtn #goff{background:#ff7a86;color:#0f1520}#gbtn .btn:disabled{opacity:1;background:#33415c;color:#a3afc2}#gpick{gap:6px}#gpick .seg button{line-height:1.15;padding:4px}</style>
 <script>
 /* The game: a crane in a scrapyard whose electromagnet has to be just strong enough. Students work out the current or the turns */
@@ -599,7 +600,7 @@ function knobs(V) { const b = $('gbtn'), { W, H, nar, strip: h } = V, w = nar ? 
 
 /* ---------- the panel ---------- */
 function lock() {
-  const plan = K.st === 'plan', can = ['up', 'carry', 'wait'].includes(K.st) && J && J.end === 'lift'; $('goff').hidden = !can; $('ggo').hidden = can; $('ggo').disabled = !plan && K.st !== 'win'; $('ggo').textContent = K.st === 'win' ? K.n === ROUNDS - 1 ? 'New shift' : 'Next round' : 'Lift'; if (can && document.activeElement === $('ggo')) $('goff').focus({ preventScroll: true });
+  const plan = K.st === 'plan', can = ['up', 'carry', 'wait'].includes(K.st) && J && J.end === 'lift'; $('goff').hidden = !can; $('ggo').hidden = can; $('ggo').disabled = !plan && K.st !== 'win'; $('ggo').textContent = K.st === 'win' ? K.n === ROUNDS - 1 ? 'New shift' : 'Next level' : 'Lift'; if (can && document.activeElement === $('ggo')) $('goff').focus({ preventScroll: true });
   ['gi', 'gn'].forEach(i => { $(i).disabled = !plan; }); document.querySelectorAll('#gpick button').forEach(b => { b.disabled = !plan; }); $('gnew').disabled = !plan; $('gnew').style.display = K.st === 'win' ? 'none' : '';
 }
 function panel(fresh) {

@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A battery connected to bulbs, with moving charges, ammeters and wires coloured by energy per charge."></canvas></div>
@@ -132,7 +132,8 @@ loop((dt, now) => {
 });
 }
 </script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script src="../assets/fuse-party.js?v=1"></script>
 <script src="../assets/fuse-party-art.js?v=4"></script>
 <script>
@@ -191,7 +192,7 @@ const WEAK = { lights: 'so they look dim', music: 'so they sound weak', kettle: 
 const WIN = ['Lights on, music up!', 'And there’s tea!', 'The guests are happy!', 'Not too bright, not too loud!', 'Best party on the street!'];
 function verdict() {
   K.st = 'done'; Game.done(J.won); $('ggo').disabled = false; lock(J.won); const { s } = J, k = i => s.V[i] / D.Vd, a = J.high.length ? J.high.reduce((p, q) => k(q) > k(p) ? q : p) : J.low.length ? J.low.reduce((p, q) => k(q) < k(p) ? q : p) : 0, p = D.parts[a];
-  $('ggo').textContent = J.won ? (K.n === F.ROUNDS - 1 ? 'New party' : 'Next round') : 'Throw the switch'; $('gnew').style.display = J.won ? 'none' : '';
+  $('ggo').textContent = J.won ? (K.n === F.ROUNDS - 1 ? 'New party' : 'Next level') : 'Throw the switch'; $('gnew').style.display = J.won ? 'none' : '';
   Game.say(J.won ? `${WIN[D.n]} ${sig(s.I)} A through the fuse` : J.blown ? `The fuse blew! That was more than ${rate(D.fuse)} A` : J.high.length ? `${the(p)} ${verb(p, 'get', 'gets')} ${sig(s.V[a])} V. Too much!` : J.low.length ? `${the(p)} ${verb(p, 'get', 'gets')} only ${sig(s.V[a])} V, ${(k(a) > 0.6 ? WEAK : BAD)[p.k]}` : 'Everything works, but your current is off', J.won ? 'win' : 'miss');
   if (J.won) Sfx.play('claps', { k: 0.8 });
   const li = (ok, t) => `<li class="${ok ? 'ok' : 'no'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span><span class="t">${t}</span></li>`;

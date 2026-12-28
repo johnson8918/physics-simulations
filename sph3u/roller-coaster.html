@@ -17,7 +17,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="A roller coaster cart on a track of hills and dips, with bars for its energies."></canvas></div>
@@ -83,7 +83,8 @@
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=5"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script src="../assets/race.js?v=2"></script>
 <script>
 {
@@ -254,8 +255,8 @@ const jEk=s=>J.r.m*g0*(J.h-spot(J.T,s)[1])-J.W;
 const inF=()=>J.r.fixed||+$('gf').value;
 function jReady(say){J.st='aim';J.go=false;J.s=4.2;J.dir=1;J.W=0;J.t=J.after=0;J.wow=0;J.passed=[];J.bad=-1;J.turns=0;J.peak=0;J.hit=0;J.won=false;Sfx.cut();buttons();if(say)Game.say(say);}
 const askFor=r=>{const l=r.parts.some(p=>p.t==='loop'),n=r.parts.filter(p=>p.t==='hill').length;return 'Clear the '+(l?(n?'hill and the loop':'loop'):n>1?'hills':'hill')+', then stop at the mark';};
-function buttons(){const run=J.st==='run';$('ggo').disabled=$('gnew').disabled=run;$('ggo').textContent=J.st==='won'?(J.r.lv<4?'Next ride':'New park'):J.st==='lost'?'Test again':'Test the ride';for(const id of ['gh','gf'])$(id).disabled=run||J.st==='won';$('gseg').querySelectorAll('button').forEach(b=>{b.disabled=run;});}
-function fresh(lv){J.r=order(lv);J.T=null;$('gname').textContent='Ride '+(lv+1)+': '+RIDES[lv];$('gfb').hidden=!!J.r.fixed;$('gseg').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===lv));jReady(askFor(J.r));}
+function buttons(){const run=J.st==='run';$('ggo').disabled=$('gnew').disabled=run;$('ggo').textContent=J.st==='won'?(J.r.lv<4?'Next level':'New park'):J.st==='lost'?'Test again':'Test the ride';for(const id of ['gh','gf'])$(id).disabled=run||J.st==='won';$('gseg').querySelectorAll('button').forEach(b=>{b.disabled=run;});}
+function fresh(lv){J.r=order(lv);J.T=null;$('gname').textContent='Level '+(lv+1)+': '+RIDES[lv];$('gfb').hidden=!!J.r.fixed;$('gseg').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===lv));jReady(askFor(J.r));}
 function test(){if(J.st==='run')return;if(J.st==='won'){return fresh((J.r.lv+1)%5);}
   const h=+$('gh').value,F=inF(),over=cost(J.r,h,F)-J.r.budget;if(over>0){jReady();return Game.no('Over budget by '+money(over)+', so it can’t be built',money(over));}
   jReady();J.h=h;J.F=F;J.T=lay(J.r,h);J.st='run';J.go=true;J.v=0;Game.say('');buttons();}

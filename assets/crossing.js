@@ -69,7 +69,7 @@ window.Crossing = (() => {
     J.n = n; const k = kind(), old = J.m; J.m = again && k === 'oven' && old ? { ...old, w: +(2 * old.w).toFixed(1), again: true } : deal(k);
     const m = J.m; $('gx').max = Math.round(1.2 * m.W / 10) * 10; for (const [id, c] of [['gx', 'x'], ['gh', 'h'], ['gt', 't']]) $(id).closest('.ctl').hidden = !asks(c); $('gsc').hidden = !asks('h');
     $('gxl').textContent = k === 'launch' ? 'Start upstream of the dock' : 'Poutine downstream of the start'; $('gtl').textContent = k === 'oven' ? 'Pizza is done after' : 'Confetti goes off after';
-    Game.set('gx', 0); Game.set('gh', 0); Game.set('gt', 5); setSide(1); set($('gnote'), `<b>Crossing ${n + 1} of 5.</b> ` + STORY[k](m)); ready();
+    Game.set('gx', 0); Game.set('gh', 0); Game.set('gt', 5); setSide(1); set($('gnote'), `<b>Level ${n + 1} of 5.</b> ` + STORY[k](m)); ready();
   }
   function ready() { J.st = 'aim'; J.t = J.e = J.cam = J.foam = J.coast = 0; J.landed = J.pop = -1; J.won = false; J.say = ''; for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false; $('gs').querySelectorAll('button').forEach(b => { b.disabled = false; }); $('ggo').disabled = $('gnew').disabled = false; $('gnew').hidden = false; $('ggo').textContent = 'Set off'; Game.say(TASK[kind()](J.m)); }
   function go() {
@@ -89,7 +89,7 @@ window.Crossing = (() => {
   }
   function end() {
     const [won, words, line] = judge(kind(), J.shot, J.q, { x: +$('gx').value, t: J.set }); J.st = 'end'; J.e = 0; J.won = !!won; J.say = line; Game.done(!!won); Game.say(words, won ? 'win' : 'miss');
-    $('ggo').disabled = $('gnew').disabled = false; $('gnew').hidden = J.won; $('ggo').textContent = !won ? 'Try again' : J.n === 4 ? 'New trip' : 'Next crossing'; /* the sliders wait after a miss that gave the answer away: Try again brings new numbers */ if (!won && !SHOW.includes(kind())) { for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false; $('gs').querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+    $('ggo').disabled = $('gnew').disabled = false; $('gnew').hidden = J.won; $('ggo').textContent = !won ? 'Try again' : J.n === 4 ? 'New trip' : 'Next level'; /* the sliders wait after a miss that gave the answer away: Try again brings new numbers */ if (!won && !SHOW.includes(kind())) { for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false; $('gs').querySelectorAll('button').forEach(b => { b.disabled = false; }); }
     if (won) { if (kind() === 'party') Sfx.play('cheer', { k: 0.7 }); else if (kind() !== 'oven') Sfx.play('horn', { k: 0.4 }); } else if (kind() !== 'oven' && !(kind() === 'party' && Math.abs(J.q.x) <= FAR)) Sfx.play('quack', { k: 0.6 });
   }
 
@@ -206,7 +206,7 @@ window.Crossing = (() => {
     const c = nar ? { x: 0, y: H - inset, w: W, h: inset } : { x: W - 236, y: S + yT0 + 14, w: 222, h: H - S - yT0 - 28 }; if (nar) { x.fillStyle = '#0c1526'; x.fillRect(c.x, c.y, c.w, c.h); } else Kit.panel(x, c.x, c.y, c.w, c.h);
     const bw = nar ? 128 : c.w - 28, bh = nar ? 92 : 96, bl = nar ? W - bw - 8 : c.x + 14, bt = nar ? c.y + 8 : c.y + c.h - bh - 12, l = c.x + 14, s = nar ? 14 : 15.5, rh = nar ? 25 : 27, y0 = c.y + (nar ? 40 : 46), after = J.st === 'end' || down;
     place(bl, bt, bw, W); const knownH = !asks('h'), hd = dir(m.h);
-    if (!nar || !after) { txt(x, `Crossing ${J.n + 1} of 5`, l, c.y + (nar ? 15 : 18), { s: 13, w: 700, c: C.TM }); txt(x, `river ${m.W} m wide`, l, y0, { s, w: 700 }); sym(x, 'v', N[0], l, y0 + rh, { s, c: C.YE, vec: knownH, tail: ` = ${f(m.v)} m/s` + (knownH ? ' ' + hd : '') }); sym(x, 'v', N[1], l, y0 + 2 * rh, { s, c: C.CY, tail: ` = ${f(m.w)} m/s [E]` }); }
+    if (!nar || !after) { txt(x, 'Given', l, c.y + (nar ? 15 : 18), { s: 13, w: 700, c: C.TM }); txt(x, `river ${m.W} m wide`, l, y0, { s, w: 700 }); sym(x, 'v', N[0], l, y0 + rh, { s, c: C.YE, vec: knownH, tail: ` = ${f(m.v)} m/s` + (knownH ? ' ' + hd : '') }); sym(x, 'v', N[1], l, y0 + 2 * rh, { s, c: C.CY, tail: ` = ${f(m.w)} m/s [E]` }); }
     if (after) { if (nar) triangle(x, { x: 4, y: c.y + 2, w: W - bw - 14, h: c.h - 6 }, m, q, nar); else triangle(x, { x: c.x + 6, y: y0 + 2.6 * rh, w: c.w - 12, h: bt - y0 - 2.6 * rh - 8 }, m, q, nar); }
     else if (!nar) { const top = y0 + (knownH ? 2.6 : 3.75) * rh, room = bt - top - 6, r = Math.min(62, room * 0.4); if (room > 96) { compass(x, c.x + c.w / 2 - 8, top + room * 0.58, r, m.h, true); if (!knownH) txt(x, `heading ${hd}`, l, y0 + 3 * rh, { s, w: 700, c: C.YE }); } }
     if (nar && !after && !knownH) txt(x, `heading ${hd}`, l + 118, c.y + 15, { s: 13, w: 700, c: C.YE });

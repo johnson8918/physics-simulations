@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=84"></script>
-<script src="../assets/site.js?v=133"></script>
+<script src="../assets/site.js?v=134"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two teams, Team A and Team B, pull on one rope on a gym floor. Arrows show the pull of the rope and the friction on each team."></canvas></div>
@@ -60,7 +60,8 @@
 <footer><p>Uses g = 9.81 m/s². The rope is light and doesn’t stretch, so it pulls equally hard on both teams, and they move together.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
-<script src="../assets/game.js?v=8"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
 <script src="../assets/tug.js?v=7"></script>
 <script>
 {
@@ -239,7 +240,7 @@ function draw(dt) {
   } else if (J.st === 'end' && J.fall >= 0) J.fall += dt;
   const go = J.st === 'go', aim = n < 2 ? 0.25 : clamp((+$('gp').value) / 1500, 0.12, 0.8), eff = go ? Math.max(aim, clamp(ft / 1000, 0, 1), J.t < 0.35 ? J.t / 0.35 * 0.6 : 0.6) : J.st === 'end' && J.fall < 0 ? 0.7 : aim;
   const rang = n === 3 && (go || J.st === 'end') && J.shown >= q.t, tm = go || J.st === 'end' ? Math.min(J.st === 'end' && J.fall >= 0 ? J.at : J.shown || 0, 99) : 0;
-  const board = n === 3 ? { top: 'BELL AT ' + f(q.t, 1) + ' s', low: f(tm, 2), ring: rang && J.st === 'go' || (J.st === 'end' && J.shown >= q.t && J.fall < 1), time: 1 } : { top: 'INTO THE GRAVY', low: 'ROUND ' + (n + 1) };
+  const board = n === 3 ? { top: 'BELL AT ' + f(q.t, 1) + ' s', low: f(tm, 2), ring: rang && J.st === 'go' || (J.st === 'end' && J.shown >= q.t && J.fall < 1), time: 1 } : { top: 'INTO THE GRAVY', low: 'LEVEL ' + (n + 1) };
   scene(x, L, J.pic = { game: 1, w, d: q.d, fall: J.fall, who: J.who, effort: eff, arrows: go, big: Math.max(A.max, B.max, +$('gp').value * (n > 1)), cheer: J.st === 'end' && J.won, board }, dt);
   if (n === 3 && J.fall < 0) T.span(x, L, q.d, f(q.d, 1) + ' m', go);
   Game.banner(x, W, nar, L.strip);
@@ -247,7 +248,7 @@ function draw(dt) {
   card(x, L, 0, 'Your team', n === 0 ? [[['m', '', mine]], [['µ', 's', fine(A.us, 2), 1]]] : n === 1 ? [[['m', '', mine]], [['', '', '+ ' + books + (nar ? '' : ' of books'), 1]], [['µ', 's', f(A.us, 2)]]] : [[['m', '', mine]], [['µ', 's', f(A.us, 2)]], [['', '', 'push ' + fine($('gp').value, 0) + ' N', 1]]], A);
   card(x, L, 1, 'Mr. Li’s team', [[['m', '', f(B.m, 0) + ' kg']], [['µ', 's', f(B.us, 2)]], [['µ', 'k', f(B.uk, 2)]]], B);
   $('gmo').textContent = f(+$('gm').value, 2); $('gbo').textContent = f(+$('gb').value, 0) + ' kg'; $('gpo').textContent = f(+$('gp').value, 0) + ' N';
-  const lock = go || J.st === 'end' && J.won; for (const i of ['gm', 'gb', 'gp']) $(i).disabled = lock; $('ggo').disabled = go; set($('ggo'), J.st === 'end' ? J.won ? n === 3 ? 'New match' : 'Next round' : 'Try again' : 'Heave!'); $('gnew').hidden = J.st === 'end' && J.won && n === 3;
+  const lock = go || J.st === 'end' && J.won; for (const i of ['gm', 'gb', 'gp']) $(i).disabled = lock; $('ggo').disabled = go; set($('ggo'), J.st === 'end' ? J.won ? n === 3 ? 'New match' : 'Next level' : 'Try again' : 'Heave!'); $('gnew').hidden = J.st === 'end' && J.won && n === 3;
   /* after a win, the numbers behind it */
   if (J.st === 'end' && J.won) { const r = [['Rope on your team F<sub>T</sub>', unit(f(J.rope, 0), 'N')], ['Rope on Mr. Li’s team F<sub>T</sub>', unit(f(J.rope, 0), 'N')], ['Your F<sub>s,max</sub>', unit(f(A.max, 0), 'N')], ['Mr. Li’s F<sub>s,max</sub>', unit(f(B.max, 0), 'N')]]; if (n === 3) r.push(['F<sub>k</sub> on Mr. Li’s team', unit(f(B.kin, 0), 'N')], ['Landed at', unit(f(J.at, 2), 's')]); show(r); } else show(null);
 }
