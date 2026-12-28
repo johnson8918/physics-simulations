@@ -32,7 +32,7 @@ SHEETS.HOW = {
   'photoelectric-effect': ['Read which metal it is and what the lock needs.', 'Set the <b>Wavelength</b> and the <b>Brightness</b>.', 'Press <b>Switch on</b>. The needle has to land in the green zone.'],
   'projectile-motion': ['Read the distances to the enemy commander.', 'Set the <b>Launch speed</b> and <b>Launch angle</b>, then press <b>Fire</b>.', 'You get three cannonballs. Hitting the commander or the horse counts.'],
   'ramp-and-friction': ['Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping anywhere in the yellow zone in front of the coffee booth counts.'],
-  'refraction': ['Pick <b>Spear</b> or <b>Laser pointer</b>.', 'Work out your <b>Aim</b>, measured from the vertical, and set it.', 'Press <b>Throw</b> or <b>Shine</b> and hit the fish.'],
+  'refraction': ['Read what the lock needs: a tilt, an angle or an index.', 'Work it out and set it.', 'Press <b>Laser on</b>. Hit the sensor, and don’t wake the dog.'],
   'resonance': ['On the first swing, press <b>Push</b> to push him.', 'On the next three, time his swing, set the <b>Push frequency</b> and press <b>Start pushing</b>.', 'Ring the bell before the pushes run out.'],
   'right-hand-rules': ['Check the ship: red means conventional current, white means electron flow. A sign shows each switch.', 'Tap a direction for the missing arrow and press <b>Go</b>.', 'Fly through every ring. You have three shields.'],
   'right-hand-rules quiz': ['Read the question and line up your own hand with the picture.', 'Pick your answer. Then the hand on the screen shows how it goes.', 'Ten questions make a round.'],
