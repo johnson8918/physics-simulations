@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=81"></script>
-<script src="../assets/site.js?v=108"></script>
+<script src="../assets/site.js?v=113"></script>
 <section class="sim" id="p-millikan">
   <div class="left">
     <div class="stage"><canvas id="c5"></canvas></div>
@@ -139,7 +139,7 @@ function drawMillikan(dt,t){
   /* free-body diagram */
   const Q={x:W*0.76,y:52,w:W*0.22,h:H-70},fx=Q.x+Q.w/2,fy=Q.y+Q.h/2+8,bb=nar?38:44,L=(Q.h/2-bb/2-44)/Math.max(Fe,Fg);
   x.fillStyle='rgba(10,14,24,.85)';rr(x,Q.x,Q.y,Q.w,Q.h,14);x.fill();txt(x,nar?'Forces':'Forces on the drop',Q.x+12,Q.y+18,{c:TM,s:13,w:700});
-  if(Fe*L>4){arrow(x,fx,fy-bb/2-2,fx,fy-bb/2-2-Fe*L,YE,3);vtx(x,'F','e',fx+12,fy-bb/2-Math.max(8,Fe*L*0.6),{c:YE});}
+  if(Fe*L>4){arrow(x,fx,fy-bb/2-2,fx,fy-bb/2-2-Fe*L,YE,3);vtx(x,'F','E',fx+12,fy-bb/2-Math.max(8,Fe*L*0.6),{c:YE});}
   arrow(x,fx,fy+bb/2+2,fx,fy+bb/2+2+Fg*L,OR,3);vtx(x,'F','g',fx+12,fy+bb/2+Math.max(17,Fg*L*0.6),{c:OR});
   x.fillStyle='#1b2333';x.fillRect(fx-bb/2,fy-bb/2,bb,bb);x.strokeStyle=TX;x.lineWidth=2;x.strokeRect(fx-bb/2,fy-bb/2,bb,bb);txt(x,'m',fx,fy+1,{a:'center',w:800,s:16});
   const hov=Math.abs(net)<0.012;
