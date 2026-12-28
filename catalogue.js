@@ -30,7 +30,7 @@ const CHAPTERS = {
     9: "Wave interactions",
     10: "Applications of waves",
     11: "Electricity and circuits",
-    12: "Electromagnetism",
+    12: "Magnetism",
     13: "Electromagnetic induction",
   },
   SPH4U: {
