@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electrons one at a time · SPH4U</title>
+<meta name="description" content="Fire single electrons at two slits and watch their dots build up a pattern.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=83"></script>
+<script src="../assets/site.js?v=130"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Particles fired one at a time at two openings, landing as dots on a screen above a graph of where they land."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You fire electrons one at a time, so no electron ever meets another. What will the screen look like after thousands of them?</span></p>
+      <p><b>Try</b> <span>Fire 1, then 100, then 5000. Change the speed or the slit spacing and fire again. Then compare with paintballs.</span></p>
+      <p><b>Explain</b> <span>What can you predict about where one electron lands? What can you predict about 5000 of them? Why don’t paintballs do the same thing?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Electrons one at a time</h1>
+    <p class="note">Each electron makes one dot. The next one leaves only after the last one lands, so there is never more than one between the slits and the screen.</p>
+    <style>.stage canvas{touch-action:manipulation}[hidden]{display:none!important}.fire{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.fire .btn{padding:0 2px;font-size:15px;white-space:nowrap}</style>
+    <div class="seg" role="group" aria-label="What is fired" id="kind"><button data-v="e" aria-pressed="true">Electrons</button><button data-v="b" aria-pressed="false">Paintballs</button></div>
+    <div class="fire"><button class="btn acc" id="f1">Fire 1</button><button class="btn acc" id="f2">Fire 100</button><button class="btn acc" id="f3">Fire 5000</button></div>
+    <div class="row"><button class="btn" id="cl" style="flex:1">Clear the screen</button></div>
+    <div class="ctl" id="kv"><label for="ve">Electron speed v <output id="veo"></output></label><input type="range" id="ve" min="0.5" max="2" step="0.05" value="1"></div>
+    <div class="ctl" id="kd"><label for="dd">Slit spacing d <output id="ddo"></output></label><input type="range" id="dd" min="150" max="500" step="10" value="250"></div>
+    <div class="ctl" id="kb"><label for="vb">Paintball speed v <output id="vbo"></output></label><input type="range" id="vb" min="40" max="100" step="5" value="80"></div>
+    <div class="ctl" id="kw"><label for="db">Doorway spacing d <output id="dbo"></output></label><input type="range" id="db" min="1.4" max="2.6" step="0.1" value="2"></div>
+    <label class="sw"><span id="cvl">Cover one slit</span> <input type="checkbox" id="cv"></label>
+    <label class="sw">Show the predicted pattern <input type="checkbox" id="pr"></label>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Electrons: the screen is 1.0 m away and each slit is 60 nm wide. The slits are drawn thousands of times too big, or you couldn’t see them beside the pattern. No one sees an electron between the slits and the screen, so the haze shows only where it is likely to land. Electrons that land beyond the edges are not counted. Paintballs: 3.0 g each, through two doorways drawn to scale.</p></footer>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=23"></script>
+<script>
+{
+Sfx.use('tick', 'splat');
+const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, line, disc, arrow, sym, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
+const h = 6.63e-34, me = 9.11e-31, mb = 0.003, L = 1, wS = 60e-9, XE = 1e-3, XB = 3.2, DW = 0.8, MAX = 30000;
+const sup = n => String(n).replace(/./g, c => ({ '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' })[c]), sci = (v, d = 2) => { const [m, e] = v.toExponential(d).split('e'); return m + ' × 10' + sup(+e); };
+let kind = 'e', hits = [], queue = 0, credit = 0, fly = null, flash = [], drawn = 0, key = '', bins = [], reset = true;
+const cv = document.createElement('canvas'), cx2 = cv.getContext('2d');
+const wipe = () => { hits = []; queue = 0; credit = 0; fly = null; flash = []; reset = true; };
+seg($('kind'), v => { if (v !== kind) { kind = v; wipe(); } }); $('cl').onclick = wipe; ['ve', 'dd', 'vb', 'db', 'cv'].forEach(i => $(i).addEventListener('input', wipe));
+window.PageState = () => { const h = hits.slice(), q = queue; return () => { hits = h.slice(); queue = q; credit = 0; fly = null; flash = []; reset = true; }; };
+[['f1', 1], ['f2', 100], ['f3', 5000]].forEach(([i, n]) => $(i).onclick = () => { queue = Math.min(MAX - hits.length, queue + n); });
+/* chance of landing at u, where u runs from −1 to 1 across the screen; the largest value is 1 */
+const sinc2 = q => Math.abs(q) < 1e-9 ? 1 : (Math.sin(q) / q) ** 2;
+function model() {
+  const one = $('cv').checked;
+  if (kind === 'e') { const v = +$('ve').value * 1e7, d = +$('dd').value * 1e-9, l = h / (me * v), a = Math.PI * wS * XE / (l * L), b = Math.PI * d * XE / (l * L), s = one ? d / 2 / XE : 0; return { v, d, l, one, p: u => sinc2(a * (u + s)) * (one ? 1 : Math.cos(b * u) ** 2) }; }
+  /* paintballs fly straight from the gun through a doorway; a small scatter in aim and splat size softens the edges */
+  const v = +$('vb').value, d = +$('db').value, l = h / (mb * v), G = 2.0, sp = 0.1, erf = z => { const t = 1 / (1 + 0.3275911 * Math.abs(z)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z); return z < 0 ? -y : y; }, box = (q, c) => (erf((q - c + DW * M / 2) / sp) - erf((q - c - DW * M / 2) / sp)) / 2;
+  return { v, d, l, one, p: u => box(u * XB, -d * M / 2) + (one ? 0 : box(u * XB, d * M / 2)) };
+}
+const M = 1.45; /* how much a doorway's shadow is widened, because the gun is at one point; it sets the gun's distance in the drawing */
+const pick = p => { for (let i = 0; i < 4000; i++) { const u = Math.random() * 2 - 1; if (Math.random() < p(u)) return u; } return 0; };
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), Math.max(0.68, 460 / ($('view').parentElement.clientWidth || 800)), 1.36, 545), E = kind === 'e', Q = model(), show = $('pr').checked;
+  $('veo').innerHTML = f($('ve').value, 2) + ' × 10⁷ m/s'; $('ddo').textContent = $('dd').value + ' nm'; $('vbo').textContent = $('vb').value + ' m/s'; $('dbo').textContent = f($('db').value) + ' m'; ['kv', 'kd'].forEach(i => $(i).hidden = !E); ['kb', 'kw'].forEach(i => $(i).hidden = E); set($('cvl'), E ? 'Cover one slit' : 'Close one doorway');
+  ['f1', 'f2', 'f3'].forEach(i => $(i).disabled = hits.length + queue >= MAX);
+  back(x, W, H, false);
+  const mg = nar ? 14 : 26, X0 = mg, XW = W - 2 * mg, mid = W / 2, px = u => mid + u * XW / 2;
+  const yM = nar ? 126 : 142, yS = nar ? 192 : 216, sh = nar ? 104 : clamp(H - 392, 84, 128), yT = yS + 14, gB = H - (nar ? 40 : 42), gT = yT + sh + (nar ? 34 : 38), gh = gB - gT;
+  const mW = nar ? 8 : 10, col = E ? '#7df0c0' : '#ff8a3d';
+
+  /* openings in the mask: enlarged for electrons, to scale for paintballs */
+  const kd = E ? (nar ? 62 : 96) / 250 * Q.d * 1e9 / 2 : Q.d / 2 / XB * XW / 2, hw = E ? (nar ? 5 : 7) : DW / 2 / XB * XW / 2, op = Q.one ? [-1] : [-1, 1];
+  /* one shot at a time: a slow flight for the first few, then arrivals in quick succession */
+  const land = u => { hits.push(u, Math.random()); flash.push([u, 0]); if (flash.length > 40) flash.shift(); };
+  if (!fly && queue > 0 && queue <= 2) { fly = { t: 0, u: pick(Q.p) }; queue--; credit = 0; }
+  if (fly) { const T = E ? 1.3 / Math.sqrt(Q.v / 1e7) : 100 / Q.v; fly.t += dt / T; Sfx.soon('fly', E ? 'tick' : 'splat', (1 - fly.t) * T, { k: 0.8 }); if (fly.t >= 1) { land(fly.u); fly = null; } }
+  else if (queue > 2) { credit += dt * clamp(queue / 1.6, 26, 2400); let n = Math.min(queue - (queue > 2 ? 0 : 0), Math.floor(credit)); credit -= n; if (n && E) Sfx.play('tick', { k: 0.4 }); while (n-- > 0) { land(pick(Q.p)); queue--; } }
+  const count = hits.length / 2;
+
+  /* gun and mask */
+  const gx = mid, gy = nar ? 24 : 28; x.fillStyle = '#5b6b86'; rr(x, gx - (nar ? 15 : 19), gy - 14, nar ? 30 : 38, 24, 5); x.fill(); x.strokeStyle = '#dfe7f3'; x.lineWidth = 1.8; x.stroke(); x.fillStyle = '#8a9ab5'; x.fillRect(gx - 5, gy + 10, 10, 10); x.strokeRect(gx - 5, gy + 10, 10, 10);
+  txt(x, E ? 'electron gun' : 'paintball gun', gx - (nar ? 23 : 28), gy - 1, { a: 'right', s: nar ? 13 : 14.5, w: 700 });
+  const holes = op.map(s => [mid + s * kd - hw, mid + s * kd + hw]); Drag.lit(x, ['slit1', 'slit2'], x => { let a0 = X0; const wall = (a, b) => { x.fillStyle = '#7f8fab'; x.fillRect(a, yM - mW / 2, b - a, mW); x.strokeStyle = '#0a101d'; x.lineWidth = 1.2; x.strokeRect(a, yM - mW / 2, b - a, mW); }; holes.forEach(q => { wall(a0, q[0]); a0 = q[1]; }); wall(a0, X0 + XW); });
+  Drag.show(x, [1, -1].map(k => { const id = E ? 'dd' : 'db'; return { own: true, key: k > 0 ? 'slit1' : 'slit2', hint: k > 0, x: mid + k * kd, y: yM, box: [mid + k * kd - hw - 9, yM - mW / 2 - 2, 2 * hw + 18, mW + 4], at: [mid + k * kd + hw + 7, yM + 2], how: 'ew', gap: 12, set: { [id]: a => k * (a - mid) * (E ? 500 / (nar ? 62 : 96) : 4 * XB / XW) } }; }));
+  if (Q.one) { x.fillStyle = C.RD; x.fillRect(mid + kd - hw, yM - mW / 2 - 2, 2 * hw, mW + 4); }
+  /* spacing d, marked just above the mask */
+  const dy = yM - (nar ? 16 : 20); for (const s of [-1, 1]) line(x, [[mid + s * kd, dy - 5], [mid + s * kd, dy + 6]], '#fff', 1.5); const near = 2 * kd < 44; if (!near) { arrow(x, mid - 4, dy, mid - kd, dy, '#fff', 1.6); arrow(x, mid + 4, dy, mid + kd, dy, '#fff', 1.6); } line(x, [[mid - kd, dy], [mid + kd, dy]], '#fff', 1.6);
+  txt(x, 'd = ' + (E ? f(Q.d * 1e9, 0) + ' nm' : f(Q.d) + ' m'), mid + kd + 10, dy, { s: nar ? 13 : 14.5, w: 700 });
+  txt(x, E ? (nar ? 'slits, enlarged' : 'two slits, greatly enlarged') : 'wall with two doorways', X0, yM + 19, { s: nar ? 12.5 : 13.5, c: C.TM });
+
+  /* speed arrow beside the gun; for electrons, wave crests one wavelength apart on the way to the slits */
+  { const vx = gx + (nar ? 34 : 44), Lv = (E ? Q.v / 2e7 : Q.v / 100) * (nar ? 58 : 66); arrow(x, vx, gy - 12, vx, gy - 12 + Lv, C.YE, 4); sym(x, 'v', '', vx + 11, gy + 2, { c: C.YE, s: nar ? 15 : 17 });
+    if (E) { const lp = Q.l * 1e12 * 0.15, y0 = gy + 25, y1 = dy - 9, w = nar ? 20 : 27; for (let q = y1; q > y0; q -= lp) line(x, [[mid - w, q], [mid + w, q]], 'rgba(125,240,192,.85)', 1.8); if (y1 - lp >= y0) { line(x, [[mid - w - 9, y1], [mid - w - 9, y1 - lp]], '#fff', 1.4); for (const q of [y1, y1 - lp]) line(x, [[mid - w - 13, q], [mid - w - 5, q]], '#fff', 1.4); txt(x, nar ? 'λ, enlarged' : 'one wavelength λ, enlarged', mid - w - 19, y1 - lp / 2, { a: 'right', s: nar ? 13 : 14, w: 700 }); } } }
+  /* the shot in flight */
+  if (fly) { const t = fly.t, tm = 0.4; if (E) {
+      if (t < tm) { const q = mix(gy + 24, yM - 8, t / tm); x.fillStyle = 'rgba(125,240,192,.22)'; x.beginPath(); x.ellipse(mid, q, mix(5, kd + hw + 8, t / tm), 7, 0, 0, TAU); x.fill(); }
+      else { const k = (t - tm) / (1 - tm), q = mix(yM + 8, yS - 5, k), n = 90, r = XW / 2 * mix(0.1, 1, k); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n * 2 - 1; x.fillStyle = `rgba(125,240,192,${0.75 * Q.p(u) * (1 - 0.35 * k)})`; x.fillRect(mid + u * r - r / n, q - 6, 2 * r / n + 0.6, 12); } } }
+    else { const xe = px(fly.u), xm = mid + (xe - mid) / M, k = t / 0.5; disc(x, t < 0.5 ? mix(mid, xm, k) : mix(xm, xe, k - 1), t < 0.5 ? mix(gy + 24, yM, k) : mix(yM, yS, k - 1), 5.5, col, '#0a101d', 1.6); } }
+  txt(x, E ? 'not seen in here' : '', X0 + XW, yM + 19, { a: 'right', s: nar ? 12.5 : 13.5, c: C.TM });
+
+  /* the screen from the side, then face on with every dot kept */
+  x.fillStyle = '#dfe7f3'; x.fillRect(X0, yS, XW, 4); const k2 = [W, H, kind].join(); if (k2 !== key) { key = k2; cv.width = Math.round(XW * 2); cv.height = Math.round(sh * 2); reset = true; } if (reset) { cx2.setTransform(2, 0, 0, 2, 0, 0); cx2.clearRect(0, 0, XW, sh); drawn = 0; bins = new Array(nar ? 60 : 100).fill(0); reset = false; }
+  const R = E ? (nar ? 1.25 : 1.5) : (nar ? 3 : 4.4), pad = R + 1.5; for (; drawn < count; drawn++) { const u = hits[2 * drawn], w = hits[2 * drawn + 1]; cx2.fillStyle = E ? 'rgba(150,255,208,.9)' : ['#ff8a3d', '#ffb03d', '#ff6a4d'][drawn % 3]; cx2.beginPath(); cx2.arc((u + 1) / 2 * XW, pad + w * (sh - 2 * pad), R, 0, TAU); cx2.fill(); if (!E) { cx2.strokeStyle = 'rgba(10,16,29,.7)'; cx2.lineWidth = 0.8; cx2.stroke(); } bins[clamp(Math.floor((u + 1) / 2 * bins.length), 0, bins.length - 1)]++; }
+  x.fillStyle = E ? '#04070d' : '#1d2739'; x.fillRect(X0, yT, XW, sh); x.drawImage(cv, X0, yT, XW, sh); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.4; x.strokeRect(X0, yT, XW, sh);
+  flash = flash.filter(q => { q[1] += dt / 0.35; if (q[1] >= 1) return false; x.save(); x.globalAlpha = 1 - q[1]; disc(x, px(q[0]), yS + 2, 3 + 5 * q[1], col, null); x.restore(); return true; });
+
+  /* graph of where they landed, with the prediction for the same number */
+  const n = bins.length, bw = XW / n; let area = 0; const N = 800, pd = []; for (let i = 0; i < N; i++) { const v = Q.p((i + 0.5) / N * 2 - 1); pd.push(v); area += v / N; } const per = (count || 1) / n / area, top = Math.max(per * 1.25, ...bins) || 1, Y = v => gB - v / top * gh;
+  txt(x, 'Where they landed', X0, gT - 13, { s: nar ? 13 : 14.5, w: 700 }); txt(x, count + (count === 1 ? ' dot' : ' dots'), X0 + XW, gT - 13, { a: 'right', s: nar ? 13 : 14.5, w: 700, c: col }); x.fillStyle = 'rgba(140,165,210,.07)'; x.fillRect(X0, gT, XW, gh);
+  if (count) bins.forEach((v, i) => { if (v) { x.fillStyle = E ? 'rgba(61,200,150,.85)' : 'rgba(255,138,61,.85)'; x.fillRect(X0 + i * bw + 0.5, Y(v), bw - 1, gB - Y(v)); } });
+  if (show) line(x, pd.map((v, i) => [X0 + (i + 0.5) / N * XW, Y(count ? v * per : v * top * 0.8)]), '#fff', 2.2);
+  line(x, [[X0, gB], [X0 + XW, gB]], '#8a9ab5', 1.5); const ts = E ? [-1, -0.5, 0, 0.5, 1] : [-3, -2, -1, 0, 1, 2, 3]; ts.forEach(v => { const q = clamp(px(v / (E ? 1 : XB)), X0 + (E ? 12 : 0), X0 + XW - (E ? 10 : 0)); line(x, [[px(v / (E ? 1 : XB)), gB], [px(v / (E ? 1 : XB)), gB + 4]], '#8a9ab5', 1.4); txt(x, E ? f(v) : f(v, 0), q, gB + 13, { a: 'center', s: 12.5, c: C.TM }); }); txt(x, 'position on the ' + (E ? 'screen (mm)' : 'wall (m)'), mid, gB + 30, { a: 'center', s: 13, c: C.TM });
+
+  LP('Landed', count + ' dots'); LP('Distance between bright bands', E ? f(Q.l * L / Q.d * 1000, 2) + ' mm' : '–');
+  tiles($('out'), [['Wavelength λ', E ? unit(sci(Q.l), 'm') : unit(sci(Q.l), 'm'), 1], ['Momentum p', unit(sci(E ? me * Q.v : mb * Q.v), 'kg·m/s'), 1]], 'λ = h/p = h/(mv)');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 've', from: 0.6, to: 1.8, base: { pre: '#kind [data-v=e]', dd: 250, cv: false, pr: true }, read: 'Wavelength', name: 'the electrons’ wavelength', say: 'The electrons go faster, from 0.60 × 10⁷ m/s to 1.80 × 10⁷ m/s.' },
+    { control: 'dd', from: 150, to: 450, base: { pre: '#kind [data-v=e]', ve: 1, cv: false, pr: true }, read: 'Distance between', name: 'the distance between the bright bands', say: 'The slits move farther apart, from 150 nm to 450 nm.' },
+    { control: 'dd', from: 150, to: 450, base: { pre: '#kind [data-v=e]', ve: 1, cv: false, pr: true }, read: 'Wavelength', name: 'the electrons’ wavelength', say: 'The slits move farther apart, from 150 nm to 450 nm.' },
+  ],
+  mystery: { control: 've', name: 'the electron speed, as a number times 10⁷ m/s', unit: '× 10⁷ m/s', tol: 0.1, hide: ['Wavelength', 'Momentum', 'Distance'], base: { pre: '#kind [data-v=e]', cv: false, pr: false }, lock: ['#kind'], how: 'Fire 5000 electrons and measure across several bright bands. The screen is 1.00 m from the slits.' },
+  table: { skip: ['vb', 'db'], first: [{ name: 'Fired', get: () => Lab.picked('#kind button') }], read: ['Landed', 'Wavelength', 'Momentum'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/electrons-one-at-a-time.js?v=7"></script>
+</body>
+</html>
