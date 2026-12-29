@@ -81,7 +81,7 @@ const FIVE = {
     sim: 'Choose **Ammeter** and follow the three steps on the screen. Before each step, the class says what the bulb will do, and step 2 is a common mistake on purpose. Then one student connects the **Voltmeter** while the others give directions.' },
   'sph3u/circuits': {
     sim: 'Untick **Show the readings** and choose **Mixed**. Students rank the three bulbs from brightest to dimmest, and then you turn the readings on. Before you press **Unscrew bulb 2**, ask what the other two bulbs will do.',
-    game: 'In level 1, let the class wire the two lamps in series first, so that everyone sees them go dim. From then on, half of the class checks the voltages and the other half works out the current. Press **Turn it on** only when both halves agree. After round 5, ask which lamps go out when one burns out.' },
+    game: 'In level 1, let the class wire the two lamps in series first, so that everyone sees them go dim. From then on, half of the class checks the voltages and the other half works out the current. Press **Turn it on** only when both halves agree. After level 5, ask which lamps go out when one burns out.' },
   'sph3u/wire-to-electromagnet': {
     sim: 'Start with the straight wire and no current. Students point to where they think one of the compasses will turn, and then you press **Turn the current on**. Switch to **Coil**, collect ideas for making its field stronger, and try each one.',
     game: 'Read the field on the load’s tag, solve for the current together and press **Lift**. Ask what would happen with twice the current and half as many turns. The next load asks for the number of turns, so it works as an exit question.' },
