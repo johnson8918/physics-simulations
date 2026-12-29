@@ -1,12 +1,12 @@
 /* LEVELS (Johnson, Dec 28: students didn't know what the round numbers meant, or which round is the easiest and which the hardest).
    A game with four rounds or more calls them levels. Every level has a word of its own, never the same one twice in a game (NAMES), and one bar more than the level before,
    so the levels of a game must get harder one by one. No game gets extra levels for this.
-   A new game needs two things: its page in HAS, and <script src="../assets/levels.js?v=4"></script> just before game.js in its page.
+   A new game needs two things: its page in HAS, and <script src="../assets/levels.js?v=8"></script> just before game.js in its page.
    It then gets the line "Level 3 of 5, Medium" in the bar on the picture, and bars with words on its number buttons (#gseg or #hrk; bars only where there are more than five).
    The number comes from the pressed button, or from the line on the picture ("Level 3 of 5: ...", or an older word such as "Lock 3 of 5: ..."), or from #gnote.
    That start of the line is left out on the picture. Game.text keeps it, because the stars and the pointer read the number there. */
 window.Levels = (() => {
-  const HAS = { 'displacement-around-a-corner': 7, 'distance-or-displacement': 7, 'heating-curve': 5, 'circuits': 5, 'wire-to-electromagnet': 5, 'tug-of-war': 4, 'crossing-a-river': 5, 'river-crossing': 5, 'doppler-and-mach-cone': 5, 'resonance': 4, 'sound-waves': 5, 'half-life': 4, 'roller-coaster': 5,
+  const HAS = { 'golf-on-a-slope': 5, 'three-point-shot': 5, 'two-point-sources': 5, 'diffraction': 5, 'projectile-motion': 5, 'displacement-around-a-corner': 7, 'distance-or-displacement': 7, 'heating-curve': 5, 'circuits': 5, 'wire-to-electromagnet': 5, 'tug-of-war': 4, 'crossing-a-river': 5, 'river-crossing': 5, 'doppler-and-mach-cone': 5, 'resonance': 4, 'sound-waves': 5, 'half-life': 4, 'roller-coaster': 5,
     'rotating-frames': 6, 'airbag-crash': 4, 'orbits-and-energy': 5, 'bungee-jump': 5, 'photoelectric-effect': 4, 'ramp-and-friction': 4, 'refraction': 5, 'electric-field-lines': 8, 'right-hand-rules': 5 };
   const NAMES = { 4: 'Easy,Medium,Hard,Expert', 5: 'Warm-up,Easy,Medium,Hard,Expert', 6: 'Warm-up,Easy,Medium,Hard,Very hard,Expert', 7: 'Warm-up,Easy,Medium,Hard,Very hard,Expert,Master', 8: 'Warm-up,Easy,Medium,Tricky,Hard,Very hard,Expert,Master' };
   const TONE = { 'Warm-up': 1, Easy: 1, Medium: 2, Tricky: 2, Hard: 3, 'Very hard': 3, Expert: 4, Master: 4 };
@@ -24,7 +24,7 @@ window.Levels = (() => {
   let row = null, at = 0;
   const see = () => {
     const seg = document.querySelector('#gseg,#hrk'), on = seg ? [...seg.children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 : 0, m = HEAD.exec(text()) || HEAD.exec(($('gnote') || {}).textContent || '');
-    const n = on || (m ? +m[1] : at); if (row) { const off = !(window.Game && Game.on); if (row.hidden !== off) row.hidden = off; row.parentElement.classList.toggle('lv-on', !off); }
+    const n = on || (m ? +m[1] : at); if (row) { const off = !(window.Game ? Game.on : window.GameTab && GameTab.on); if (row.hidden !== off) row.hidden = off; row.parentElement.classList.toggle('lv-on', !off); }
     if (!n || n > count() || n === at) return; at = n; if (row) row.innerHTML = `<b>Level ${n} of ${N}</b><span class="lv-${tone(n)}">${bars(n)}${how(n)}</span>`;
   };
   addEventListener('DOMContentLoaded', () => {

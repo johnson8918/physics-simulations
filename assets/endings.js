@@ -50,8 +50,8 @@ window.Ends = (() => {
     const furl = u => mix(1, 0.11, soft(at(u, OVER - 0.1, DOWN)));
     function sounds(u) { for (const [i, t] of [0.1, 0.36, 0.58].entries()) E.soon('dig' + i, 'turf', t - u, { k: 0.3 + 0.15 * i, rate: 0.7 }); E.soon('pop', 'endpop', UP + 0.03 - u); E.soon('lift', 'endpop', LIFT + 0.08 - u, { rate: 1.35, gain: 0.6 }); E.soon('gone', 'endpop', GONE - 0.08 - u, { rate: 0.62 }); E.soon('sign', 'knock', TURN + 0.1 - u, { k: 0.6, rate: 1.5 }); }
     /* the gopher from the front, its feet at (0, 4). look: -1 to 1 */
-    function gopher(x, k, look, frown) {
-      const F = '#b5773f', L = '#eac79a', D = '#8a5529', w = 1.7 / k;
+    function gopher(x, k, look, frown, [F, L, D] = ['#b5773f', '#eac79a', '#8a5529']) {
+      const w = 1.7 / k;
       shape(x, [[-9, 14], [-9.6, -4, -8.5, -14], [-5, -18, 0, -18], [5, -18, 8.5, -14], [9.6, -4, 9, 14]], F, w); shape(x, [[-5, 14], [-6, -4, -4, -12], [0, -14.4, 4, -12], [6, -4, 5, 14]], L, 0);
       for (const s of [-1, 1]) { oval(x, s * 7.4, -29.4, 3, 3, F, w); oval(x, s * 7.4, -29.2, 1.5, 1.5, '#e79a8c', 0); }
       shape(x, [[-10, -20], [-10.6, -31.6, 0, -31.8], [10.6, -31.6, 10, -20], [9.6, -12.6, 0, -12.6], [-9.6, -12.6, -10, -20]], F, w); const g = look * 2.1;
@@ -85,7 +85,7 @@ window.Ends = (() => {
       if (u > UP && u < GONE) { hole(x, c, k); body(x, u, w, c, () => { const r = soft(at(u, GRAB, GRAB + 0.22)), q = way(u, w), g = u < DOWN ? [(w.px + q[0] - c.x) / k, (w.py - c.y + q[1]) / k - 19 + 0 * r] : [HOLD, 0], T = u < DOWN ? [g[0], Math.max(-20, g[1])] : [HOLD, -13], n = u > NO - 0.1 && u < LIFT ? soft(at(u, NO - 0.1, NO + 0.12)) * (1 - soft(at(u, LIFT - 0.15, LIFT))) : 0; if (n) arm(x, k, -1, mix(-3.4, -14, n), mix(-6, -15, n), n > 0.5 ? Math.sin((u - NO) * 15) || 0.01 : 0); else arm(x, k, -1, -3.4, -6); arm(x, k, 1, mix(3.4, T[0], r), mix(-6, T[1], r)); }); x.restore(); }
       for (let i = 0; i < 9 && u > UP && !Kit.reduce; i++) { const t = u - UP - 0.02 * i, a = -Math.PI / 2 + (i - 4) * 0.24, v0 = 62 + 9 * ((i * 5) % 4), b = -Math.sin(a) * v0 * t - 190 * t * t, d = Math.cos(a) * v0 * t; if (t > 0 && b > -8 && t < 0.75) oval(x, c.x + d, c.y - d * w.slope - 5 * k - b, 1.6 * k, 1.3 * k, i % 2 ? '#7a5433' : '#a97c50', 0.8); }
     }
-    return { back, carry, carried, front, furl, long: TURN + 0.8 };
+    return { back, carry, carried, front, furl, gopher, long: TURN + 0.8 }; /* gopher: also the driver and the beaver in props.js */
   })();
 
   /* ================ Three-pointers: the ball springs a leak, whistles about the gym and comes down on the player's head as a flat hat ================ */

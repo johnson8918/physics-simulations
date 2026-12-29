@@ -21,7 +21,7 @@ window.Over = (() => {
   const O = { end, clear, get on() { return !!st; }, get up() { return st === 'up'; } }; if (!stage || !panel) return O;
   const css = document.createElement('style');
   css.textContent = `
-.stage.ov-on{position:relative!important}.stage.ov-on>.df{visibility:hidden}
+.stage.ov-on{position:relative!important}.stage.ov-on>.df>*{visibility:hidden} /* the strip keeps the colour of the picture's foot */
 .ov{position:absolute;inset:0;z-index:25;display:flex;align-items:flex-end;justify-content:center;padding:42px 10px 9px;overflow:auto;font:600 16px/1.3 "Hanken Grotesk",system-ui,sans-serif;color:${INK};background:linear-gradient(to top,rgba(8,14,30,.72),rgba(8,14,30,.3) 34%,rgba(8,14,30,0) 62%);touch-action:pan-y}
 .ov-c{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:0 18px;width:min(100%,47em);margin-top:auto;padding:9px 14px 12px 12px;background:#fffaf0;border:3px solid ${INK};border-radius:18px;box-shadow:0 5px 0 ${INK}}
 .ov-t{flex:none;margin:-32px 0 -2px -4px;padding:.2em .5em .24em;background:#e5384f;color:#fff;border:3px solid ${INK};border-radius:13px;box-shadow:0 4px 0 ${INK};font-size:38px;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap;transform:rotate(-2deg)}

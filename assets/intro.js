@@ -122,14 +122,14 @@
     'motion-graphs': { t: 'Match the Graph', c: '#7cc8ff', e: 'graph', goal: 'Get Mr. Li’s scooter to ride exactly like the graph says.',
       steps: ['Choose the <b>Graph to match</b>: position, velocity or acceleration.', 'Read the graph, then drag Mr. Li to where he should start.', 'Press <b>Start</b> and hold him. After the countdown, drag him so that his line stays inside the band.'] },
     'projectile-motion': [
-      { when: 'commander', t: 'Defend the Castle!', c: '#8fa8ff', e: 'ball', goal: 'Knock the enemy commander off the horse. You get three cannonballs.',
-        steps: ['Aim for the ring on the commander’s chest. Read how far away it is, and how far up or down.', 'Work out a <b>Launch speed</b> and a <b>Launch angle</b>, and set them.', 'Press <b>Fire</b>. Hitting the commander or the horse counts.'] },
+      { when: 'commander', t: 'Defend the Castle!', c: '#8fa8ff', e: 'ball', goal: 'Stop the enemy commander in five levels. You get three cannonballs for each.',
+        steps: ['Aim for the ring. Read how far away it is, and how far up or down.', 'Later, a wall stands in the way, and then the target sails. Read those numbers too.', 'Work out a <b>Launch speed</b> and a <b>Launch angle</b>, set them and press <b>Fire</b>.'] }, /* Win five levels */
       { t: 'Cannon Challenge', c: '#8fa8ff', e: 'ball', goal: 'Hit the target. You get three cannonballs.',
         steps: ['Read where the target is: how far away, and how far up or down.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Fire</b>. Landing within 1 m of the centre is a hit.'] }],
-    'golf-on-a-slope': { t: 'Hole in One', c: '#8be38f', e: 'golf', goal: 'Drop the ball in the hole, up the hill or down it. You get three balls.',
-      steps: ['Read the slope and the distance to the hole.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Swing</b>. Within 0.3 m of the hole, it drops in.'] },
-    'three-point-shot': { t: 'Nothing but Net', c: '#ffb35c', e: 'hoop', goal: 'Get the ball through the hoop. You get three balls at each spot.',
-      steps: ['Read your distance from the hoop and how high you let go.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Shoot</b>. Nothing but net is a perfect three.'] },
+    'golf-on-a-slope': { t: 'Hole in One', c: '#8be38f', e: 'golf', goal: 'Five holes, and something is always in the way. The gopher drives the cart.',
+      steps: ['Read where the hole is, and how high the ball has to be on the way.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Swing</b>. You get three balls. Within 0.3 m of the hole, one drops in.'] },
+    'three-point-shot': { t: 'Nothing but Net', c: '#ffb35c', e: 'hoop', goal: 'Five levels, from Mr. Li’s jumping hands to a shot on the run.',
+      steps: ['Read your distance from the hoop, how high you let go, and what is in the way.', 'Set the <b>Launch speed</b> and the <b>Launch angle</b>.', 'Press <b>Shoot</b>. You get three balls. Nothing but net is a perfect three.'] },
     'right-hand-rules': { t: 'Hands Up!', c: '#c9a6ff', e: 'hand', goal: 'Ten questions on fields, forces and motors. Yes, you’ll look like you’re dancing.',
       steps: ['Read the question and study the picture.', 'Hold up the hand that fits and line it up with the picture.', 'Pick your answer. Then the hand on the screen shows how it goes.'] },
     /* ---- Grade 12 */
@@ -142,7 +142,7 @@
     'collisions-2d': { t: 'Pool Shark', c: '#5fd89a', e: 'pool', goal: 'Hit ball A into ball B so that B stops right at the ringed pocket.',
       steps: ['Aim: drag the tip of A’s arrow, or pull the cue.', 'Set the speed with <b>Velocity of A</b>.', 'Press <b>Shoot</b>. B may stop in the ring or only just drop in.'] },
     'diffraction': { t: 'Calm Harbour', c: '#6fd3ff', e: 'boat', goal: 'Keep the waves at every sailboat under 10 cm, before the sailors get seasick.',
-      steps: ['Read the wavelength and where the boats are.', 'Set the <b>Gap width</b>. The ferry needs at least 12 m.', 'Press <b>Open the gate</b> and watch the boats.'] },
+      steps: ['Read the wavelength and where the boats are.', 'Set the <b>Gap width</b>. The ferry needs at least 12 m.', 'Press <b>Open the gate</b> and watch the boats.', 'Five levels, each with a twist: a storm, shallow water, even a surfer.'] },
     'double-slit': { t: 'Laser Detective', c: '#ff9aa6', e: 'lens', goal: 'Find out whose laser set off the museum alarm.',
       steps: ['Slide the <b>ruler</b> and measure the bright fringes.', 'Work out the wavelength of the laser.', 'Pick a suspect and press <b>Accuse</b>. No pressure.'] },
     'helical-motion': { t: 'Light the Aurora', c: '#7df0b0', e: 'bear', goal: 'Send a charge from the Sun through all three patches of oxygen. The bears are waiting.',
@@ -165,7 +165,7 @@
     'twin-trip': { t: 'The Younger Twin', c: '#9fb8ff', e: 'rocket', goal: 'Fly to a star and come home the right number of years younger than your twin.',
       steps: ['Read your mission. Each one gives you something different to choose.', 'Work it out, then type it in or use the slider.', 'Press <b>Launch</b>. Half a year off still counts.'] },
     'two-point-sources': { t: 'Duck Crossing', c: '#7fe0b0', e: 'duck', goal: 'Two frogs are making waves. Get the duck home to the dock along calm water.',
-      steps: ['Set the <b>Wavelength</b> of the frogs’ waves.', 'Tap the nodal line that the duck follows, on the water.', 'Press <b>Paddle</b>. Within 40 cm of P is home, and anywhere else is a bath.'] },
+      steps: ['Set the <b>Wavelength</b> of the frogs’ waves.', 'Tap the nodal line that the duck follows, on the water.', 'Press <b>Paddle</b>. Within 40 cm of P is home, and anywhere else is a bath.', 'Five levels, and in one of them the duck wants big waves.'] },
     'flight-in-wind': { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.',
       steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Work out the direction to point the plane.', 'Set it, then fly.'] },
   };

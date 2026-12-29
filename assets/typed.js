@@ -52,7 +52,7 @@
     'loudspeaker': { box: { gi: 'A', gn: 'turns' } },
     'muon-race': { fine: ['gd', 'gv', 'gl', 'ga'], box: { gd: 'km', gv: 'c', gl: 'km', ga: 'µs' } },
     'twin-trip': { fine: ['gd', 'gv'], box: { gd: 'ly', gv: 'c' } },
-    'two-point-sources': { box: { gl: 'm' } },
+    'two-point-sources': { box: { gl: 'm', gd: 'm', gf: 'Hz' } },
   };
   const cfg = BOOK[location.pathname.split('/').pop().replace(/\.html$/, '')], tabs = document.querySelector('.gt'), panel = document.querySelector('.panel');
   if (!cfg || !tabs || !panel) return;
