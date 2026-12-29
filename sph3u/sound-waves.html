@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=92"></script>
-<script src="../assets/site.js?v=156"></script>
+<script src="../catalogue.js?v=93"></script>
+<script src="../assets/site.js?v=157"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
@@ -58,7 +58,7 @@
 <footer><div class="forG" hidden><p>Distances along the ground are to scale. People, lockers and the goose are drawn larger. Uses <span class="nb">v = 331.4 + 0.606T</span>. The echo from a real goose would be too faint to hear.</p></div><div class="forS"><p>Slowed down 600 times, with the wiggles drawn far larger than life. Air at 20 °C, so <span class="nb">v = 331.4 + 0.606T = 343.5 m/s</span>.</p></div></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
-<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/sound.js?v=27"></script>
 <script>
 {
 Sfx.use('pure');
@@ -109,9 +109,10 @@ loop((dt, T) => {
 });
 }
 </script>
-<script src="../assets/levels.js?v=10"></script>
+<script src="../assets/levels.js?v=11"></script>
 <script src="../assets/game.js?v=9"></script>
-<script src="../assets/goose.js?v=5"></script>
+<script src="../assets/scooter.js?v=9"></script>
+<script src="../assets/goose.js?v=6"></script>
 <script src="../assets/goose-car.js?v=1"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
@@ -188,13 +189,14 @@ const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] 
 function foot(x, e, shade) { x.lineJoin = x.lineCap = 'round'; for (const [d, fill, edge, col, w] of SHOE) { const p = Game.path(d); if (fill) { x.fillStyle = shade ? dark(fill, 0.8) : fill; x.fill(p); } if (edge || col) { x.strokeStyle = col || INK; x.lineWidth = w || e; x.stroke(p); } } }
 const HANDS = 0.2, ARM = [0.27, 0.245], LEG = [0.42, 0.41], HIP = 0.875, STEP = 0.62; /* STEP: how far he gets with one step */
 /* q: { walk: metres walked (in his own size) or null, clap: 0 apart to 1 together or null, hold: { g: where his far hand is on the pole, a: which way the pole points } or null, hand: where the near hand is when it holds something else, mood, lean, snow }
+   feet: [near, far], each [x, y, turn] in his metres, in place of his own steps; near: where the near hand is once it has let go of the pole; let: 0 to 1, the far hand lets go too
    returns where his near hand is, in pixels */
 function man(x, px, py, k, q) {
   const e = clamp(k * 0.02, 1.1, 2.4), lean = (q.lean || 0) * D, go = q.walk !== null && q.walk !== undefined, ph = go ? q.walk / STEP / 2 : 0, bob = go ? 0.014 * Math.cos(ph * 2 * TAU) : 0, hip = [0, (go ? HIP : 0.907) + bob - (q.dip || 0)], up = [Math.sin(lean), Math.cos(lean)], fw = [up[1], -up[0]];
   const P = p => [px + p[0] * k, py - p[1] * k], in2 = (a, b) => [hip[0] + up[0] * a + fw[0] * b, hip[1] + up[1] * a + fw[1] * b], at = (a, b) => P(in2(a, b)), T = 0.5, sh = in2(T - 0.03, 0.005);
   /* a foot stays put on the ground for half of each cycle, and swings forward for the other half */
   const step = a => { a -= Math.floor(a); if (a < 0.5) return [STEP * (0.5 - 2 * a), 0, 0]; const u = (a - 0.5) * 2; return [STEP * (-0.5 + soft(u)), 0.1 * Math.sin(Math.PI * u), 0.42 * Math.sin(Math.PI * u) * (1 - u) * 2 - 0.18 * u * (1 - u) * 4 * u]; };
-  const leg = f => { const s = go ? step(ph + (f ? 0.5 : 0)) : [f ? 0.09 : -0.09, 0, 0], c = f ? dark(JEANS, 0.74) : JEANS, an = [s[0], s[1] + 0.09], kn = joint(hip, an, ...LEG, 1), [a, b] = P([s[0], s[1]]); limb(x, [P([mix(an[0], kn[0], 0.4), mix(an[1], kn[1], 0.4)]), P(an)], [0.084 * k, 0.084 * k], f ? '#d5dce6' : '#fbfcfe', e); x.save(); x.translate(a, b); x.scale(k, k); x.rotate(s[2]); foot(x, e / k, f); x.restore(); const cu = [mix(an[0], kn[0], 0.1), mix(an[1], kn[1], 0.1)]; cuffed(x, P(kn), P(an), 0.115 * k, 0.114 * k, INK, e, () => limb(x, [hip, kn, cu].map(P), [0.175 * k, 0.138 * k, 0.108 * k], c, e)); if (k > 45) { const K = P(kn); pen(x, [[K[0] - 0.05 * k, K[1] + 0.012 * k], [K[0] - 0.01 * k, K[1] + 0.03 * k, K[0] + 0.03 * k, K[1] + 0.014 * k]], dark(c, 0.74), e * 0.7); } };
+  const leg = f => { const s = q.feet ? q.feet[f] : go ? step(ph + (f ? 0.5 : 0)) : [f ? 0.09 : -0.09, 0, 0], c = f ? dark(JEANS, 0.74) : JEANS, an = [s[0], s[1] + 0.09], kn = joint(hip, an, ...LEG, 1), [a, b] = P([s[0], s[1]]); limb(x, [P([mix(an[0], kn[0], 0.4), mix(an[1], kn[1], 0.4)]), P(an)], [0.084 * k, 0.084 * k], f ? '#d5dce6' : '#fbfcfe', e); x.save(); x.translate(a, b); x.scale(k, k); x.rotate(s[2]); foot(x, e / k, f); x.restore(); const cu = [mix(an[0], kn[0], 0.1), mix(an[1], kn[1], 0.1)]; cuffed(x, P(kn), P(an), 0.115 * k, 0.114 * k, INK, e, () => limb(x, [hip, kn, cu].map(P), [0.175 * k, 0.138 * k, 0.108 * k], c, e)); if (k > 45) { const K = P(kn); pen(x, [[K[0] - 0.05 * k, K[1] + 0.012 * k], [K[0] - 0.01 * k, K[1] + 0.03 * k, K[0] + 0.03 * k, K[1] + 0.014 * k]], dark(c, 0.74), e * 0.7); } };
   /* a sleeve to the wrist and a rounded hand with a thumb. aim: which way the fingers point; side: the side the thumb is on */
   const arm = (w, f, bend, aim, side, fist) => {
     const s = [sh[0] + (f ? 0.03 : 0), sh[1]], el = joint(s, w, ...ARM, bend), r = Math.hypot(w[0] - s[0], w[1] - s[1]), m = ARM[0] + ARM[1] - 1e-3; if (r > m) w = [s[0] + (w[0] - s[0]) * m / r, s[1] + (w[1] - s[1]) * m / r];
@@ -205,7 +207,7 @@ function man(x, px, py, k, q) {
   let near, far; /* where the wrists are */
   if (q.clap !== null && q.clap !== undefined) { const o = 1 - q.clap; far = [[0.33 + 0.02 * o, 1.06 - 0.13 * o], -1, 0.35 - 0.35 * o, 1]; near = [[0.33 - 0.03 * o, 1.165 + 0.16 * o], -1, 0.25 + 0.35 * o, -1]; }
   else if (q.hold) { /* both hands round one straight pole: the far hand at hold.g, the near hand further down it */
-    const { g, a } = q.hold, grip = p => { const t = Math.atan2(p[1] - sh[1], p[0] - sh[0]); return [[p[0] - 0.05 * Math.cos(t), p[1] - 0.05 * Math.sin(t)], -1, t, 1, 1]; }; far = grip(g); near = grip([g[0] - HANDS * Math.cos(a), g[1] - HANDS * Math.sin(a)]);
+    const { g, a } = q.hold, grip = p => { const t = Math.atan2(p[1] - sh[1], p[0] - sh[0]); return [[p[0] - 0.05 * Math.cos(t), p[1] - 0.05 * Math.sin(t)], -1, t, 1, 1]; }; far = grip(g); near = q.near ? [q.near, -1, null, 1, 1] : grip([g[0] - HANDS * Math.cos(a), g[1] - HANDS * Math.sin(a)]); if (q.let) far = [[mix(far[0][0], 0.02, q.let), mix(far[0][1], 0.86, q.let)], -1, null, -1];
   }
   else if (q.hand) { near = [q.hand, q.hand[1] > 1.3 ? -1 : -1, null, 1, 1]; far = [[0.02, 0.86], -1, null, -1]; }
   else { const s = go ? Math.sin(ph * TAU) : 0; near = [[0.03 + 0.2 * s, 0.875 + 0.05 * Math.abs(s)], -1, null, 1]; far = [[0.05 - 0.2 * s, 0.875 + 0.05 * Math.abs(s)], -1, null, 1]; }
@@ -250,15 +252,31 @@ const WHERE = { hall: ['hallway', 'doors'], field: ['field', ''], rink: ['rink',
 const DO = { honk: 'watch for the honk and listen', rail: 'listen for the honk', walk: 'clap twice and listen' }, WHAT = { rail: 'Rail first, then air. How far away is the goose?', walk: 'How fast is the goose walking?' }, claps = () => !r.how || r.how === 'walk';
 const ask = () => Game.say(!K.heard ? `Place ${K.n + 1} of 5: ${DO[r.how] || 'clap and listen'}` : WHAT[r.how] || (E.length > 1 ? 'Two echoes. How far away is the goose?' : 'How far away is the goose?'));
 /* the slider holds a distance, or on level 3 a speed */
-function dial() { const w = r.how === 'walk', s = $('gd'); set($('gdl'), w ? 'Speed v of the goose' : 'Distance d from Mr.&nbsp;Li to the goose'); for (const [k, a] of Object.entries(w ? { min: 0.1, max: 9, step: 0.01 } : { min: 1, max: 200, step: 0.1 })) s[k] = a; s.dataset.unit = w ? 'm/s' : 'm'; Game.set('gd', w ? 1 : 10); }
-function place(n) { K.n = n; r = hide(n); E = echoes(r); K.st = 'aim'; K.t = 0; K.heard = false; K.tries = TRIES; K.fade = 1; K.all = 0; K.snow = false; K.him = 0; K.face = 1; K.end = ''; K.slip = ''; K.row = 0; Sfx.cut(); dial(); ask(); }
+function dial() { const w = r.how === 'walk', s = $('gd'); set($('gdl'), w ? 'Speed v of the goose' : 'Distance d from Mr.&nbsp;Li to the goose'); for (const [k, a] of Object.entries(w ? { min: 0.1, max: 9, step: 0.01 } : { min: 1, max: 200, step: 0.1 })) s[k] = a; s.dataset.unit = w ? 'm/s' : 'm'; Game.set('gd', w ? 1 : r.at === 'field' ? 20 : 10); }
+function place(n) { K.n = n; r = hide(n); E = echoes(r); K.st = 'aim'; K.t = 0; K.heard = false; K.tries = TRIES; K.fade = 1; K.all = 0; K.snow = false; K.him = 0; K.face = 1; K.end = ''; K.slip = ''; K.row = 0; K.trail = snowy() ? gait(1.95, 1.95).prints.map(([a, f]) => [a - 1.95, f]) : []; K.kicks = []; Sfx.cut(); dial(); ask(); }
+/* ---- walking in the snow. His feet sink in, and each step leaves a hole. A walk of B of his own metres is planned from its end: he stops with his feet beside each other
+   gait(b, B): he is b along it. feet: [near, far] for man(); land: [how far along he is when that foot lands, where, 1 for the far foot]; prints: the ones made so far, as [where, far] */
+const snowy = () => r.at === 'field', SINK = [0.118, 0.083], LINE = [0.03, -0.005], REST = [[-0.09, -0.118, 0], [0.09, -0.083, 0]]; /* SINK: how far the near and the far foot sink; LINE: how far below his line their holes are */
+function gait(b, B) {
+  if (B < 0.5) return { feet: REST, land: [], prints: [] }; const N = Math.max(2, Math.round(B / STEP) + 1), last = N % 2 ? 0 : 1, off = f => f ? 0.09 : -0.09, d = (B + off(1 - last)) / (N - 1), land = [], at = [-0.09, 0.09], feet = [];
+  for (let n = 1; n <= N; n++) { const f = n % 2 ? 0 : 1; land.push([n === N ? B : (n - 0.5) * d, n === N ? B + off(f) : n * d, f]); } const done = land.filter(q => b >= q[0] - 1e-6), next = land[done.length]; for (const [, a, f] of done) at[f] = a;
+  for (const f of [0, 1]) { let a = at[f], y = 0, z = 0; if (next && next[2] === f) { const b0 = done.length ? done[done.length - 1][0] : 0, u = clamp((b - b0) / (next[0] - b0), 0, 1); a = mix(a, next[1], soft(u)); y = (SINK[f] + 0.12) * Math.sin(Math.PI * u); z = 0.42 * Math.sin(Math.PI * u) * (1 - u) * 2 - 0.72 * u * u * (1 - u); } feet.push([a - b, y - SINK[f], z]); }
+  return { feet, land, prints: done.map(q => [q[1], q[2]]) };
+}
+/* level 2 opens with him walking in from the left. ENTER: seconds; then he plants the net, and lifts his binoculars. The last fifth of the way he slows down */
+const ENTER = 2.1, PLANT = 0.42, LIFT = 0.44, EVEN = 0.78, inWay = V => V.home / V.k + 0.45, inAt = (t, B) => { const v = 2 * B / (ENTER * (1 + EVEN)), t0 = EVEN * ENTER, s = clamp(t - t0, 0, ENTER - t0); return v * Math.min(t, t0) + v * s - v * s * s / 2 / (ENTER - t0); };
+const inWhen = (b, B) => { const v = 2 * B / (ENTER * (1 + EVEN)), t0 = EVEN * ENTER, l = ENTER - t0; return b <= v * t0 ? b / v : t0 + l * (1 - Math.sqrt(Math.max(0, 1 - 2 * (b - v * t0) / (v * l)))); };
+function arrive() { if (!snowy() || Kit.reduce) return; K.st = 'in'; K.t = 0; K.trail = []; K.him = -9; Game.say('Mr. Li walks out into the snow'); }
+/* the holes he has made so far on this walk, which starts at a0 */
+function track(prints, a0) { for (const [a, f] of prints) if (!K.trail.some(q => q[1] === f && Math.abs(q[0] - a - a0) < 0.02)) { K.trail.push([a + a0, f]); K.kicks.push([a + a0, f, K.now]); } K.kicks = K.kicks.filter(q => K.now - q[2] < 0.4); }
+const ground = (V, f) => V.fy + LINE[f] * V.k;
 function hunt() { K.back = 0; place(0); }
 function clap() { if (K.st !== 'aim') return; K.st = 'clap'; K.row = 0; K.t = -LEAD; Sfx.ready(LEAD); Game.say(r.how === 'honk' ? 'Watch its beak' : r.how === 'rail' ? 'Listen' : 'Clap!'); }
 function send() {
-  if (K.st === 'win') return K.n === 4 ? hunt() : place(K.n + 1); if (over()) return again(false); if (K.st !== 'aim' || !K.heard) return;
+  if (K.st === 'win') return K.n === 4 ? hunt() : (place(K.n + 1), arrive()); if (over()) return again(false); if (K.st !== 'aim' || !K.heard) return;
   K.goal = goalOf(r, +$('gd').value); K.slip = ''; K.st = 'walk'; K.u = 0; K.walked = 0; K.face = 1; K.snow = false; const far = r.L - r.p - 1; K.end = K.goal > far ? r.shut ? 'bump' : r.at === 'field' && K.goal < 107 ? 'net' : 'off' : 'net'; Game.say(r.how === 'walk' ? `${f(LATER, 1)} s after the second clap, the net comes down` : `Mr. Li is going ${f(K.goal, K.goal % 1 && K.goal * 10 % 1 ? 2 : 1)} m`);
 }
-const over = () => K.st === 'miss' && !K.tries, again = snow => { const d = r.d; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; }; /* three misses: the goose moves */
+const over = () => K.st === 'miss' && !K.tries, again = snow => { const d = r.d, way = K.trail; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; K.trail = way; }; /* three misses: the goose moves */
 const left = () => K.tries === 1 ? '1 try left' : `${K.tries} tries left`;
 function verdict() {
   K.t = 0; const hit = K.end === 'net' && Math.abs(K.goal - r.d) <= NET + 1e-9; if (hit) { K.st = 'win'; K.back++; Sfx.play('honk', { k: 0.8 }); Game.done(true); score(); Game.say(K.n === 4 ? 'Got it! Mr. Li has his car keys back' : 'Got it! But it flies off with the keys', 'win'); if (K.n === 4) window.Over && Over.end({ won: true, after: CAR + GooseCar.END + 0.4, score: '' }); return; }
@@ -267,20 +285,21 @@ function verdict() {
 const score = () => set($('score'), `Catches: ${K.back} of 5`);
 function move(dt, V) {
   K.now += dt; K.fade = Math.max(0, K.fade - dt * 2.6); K.all += clamp((K.st === 'win' ? 1 : 0) - K.all, -dt * 2, dt * 2);
+  if (K.st === 'in') { K.t += dt; const B = inWay(V), b = inAt(K.t, B), g = gait(b, B); K.him = (b - B) * V.k / V.kx; track(g.prints, -B); g.land.forEach(([q], i) => Sfx.soon('in' + i, 'snowstep', inWhen(q, B) - K.t, { k: i % 2 ? 0.8 : 0.6, rate: 0.96 + 0.05 * (i % 3) })); if (K.t >= ENTER + PLANT + LIFT) { K.st = 'aim'; K.him = 0; ask(); } }
   if (K.st === 'clap') {
     if (K.t === -LEAD && Sfx.wait() > 0) return; K.t += dt; if (K.t < 0.02 && claps()) Sfx.soon('clap' + K.row, 'handclap', Math.max(0, -K.t), { k: 0.9 }); E.forEach((q, i) => { if (q.row === K.row && K.t < q.t + 0.03) Sfx.soon('echo' + i, claps() ? 'clapback' : q.who > 1 ? 'railtoot' : 'toot', Math.max(0, q.t - K.t), { k: q.who !== 1 ? 0.5 : claps() ? 0.32 : 0.7 }); });
     if (K.t >= r.tm + (claps() ? 0.25 : 0.45)) { if (r.how === 'walk' && !K.row) { K.st = 'later'; K.t = 0; Game.say(`${f(BEAT, 1)} s later, he claps again`); } else { K.st = 'slow'; K.row = 0; K.t = -0.034; Game.say('Again, slowed down 10 times'); } }
   } else if (K.st === 'later') { K.t += dt; if (K.t > 1.5) { K.st = 'clap'; K.row = 1; K.t = -LEAD; } }
   else if (K.st === 'slow') { K.t += dt / SLOW; if (K.t >= r.tm) { if (r.how === 'walk' && !K.row) { K.row = 1; K.t = -0.034; } else { K.st = 'aim'; K.heard = true; ask(); } } }
-  else if (K.st === 'walk') { const far = V.stop(K), go = far - V.home, T = clamp(Math.abs(go) / (V.k * 2), 0.5, 3.6); K.u = Math.min(1, K.u + dt / T); K.him = go / V.kx * K.u; K.walked = Math.abs(go) * K.u / V.k; if (K.u >= 1) { if (K.end === 'net') { K.st = 'net'; K.t = 0; } else verdict(); } }
+  else if (K.st === 'walk') { const far = V.stop(K), go = far - V.home, T = clamp(Math.abs(go) / (V.k * 2), 0.5, 3.6); K.u = Math.min(1, K.u + dt / T); K.him = go / V.kx * K.u; K.walked = Math.abs(go) * K.u / V.k; if (snowy()) { const B = Math.abs(go) / V.k, g = gait(K.walked, B); track(g.prints, 0); g.land.forEach(([q], i) => Sfx.soon('out' + i, 'snowstep', (q / B - K.u) * T, { k: i % 2 ? 0.7 : 0.5, rate: 0.98 + 0.05 * (i % 3) })); } if (K.u >= 1) { if (K.end === 'net') { K.st = 'net'; K.t = 0; } else verdict(); } }
   else if (K.st === 'net') { K.t += dt; if (K.t >= 0.36) verdict(); }
   else if (K.st === 'miss') { const was = K.t; K.t += dt; if (K.tries) { if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (was < 2.1 && K.t >= 2.1) Sfx.play('jingle', { k: 0.5 }); } else { for (const [s, q] of [['honk', GooseArt.HONKS[0]], ['jingle', GooseArt.RING[0]], ['honk', GooseArt.HONKS[2]], ['jingle', GooseArt.RING[1]]]) { const a = LAST + q[0]; if (was < a && K.t >= a) Sfx.play(s, { k: s === 'honk' ? 1 : 0.8 }); } } if (!K.tries) K.t = Math.min(K.t, LAST + GooseArt.END); /* the last picture stays until Play again (over.js) */ else if (K.t > 2.9) { K.st = 'home'; K.u = 1; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
-  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else again(K.snow); } }
+  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (snowy()) gait(0, go / V.k).land.forEach(([q], i) => i % 2 || Sfx.soon('back' + i, 'snowstep', (K.u - 1 + q * V.k / go) * T, { k: 0.4, rate: 1.08 })); if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else again(K.snow); } }
   else if (K.st === 'win') { const was = K.t; K.t += dt; if (K.n === 4) for (const [s, a, q] of GooseCar.SOUNDS) if (was < CAR + a && K.t >= CAR + a) Sfx.play(s, { k: q }); }
 }
 /* ---------- the picture ---------- */
 function view(W, H, nar) {
-  const top = nar ? 38 : 38, rec = nar ? Math.min(126, H * 0.32) : clamp(H * 0.27, 128, 158), strip = nar ? 19 : 23, base = H - rec - strip, deep = r.know ? nar ? 40 : 52 : nar ? 24 : 36, fy = base - deep, k = Math.min((fy - top) / 3.02, nar ? 62 : 98), rink = r.at === 'rink', ml = rink ? nar ? 12 : 20 : nar ? 40 : 66, mr = rink ? ml : r.at === 'hall' ? nar ? 40 : 84 : nar ? 30 : 54, range = rink ? 61 : r.at === 'hall' ? 92 : 106, kx = (W - ml - mr) / range, X = m => ml + m * kx, home = X(r.p);
+  const top = nar ? 38 : 38, rec = nar ? Math.min(126, H * 0.32) : clamp(H * 0.27, 128, 158), strip = nar ? 19 : 23, base = H - rec - strip, deep = r.know ? nar ? 40 : 52 : nar ? 24 : 36, fy = base - deep, k = Math.min((fy - top) / 3.02, nar ? 62 : 98), rink = r.at === 'rink', ml = rink ? nar ? 12 : 20 : r.at === 'field' ? (nar ? 1.5 : 1.9) * k : nar ? 40 : 66, mr = rink ? ml : r.at === 'hall' ? nar ? 40 : 84 : nar ? 30 : 54, range = rink ? 61 : r.at === 'hall' ? 92 : 106, kx = (W - ml - mr) / range, X = m => ml + m * kx, home = X(r.p);
   return { W, H, nar, top, rec, strip, base, fy, k, kx, X, home, end: r.L, stop: K => K.end === 'bump' ? X(r.L) - 0.41 * k : K.end === 'off' ? W + 0.9 * k : Math.max(home - 0.35 * k, X(r.p + K.goal) - REACH * k) };
 }
 function draw(dt, now) {
@@ -288,6 +307,7 @@ function draw(dt, now) {
   const { x, W, H, nar } = fit($('view'), 0.72, 1, 640), V = view(W, H, nar); move(dt, V); const { X, k, kx, top, base, fy, home } = V, st = K.st, him = home + K.him * kx, win = st === 'win';
   x.save(); x.beginPath(); x.rect(0, top, W, base - top); x.clip();
   const scene = Game.sheet(x, 'place', [K.n, r.at, r.L, r.p, r.shut].join(), W, H, g => { g.save(); g.beginPath(); g.rect(0, top, W, base - top); g.clip(); r.at === 'hall' ? GooseArt.hallway(g, V, r, K.n) : GooseArt.outdoors(g, V, r); g.restore(); }); Game.put(x, scene, 0, 0);
+  if (snowy()) for (const f of [1, 0]) for (const q of K.trail) if (q[1] === f) GooseArt.hole(x, home + q[0] * k, ground(V, f), k);
   const IN = 0.75 * k, OUT = (r.at === 'hall' ? 1.75 : 1.6) * k; if (r.at === 'hall') GooseArt.lamps(x, V, r, m => Math.max(K.all, Math.abs(m - him) < OUT * 0.8 ? 1 : 0));
   const dark = () => { const a = (r.at === 'hall' ? 0.74 : 0.5) * (1 - K.all), g = x.createLinearGradient(him - OUT, 0, him + OUT, 0), c = q => `rgba(9,17,36,${(a * q).toFixed(3)})`, s = (OUT - IN) / OUT / 2; for (const [p, q] of [[0, 1], [s, 0], [1 - s, 0], [1, 1]]) g.addColorStop(p, c(q)); x.fillStyle = g; x.fillRect(0, top, W, base - top); }; dark(); if (r.at === 'hall') GooseArt.lit(x, V, r);
   if (st === 'aim' && K.heard && r.how !== 'walk' || st === 'walk') Drag.lit(x, 'gd', x => aimAt(x, V));
@@ -301,12 +321,17 @@ function draw(dt, now) {
   if (down) { shade(cx, 0.44); net(x, G, -hold.a, k, 0, 0.8, short); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; GooseArt.goose(x, cx - 0.06 * k + j, fy, k * 0.92, { t: Kit.reduce ? 0 : K.now, low: 1, open: K.n === 4 && K.t > 0.4 && g ? 0.8 : 0, look: 0.06, mood: 'cross', keys: K.n < 4 || K.t < 0.4 ? 'beak' : 0, shake: Kit.reduce ? 0 : 0.5 * Math.max(0, 1 - K.t * 0.6) }); } else decoy(x, r.at, cx, fy, k); }
   /* Mr. Li */
   if (r.how === 'rail') phone(x, home + 0.47 * k, fy - RAIL * k, k, (st === 'clap' || st === 'slow') && E.some(q => K.t >= q.t && K.t < q.t + 0.035));
-  shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'later' || st === 'slow'; if (idle) stand(x, him - 0.42 * k, fy, k);
-  const q = { mood: 'smile' }, tw = K.st === 'clap' ? K.t : 9; if (idle && r.how === 'honk') { q.hand = [0.25, 1.5]; q.pole = () => glasses(x, him, fy, k); q.mood = K.heard ? 'smile' : 'hush'; } else if (idle && r.how === 'rail') { q.hand = [0.36, 0.86]; q.mood = K.heard ? 'smile' : 'hush'; } else if (st === 'clap') { q.clap = tw < 0 ? soft(1 - Math.abs(tw / LEAD + 0.36) / 0.64 > 0 && tw < -LEAD * 0.36 ? 0 : (tw + LEAD * 0.36) / (LEAD * 0.36)) : 1; if (tw < -LEAD * 0.36) q.clap = 0; q.mood = tw > 0.1 ? 'hush' : 'smile'; if (tw > 0.5) q.clap = null; } else if (st === 'slow' && claps()) { q.clap = K.t < 0 ? soft(1 + K.t / 0.034) : K.t < 0.07 ? 1 : null; q.mood = 'hush'; }
+  shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'later' || st === 'slow'; if (idle) stand(x, him - (r.how === 'honk' ? 0.28 : 0.42) * k, fy, k);
+  const q = { mood: 'smile' }, tw = K.st === 'clap' ? K.t : 9; if (idle && r.how === 'honk') { q.hand = [0.25, 1.5]; q.pole = () => glasses(x, him, fm, k, 1); q.mood = K.heard ? 'smile' : 'hush'; } else if (idle && r.how === 'rail') { q.hand = [0.36, 0.86]; q.mood = K.heard ? 'smile' : 'hush'; } else if (st === 'clap') { q.clap = tw < 0 ? soft(1 - Math.abs(tw / LEAD + 0.36) / 0.64 > 0 && tw < -LEAD * 0.36 ? 0 : (tw + LEAD * 0.36) / (LEAD * 0.36)) : 1; if (tw < -LEAD * 0.36) q.clap = 0; q.mood = tw > 0.1 ? 'hush' : 'smile'; if (tw > 0.5) q.clap = null; } else if (st === 'slow' && claps()) { q.clap = K.t < 0 ? soft(1 + K.t / 0.034) : K.t < 0.07 ? 1 : null; q.mood = 'hush'; }
   if (st === 'walk' || st === 'home') { q.walk = K.walked; q.hold = hold; q.lean = 4; q.mood = st === 'home' ? 'ouch' : 'smile'; } if (st === 'net' || down) { q.hold = hold; q.lean = mix(4, 24, u); q.dip = 0.12 * u; } if (win) q.mood = 'glee'; if (st === 'miss') { if (K.end === 'net') q.mood = K.t < 1 ? 'wow' : 'ouch'; else { q.hold = hold; q.lean = -9 * Math.exp(-K.t * 1.6); q.mood = 'ouch'; } } q.snow = K.snow;
+  /* in the snow: his feet in their holes, and the binoculars on their strap */
+  let feet = null, lift = 0, deep = 0, fm = fy; /* deep: how much lower he stands, until he bends down with the net */ if (snowy()) { const B = st === 'in' ? inWay(V) : st === 'home' ? Math.abs(K.from * kx) / k : st === 'walk' && K.u ? K.walked / K.u : 0; feet = st === 'in' ? gait(inAt(K.t, B), B).feet : st === 'walk' ? gait(K.walked, B).feet : st === 'home' ? gait(B - K.walked, B).feet : REST; deep = 0.09 * (1 - u); fm = fy + deep * k; G[1] += deep * k; q.feet = feet.map(([a, b, c]) => [a, b + deep, c]); }
+  if (st === 'in') { const p = soft((K.t - ENTER) / PLANT); lift = soft((K.t - ENTER - PLANT + 0.08) / LIFT); q.walk = inAt(K.t, inWay(V)); q.lean = 4 * (1 - p); hold.a = mix(120, 94, p) * D; hold.g = [mix(0.22, -0.327, p), mix(1.12, 1.09, p) + 0.08 * Math.sin(Math.PI * p)]; q.hold = hold; G[0] = him + hold.g[0] * k; G[1] = fm - hold.g[1] * k; if (p >= 1) q.walk = null; if (p) { q.near = [mix(mix(0.32, 0.23, p), 0.25, lift) + 0.05 * Math.sin(Math.PI * lift), mix(mix(0.95, 1.05, p), 1.5, lift)]; q.let = lift; q.mood = lift > 0.9 ? 'hush' : 'smile'; } }
+  const slide = st === 'in' ? 0.67 * soft((K.t - ENTER) / PLANT) : 0;
   /* over his shoulder it lies behind him, for the swing it comes round to the front. When he walks home the picture of him is turned round, net and all */
-  const carry = q.hold && !u; if (carry) q.pole = () => net(x, G, -hold.a, k, 2); else if (q.hold) q.pole = () => net(x, G, -hold.a, k, 1, down ? 0.8 : 0, short, down ? 0 : -0.12 * Math.sin(Math.PI * u));
-  x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } if (carry) net(x, G, -hold.a, k, 1); man(x, him, fy, k, q); x.restore();
+  const carry = q.hold && !u; if (carry) q.pole = () => { if (slide < 0.1) net(x, G, -hold.a, k, 2, 0, slide); if (snowy()) glasses(x, him, fm, k, lift); }; else if (q.hold) q.pole = () => net(x, G, -hold.a, k, 1, down ? 0.8 : 0, short, down ? 0 : -0.12 * Math.sin(Math.PI * u));
+  x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } if (carry) net(x, G, -hold.a, k, 1, 0, slide); if (slide >= 0.1) net(x, G, -hold.a, k, 2, 0, slide); /* his far hand puts it down behind him */ man(x, him, fm, k, q); x.restore();
+  if (feet) { for (const f of [1, 0]) if (feet[f][1] < 0.02 - SINK[f]) GooseArt.brim(x, him + K.face * feet[f][0] * k, ground(V, f), k, K.face); for (const [a, f, t] of K.kicks) GooseArt.kick(x, home + a * k, ground(V, f), k, K.now - t); }
   /* once he is through the doorway, the wall on our side of it hides him */ if (r.at === 'hall' && !r.shut && him > door - 1.9 * k) { x.save(); GooseArt.nearSide(x, V, r); x.clip(); Game.put(x, scene, 0, 0); dark(); x.restore(); }
   if (win) { trip(x, V, soft(K.t / 0.7)); }
   if (st === 'miss' && K.end === 'bump' && K.t < 1.3) stars(x, him + 0.16 * k, fy - 1.72 * k, k);
@@ -321,9 +346,10 @@ function tease(x, V, him, to) {
   GooseArt.goose(x, a, b, z, { left: right, open: o, rise: 0.25 + 0.75 * o, look: 0.05 + 0.16 * o, wing: 1, keys: 'wing', mood: 'smug', rim: 1, shake: still ? 0 : clamp((t - 0.8) * 4, 0, 1) * clamp((2.7 - t) * 3, 0, 1) * 0.5, t: still ? 0 : t }); if (o > 0.5) { const s = nar ? 25 : 38, h = width(x, 'HONK!', s, 900) / 2 + 6, d = right ? -1 : 1; Game.label(x, 'HONK!', clamp(a + d * 0.3 * z, h, W - h), Math.max(top + s * 0.62, b - 0.86 * z - s * 0.5), { s, w: 900, c: '#ffe04a' }); }
 }
 /* level 2: his binoculars, and what he sees in them. No scale and no place on the ground, so the picture doesn't give the distance away. t: seconds since the honk, below 0: none */
-function glasses(x, a, b, k) { const e = clamp(k * 0.017, 1.1, 2.2), Q = q => q.map(p => p.map((v, i) => i % 2 ? b - v * k : a + v * k)); form(x, Q([[0.13, 1.575], [0.13, 1.645], [0.2, 1.655], [0.21, 1.675], [0.315, 1.68], [0.315, 1.55], [0.21, 1.555], [0.2, 1.57]]), '#2f3c50', e); form(x, Q([[0.3, 1.545], [0.3, 1.685], [0.335, 1.685], [0.335, 1.545]]), '#8fc3e6', e * 0.8); pen(x, Q([[0.145, 1.61], [0.27, 1.62]]), '#5b6d86', Math.max(1, 0.014 * k)); }
+/* on their strap round his neck. up: 0 hanging on his chest, 1 at his eyes */
+function glasses(x, a, b, k, up = 1) { const e = clamp(k * 0.017, 1.1, 2.2), hang = 1 - up; for (const [c, w] of [[INK, 0.02 * k + 1.2 * e], ['#5b6d86', 0.02 * k]]) pen(x, [[a - 0.01 * k, b - (1.45 - 0.05) * k], [a + 0.13 * k, b - mix(1.24, 1.3, up) * k, a + (0.18 - 0.02 * hang) * k, b - (1.57 - 0.5 * hang) * k]], c, w); a -= 0.02 * hang * k; b += 0.45 * hang * k; const Q = q => q.map(p => p.map((v, i) => i % 2 ? b - v * k : a + v * k)); form(x, Q([[0.13, 1.575], [0.13, 1.645], [0.2, 1.655], [0.21, 1.675], [0.315, 1.68], [0.315, 1.55], [0.21, 1.555], [0.2, 1.57]]), '#2f3c50', e); form(x, Q([[0.3, 1.545], [0.3, 1.685], [0.335, 1.685], [0.335, 1.545]]), '#8fc3e6', e * 0.8); pen(x, Q([[0.145, 1.61], [0.27, 1.62]]), '#5b6d86', Math.max(1, 0.014 * k)); }
 function lens(x, V, t) {
-  const { W, nar, top, k, home, fy } = V, R = nar ? 0.86 * k : 0.8 * k, a = W * (nar ? 0.56 : 0.42), b = top + R + (nar ? 9 : 12), g = 0.62 * R, o = t < 0 || t > 0.42 ? 0 : soft(t / 0.02) * soft((0.42 - t) / 0.06), e = nar ? 3 : 4, shape = (z = 0) => { x.beginPath(); for (const s of [-1, 1]) { x.moveTo(a + s * g + R + z, b); x.arc(a + s * g, b, R + z, 0, TAU); } };
+  const { W, nar, top, k, home, fy } = V, R = nar ? 0.86 * k : 0.8 * k, a = Math.max(W * (nar ? 0.56 : 0.42), home + 0.55 * k + 1.62 * R), b = top + R + (nar ? 9 : 12), g = 0.62 * R, o = t < 0 || t > 0.42 ? 0 : soft(t / 0.02) * soft((0.42 - t) / 0.06), e = nar ? 3 : 4, shape = (z = 0) => { x.beginPath(); for (const s of [-1, 1]) { x.moveTo(a + s * g + R + z, b); x.arc(a + s * g, b, R + z, 0, TAU); } };
   for (const [u, v, s] of [[0.42, 1.8, 0.035], [0.62, 1.95, 0.055], [0.9, 2.1, 0.08]]) disc(x, home + u * k, fy - v * k, s * k, '#f4f8fc', INK, 1.6); shape(e + 2); x.fillStyle = INK; x.fill(); shape(e); x.fillStyle = '#f4f8fc'; x.fill();
   x.save(); shape(); x.clip(); const l = a - g - R, w = 2 * (g + R), h = b + 0.42 * R; ['#1a2c50', '#20365e', '#29426d', '#34507d'].forEach((c, i) => { x.fillStyle = c; x.fillRect(l, b - R + i * 1.42 * R / 4, w, 1.42 * R / 4 + 1); }); x.fillStyle = '#e4edf8'; for (const [p, q] of [[0.12, 0.3], [0.3, 0.14], [0.52, 0.22], [0.74, 0.12], [0.9, 0.34], [0.2, 0.5]]) x.fillRect(l + p * w, b - R + q * 1.4 * R, 1.6, 1.6);
   form(x, [[l, h + 2], [l + 0.2 * w, h - 0.1 * R, l + 0.45 * w, h], [l + 0.75 * w, h + 0.1 * R, l + w, h - 0.05 * R], [l + w, b + R], [l, b + R]], '#dbe8f2', 1.6, '#8ba9c4'); x.fillStyle = 'rgba(16,28,46,.25)'; x.beginPath(); x.ellipse(a + 0.12 * R, h + 0.2 * R, 0.62 * R, 0.08 * R, 0, 0, TAU); x.fill();
@@ -410,13 +436,13 @@ function panel() {
   Sfx.bank.railtoot = { s: 0.5, top: 0.13, soft: 0.6, make(o, R, k, n) { goose([[0, 1]])(o, R, k, n); const g = Math.exp(-Math.PI * 55 / R), c = 2 * g * Math.cos(TAU * 2700 / R); let p = 0, y1 = 0, y2 = 0; for (let i = 0; i < o.length; i++) { const h = o[i] - p, y = h + c * y1 - g * g * y2; p = o[i]; y2 = y1; y1 = y; o[i] = 1.4 * h + 0.03 * y; } } };
   /* keys on a ring: a few light taps of steel, each dying away quickly */
   Sfx.bank.jingle = { s: 0.8, top: 0.1, soft: 0.7, make(o, R, k, n) { for (const [at, h, a] of [[0, 1, 0.8], [0.055, 1.13, 0.5], [0.13, 0.94, 1], [0.21, 1.21, 0.6], [0.3, 1.04, 0.9], [0.36, 0.9, 0.4], [0.47, 1.17, 0.7], [0.56, 1, 0.4]]) for (const [f, d, b] of [[3150, 0.03, 1], [4720, 0.022, 0.7], [6900, 0.014, 0.5]]) { const w = TAU * f * h / R; for (let i = 0, j = Math.round(at * R); i < 0.16 * R && j < o.length; i++, j++) { const t = i / R; o[j] += a * b * Math.min(1, t / 0.0004) * Math.exp(-t / d) * Math.sin(w * i) + (t < 0.002 ? 0.25 * a * n() : 0); } } } };
-  Sfx.use('handclap', 'clapback', 'honk', 'toot', 'railtoot', 'thud', 'jingle');
+  Sfx.use('handclap', 'clapback', 'honk', 'toot', 'railtoot', 'thud', 'jingle', 'snowstep');
 }
 $('gcl').onclick = clap; $('ggo').onclick = send; $('gnew').onclick = hunt; $('gd').oninput = () => { const w = r.how === 'walk'; $('gdo').textContent = f($('gd').value, w ? 2 : 1) + (w ? ' m/s' : ' m'); };
 $('view').addEventListener('click', () => { if (Game.on && K.st === 'aim' && !K.heard) clap(); });
 document.addEventListener('keydown', e => { if (!Game.on || window.Over && Over.on || e.key !== ' ' || e.repeat || e.target.closest && e.target.closest('button,input,select,a,summary,dialog,[tabindex]:not(.stage)')) return; e.preventDefault(); if (K.st === 'win') send(); else clap(); });
-hunt(); Game.setup({ canvas: 'view', aria: 'A long dark hallway from the side. Mr. Li stands at one end with a landing net. Under it, a screen shows the clap and its echoes on a time axis.', draw, leave() { Sfx.cut(); if (K.st === 'win') return; if (K.st === 'miss' || K.st === 'home') { if (!K.tries) return place(K.n); } K.st = 'aim'; K.him = 0; K.face = 1; ask(); } });
-if (window.__test) window.GameTest = { K, get r() { return r; }, set r(v) { r = v; E = echoes(v); K.ui = ''; }, get E() { return E; }, hide, echoes, slips, answer, goalOf, speed, place, clap, send };
+hunt(); Game.setup({ canvas: 'view', aria: 'A long dark hallway from the side. Mr. Li stands at one end with a landing net. Under it, a screen shows the clap and its echoes on a time axis.', draw, leave() { Sfx.cut(); if (K.st === 'win') return; if (K.st === 'in') return place(K.n); if (K.st === 'miss' || K.st === 'home') { if (!K.tries) return place(K.n); } K.st = 'aim'; K.him = 0; K.face = 1; ask(); } });
+if (window.__test) window.GameTest = { K, get r() { return r; }, set r(v) { r = v; E = echoes(v); K.ui = ''; }, get E() { return E; }, hide, echoes, slips, answer, goalOf, speed, place, clap, send, arrive };
 }
 </script>
 <script src="../assets/lab.js?v=4"></script>

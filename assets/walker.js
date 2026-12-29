@@ -4,6 +4,9 @@
                                  A foot on the ground stays put when walk grows as fast as he moves. It returns where his near hand is, in pixels
    Walker.head(x, a, b, r, turn, mood)   his head alone. mood: 'wow', 'glee', 'ouch', 'hush' or nothing
    Walker.about(x, px, py, k, o) he turns round toward us, a solid body all the way. Walker.aboutAt(t, A, B, d, D) gives its o
+   Walker.head also takes o = { mood, specs: 0 to 1, his glasses slid down, bare: no glasses, hair, skin, style: 'long', 'bun' or 'cap', cap: its colour } in place of mood, for other people and for the back of a head
+   Walker.round(x, px, py, k, a, o)  he stands on (px, py), a solid body turned to any angle a, with both hands on something in front of him (Hammer Throw)
+   Walker.above(x, px, py, k, a, o)  the same man seen from straight above
    Walker.limb, form, pen, box, joint, dark, soft   the pens it is drawn with */
 const Walker = (() => {
   const { TAU, D, clamp, mix } = Kit;
@@ -86,26 +89,43 @@ const Walker = (() => {
   const CROWN = [[[-6.6, 5], [-9.7, 1.2]], [[-11.2, 2, -11.2, -4], [-11.3, -2, -10.9, -5.4]], [[-11.4, -11, -5, -12.8], [-10.2, -12.4, -4.2, -13.2]], [[1, -15.2, 6.8, -12.4], [1.2, -15.2, 6.4, -12.4]], [[11, -10, 9.6, -5.4], [11, -10.2, 10.9, -4.6]], [[8.8, -4.6, 8, -3.8], [10.6, -1, 9.7, 1.2]]];
   const FRINGE = [[[8, -3.8], [9, -2.4]], [[6.8, -6.2], [8, -5.2]], [[5, -3.6], [5.6, -3.8]], [[3.4, -6], [3.2, -6.4]], [[1.4, -3.4], [0.6, -4]], [[0.1, -1.6], [-2, -6.3]], [[-0.4, 1], [-4.4, -3.9]], [[-1.9, 0.6], [-6.8, -5.4]], [[-2.4, -1.6], [-8, -4]], [[-4.7, -1], [-9, -2.4]], [[-4.4, 3.6], [-9.3, 0.6]]];
   const SHINE = [[[-8, -5], [-7.6, -7]], [[-6, -10, -1, -11], [-5.6, -10.4, -1.6, -11.4]], [[-4, -5], [-2.6, -7.8]], [[-1, -9.4, 4, -10.4], [-0.4, -10.4, 3.4, -11.4]], [[1.6, -6.4], [3, -7.6]], [[4, -8.8, 7, -9.2], [5.4, -9.6, 8.2, -8.8]]];
-  /* th: which way his head points, in radians */
-  function headAt(x, a, b, r, th) {
-    const c = Math.abs(Math.cos(th)), u = Math.max(0, Math.sin(th)), e = clamp(r * 0.13, 1.1, 2.4) * 10 / r, z = Math.max(1, 6 / r), w = 1 - (1 - u) ** 2, X = (f, l) => f * c - l * u /* f: in front of the middle of his head, l: out to the side that we see at first */;
+  /* th: which way his head points, in radians: 0 right, a quarter turn toward us, half a turn left, three quarters away from us.
+     o: { mood: 'wow', 'glee', 'ouch', 'wink', 'proud' or nothing, specs: how far his glasses have slid down his nose, 0 to 1. For other people: bare: true (no glasses), hair, skin (colours), style: 'long', 'bun' or 'cap', cap: its colour } */
+  const BACK = [[[-6.6, 5], [-9.3, 4.2]], [[-11.2, 2, -11.2, -4], [-11.3, -1, -10.9, -5.4]], [[-11.4, -11, -5, -12.8], [-10.2, -12.4, -4.2, -13.2]], [[1, -15.2, 6.8, -12.4], [1.2, -15.2, 6.4, -12.4]], [[11, -10, 9.6, -5.4], [11, -10.2, 10.9, -4.6]], [[8.8, -4.6, 8, -3.8], [11.2, -1, 9.4, 3]], [[6.8, -6.2], [9, 5.4]], [[5, -3.6], [8, 5]], [[3.4, -6], [7, 7.4]], [[1.4, -3.4], [5.4, 6.8]], [[0.1, -1.6], [3.8, 8.8]], [[-0.4, 1], [1.8, 7.6]], [[-1.9, 0.6], [0.2, 9.2]], [[-2.4, -1.6], [-1.8, 7.6]], [[-4.7, -1], [-4, 8.8]], [[-4.4, 3.6], [-7.4, 7]]];
+  function headAt(x, a, b, r, th, o = {}) {
+    const c = Math.abs(Math.cos(th)), u = Math.max(0, Math.sin(th)), away = Math.max(0, -Math.sin(th)), e = clamp(r * 0.13, 1.1, 2.4) * 10 / r, z = Math.max(1, 6 / r), w = 1 - (1 - Math.max(u, away)) ** 2, X = (f, l) => f * c - l * u /* f: in front of the middle of his head, l: out to the side that we see at first */, SK = o.skin || SKIN, HR = o.hair || '#1b1d26', SH = o.hair ? 'rgba(255,255,255,.35)' : '#5d6980', mood = o.mood, slip = 3.6 * (o.specs || 0);
     if (!ROUND) { const s = flat(FACE), f = flat('M9.3 -3Q9.6 4.8 5.8 8Q3 10.4 0 10.4Q-3 10.4 -5.8 8Q-9.6 4.8 -9.3 -3Q-8.8 -10 0 -10Q8.8 -10 9.3 -3Z'); ROUND = Array.from({ length: 160 }, (_, i) => { const t = i / 160 * TAU; return [Math.cos(t), Math.sin(t), reach(s, t), reach(f, t)]; }); }
     const m = q => q.map(([s, f]) => s.map((v, i) => mix(v, f[i], w))), P = (q, close) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); if (close) x.closePath(); }, fill = q => { x.fillStyle = q; x.fill(); }, edge = (q, n) => { x.strokeStyle = q; x.lineWidth = n; x.stroke(); };
-    const face = () => { x.beginPath(); ROUND.forEach(([p, q, s, f], i) => { const g = mix(s, f, w); x[i ? 'lineTo' : 'moveTo'](p * g, q * g); }); x.closePath(); }, ear = (p, al) => { x.save(); x.globalAlpha *= al; x.beginPath(); x.ellipse(p, 1.7, mix(1.5, 1.7, u), 2.5, 0, 0, TAU); fill(SKIN); edge(INK, e * 0.7); x.restore(); };
+    const face = () => { x.beginPath(); ROUND.forEach(([p, q, s, f], i) => { const g = mix(s, f, w); x[i ? 'lineTo' : 'moveTo'](p * g, q * g); }); x.closePath(); }, ear = (p, al) => { x.save(); x.globalAlpha *= al; x.beginPath(); x.ellipse(p, 1.7, mix(1.5, 1.7, u), 2.5, 0, 0, TAU); fill(SK); edge(INK, e * 0.7); x.restore(); };
     x.save(); x.translate(a, b); x.scale(r / 10 * (Math.cos(th) < 0 ? -1 : 1), r / 10); x.lineJoin = x.lineCap = 'round';
+    if (away > 0.001) { /* the back of his head: his hair comes round and hides his face, down to the nape of his neck. The rim of his glasses is the last thing to go */
+      if (away > 0.5) for (const g of [1, -1]) if (g > 0 || away > 0.72) ear(-3.1 * c + g * 9.7 * away, 1); face(); fill(SK); edge(INK, e);
+      if (!o.bare && away < 0.55) { P([[mix(-3, 5, away), -0.2], [9.2 * c, -0.7], [9.2 * c, 2.4]]); edge(INK, 1.5 * z); }
+      P(BACK.map(([s, f]) => s.map((v, i) => mix(v, f[i], w))), 1); fill(HR); edge(INK, e); for (const q of [[[-7, -6], [-5, -10.4, -1, -11.2]], [[-1.6, -6.6], [0, -9.6, 4, -10.6]], [[-5, 1], [-4.4, 4, -4.6, 5.4]], [[3, 0], [3.4, 3.4, 3, 5]]].slice(0, away > 0.6 ? 4 : 2)) { P(q); edge(SH, 1.1); }
+      if (away <= 0.5) ear(-3.2 * c + 8.4 * away, 1); x.restore(); return;
+    }
+    if (o.style === 'long' || o.style === 'bun') { if (o.style === 'bun') { x.beginPath(); x.arc(mix(-9, 0, u), mix(-9, -14.6, u), 4.4, 0, TAU); fill(HR); edge(INK, e); } else { P([[-10, -6], [-13.6, 5, -12, 14], [-9.6, 17.4, -6.4, 15.6], [-6, 8], [mix(-1, 6, u), 8], [mix(-1, 6.4, u), 15.6], [mix(1, 9.6, u), 17.4, mix(2, 12, u), 14], [mix(4, 13.6, u), 5, mix(6, 10, u), -6]], 1); fill(HR); edge(INK, e); } }
     /* the ear on the far side comes out from behind his cheek, and the near one slides back behind it */
     if (u > 0.5) ear(X(-3, -9.7), 1); if (u > 0.8) ear(X(-3, 9.7), 1);
-    face(); fill(SKIN); x.save(); x.clip(); P(m([[[-4.8, 7.4], [-6.4, 6.6]], [[0, 10.2, 4.4, 9.6], [-3, 11, 0, 11]], [[8.4, 9.4, 8.6, 6.6], [3, 11, 6.4, 6.6]], [[4, 8.4, -1, 5.6], [0, 11.4, -6.4, 6.6]]]), 1); fill(dark(SKIN, 0.9)); x.restore(); face(); edge(INK, e);
-    P([...m(CROWN), ...m(FRINGE)], 1); fill('#1b1d26'); edge(INK, e); { const q = m(SHINE); for (const i of [0, 2, 4]) { P([q[i], q[i + 1]]); edge('#5d6980', 1.1); } }
+    face(); fill(SK); x.save(); x.clip(); P(m([[[-4.8, 7.4], [-6.4, 6.6]], [[0, 10.2, 4.4, 9.6], [-3, 11, 0, 11]], [[8.4, 9.4, 8.6, 6.6], [3, 11, 6.4, 6.6]], [[4, 8.4, -1, 5.6], [0, 11.4, -6.4, 6.6]]]), 1); fill(dark(SK, 0.9)); x.restore(); face(); edge(INK, e);
+    P([...m(CROWN), ...m(FRINGE)], 1); fill(HR); edge(INK, e); { const q = m(SHINE); for (const i of [0, 2, 4]) { P([q[i], q[i + 1]]); edge(SH, 1.1); } }
+    if (o.style === 'cap') { P([[mix(-10.6, -10.9, u), -3.6], [mix(-11, -11, u), -14, 0, -14], [mix(10, 11, u), -14, mix(9.6, 10.9, u), -3.6]], 1); fill(o.cap || '#e5484d'); edge(INK, e); P([[mix(2, -9, u), -4.6], [mix(10, 0, u), mix(-7.4, -7, u), mix(16, 9, u), mix(-4.4, -4.6, u)], [mix(10, 0, u), mix(-2.6, -0.6, u), mix(2, -9, u), mix(-2.8, -2.6, u)]], 1); fill(dark(o.cap || '#e5484d')); edge(INK, e * 0.8); }
     if (u <= 0.8) ear(X(-3.2, 9.7 * 0.85), 1);
     /* his face, laid over the front of his head: the far half comes into view as he turns. It never leaves the outline */
-    const eye = l => X(6.55, l), out = l => X(4.3, 7.5 * l), inn = l => X(8.4, 1.4 * l);
+    const eye = l => X(6.55, l), out = l => X(4.3, 7.5 * l), inn = l => X(8.4, 1.4 * l), up = mood === 'wow' ? -1.5 : mood === 'proud' ? -0.6 : 0;
     x.save(); face(); x.clip();
-    for (const l of [1, -1]) if (l > 0 || u > 0.35) { const p = eye(4.35 * l); x.beginPath(); x.ellipse(p, 0, 1, 1.4, 0, 0, TAU); fill(INK); const q = [out(l), inn(l)]; P([[mix(q[0], q[1], 0) - (l > 0 ? 0.4 : 0), -3.9], [(q[0] + q[1]) / 2, -5.1, q[1], -4]]); edge('#1b1d26', 1.5 * z); }
+    for (const l of [1, -1]) if (l > 0 || u > 0.35) { const p = eye(4.35 * l), shut = mood === 'glee' || mood === 'wink' && l > 0; x.beginPath();
+      if (mood === 'wow') { x.ellipse(p, 0, 1.85, 2.4, 0, 0, TAU); fill('#fff'); edge(INK, 0.9); x.beginPath(); x.ellipse(p + 0.3 * c, 0.2, 0.95, 1, 0, 0, TAU); fill(INK); } else if (shut) { P([[p - 1.5, 0.8], [p, -1.8, p + 1.5, 0.8]]); edge(INK, 1.4 * z); } else if (mood === 'ouch') { P([[p - 1.3 * l, -1.5], [p + 1.2 * l, 0.1], [p - 1.3 * l, 1.6]]); edge(INK, 1.4 * z); } else { x.ellipse(p, 0, 1, 1.4, 0, 0, TAU); fill(INK); }
+      if (o.style !== 'cap') { const q = [out(l), inn(l)]; P([[mix(q[0], q[1], 0) - (l > 0 ? 0.4 : 0), -3.9 + up], [(q[0] + q[1]) / 2, -5.1 + up, q[1], -4 + up]]); edge(o.hair ? dark(HR, 0.8) : '#1b1d26', 1.5 * z); } }
     if (u > 0.2) { x.save(); x.globalAlpha *= clamp((u - 0.2) * 3, 0, 1); P([[X(9, 0) + 0.2, 1.6], [X(10.4, 0) + 1.2 * c + 0.5, 3.6, X(9, 0) - 0.7, 3.7]]); edge('rgba(120,66,34,.8)', 0.9 * z); x.restore(); }
-    P([[X(4.4, 3.2), 5.5], [X(6.4, 0.2), 7.8, X(9.4, -3.2), mix(6, 5.5, u)]]); edge(INK, 1.3 * z); x.restore();
-    for (const l of [-1, 1]) { const p = out(l), q = inn(l); if (l < 0 && p - q < 1.8) continue; P([[p, -2.9], [q, -2.9], [q, 2.5], [p, 2.5]], 1); fill('rgba(255,255,255,.3)'); edge(INK, 1.6 * z); }
-    P([[X(-3, 9), -0.2], [out(1), -0.7]]); edge(INK, 1.5 * z); P([[inn(1), -0.6], [Math.max(inn(-1), inn(1) + 0.8 * c), -0.6]]); edge(INK, 1.4 * z); if (u > 0.75) { P([[out(-1), -0.7], [X(-3, -9), -0.2]]); edge(INK, 1.4 * z); }
+    const A = [X(4.4, 3.2), 5.5], M = X(8.6, 0.2), B = [X(9.4, -3.2), mix(6, 5.5, u)];
+    if (mood === 'wow') { x.beginPath(); x.ellipse(M, 6.9, mix(1.5, 2, u), 2, 0, 0, TAU); fill('#5b1d22'); edge(INK, z); }
+    else if (mood === 'glee' || mood === 'wink') { const q = [[A[0] - 0.4, 4.8], [(A[0] + B[0]) / 2, 5.8, B[0] + 0.4, 4.9], [B[0], 9.4, (A[0] + B[0]) / 2, 9.2], [A[0], 9, A[0] - 0.4, 4.8]]; P(q, 1); fill('#5b1d22'); x.save(); x.clip(); P([[A[0] - 1, 4], [B[0] + 1, 4], [B[0] + 1, 5.9], [(A[0] + B[0]) / 2, 6.7, A[0] - 1, 5.9]], 1); fill('#fff'); x.restore(); P(q, 1); edge(INK, z); }
+    else if (mood === 'ouch') { P([[A[0], 7], [mix(A[0], M, 0.6), 5, M, 6.6], [mix(M, B[0], 0.5), 7.8, B[0], 6]]); edge(INK, 1.3 * z); }
+    else if (mood === 'proud') { P([[A[0], 5.2], [M, 8.6, B[0], 5.2]]); edge(INK, 1.4 * z); P([[A[0] - 0.8, 4.4], [A[0] - 0.2, 5, A[0] - 0.4, 6]]); edge(dark(SK, 0.7), 0.8 * z); }
+    else { P([A, [X(6.4, 0.2), 7.8, ...B]]); edge(INK, 1.3 * z); } x.restore();
+    if (!o.bare) { for (const l of [-1, 1]) { const p = out(l), q = inn(l); if (l < 0 && p - q < 1.8) continue; P([[p, -2.9 + slip], [q, -2.9 + slip], [q, 2.5 + slip], [p, 2.5 + slip]], 1); fill('rgba(255,255,255,.3)'); edge(INK, 1.6 * z); }
+      P([[X(-3, 9), -0.2 + slip * 0.35], [out(1), -0.7 + slip]]); edge(INK, 1.5 * z); P([[inn(1), -0.6 + slip], [Math.max(inn(-1), inn(1) + 0.8 * c), -0.6 + slip]]); edge(INK, 1.4 * z); if (u > 0.75) { P([[out(-1), -0.7 + slip], [X(-3, -9), -0.2 + slip * 0.35]]); edge(INK, 1.4 * z); } }
     x.restore();
   }
   /* q: { th: { head, top, hip, feet: [his right, his left] }, in radians, feet: where each foot is, [right along the hallway, toward us, up, how far its heel is up], hips: their height, swing: his arms } */
@@ -168,5 +188,63 @@ const Walker = (() => {
     const r = B - A, long = r >= 0.95, n = long ? 0.95 : 0.8, m = (A + B) / 2, s = m - n / 2; if (t < Math.min(A, s) || t > Math.max(B, s + n)) return null;
     const u = clamp((t - s) / n, 0, 1); return { u, still: long ? clamp(Math.min(t - A, B - t) / 0.25, 0, 1) : clamp(3 * Math.min(u, 1 - u), 0, 1), a: t <= B ? Math.min(d, D) : 2 * D - d, b: t >= B ? d : 2 * D - Math.min(d, D) };
   }
-  return { INK, SKIN, about, aboutAt, headAt, man, head, limb, form, pen, box, joint, dark, soft, trace };
+  /* ---- Mr. Li from any side, and from above ---- */
+  /* th: which way he faces, in radians: 0 right, a quarter turn (Math.PI / 2) toward us, half a turn left, three quarters away from us.
+     q: { th, head: the way his head points if not the same, lean: how far he leans back (radians), pitch: how far we look down on him (0.2), hips: their height, mood, specs, bib: words on his number,
+          grip: where both hands hold on, [right, up, toward us] in metres from the point under him, or hands: [his right, his left], each such a point or null for an arm that hangs,
+          feet: [his right, his left], each [ahead, to his right, up] in metres, nod: his chin down,
+          extra: [[depth, draw], ...] things that stand among his parts: a depth above 0.35 is in front of all of him, under -0.35 behind all of him }
+     It returns the place of a point [right, up, toward us] on the picture, as a function */
+  function round(x, px, py, k, q) {
+    const e = clamp(k * 0.02, 1.1, 2.4), T = 0.5, h0 = q.hips || 0.9, th = q.th, cb = Math.cos(q.pitch === undefined ? 0.2 : q.pitch), sb = Math.sin(q.pitch === undefined ? 0.2 : q.pitch), P = p => [px + p[0] * k, py - p[1] * k * cb + p[2] * k * sb], TOP = q.top || COAT, L = Math.sin(q.lean || 0), C = Math.cos(th), S = Math.sin(th);
+    /* f ahead of him, l to his right, y up from his hips along his leaning back: [right, up, toward us] */
+    const at = (f, l, y) => [(f - y * L) * C - l * S, h0 + y * Math.cos(q.lean || 0), (f - y * L) * S + l * C], ground = (f, l, y) => [f * C - l * S, y, f * S + l * C];
+    const bone = (a, b, p, r, pole) => { const v = [0, 1, 2].map(i => b[i] - a[i]), L0 = Math.hypot(...v) || 1, l = clamp(L0, Math.abs(p - r) + 1e-3, p + r - 1e-4), n = v.map(i => i / L0), s = (p * p + l * l - r * r) / (2 * l), h = Math.sqrt(Math.max(0, p * p - s * s)), d = pole[0] * n[0] + pole[1] * n[1] + pole[2] * n[2], g = pole.map((i, j) => i - d * n[j]), G = Math.hypot(...g) || 1; return [a.map((i, j) => i + n[j] * s + g[j] / G * h), a.map((i, j) => i + n[j] * l)]; };
+    const shade = (c, z) => z < -0.02 ? dark(c, mix(1, 0.78, clamp((-z - 0.02) / 0.08, 0, 1))) : c, parts = [...(q.extra || [])], feet = q.feet || [[-0.02, 0.13, 0], [0.04, -0.13, 0]];
+    [1, -1].forEach((l, i) => {
+      /* a leg: from under his sweater to a brown shoe */
+      const f = feet[i], H = at(0, 0.06 * l, 0), F = ground(...f), A = [F[0], F[1] + 0.09, F[2]], [K] = bone(H, A, ...LEG, [C - 0.3 * l * S, 0.1, S + 0.3 * l * C]);
+      parts.push([-0.4 + 0.2 * (H[2] + A[2]), () => {
+        const z = H[2] + A[2], c1 = shade(JEANS, z); limb(x, [A.map((v, j) => mix(v, K[j], 0.4)), A].map(P), [0.084 * k, 0.084 * k], z < -0.05 ? '#d5dce6' : '#fbfcfe', e);
+        x.save(); x.translate(...P(F)); x.scale(C < 0 ? -k : k, k); x.lineJoin = 'round'; const c = Math.abs(C), dn = 0.05 * Math.max(0, S), w = (v, r) => (v < 0 ? -1 : 1) * Math.hypot(v * c, r * S), X = { b: w(-0.088, 0.056), t: w(0.19, 0.06), a: w(-0.07, 0.05), n: w(0.054, 0.05), m: w(0.14, 0.057) }, tone = v => z < -0.05 ? dark(v, 0.8) : v, poly = (p, col) => { trace(x, p); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = INK; x.lineWidth = e / k; x.stroke(); };
+        poly([[X.b, -0.03], [X.b, -0.002], [mix(X.b, X.t, 0.3), -0.002 + dn * 0.8], [X.t, -0.012 + dn], [X.t, -0.03 + dn * 0.4]], tone('#2a2230')); poly([[X.a, -0.13], [X.b - 0.012 * c, -0.07, X.b, -0.028], [mix(X.b, X.t, 0.5), -0.026 + dn, X.t - 0.004, -0.026 + dn * 0.6], [X.t + 0.01 * c, -0.062, X.m, -0.074], [mix(X.n, X.m, 0.2), -0.084, X.n, -0.134]], tone('#8a4f28'));
+        if (S > -0.3 && k > 40) for (const v of [0.058, 0.074]) pen(x, [[v * c - 0.012 * c - 0.026 * S, -0.098 + (v - 0.058) * 1.1 + dn * 0.2], [v * c + 0.018 * c + 0.026 * S, -0.09 + (v - 0.058) * 1.1 + dn * 0.2]], '#f2dcc0', 0.009); x.restore();
+        cuffed(x, P(K), P(A), 0.115 * k, 0.114 * k, INK, e, () => limb(x, [H, K, A.map((v, j) => mix(v, K[j], 0.1))].map(P), [0.175 * k, 0.138 * k, 0.108 * k], c1, e));
+      }]);
+      /* an arm: to what he holds, or hanging at his side */
+      const sh = at(0.005, 0.145 * l, T - 0.085), to = q.hands ? q.hands[i] : q.grip, wr0 = to || at(0.05, 0.2 * l, -0.07), [E, W] = bone(sh, wr0, ARM[0], ARM[1] + (to ? 0.03 : 0), to ? [-0.4 * C - 0.7 * l * S, -0.8, -0.4 * S + 0.7 * l * C] : [-C, 0, -S]), dz = 0.25 * sh[2] + 0.75 * (E[2] + W[2]) / 2 - at(0, 0, T - 0.05)[2] * 0.6;
+      const part = to ? (Math.abs(dz) < 0.02 ? 0.02 * l * C : dz) * 1.2 + Math.sign(dz) * 0.02 : 0.28 * l * C + (l * C > -0.15 ? 0.05 : 0); parts.push([part, () => {
+        const z = sh[2], c1 = shade(TOP, z), sk = shade(SKIN, z * 0.7), [s, el, w] = [sh, E, W].map(P), a = Math.atan2(w[1] - el[1], w[0] - el[0]), len = Math.hypot(w[0] - el[0], w[1] - el[1]) / k, g = [Math.cos(a), Math.sin(a)], n = [g[1], -g[0]], u = clamp(len / 0.2, 0.45, 1), J = (o, v) => [w[0] + (g[0] * o * u + n[0] * v) * k, w[1] + (g[1] * o * u + n[1] * v) * k];
+        const palm = v => { const c2 = v ? INK : sk; limb(x, [J(0.005, 0), J(0.045, 0), J(to ? 0.062 : 0.095, 0)], [0.075 * k + v, 0.098 * k + v, (to ? 0.094 : 0.078) * k + v], c2, 0); limb(x, [J(0.02, 0.03 * (C < 0 ? -1 : 1)), J(0.06, 0.052 * (C < 0 ? -1 : 1))], [0.044 * k + v, 0.038 * k + v], c2, 0); }; palm(2 * e); palm(0); if (to && k > 60) for (const o of [0.045, 0.072]) pen(x, [J(o, -0.034), J(o + 0.004, 0.012)], dark(sk, 0.75), e * 0.6);
+        limb(x, [s, el, w], [0.125 * k, 0.106 * k, 0.088 * k], c1, e); { /* seen from the front or the back, the sleeve grows out of the shoulder with no line between them */ const u = soft((Math.abs(S) - 0.3) / 0.35), d = part > 0 ? u : 0; if (d > 0.02) { x.save(); shape(RING, null, 0); x.clip(); x.fillStyle = c1; x.beginPath(); x.arc(s[0], s[1], (0.0625 * k + e * 1.3) * d, 0, TAU); x.fill(); x.restore(); } } limb(x, [[mix(el[0], w[0], 0.84), mix(el[1], w[1], 0.84)], w], [0.09 * k, 0.088 * k], dark(c1, 0.84), 0);
+      }]);
+    });
+    /* his sweater goes round him: [height, ahead, behind, to each side] */
+    const span = (a, b, w) => { const s = S * w, z = v => Math.hypot(v * C, s); return C >= 0 ? [-z(b), z(a)] : [-z(a), z(b)]; }, mid = v => P(at(0, 0, v));
+    const shape = (R, col, n) => { const E = R.map(([v, a, b, w]) => { const m = mid(v), s = span(a, b, w); return [m[0] + s[0] * k, m[0] + s[1] * k, m[1]]; }), l = [...E.map(p => [p[1], p[2]]), ...E.slice().reverse().map(p => [p[0], p[2]])]; x.beginPath(); l.forEach((p, i) => { const o = l[i + 1]; if (!i) x.moveTo(...p); else if (!o || i === E.length - 1 || i === E.length) x.lineTo(...p); else x.quadraticCurveTo(...p, (p[0] + o[0]) / 2, (p[1] + o[1]) / 2); }); x.closePath(); x.lineJoin = 'round'; if (col) { x.fillStyle = col; x.fill(); } if (n) { x.strokeStyle = INK; x.lineWidth = n; x.stroke(); } };
+    const RING = [[-0.07, 0.098, 0.092, 0.128], [0.08, 0.108, 0.098, 0.132], [T * 0.4, 0.114, 0.106, 0.146], [T * 0.65, 0.113, 0.112, 0.162], [T - 0.09, 0.108, 0.118, 0.182], [T - 0.035, 0.092, 0.116, 0.178], [T + 0.01, 0.066, 0.098, 0.125], [T + 0.045, 0.046, 0.06, 0.066]];
+    parts.push([0, () => {
+      shape([[T - 0.02, 0.056, 0.05, 0.052], [T + 0.13, 0.05, 0.04, 0.05]], dark(SKIN, 0.88), e); shape(RING, S < -0.5 ? dark(TOP, 0.92) : TOP, 0); x.save(); shape(RING, null, 0); x.clip();
+      /* the half of him that is turned away from the light at the front is a little darker */
+      if (Math.abs(C) > 0.1) { const E = RING.map(([v, a, b, w]) => { const m = mid(v), s = span(a, b, w), g = C >= 0 ? 0 : 1; return [m[0] + s[g] * k, m[0] + mix(s[g], s[1 - g], 0.24 * Math.abs(C)) * k, m[1]]; }); form(x, [...E.map(p => [p[0] - Math.sign(C) * 4, p[2]]), ...E.slice().reverse().map(p => [p[1], p[2]])], dark(TOP, 0.86), 0); }
+      { const a = mid(-0.02), b = mid(-0.12); x.fillStyle = dark(TOP, 0.8); x.fillRect(a[0] - k, a[1], 2 * k, b[1] - a[1] + 9); }
+      /* the number pinned on his chest and on his back */
+      if (q.bib) for (const g of [1, -1]) { const n = S * g; if (n < 0.12) continue; const col = (v, t) => { const y = 0.12 * (v - 0.5), W = 0.112, a = Math.sin(t) * W, b = g * Math.cos(t) * 0.112; return P(at(b, a, 0.27 + y * 2)); }, e2 = []; for (let i = -4; i <= 4; i++) e2.push(col(1, i * 0.2)); for (let i = 4; i >= -4; i--) e2.push(col(0, i * 0.2)); form(x, e2, '#fdfefe', e * 0.7); if (n > 0.8 && k > 34) { const m = col(0.5, 0); x.save(); x.translate(...m); x.scale(n, 1); x.font = `800 ${0.068 * k}px "Hanken Grotesk",system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#c8323f'; x.fillText(q.bib, 0, 0.008 * k); x.restore(); } }
+      x.restore(); shape([[T + 0.005, 0.07, 0.066, 0.08], [T + 0.045, 0.067, 0.061, 0.07], [T + 0.082, 0.062, 0.054, 0.064]], dark(TOP, 0.88), e * 0.8); shape(RING, null, e);
+    }]);
+    parts.push([0.012, () => { const hd = q.head === undefined ? th : q.head, m = P(at(0.026 + (q.nod || 0) * 0.05, 0, T + 0.2 - (q.nod || 0) * 0.03)); x.save(); x.translate(...m); x.rotate((q.nod || 0) * 0.5 * Math.cos(hd) - (q.lean || 0) * 0.5 * C); headAt(x, 0, 0, HEAD * k, hd, q); x.restore(); }]);
+    parts.sort((a, b) => a[0] - b[0]).forEach(p => p[1]()); return P;
+  }
+  /* from straight above. a: which way he faces, in radians, counterclockwise from the right of the picture. o: { grip: how far ahead both hands hold on, in metres, or null, step: turns his feet have made, lean, bib } */
+  function above(x, px, py, k, a, o = {}) {
+    const e = clamp(k * 0.02, 1, 2.2), l0 = o.lean || 0, oval = (u, v, p, q, c, g = 0, w = e) => { x.beginPath(); x.ellipse(u * k, v * k, p * k, q * k, g, 0, TAU); x.fillStyle = c; x.fill(); if (w) { x.strokeStyle = INK; x.lineWidth = w; x.stroke(); } };
+    x.save(); x.translate(px, py); x.fillStyle = 'rgba(14,30,24,.28)'; x.beginPath(); x.ellipse(0.06 * k, 0.09 * k, 0.32 * k, 0.32 * k, 0, 0, TAU); x.fill(); x.rotate(-a);
+    const s = Math.sin((o.step || 0) * TAU); for (const i of [1, -1]) { oval(0.1 + 0.05 * s * i, 0.13 * i, 0.15, 0.062, '#8a4f28', 0.12 * i); oval(0.17 + 0.05 * s * i, 0.13 * i, 0.03, 0.045, '#c07c48', 0, 0); } oval(0.0, 0, 0.13, 0.2, JEANS);
+    const B = -0.1 * l0, G = o.grip; for (const i of [1, -1]) { const S = [B, 0.17 * i], H = G ? [G, 0.035 * i] : [0.08, 0.27 * i], E = G ? [mix(B, G, 0.5), 0.17 * i] : [0.02, 0.27 * i]; limb(x, [[S[0] * k, S[1] * k], [E[0] * k, E[1] * k], [H[0] * k, H[1] * k]], [0.125 * k, 0.106 * k, 0.09 * k], COAT, e); oval(H[0] + 0.03, H[1], 0.052, 0.047, SKIN); }
+    oval(B, 0, 0.125, 0.225, COAT); if (o.bib) { form(x, [[B - 0.108, -0.09], [B - 0.03, -0.1], [B - 0.03, 0.1], [B - 0.108, 0.09]].map(p => p.map(v => v * k)), '#fdfefe', e * 0.6); form(x, [[B - 0.085, -0.055], [B - 0.055, -0.06], [B - 0.055, 0.06], [B - 0.085, 0.055]].map(p => p.map(v => v * k)), '#c8323f', 0); }
+    const h = B - 0.045 * l0; oval(h + 0.04, 0.128, 0.03, 0.022, SKIN, 0, e * 0.7); oval(h + 0.04, -0.128, 0.03, 0.022, SKIN, 0, e * 0.7); oval(h + 0.135, 0, 0.03, 0.026, SKIN, 0, e * 0.7); oval(h + 0.045, 0, 0.112, 0.11, SKIN); pen(x, [[(h + 0.13) * k, -0.1 * k], [(h + 0.155) * k, 0], [(h + 0.13) * k, 0.1 * k]].slice(0, 1).concat([[(h + 0.165) * k, 0, (h + 0.13) * k, 0.1 * k]]), '#0b0e14', Math.max(1.2, 0.022 * k));
+    /* his hair: a crown with a swirl and loose tips over his forehead */ form(x, [[-0.13, 0], [-0.14, 0.12, -0.01, 0.137], [0.07, 0.14, 0.105, 0.1], [0.085, 0.07], [0.13, 0.05], [0.1, 0.02], [0.14, -0.01], [0.1, -0.045], [0.125, -0.08], [0.07, -0.14, -0.01, -0.137], [-0.14, -0.12, -0.13, 0]].map(p => p.map((v, i) => (i % 2 ? v : v + h) * k)), '#1b1d26', e); for (const v of [-0.07, 0, 0.07]) pen(x, [[(h - 0.08) * k, v * 0.5 * k], [(h - 0.01) * k, v * 1.3 * k, (h + 0.07) * k, v * k]], '#5d6980', Math.max(0.9, 0.012 * k));
+    x.restore();
+  }
+  return { INK, SKIN, round, above, about, aboutAt, headAt, man, head, limb, form, pen, box, joint, dark, soft, trace };
 })();

@@ -145,6 +145,9 @@ window.StarGoals = (() => {
       ['Make the ball roll toward the front of the bus', s => s.on('#kind [data-v=F]') && s.v('acc') < 0 && /forward/.test(s.t('Ball, seen from the bus'))],
       ['Make the pendulum swing toward the back', s => s.on('#kind [data-v=H]') && /toward the back/.test(s.t('String angle')) && s.r('String angle') >= 5],
       ['Keep the pendulum straight down in a moving bus', (s, m) => s.held(m, s.on('#kind [data-v=H]') && s.v('acc') === 0 && s.r('String angle') < 0.5, 3)]],
+    'hammer-throw': [
+      ['Make the hammer fly off exactly [W]', s => /\[W\]/.test(s.t('Hammer flies'))],
+      ['Double the speed without changing the period', (s, m) => { const v = s.r('Speed v'), q = m[s.v('pe')] = m[s.v('pe')] || { lo: v, hi: v }; q.lo = Math.min(q.lo, v); q.hi = Math.max(q.hi, v); return q.hi / q.lo >= 1.98; }], 'predict'],
     'rotating-frames': [
       ['Make the centripetal acceleration 5.0 m/s², within 0.1', s => near(s.r('Centripetal'), 5, 0.1)],
       ['Let go, and watch the same trip from both views', (s, m) => { if (!s.did.go) return false; if (s.on('#view1 [data-v=G]')) m.g = 1; if (s.on('#view1 [data-v=R]')) m.r = 1; return m.g && m.r; }], 'mystery'],

@@ -126,6 +126,9 @@ const FIVE = {
     sim: 'Read the tension while the cart is held, and ask what it will do when you press **Let go**. Then raise **Static friction** until the cart stays put, and ask how large the friction is now. Students draw both free-body diagrams for each case.' },
   'sph4u/ball-on-a-bus': {
     sim: 'Choose **Rolling ball**, and ask what each observer will see when the bus brakes. Press **Brake** and watch it from **On the bus**, then from **On the platform**. Students draw one free-body diagram for each observer, and name the object that causes every force.' },
+  'sph4u/hammer-throw': {
+    sim: 'Everyone draws the circle from above and marks where the hammer goes after he lets go. Take a vote on the three most common paths, then press **Let go**. Keep the earlier paths on the picture, let go at three more places, and ask what every path has in common.',
+    game: 'Put level 1 on the projector, and have the class agree on a sketch before anyone names an angle. From level 2 on, pairs work out the number and you throw with the most common answer. You get three hammers, so talk about each miss before the next one.' },
   'sph4u/rotating-frames': {
     sim: 'Students draw the path that the rider will follow after letting go, as seen from above the ground. Press **Let go** in **Ground view**, then do it again in **Turntable view**. Ask which real forces act on the rider before and after.',
     game: 'Before the first throw, everyone writes down where to aim: left of the catcher, right of the catcher or straight ahead. Press **Throw**, then **Watch again** in the other view. The platform turns the other way after each throw, so after two throws, ask the class to put a rule into words.' },

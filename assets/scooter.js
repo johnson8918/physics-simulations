@@ -1,6 +1,7 @@
 /* Drawings for the Match the graph game on the Motion graphs pages. Load after kit.js and game.js.
    Flat colours and dark outlines, like the wave games.
    Scooter.hall(x, W, top, floor, end, u, room)   the hallway behind everything. u: pixels to a metre of people and lockers
+   Scooter.locker(x, a, b, w, h, c, n, kind, u)   one locker (Find the Goose uses it too): its corner (a, b), its size, its colour, its number. kind: 0 shut, 1 with a sticker, 2 open, 3 with a sock hanging out
    Scooter.ruler(x, px, y, h, nar)                the long ruler on the floor, with px(d) the place of a position d
    Scooter.rider(x, px, py, u, s, o)              Mr. Li on his scooter, wheels on (px, py), facing s (1 right, -1 left; between them he is turning)
         His legs and wheels follow by themselves from how px, o.t and o.lean change. o.legs: a pose from Scooter.legs() in their place, o.lean: from -1 (back) to 1 (forward), o.mood: smile, wow, strain, sad, o.fist: 0 to 1, o.t: seconds
@@ -188,5 +189,5 @@ const Scooter = (() => {
     let tx = ex + d * 13; if (tx < 12 || tx > W - 12) tx = px - d * 13; letter(x, ch, tx, y + 1, c, s);
   }
   function letter(x, ch, tx, y, c, s) { x.font = '800 ' + s + 'px ' + FONT; const w = x.measureText(ch).width, a = tx - w / 2, ay = y - s * 0.5; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4.6; x.strokeStyle = INK; x.strokeText(ch, a, y); x.fillStyle = c; x.fillText(ch, a, y); for (const [col, q] of [[INK, 4.6], [c, 1.7]]) { x.strokeStyle = col; x.lineWidth = q; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, ay); x.lineTo(a + w + 1, ay); x.moveTo(a + w - 2.4, ay - 3); x.lineTo(a + w + 1, ay); x.lineTo(a + w - 2.4, ay + 3); x.stroke(); } }
-  return { INK, BONE, legs, auto, hall, clock, ruler, rider, copier, mats, arrow, letter, box, mark, dot, word, poly };
+  return { INK, BONE, legs, auto, locker, hall, clock, ruler, rider, copier, mats, arrow, letter, box, mark, dot, word, poly };
 })();

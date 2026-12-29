@@ -382,6 +382,14 @@ window.PREDICT = (() => {
       why: 'Only the bus slows down, so to people inside, the ball seems pushed forward.',
       test: r => r('Ball, seen from the platform') === 7,
     },
+    'hammer-throw': {
+      q: 'Seen from above, the hammer goes around counterclockwise. He lets go when the string points [E]. Which way does it fly?',
+      a: ['Straight outward, [E]', '*Straight [N]', 'It keeps curving around him'],
+      set: { ra: 1.4, pe: 2.5, an: 0, gu: true, kp: false }, run: ['#re', '#go', 4.8],
+      say: 'Straight [N], the way it was already moving.',
+      r: [['An outward force throws it away from him', 'The only force along the string was his pull, toward the middle.'], ['It remembers the circle for a moment', 'Without the pull, nothing bends its path anymore.'], '*Nothing changes the direction of its velocity now'],
+      why: 'The velocity was along the tangent. Without the pull of the string, it stays that way.',
+      test: r => /\[N\]/.test(r.t('Hammer flies')) },
     'rotating-frames': {
       q: 'The rider lets go of the rope. Seen from the ground, which way does the rider go?',
       a: ['Straight out from the centre', 'In an outward spiral', '*Straight ahead, along the tangent'],
