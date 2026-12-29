@@ -116,10 +116,10 @@
 <script src="../assets/vendor/three.min.js"></script>
 <script src="../assets/vendor/OrbitControls.js"></script>
 <script src="../assets/sound.js?v=28"></script>
-<script src="../assets/hands.js?v=3"></script>
+<script src="../assets/hands.js?v=4"></script>
 <script src="../assets/people.js?v=9"></script>
 <script src="../assets/levels.js?v=15"></script>
-<script src="../assets/ring-game.js?v=12"></script>
+<script src="../assets/ring-game.js?v=13"></script>
 <script src="../assets/quiz-button.js?v=2"></script>
 <script>
 {
@@ -474,7 +474,7 @@ function forceLabels(){
   if(!hidden('F')){if(fSize>0)add('F',hp.copy(forceDir).multiplyScalar(ARM*fSize+(ch?0.155:0)));else add('F0',hp.set(0,0.12,0));}
   if(!Qz.on&&on&&fSize>0&&(st.th!==90||stage.clientWidth>=520)){const a=st.th*Math.PI/360;add('th',hp.set(Math.cos(a)*st.field,0,Math.sin(a)*st.side).multiplyScalar(0.36));}
   if(hand){const g=hands[handKey],m=c<0?-1:1,put=(k,x,y,z)=>add(k,hp.set(x*m,y,z).multiplyScalar(HOLD.force.s).applyQuaternion(g.quaternion).add(g.position));
-    put('fingers',0.1,1.9,0);put(ch?'thumbV':st.flow==='e'?'thumbE':'thumb',1.12,0.43,0.05);add('palm',palmAt(PUSH*0.6,hp));}
+    put('fingers',0.1,1.9,0);put(ch?'thumbV':st.flow==='e'?'thumbE':'thumb',0.98,0.43,0.07);add('palm',palmAt(PUSH*0.6,hp));}
   return L;
 }
 function placeLabels(t){

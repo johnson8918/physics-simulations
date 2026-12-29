@@ -328,8 +328,8 @@ window.RingGame = (() => {
   function newGrip() {
     grip2.clear(); const src = G.q.src; ui.k2.hidden = !(G.help && src) || G.bare; if (!src) return; const left = G.q.c < 0, k = left ? -1 : 1, id = src + k, wire = src === 'wire', turn = () => grip2.quaternion.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, -k * 0.35, 0)));
     if (!made[id]) { const kind = wire ? 'grip' : 'coil', h = Hands.make(left), [y, z] = Hands.hole[kind], all = [h], dy = -0.55; h.userData.bend(kind, 1); h.position.y = dy;
-      const flowC = left ? COL.e : COL.I, flowW = left ? ui.wE : ui.wI, a = arrow(wire ? flowC : COL.B, 0.075, 0.42); a.visible = true; a.position.set(k * (wire ? 1.15 : 1.2), y + dy - (wire ? 0.42 : 0.2), 0.05); a.quaternion.setFromUnitVectors(UP, V(k, 0, 0)); a.scale.set(1, 0.6, 1); all.push(a);
-      const put2 = (w, x, y, z) => { const t = w.clone(); t.visible = true; t.scale.set(0.95, 0.6, 1); t.position.set(x, y, z); all.push(t); }; put2(wire ? flowW : ui.wB, k * 1.5, y + dy - (wire ? 0.95 : 0.75), 0.05);
+      const flowC = left ? COL.e : COL.I, flowW = left ? ui.wE : ui.wI, a = arrow(wire ? flowC : COL.B, 0.075, 0.42); a.visible = true; a.position.set(k * (wire ? 1.01 : 1.06), y + dy - (wire ? 0.42 : 0.2), 0.05); a.quaternion.setFromUnitVectors(UP, V(k, 0, 0)); a.scale.set(1, 0.6, 1); all.push(a);
+      const put2 = (w, x, y, z) => { const t = w.clone(); t.visible = true; t.scale.set(0.95, 0.6, 1); t.position.set(x, y, z); all.push(t); }; put2(wire ? flowW : ui.wB, k * 1.36, y + dy - (wire ? 0.95 : 0.75), 0.05);
       /* the way the fingers curl: from the palm's side of the wire over the back, as an arc with a head */
       const rad = wire ? 0.78 : 1.05, a0 = -2.2, a1 = 1.5, pts = []; for (let i = 0; i <= 40; i++) { const t = a0 + (a1 - a0) * i / 40; pts.push(V(-k * 0.62, y + dy + rad * Math.cos(t), z + rad * Math.sin(t))); }
       const color = wire ? COL.B : flowC, arc = solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.045, 10), flat(color), 0.03), head = solid(new THREE.ConeGeometry(0.16, 0.34, 18), flat(color), 0.03); head.position.copy(pts[40]); head.quaternion.setFromUnitVectors(UP, V(0, -Math.sin(a1), Math.cos(a1))); all.push(arc, head); put2(wire ? ui.wB : flowW, -k * 1.0, y + dy + rad + 0.1, z); made[id] = all; }
@@ -341,7 +341,7 @@ window.RingGame = (() => {
     const h = Hands.make(left); hand.add(h); h.position.y = -0.85;
     /* what each part of the hand stands for: fingers B, thumb the flow, palm the force */
     const a = (color, at, to, len, w, by) => { const g = arrow(color, 0.07, 0.42); g.visible = true; g.position.set(...at); g.quaternion.setFromUnitVectors(UP, V(...to)); g.scale.set(1, len, 1); const t = w.clone(); t.visible = true; t.scale.set(0.95, 0.6, 1); t.position.set(at[0] + to[0] * len + by[0], at[1] + to[1] * len + by[1], at[2] + to[2] * len + by[2]); hand.add(g, t); };
-    a(COL.B, [0.03, 1.28, 0], [0, 1, 0], 0.55, ui.wB, [k * 0.42, -0.3, 0]); a(left ? COL.e : COL.I, [k * 1.24, -0.28, 0], [k, 0, 0], 0.5, left ? ui.wE : ui.wI, [-k * 0.2, left ? -0.4 : -0.42, 0]); a(COL.F, [k * 0.1, -0.6, 0.2], [0, 0, 1], 1, ui.wF, [-k * 0.3, -0.42, 0]);
+    a(COL.B, [0.03, 1.28, 0], [0, 1, 0], 0.55, ui.wB, [k * 0.42, -0.3, 0]); a(left ? COL.e : COL.I, [k * 1.1, -0.28, 0], [k, 0, 0], 0.5, left ? ui.wE : ui.wI, [-k * (left ? 0.1 : 0.2), left ? -0.46 : -0.42, 0]); a(COL.F, [k * 0.1, -0.6, 0.2], [0, 0, 1], 1, ui.wF, [-k * 0.3, -0.42, 0]);
     made[k] = [...hand.children]; turn(); }
   /* a round is over, won or lost: no arrow, word, field line, wire, coil, hand or sign stays behind. The next question puts them back */
   function clear() { G.bare = true; endSign(); for (const o of [rod, aM, aB, aF, fieldG, ui.wI, ui.wE, ui.wB, ui.wF]) o.visible = false; if (G.roomG.userData.source) G.roomG.userData.source.visible = false; ui.k.hidden = ui.k2.hidden = true; }
