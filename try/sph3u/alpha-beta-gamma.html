@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alpha, beta and gamma radiation · SPH3U</title>
+<meta name="description" content="Fire each type of radiation at paper, aluminum and lead, then watch the nucleus change.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=96"></script>
+<script src="../assets/site.js?v=166"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A radioactive source firing particles at a shield in front of a detector, above a nucleus that decays, with its nuclear equation."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Which one gets through a sheet of paper: alpha, beta or gamma?</span></p>
+      <p><b>Try</b> <span>Fire each type at paper, aluminum and lead, and change the thickness. Then press Decay and count the protons and neutrons.</span></p>
+      <p><b>Explain</b> <span>What happens to the gamma rays each time you double the lead? In beta-negative decay, where does the electron come from?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Alpha, beta and gamma radiation</h1>
+    <p class="note">The source sits 2 cm from the detector. Protons are red with a plus sign, and neutrons are dark.</p>
+    <style>#ty{grid-auto-flow:row;grid-template-columns:1fr 1fr 1fr 2fr 1fr}#sh{grid-auto-flow:row;grid-template-columns:1fr 1fr 1.5fr 1fr}#ty button,#sh button{padding:0 2px}#ty button{font-size:17px}#ty button:nth-child(4){font-size:13.5px;line-height:1.1}.nz i{font-style:normal}.nz{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.68em;line-height:1.08;text-align:right;margin-right:1px}</style>
+    <div class="ctl"><label>Type of decay</label><div class="seg" role="group" aria-label="Type of decay" id="ty"><button data-v="a" aria-pressed="true" aria-label="Alpha">α</button><button data-v="b" aria-pressed="false" aria-label="Beta-negative">β⁻</button><button data-v="p" aria-pressed="false" aria-label="Beta-positive">β⁺</button><button data-v="e" aria-pressed="false" aria-label="Electron capture">electron capture</button><button data-v="g" aria-pressed="false" aria-label="Gamma">γ</button></div></div>
+    <div class="ctl"><label>Shield</label><div class="seg" role="group" aria-label="Shield" id="sh"><button data-v="0" aria-pressed="true">None</button><button data-v="1" aria-pressed="false">Paper</button><button data-v="2" aria-pressed="false">Aluminum</button><button data-v="3" aria-pressed="false">Lead</button></div></div>
+    <div class="ctl" id="tbox"><label for="th">Shield thickness <output id="tho"></output></label><input type="range" id="th" min="1" max="10" step="1" value="1"></div>
+    <div class="row"><button class="btn acc" id="go">Decay</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Shield thickness is not to scale, and everything is slowed down. Beta decay and electron capture also release neutrinos, which are left out here. When a positron stops, it meets an electron and the pair turns into two gamma rays. Uses each nucleus’s own energy: gamma rays of 0.61 MeV, and beta particles of up to 3.3 MeV (Bi-214) and 0.63 MeV (F-18).</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=28"></script>
+<script>
+{
+Sfx.use('tick');
+const { $, C, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, disc, tiles, unit, set, seg, loop , LS, LR, LP } = Kit;
+/* one example of each decay from the lesson: parent and daughter as [symbol, A, Z] */
+const KIND = {
+  a: { nm: 'Alpha decay', p: ['U', 238, 92], d: ['Th', 234, 90], out: 'α', say: '2 protons and 2 neutrons leave together', col: C.OR },
+  b: { nm: 'Beta-negative decay', p: ['Bi', 214, 83], d: ['Po', 214, 84], out: 'β⁻', say: 'a neutron became a proton and an electron', col: C.CY },
+  p: { nm: 'Beta-positive decay', p: ['F', 18, 9], d: ['O', 18, 8], out: 'β⁺', say: 'a proton became a neutron and a positron', col: '#e879f9' },
+  e: { nm: 'Electron capture', p: ['Ni', 56, 28], d: ['Co', 56, 27], out: '', say: 'an inner electron and a proton made a neutron', col: C.CY },
+  g: { nm: 'Gamma decay', p: ['Dy', 152, 66], d: ['Dy', 152, 66], out: 'γ', say: 'the nucleus lost energy, not particles', col: C.YE },
+};
+const SHIELD = [null, { nm: 'paper', per: 0.01, rho: 0.8, say: n => n + (n === 1 ? ' sheet' : ' sheets') + ' of paper' }, { nm: 'aluminum', per: 0.1, rho: 2.7, say: n => n + ' mm of aluminum' }, { nm: 'lead', per: 0.5, rho: 11.35, say: n => f(n * 0.5) + ' cm of lead' }];
+let ty = 'a', sh = 0, clock = 0, shots = [], hits = 0, sent = 0, t = -1, NU = [], next = 0, share = {};
+/* how deep one particle gets, in cm of the shield: alpha has a fixed range, beta fades out up to a greatest range, gamma never quite stops */
+const EB = { b: 3.27, p: 0.634 };
+function depth() {
+  if (!sh) return Infinity; const s = SHIELD[sh]; if (ty === 'a') return 0.0033 / s.rho;
+  if (ty === 'g') return -Math.log(1 - Math.random()) / [0, 0.069, 0.208, 1.379][sh];
+  const E = EB[ty], mu = 17 / E ** 1.14, R = 0.412 * E ** (1.265 - 0.0954 * Math.log(E)); return Math.min(R, -Math.log(1 - Math.random()) / mu) / s.rho;
+}
+const clear = () => { shots = []; hits = sent = 0; next = clock; };
+const fresh = () => { t = -1; const [, A, Z] = KIND[ty].p, idx = Array.from({ length: A }, (_, i) => i), pr = new Set(); let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; idx.map(i => [rnd(), i]).sort((a, b) => a[0] - b[0]).slice(0, Z).forEach(q => pr.add(q[1]));
+  NU = idx.map(i => { const r = Math.sqrt((i + 0.5) / A), a = i * 2.39996; return { x: r * Math.cos(a), y: r * Math.sin(a), p: pr.has(i), i }; });
+  /* the nucleons that change sit near the right edge */
+  const edge = NU.slice().sort((a, b) => Math.hypot(a.x - 0.86, a.y) - Math.hypot(b.x - 0.86, b.y)); NU.forEach(n => n.go = 0);
+  const take = (p, k) => edge.filter(n => n.p === p && !n.go).slice(0, k).forEach((n, j) => n.go = j + 1 + (p ? 0 : 2)); if (ty === 'a') { take(true, 2); take(false, 2); } if (ty === 'b') take(false, 1); if (ty === 'p' || ty === 'e') take(true, 1); };
+seg($('ty'), v => { ty = v; fresh(); clear(); }); seg($('sh'), v => { sh = +v; clear(); }); $('th').oninput = clear;
+$('go').onclick = () => { if (t >= 0) fresh(); else t = 0; }; $('re').onclick = () => { fresh(); clear(); }; fresh();
+/* one proton or neutron */
+function nucleon(x, px, py, r, p) { disc(x, px, py, r, p ? '#e5484d' : '#3a4660', p ? '#ffd9d9' : '#aebcd4', Math.max(0.7, Math.min(1.6, r * 0.2))); if (p && r > 4.4) { const k = r * 0.5; line(x, [[px - k, py], [px + k, py]], '#fff', Math.max(1, r * 0.22)); line(x, [[px, py - k], [px, py + k]], '#fff', Math.max(1, r * 0.22)); } }
+function lepton(x, px, py, r, plus) { disc(x, px, py, r, plus ? '#a21caf' : '#0e7fb0', '#fff', 1.6); const k = r * 0.55; line(x, [[px - k, py], [px + k, py]], '#fff', 1.8); if (plus) line(x, [[px, py - k], [px, py + k]], '#fff', 1.8); }
+function photon(x, px, py, ang, len, amp, col) { x.save(); x.translate(px, py); x.rotate(ang); const p = []; for (let i = 0; i <= 28; i++) p.push([-len * i / 28, amp * Math.sin(i / 28 * TAU * 3)]); line(x, p, col, 2.4); x.restore(); }
+function helium(x, px, py, r) { [[-0.9, -0.9, 1], [0.9, 0.9, 1], [0.9, -0.9, 0], [-0.9, 0.9, 0]].forEach(([a, b, p]) => nucleon(x, px + a * r, py + b * r, r, p)); }
+function beam(x, px, py, k) { if (ty === 'a') helium(x, px, py, 4.6 * k); else if (ty === 'g') photon(x, px + 13 * k, py, 0, 26 * k, 4 * k, C.YE); else lepton(x, px, py, 5.6 * k, ty === 'p'); }
+/* A over Z in front of a symbol; returns its width */
+function nuc(x, s, A, Z, px, py, z, col = C.TX) { const q = Math.round(z * 0.62), w = Math.max(Kit.width(x, A, q, 700), Kit.width(x, Z, q, 700)); txt(x, A, px + w, py - z * 0.36, { a: 'right', s: q, w: 700, c: col }); txt(x, Z, px + w, py + z * 0.42, { a: 'right', s: q, w: 700, c: col }); return w + 2 + txt(x, s, px + w + 2, py, { s: z, w: 700, c: col }); }
+
+loop((dt, now) => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), K = KIND[ty], s = SHIELD[sh], n = +$('th').value, k = nar ? 0.85 : 1.15; clock += dt; if (t >= 0) t = Math.min(6, t + dt);
+  $('tbox').style.display = sh ? '' : 'none'; $('tho').textContent = s ? s.say(n) : ''; set($('go'), t >= 0 ? 'Put it back' : 'Decay');
+  back(x, W, H);
+
+  /* the beam, the shield and the detector */
+  const L = { h: H * (nar ? 0.45 : 0.46) }, y0 = nar ? 30 : 46, y1 = L.h - (nar ? 26 : 34), ym = (y0 + y1) / 2, sx = nar ? 72 : 112, dx = W - (nar ? 74 : 130), bw = nar ? 0.6 : 1, slab = s ? (LS('th') ? n : 4) * [0, 4, 9, 13][sh] * bw : 0, cx = (sx + dx) / 2, x0 = cx - slab / 2, x1 = cx + slab / 2, pass = ty !== 'e';
+  x.fillStyle = '#3a4660'; rr(x, nar ? 8 : 16, ym - (nar ? 27 : 36), sx - (nar ? 8 : 16), nar ? 54 : 72, 7); x.fill(); x.strokeStyle = '#aebcd4'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#0a101d'; x.fillRect(sx - (nar ? 16 : 24), ym - (nar ? 15 : 20), nar ? 18 : 26, nar ? 30 : 40);
+  txt(x, K.p[0] + '-' + K.p[1] + (ty === 'g' ? '*' : ''), (nar ? 8 : 16) + (sx - (nar ? 26 : 42)) / 2, ym, { a: 'center', s: nar ? 11 : 15, w: 800 }); txt(x, 'source', nar ? 10 : 18, ym + (nar ? 38 : 50), { s: nar ? 12 : 14, c: C.TM });
+  /* shield */
+  if (sh === 1) for (let i = 0; i < n; i++) { const a = x0 + i * 4 * bw; x.fillStyle = '#f4f1e6'; x.fillRect(a, y0, Math.max(1.6, 2.7 * bw), y1 - y0); } else if (sh) { x.fillStyle = sh === 2 ? '#aab6c8' : '#4b5362'; x.fillRect(x0, y0, slab, y1 - y0); x.strokeStyle = sh === 2 ? '#eef3fa' : '#9aa5b8'; x.lineWidth = 2; x.strokeRect(x0, y0, slab, y1 - y0); }
+  if (s) txt(x, LS('th') ? s.say(n) : 'lead, thickness hidden', cx, y1 + (nar ? 13 : 18), { a: 'center', s: nar ? 13 : 15, w: 700 });
+  /* detector */
+  x.fillStyle = '#1f2b45'; rr(x, dx, y0 + 4, W - dx - (nar ? 8 : 16), y1 - y0 - 8, 9); x.fill(); x.strokeStyle = '#cfd8e6'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#ffd60a'; x.fillRect(dx - 3, y0 + 12, 6, y1 - y0 - 24); const rx = (dx + W - (nar ? 8 : 16)) / 2 + 2; txt(x, 'counts', rx, ym - (nar ? 16 : 22), { a: 'center', s: nar ? 12 : 14, c: C.TM }); txt(x, hits, rx, ym + (nar ? 6 : 8), { a: 'center', s: nar ? 20 : 30, w: 800, c: C.YE });
+  if (pass && clock >= next) { next = clock + 0.085; shots.push({ x: sx, y: ym + (Math.random() - 0.5) * (y1 - y0 - 30), d: depth() * SHIELD_PX(), born: clock, a: Math.random() * TAU }); sent++; }
+  function SHIELD_PX() { return s ? slab / (n * s.per) : 1; }
+  const v = (dx - sx) / 1.15; x.save(); x.beginPath(); x.rect(sx - 4, y0 - 7, W, y1 - y0 + 12); x.clip();
+  shots = shots.filter(q => { if (q.stop === undefined) { q.x += v * dt * (ty === 'a' ? 0.7 : 1); const end = x0 + q.d; if (!s || q.d >= slab) Sfx.soon(q, 'tick', (dx - 4 - q.x) / v / (ty === 'a' ? 0.7 : 1), { k: 0.6 }); /* a click as each one reaches the detector */ if (s && q.d < slab && q.x >= end) { q.x = end; q.stop = clock; } else if (q.x >= dx - 4) { hits++; return false; } }
+    const age = q.stop === undefined ? 0 : clock - q.stop; if (age > 0.7) return false; const fan = ym + (q.y - ym) * clamp((q.x - sx) / 60 + 0.25, 0, 1);
+    if (!age) beam(x, q.x, fan, k); else { x.globalAlpha = 1 - age / 0.7; if (ty === 'p') { const r = age * 190; for (const g of [0, Math.PI]) photon(x, q.x + r * Math.cos(q.a + g), fan + r * Math.sin(q.a + g), q.a + g, 15, 3, C.YE); } else { x.strokeStyle = K.col; x.lineWidth = 2; x.beginPath(); x.arc(q.x, fan, 3 + age * 16, 0, TAU); x.stroke(); } if (ty !== 'g') beam(x, q.x, fan, k * (1 - age)); x.globalAlpha = 1; } return true; }); x.restore();
+  const top = !pass ? 'Electron capture sends out no particle' : ty === 'a' ? 'Alpha particles' : ty === 'g' ? 'Gamma rays' : ty === 'b' ? 'Beta particles (electrons)' : 'Beta particles (positrons)'; txt(x, top, W / 2, nar ? 15 : 24, { a: 'center', s: nar ? 13.5 : 16, w: 700, c: K.col });
+
+  /* the nucleus */
+  const B = { x: nar ? 8 : 16, y: L.h + 4, w: W - (nar ? 16 : 32), h: H - L.h - (nar ? 10 : 18) }; panel(x, B.x, B.y, B.w, B.h, K.nm);
+  const R = Math.min(B.h * (nar ? 0.31 : 0.36), B.w * 0.17) * Math.min(1, 0.62 + K.p[1] / 500), nx = B.x + B.w * (nar ? 0.215 : 0.2), ny = B.y + B.h * (nar ? 0.5 : 0.55), [ps, A, Z] = K.p, [ds, A2, Z2] = K.d, r = R / Math.sqrt(A) * 0.86, done = t > 1.7, ex = ty === 'g' && t < 1.4, out = Math.max(0, t - 1.5), far = B.x + B.w * (nar ? 0.4 : 0.42);
+  if (ex) { const gl = x.createRadialGradient(nx, ny, R * 0.7, nx, ny, R * 1.45); gl.addColorStop(0, 'rgba(255,214,10,.55)'); gl.addColorStop(1, 'rgba(255,214,10,0)'); x.fillStyle = gl; x.beginPath(); x.arc(nx, ny, R * 1.45, 0, TAU); x.fill(); }
+  const shake = ex ? r * 0.55 : r * 0.1, heat = t >= 0 && t < 1.5 ? clamp(t / 0.5, 0, 1) : 0, leave = Math.min(1, out / 1.4);
+  const at = q => [nx + q.x * R + shake * Math.sin(now * 13 + q.i * 2.1), ny + q.y * R + shake * Math.cos(now * 11 + q.i * 1.3)];
+  for (const q of NU) { if (q.go && t >= 0) continue; nucleon(x, ...at(q), r, q.p); }
+  const spot = NU.filter(q => q.go);
+  if (ty === 'a' && t >= 0) { const e = clamp(t / 1.4, 0, 1), hx = mix(nx + R * 0.86, far, leave), rr2 = mix(r, Math.max(r, 5.5), leave), G = { 1: [-0.9, -0.9], 2: [0.9, 0.9], 3: [0.9, -0.9], 4: [-0.9, 0.9] }; spot.forEach(q => { const a = at(q), g = G[q.go]; nucleon(x, mix(a[0], hx + g[0] * rr2, e), mix(a[1], ny + g[1] * rr2, e), rr2, q.p); }); x.strokeStyle = C.YE; x.lineWidth = 1.8; x.beginPath(); x.arc(hx, ny, rr2 * 2.9, 0, TAU); x.stroke(); }
+  if ('bpe'.includes(ty)) { const q = spot[0], a = at(q), big = r * (1 + heat * 0.7); if (t >= 0) { nucleon(x, ...a, big, t > 1.5 ? !q.p : q.p); if (t < 3.4) { x.strokeStyle = C.YE; x.lineWidth = 2; x.beginPath(); x.arc(...a, big + 4, 0, TAU); x.stroke(); } }
+    if (ty === 'e') { const O = R * 1.34; x.strokeStyle = 'rgba(174,188,212,.5)'; x.lineWidth = 1.3; x.setLineDash([4, 5]); x.beginPath(); x.arc(nx, ny, O, 0, TAU); x.stroke(); x.setLineDash([]); const w = now * 1.6; lepton(x, nx + O * Math.cos(w + Math.PI), ny + O * Math.sin(w + Math.PI), nar ? 5 : 6.5, false); if (t < 1.5) { const e = clamp(t / 1.45, 0, 1) ** 2, o = [nx + O * Math.cos(w), ny + O * Math.sin(w)]; lepton(x, mix(o[0], a[0], e), mix(o[1], a[1], e), nar ? 5 : 6.5, false); } }
+    else if (t > 1.5) lepton(x, mix(a[0], far, leave), mix(a[1], ny, leave), nar ? 6 : 7.5, ty === 'p'); }
+  if (ty === 'g' && t > 1.4) photon(x, mix(nx + R, far + 18, leave), ny, 0, nar ? 36 : 46, nar ? 6 : 8, C.YE);
+
+  /* what it was, what it becomes */
+  const ex0 = B.x + B.w * (nar ? 0.47 : 0.5), z = nar ? 17 : 25, ey = B.y + B.h * (nar ? 0.3 : 0.32), star = ty === 'g' ? '*' : ''; let q = ex0; const gap = nar ? 5 : 9, word = c => { q += gap; q += txt(x, c, q, ey, { s: z, w: 700, c: C.TM }) + gap; };
+  q += nuc(x, ps + star, A, Z, q, ey, z); if (ty === 'e') { word('+'); q += nuc(x, 'e', '0', '−1', q, ey, z, C.CY); } word('→');
+  if (!done) txt(x, ty === 'e' ? '?' : '?  +  ?', q, ey, { s: z, w: 700, c: C.YE }); else { q += nuc(x, ds, A2, Z2, q, ey, z); if (ty !== 'e') { word('+'); if (ty === 'a') nuc(x, 'He', 4, 2, q, ey, z, K.col); else if (ty === 'g') nuc(x, 'γ', 0, 0, q, ey, z, K.col); else nuc(x, 'e', 0, ty === 'b' ? '−1' : '+1', q, ey, z, K.col); } }
+  const row = (i, p, a, b, nm) => { const y = B.y + B.h * (nar ? 0.52 + i * 0.16 : 0.54 + i * 0.15); nucleon(x, ex0 + 7, y, nar ? 6 : 8, p); let u = ex0 + (nar ? 20 : 26); u += txt(x, nm + ': ' + a, u, y, { s: nar ? 13 : 16, w: 700 }); if (done) { u += nar ? 5 : 8; u += txt(x, '→', u, y, { s: nar ? 13 : 16, w: 700, c: C.TM }) + (nar ? 5 : 8); txt(x, b, u, y, { s: nar ? 13 : 16, w: 800, c: a === b ? C.TX : C.YE }); } };
+  row(0, true, Z, Z2, 'protons'); row(1, false, A - Z, A2 - Z2, 'neutrons');
+  const w = K.say, line2 = done ? w : t >= 0 ? 'watch the nucleus' : 'press Decay to see one nucleus change'; txt(x, line2[0].toUpperCase() + line2.slice(1), nar ? B.x + B.w / 2 : ex0, B.y + B.h - (nar ? 13 : 22), { a: nar ? 'center' : 'left', s: nar ? 12.5 : W < 700 ? 13 : 14.5, w: 600, c: done ? C.GN : C.TM });
+
+  /* the share that gets through in the long run, from 20 000 particles of this kind */
+  const kk = [ty, sh, n].join(); if (window.Lab && share.k !== kk && pass) { let q = 0; const deep = s ? n * s.per : 0; for (let i = 0; i < 20000; i++) if (!s || depth() > deep) q++; share = { k: kk, v: q / 200 }; } if (pass) LP('Share that gets through', f(share.v, 0) + '%');
+  const seen = hits + shots.filter(q => q.stop !== undefined).length + (sent - hits - shots.length);
+  tiles($('out'), pass ? [['Got through', seen > 9 ? Math.round(100 * hits / seen) + '%' : 'counting'], ['Particles so far', seen], ['Charge', { a: '+2', b: '−1', p: '+1', g: '0' }[ty]], ['What it is', { a: 'helium nucleus', b: 'electron', p: 'positron', g: 'photon' }[ty]]] : [['Particle sent out', 'None'], ['What goes in', 'inner electron']], { a: '<span class="nz"><i>A</i><i>Z</i></span>X → <span class="nz"><i>A−4</i><i>Z−2</i></span>Y + <span class="nz"><i>4</i><i>2</i></span>He', b: '<span class="nz"><i>A</i><i>Z</i></span>X → <span class="nz"><i>A</i><i>Z+1</i></span>Y + <span class="nz"><i>0</i><i>−1</i></span>e', p: '<span class="nz"><i>A</i><i>Z</i></span>X → <span class="nz"><i>A</i><i>Z−1</i></span>Y + <span class="nz"><i>0</i><i>+1</i></span>e', e: '<span class="nz"><i>A</i><i>Z</i></span>X + <span class="nz"><i>0</i><i>−1</i></span>e → <span class="nz"><i>A</i><i>Z−1</i></span>Y', g: '<span class="nz"><i>A</i><i>Z</i></span>X* → <span class="nz"><i>A</i><i>Z</i></span>X + <span class="nz"><i>0</i><i>0</i></span>γ' }[ty]);
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'th', from: 1, to: 6, base: { pre: '#ty [data-v=g] | #sh [data-v="3"]' }, read: 'Share', name: 'the share of the gamma rays that gets through', say: 'The lead goes from 0.5 cm to 3.0 cm thick.' },
+    { control: 'th', from: 1, to: 10, base: { pre: '#ty [data-v=g] | #sh [data-v="1"]' }, read: 'Share', name: 'the share of the gamma rays that gets through', say: 'The paper goes from 1 sheet to 10 sheets.' },
+    { control: 'pre', from: '#ty [data-v=a]', to: '#ty [data-v=b]', base: { pre: '#ty [data-v=a] | #sh [data-v="1"]', th: 1 }, read: 'Share', name: 'the share of the particles that gets through', say: 'One sheet of paper is in the way. The source changes from alpha to beta-negative.' },
+  ],
+  mystery: { control: 'th', name: 'how many lead plates are stacked', unit: 'plates', min: 1, max: 4, tol: 0.2, base: { pre: '#ty [data-v=g] | #sh [data-v="3"]' }, lock: ['#ty', '#sh'], how: 'Each plate is 0.5 cm thick and lets about half of these gamma rays through. Count enough of them to be sure.' },
+  table: { skip: ['th'], first: [{ name: 'Radiation', get: () => Lab.picked('#ty button') }, { name: 'Shield', get: () => Lab.show('th') ? document.getElementById('tho').textContent || 'none' : 'lead, ? plates' }], read: ['Got through', 'Particles so far'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/alpha-beta-gamma.js?v=7"></script>
+</body>
+</html>
