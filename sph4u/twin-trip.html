@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=92"></script>
-<script src="../assets/site.js?v=152"></script>
+<script src="../assets/site.js?v=153"></script>
 <section class="sim" id="p-twins">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Earth, a star and a ship, with the ages of the twin on Earth and the twin in the ship."></canvas></div>
@@ -98,15 +98,26 @@ function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div cl
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
 
 /* ---------- 11.2 twins ---------- */
-Sfx.use('rocket','ding','claps');
+/* the ship's engine, in the simulation and in the game. thrust: the site's rocket recording, evened out so that it can last. drive: a low, soft hum, slowly beating */
+{const B=Sfx.bank;
+B.thrust={s:2.3,top:0.14,file:1,loop:1,of:'rocket',make(o,R){const N=o.length,X=Math.round(0.35*R),a=new Float32Array(Math.round(3.2*R));B.rocket.make(a,R,1);
+  const m=1-Math.exp(-TAU*1.6/R),q=1-Math.exp(-TAU*3400/R),h=1-Math.exp(-TAU*170/R);let e=0,y=0,g=0,w=0;for(let i=0;i<R*0.3;i++)e+=a[i]*a[i]/(R*0.3);const b=a.map(v=>{e+=m*(v*v-e);y+=q*(v/Math.sqrt(e+1e-7)-y);g+=h*(y-g);w+=h*(y-g-w);return Math.tanh(1.3*(y-g-0.8*w));}),z=Math.round(0.12*R);
+  for(let i=0;i<N;i++){const u=Math.min(1,i/X)*Math.PI/2;o[i]=b[z+i]*Math.sin(u)+(i<X?b[z+N+i]*Math.cos(u):0);}}};
+B.drive={s:4,top:0.13,loop:1,make(o,R,k,n){let l=0,y=0,g=0;const m=1-Math.exp(-TAU*900/R),q=1-Math.exp(-TAU*260/R),h=[[73.5,.35],[147,.7],[147.5,.45],[220.5,.6],[221,.45],[294,.5],[294.5,.35],[441,.3],[441.5,.2],[588,.14],[882,.06]];for(let i=0;i<o.length;i++){l+=m*(n()-l);y+=m*(l-y);g+=q*(y-g);let v=2.2*(y-g);for(const [f,a] of h)v+=0.3*a*Math.sin(TAU*f*i/R+f);o[i]=v;}}};}
+/* called every frame of a flight. p: the share of the trip done, T: seconds the whole trip takes, b: v/c, flame: how big the flame is drawn, 0 to 1. It swells as the ship leaves, eases off before the star, comes back for the way home and is silent on landing */
+const ENG={r:0,h:0};
+function engine(p,T,b,flame,dt){const on=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},n=p<0.5?p:p-0.5,turn=on((0.5-n)*T/0.7),land=p<0.5?1:turn;if(p<=0||p>=1)return;if(p<0.02&&ENG.p>p)ENG.r=ENG.h=0;ENG.p=p;
+  ENG.r+=(flame-ENG.r)*(1-Math.exp(-dt/(flame>ENG.r?0.1:0.3)));ENG.h+=(1-ENG.h)*(1-Math.exp(-dt/0.35));
+  Sfx.hold('thrust',ENG.r*(p<0.5?0.15+0.85*turn:land),(0.86+0.1*b)*(0.88+0.12*turn));Sfx.hold('drive',ENG.h*(p<0.5?0.3+0.7*turn:land*(0.3+0.7*on(n*T/0.6))),(0.8+0.3*b)*(0.8+0.2*turn)*(0.85+0.15*on(n*T/0.8)));}
+Sfx.use('thrust','drive','ding','claps');
 let trip=null;
-$('go4').onclick=()=>{trip={p:0};Sfx.play('rocket',{k:0.7});};['d4','b4'].forEach(i=>$(i).addEventListener('input',()=>{trip=null;}));
+$('go4').onclick=()=>{trip={p:0};};['d4','b4'].forEach(i=>$(i).addEventListener('input',()=>{trip=null;}));
 function drawTwins(dt,t){
   const {x,W,H}=fit($('c4'),0.62,1.15,560),d=+$('d4').value,b=+$('b4').value,g=G(b);
   $('d4o').textContent=f1(d)+' ly';$('b4o').textContent=f2(b)+'c';
   const T=2*d/b,Ts=T/g,fmin=W<600?0.62:0.45,half=W*0.37*(fmin+(1-fmin)*(d-1)/14),er=Math.min(30,W*0.06),hl=Math.min(90,W*0.14)/2;
   /* the ship crosses the picture at a speed that follows v */
-  if(trip&&trip.p<1)trip.p=Math.min(1,trip.p+dt*W*0.15*b/(2*Math.max(20,2*half-2.25*er-2*hl-24)));
+  if(trip&&trip.p<1){const go=W*0.15*b/(2*Math.max(20,2*half-2.25*er-2*hl-24)),n=trip.p%0.5;trip.p=Math.min(1,trip.p+dt*go);if(trip.p<1)engine(trip.p,1/(go*(reduce?0.5:1)),b,n<0.09?1:0.42,dt);else Sfx.play('ding');}
   const p=trip?trip.p:0;space(x,W,H,t);
   const ex=W/2-half,sx=W/2+half,ly=H*0.3;
   Things.earth(x,ex,ly,er);
@@ -130,7 +141,7 @@ function drawTwins(dt,t){
 
 /* ---------- the game: choose the trip that brings the twins home the right number of years apart ----------
    Three kinds of mission, one after the other: the speed is given (find d), the star is given (find v), and
-   the ship twin's own time is given (find both). Space is silent, so the game is too */
+   the ship twin's own time is given (find both). The engine is heard as if from inside the ship */
 const trips=(d,v)=>{const T=2*d/v,Ts=T/G(v);return{T,Ts,gap:T-Ts};},r1=v=>Math.round(v*10+1e-6)/10,y1=v=>f1(r1(v)),near=(a,b)=>Math.abs(r1(a)-b)<=0.5+1e-9;
 const hits=(m,d,v)=>{const q=trips(d,v);return near(q.gap,m.gap)&&(!m.own||near(q.Ts,m.own));};
 /* the rounded answer has to win with room to spare */
@@ -156,7 +167,7 @@ function gFresh(next){if(next)J.n++;const k=['d','v','both'][J.n%3];J.m=J.m?miss
   $('gd').max=J.m.far;$('gd').closest('.ctl').hidden=k==='v';$('gv').closest('.ctl').hidden=k==='d';Game.set('gd',START.d);Game.set('gv',START.v);
   $('gnote').textContent='You and your twin are both 16, and you fly the ship. '+(k==='d'?'Its speed is set, so choose how far away the star is.':k==='v'?'The star is set, so choose your speed.':'Choose the star’s distance and your speed.');gReady();}
 function gReady(){J.early='';J.st='aim';J.p=J.home=0;for(const i of ['gd','gv'])$(i).disabled=false;$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent='Launch';Game.say(task(J.m));}
-function gGo(){if(J.st==='fly'&&!J.early)return;if(J.st==='won')return gFresh(true);if(J.st==='lost'||J.early)return gReady();J.st='fly';J.p=J.home=0;Sfx.play('rocket',{k:0.7});for(const i of ['gd','gv'])$(i).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
+function gGo(){if(J.st==='fly'&&!J.early)return;if(J.st==='won')return gFresh(true);if(J.st==='lost'||J.early){Sfx.cut();return gReady();}J.st='fly';J.p=J.home=0;for(const i of ['gd','gv'])$(i).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
 const gd=()=>J.m.kind==='v'?J.m.d:+$('gd').value,gv=()=>J.m.kind==='d'?J.m.v:+$('gv').value;
 /* soon: the ages on the way already show a miss, or the ship is home and misses. Try again comes back and the scene runs on (Johnson, Dec 28). It counts then, and not again at the end */
 function gSoon(){const m=J.m,q=trips(gd(),gv());if(J.early||hits(m,gd(),gv()))return;const g=q.gap*J.p-m.gap,o=m.own?q.Ts*J.p-m.own:-9;if(J.p>=1)return gEnd('home');if(g>1.5||o>1.5)gEnd(g>1.5?'You’re already more than '+m.gap+' years younger than your twin':'You’ve already aged more than '+m.own+' years');}
@@ -283,13 +294,13 @@ function drawGame(dt,t){
   const mg=nar?8:14,gap=nar?8:12,hd=nar?27:34,ph=Math.round(H*(nar?0.5:0.55)),pt=H-mg-ph,top=nar?42:40,room=pt-top,low=room<(nar?96:126),er=low?Math.min(nar?22:27,(room-53)/1.31):nar?22:33,hs=nar?29:low?36:50,up=low?hs*0.56+9.5:nar?28:42,dn=low?hs*0.56+3:nar?20:31,ny=low?er*1.31+(nar?10:12):er*0.76*1.72+(nar?11:14),ly=low?top+(room+up-Math.max(ny,dn+(nar?13:15)))/2:top+room*(nar?0.47:0.46);
   /* ---- the trip ---- */
   const ex=er*1.3+(nar?20:40),far=W-(nar?56:88)-ex,fmin=nar?0.58:0.42,sx=ex+far*(fmin+(1-fmin)*(d-2)/28),sr=er*0.76,hl=hs,a=ex+er+hl+(nar?6:9),z=sx-sr*1.72-hl-5;
-  if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){if(!J.home&&dt)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}if(J.st==='fly')gSoon();}
+  if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){if(!J.home&&dt&&!J.early)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}if(J.st==='fly')gSoon();}
   const p=J.p,f=p<0.5?p*2:2-p*2,shx=a+f*(z-a),dir=p<0.5?1:-1,home=J.home>0,lab={a:'center',w:700,s:nar?13.5:15.5,h:1};
   x.setLineDash([3,8]);x.strokeStyle='rgba(214,228,255,.55)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(ex+er+9,ly);x.lineTo(sx-sr*1.72-8,ly);x.stroke();x.setLineDash([]);
   Scenery.Globe.draw(x,ex,ly,er);const ty=ly+ny;txt(x,'Earth',ex,ty,lab);Drag.lit(x,'gd',x=>sun(x,sx,ly,sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t));txt(x,m.sun?m.sun[0]:'Star',sx,ty,lab);
   Drag.show(x,[{own:true,key:'gd',x:sx,y:ly,R:sr*1.5,how:'ew',off:J.st!=='aim'&&J.st!=='lost',set:{gd:a=>((a-ex)/far-fmin)/(1-fmin)*28+2}}]);
   txt(x,'d = '+fine(d,1)+' ly',(ex+er+sx-sr*1.72)/2,ly-up,{...lab,s:nar?14:16.5});
-  if(!home){/* the engine burns to leave and to turn around, and is off in between */const n=p<0.5?p:p-0.5,burn=p>0&&n<0.09?1-n/0.09*0.6:0;
+  if(!home){/* the engine burns to leave and to turn around, and only hums in between */const n=p<0.5?p:p-0.5,burn=p>0&&n<0.09?1-n/0.09*0.6:0;if(J.st==='fly'&&!J.early&&dt)engine(p,2*(sx-ex)/(far*0.42*b),b,burn?0.6+0.4*burn:0,dt);
     rocket(x,shx,ly,hl*2,dir,burn,ms);
     const l=b*(nar?46:low?60:78),y=ly+dn,s0=shx-dir*l/2,s1=shx+dir*l/2;for(const [c,w] of [['rgba(5,9,18,.85)',6.5],['#3ddc84',3.2]]){x.strokeStyle=x.fillStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(s0,y);x.lineTo(s1-7*dir,y);x.stroke();x.beginPath();x.moveTo(s1+2*dir,y);x.lineTo(s1-9*dir,y-5.5);x.lineTo(s1-9*dir,y+5.5);x.closePath();if(w>4){x.lineWidth=3.5;x.stroke();}x.fill();}
     txt(x,fine(b,2)+'c',shx,y+(nar?14:17)-(low?1:0),{...lab,w:800,s:nar?14:16.5,c:'#3ddc84'});}
@@ -307,7 +318,7 @@ function drawGame(dt,t){
   /* the givens, then the times once the mission is complete */
   const h='<div class="tiles">'+[['Age gap to reach',m.gap+' years'],...(m.kind==='d'?[['Ship speed v',f2(b)+'c']]:m.kind==='v'?[['Distance to '+m.sun[0],f1(d)+' ly']]:[['Ship time Δtₛ',m.own+' y']]),...(J.st==='won'?[['γ',f3(G(b))],['Earth time Δtₘ',y1(q.T)+' y'],...(m.own?[]:[['Ship time Δtₛ',y1(q.Ts)+' y']])]:[])].map(([n,v])=>'<div class="tile"><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>',el=$('gout');if(el._h!==h){el._h=h;el.innerHTML=h;}
 }
-gFresh();Game.setup({canvas:'c4',aria:'Earth, a star and a ship, with one twin at home on Earth and the other in the ship. Both ages are shown.',draw:drawGame,leave(){if(J.st==='fly')gReady();}});
+gFresh();Game.setup({canvas:'c4',aria:'Earth, a star and a ship, with one twin at home on Earth and the other in the ship. Both ages are shown.',draw:drawGame,leave(){Sfx.cut();if(J.st==='fly')gReady();}});
 window.GameTest={J,mission,solved,fair,hits,trips,ready:gReady,fresh:gFresh,task};
 
 /* animation loop */

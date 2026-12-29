@@ -1,10 +1,11 @@
-/* Drawn things for the ball games, in the flat outlined style of Hole in One and Nothing but Net, for any page with a projectile. Load after kit.js. Nothing here moves by itself or knows any physics.
+/* Drawn things and animals for the ball games and Catch the Muons, in the flat outlined style of Hole in One and Nothing but Net, for any page with a projectile. Load after kit.js. Nothing here moves by itself or knows any physics.
    WHAT IS IN IT
    Props.maple(c, a, b, h)                 a full maple tree standing on (a, b), h pixels high
    Props.bridge(c, X, Y, q, ground, part)  a covered bridge from the side. q: [from, to, deck, roof edge, ridge] in metres, X and Y: metres to pixels, ground(m): the pixel height of the grass. part 'back', then whatever flies through it, then 'front'
    Props.basin(X, Y, l, r, water, land)    the shape of a pond in a hill: from l to r, water: its level (metres), land(m): the pixel height of the grass at m. The next two and the beaver take it
    Props.hollow(c, basin)                  cuts the pond out of the ground that is drawn next. Props.pond(c, basin) then fills it
    Props.beaver(x, a, b, h, o)             a beaver on its lodge. (a, b): the water under it, h: up to the tip of the stick it holds. o: { shore: the basin, mad, ball: true: it has your ball, up: 0 to 1, how far it holds it up, swing: -1 to 1, waves it }
+   Props.goat(x, a, b, k, o)               a mountain goat standing on (a, b), facing left, 72k pixels high to the tips of its horns. o: { t: seconds, for a blink, an ear flick and some chewing (leave it out and it keeps still), glad, sq: squeezed top to bottom, leap: 0 to 1, legs reaching out in a jump, perch: 0 to 1, all four hooves together on something small }
    Props.splash(x, a, b, u, k)             a ball falling into water, u seconds ago
    Props.cart(x, a, b, h, drop, o)         a golf cart with a flat deck in front, facing right. (a, b): a point on the deck, h: the size of a person on it, drop: from the deck to the grass. o: { roll: pixels driven, tilt: the slope in radians, wow }. The gopher from the endings drives
    Props.ceiling(c, l, r, top, y, m)       a low gym ceiling whose underside is at y, m pixels to a metre
@@ -138,5 +139,40 @@ const Props = (() => {
     const A = [a, b], B = [a + v[0] * k, b - v[1] * k], E = [B[0] + u[0] * k, B[1] - u[1] * k]; arrow(x, ...A, ...E, C.YE, 3.2); arrow(x, ...A, ...B, '#fff', 2.8); arrow(x, ...B, ...E, C.GN, 2.8);
     txt(x, words[0], (A[0] + B[0]) / 2 - 9, (A[1] + B[1]) / 2 - 7, { a: 'right', s, w: 700, c: '#fff' }); txt(x, words[1], (B[0] + E[0]) / 2, Math.min(B[1], E[1]) - 13, { a: 'center', s, w: 700, c: C.GN }); txt(x, words[2], (A[0] + E[0]) / 2 + 12, (A[1] + E[1]) / 2 + 10, { a: 'left', s, w: 700, c: C.YE });
   }
-  return { FUR, maple, bridge, basin, hollow, pond, beaver, splash, cart, ceiling, mark, sum, MARK };
+  /* A mountain goat, facing left with its face turned to us. From back to front: the far legs and the tail, the near legs, the shaggy coat over all four, the ears and horns, the head, the beard */
+  const COAT = ['#f5f1e7', '#d9d2c4', '#aeaaa6'];
+  function goat(x, a, b, k, o = {}) {
+    const e = 1.5 / k, t = o.t || 0, leap = o.leap || 0, perch = o.perch || 0, every = (n, off) => (t + off) % n;
+    /* now and then: a blink, an ear flick, and a short spell of chewing */
+    const shut = t && every(4.3, 1) < 0.14, flick = t && every(6.1, 3) < 0.5 ? Math.sin(every(6.1, 3) * TAU * 4) * 0.28 : 0, c = t ? every(7.4, 4) : 9, chew = c < 2.4 ? Math.sin(c * TAU / 0.6) : 0;
+    x.save(); x.translate(a, b); x.scale(k, k * (o.sq || 1)); x.lineCap = x.lineJoin = 'round';
+    /* a leg from the hip at i to a hoof at f, h above the ground: it reaches out in a leap, and all four gather when it stands on something small */
+    const leg = (i, f, h, col, out) => { f = mix(f, i * 0.12 + f * 0.3, perch) + out * 9 * leap; h += 5 * leap; pen(x, [[i, -20], [mix(i, f, 0.5) + 1, -11 - h, f, -4.5 - h]], INK, 5.2 + 2 * e); pen(x, [[i, -20], [mix(i, f, 0.5) + 1, -11 - h, f, -4.5 - h]], col, 5.2); poly(x, [[f - 3, -5.4 - h], [f + 2.8, -5.4 - h], [f + 3.6, -h], [f - 4.2, -h]], '#4a3b38', INK, e * 0.9); };
+    leg(-5, -4, 1.4, COAT[2], -0.7); leg(13, 11.5, 1.4, COAT[2], 0.7);
+    poly(x, [[21, -37], [25, -44, 31, -42], [29.5, -39.5], [32, -36.5], [28, -36], [27, -32.5], [21, -31]], COAT[0], INK, e);
+    leg(-11, -12, 0, COAT[1], -1.2); leg(18, 19, 0, COAT[1], 1.2);
+    /* the coat: a hump over the shoulders, and tufts down the chest, along the hem, longest over the legs, and at the back */
+    const coat = [[-17, -38], [-12, -48, -3, -47], [4, -46, 9, -41.5], [19, -43.5, 24.5, -35], [25.5, -32, 25.8, -28], [28.4, -23.5], [25.4, -23.5], [26.8, -17.5], [24, -18], [22.5, -10.5], [18.5, -14.5], [15, -9.5], [11.5, -16.5], [7.5, -14], [4, -18.5], [0, -14.5], [-3.5, -18], [-7, -10], [-10.5, -14], [-15, -9], [-17, -15.5], [-20.5, -13.5], [-20, -19], [-24.5, -19.5], [-21.8, -24.5], [-25.5, -26.5], [-21.5, -30]];
+    poly(x, coat, COAT[0], INK, e); x.save(); trace(x, coat); x.closePath(); x.clip();
+    poly(x, [[30, -40], [21, -35, 20, -25], [16.5, -28], [13, -20], [9.5, -25], [4.5, -20.5], [0.5, -24.5], [-4, -18], [-8, -22.5], [-12.5, -16], [-16, -20], [-18, -17], [-26, -17], [-26, 0], [32, 0]], COAT[1]); x.restore();
+    trace(x, coat); x.closePath(); x.strokeStyle = INK; x.lineWidth = e; x.stroke();
+    for (const q of [[[0, -40], [-0.4, -35.5, -3.4, -33]], [[8.5, -37.5], [8.5, -33, 5.6, -30.5]], [[16.5, -36.5], [16.5, -32, 14, -29.5]]]) pen(x, q, '#c3bbad', Math.max(1.5, e * 0.8));
+    /* the head */
+    x.translate(-19, -47); x.rotate(-0.05 + 0.02 * chew);
+    for (const s of [-1, 1]) { x.save(); x.translate(s * 6, -3.5); x.rotate(s * (0.28 + (s > 0 ? flick : 0))); poly(x, [[0, -2.6], [s * 6, -5, s * 11.5, -0.5], [s * 6.5, 3.4, 0, 2.6]], COAT[1], INK, e); poly(x, [[s * 2.5, -0.8], [s * 6, -2.2, s * 8.8, -0.2], [s * 6, 1.4, s * 2.5, 1.2]], '#e3a9a0'); x.restore(); }
+    /* the horns curve up, out and back, with rings around them */
+    for (const s of [-1, 1]) { poly(x, [[s * 1, -7], [s * 0.6, -18, s * 6, -23], [s * 9, -26, s * 13.6, -25.4], [s * 10.6, -22.4, s * 9.8, -17.6], [s * 9, -11.5, s * 6.6, -6]], '#c89f6c', INK, e); for (const [p, q, r, u] of [[2.1, -12.4, 7.8, -10.6], [3.6, -17.8, 8.8, -15.2], [7, -22, 9.8, -19.4]]) pen(x, [[s * p, q], [s * r, u]], '#86623e', Math.max(1.2, e * 0.6)); }
+    /* the beard hangs behind the chin */
+    poly(x, [[-4.8, 9], [-6.4, 16, -3.8, 20.5], [-2, 18.5], [chew * 0.9 - 0.6, 27], [2.2, 18.5], [4.2, 21], [6.4, 15, 4.8, 9]], COAT[1], INK, e);
+    poly(x, [[-8, -5], [-7.5, -9.5, 0, -9.5], [7.5, -9.5, 8, -5], [8.2, 1, 5.6, 6], [6, 13.5, 0, 13.5], [-6, 13.5, -5.6, 6], [-8.2, 1, -8, -5]], COAT[0], INK, e);
+    /* the muzzle, which goes from side to side as it chews */
+    x.save(); x.translate(chew * 0.9, 0); x.beginPath(); x.ellipse(0, 8.7, 4.6, 3.8, 0, 0, TAU); x.fillStyle = '#ecc9b8'; x.fill(); poly(x, [[-3, 5.4], [0, 4.4, 3, 5.4], [2.2, 8.2, 0, 8.6], [-2.2, 8.2, -3, 5.4]], '#4a3438'); pen(x, o.glad ? [[-3.2, 9.8], [0, 13, 3.2, 9.8]] : [[-2.6, 11], [0, 10 + chew * 0.6, 2.6, 11]], INK, Math.max(1.1, e * 0.65)); x.restore();
+    for (const s of [-1, 1]) { const i = s * 4.2; if (o.glad || shut) pen(x, [[i - 2.2, -0.3], [i, o.glad ? -3.8 : 0.8, i + 2.2, -0.3]], INK, Math.max(1.3, e * 0.8)); else { x.beginPath(); x.ellipse(i, -1.2, 3.1, 3.4, 0, 0, TAU); x.fillStyle = '#ffe08a'; x.fill(); x.strokeStyle = INK; x.lineWidth = Math.max(0.9, e * 0.42); x.stroke(); x.beginPath(); x.ellipse(i + 0.3, -1, 1.9, 1.25, 0, 0, TAU); x.fillStyle = INK; x.fill(); } }
+    /* the forelock falls over the roots of the horns */
+    poly(x, [[-4.6, -8.5], [-2, -13, 2, -12], [5, -11.5, 4.8, -8.5], [2.6, -7.5], [1.4, -4.2], [-0.6, -7], [-2.6, -5]], COAT[0], INK, e * 0.8);
+    x.restore();
+  }
+  /* end of the goat */
+
+  return { FUR, maple, bridge, basin, hollow, pond, beaver, goat, splash, cart, ceiling, mark, sum, MARK };
 })();

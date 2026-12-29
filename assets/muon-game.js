@@ -120,29 +120,74 @@ const MuonArt = typeof Kit === 'undefined' ? null : (() => {
   }
   const cloud = (x, a, b, k, c = '#3c5f92', d = '#345585') => at(x, a, b, k, k, () => art(x, [['M-34 8C-48 8-47-8-32-8C-30-20-12-22-7-13C1-24 20-20 21-8C36-11 41 8 27 8Z', c], ['M-40 3C-24 7 14 7 35 1C34 6 31 8 27 8L-34 8C-38 8-40 6-40 3Z', d]]));
 
-  /* ---- Mount Li. Y turns km below the balloon into a height on the picture, sq is the squeeze, cx the left face, W the right edge ---- */
-  const EDGE = [[0.55, 0], [0.9, 5], [1.5, -3], [2.1, 6], [2.9, -2], [3.6, 7], [4.4, 0], [5.1, 8], [5.9, 1], [6.6, 7], [7.4, -2], [8.2, 3]];
-  function mount(x, Y, sq, cx, W, m, base) {
-    const w = W - cx, peak = cx + w * 0.62, L = EDGE.map(([d, j]) => [cx + 12 * m + j * m, Y(d)]);
-    x.lineJoin = 'round';
-    const all = [[peak, Y(0.12)], [cx + w * 0.42, Y(0.42)], [cx + w * 0.26, Y(0.38)], ...L, [cx - 6 * m, base], [W + 4, base], [W + 4, Y(0.95)], [cx + w * 0.86, Y(0.62)]];
-    poly(x, all, '#5b6d8c');
-    x.save(); poly(x, all); x.clip();
-    /* the side away from the moon, then ledges, cracks and snow */
-    poly(x, [[peak, Y(0.12)], [cx + w * 0.55, Y(1.1)], [cx + w * 0.68, Y(2)], [cx + w * 0.52, Y(3.2)], [cx + w * 0.7, Y(4.5)], [cx + w * 0.56, Y(5.8)], [cx + w * 0.74, Y(7)], [cx + w * 0.62, base], [W + 4, base], [W + 4, Y(0)]], '#4b5c7a');
-    poly(x, [[W + 4, Y(1.6)], [cx + w * 0.88, Y(2.4)], [cx + w * 0.97, Y(3.6)], [cx + w * 0.84, Y(5)], [cx + w * 0.95, Y(6.4)], [cx + w * 0.86, base], [W + 4, base]], '#40506c');
-    for (const [a, d, l] of [[0.2, 1.75, 0.2], [0.3, 3.05, 0.24], [0.14, 4.25, 0.2], [0.32, 5.25, 0.3], [0.18, 6.35, 0.24], [0.44, 7.4, 0.2]]) { poly(x, [[cx + w * a, Y(d)], [cx + w * (a + l), Y(d - 0.05)], [cx + w * (a + l * 0.8), Y(d + 0.16)], [cx + w * (a + l * 0.3), Y(d + 0.12)]], '#45556f'); poly(x, [[cx + w * a, Y(d)], [cx + w * (a + l), Y(d - 0.05)], [cx + w * (a + l * 0.86), Y(d - 0.14)], [cx + w * (a + l * 0.2), Y(d - 0.1)]], '#d7e3f2'); }
-    poly(x, [[cx + w * 0.2, Y(0)], [W + 4, Y(0)], [W + 4, Y(1.55)], [cx + w * 0.93, Y(1.2)], [cx + w * 0.87, Y(1.7)], [cx + w * 0.78, Y(1.15)], [cx + w * 0.7, Y(1.55)], [cx + w * 0.6, Y(0.95)], [cx + w * 0.5, Y(1.4)], [cx + w * 0.4, Y(0.85)], [cx + w * 0.28, Y(1.05)], [cx + w * 0.16, Y(0.7)]], '#eef4fb');
-    poly(x, [[peak, Y(0.1)], [cx + w * 0.7, Y(0.75)], [cx + w * 0.66, Y(1.12)], [cx + w * 0.7, Y(1.55)], [cx + w * 0.78, Y(1.15)], [cx + w * 0.87, Y(1.7)], [cx + w * 0.93, Y(1.2)], [W + 4, Y(1.55)], [W + 4, Y(0)]], '#cbd9ea');
-    x.restore(); poly(x, all); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke();
+  /* Mount Li, painted once on a hidden sheet and then only moved, because in the muon's view it goes up past us in every frame. It is painted as Earth sees it and squeezed top to bottom by sq, all of it alike: rock, snow, trees and rail.
+     From back to front: the rock in light and dark planes, its cracks, the snow cap with the flag, the ledges with what grows on them, the plates and the rail that the lift runs on */
+  const EDGE = [[0.5, 2], [0.8, 7], [1.15, 1], [1.6, 9], [2, 5], [2.35, -2], [2.8, 6], [3.3, 8], [3.65, 1], [4.1, 7], [4.55, 3], [4.9, -1], [5.4, 8], [5.85, 4], [6.3, 9], [6.7, 1], [7.1, 5], [7.55, -2], [8, 4]];
+  /* the folds of the rock from left to right, as parts of its width. The light comes from the left, so the rock is light up to a ridge and dark from there to the next gully */
+  const FOLD = [[0, 0.9, 1.8, 2.75, 3.6, 4.4, 5.6, 6.5, 7.4, 9],
+    [0.36, 0.27, 0.34, 0.24, 0.31, 0.22, 0.33, 0.21, 0.29, 0.2], [0.5, 0.44, 0.46, 0.4, 0.5, 0.42, 0.47, 0.38, 0.47, 0.4],
+    [0.62, 0.7, 0.62, 0.71, 0.66, 0.75, 0.65, 0.72, 0.64, 0.72], [0.74, 0.83, 0.77, 0.86, 0.79, 0.88, 0.8, 0.87, 0.78, 0.86]];
+  const ROCK = ['#7185a6', '#52647f', '#647797', '#46566f', '#56688a'], SEAM = '#3a4860', SNOW = ['#f3f7fc', '#c9d8ea'];
+  /* ledges: where it begins, how deep it lies in km, how wide, and what is on it: 1 snow, 2 grass, 3 firs, 4 the goat's own ledge, where the grass stays clear of its hooves */
+  const LEDGE = [[0.19, 2.1, 0.27, 1], [0.57, 3.1, 0.3, 1, 3], [0.17, 3.5, 0.2, 2], [0.26, 5.16, 0.48, 2, 4], [0.18, 6.45, 0.24, 1], [0.56, 6.9, 0.32, 2, 3]];
+  const shape = (x, pts, c, ink, w = 1.4) => { poly(x, pts, c); if (ink) { x.strokeStyle = ink; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+  function mount(x, Y, sq, cx, W, m, foot, rx) {
+    const one = (Y(1) - Y(0)) / sq, up = 34 * m, l = rx - 9 * m, high = up + (foot - Y(0)) / sq;
+    Game.put(x, Game.sheet(x, 'mount', [sq.toFixed(4), m.toFixed(3), one.toFixed(2), cx.toFixed(1)].join(), W - l, high * sq, c => { c.scale(1, sq); c.translate(-l, up); rock(c, one, cx, W, m, high - up, rx); }), l, Y(0) - up * sq);
+  }
+  function rock(x, one, cx, W, m, base, rx) {
+    const w = W - cx, X = a => cx + w * a, Y = d => d * one, peak = X(0.62), e = 1.5, sd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+    const rim = d => { let i = 1; while (i < EDGE.length - 1 && EDGE[i][0] < d) i++; const [a, p] = EDGE[i - 1], [b, q] = EDGE[i]; return cx + (12 + mix(p, q, clamp((d - a) / (b - a), 0, 1))) * m; };
+    const line = (q, col, lw) => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
+    const all = [[peak, Y(0.12)], [X(0.55), Y(0.26)], [X(0.5), Y(0.24)], [X(0.41), Y(0.44)], [X(0.33), Y(0.4)], [X(0.25), Y(0.52)], ...EDGE.map(([d, j]) => [cx + (12 + j) * m, Y(d)]), [cx + 3 * m, base - 6 * m], [cx - 5 * m, base], [W + 4, base], [W + 4, Y(0.92)], [X(0.93), Y(0.74)], [X(0.87), Y(0.72)], [X(0.78), Y(0.42)], [X(0.72), Y(0.4)]];
+    x.save(); shape(x, all, ROCK[4]); x.clip();
+    /* the planes, one between each fold and the next */
+    const fold = (f, i) => f === 0 ? -20 + cx : f > 4 ? W + 8 : X(FOLD[f][i]), D = FOLD[0], last = D.length - 1, dy = i => i === last ? base + 2 : Y(D[i]);
+    for (let f = 0; f < 5; f++) shape(x, [...D.map((_, i) => [fold(f, i), dy(i)]), ...D.map((_, i) => [fold(f + 1, last - i), dy(last - i)])], ROCK[f]);
+    /* facets: here and there a corner of a plane turns a little more to the light, or away from it */
+    for (let f = 0; f < 4; f++) for (let i = 1; i < last; i++) { const out = (FOLD[f + 1][i] > FOLD[f + 1][i - 1]) === (f % 2 === 0), a = fold(f, i) + (f ? 0 : 12 * m + 20), b = fold(f + 1, i); if (sd(f * 11 + i) < 0.3) continue; shape(x, [[b, dy(i)], [fold(f + 1, i - 1), dy(i - 1)], [mix(a, b, out ? 0.45 : 0.6), mix(dy(i - 1), dy(i), 0.62)]], f % 2 ? '#3f4e68' : f ? '#7083a4' : '#8194b4'); shape(x, [[b, dy(i)], [fold(f + 1, i + 1), dy(i + 1)], [mix(a, b, 0.5), mix(dy(i), dy(i + 1), 0.4)]], f % 2 ? '#5b6d8a' : f ? '#5a6c8c' : '#667a9b'); }
+    /* layers in the rock, all tilted the same way, broken off at the folds */
+    for (let i = 0; i < 15; i++) { const d = 1.35 + i * 0.46, a = 0.1 + 0.8 * sd(i * 3 + 2), n = 0.09 + 0.1 * sd(i + 40); line([[X(a), Y(d)], [X(a + n * 0.55), Y(d + 0.035)], [X(a + n), Y(d + 0.02 + 0.03 * sd(i))]], 'rgba(40,52,74,.42)', 1.3 * m); }
+    /* cracks */
+    for (const [a, d, s, n] of [[0.29, 2.5, 1, 0.8], [0.66, 1.95, -1, 0.7], [0.43, 3.3, 1, 1], [0.9, 3.7, -1, 1.1], [0.62, 5.75, 1, 0.9], [0.27, 5.7, -1, 0.5], [0.4, 7, 1, 0.9], [0.88, 7.5, -1, 0.7]]) { const p = [[0, 0], [0.012, 0.12], [-0.006, 0.25], [0.02, 0.42], [0.012, 0.55], [0.035, 0.75], [0.03, 1]].map(([u, v]) => [X(a + s * u), Y(d + v * n)]); line(p.slice(0, 5), SEAM, 1.9 * m); line(p.slice(4), SEAM, 1.1 * m); if (n > 0.75) line([p[3], [X(a + s * 0.05), Y(d + 0.52 * n)], [X(a + s * 0.058), Y(d + 0.64 * n)]], SEAM, 1.1 * m); }
+    /* the snow cap: it lies deeper in the gullies and thinner on the ridges, and a blue shadow falls on its far side */
+    const cap = [[-0.1, 0.62], [0.05, 0.72], [0.09, 0.9], [0.13, 0.78], [0.17, 0.98], [0.21, 0.86], [0.27, 1.24], [0.32, 0.98], [0.37, 1.1], [0.42, 1.52], [0.48, 1.7], [0.52, 1.28], [0.57, 1.02], [0.61, 1.18], [0.66, 0.98], [0.71, 1.42], [0.76, 1.66], [0.81, 1.45], [0.85, 1.12], [0.9, 1.4], [0.95, 1.2], [1.04, 1.56]].map(([a, d]) => [X(a), Y(d)]);
+    x.save(); x.translate(0, 3.4 * m); shape(x, [[X(0), -40], ...cap, [W + 4, -40]], 'rgba(35,46,68,.55)'); x.restore();
+    shape(x, [[X(0), -40], ...cap, [W + 4, -40]], SNOW[0]);
+    x.save(); shape(x, [[X(0), -40], ...cap, [W + 4, -40]]); x.clip();
+    shape(x, [[peak, Y(0.1)], [X(0.68), Y(0.5)], [X(0.63), Y(0.78)], [X(0.68), Y(1.2)], [X(0.72), Y(2)], [W + 9, Y(2)], [W + 9, -40]], SNOW[1]);
+    shape(x, [[X(0.5), Y(0.24)], [X(0.47), Y(0.62)], [X(0.5), Y(0.95)], [X(0.47), Y(1.8)], [X(0.58), Y(1.4)], [X(0.545), Y(0.75)], [X(0.555), Y(0.26)]], '#dbe6f3'); shape(x, [[X(0.33), Y(0.38)], [X(0.31), Y(0.7)], [X(0.34), Y(1.3)], [X(0.4), Y(1)], [X(0.38), Y(0.6)]], '#dbe6f3');
+    shape(x, [[X(0.78), Y(0.42)], [X(0.8), Y(0.85)], [X(0.78), Y(1.2)], [X(0.83), Y(1.4)], [X(0.87), Y(0.9)], [X(0.87), Y(0.7)]], '#dbe6f3'); x.restore();
+    x.restore(); shape(x, all); x.strokeStyle = INK; x.lineWidth = e; x.lineJoin = 'round'; x.stroke();
+    LEDGE.forEach(([a, d, n, ...on], i) => ledge(x, X(a), X(a + n), Y(d), m, on, i * 7 + 3, sd));
     /* a flag on the top */
-    at(x, peak, Y(0.12), m, m * sq, () => art(x, [['M0 2V-26', 0, INK, 3.4], ['M0 1V-26', 0, '#c9d3e2', 1.6], ['M1 -26L19 -21L1 -15Z', '#ff5a6a', INK]], 1.3));
+    art(at0(x, peak, Y(0.12), m), [['M0 2V-26', 0, INK, 3.4], ['M0 1V-26', 0, '#c9d3e2', 1.6], ['M1 -26L19 -21L1 -15Z', '#ff5a6a', INK]], 1.3); x.restore();
+    /* loose stones at the foot */
+    for (const [a, r] of [[0.16, 6], [0.24, 4], [0.33, 7.5], [0.41, 4.5], [0.62, 5.5], [0.7, 8]]) stone(x, X(a), base - 2.5 * m, r * m);
+    /* the rail. Its brackets reach into the rock, each on a plate that is bolted to it */
+    for (let d = 0.8; d < 8.3; d += 1) { const b = Y(d), a = rim(d) + 3 * m; if (b > base - 8 * m) continue; box(x, rx, b - 1.6 * m, a - rx, 3.2 * m, 0, '#8b97ab', INK, 1.1); box(x, a - 2.4 * m, b - 5 * m, 5 * m, 10 * m, 1 * m, '#98a4b7', INK, 1.2); for (const s of [-2.9, 2.9]) dot(x, a + 0.1 * m, b + s * m, 0.9 * m, INK); }
+    x.lineCap = 'butt'; x.beginPath(); x.moveTo(rx, Y(0.45)); x.lineTo(rx, base); x.strokeStyle = INK; x.lineWidth = 6.4 * m; x.stroke(); x.strokeStyle = '#aab5c6'; x.lineWidth = 3.4 * m; x.stroke();
   }
-  /* the rail that the lift runs on, bolted to the rock */
-  function rail(x, Y, rx, m, base) {
-    x.lineCap = 'butt'; for (let d = 0.75; d < 8.3; d += 0.75) { x.fillStyle = INK; x.fillRect(rx, Y(d) - 2, 17 * m, 4); x.fillStyle = '#8b97ab'; x.fillRect(rx, Y(d) - 1, 16 * m, 2); }
-    x.strokeStyle = INK; x.lineWidth = 6.4 * m; x.beginPath(); x.moveTo(rx, Y(0.45)); x.lineTo(rx, base); x.stroke(); x.strokeStyle = '#aab5c6'; x.lineWidth = 3.4 * m; x.stroke();
+  const at0 = (x, a, b, k) => { x.save(); x.translate(a, b); x.scale(k, k); return x; };
+  const stone = (x, a, b, r) => { shape(x, [[a - r * 1.25, b], [a - r, b - r * 0.75], [a - r * 0.2, b - r * 1.1], [a + r * 0.8, b - r * 0.7], [a + r * 1.2, b]], '#54667f', INK, 1.2); shape(x, [[a - r, b - r * 0.7], [a - r * 0.2, b - r * 1.02], [a + r * 0.1, b - r * 0.5], [a - r * 0.7, b - r * 0.35]], '#8194b4'); };
+  /* a step in the rock from a to b. What stands on it stands on the line y, in the middle of its top: the back edge is above that line, against the wall, and the lip below. Under the lip the rock falls back into the wall, so only the lip has a dark line */
+  function ledge(x, a, b, y, m, on, q, sd) {
+    const n = Math.max(4, Math.round((b - a) / (12 * m))), back = [], lip = [], foot = [], shade = [];
+    for (let i = 0; i <= n; i++) { const g = i === 0 || i === n ? 0 : i === 1 || i === n - 1 ? 0.75 : 1, p = mix(a, b, i / n), r = s => sd(q + i + s); back.push([p, y - (2.2 + 2 * r(0)) * m * g]); lip.push([p + (g ? (r(20) - 0.5) * 5 * m : 0), y + (2.2 + 2 * r(9)) * m * g + (g ? 0 : 0.6 * m)]); foot.push([p + (g ? (r(31) - 0.35) * 7 * m : 0), y + (g ? 6 + (i % 2 ? 9 : 3) * r(40) + 4 * g : 1.5) * m]); shade.push([p + (g ? 5 * m : 0), foot[i][1] + (g ? 4 + 5 * r(50) : 0) * m]); }
+    const snow = on[0] === 1, round = q => q.slice().reverse();
+    shape(x, [...lip, ...round(shade)], 'rgba(30,40,60,.42)'); shape(x, [...lip, ...round(foot)], '#8596b4');
+    for (let i = 1; i < n; i++) shape(x, [lip[i], lip[i + 1], foot[i + 1], [mix(foot[i][0], foot[i + 1][0], 0.35), foot[i][1]]], i % 2 ? '#5f7190' : '#71839f');
+    const trim = (c, w) => { x.beginPath(); lip.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
+    const firs = () => { if (!on.includes(3)) return; const p = mix(a, b, 0.68); fir(x, p, y + 0.2 * m, 0.95 * m, snow); fir(x, p + 12 * m, y + 1.4 * m, 0.62 * m, snow); };
+    if (snow) { /* it hangs over the lip in soft lobes */
+      const top = c => { c.beginPath(); back.forEach(([p, r], i) => i ? c.lineTo(p, r - 1.6 * m) : c.moveTo(p, r)); for (let i = n; i > 0; i--) { const [p, r] = lip[i], [s, u] = lip[i - 1]; c.lineTo(p, r + 0.8 * m); c.quadraticCurveTo((p + s) / 2, Math.max(r, u) + (4 + 5 * sd(q + i + 80)) * m, s, u + 0.8 * m); } c.closePath(); };
+      top(x); x.strokeStyle = 'rgba(24,33,52,.75)'; x.lineWidth = 2; x.stroke(); x.fillStyle = SNOW[1]; x.fill(); x.save(); top(x); x.clip(); shape(x, [...back.map(([p, r]) => [p, r - 9 * m]), ...round(lip).map(([p, r]) => [p, r - 0.4 * m])], SNOW[0]); x.restore();
+    } else { shape(x, [...back, ...round(lip)], '#5f8f69'); shape(x, [...back.map(([p, r]) => [p, r + 0.4 * m]), ...round(back.map(([p, r]) => [p, (r + y) / 2 + 0.6 * m]))], '#4d7a5b'); trim(INK, 1.3); firs();
+      for (let i = 0; i < n + 2; i++) { const p = mix(a, b, (i + 0.7) / (n + 2.4)) + 3 * m * (sd(q + i + 90) - 0.5), h = (4 + 3.4 * sd(q + i + 95)) * m, r = y + 2.4 * m; if (sd(q + i + 100) < 0.3 || on.includes(4) && p > mix(a, b, 0.2) && p < mix(a, b, 0.78)) continue; for (const [col, lw] of [[INK, 2.8], ['#8fc58a', 1.4]]) { x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); for (const s of [-1, 0, 1]) { x.moveTo(p, r); x.lineTo(p + s * 2.6 * m, r - h * (s ? 0.7 : 1)); } x.stroke(); } } }
+    if (snow) firs();
   }
+  /* a small mountain fir with three skirts, light on the left, with snow on it where there is snow around it */
+  const fir = (x, a, b, k, snow) => { art(at0(x, a, b, k), [['M-1.8 0V-7H1.8V0Z', '#5a4030', INK], ['M0 -37L6 -26.500L4 -26.800L9 -16.800L6.5 -17.200L11 -5.500Q0 -2.5 -11 -5.500L-6.5 -17.200L-9 -16.800L-4 -26.800L-6 -26.500Z', '#2f6f52', INK], ['M0 -34.500L-4.5 -27.500L-2.5 -27.800L-7 -18L-4.5 -18.400L-9 -6.500Q-5 -5 -2 -4.800Q-4 -18 0 -34.500Z', '#4a9068']], 1.3); if (snow) art(x, [['M0 -37L4 -30L1.5 -31L-0.5 -28.500L-2 -31L-4 -30ZM-7.5 -20L-3 -21L1 -18.500L-2 -18L-4 -16.500L-6 -18ZM-10 -8.500L-5 -10L0 -7.500L5 -9.500L2 -5.500L-3 -6Z', SNOW[0]]], 1); x.restore(); };
   /* the ground: a meadow, pines and the station hut */
   function ground(x, W, H, g, m, sq, cx) {
     x.fillStyle = '#24503f'; x.fillRect(0, g, W, Math.max(0, H - g)); x.fillStyle = '#1c4034'; x.fillRect(0, g + 9 * m, W, Math.max(0, H - g)); x.fillStyle = '#4f8f5a'; x.fillRect(0, g - 1, W, 3 * sq + 0.6);
@@ -151,11 +196,11 @@ const MuonArt = typeof Kit === 'undefined' ? null : (() => {
       lay(g + 22 * m, 3, '#4a3d38'); lay(g + 66 * m, 6, '#3f3432'); lay(g + 128 * m, 8, '#352c2d'); lay(g + 210 * m, 6, '#2c2528');
       let q = 37; const n = () => (q = q * 16807 % 2147483647) / 2147483647; n(); n(); for (let i = 0; i < 46; i++) { const a = n() * W, b = g + (34 + 300 * n()) * m, s = (2.5 + 5 * n()) * m; x.fillStyle = i % 3 ? '#5b4c46' : '#6b5c56'; x.beginPath(); x.ellipse(a, b, s * 1.4, s * Math.max(0.4, sq), 0, 0, TAU); x.fill(); }
     }
-    const pine = (a, k) => at(x, a, g + 3 * sq, k, k * sq, () => art(x, [['M-2 0V-6H2V0Z', '#4a3526', INK], ['M-10 -5L0 -20L10 -5ZM-8 -14L0 -28L8 -14ZM-6 -23L0 -35L6 -23Z', '#2f6f52', INK]], 1.2));
+    const pine = (a, k) => at(x, a, g + 3 * sq, 1, sq, () => fir(x, 0, 0, k));
     for (const [a, k] of [[0.9, 1], [0.955, 0.8], [0.84, 0.7]]) pine(cx + (W - cx) * a, k * m);
   }
-  /* a goat on a ledge: it has seen everything */
-  const goat = (x, a, b, k, sq, glad) => at(x, a, b, k, k * sq, () => { const e = 1.4 / Math.max(k, 0.6); art(x, [['M-13 0V-12M-7 0V-12M7 0V-12M12 0V-12', 0, INK, 5], ['M-13 -1V-12M-7 -1V-12M7 -1V-12M12 -1V-12', 0, '#dfe5ec', 2.6], ['M-17 -14Q-18 -25 -8 -25H8Q18 -25 17 -13Q8 -8 -8 -9Q-16 -9 -17 -14Z', '#f4f7fb', INK], ['M16 -22L21 -27L19 -19Z', '#f4f7fb', INK], ['M-14 -31Q-13 -42 -4 -43M-19 -31Q-21 -41 -14 -46', 0, INK, 4], ['M-14 -31Q-13 -42 -4 -43M-19 -31Q-21 -41 -14 -46', 0, '#b99a6b', 1.9], ['M-12 -30Q-8 -20 -13 -15L-20 -17Q-28 -17 -28 -21Q-25 -31 -18 -33Q-13 -34 -12 -30Z', '#f4f7fb', INK], ['M-22 -17L-20 -9L-17 -16Z', '#cfd8e3', INK], ['M-13 -29L-6 -28L-12 -25Z', '#dfe5ec', INK]], e); if (glad) art(x, [['M-21 -25Q-19.500 -27.500 -18 -25', 0, INK, 1.5]], e); else dot(x, -19.5, -25.5, 1.4, INK); });
+  /* the goat of the shared drawings (props.js), on a ledge: it has seen everything */
+  const goat = (x, a, b, k, sq, glad, t, o) => Props.goat(x, a, b, k, { sq, glad, t: Kit.reduce ? 0 : t, ...o });
 
   /* ---- the weather balloon. (a, b) is its counter box on the start line ---- */
   const balloon = (x, a, b, k, t) => at(x, a, b, k, k, () => { const s = Math.sin(t * 1.1) * 1.2; art(x, [[`M0 -8Q${s} -14 ${s} -20`, 0, '#e6edf7', 1.3], [`M${s - 4} -18L${s} -24L${s + 4} -18Z`, '#ff9f43', INK], [`M${s} -22C${s - 11} -28 ${s - 19} -38 ${s - 19} -48A19 18 0 0 1 ${s + 19} -48C${s + 19} -38 ${s + 11} -28 ${s} -22Z`, '#fff3da', INK], [`M${s + 5} -65.500A19 18 0 0 1 ${s + 19} -48C${s + 19} -38 ${s + 11} -28 ${s} -22C${s + 8} -34 ${s + 11} -50 ${s + 5} -65.500Z`, '#f0d9ae'], [`M${s} -22C${s - 11} -28 ${s - 19} -38 ${s - 19} -48A19 18 0 0 1 ${s + 19} -48C${s + 19} -38 ${s + 11} -28 ${s} -22Z`, 0, INK], ['M-11 -8H11V7H-11Z', '#e5484f', INK], ['M-7 -4.500H7V3.500H-7Z', '#12203a', INK]], 1.5 / k); });
@@ -206,7 +251,7 @@ const MuonArt = typeof Kit === 'undefined' ? null : (() => {
     rr(x, l, y, w, h, 10); x.stroke(); x.beginPath(); if (tx < l) { const q = clamp(ty, y + 12, y + h - 12); x.moveTo(l + 1.5, q - 6); x.lineTo(tx, ty); x.lineTo(l + 1.5, q + 6); } else { const top = ty < y; const q = top ? y + 1.5 : y + h - 1.5; x.moveTo(a - 6, q); x.lineTo(tx, ty); x.lineTo(a + 6, q); } x.stroke(); x.fill(); rr(x, l, y, w, h, 10); x.fill();
     rows.forEach((t, i) => Kit.txt(x, t, l + w / 2, y + 7 + (i + 0.5) * (s + 4), { a: 'center', s, w: 700, c: INK })); return [l, y, l + w, y + h];
   }
-  return { INK, PINK, art, at, dot, box, poly, man, sky, cloud, mount, rail, ground, goat, balloon, lift, muon, hero, clock, tape, bubble, mixc };
+  return { INK, PINK, art, at, dot, box, poly, man, sky, cloud, mount, ground, goat, balloon, lift, muon, hero, clock, tape, bubble, mixc };
 })();
 
 /* ---------- the game ---------- */
@@ -310,14 +355,14 @@ function reading(G, y, part, end) {
 
 /* the last miss: how Mr. Li takes it, and the goat, which stands on his hair. In front of everything from its first hop */
 function hopping(o, u, d) { const G = Ends.goat; G.sounds(u, d); if (u > G.HOP) o.mood = u < G.time(d) + 0.6 ? 'wow' : 'sad'; o.dip = G.dip(u, d); if (u > G.LAND) { o.L = [-0.5, 1.12]; o.R = [0.5, 1.12]; } }
-function rider(x, u, d, from, to, k, sq) { const q = Ends.goat.place(u, d, from, to, 60 * k); x.save(); x.translate(q.x, q.y); x.rotate(q.turn); x.scale(1 + 0.08 * q.crouch, 1 - 0.16 * q.crouch); A.goat(x, 0, 0, k, sq, u > Ends.goat.time(d) + 0.5); x.restore(); }
+function rider(x, u, d, from, to, k, sq) { const q = Ends.goat.place(u, d, from, to, 60 * k); x.save(); x.translate(q.x, q.y); x.rotate(q.turn); x.scale(1 + 0.08 * q.crouch, 1 - 0.16 * q.crouch); A.goat(x, 0, 0, k, sq, u > Ends.goat.time(d) + 0.5, J.clock, { leap: Math.sin(Math.PI * clamp((u - Ends.goat.HOP) / (Ends.goat.LAND - Ends.goat.HOP), 0, 1)), perch: clamp((u - Ends.goat.LAND + 0.15) / 0.15, 0, 1) }); x.restore(); }
 
 /* ---- Earth's view: the mountain stands still and the muons race down ---- */
 function earthView(G, dt) {
   const { x, W, H, nar, T, z, t, l, r, dh, k, man, rx, cx } = G, m = J.m, foot = H - (nar ? 19 : 24), y0 = T + (nar ? 60 : 76 * z), yb = foot - dh - 9 * z, Y = d => y0 + d / R.MAX * (yb - y0), st = J.st;
   A.sky(x, W, H, T, foot, 1); const moon = [l + (r - l) * 0.86, T + (yb - T) * 0.34]; A.dot(x, moon[0], moon[1], 12 * z, '#f3e3a8', INK, 1.3); A.dot(x, moon[0] - 4 * z, moon[1] + 2 * z, 2.4 * z, '#dcc98a'); A.dot(x, moon[0] + 3 * z, moon[1] - 4 * z, 1.7 * z, '#dcc98a');
   A.cloud(x, l + (r - l) * 0.22, Y(2.9), 0.62 * z); A.cloud(x, l + (r - l) * 0.68, Y(5.4), 0.78 * z, '#46699b', '#3d5e8f');
-  A.mount(x, Y, 1, cx, W, z, foot + 3); A.ground(x, W, H, foot, z, 1, cx); A.rail(x, Y, rx, z, foot + 2);
+  A.mount(x, Y, 1, cx, W, z, foot + 3, rx); A.ground(x, W, H, foot, z, 1, cx);
   /* the scale: km below the balloon */
   x.fillStyle = '#c9d6ea'; for (let i = 0; i <= 8; i++) { x.fillRect(l - 15, Y(i) - 0.8, i % 2 ? 5 : 8, 1.6); if (!(i % 2) || !nar) txt(x, i + ' km', l - 19, Y(i), { a: 'right', s: nar ? 12 : 13.5, w: 600, c: '#d5e2f5' }); } x.fillRect(l - 15, Y(0), 1.6, Y(8) - Y(0));
   x.save(); x.setLineDash([5, 5]); x.strokeStyle = 'rgba(255,224,74,.75)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(l - 6, y0); x.lineTo(r + 4, y0); x.stroke(); x.restore();
@@ -330,7 +375,7 @@ function earthView(G, dt) {
   if (st === 'run' && got > J.hits) { if (typeof Sfx !== 'undefined' && J.t - J.click > 0.045) { Sfx.play('count', { k: 0.4 + 0.3 * Math.random(), rate: 0.94 + 0.12 * Math.random() }); J.click = J.t; } J.hits = got; }
   const gx = cx + (W - cx) * 0.47, gy = Y(5.16), gk = 0.72 * z, bub = endU > Ends.goat.HOP - 0.1 ? '' : J.st === 'won' ? JOKE[m.n] : st === 'lost' || st === 'out' ? J.r.how > 0 ? `Too many! I only ordered ${WORD[m.n]}.` : 'Where did everybody go?' : '';
   const s = nar ? 12.5 : 14.5, rows = bub ? wrap(bub, Math.min(W - man - 0.32 * k - 40, nar ? 118 : 170), s) : [], bw = rows.length ? Math.max(...rows.map(q => width(x, q, s, 700))) + 20 : 0, bh = rows.length * (s + 4) + 13, fl = y + dh, mouth = fl - 1.44 * k, bl = clamp(man + 0.46 * k, 6, W - bw - 6), bt = clamp(mouth - bh * 0.55, T + 6, H - bh - 6);
-  if (!endU && (!bub || bl > gx + 20 * gk || bl + bw < gx - 32 * gk || bt > gy + 4 || bt + bh < gy - 48 * gk)) A.goat(x, gx, gy, gk, 1, st === 'won');
+  if (!endU && (!bub || bl > gx + 34 * gk || bl + bw < gx - 34 * gk || bt > gy + 4 || bt + bh < gy - 74 * gk)) A.goat(x, gx, gy, gk, 1, st === 'won', t);
   if (st === 'aim') { for (let i = 0; i < 70; i++) { const u = (i * 0.618034) % 1, v = (i * 0.4142) % 1; A.muon(x, l + 6 + u * (r - l - 12), y0 - 7 + 12 * v + (reduce ? 0 : 1.3 * Math.sin(G.t * 3 + i)), nar ? 2.3 : 2.8); } }
   for (const [a, b, u] of pops) { x.strokeStyle = `rgba(255,196,228,${(1 - u).toFixed(2)})`; x.lineWidth = 1.4; x.beginPath(); x.arc(a, b, 2.5 + 7 * u, 0, TAU); x.stroke(); }
   x.strokeStyle = 'rgba(255,124,196,.55)'; x.lineWidth = nar ? 2 : 2.4; x.lineCap = 'round'; x.beginPath(); for (const [a, b, on] of live) if (on) { x.moveTo(a, Math.max(y0 - 8, b - 13 * z)); x.lineTo(a, b); } x.stroke(); for (const [a, b] of live) A.muon(x, a, b, nar ? 2.3 : 2.8);
@@ -351,7 +396,7 @@ function muonView(G, dt) {
   /* far clouds pass while it moves */ if (go > 0 && go < 1 && !reduce) for (let i = 0; i < 4; i++) { const q = ((i * 0.27 + 1 - go * 2.1) % 1 + 1) % 1; A.cloud(x, l + (r - l) * [0.1, 0.8, 0.45, 0.95][i], T + q * (H - T), 0.5 * z, '#2f4d7c', '#2a4570'); }
   if (u) {
     const gap = u.gap, sq = gap / m.d, Y = d => y0 + (d / m.d - go) * gap * one, foot = Y(R.MAX) + (dh + 9 * z) * sq, endU = Ends.time('goat', st === 'out', dt), deep = clamp(Math.min(Y(R.MAX), H - (dh + 12 * z) * sq) - Y(m.d), 0, H), y = Y(m.d) + Ends.goat.drop(endU, deep), fl = y + dh * sq, gx = cx + (W - cx) * 0.47;
-    A.mount(x, Y, sq, cx, W, z, foot + 3); if (foot < H + 60) A.ground(x, W, H, foot, z, sq, cx); A.rail(x, Y, rx, z, foot + 2); if (!endU) A.goat(x, gx, Y(5.16), 0.72 * z, sq, st === 'won');
+    A.mount(x, Y, sq, cx, W, z, foot + 3 * sq, rx); if (foot < H + 60) A.ground(x, W, H, foot, z, sq, cx); if (!endU) A.goat(x, gx, Y(5.16), 0.72 * z, sq, st === 'won', t);
     A.lift(x, { l, r, rx, y, h: dh, sq, foot, lit: go >= 1 ? 1 : 0 }, z); const o = pose(st); if (endU) hopping(o, endU, deep); A.man(x, man, fl, k, o, sq); if (endU) G.rider = () => rider(x, endU, deep, [gx, Y(5.16)], [man, fl - (1.695 - (o.dip || 0)) * k * sq], 0.72 * z, sq); G.mouth = [man + 0.24 * k, fl - 1.44 * k * sq];
   }
   if (clear < 1) { /* before the ride nobody knows how far it is */
