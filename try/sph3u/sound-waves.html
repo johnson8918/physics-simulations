@@ -111,7 +111,8 @@ loop((dt, T) => {
 </script>
 <script src="../assets/levels.js?v=2"></script>
 <script src="../assets/game.js?v=9"></script>
-<script src="../assets/goose.js?v=1"></script>
+<script src="../assets/goose.js?v=2"></script>
+<script src="../assets/goose-car.js?v=1"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
 /* The game: Mr. Li claps in the dark, and the time of the echo tells how far away the goose with his car keys is. The scenes, the goose and the keys are in assets/goose.js */
@@ -226,7 +227,7 @@ function decoy(x, at, a, b, k) {
   else { /* a pylon in a toque */ form(x, Q([[-0.2, -0.05], [0.2, -0.05], [0.22, 0], [-0.22, 0]]), '#e2692a', e); form(x, Q([[-0.135, -0.05], [-0.045, -0.56], [0.045, -0.56], [0.135, -0.05]]), '#ff7f35', e); form(x, Q([[-0.105, -0.22], [-0.077, -0.38], [0.077, -0.38], [0.105, -0.22]]), '#fff', e * 0.6); form(x, Q([[-0.115, -0.5], [-0.11, -0.68, 0, -0.68], [0.11, -0.68, 0.115, -0.5]]), '#d8433b', e); form(x, Q([[-0.125, -0.54], [0.125, -0.54], [0.125, -0.47], [-0.125, -0.47]]), '#fff4e2', e * 0.8); disc(x, a, b - 0.7 * k, 0.04 * k, '#fff4e2', INK, e * 0.8); }
 }
 /* ---------- the rounds ---------- */
-const LAST = 0.9 /* the ending starts this long after the last miss */, SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.417, LOW = -30.2; /* REACH: from his feet to the middle of the net, in his own metres. LOW: how far the pole slopes down when the net is on the floor, in degrees */
+const CAR = 2.8 /* the ending of a whole hunt starts this long after the fifth catch */, LAST = 0.9 /* the ending starts this long after the last miss */, SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.417, LOW = -30.2; /* REACH: from his feet to the middle of the net, in his own metres. LOW: how far the pole slopes down when the net is on the floor, in degrees */
 const K = { n: 0, st: 'aim', t: 0, u: 0, now: 0, tries: TRIES, back: 0, heard: false, fade: 0, all: 0, goal: 0, snow: false, him: 0, face: 1, walked: 0, end: '' }; let r = null, E = [];
 /* st: 'aim' waiting, 'clap' at real speed, 'slow' the same slowed down, 'walk', 'net' the net comes down, 'miss', 'win', 'home' on his way back */
 const WHERE = { hall: ['hallway', 'doors'], field: ['field', ''], rink: ['rink', 'boards'] }, THING = { hall: 'a mop', field: 'a snowman', rink: 'a pylon' };
@@ -255,7 +256,7 @@ function move(dt, V) {
   else if (K.st === 'net') { K.t += dt; if (K.t >= 0.36) verdict(); }
   else if (K.st === 'miss') { const was = K.t; K.t += dt; if (K.tries) { if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (was < 2.1 && K.t >= 2.1) Sfx.play('jingle', { k: 0.5 }); } else { for (const [s, q] of [['honk', GooseArt.HONKS[0]], ['jingle', GooseArt.RING[0]], ['honk', GooseArt.HONKS[2]], ['jingle', GooseArt.RING[1]]]) { const a = LAST + q[0]; if (was < a && K.t >= a) Sfx.play(s, { k: s === 'honk' ? 1 : 0.8 }); } } if (K.t > (K.tries ? 2.9 : LAST + GooseArt.END)) { K.st = 'home'; K.u = 1; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
   else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else again(K.snow); } }
-  else if (K.st === 'win') K.t += dt;
+  else if (K.st === 'win') { const was = K.t; K.t += dt; if (K.n === 4) for (const [s, a, q] of GooseCar.SOUNDS) if (was < CAR + a && K.t >= CAR + a) Sfx.play(s, { k: q }); }
 }
 /* ---------- the picture ---------- */
 function view(W, H, nar) {
@@ -291,7 +292,7 @@ function draw(dt, now) {
   waves(x, V, IN, OUT);
   if (st === 'miss' && !K.tries) { if (K.t > LAST) GooseArt.finale(x, W, top, base, K.t - LAST, Kit.reduce); } else if (st === 'miss' && K.t > 0.55) { tease(x, V, him, K.end === 'net' ? cx + 0.55 * k : him + 0.3 * k); if (r.know) spans(x, V); /* the lengths stay readable over its feet */ }
   if (K.fade > 0) { x.fillStyle = `rgba(7,12,24,${soft(K.fade).toFixed(3)})`; x.fillRect(0, top, W, base - top); } x.restore();
-  ruler(x, V); recorder(x, V); catches(x, V, win ? K.t > 1.35 ? K.back : K.back - 1 : K.back); if (win && K.t > 0.4 && K.t < 1.35) { const u = clamp((K.t - 0.4) / 0.95, 0, 1), i = K.back - 1, [sx, sy] = slot(V, i), s = soft(u); prize(x, i, mix(tx + 0.1 * k, sx, s), mix(fy - 0.5 * k, sy, s) - 0.75 * k * Math.sin(Math.PI * u), mix(0.36 * k, nar ? 18 : 23, s), 0, (1 - s) * 1.1 * Math.sin(u * 9)); } Game.banner(x, W, nar, top); panel();
+  ruler(x, V); if (win && K.n === 4 && K.t > CAR) GooseCar.win(x, W, top, base + V.strip, K.t - CAR, Kit.reduce, { man, head }); recorder(x, V); catches(x, V, win ? K.t > 1.35 ? K.back : K.back - 1 : K.back); if (win && K.t > 0.4 && K.t < 1.35) { const u = clamp((K.t - 0.4) / 0.95, 0, 1), i = K.back - 1, [sx, sy] = slot(V, i), s = soft(u); prize(x, i, mix(tx + 0.1 * k, sx, s), mix(fy - 0.5 * k, sy, s) - 0.75 * k * Math.sin(Math.PI * u), mix(0.36 * k, nar ? 18 : 23, s), 0, (1 - s) * 1.1 * Math.sin(u * 9)); } Game.banner(x, W, nar, top); panel();
 }
 /* on a miss the goose itself pops up close to us, on the side with more room, and honks at him: up on its legs, chest out, his keys on its longest feather */
 function tease(x, V, him, to) {

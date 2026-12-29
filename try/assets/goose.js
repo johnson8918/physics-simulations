@@ -257,5 +257,5 @@ const GooseArt = (() => {
     x.restore();
     if (open > 0.3) { x.save(); x.beginPath(); x.rect(0, top, W, H); x.clip(); const s = Math.min(nar ? 36 : 70, W * 0.115) * (0.8 + 0.28 * open), a = cx - (nar ? 36 : 47) * z - s * 0.9, b = top + H * 0.31; x.translate(Math.max(a, s * 1.62), b); x.rotate(-0.12 + 0.03 * Math.sin(t * 40)); Game.label(x, 'HONK!', 0, 0, { s, w: 900, c: '#ffe04a' }); x.restore(); }
   }
-  return { keys, feather, goose, hallway, nearSide, lamps, lit, outdoors, finale, END, HONKS, RING };
+  return { sky, hills, pine, bank, lamp, school, /* for goose-car.js */ keys, feather, goose, hallway, nearSide, lamps, lit, outdoors, finale, END, HONKS, RING };
 })();
