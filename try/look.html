@@ -10,7 +10,7 @@ const shot=l=>{const c=[...D.querySelectorAll('.stage canvas')].find(c=>c.offset
 const till=async(f,s)=>{const t=performance.now();while(!f()&&performance.now()-t<s*1000)await slp(20);return f()};
 const walk=async(l,end,step)=>{const n0=st.length,land=[];let last=E('K.trail').slice(-1)[0],z=0;const t0=performance.now();while(performance.now()-t0<9000&&!end()){const tr=E('K.trail'),q=tr[tr.length-1];if(q!==last&&q){land.push(performance.now());last=q}const e=(performance.now()-t0)/1000;if(e>=z){shot(l+' '+e.toFixed(1)+' s');z+=step}await new Promise(r=>W.requestAnimationFrame(r))}
 const s=st.slice(n0).filter(x=>x.l<1);L.push(l+': prints seen at '+land.map(t=>((t-t0)/1000).toFixed(2)).join(' ')+' | sounds at '+s.map(x=>((x.t-t0)/1000).toFixed(2)+'(#'+x.n+' '+x.m.toFixed(2)+' '+x.l.toFixed(2)+'s '+x.c+')').join(' '))};
-const b=[...D.querySelectorAll('button')].filter(b=>b.offsetWidth&&/^2/.test(txt(b)))[0];b.click();await walk('in',()=>E('K.st')!=='in',.4);shot('in end');
+E('place(1);arrive()');await walk('in',()=>E('K.st')!=='in',.4);shot('in end');
 D.getElementById('gcl').click();await till(()=>E('K.heard')&&E('K.st')==='aim',40);const e=D.getElementById('ty-gd')||D.getElementById('gd'),v=E('r.d');e.value=String(+v.toPrecision(3));for(const n of['input','change'])e.dispatchEvent(new W.Event(n,{bubbles:true}));await slp(300);E('send()');await walk('out',()=>E('K.st')!=='walk',.5);await slp(1200);shot('caught');L.push(E('Game.text')+' | '+txt(D.getElementById('score')));
 o.textContent=L.join('\n')+'\nDONE errors '+(err.join(' ; ')||'none')}catch(e){o.textContent=L.join('\n')+'\nBROKE '+e.message+' errors '+err.join()}};
 </script></body></html>
