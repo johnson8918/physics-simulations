@@ -44,7 +44,8 @@ const FIVE = {
     sim: 'Set 200 g of hot water and 200 g of cold salt water, and have everyone guess if the final temperature will be above, below or exactly halfway. Press **Pour and stir**. Then use only 50 g of salt water, and ask which liquid will change temperature more.',
     game: 'Copy Mr. Li’s order into a table of m, c, T_i and T_f. Pairs have three minutes to find the missing number, and then you press **Pour and serve**. If he doesn’t like it, check the signs of the two temperature changes first.' },
   'sph3u/heating-curve': {
-    sim: 'Students sketch the temperature of ice at −40 °C while it is heated until it is all steam. Press **Heat** and compare. Pause on the first flat part, look at the particles and ask where the heat is going.' },
+    sim: 'Students sketch the temperature of ice at −40 °C while it is heated until it is all steam. Press **Heat** and compare. Pause on the first flat part, look at the particles and ask where the heat is going.',
+    game: 'Before level 1, everyone guesses how the wait is shared between cooling the water and freezing it. Then half of the class works out one part and half the other, and you add the two times together. Press **Flood it** and watch how long the graph stays flat. In level 4, ask which part of the graph the kettle spends the most time on.' },
   'sph3u/alpha-beta-gamma': {
     sim: 'Draw a table on the board with the three types of radiation down the side, and paper, aluminum and lead across the top. The class fills in what gets through, and you fire each type to correct it. End with gamma rays, and ask if thicker lead can ever stop them all.' },
   'sph3u/half-life': {

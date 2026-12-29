@@ -13,31 +13,50 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=85"></script>
-<script src="../assets/site.js?v=136"></script>
+<script src="../catalogue.js?v=86"></script>
+<script src="../assets/site.js?v=137"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Ice melting and boiling in a sealed beaker on a hot plate, a zoomed-in view of its particles, and a graph of temperature against heat added."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
-      <p><b>Predict</b> <span>Heat flows into ice while it melts. Do its particles speed up?</span></p>
-      <p><b>Try</b> <span>Heat the ice until it is all steam. Pause halfway along each flat part of the graph and look at the particles.</span></p>
-      <p><b>Explain</b> <span>Where does the heat go while the temperature stays flat? Which takes more heat, melting the ice or boiling the water?</span></p>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The water has just reached 0 °C. Is the rink almost ready, or is most of the wait still to come?</span></p>
+      <p><b>Try</b> <span>Play level 1 once and watch the graph on the scoreboard. Then change your time and watch how long the flat part is.</span></p>
+      <p><b>Explain</b> <span>Heat leaves the rink the whole night. Why does the temperature stay at 0 °C for so long?</span></p>
+      </div>
+      <div class="forS">
+        <p><b>Predict</b> <span>Heat flows into ice while it melts. Do its particles speed up?</span></p>
+        <p><b>Try</b> <span>Heat the ice until it is all steam. Pause halfway along each flat part of the graph and look at the particles.</span></p>
+        <p><b>Explain</b> <span>Where does the heat go while the temperature stays flat? Which takes more heat, melting the ice or boiling the water?</span></p>
+      </div>
     </div>
   </div>
   <div class="panel">
     <h1>Heating curve</h1>
-    <p class="note">Water in a sealed beaker, starting as ice at <span class="nb">−40 °C</span>. The heater adds energy at a steady rate.</p>
-    <div class="seg" role="group" aria-label="Heater" id="mode"><button data-v="1" aria-pressed="true">Heat</button><button data-v="0" aria-pressed="false">Pause</button><button data-v="-1" aria-pressed="false">Cool</button></div>
-    <div class="ctl"><label for="pw">Heater power P <output id="pwo"></output></label><input type="range" id="pw" min="500" max="3000" step="100" value="1500"></div>
-    <div class="ctl"><label for="ms">Mass of water m <output id="mso"></output></label><input type="range" id="ms" min="0.2" max="1" step="0.05" value="0.5"></div>
-    <div class="row"><button class="btn" id="re">Start again</button></div>
-    <div id="out"></div>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="seg" id="gseg" role="group" aria-label="Round"><button data-v="0" aria-label="Round 1, the first flood">1</button><button data-v="1" aria-label="Round 2, hard ice">2</button><button data-v="2" aria-label="Round 3, as much ice as you can">3</button><button data-v="3" aria-label="Round 4, hot chocolate">4</button><button data-v="4" aria-label="Round 5, smooth ice">5</button></div>
+    <div class="ctl"><label for="ga"><span id="gal">Time before the game <i>t</i></span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.5" max="14" step="0.01" value="2" data-unit="h"></div>
+    <div class="row"><button class="btn acc" id="ggo">Flood it</button><button class="btn" id="gnew">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+      <p class="note">Water in a sealed beaker, starting as ice at <span class="nb">−40 °C</span>. The heater adds energy at a steady rate.</p>
+      <div class="seg" role="group" aria-label="Heater" id="mode"><button data-v="1" aria-pressed="true">Heat</button><button data-v="0" aria-pressed="false">Pause</button><button data-v="-1" aria-pressed="false">Cool</button></div>
+      <div class="ctl"><label for="pw">Heater power P <output id="pwo"></output></label><input type="range" id="pw" min="500" max="3000" step="100" value="1500"></div>
+      <div class="ctl"><label for="ms">Mass of water m <output id="mso"></output></label><input type="range" id="ms" min="0.2" max="1" step="0.05" value="0.5"></div>
+      <div class="row"><button class="btn" id="re">Start again</button></div>
+      <div id="out"></div>
+    </div>
   </div>
 </section>
-<footer><p>Uses c<sub>ice</sub> = 2100, c<sub>water</sub> = 4180 and c<sub>steam</sub> = 2010 <span class="nb">J/(kg·°C)</span>, L<sub>f</sub> = 3.34 × 10⁵ and L<sub>v</sub> = <span class="nb">2.26 × 10⁶ J/kg</span>. Simplified: all the energy between changes of state is shown as kinetic, and no heat is lost.</p></footer>
+<footer><div class="forG" hidden><p>The rink loses heat at a steady rate, and all of its water or ice has one temperature. The water and the ice are drawn much deeper than they are. The air is at <span class="nb">−15 °C</span>, so the ice never gets colder than that. In the kettle, only the snow takes heat from the plate. The hot water of level 5 melts none of the ice below it. Uses c<sub>ice</sub> = 2100 and c<sub>water</sub> = 4180 <span class="nb">J/(kg·°C)</span>, L<sub>f</sub> = 3.34 × 10⁵ and L<sub>v</sub> = <span class="nb">2.26 × 10⁶ J/kg</span>. Your answer may be off by 2%.</p></div><div class="forS"><p>Uses c<sub>ice</sub> = 2100, c<sub>water</sub> = 4180 and c<sub>steam</sub> = 2010 <span class="nb">J/(kg·°C)</span>, L<sub>f</sub> = 3.34 × 10⁵ and L<sub>v</sub> = <span class="nb">2.26 × 10⁶ J/kg</span>. Simplified: all the energy between changes of state is shown as kinetic, and no heat is lost.</p></div></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
 <script>
 {
@@ -83,6 +102,7 @@ function move(dt, H, T) {
 const heat = T => { const k = clamp((T + 40) / 180, 0, 1); return `hsl(${k < 0.5 ? mix(205, 190, k * 2) : mix(50, 12, k * 2 - 1)} ${mix(85, 95, k)}% ${k < 0.5 ? 62 : 60}%)`; };
 
 loop((dt, now) => {
+  if (window.Game && Game.on) return Game.draw(now * 1000);
   const { x, W, H, nar } = fit($('view'), 0.66, 1, 530), m = +$('ms').value, Pw = +$('pw').value, speed = 40;
   if (mode && dt) { const before = q; q = clamp(q + mode * Pw * speed * dt / m, 0, K[5]); clock += Math.abs(q - before) * m / Pw; if (q === before && (q === K[5] || q === 0)) pick('0'); }
   const T = temp(q); $('pwo').textContent = f(Pw, 0) + ' W'; $('mso').textContent = f(m, 2) + ' kg';
@@ -134,6 +154,11 @@ loop((dt, now) => {
 });
 }
 </script>
+<script src="../assets/levels.js?v=2"></script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/ink.js?v=5"></script>
+<script src="../assets/rink.js?v=2"></script>
+<script>RinkNight.setup();</script>
 <script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({

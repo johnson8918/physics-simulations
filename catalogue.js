@@ -111,9 +111,10 @@ const SIMULATIONS = [
     page: 'sph3u/coffee-for-mr-li.html',
     about: "Pour a cold liquid into a hot one in a beaker, and watch the two settle at one temperature.",
     game: "Pour in just enough cold milk to hit Mr. Li’s perfect sipping temperature." },
-  { course: 'SPH3U', chapters: [6], sections: ['6.4'], title: "Heating curve",
+  { course: 'SPH3U', chapters: [6], sections: ['6.4'], title: "Heating curve", play: "Rink Night",
     page: 'sph3u/heating-curve.html',
-    about: "Heat ice until it is steam and watch the particles, the graph and the energy at once." },
+    about: "Heat ice until it is steam and watch the particles, the graph and the energy at once.",
+    game: "Flood an outdoor rink so that it’s solid ice in time for the big hockey game." },
 
   // SPH3U, chapter 7
   { course: 'SPH3U', chapters: [7], sections: ['7.2'], title: "Alpha, beta and gamma radiation",
