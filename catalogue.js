@@ -14,6 +14,7 @@
    about     one sentence for its card on the home page, on the Science demos side: what the student changes and sees
    game      for a page with a game: the sentence for its card on the Games side
    draft     optional: true keeps it off the menus until it is ready
+   sports    for one entry with two files (assets/sports.js): each one's file name, its word, and the name of its game. page is the first of them
    To show one page in both courses, give it two entries with the same page, each with the
    sections of its own course.                                                       */
 
@@ -49,6 +50,7 @@ const CHAPTERS = {
   },
 };
 
+const SPORTS = [['golf-on-a-slope', 'Golf', 'Hole in One'], ['three-point-shot', 'Basketball', 'Nothing but Net']];
 const SIMULATIONS = [
   // SPH3U, chapter 1
   { course: 'SPH3U', chapters: [1], sections: ['1.3b', '1.4'], title: "Motion graphs", play: "Match the Graph",
@@ -65,14 +67,10 @@ const SIMULATIONS = [
     page: 'sph3u/projectile-motion.html',
     about: "Launch a projectile from level ground or a cliff, and watch both velocity components.",
     game: "Defend a castle with a cannon, and hit the enemy commander with one of three cannonballs." },
-  { course: 'SPH3U', chapters: [2], sections: ['2.3c'], title: "Golf shot on a slope", play: "Hole in One",
-    page: 'sph3u/golf-on-a-slope.html',
-    about: "Set the launch speed, the angle and the slope, and see how far along the hill the ball lands.",
-    game: "Work out the shot that drops the ball into a hole on the hillside." },
-  { course: 'SPH3U', chapters: [2], sections: ['2.3c'], title: "Three-point shot", play: "Nothing but Net",
-    page: 'sph3u/three-point-shot.html',
-    about: "Change the distance, speed, angle and release height of a shot, and see where the ball crosses the height of the hoop.",
-    game: "Work out the shot from a new spot each time, and sink a perfect three-pointer." },
+  { course: 'SPH3U', chapters: [2], sections: ['2.3c'], title: "Projectile motion in sports", play: "Projectile motion in sports",
+    page: 'sph3u/golf-on-a-slope.html', sports: SPORTS,
+    about: "Hit a golf ball up or down a slope, or shoot a basketball at a hoop, and see how the speed and the angle change where it goes.",
+    game: "Pick golf or basketball, and work out the shot that goes in." },
 
   // SPH3U, chapter 3
   { course: 'SPH3U', chapters: [3, 4], sections: ['3.3', '3.5', '4.3'], title: "Cart and hanging mass",
@@ -212,14 +210,10 @@ const SIMULATIONS = [
     page: 'sph4u/projectile-motion.html',
     about: "Launch a projectile from level ground or a cliff, and watch both velocity components.",
     game: "Defend a castle with a cannon, and hit the enemy commander with one of three cannonballs." },
-  { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Golf shot on a slope", play: "Hole in One",
-    page: 'sph4u/golf-on-a-slope.html',
-    about: "Set the launch speed, the angle and the slope, and see how far along the hill the ball lands.",
-    game: "Work out the shot that drops the ball into a hole on the hillside." },
-  { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Three-point shot", play: "Nothing but Net",
-    page: 'sph4u/three-point-shot.html',
-    about: "Change the distance, speed, angle and release height of a shot, and see where the ball crosses the height of the hoop.",
-    game: "Work out the shot from a new spot each time, and sink a perfect three-pointer." },
+  { course: 'SPH4U', chapters: [1], sections: ['1.5'], title: "Projectile motion in sports", play: "Projectile motion in sports",
+    page: 'sph4u/golf-on-a-slope.html', sports: SPORTS,
+    about: "Hit a golf ball up or down a slope, or shoot a basketball at a hoop, and see how the speed and the angle change where it goes.",
+    game: "Pick golf or basketball, and work out the shot that goes in." },
   { course: 'SPH4U', chapters: [1], sections: ['1.6'], title: "Relative velocity on a river", play: "Not Today, Geese!",
     page: 'sph4u/river-crossing.html',
     about: "Steer a boat through moving water, and compare the trip seen from the shore and from the water.",
@@ -385,12 +379,16 @@ const SIMULATIONS = [
     about: "Combine quarks into protons, neutrons and other particles, then try to pull one out." },
 ];
 
+/* the entries of the file called name, without folder and .html. A file that shares an entry with another gets its own address and its own game's name */
+const simsOf = name => SIMULATIONS.flatMap(s => { const file = s.page.split('/').pop().replace('.html', ''), k = (s.sports || []).find(q => q[0] === name); return k ? [{ ...s, page: s.page.replace(file, name), play: k[2], sports: null }] : file === name ? [s] : []; });
+
 /* its tag, such as SPH4U 2.3, 2.4 */
 const simTag = s => s.course + ' ' + (s.sections ? s.sections.join(', ') : 'Ch ' + s.chapters.join(', '));
 
 /* the address of a simulation when it is opened from chapter c of its course */
 const simLink = (s, c = s.chapters[0]) => {
   const q = [];
+  if (s.sports) q.push('sports'); /* the page asks which sport */
   if (SIMULATIONS.find(o => o.page === s.page) !== s) q.push('course=' + s.course);
   if (c !== s.chapters[0]) q.push('ch=' + c);
   return s.page + (q.length ? '?' + q.join('&') : '');

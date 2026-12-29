@@ -16,8 +16,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=87"></script>
-<script src="../assets/site.js?v=139"></script>
+<script src="../catalogue.js?v=88"></script>
+<script src="../assets/site.js?v=140"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="A roller coaster cart on a track of hills and dips, with bars for its energies."></canvas></div>
@@ -253,7 +253,7 @@ const lapF=(a,b,p,q)=>Math.max(0,Math.min(b,Math.max(p,q))-Math.max(a,Math.min(p
 function drag(T,F,p,q){let W=F*lapF(T.brake.a,T.brake.b,p,q);for(const z of T.rough)W+=z.F*lapF(z.a,z.b,p,q);return W;}
 const jEk=s=>J.r.m*g0*(J.h-spot(J.T,s)[1])-J.W;
 const inF=()=>J.r.fixed||+$('gf').value;
-function jReady(say){J.past=false;J.st='aim';J.go=false;J.s=4.2;J.dir=1;J.W=0;J.t=J.after=0;J.wow=0;J.passed=[];J.bad=-1;J.turns=0;J.peak=0;J.hit=0;J.won=false;Sfx.cut();buttons();if(say)Game.say(say);}
+function jReady(say){J.past=false;J.st='aim';J.go=false;J.s=5.8;J.dir=1;J.W=0;J.t=J.after=0;J.wow=0;J.passed=[];J.bad=-1;J.turns=0;J.peak=0;J.hit=0;J.won=false;Sfx.cut();buttons();if(say)Game.say(say);}
 const askFor=r=>{const l=r.parts.some(p=>p.t==='loop'),n=r.parts.filter(p=>p.t==='hill').length;return 'Clear the '+(l?(n?'hill and the loop':'loop'):n>1?'hills':'hill')+', then stop at the mark';};
 function buttons(){const run=J.st==='run';$('ggo').disabled=$('gnew').disabled=run;$('ggo').textContent=J.st==='won'?(J.r.lv<4?'Next level':'New park'):J.st==='lost'?'Test again':'Test the ride';for(const id of ['gh','gf'])$(id).disabled=run||J.st==='won';$('gseg').querySelectorAll('button').forEach(b=>{b.disabled=run;});}
 function fresh(lv){J.r=order(lv);J.T=null;$('gname').textContent='Level '+(lv+1)+': '+RIDES[lv];$('gfb').hidden=!!J.r.fixed;$('gseg').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===lv));jReady(askFor(J.r));}
@@ -265,18 +265,22 @@ const f1s=v=>v.toFixed(1);
 /* where it turned back: which hill or loop, and how far up it got */
 function turned(){const T=J.T,y=spot(T,J.s)[1],i=T.tops.findIndex((q,k)=>!J.passed[k]),q=T.tops[i];if(J.turns++||!q)return;J.bad=i;const top=q.p.t==='loop'?2*q.p.r:q.p.H,w=q.p.t==='loop'?'loop':'hill';
   verdict(false,top-y<0.05?'It ran out of speed right at the top of the '+top+' m '+w:'It rolled back, '+f1s(y)+' m up the '+top+' m '+w);}
+/* it slows down short of the top: Test again comes back and the car still rolls back (Johnson, Dec 28) */
+function fading(){const T=J.T;if(J.st!=='run'||J.dir<0||J.v>SLOW||J.s<T.edge+2)return;const i=T.tops.findIndex((q,k)=>!J.passed[k]),q=T.tops[i];if(!q||q.p.H===undefined&&q.p.t!=='loop')return;const top=q.p.t==='loop'?2*q.p.r:q.p.H,y=spot(T,J.s);if(J.h<top-0.05&&y[1]>J.h*0.4&&spot(T,J.s+0.1)[1]>y[1]){verdict(false,'It won’t make it over the '+top+' m '+(q.p.t==='loop'?'loop':'hill'));J.past=true;}}
+const SLOW=11;
 function halt(){J.go=false;J.v=0;Sfx.cut();const T=J.T,d=J.s-T.mark;if(J.s<T.brake.a)return;const off=Math.abs(d),left=J.r.budget-cost(J.r,J.h,J.F);
   if(off<=HALF+1e-9)verdict(true,'The ride is open! '+(off<0.05?'Right on the mark':f1s(off)+' m from the mark')+(left>=1?', '+money(left)+' under budget':', right on budget'));
   else verdict(false,'It stopped '+f1s(off)+' m '+(d<0?'before':'past')+' the mark');}
 function roll(dt){const T=J.T,m=J.r.m,n=40,hh=dt/n;J.t+=dt;
   for(let i=0;i<n&&J.go;i++){
-    if(J.dir>0&&J.s<T.edge&&!J.turns){J.v=2;J.s=Math.min(T.edge,J.s+2*hh);continue;} /* pushed slowly to the edge */
-    const y0=spot(T,J.s)[1],ek=Math.max(0,jEk(J.s)),v=Math.sqrt(2*ek/m),step=J.dir*Math.max(v,J.s<T.edge+2?0.6:0.2)*hh;let s=J.s+step;if(J.dir>0&&s>T.end)s=T.end;
+    if(J.dir>0&&J.s<T.edge&&!J.turns){J.v=2.4;J.s=Math.min(T.edge,J.s+2.4*hh);continue;} /* pushed slowly to the edge */
+    const y0=spot(T,J.s)[1],ek=Math.max(0,jEk(J.s)),v=Math.sqrt(2*ek/m),step=J.dir*Math.max(v,J.s<T.edge+2?1.4:0.2)*hh;let s=J.s+step;if(J.dir>0&&s>T.end)s=T.end;
     const W=drag(T,J.F,J.s,s),y1=spot(T,s)[1],e1=Math.max(0,m*g0*(J.h-y1)-J.W-W);
     if(e1<=0.5&&(W>0||y1>y0)){if(W>0){const d=ek*Math.abs(s-J.s)/W;J.s+=J.dir*Math.min(d,Math.abs(s-J.s));J.W+=ek;return halt();}
       J.dir*=-1;J.v=0;turned();continue;}
     if(J.dir>0)T.tops.forEach((q,k)=>{if(J.s<q.s&&s>=q.s){const u=+Math.sqrt(2*Math.max(0,m*g0*(J.h-spot(T,q.s)[1])-J.W-drag(T,J.F,J.s,q.s))/m).toFixed(1);q.u=u;if(q.p.t==='loop'&&u<q.p.v){J.bad=J.bad<0?k:J.bad;verdict(false,'Too slow at the top of the loop: '+f1s(u)+' m/s');}else J.passed[k]=true;}});
     J.s=s;J.W+=W;J.v=Math.sqrt(2*e1/m);
+    fading();
     /* over the mark and out of its green zone: Test again comes back and the car rolls on (Johnson, Dec 28) */
     if(J.st==='run'&&J.s>T.mark+HALF+0.6){verdict(false,'It’s going past the mark');J.past=true;}
     if(J.s>=T.end){J.go=false;J.hit=1e-3;J.vh=J.v;J.v=0;const w='It went past the mark and hit the buffer at '+f1s(J.vh)+' m/s';Sfx.play(J.vh>4?'bang':'clunk',{k:Math.min(1,0.25+J.vh/16)});return verdict(false,w);}}

@@ -84,9 +84,9 @@ header #book{margin-top:5px;color:#c4cee0;font-size:15px}
 </div>
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">This page needs JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes, and free for any teacher to use.</p></div></footer>
-<script src="catalogue.js?v=87"></script>
+<script src="catalogue.js?v=88"></script>
 <script src="assets/sheets.js?v=30"></script>
-<script src="assets/teachers.js?v=14"></script>
+<script src="assets/teachers.js?v=15"></script>
 <script>
 {
 const $ = id => document.getElementById(id), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -103,14 +103,14 @@ function words(s) {
 }
 /* the sheets to print, from assets/sheets.js. An investigation is about the simulation, so it shows in Education mode */
 function sheets(s) {
-  const k = s.page.split('/').pop().replace('.html', ''), two = !games && SHEETS.sides[k], i = !games && !two && SHEETS.investigations[k], name = esc(games ? s.play || s.title : s.demo || s.title);
+  const k = s.page.split('/').pop().replace('.html', ''), two = s.sports ? s.sports.map(q => [q[0], q[1].toLowerCase()]) : !games && SHEETS.sides[k], i = !games && !two && SHEETS.investigations[k], name = esc(games ? s.play || s.title : s.demo || s.title);
   const a = (url, icon, words, c = '') => `<a${c} href="${esc(url)}" target="_blank" rel="noopener" aria-label="${words}: ${name}, opens in a new tab">${SHEETS[icon]}${words}</a>`;
-  const all = (i ? a(SHEETS.pdf(i.sheet), 'clip', 'Investigation lab', ' class="i"') + (i.lab ? a(SHEETS.pdf(i.lab), 'clip', 'Longer lab' + (i.minutes ? `, ${i.minutes} min` : '')) : '') : '') + (two ? two.map(q => a(SHEETS.pdf(SHEETS.investigations[q[0]].sheet), 'clip', 'Lab: ' + q[1], ' class="i"')).join('') + two.map(q => a(SHEETS.worksheet(q[0], s.course, games), 'print', 'Worksheet: ' + q[1])).join('') : SHEETS.worksheets.includes(k) ? a(SHEETS.worksheet(k, s.course, games), 'print', 'Worksheet') : '');
+  const all = (i ? a(SHEETS.pdf(i.sheet), 'clip', 'Investigation lab', ' class="i"') + (i.lab ? a(SHEETS.pdf(i.lab), 'clip', 'Longer lab' + (i.minutes ? `, ${i.minutes} min` : '')) : '') : '') + (two ? (games ? [] : two).map(q => a(SHEETS.pdf(SHEETS.investigations[q[0]].sheet), 'clip', 'Lab: ' + q[1], ' class="i"')).join('') + two.map(q => a(SHEETS.worksheet(q[0], s.course, games), 'print', 'Worksheet: ' + q[1])).join('') : SHEETS.worksheets.includes(k) ? a(SHEETS.worksheet(k, s.course, games), 'print', 'Worksheet') : '');
   return all && `<div class="sh">${all}</div>`;
 }
 function entry(s, n) {
   const pic = s.page.split('/').pop().replace('.html', '.webp'), name = games ? s.play || s.title : s.demo || s.title;
-  return `<article><a class="top" href="${simLink(s, n)}${games ? '#game' : ''}"><img src="assets/previews/${games ? 'game/' : ''}small/${pic}" alt="" width="104" height="65" loading="lazy"><span><span class="tag">${esc(simTag(s))}</span><h3>${esc(name)}</h3></span></a><p>${rich(words(s))}</p>${sheets(s)}</article>`;
+  return `<article><a class="top" href="${simLink(s, n)}${games ? '#game' : ''}"><img src="assets/previews/${games ? 'game/' : ''}small/${pic}" alt="" width="104" height="65" loading="lazy"><span><span class="tag">${esc(simTag(s))}</span><h3>${esc(name)}</h3></span></a><p>${rich(words(s)).replace(/\n/g, '</p><p>')}</p>${sheets(s)}</article>`;
 }
 function draw() {
   const mine = SIMULATIONS.filter(s => !s.draft && s.course === course && (!games || s.game)), all = [...new Set(mine.map(s => s.chapters[0]))].sort((a, b) => a - b);

@@ -31,9 +31,9 @@ window.Share = (() => {
   };
 
   /* what is shared now: which side, the words, the address and the subject of an email */
-  const hasGame = () => typeof SIMULATIONS !== 'undefined' && SIMULATIONS.some(e => e.play && e.page.split('/').pop() === page + '.html');
+  const hasGame = () => typeof SIMULATIONS !== 'undefined' && simsOf(page).some(e => e.play);
   const now = () => {
-    const s = typeof SIMULATIONS === 'undefined' ? [] : SIMULATIONS.filter(e => e.page.split('/').pop() === page + '.html'), folder = location.pathname.split('/').slice(-2)[0], same = s.filter(e => e.page.startsWith(folder + '/'));
+    const s = typeof SIMULATIONS === 'undefined' ? [] : simsOf(page), folder = location.pathname.split('/').slice(-2)[0], same = s.filter(e => e.page.startsWith(folder + '/'));
     const asked = new URLSearchParams(location.search).get('course'), e = same.find(z => z.course === asked) || same[0] || { title: D.title.split(' · ')[0] };
     const gt = D.querySelector('.gt'), b = gt && gt.querySelectorAll('button')[1], quizOn = !!D.querySelector('.vw .qz-in.on'), tab = !!e.play && !!b;
     const side = quizOn ? 'quiz' : tab && b.getAttribute('aria-pressed') === 'true' ? 'game' : 'simulation', kind = side === 'game' && gt.dataset.kind === 'challenge' ? 'challenge' : side;

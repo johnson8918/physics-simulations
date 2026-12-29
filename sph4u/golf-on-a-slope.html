@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Golf shot on a slope · SPH4U</title>
+<title>Projectile motion in sports · SPH4U</title>
 <meta name="description" content="Hit a golf ball from a hillside and work out how far along the slope it lands.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
@@ -13,8 +13,9 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=87"></script>
-<script src="../assets/site.js?v=139"></script>
+<script src="../assets/sports.js?v=1"></script>
+<script src="../catalogue.js?v=88"></script>
+<script src="../assets/site.js?v=140"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A golfer hits a ball on a hillside. In the game, a hole with a flag stands farther along the slope. Where the ball lands, its horizontal, vertical and along-the-slope distances are marked."></canvas></div>
@@ -28,8 +29,9 @@
     </div>
   </div>
   <div class="panel">
-    <h1>Golf shot on a slope</h1>
+    <h1>Projectile motion in sports</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game" data-auto><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="seg" id="sport" role="group" aria-label="Sport" data-pic="no"><button type="button" data-v="golf-on-a-slope" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 17V2.500l7.500 3L8 8.500" fill="#e5384f" stroke="#0f1520" stroke-width="1.700" stroke-linejoin="round"/><path d="M3 17.500h10" stroke="#0f1520" stroke-width="1.700" stroke-linecap="round"/><circle cx="15.500" cy="15.500" r="2.300" fill="#fff" stroke="#0f1520" stroke-width="1.500"/></svg>Golf</button><button type="button" data-v="three-point-shot" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#f28a2e" stroke="#0f1520" stroke-width="1.700"/><path d="M2 10h16M10 2v16M4.400 4.300q4 5.700 0 11.400M15.600 4.300q-4 5.700 0 11.400" fill="none" stroke="#0f1520" stroke-width="1.400"/></svg>Basketball</button></div>
     <p class="note onS">Hit a ball up or down a hill, then see how far it went across, up or down, and along the slope. White posts mark every 10 m.</p>
     <p class="note onG" hidden>The game places the hole, and you get three balls for it. Work out a speed and an angle that reach it from the tee, then swing. A ball that lands within 0.3&nbsp;m of the hole drops in. White posts mark every 10 m.</p>
     <p class="onG" id="gmsg" role="status" style="font-weight:700" hidden></p>

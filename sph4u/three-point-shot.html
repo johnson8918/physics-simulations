@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Three-point shot · SPH4U</title>
+<title>Projectile motion in sports · SPH4U</title>
 <meta name="description" content="Set the distance, speed, angle and jump until the player sinks a perfect three-pointer.">
 <link rel="icon" href="../assets/icon.svg">
 <link rel="apple-touch-icon" href="../assets/icon-180.png">
@@ -13,8 +13,9 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=87"></script>
-<script src="../assets/site.js?v=139"></script>
+<script src="../assets/sports.js?v=1"></script>
+<script src="../catalogue.js?v=88"></script>
+<script src="../assets/site.js?v=140"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
@@ -27,8 +28,9 @@
     </div>
   </div>
   <div class="panel">
-    <h1>Three-point shot</h1>
+    <h1>Projectile motion in sports</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game" data-auto><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="seg" id="sport" role="group" aria-label="Sport" data-pic="no"><button type="button" data-v="golf-on-a-slope" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 17V2.500l7.500 3L8 8.500" fill="#e5384f" stroke="#0f1520" stroke-width="1.700" stroke-linejoin="round"/><path d="M3 17.500h10" stroke="#0f1520" stroke-width="1.700" stroke-linecap="round"/><circle cx="15.500" cy="15.500" r="2.300" fill="#fff" stroke="#0f1520" stroke-width="1.500"/></svg>Golf</button><button type="button" data-v="three-point-shot" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#f28a2e" stroke="#0f1520" stroke-width="1.700"/><path d="M2 10h16M10 2v16M4.400 4.300q4 5.700 0 11.400M15.600 4.300q-4 5.700 0 11.400" fill="none" stroke="#0f1520" stroke-width="1.400"/></svg>Basketball</button></div>
     <p class="note onS">Change the distance, speed, angle or release height, and see where the ball crosses the height of the hoop. The hoop is 3.05 m high, and the three-point line is 6.75 m from its centre.</p>
     <p class="note onG" hidden>The game picks the spot and the height of the shot, and you get three balls there. Work out a speed and an angle that drop the ball through the hoop, 3.05 m up. A perfect three touches nothing but net.</p>
     <p class="onG" id="gmsg" role="status" style="font-weight:700" hidden></p>

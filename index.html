@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Physics Demos, Simulations and Games</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
-<link rel="preload" as="script" href="catalogue.js?v=87">
+<link rel="preload" as="script" href="catalogue.js?v=88">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -351,6 +351,17 @@ footer :focus-visible{outline-color:#22b8f0}
 @media(prefers-reduced-motion:reduce){*,::before{transition:none!important;animation:none!important}}
 </style>
 <script>try { if (localStorage.getItem('tabs') === 'off') document.documentElement.classList.add('notabs'); } catch (e) {}</script>
+<!-- BEGIN potd head: puzzle of the day, added by site-patch/apply.py -->
+<style>
+/* the room for the puzzle of the day, kept from the start so the list below doesn't jump when the card arrives. assets/potd/potd.css styles the card itself */
+.potd-slot{padding-top:16px}
+.potd-ph{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:12px 26px;padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.potd-ph i{display:block;aspect-ratio:16/10.4;border-radius:12px;background:#17386a}
+@media(max-width:760px){.potd-ph{grid-template-columns:minmax(0,1fr);padding:10px}.potd-ph i{aspect-ratio:4/3.3}.potd-ph b{display:block;min-height:250px}}
+@media print{.potd-slot{display:none}}
+</style>
+<noscript><style>.potd-slot{display:none}</style></noscript>
+<!-- END potd head -->
 </head>
 <body>
 <dialog class="cl" id="side" aria-label="Chapters">
@@ -433,12 +444,15 @@ footer :focus-visible{outline-color:#22b8f0}
 </div>
 <!-- stars.js puts the star total here. It takes no height: the total stands on the line of the switches above, or at the end of the first chapter's heading where that line is too short -->
 <div class="wrap" data-stars></div>
+<!-- BEGIN potd card: puzzle of the day, added by site-patch/apply.py -->
+<div class="wrap potd-slot" id="potd" role="region" aria-label="Puzzle of the day"><div class="potd-ph" aria-hidden="true"><i></i><b></b></div></div>
+<!-- END potd card -->
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">These simulations need JavaScript turned on.</p></noscript></main>
 <p class="wrap bk" id="book"></p>
 <footer><div class="wrap"><p>Free to use, with nothing to install. Works on a Chromebook, a laptop or a phone. <a href="teachers.html" style="display:inline-block;margin:-10px -6px;padding:10px 6px;color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">For teachers</a></p><nav aria-label="Jump to"><a href="#sph3u">SPH3U</a><a href="#sph4u">SPH4U</a><a href="#games">Game mode</a></nav></div></footer>
 </div>
 
-<script src="catalogue.js?v=87"></script>
+<script src="catalogue.js?v=88"></script>
 <script>
 {
 /* the address remembers the choice: #sph4u shows the course, #sph4u-9 shows chapter 9, and -games at the end shows only the games */
@@ -607,8 +621,11 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
   tell(); addEventListener('side', tell);
 }
 </script>
-<script src="assets/search.js?v=9" defer></script>
+<script src="assets/search.js?v=10" defer></script>
 <script src="assets/report.js?v=1" defer></script>
-<script src="assets/stars.js?v=26"></script>
+<script src="assets/stars.js?v=27"></script>
+<!-- BEGIN potd script: puzzle of the day, added by site-patch/apply.py -->
+<script src="assets/potd/load.js?v=a6a78fcdab" data-people="5" defer></script>
+<!-- END potd script -->
 </body>
 </html>

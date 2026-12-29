@@ -8,11 +8,12 @@
   const here = file(location.href);
   const params = new URLSearchParams(location.search);
   /* a page listed in both courses opens in the one named in its address */
-  const same = SIMULATIONS.filter(s => file(s.page) === here);
+  const mineToo = s => (s.sports || []).find(q => file(s.page.replace(/[^/]+$/, q[0] + '.html')) === here); /* an entry with two files */
+  const same = SIMULATIONS.filter(s => file(s.page) === here || mineToo(s));
   const now = same.find(s => s.course === params.get('course')) || same[0];
   /* an old link that asks for the other course, where that course has its own page of the same name */
   const want = params.get('course'), twin = now && want && want !== now.course && SIMULATIONS.find(s => s.course === want && s.page.split('/').pop() === now.page.split('/').pop());
-  if (twin) return location.replace(root + twin.page);
+  if (twin) return location.replace(root + (now.sports ? twin.page.replace(/[^/]+$/, here.split('/').pop() + '.html') + (params.has('sports') ? '?sports' : '') + location.hash : twin.page));
   const course = now ? now.course : /\/sph3u\//.test(here) ? 'SPH3U' : 'SPH4U';
   const mine = SIMULATIONS.filter(s => s.course === course && (!s.draft || s === now));
   const asked = +params.get('ch');
@@ -28,7 +29,7 @@
   const nameAll = () => {
     for (const e of document.querySelectorAll('[data-name]')) { const s = SIMULATIONS[e.dataset.name], t = s && nameOf(s, 'strip' in e.dataset); if (t && e.textContent !== t) e.textContent = t; }
     if (!now) return;
-    const t = nameOf(now), h = document.querySelector('.panel h1');
+    const t = inGame && now.sports ? mineToo(now)[2] : nameOf(now), h = document.querySelector('.panel h1');
     document.title = t + ' · ' + course; if (h && h.textContent !== t) h.textContent = t;
   };
   addEventListener('pageshow', e => { if (e.persisted) nameAll(); });
@@ -411,8 +412,8 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     { const s = document.createElement('script'); s.src = root + 'assets/sheets.js?v=30'; document.head.append(s); } /* the investigation sheet and the worksheet in the Investigate box, and the investigation sheet in the bar over the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/worksheet-button.js?v=3'; document.head.append(s); } /* the Worksheet button over the picture, and room for the whole bar */
     if (document.querySelector('.stage')) { const s = document.createElement('script'); s.src = root + 'assets/simbar.js?v=3'; document.head.append(s); } /* the sliders on the picture, on the Simulation side */
-    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=26'; document.head.append(s); } /* achievement stars, best scores and worksheets */
-    { const s = document.createElement('script'); s.src = root + 'assets/share.js?v=4'; document.head.append(s); } /* the Share button, beside Expand and Full screen */
+    { const s = document.createElement('script'); s.src = root + 'assets/stars.js?v=27'; document.head.append(s); } /* achievement stars, best scores and worksheets */
+    { const s = document.createElement('script'); s.src = root + 'assets/share.js?v=5'; document.head.append(s); } /* the Share button, beside Expand and Full screen */
     for (const f of ['predict-list', ...(window.Lab ? [] : ['lab']), 'predict']) { const s = document.createElement('script'); s.async = false; s.src = root + 'assets/' + f + '.js?v=6'; document.head.append(s); } /* Predict first, in Lab tools */
     const end = document.createElement('nav');
     end.className = 'sb-end';

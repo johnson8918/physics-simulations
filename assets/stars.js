@@ -156,7 +156,7 @@ window.Stars = (() => {
     const list = $('list'), pick = document.querySelector('.pick'), spot = document.querySelector('[data-stars]'); if (!list || !pick && !spot) return;
     style(LOOK + `
 .st-c{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:auto;padding-top:7px;font-size:14px;font-weight:650;line-height:1.35;color:var(--mute,#5a6475)}
-.st-c>span{max-width:100%}.st-c>span>span,.st-c small{white-space:nowrap}.st-c small{font-size:13px;font-weight:600}.st-c .st-r{flex:none}.st-c svg{width:17px;height:17px}.st-ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%}.st-ln>span:first-child{flex:none;width:72px}.st-c .st-m{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}.card .txt{flex:1 0 auto;grid-template-rows:auto auto 1fr auto}.card:not(:only-child) .txt{align-self:stretch}
+.st-c>span{max-width:100%}.st-c>span>span,.st-c small{white-space:nowrap}.st-c small{font-size:13px;font-weight:600}.st-c .st-r{flex:none}.st-c svg{width:17px;height:17px}.st-ln{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%}.st-ln>span:first-child{flex:none;width:72px}.st-ln.st-2>span:first-child{width:80px}#list.demos .st-2{font-size:13px}.st-c .st-m{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}.card .txt{flex:1 0 auto;grid-template-rows:auto auto 1fr auto}.card:not(:only-child) .txt{align-self:stretch}
 /* one row: what to show, and the stars earned so far, once there is one. The words of the filters get shorter to make room for it */
 #list.demos .st-c .f{fill:#d3c48f;stroke:#857a55}#list.demos .st-c svg{width:15px;height:15px}#list.demos .st-c path:first-child{stroke:#93a0b2}
 .st-t[hidden]{display:none!important}.st-g{position:relative;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:14px}[data-stars].st-g{padding-top:0;height:0}[data-stars]>.st-t{position:absolute;margin:0;right:20px;top:35px}.st-t.s em,.st-t.s .st-q{display:none}.st-t.s{padding:0 12px;gap:6px}.st-g>.pick{flex:none;margin:0;padding:0;max-width:none}.pick em{font-style:normal}.pick .st-1{display:none}
@@ -179,7 +179,7 @@ window.Stars = (() => {
     if (!spot) for (const [b, w] of [[pick.children[0], 'All'], [pick.children[1], 'Games']]) { const t = b && [...b.childNodes].find(n => n.nodeType === 3 && n.data.trim()); if (!t) continue; const a = document.createElement('em'), c = document.createElement('em'); a.className = 'st-0'; a.textContent = t.data.trim(); c.className = 'st-1'; c.textContent = w; t.replaceWith(a, c); }
     box.insertAdjacentHTML('beforeend', `<button class="st-t" hidden>${star(1)}<span><em>${NAME}: </em><b></b></span><i class="st-q" style="font-style:normal" aria-hidden="true">?</i></button><div></div>`);
     const sum = box.querySelector('.st-t'), total = sum.querySelector('b'), ex = box.querySelector('.st-t+div');
-    const pages = [...new Set(SIMULATIONS.filter(s => !s.draft).map(s => nameOf(s.page)))];
+    const pages = [...new Set(SIMULATIONS.filter(s => !s.draft).flatMap(s => s.sports ? s.sports.map(q => q[0]) : nameOf(s.page)))], both = k => (SIMULATIONS.find(s => s.sports && nameOf(s.page) === k) || {}).sports;
     let sure = 0, words = '', all = 0;
     const RULE = ['You got it', 'You’re getting good', 'You’ve mastered it'];
     const about = tip(sum, ex, e => {
@@ -194,7 +194,7 @@ window.Stars = (() => {
         const k = nameOf(card.getAttribute('href').split(/[?#]/)[0]), into = card.querySelector('.txt'); if (!into || !most(k)) continue;
         const b = game(k) ? bestOf(k, RULES[k] || {}) : '', demos = list.classList.contains('demos'), sim = HAS.demo.includes(k) ? row(bits(get(k).d), 'Mastery') : '', line = (w, r, b) => `<span class="st-ln"><span>${w}</span>${r}${b ? '<small>' + b + '</small>' : ''}</span>`;
         /* three stars from the start, empty until they are earned: the simulation's in Education mode, both in Game mode */
-        const h = demos ? sim && `<span class="st-m">Mastery level ${sim}</span>` : (sim && line('Mastery', sim)) + (game(k) ? line('Game', row(stars(k), 'Game'), b) : '');
+        const two = both(k), h = two ? two.map(q => `<span class="st-ln st-2" data-k="${q[0]}"><span>${q[1]}</span>${demos ? row(bits(get(q[0]).d), 'Mastery') : row(stars(q[0]), 'Game')}</span>`).join('') : demos ? sim && `<span class="st-m">Mastery level ${sim}</span>` : (sim && line('Mastery', sim)) + (game(k) ? line('Game', row(stars(k), 'Game'), b) : '');
         let e = into.querySelector('.st-c'); if (!h) { if (e) e.remove(); continue; } if (!e) { e = document.createElement('div'); e.className = 'st-c'; into.append(e); } if (e._h !== h) e.innerHTML = e._h = h;
       }
       tuck();
@@ -223,7 +223,7 @@ window.Stars = (() => {
     const by = document.createElement('div'); by.className = 'st-tip at'; by.hidden = true; by.setAttribute('aria-hidden', 'true'); document.body.append(by); let at = null;
     list.addEventListener('pointerover', e => {
       const z = e.pointerType === 'mouse' && e.target.closest && e.target.closest('.st-r'); if (z === at) return; at = z; by.hidden = true; if (!z) return;
-      const k = nameOf(z.closest('a.card').getAttribute('href').split(/[?#]/)[0]), g = /^Game/.test(z.getAttribute('aria-label')), s = stars(k);
+      const k = (z.closest('[data-k]') || {dataset: {}}).dataset.k || nameOf(z.closest('a.card').getAttribute('href').split(/[?#]/)[0]), g = /^Game/.test(z.getAttribute('aria-label')), s = stars(k);
       setTimeout(() => { if (at !== z) return; by.innerHTML = g ? `<b>${SET(1)}</b>` + list3(goalsOf(RULES[k] || {}), [0, 1, 2].map(i => i < s)) : `<b>${list.classList.contains('demos') ? 'Mastery level' : SET(0)}</b>${list.classList.contains('demos') ? 'Open it and try three things' : 'Open the simulation and try three things'}. Each one earns a star.`; by.hidden = false;
         const q = z.getBoundingClientRect(), w = by.offsetWidth, h = by.offsetHeight; by.style.left = Math.max(8, Math.min(q.left, innerWidth - w - 8)) + 'px'; by.style.top = (q.bottom + 8 + h > innerHeight ? q.top - h - 8 : q.bottom + 8) + 'px'; }, 200);
     });
@@ -237,7 +237,7 @@ window.Stars = (() => {
   /* ==================== a simulation page */
   let last = '', goals = null, api = {};
   function page() {
-    const panel = document.querySelector('.panel'), bar = document.querySelector('.vw'), name = nameOf(location.pathname), entry = SIMULATIONS.filter(s => nameOf(s.page) === name);
+    const panel = document.querySelector('.panel'), bar = document.querySelector('.vw'), name = nameOf(location.pathname), entry = simsOf(name);
     if (!panel || !entry.length || !HAS.demo.includes(name) && !game(name)) return;
     const course = (document.querySelector('.cs [aria-current]') || {}).textContent, here = entry.find(s => s.course === course) || entry[0];
     const rule = RULES[name] || {}, isGame = game(name), gt = document.querySelector('.gt'), quiz = HAS.quiz.includes(name);
