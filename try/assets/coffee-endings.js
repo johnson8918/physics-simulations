@@ -1,0 +1,95 @@
+/* The two endings of Coffee Drone (coffee-drone.js), both in front of the café, seen from the side. Load after kit.js, sound.js, game.js, people.js, goose.js, walker.js, street.js and detours.js.
+   CafeEnds.win(x, W, top, h, nar, t, now, from)    the last delivery is in: Mr. Li drinks all six coffees, shakes, and lifts off past his own drone
+   CafeEnds.lose(x, W, top, h, nar, t, now, from)   the third cup is gone: geese run the café, the drone is their waiter, and Mr. Li waits in line behind twelve geese
+     t: seconds since the ending began, from: where on the picture it opens. It draws into W by h below top, all of it, and judges nothing.
+   CafeEnds.WIN, CafeEnds.LOSE                      how long they play. CafeEnds.sounds(won, t), every frame
+   CafeEnds.cafe(c, a, b, u)                        the café with its neighbours, for any other scene: a: its left edge, b: the foot of the wall, u: pixels to 1/18 of a metre
+   Everything is in metres at one scale k: he is 1.75 tall, a goose 0.72, the door 2.1. Order from the back: sky, shops, sidewalk, counter or table with what stands on it, the line, him, then what passes in front of him. */
+const CafeEnds = (() => {
+  const { TAU, clamp, mix, txt, rr, line, reduce } = Kit, { form, pen, box, limb, joint, dark } = Walker, INK = '#14202e', RED = '#c8453c', SKIN = Walker.SKIN, COAT = '#4a5568';
+  const soft = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, at = (t, a, b) => clamp((t - a) / (b - a), 0, 1), rnd = i => { const v = Math.sin(i * 127.1 + 3.3) * 43758.5453; return v - Math.floor(v); };
+  const say = (x, t, a, b, s, c = '#ffe04a') => { x.font = `800 ${s}px "Hanken Grotesk",system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = clamp(s * 0.17, 2, 5); x.strokeText(t, a, b); x.fillStyle = c; x.fillText(t, a, b); };
+  const shade = (x, a, b, w, k) => { x.fillStyle = 'rgba(16,28,46,.24)'; x.beginPath(); x.ellipse(a, b, w * k, 0.055 * k, 0, 0, TAU); x.fill(); };
+  const DRINK = [0.95, 0.78, 0.62, 0.5, 0.42, 0.36], FULL = DRINK.reduce((a, b) => a + b, 0.55), SHAKE = FULL + 0.15, UP = SHAKE + 1.45, WIN = UP + 2.2, LOSE = 6;
+
+  /* ---------- the café and its neighbours */
+  function cafe(c, a, b, u, name) {
+    const w = 100 * u; Street.shop(c, a - 92 * u, b, 92 * u, 104 * u, 1, u); Street.shop(c, a - 178 * u, b, 86 * u, 116 * u, 4, u); Street.shop(c, a + w, b, 94 * u, 118 * u, 3, u); Street.shop(c, a + w + 94 * u, b, 90 * u, 106 * u, 5, u); Street.shop(c, a, b, w, 110 * u, 2, u);
+    /* its own sign over the painted one */ box(c, a + 6 * u, b - 61.4 * u, 88 * u, 11 * u, RED, Math.max(1.2, u * 0.4), INK); const big = !name; txt(c, 'CAFÉ', a + (big ? 50 : 28) * u, b - 55.7 * u, { a: 'center', s: 8.6 * u, w: 800, c: '#fff8e6' });
+    if (name) { c.save(); c.translate(a + 66 * u, b - 55.6 * u); c.rotate(-0.045); box(c, -25 * u, -6.4 * u, 50 * u, 12.8 * u, '#e2b877', Math.max(1.2, u * 0.4), INK); for (const q of [-22.6, 22.6]) { c.fillStyle = INK; c.beginPath(); c.arc(q * u, -4 * u, 0.7 * u, 0, TAU); c.fill(); } txt(c, name, 0, 0.3 * u, { a: 'center', s: 9.4 * u, w: 800, c: '#3a2413' }); c.restore(); }
+  }
+  /* the whole street, once: Z metres high, the ground line g metres above its lowest edge */
+  function street(c, W, k, Z, X, name) {
+    const u = k / 18, H = Z * k, wall = H - 0.62 * k, g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5ea9de'); g.addColorStop(1, '#cfe8f6'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (const [p, q, s] of [[0.14, 1.2, 1], [0.62, 0.7, 1.25], [0.9, 2.3, 0.8], [0.36, 2.7, 0.85]]) Street.cloud(c, p * W, q * k, k / 62 * s);
+    cafe(c, X * k, wall, u, name); /* sidewalk with its joints, the curb and the road */
+    const q = [[wall, '#d3d0c6'], [wall + 0.05 * k, '#dedbd2'], [H - 0.13 * k, '#b4b0a5'], [H - 0.07 * k, '#6e7681']]; for (const [y, col] of q) { c.fillStyle = col; c.fillRect(0, y, W, H - y); } line(c, [[0, H - 0.13 * k], [W, H - 0.13 * k]], '#8d897e', 1.2); for (let i = -2; i * 1.1 * k < W + k; i++) line(c, [[(i * 1.1 + 0.1) * k, wall + 0.05 * k], [(i * 1.1 - 0.12) * k, H - 0.13 * k]], '#c1bdb2', 1.2);
+  }
+  const cup = (x, a, b, k, tilt = 0, full = 1) => Street.cup(x, a, b, k * 0.0152, tilt, full), CUP = 0.2; /* its height in metres */
+  /* the picture opens like the other jokes, from the drone's place on the map */
+  function open(x, W, top, h, t, from, draw) { const r = reduce ? 1e4 : soft(at(t, 0, 0.6)) * Math.hypot(Math.max(from[0], W - from[0]), Math.max(from[1] - top, top + h - from[1])); if (r < 1) return; x.save(); x.beginPath(); x.rect(0, top, W, h); x.clip(); x.beginPath(); x.arc(from[0], from[1], r, 0, TAU); x.clip(); draw(); x.restore(); if (!reduce && t < 0.6) { x.beginPath(); x.arc(from[0], from[1], r, 0, TAU); x.strokeStyle = '#0b1322'; x.lineWidth = 5; x.stroke(); } }
+
+  /* ---------- Mr. Li with something in his near hand. The wrist is found from the arm that Walker draws, so the hand, the sleeve and the cup are one piece. (X, Y): his feet, C: the middle of what he holds, in metres from them, tilt: how it leans */
+  const HIP = 0.907, SH = [0.005, HIP + 0.47], ARM = [0.27, 0.245], S = 0.1;
+  function reach(C, w, near) { /* the wrist, so that the thing sits in the fingers */ let q = [C[0] - 0.1, C[1] - 0.03], d = 0; for (let i = 0; i < 12; i++) { const e = joint(SH, q, ...ARM, -1); d = Math.atan2(q[1] - e[1], q[0] - e[0]); const f = (0.6 + w / 2 / S) * S; q = [q[0] + 0.7 * (C[0] - q[0] - f * Math.cos(d)), q[1] + 0.7 * (C[1] - q[1] - f * Math.sin(d))]; } const l = Math.hypot(q[0] - SH[0], q[1] - SH[1]); if (l > 0.5 && !near) q = [SH[0] + (q[0] - SH[0]) * 0.5 / l, SH[1] + (q[1] - SH[1]) * 0.5 / l]; const e = joint(SH, q, ...ARM, -1); return { q, d: Math.atan2(q[1] - e[1], q[0] - e[0]) }; }
+  function li(x, X, Y, k, o) {
+    if (!o.at) return Walker.man(x, X, Y, k, { walk: null, mood: o.mood, nod: o.nod, hand: o.hand });
+    const kind = o.kind || 'cup', w = o.w || 0.12, { q, d } = reach(o.at, w), e = clamp(k * 0.02, 1.1, 2.4), P = p => [X + p[0] * k, Y - p[1] * k], W = P(q); Walker.man(x, X, Y, k, { walk: null, mood: o.mood, nod: o.nod, hand: q });
+    People.hold(x, { wrist: W, to: -d, s: S * k, w: w * k, kind, view: 'back', turn: -Math.PI / 2 + (o.tilt || 0), skin: SKIN, edge: INK, e }, o.draw);
+    const v = [Math.cos(d), -Math.sin(d)]; limb(x, [[W[0] - 0.07 * k * v[0], W[1] - 0.07 * k * v[1]], [W[0] - 0.01 * k * v[0], W[1] - 0.01 * k * v[1]]], [0.09 * k, 0.088 * k], dark(COAT, 0.84), e);
+  }
+  const held = k => c => cup(c, 0, CUP / 2 * k, k, 0, 1), LIPS = [0.142, 1.535];
+
+  /* ---------- six coffees */
+  function win(x, W, top, h, nar, t, now, from) { open(x, W, top, h, t, from, () => {
+    const k = h / 4.1, Z = 10.4, X = W / k * (nar ? 0.4 : 0.43), CAFE = X - (nar ? 2.6 : 3), T = reduce ? 1e3 : t, fly = Math.max(0, T - UP), rise = 5.75 * soft(fly / 1.95) + (fly > 1.95 && !reduce ? 0.05 * Math.sin((fly - 1.95) * 3) : 0), up = rise - 0.7 * (1 - Math.exp(-rise / 0.7)), base = top + h - 0.36 * k + up * k, sheet = Game.sheet(x, 'cafe-win', `${CAFE}`, W, Z * k, c => street(c, W, k, Z, CAFE)), P = (a, b) => [a * k, base - b * k];
+    Game.put(x, sheet, 0, base + 0.36 * k - Z * k);
+    /* the drone hangs in the air beside the café with the lunch bag. He leaves it behind, and it rocks in his wind */
+    const gust = fly > 0 ? Math.max(0, 1 - Math.abs(fly - 1.35) / 0.55) : 0, dx = X + (nar ? 1.45 : 2), dy = 5.6 + 0.05 * Math.sin(now * 2.1) * (reduce ? 0 : 1); { const [a, b] = P(dx + 0.14 * gust, dy); x.save(); x.translate(a, b); x.rotate(0.35 * gust * Math.sin(now * 14)); for (const q of [-1, 1]) line(x, [[q * 0.1 * k, 0.1 * k], [q * 0.06 * k, 0.26 * k]], '#f4f7fa', 1.4); box(x, -0.12 * k, 0.26 * k, 0.24 * k, 0.26 * k, '#c99a63', 1.4, INK); txt(x, 'LUNCH', 0, 0.39 * k, { a: 'center', s: 0.062 * k, w: 800, c: '#5a3a1c' }); Detour.drone(x, 0, 0, k, now); x.restore(); }
+    /* the bin, the high table and the cups that are left. The back row stands behind the front row */
+    let n = 0, s = 0, z = T - 0.55; while (n < 6 && z > DRINK[n]) z -= DRINK[n++]; s = n < 6 ? clamp(z / DRINK[n], 0, 1) : 0; const busy = n < 6 && z > 0, place = i => [0.5 - 0.115 * Math.floor(i / 2) + (i % 2 ? 0.055 : 0), 1.06 + (i % 2 ? 0 : 0.03)], order = [4, 5, 2, 3, 0, 1], left = order.slice(n + (busy && s > 0.24 ? 1 : 0));
+    const BIN = -1.05; { const [a, b] = P(X + BIN, 0); shade(x, a, b, 0.3, k); form(x, [[a - 0.24 * k, b - 0.72 * k], [a - 0.2 * k, b], [a + 0.2 * k, b], [a + 0.24 * k, b - 0.72 * k]], '#4f7f6b', 1.8); for (const q of [-0.12, 0, 0.12]) line(x, [[a + q * k, b - 0.62 * k], [a + q * 0.85 * k, b - 0.08 * k]], '#3c6353', 2); /* the empties that are in it look over the rim */ const m = T >= FULL ? 6 : Math.max(0, n - 1); for (let i = Math.max(0, m - 3); i < m; i++) cup(x, a + (-0.12 + 0.12 * (i % 3)) * k, b - (0.64 + 0.03 * (i % 2)) * k, k * 0.92, [-0.4, 0.15, 0.5][i % 3], 0); box(x, a - 0.27 * k, b - 0.76 * k, 0.54 * k, 0.09 * k, '#5f9680', 1.8, INK); }
+    { const [a, b] = P(X + 0.42, 0); shade(x, a, b, 0.3, k); pen(x, [[a, b - 0.03 * k], [a, b - 1 * k]], INK, 0.075 * k + 2.4); pen(x, [[a, b - 0.03 * k], [a, b - 1 * k]], '#7d8894', 0.075 * k); form(x, [[a - 0.21 * k, b + 0.01 * k], [a - 0.15 * k, b - 0.06 * k], [a + 0.15 * k, b - 0.06 * k], [a + 0.21 * k, b + 0.01 * k]], '#5b6673', 1.6); x.beginPath(); x.ellipse(a, b - 1.045 * k, 0.33 * k, 0.045 * k, 0, 0, TAU); x.fillStyle = '#b57c49'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke(); }
+    for (const i of [0, 2, 4, 1, 3, 5]) if (left.includes(i)) { const q = place(i), [a, b] = P(X + q[0], q[1]); cup(x, a, b, k); }
+    /* the shaking grows until his feet leave the ground */
+    const f = T < SHAKE ? 0 : fly > 0 ? 0.55 + 0.45 * Math.max(0, 1 - fly) : soft(at(T, SHAKE, UP)), j = reduce ? 0 : f, q = Math.floor(now * 30), jx = 0.03 * j * (rnd(q) * 2 - 1) + 0.02 * j * (q % 2 ? 1 : -1), jy = 0.014 * j * (rnd(q + 9) * 2 - 1), feet = P(X + jx, rise + (fly > 0 ? jy : Math.abs(jy))), gone = P(X, 0); shade(x, gone[0], gone[1], 0.24 * Math.max(0, 1 - rise / 2.4), k);
+    if (fly > 0) for (let i = 0; i < 9; i++) { /* steam under his shoes, a cloud on the ground, and lines behind him */ const v = (fly * 1.5 + i / 9) % 1, y = rise - 0.1 - v * Math.min(1.5, rise), [a, b] = P(X + (i % 3 - 1) * 0.09 + (rnd(i) - 0.5) * 0.3 * v, y); if (y > 0) { x.save(); x.globalAlpha = 0.85 * (1 - v); x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, (0.05 + 0.12 * v) * k, 0, TAU); x.fill(); x.restore(); } }
+    if (fly > 0 && fly < 1) for (let i = 0; i < 8; i++) { const [a, b] = P(X + (i - 3.5) * 0.2 * (0.4 + fly), 0.06 + 0.1 * rnd(i)); x.save(); x.globalAlpha = 0.8 * (1 - fly); x.fillStyle = '#f4f1ea'; x.beginPath(); x.arc(a, b, (0.08 + 0.16 * fly) * k, 0, TAU); x.fill(); x.restore(); }
+    if (busy) { /* one cup: he reaches for it, drinks, and it goes over his shoulder into the bin */
+      const c = place(order[n]), A = [c[0], c[1] + CUP / 2], B = [LIPS[0] + 0.082, LIPS[1] - 0.028], N = [-0.02, 1.71], from0 = n ? N : [0.2, 0.98], step = (a, b, u) => [mix(a[0], b[0], u), mix(a[1], b[1], u)]; let C, tilt = 0, has = 1;
+      if (s < 0.24) { C = step(from0, A, soft(s / 0.24)); has = 0; } else if (s < 0.46) { const u = soft((s - 0.24) / 0.22); C = step(A, [LIPS[0] + 0.05, LIPS[1] - 0.095], u); C[0] += 0.05 * Math.sin(Math.PI * u); tilt = -0.45 * u; } else if (s < 0.78) { const u = soft((s - 0.46) / 0.12); C = step([LIPS[0] + 0.05, LIPS[1] - 0.095], B, u); tilt = mix(-0.45, -1.22, u); } else { const u = soft((s - 0.78) / 0.22); C = step(B, N, u); C[0] += 0.12 * Math.sin(Math.PI * u); C[1] += 0.06 * Math.sin(Math.PI * u); tilt = mix(-1.22, -2.1, u); }
+      li(x, ...feet, k, has ? { at: C, tilt, draw: held(k), mood: s > 0.44 && s < 0.8 ? 'glee' : n > 3 ? 'wow' : '', nod: s > 0.46 && s < 0.8 ? -0.16 : 0 } : { hand: reach(C, 0.12).q, mood: n > 3 ? 'wow' : '' });
+    } else if (T < 0.56) li(x, ...feet, k, { hand: [0.12, 0.95] }); else { const a = reduce ? 1 : soft(at(fly, 0.2, 0.7)); li(x, ...feet, k, { hand: a ? [mix(0.13, 0.36, a), mix(0.93, 1.72, a)] : [0.13, 0.93], mood: fly > 0.9 ? 'glee' : 'wow' }); }
+    /* the empty on its way to the bin */ if (n > 0 && n <= 6) { const v = n < 6 ? z : T - FULL, d = 0.42; if (v < d && v >= 0) { const u = v / d, [a, b] = P(X + mix(-0.02, BIN, u), mix(1.63, 0.72, u) + 0.75 * u * (1 - u) * 1.6); x.save(); x.translate(a, b - 0.08 * k); x.rotate(-2.1 - 5 * u); cup(x, 0, 0.08 * k, k, 0, 0); x.restore(); } }
+    /* lines round him while he shakes */ if (j > 0.12) for (let i = 0; i < 3; i++) for (const g of [-1, 1]) { const [a, b] = [feet[0] + g * (0.36 + 0.05 * (q % 2)) * k, feet[1] - (0.5 + 0.45 * i) * k]; pen(x, [[a, b - 0.09 * k], [a + g * 0.06 * k, b, a, b + 0.09 * k]], '#fff', 2.6); }
+    if (T > 0.6 && T < FULL + 0.3) say(x, `${Math.min(6, n + (busy ? 1 : 0))} of 6`, ...P(X + 0.95, 1.62), nar ? 17 : 26); if (fly > 0.9) say(x, 'WHEEE!', ...P(X - (nar ? 0.95 : 1.15), rise + 1.35), nar ? 18 : 30);
+  }); }
+
+  /* ---------- the geese's café */
+  const { HATS } = Detour, WEAR = [HATS.shades, 0, HATS.top, HATS.beret, 0, HATS.police, HATS.shades, 0, HATS.beret, HATS.top, 0, HATS.police];
+  function lose(x, W, top, h, nar, t, now, from) { open(x, W, top, h, t, from, () => {
+    const k = h / 4.1, T = reduce ? 1e3 : t, w = W / k, base = top + h - 0.36 * k, CO = 0.16, CW = nar ? 1.15 : 1.5, L0 = CO + CW + 0.42, LI = w - (nar ? 0.5 : 0.75), D = (LI - 0.62 - L0) / 11.6, CAFE = nar ? 0.05 : 0.35, P = (a, b) => [a * k, base - b * k], tm = reduce ? 0 : now;
+    Game.put(x, Game.sheet(x, 'cafe-lose', `${CAFE}`, W, 4.1 * k, c => street(c, W, k, 4.1, CAFE, 'HONK')), 0, top);
+    const G = (a, b, o, s = 1) => { const p = P(a, b); GooseArt.goose(x, ...p, k * s, { t: tm + a, ...o }); }, call = (T > 1.5 && T < 2.5) || (T > 5 && !reduce && Math.sin(now * 3) > 0.3) || reduce;
+    /* the barista behind the counter, on a crate */ G(CO + (nar ? 0.42 : 0.62), 0.5, { hat: HATS.cook, open: call ? 1 : 0, look: call ? 0.12 : 0 });
+    { /* the counter: planks, a price board, the coffee machine and cups that are ready */ const [a, b] = P(CO, 0), H = 0.84 * k, cw = CW * k; shade(x, a + cw / 2, b, CW * 0.52, k); box(x, a, b - H, cw, H, '#b57c49', 1.8, INK); for (let i = 1; i < 6; i++) line(x, [[a + cw * i / 6, b - H + 2], [a + cw * i / 6, b - 2]], '#8f5e34', 1.2); box(x, a - 0.05 * k, b - H - 0.07 * k, cw + 0.1 * k, 0.08 * k, '#7b4a28', 1.8, INK);
+      const m = Math.min(0.96 * k, cw * 0.8), l = a + (cw - m) / 2; box(x, l, b - H + 0.13 * k, m, 0.56 * k, '#263238', 1.6, '#e2b877'); txt(x, 'COFFEE', l + m / 2, b - H + 0.3 * k, { a: 'center', s: 0.17 * k, w: 800, c: '#fff8e6' }); txt(x, '2 HONKS', l + m / 2, b - H + 0.52 * k, { a: 'center', s: 0.17 * k, w: 800, c: '#ffe04a' });
+      const y = b - H - 0.07 * k, q = a + 0.02 * k, z = (nar ? 0.42 : 0.5) * k; box(x, q, y - 0.44 * k, z, 0.15 * k, '#c9d3dc', 1.6, INK); box(x, q + 0.02 * k, y - 0.3 * k, 0.17 * k, 0.26 * k, '#9fadb9', 1.4, INK); box(x, q, y - 0.05 * k, z, 0.05 * k, '#7d8894', 1.4, INK); pen(x, [[q + 0.33 * k, y - 0.29 * k], [q + 0.33 * k, y - 0.22 * k]], INK, 0.05 * k); x.fillStyle = RED; x.beginPath(); x.arc(q + 0.09 * k, y - 0.365 * k, 0.028 * k, 0, TAU); x.fill(); cup(x, q + 0.33 * k, y - 0.04 * k, k * 0.8, 0, 0); for (let i = 0; i < (nar ? 1 : 2); i++) cup(x, a + cw - (0.1 + 0.17 * i) * k, y, k * 0.9); }
+    /* the line of twelve. The first one leaves with its coffee, everybody moves up, and a new one cuts in before he can */
+    const go = T - 2.3, mv = soft(at(go, 0.1, 0.95)), walk = go > 0.1 && go < 0.95 ? go * 16 : undefined, one = L0 - Math.max(0, go) * 0.95;
+    for (let i = 1; i < 12; i++) G(L0 + D * (i - mv), 0, { left: true, hat: WEAR[i] || undefined, step: walk === undefined ? undefined : walk + i, open: !reduce && Math.sin(now * 2.2 + i * 2.4) > 0.965 ? 1 : 0, look: 0.05 * Math.sin(tm * 1.3 + i) });
+    /* Mr. Li, last in line, facing the counter, with his number in his hand */ { const [a, b] = P(LI, 0), cutIn = T > 3.7; shade(x, a, b, 0.24, k); x.save(); x.translate(a, b); x.scale(-1, 1); li(x, 0, 0, k, { at: [0.34, 1.2], kind: 'card', w: 0.17, tilt: 0.08, mood: cutIn ? 'ouch' : T > 2.5 ? 'glee' : 'hush', nod: cutIn ? 0.12 : 0, draw: c => { rr(c, -0.11 * k, -0.27 * k, 0.22 * k, 0.32 * k, 0.02 * k); c.fillStyle = '#fffaf0'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.4; c.stroke(); c.save(); c.scale(-1, 1); txt(c, '13', 0, -0.15 * k, { a: 'center', s: 0.18 * k, w: 800, c: RED }); c.restore(); } }); x.restore(); }
+    /* the first goose walks off in front of the counter with a cup in its beak */ if (one > -0.8) { x.save(); G(one, -0.08, { left: true, hat: WEAR[0] || undefined, step: go > 0 ? go * 14 : undefined, bill: T > 1.9 ? (c, z) => { c.save(); c.translate(9.4 * z, 7.6 * z); c.scale(-1, 1); Street.cup(c, 0, 0, z * 0.72, 0); c.restore(); } : undefined }); x.restore(); }
+    /* the one that cuts in comes from the right, passes in front of him and takes the free place */ if (go > 0.7) { const end = L0 + 11 * D, a = Math.max(end, w + 0.5 - (go - 0.7) * 1.35), still = a <= end; G(a, still ? 0 : -0.07, { left: true, hat: HATS.shades, step: still ? undefined : a * 13, open: still && T < 5.4 && !reduce && Math.sin(now * 12) > 0 ? 1 : 0, mood: 'smug' }); if (still && T > 4) say(x, 'HONK!', clamp(end * k, 60, W - 60), base - 0.98 * k - (nar ? 4 : 0), nar ? 16 : 25); }
+    /* the waiter: the drone with a bow tie flies a tray along the line, over his head and out of the picture */
+    { const c = 3.4, v = reduce ? 0.62 : ((T + 0.7) % c) / c, a = mix(CO + CW - 0.1, w + 1.2, soft(v * 0.62 / 0.62)), y = 2.32 + 0.04 * Math.sin(tm * 5), [p, q] = P(a, y); for (const g of [-1, 1]) line(x, [[p + g * 0.14 * k, q + 0.14 * k], [p + g * 0.2 * k, q + 0.4 * k]], '#46566a', 2); for (const g of [-0.13, 0.03, 0.18]) cup(x, p + g * k, q + 0.4 * k, k * 0.9); box(x, p - 0.31 * k, q + 0.4 * k, 0.62 * k, 0.045 * k, '#dfe6ee', 1.5, INK); Detour.drone(x, p, q, k, now); for (const g of [-1, 1]) form(x, [[p, q + 0.05 * k], [p + g * 0.1 * k, q - 0.005 * k], [p + g * 0.1 * k, q + 0.105 * k]], RED, 1.2); }
+    if (T > 1.5 && T < 2.6 || reduce) say(x, 'HONK! Next!', clamp((CO + CW * 0.62) * k, nar ? 58 : 90, W), base - 1.5 * k, nar ? 17 : 27);
+  }); }
+
+  function sounds(won, t) {
+    if (won) { let z = 0.55; DRINK.forEach((d, i) => { Sfx.soon('ce' + i, 'sip', z + 0.46 * d - t, { k: 0.7, rate: 1 + 0.08 * i }); Sfx.soon('cf' + i, 'tink', z + d + 0.42 - t, { k: 0.35, rate: 0.8 }); z += d; }); if (t > SHAKE && t < UP) Sfx.hold('rattle', 0.5 * at(t, SHAKE, UP), 1 + 0.7 * at(t, SHAKE, UP)); Sfx.soon('cg', 'steam', UP - t, { k: 0.8 }); return; }
+    if (t < LOSE) Sfx.hold('blades', 0.22, 1.5); Sfx.soon('ch', 'honk', 1.5 - t, { k: 0.8 }); Sfx.soon('ci', 'honk', 4 - t, { k: 0.8, rate: 1.15 }); Sfx.soon('cj', 'honk', 5 - t, { k: 0.5, rate: 0.9 });
+  }
+  if (typeof Sfx !== 'undefined' && Sfx.use) Sfx.use('honk', 'sip', 'tink', 'steam', 'rattle', 'blades');
+  return { win, lose, cafe, sounds, WIN, LOSE };
+})();

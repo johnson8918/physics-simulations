@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotating frames · SPH4U</title>
+<meta name="description" content="Ride a merry-go-round, let go of the rope, and compare the ground view with the rider’s view. Or toss a ball between three teachers on the turning platform.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=95"></script>
+<script src="../assets/site.js?v=160"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A turntable from above, with a rider holding a rope tied to the centre pole. Round it are a mat with a padded wall and a grid of 1 metre squares"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The platform is turning. Should the thrower aim right at the catcher?</span></p>
+      <p><b>Try</b> <span>Make all six throws. After each one, press Watch again in the other view.</span></p>
+      <p><b>Explain</b> <span>What does the ball’s path look like in each view, and why? Which throw needs the largest angle?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>The rider lets go of the rope. Seen from above the ground, which way will the rider go?</span></p>
+      <p><b>Try</b> <span>Let go in the ground view, then switch to the turntable view. Reset and try another radius.</span></p>
+      <p><b>Explain</b> <span>Does any real force push the rider outward? Why does the path look curved from the turntable?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Rotating frames</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">Three physics teachers toss a ball on a turning platform. Which way should each one throw so that the next one catches it? The angle is measured from the straight line between them.</p>
+    <div class="seg" id="gv" role="group" aria-label="View"><button data-v="P" aria-pressed="true">Platform view</button><button data-v="G" aria-pressed="false">Ground view</button></div>
+    <div class="ctl"><label for="ga"><span>Aim, to the thrower’s</span> <output id="gao"></output></label><input type="range" id="ga" min="-90" max="90" step="1" value="0"></div>
+    <div class="row"><button class="btn acc" id="ggo">Throw</button><button class="btn" id="gre" disabled>Watch again</button></div>
+    <p id="score">Caught on the first try: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">A rider holds a rope tied to the centre pole (top view). Let go, then watch from the ground and from the turntable.</p>
+    <div class="seg" id="view1" role="group" aria-label="View"><button data-v="G" aria-pressed="true">Ground view</button><button data-v="R" aria-pressed="false">Turntable view</button></div>
+    <p class="dr-hint">Drag the knob in or out to move the rider.</p>
+    <div class="ctl dr"><label for="cr">Radius r <output id="cro"></output></label><input type="range" id="cr" min="0.7" max="1.7" step="0.05" value="1.2" data-unit="m"></div>
+    <div class="ctl"><label for="cT">Period T <output id="cTo"></output></label><input type="range" id="cT" min="3" max="10" step="0.1" value="4"></div>
+    <div class="ctl"><label for="cm">Mass of the rider m <output id="cmo"></output></label><input type="range" id="cm" min="20" max="70" step="1" value="40"></div>
+    <div class="row"><button class="btn acc" id="go">Let go</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>The picture is from above, so the ball’s height isn’t shown, and air resistance is left out. A teacher catches a ball that passes within 25&nbsp;cm. The throw speed is the speed the thrower gives the ball, measured on the platform.</p></div><p class="forS">The deck is smooth, so there is no friction on it, and only the rope pulls the rider in. Past the edge, a mat slows the rider down (μ<sub>k</sub> = 0.20) until they stop or reach the padded wall. The squares on the ground are 1&nbsp;m wide.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/levels.js?v=13"></script>
+<script src="../assets/game.js?v=9"></script>
+<script>
+{
+const { $, C, TAU, D, f, clamp, txt, rr, disc, line, arrow, sym } = Kit, val = id => +$(id).value;
+const RD = 2, Q = { t: 0, off: false, t0: 0, view: 'G', path: [] };       /* deck radius 2 m */
+const reset = () => { Q.t = 0; Q.off = false; Q.run = null; Q.b = 0; Q.path = []; $('go').disabled = false; };
+Kit.seg($('view1'), v => { Q.view = v; });
+$('go').onclick = () => { if (Q.off) return; const r = val('cr'), w = TAU / val('cT'), a = w * Q.t; Q.off = true; Q.t0 = Q.t; Q.p = [r * Math.cos(a), r * Math.sin(a)]; Q.v = [-r * w * Math.sin(a), r * w * Math.cos(a)]; Q.w = w; Q.run = null; $('go').disabled = true; };
+$('re').onclick = reset; ['cr', 'cT'].forEach(i => $(i).addEventListener('input', reset));
+
+const CO = '#e2b8ff';
+/* ---- the slide after letting go. Metres over the ground, x to the right and y up, centre of the deck at (0, 0) ----
+   The deck is smooth, so the rider keeps the same velocity on it. From the rim on, the bark slows them with a = μk g, along the same straight line.
+   A sliding body that also turns loses its speed and its turning together. The slide ends at the first thing any part of the rider touches, or when friction stops them. */
+const MU = 0.2, GRAV = 9.81, RIM = 2.05, HEDGE = 2.6, ALL = 2.78; /* ALL: how far from the centre the picture always reaches */
+/* what stands round the bark: angle in degrees, distance to its middle, and its size. Boxes face the centre: half depth, half width */
+const ROUND = [
+  { t: 'friend', q: 14, d: 2.42, r: 0.25, say: 'Caught by a friend' }, { t: 'tree', q: 46, d: 3.02, r: 0.6, n: 501 }, { t: 'bush', q: 80, d: 2.7, r: 0.29, n: 9 }, { t: 'bush', q: 103, d: 2.7, r: 0.27, n: 5 },
+  { t: 'tree', q: 134, d: 3.02, r: 0.6, n: 733 }, { t: 'bench', q: 179, d: 2.78, box: [0.35, 0.8], say: 'Bumped into the bench' }, { t: 'tree', q: 224, d: 3.02, r: 0.6, n: 1209 },
+  { t: 'bush', q: 257, d: 2.7, r: 0.29, n: 14 }, { t: 'bush', q: 281, d: 2.7, r: 0.27, n: 23 }, { t: 'tree', q: 311, d: 3.02, r: 0.6, n: 887 }, { t: 'sand', q: 344, d: 2.98, box: [0.55, 0.6], say: 'Bumped into the sandbox' },
+].map(o => ({ ...o, c: Math.cos(o.q * D), s: Math.sin(o.q * D), p: [o.d * Math.cos(o.q * D), o.d * Math.sin(o.q * D)] }));
+/* the rider as circles, legs along +x: [x, y, radius], for the size k */
+const PARTS = [[-0.02, 0, 0.15], [0, 0.17, 0.12], [0, -0.17, 0.12], [0.34, 0.24, 0.06], [0.34, -0.24, 0.06], [0.35, 0.11, 0.07], [0.35, -0.11, 0.07], [0.63, 0.105, 0.075], [0.63, -0.105, 0.075]];
+/* the free space between a point and a thing */
+function room(o, a, b) {
+  if (o.r) return Math.hypot(a - o.p[0], b - o.p[1]) - o.r;
+  const u = a - o.p[0], v = b - o.p[1], i = Math.abs(u * o.c + v * o.s) - o.box[0], j = Math.abs(v * o.c - u * o.s) - o.box[1]; return Math.hypot(Math.max(i, 0), Math.max(j, 0)) + Math.min(Math.max(i, j), 0);
+}
+const HEDGES = { t: 'hedge', say: 'Stopped by the padded wall' };
+function touching(p, h, k) {
+  let best = null; const c = Math.cos(h), s = Math.sin(h);
+  for (const [i, j, r] of PARTS) { const a = p[0] + k * (i * c - j * s), b = p[1] + k * (i * s + j * c), l = Math.hypot(a, b) || 1, g = HEDGE - l - r * k; if (g <= 0 && (!best || g < best.g)) best = { g, o: HEDGES, at: [a + a / l * r * k, b + b / l * r * k] };
+  } /* nothing but the wall is in the way */
+  return best;
+}
+/* p0, v0: where and how fast the rider lets go; h0: the way the legs point; w: the turning; k: the rider's size */
+function slide(p0, v0, h0, w, k) {
+  const N = 240, V = Math.hypot(...v0), u = [v0[0] / V, v0[1] / V], pts = []; let s = 0, v = V, h = h0, hit = null;
+  for (let i = 0; i < N * 60; i++) {
+    const p = [p0[0] + u[0] * s, p0[1] + u[1] * s], out = Math.hypot(...p) > RIM; pts.push([p, v, h]);
+    if (i % 2 === 0 || v <= 0) hit = Math.hypot(...p) > 1.2 ? touching(p, h, k) : null; if (hit || v <= 0) break;
+    const n = out ? Math.max(0, v - MU * GRAV / N) : v; s += (v + n) / 2 / N; h += w * n / V / N; v = n;
+  }
+  const end = (pts.length - 1) / N, last = pts[pts.length - 1], back = hit ? Math.min(0.07, 0.03 + 0.025 * last[1]) : 0;
+  /* the state at d seconds after letting go. After a bump the rider bobs back a few centimetres along the line and sits still */
+  const at = d => { if (d < end) { const q = d * N, i = Math.floor(q), z = q - i, A = pts[i], B = pts[i + 1]; return { p: [A[0][0] + (B[0][0] - A[0][0]) * z, A[0][1] + (B[0][1] - A[0][1]) * z], v: A[1] + (B[1] - A[1]) * z, h: A[2] + (B[2] - A[2]) * z, over: 0 }; }
+    const e = Math.min(1, (d - end) / 0.12), y = back * (1 - (1 - e) ** 2); return { p: [last[0][0] - u[0] * y, last[0][1] - u[1] * y], v: 0, h: last[2], over: 1 }; };
+  return { pts, N, u, end, hit, v: last[1], k, at };
+}
+/* ---- the calm picture of the simulation: a plain turntable from above, a mat round it with a padded wall, and a grid of 1 m squares fixed to the ground ---- */
+const PALE = '#dfe8f5', plain = {
+  ground(x, O, sc, W, H, turn) {
+    const g = x.createRadialGradient(...O, sc, ...O, Math.hypot(W, H) / 2); g.addColorStop(0, '#1a2d4b'); g.addColorStop(1, '#0f192c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const n = Math.ceil(Math.hypot(W, H) / 2 / sc); x.save(); x.translate(...O); x.rotate(-turn); x.strokeStyle = 'rgba(150,180,228,.15)'; x.lineWidth = 1.2; x.beginPath(); for (let i = -n; i <= n; i++) { x.moveTo(i * sc, -n * sc); x.lineTo(i * sc, n * sc); x.moveTo(-n * sc, i * sc); x.lineTo(n * sc, i * sc); } x.stroke(); x.restore();
+    disc(x, ...O, (HEDGE + 0.06) * sc, 'rgba(120,155,210,.1)', '#46597c', 0.12 * sc); disc(x, ...O, HEDGE * sc, 'rgba(0,0,0,0)', '#8296b8', 1.5);
+  },
+  table(x, O, sc, q) {
+    x.save(); x.translate(...O); x.rotate(-q); x.scale(sc, sc); disc(x, 0, 0, RIM, '#4a5f86', '#dfe8f5', 0.022);
+    for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 1.9, i * TAU / 8, (i + 1) * TAU / 8); x.closePath(); x.fillStyle = i % 2 ? '#22344f' : '#2b4062'; x.fill(); }
+    x.strokeStyle = '#a9bbd8'; x.lineWidth = 0.014; x.beginPath(); for (let i = 0; i < 24; i++) { const c = Math.cos(i * TAU / 24), s = Math.sin(i * TAU / 24); x.moveTo(1.95 * c, 1.95 * s); x.lineTo(2.0 * c, 2.0 * s); } x.stroke(); disc(x, 0, 0, 1.9, 'rgba(0,0,0,0)', '#8296b8', 0.014); x.restore();
+  },
+  /* the rider from above on a calm day: the same figure as the game's people, with quieter colours and a thin light edge. s pixels a metre. loose: the hands have let go. part: 1 for the shadow alone, 0 or 2 for the person */
+  pads: null,
+  rider(x, s, loose, part, seen) {
+    if (part === 1) { x.fillStyle = 'rgba(5,9,18,.35)'; x.beginPath(); x.ellipse(0.02 * s, 0.03 * s, 0.26 * s, 0.37 * s, 0, 0, TAU); x.fill(); return; }
+    const m = x.getTransform(), z = Math.hypot(m.a, m.b) || 1, w = 1.7 * s, n = Math.ceil(w * z), e = clamp(s * 0.008, 0.75, 1.2), G = (this.pads = this.pads || [0, 1].map(() => document.createElement('canvas'))).map(c => { if (c.width !== n) c.width = c.height = n; const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, n, n); return g; }), wash = (g, how, c) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = how; g.fillStyle = c; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over'; };
+    G[0].setTransform(z, 0, 0, z, n / 2, n / 2); G[0].translate(-0.25 * s, 0); figure(G[0], s, { ...RIDER, calm: 1, oof: 0, wow: 0 }, loose ? [[0.34, 0.24], [0.34, -0.24]] : [[0.39, 0.03], [0.39, -0.03]], 0, seen);
+    wash(G[0], 'source-atop', 'rgba(52,74,112,.17)'); G[1].drawImage(this.pads[0], 0, 0); wash(G[1], 'source-in', PALE);
+    const q = n / z, a = 0.25 * s - q / 2, b = -q / 2; for (let i = 0; i < 12; i++) x.drawImage(this.pads[1], a + e * Math.cos(i * TAU / 12), b + e * Math.sin(i * TAU / 12), q, q); x.drawImage(this.pads[0], a, b, q, q);
+  },
+};
+
+const RIDER = { top: '#ffc933', sleeve: '#ffd75e', hair: '#3a241a', shine: '#8a6248', shoe: '#e5383b', leg: '#4f79bd', sit: 1 }, FRIEND = { top: '#b48cff', sleeve: '#c9acff', hair: '#8f4524', shine: '#c97f4a', shoe: '#7a4fd0', leg: '#5a6fae', tail: 1 };
+
+Kit.loop((dt, now) => {
+  if (Game.on) { Game.draw(now * 1000); return; }
+  const { x, W, H, nar } = Kit.fit($('view'), 0.72, 1, 640);
+  const r = val('cr'), T = val('cT'), m = val('cm'), w = TAU / T;
+  $('cro').textContent = f(r, 2) + ' m'; $('cTo').textContent = f(T) + ' s'; $('cmo').textContent = m + ' kg';
+  Q.t += dt * (Q.off ? 0.4 : 1);
+  const k = 0.82 + 0.4 * ((!window.Lab || Lab.show('cm') ? m : 40) - 20) / 50;
+  if (Q.off && (!Q.run || Q.run.k !== k)) { Q.run = slide(Q.p, Q.v, Math.atan2(-Q.p[1], -Q.p[0]), Q.w, k); }
+  const run = Q.off ? Q.run : null; if (run) { const past = Q.t - Q.t0 - run.end; if (past > 0) { Q.t -= past; Q.b += past; } else Q.b = 0; } /* the picture waits once the rider has stopped. Q.b: seconds since then, for the bump */
+  const O = [W / 2, 30 + (H - 58) / 2], sc = Math.min(W, H - 58) / 2 / ALL, gnd = Q.view === 'G', turn = gnd ? 0 : -w * Q.t, a = w * Q.t;
+  /* ground metres to the screen, for the view that is on, at time t */
+  const S = (p, t = Q.t) => { const q = gnd ? 0 : -w * t, c = Math.cos(q), s = Math.sin(q); return [O[0] + (p[0] * c - p[1] * s) * sc, O[1] - (p[0] * s + p[1] * c) * sc]; };
+  const at = (p, ang, fn) => { x.save(); x.translate(...S(p)); x.rotate(-(ang + turn)); fn(); x.restore(); };
+  const d = Q.t - Q.t0, now1 = run && run.at(d + Q.b), since = run && run.hit && Q.b > 0 ? Q.b : -1, bumped = since >= 0, what = run && run.hit ? run.hit.o : null;
+  plain.ground(x, O, sc, W, H, turn); plain.table(x, O, sc, a + turn);
+  /* rider */
+  const p = now1 ? now1.p : [r * Math.cos(a), r * Math.sin(a)], v = now1 ? [run.u[0] * now1.v, run.u[1] * now1.v] : [-r * w * Math.sin(a), r * w * Math.cos(a)], heading = now1 ? now1.h : a + Math.PI;
+  const P = S(p), seen = P[0] > -30 && P[0] < W + 30 && P[1] > -30 && P[1] < H + 30;
+  if (!Q.off) { const n = 40, A = []; for (let i = 0; i <= n; i++) { const t = Q.t - T * 0.3 * i / n; if (t < 0) break; if (w * r * (Q.t - t) < 0.95) continue; A.push(S([r * Math.cos(w * t), r * Math.sin(w * t)], t)); } if (gnd && A.length > 1) { line(x, A, 'rgba(8,13,24,.75)', 6, [3, 7]); line(x, A, '#fff', 3.4, [3, 7]); } }
+  else if (d > 0.02) { const A = [], n = Math.floor(Math.min(d, run.end) * run.N); for (let i = 0; i <= n; i += 4) A.push(S(run.pts[i][0], Q.t0 + i / run.N)); if (n % 4) A.push(S(run.pts[n][0], Q.t0 + n / run.N)); if (!now1.over) A.push(P); line(x, A, '#0b111d', 6); line(x, A, '#fff', 3); disc(x, ...A[0], 5, '#fff', '#0b111d', 2); }
+  /* the rider's shadow goes under the rope, and the rider over it */
+  const sit = part => at(p, heading, () => plain.rider(x, sc * k, Q.off, part, -Math.sin(heading + turn)));
+  /* rope: tight to the hands, or loose on the deck once the rider lets go */
+  const rope = (pts) => { line(x, pts, '#0b111d', 7); line(x, pts, '#f3e3bd', 4); line(x, pts, '#b98f52', 4, [1.6, 5]); };
+  if (Q.off) { const A = [], b0 = w * Q.t0 + (Q.t - Q.t0) * w + turn; for (let i = 0; i <= 26; i++) { const l = (r - 0.4 * k) * 0.72 * i / 26, b = b0 + 0.34 * Math.sin(i * 0.62) * (i / 26); A.push([O[0] + l * sc * Math.cos(b), O[1] - l * sc * Math.sin(b)]); } rope(A); }
+  else if (seen) sit(1);
+  if (!Q.off) rope([O, S([(r - 0.36 * k) * Math.cos(a), (r - 0.36 * k) * Math.sin(a)])]);
+  disc(x, ...O, 0.13 * sc, '#c5cfdd', '#0b111d', 2.5); disc(x, ...O, 0.095 * sc, '#e3e9f2', '#8fa1bb', 1.5); disc(x, ...O, 0.045 * sc, '#e0b23c', '#0b111d', 1.5);
+  /* on the smooth deck the rider keeps turning at the same rate after letting go: nothing twists them. The bark takes that away with the speed */
+  if (seen) { if (Q.off) sit(1); sit(2); }
+  const Fc = m * w * w * r, l = Math.hypot(O[0] - P[0], O[1] - P[1]) || 1, ux = (O[0] - P[0]) / l, uy = (O[1] - P[1]) / l, big = Math.min(4.8 * Math.sqrt(Fc) + 8, r * sc * 0.78);
+  const lab = (t, sub, px, py, col) => { x.font = '700 17px "Hanken Grotesk",system-ui,sans-serif'; x.save(); x.lineJoin = 'round'; x.strokeStyle = 'rgba(6,11,20,.9)'; x.lineWidth = 5; const w0 = x.measureText(t).width; x.textAlign = 'left'; x.textBaseline = 'middle'; const w1 = w0 + (sub ? 9 : 0); x.strokeText(t, px - w1 / 2, py); x.shadowColor = '#060b16'; x.shadowBlur = 6; for (let i = 0; i < 3; i++) sym(x, t, sub, px, py, { a: 'center', c: col, s: 17 }); x.restore(); };
+  const two = (x0, y0, x1, y1, col) => dart(x, [x0, y0], [x1, y1], 4.8, col);
+  if (seen && !(now1 && now1.over)) { /* no arrows once the rider sits still */
+    const sx = uy, sy = -ux; /* sideways, clear of the rope and the legs */
+    if (!Q.off) { const o = 0.3 * sc * k, x0 = P[0] + sx * o, y0 = P[1] + sy * o; two(x0, y0, x0 + ux * big, y0 + uy * big, '#ff7885'); lab('F', 'c', x0 + ux * big * 0.6 + sx * 20, y0 + uy * big * 0.6 + sy * 20, '#ffa3ab'); }
+    if (gnd) { const vv = Math.hypot(...v), hx = v[0] / vv, hy = -v[1] / vv, o = 0.3 * sc * k, fits = (h, q, lo, hi) => Math.abs(h) < 0.05 ? 1e9 : ((h > 0 ? hi : lo) - q) / h - o, len = Math.max(12, Math.min(14 + vv * sc * (nar ? 0.27 : 0.42), fits(hx, P[0], 8, W - 8), fits(hy, P[1], 38, H - 8))), side = Q.off ? 1 : -1, mid = o + len * 0.5; if (vv > 0.02) two(P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + len), P[1] + hy * (o + len), C.GN); if (vv > 0.02) lab('v', '', clamp(P[0] + hx * mid + side * ux * 19, 16, W - 16), clamp(P[1] + hy * mid + side * uy * 19 + 3, 50, H - 14), C.GN); }
+    else {
+      /* fictitious forces in the turning frame: outward mω²d, and once the rider moves over the deck, Coriolis 2mωv */
+      const dist = Math.hypot(...p), Fo = m * w * w * dist, lo = Math.min(4.8 * Math.sqrt(Fo) + 8, 84), c = Math.cos(turn), s = Math.sin(turn), ro = q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c];
+      const dash = (hx, hy, l, col) => {
+        /* start clear of the rider, who always faces the same way on the deck: legs reach 0.72 m, back 0.16 m, arms 0.28 m */
+        const fx = Math.cos(turn + heading), fy = -Math.sin(turn + heading), df = hx * fx + hy * fy, ds = Math.abs(hx * fy - hy * fx), o = sc * k * Math.min((df > 0 ? 0.74 : 0.17) / Math.max(1e-6, Math.abs(df)), 0.3 / Math.max(1e-6, ds)) + 5;
+        const room = Math.min(Math.abs(hx) < 0.01 ? 1e9 : ((hx > 0 ? W - 5 : 5) - P[0]) / hx, Math.abs(hy) < 0.01 ? 1e9 : ((hy > 0 ? H - 32 : 34) - P[1]) / hy) - o;
+        if (room < 12) return; l = Math.min(l, room);
+        { const m = [P[0] + hx * o, P[1] + hy * o, P[0] + hx * (o + l), P[1] + hy * (o + l)]; dart(x, [m[0], m[1]], [m[2], m[3]], 4.4, INK); x.save(); x.setLineDash([6, 4]); arrow(x, ...m, col, 4); x.restore(); }
+      };
+      dash(-ux, -uy, lo, C.OR);
+      if (Q.off) { const q = ro(p), u = ro(v), vr = [u[0] + w * q[1], u[1] - w * q[0]], n = Math.hypot(...vr), lc = lo * 2 * n / (w * dist); if (lc > 12) dash(vr[1] / n, vr[0] / n, Math.min(lc, 90), CO); }
+    }
+  }
+  /* words on dark strips along the edges */
+  { const q = r * sc * Math.SQRT1_2; if (Drag.held) { x.save(); x.setLineDash([5, 6]); x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(...O, r * sc, 0, TAU); x.stroke(); x.restore(); }
+    Drag.show(x, Q.off ? [] : [{ x: O[0] - q, y: O[1] + q, dir: 135, set: { cr: (i, j) => Math.hypot(i - O[0], j - O[1]) / sc } }]); } /* it stays put while the rider goes around */
+  x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, 0, W, 30); txt(x, gnd ? 'Ground view: the deck turns' : 'Turntable view: you turn with the deck', 14, 16, { w: 700, s: nar ? 13 : 14 }); if (Q.off && !now1.over) txt(x, 'slow motion', W - 14, 16, { a: 'right', s: 12, w: 700, c: C.YE });
+  const still = now1 && now1.over; if (still || !gnd) { x.fillStyle = 'rgba(9,14,26,.88)'; x.fillRect(0, H - 28, W, 28); }
+  if (still) txt(x, (what ? what.say : 'Slid to a stop on the mat') + '. Press Reset to try again.', W / 2, H - 13, { a: 'center', s: 13, w: 700 });
+  else if (!gnd) { /* the key names the arrows, so no word has to sit on the ride */
+    const key = [['outward', C.OR], ...(Q.off ? [['Coriolis', CO]] : [])], tail = Q.off ? ': fictitious forces' : ': a fictitious force', o = { s: 13, w: 700 }, wd = key.map(q => Kit.width(x, q[0], 13, 700) + 34), all = wd.reduce((s, q) => s + q, 0) + (key.length - 1) * 14 + Kit.width(x, tail, 13, 700); let X = (W - all) / 2;
+    key.forEach(([n, c], i) => { x.save(); x.setLineDash([6, 4]); arrow(x, X, H - 14, X + 28, H - 14, c, 3.4); x.restore(); txt(x, n, X + 34, H - 13, { ...o, c }); X += wd[i] + (i < key.length - 1 ? 14 : 0); }); txt(x, tail, X, H - 13, { ...o, c: C.TX });
+  }
+  const sp = TAU * r / T;
+  Kit.tiles($('out'), [['Speed v = 2πr / T', f(sp, 2) + ' m/s'], ['Centripetal a<sub>c</sub>', f(sp * sp / r, 2) + ' m/s²'], ['Rope tension F<sub>c</sub>', Q.off ? '0 N' : f(Fc, 0) + ' N'], ['After letting go', !Q.off ? 'Still holding on' : gnd ? 'Straight line' : 'Curved path']], 'F<sub>c</sub> = mv² / r = 4π²mr / T²');
+});
+
+/* ---------- the game: three teachers toss a ball ---------- */
+/* Deck metres have Ms. Vector on the + side of x. The deck is at the angle phi over the ground (counterclockwise is +) and turns at w.
+   A throw leaves the thrower's place at speed u over the deck, so over the ground it also has the velocity w x r of that place. After that nothing pushes it. */
+const EDGE = 1.6, REACH = 0.25, HAND = 0.3, SLOW = 0.25, OUT = 2.27, INK = '#0b111d', SKIN = '#f0c9a0';
+const WHO = [{ name: 'Mr. Li', p: [0, 0], top: '#e5383b', sleeve: '#f25c54', hair: '#15181f', shine: '#66738b', shoe: '#a8683c', leg: '#4f79bd', li: 1 }, { name: 'Ms. Vector', p: [EDGE, 0], top: '#b48cff', sleeve: '#c9acff', hair: '#7a4526', shine: '#b87d4e', shoe: '#7a4fd0', leg: '#5a6fae', tail: 1 }, { name: 'Mr. Joule', p: [-EDGE, 0], top: '#2fb380', sleeve: '#a9ecc9', hair: '#d5dae3', shine: '#fbfcfe', shoe: '#8a5a3c', leg: '#8f7a62', bald: 1 }];
+const PLAY = [[0, 1], [0, 2], [2, 0], [1, 0], [1, 2], [2, 1]]; /* every way across, from the easiest to the hardest: from the centre, to the centre, then edge to edge */
+const K = { st: 'aim', view: 'P', n: 0, first: 0, clean: true, phi: 0.5, psi: Math.PI / 2, tau: 0, sign: 0 };
+const turned = (p, q) => { const c = Math.cos(q), s = Math.sin(q); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; }, gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+const ends = () => { const [i, j] = PLAY[K.n], a = WHO[i].p, b = WHO[j].p; return { i, j, a, b, to: Math.atan2(b[1] - a[1], b[0] - a[0]) }; }, up = () => Math.PI / 2 - ends().to;
+/* one throw, a radians to the thrower's left of the straight line. ground(t): over the ground, turned so that the deck is at 0 at t = 0; deck(t): over the deck */
+function toss(a) {
+  const { i, j, a: A, to } = ends(), U = [K.u * Math.cos(to + a), K.u * Math.sin(to + a)], v = [-K.w * A[1], K.w * A[0]], V = [U[0] + v[0], U[1] + v[1]];
+  const ground = t => [A[0] + V[0] * t, A[1] + V[1] * t], deck = t => turned(ground(t), -K.w * t), near = WHO.map(() => ({ d: 9, t: 0, at: 9 })); let t = 0;
+  for (; t < 5 && Math.hypot(...ground(t)) < OUT; t += 0.001) { const q = deck(t); WHO.forEach((z, m) => { if (m === i) return; const d = gap(q, z.p), e = near[m]; if (d < e.d) { e.d = d; e.t = t; } if (d <= HAND && e.at > t) e.at = t; }); }
+  let got = -1; near.forEach((e, m) => { if (e.d <= REACH && (got < 0 || e.at < near[got].at)) got = m; });
+  const q = deck(near[j].t), b = WHO[j].p, left = (b[0] - A[0]) * (q[1] - b[1]) - (b[1] - A[1]) * (q[0] - b[0]);
+  return { a, U, v, ground, deck, t0: HAND / K.u, end: got < 0 ? t : near[got].at, got, miss: near[j].d, left: left > 0 };
+}
+/* a new way of turning. The straight throw always misses, and a throw that works always exists */
+function spin(way) { K.sign = way; K.shown = 0; do { K.T = Game.rnd(4, 8, 1); K.u = Game.rnd(4, 7, 1); } while (K.T * K.u < 24 || K.T * K.u > 36); K.w = K.sign * TAU / K.T; }
+/* the first round starts either way, and each new round starts the opposite way to the one before. After every throw it reverses */
+function fresh() { K.start = K.start ? -K.start : Game.pick([1, -1]); spin(K.start); K.n = K.first = 0; K.clean = true; aim(true); }
+function aim(zero) { K.st = 'aim'; K.r = null; K.tau = 0; Sfx.cut(); if (zero) Game.set('ga', 0); const { i, j } = ends(); Game.say(`${!zero ? '' : `The platform ${K.n ? 'now ' : ''}turns ${K.sign > 0 ? 'counterclockwise' : 'clockwise'}. `}Throw ${K.n + 1} of 6: ${WHO[i].name} to ${WHO[j].name}`); }
+function fling(again) { if (!again) K.r = toss(-$('ga').value * D); K.phi0 = again ? K.phi0 : K.phi; K.again = !!again; K.st = 'fly'; K.tau = K.r.t0 - Sfx.wait() * SLOW; Sfx.play('flick', { k: 0.8 }); }
+function landed() {
+  const { i, j } = ends(), r = K.r, won = r.got === j; K.tau = r.end; K.phi = K.phi0 + K.w * r.end; K.st = 'done'; if (K.again) return;
+  if (won) { if (K.clean) K.first++; K.done = K.n + 1; if (K.n === 5) Sfx.play('claps', { k: 0.4 }); Game.say(K.n === 5 ? `All six caught, ${K.first} on the first try!` : 'Caught!', 'win'); return; }
+  K.clean = false; const hint = !i ? `Where will ${WHO[j].name} be when the ball gets there?` : !j ? `${WHO[i].name} is moving too.` : 'The thrower and the catcher are both moving.';
+  Game.say((r.got >= 0 ? `${WHO[r.got].name} got it instead.` : `Missed by ${f(r.miss)} m, on the thrower’s ${r.left ? 'left' : 'right'}.`) + ' ' + hint, 'miss');
+}
+Sfx.bank.palms = { s: 0.2, top: 0.3, soft: 0.5, make(o, R, k, n) { /* a rubber ball into two hands: two soft slaps, almost together, and the ball's dull thump */
+  for (const [at, a, hz] of [[0, 1, 1500], [0.009, 0.7, 1150]]) { let y = 0, z = 0; const m = 1 - Math.exp(-TAU * hz / R), l = 1 - Math.exp(-TAU * 260 / R); for (let i = Math.round(at * R), t = 0; i < o.length; i++, t += 1 / R) { y += m * (n() - y); z += l * (y - z); o[i] += 3 * a * (y - z) * Math.min(1, t / 0.0012) * Math.exp(-t / 0.013); } }
+  let w = 0; for (let i = 0, t = 0; i < o.length; i++, t += 1 / R) { w += TAU * (118 + 70 * Math.exp(-t / 0.02)) / R; o[i] += 0.75 * Math.min(1, t / 0.003) * Math.exp(-t / 0.03) * Math.sin(w); } } };
+Sfx.bank.bounce = Sfx.bank.palms; /* what is heard when sound is switched on: game.js has a water drop there */
+Sfx.use('flick', 'palms', 'turf', 'claps');
+Kit.seg($('gv'), v => { K.view = v; });
+$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else { K.n++; spin(-K.sign); K.clean = true; aim(true); } } };
+$('gre').onclick = () => { if (K.st === 'done') fling(true); };
+
+/* ---- the playground, the platform and the people. Both backgrounds are painted once on a hidden canvas, in metres, and then only turned */
+const kept = {};
+function turning(x, name, half, sc, O, q, paint, more = '') {
+  const z = x.getTransform().a, size = 2 * half * sc, k = Math.min(z, 2048 / size), key = [half.toFixed(2), sc.toFixed(2), k.toFixed(3), more].join(), h = kept[name] || (kept[name] = { c: document.createElement('canvas') });
+  if (h.key !== key) { h.key = key; h.c.width = h.c.height = Math.ceil(size * k); const g = h.c.getContext('2d'); g.setTransform(k * sc, 0, 0, k * sc, h.c.width / 2, h.c.height / 2); g.lineJoin = g.lineCap = 'round'; paint(g, half); }
+  x.save(); x.translate(...O); x.rotate(-q); x.drawImage(h.c, -size / 2, -size / 2, size, size); x.restore();
+}
+const dice = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+/* glow: above 0 while only the soft shadow under a person is drawn */
+let glow = 0; const way = (c, pts) => { c.beginPath(); pts.forEach((p, i) => i ? p.length > 2 ? c.quadraticCurveTo(...p) : c.lineTo(...p) : c.moveTo(...p)); };
+const ink = (c, fill, edge, w) => { if (glow) return; if (fill) { c.fillStyle = fill; c.fill(); } if (edge) { c.strokeStyle = edge; c.lineWidth = w; c.stroke(); } };
+const shape = (c, pts, fill, edge = INK, w = 0.018) => { way(c, pts); c.closePath(); ink(c, fill, edge, w); };
+const spot = (c, a, b, r, fill, edge = INK, w = 0.018) => { c.beginPath(); c.arc(a, b, r, 0, TAU); ink(c, fill, edge, w); };
+const strip = (c, pts, col, w) => { way(c, pts); ink(c, null, col, w); };
+/* leaves from above: rounded clumps in three greens, from the outside in */
+function crown(c, a, b, r, n) {
+  const R = dice(n); c.save(); c.translate(a, b); const clump = (k, d, m, col, edge) => { const p = []; for (let i = 0; i < m; i++) { const q = (i + 0.3 * R()) * TAU / m; p.push([d * r * Math.cos(q), d * r * Math.sin(q), k * r * (0.9 + 0.25 * R())]); } if (edge) { c.fillStyle = INK; for (const [u, v, s] of p) { c.beginPath(); c.arc(u, v, s + 0.02, 0, TAU); c.fill(); } } c.fillStyle = col; c.beginPath(); for (const [u, v, s] of p) { c.moveTo(u + s, v); c.arc(u, v, s, 0, TAU); } c.fill(); return p; };
+  c.fillStyle = 'rgba(6,24,16,.32)'; c.beginPath(); c.arc(0.12, 0.16, r * 1.02, 0, TAU); c.fill();
+  clump(0.3, 0.72, 11, '#1f6b3f', true); c.fillStyle = '#1f6b3f'; c.beginPath(); c.arc(0, 0, r * 0.75, 0, TAU); c.fill();
+  c.save(); c.translate(-0.05 * r, -0.07 * r); clump(0.24, 0.56, 9, '#2c8a50'); clump(0.3, 0.2, 5, '#2c8a50'); c.translate(-0.06 * r, -0.08 * r); clump(0.15, 0.5, 7, '#42a865'); clump(0.17, 0.2, 4, '#42a865'); c.restore();
+  for (let i = 0; i < 34; i++) { const q = R() * TAU, d = r * 0.85 * Math.sqrt(R()), u = d * Math.cos(q), v = d * Math.sin(q), s = 0.045; strip(c, [[u - s, v], [u, v - s, u + s, v]], i % 3 ? 'rgba(14,66,38,.6)' : 'rgba(150,220,150,.55)', 0.013); }
+  c.restore();
+}
+function park(x, O, sc, W, H, turn) {
+  x.fillStyle = '#2b6b45'; x.fillRect(0, 0, W, H);
+  turning(x, 'park', Math.min(6.4, Math.hypot(W, H) / 2 / sc + 0.05), sc, O, turn, (c, half) => {
+    const R = dice(77), free = (a, b, m) => Math.hypot(a, b) > 2.86 + m;
+    c.fillStyle = '#2b6b45'; c.fillRect(-half, -half, 2 * half, 2 * half);
+    /* lawn: broad mown bands, then tufts and a few flowers */
+    c.fillStyle = '#30754c'; for (let i = -7; i < 7; i++) if (i % 2) c.fillRect(-half, i * 0.9, 2 * half, 0.9);
+    for (let i = 0; i < 520; i++) { const a = (R() * 2 - 1) * 6.4, b = (R() * 2 - 1) * 6.4; if (!free(a, b, 0.05) || Math.abs(a) > half || Math.abs(b) > half) continue; const s = 0.05 + 0.035 * R(), col = i % 2 ? '#4a9a62' : '#1f5538'; strip(c, [[a, b], [a - s * 0.5, b - s * 0.6, a - s * 0.75, b - s]], col, 0.016); strip(c, [[a, b], [a, b - s * 1.35]], col, 0.016); strip(c, [[a, b], [a + s * 0.5, b - s * 0.6, a + s * 0.75, b - s]], col, 0.016); }
+    for (let i = 0; i < 60; i++) { const a = (R() * 2 - 1) * 6, b = (R() * 2 - 1) * 6; if (!free(a, b, 0.12)) continue; const col = ['#f4f7fb', '#f7d560', '#f2a7c3'][i % 3]; for (let k = 0; k < 5; k++) spot(c, a + 0.028 * Math.cos(k * TAU / 5), b + 0.028 * Math.sin(k * TAU / 5), 0.02, col, null); spot(c, a, b, 0.014, i % 3 === 1 ? '#a8641c' : '#e9a92e', null); }
+    /* a ring of paving stones round a bed of bark chips */
+    spot(c, 0.03, 0.05, 2.86, 'rgba(6,24,16,.3)', null); spot(c, 0, 0, 2.82, '#39434f', null);
+    for (let i = 0; i < 64; i++) { const q = i * TAU / 64, w = TAU / 64 * 0.45, g = ['#8d99a6', '#a3aeb9', '#7b8794', '#98a3ae'][Math.floor(R() * 4)], P = (d, u) => [d * Math.cos(u), d * Math.sin(u)]; shape(c, [P(2.63, q - w), P(2.8, q - w * 0.96), [...P(2.83, q), ...P(2.8, q + w * 0.96)], P(2.63, q + w)], g, '#2a323c', 0.014); strip(c, [P(2.77, q - w * 0.6), P(2.78, q + w * 0.2)], 'rgba(255,255,255,.3)', 0.014); }
+    spot(c, 0, 0, 2.6, '#5b4a3c', INK, 0.022);
+    for (let i = 0; i < 300; i++) { const q = R() * TAU, d = 2.02 + 0.54 * R(), a = d * Math.cos(q), b = d * Math.sin(q), u = R() * Math.PI, s = 0.025 + 0.03 * R(); strip(c, [[a - s * Math.cos(u), b - s * Math.sin(u)], [a + s * Math.cos(u), b + s * Math.sin(u)]], ['#655344', '#514135'][i % 2], 0.022); }
+    /* a bench with somebody's bag and mug on it */
+    c.save(); c.translate(-3.3, 0.15); c.fillStyle = 'rgba(6,24,16,.32)'; rr(c, -0.24, -0.72, 0.62, 1.62, 0.05); c.fill();
+    for (const b of [-0.66, 0.66]) { rr(c, -0.34, b - 0.045, 0.66, 0.09, 0.03); c.fillStyle = '#39455a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.016; c.stroke(); }
+    [-0.25, -0.12, 0.05, 0.17, 0.29].forEach((a, i) => { rr(c, a - 0.052, -0.8, 0.104, 1.6, 0.02); c.fillStyle = i < 2 ? '#c98a4b' : '#b5773b'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.016; c.stroke(); for (const g of [-0.018, 0.02]) strip(c, [[a + g, -0.72], [a + g + 0.012, -0.1, a + g, 0.7]], 'rgba(90,50,20,.5)', 0.01); for (const b of [-0.66, 0.66]) spot(c, a, b, 0.015, '#e3e9f2', INK, 0.008); });
+    shape(c, [[0.02, 0.16], [0.02, 0.1, 0.09, 0.1], [0.3, 0.1], [0.37, 0.1, 0.37, 0.16], [0.38, 0.46], [0.36, 0.53, 0.3, 0.53], [0.08, 0.53], [0.02, 0.53, 0.01, 0.46]], '#c8434e'); shape(c, [[0.2, 0.17], [0.35, 0.17], [0.35, 0.46], [0.2, 0.46]], '#a7323e', INK, 0.014); strip(c, [[0.06, 0.2], [-0.05, 0.31, 0.06, 0.43]], INK, 0.05); strip(c, [[0.06, 0.2], [-0.05, 0.31, 0.06, 0.43]], '#e8b04a', 0.024);
+    spot(c, 0.18, -0.36, 0.062, '#f4f7fb'); spot(c, 0.18, -0.36, 0.043, '#5b3a24', null); strip(c, [[0.22, -0.41], [0.3, -0.42, 0.24, -0.33]], INK, 0.036); strip(c, [[0.22, -0.41], [0.3, -0.42, 0.24, -0.33]], '#f4f7fb', 0.016); c.restore();
+    /* a sandbox */
+    c.save(); c.translate(3.42, 0.35); c.rotate(0.12); c.fillStyle = 'rgba(6,24,16,.32)'; rr(c, -0.47, -0.5, 1.12, 1.18, 0.05); c.fill(); rr(c, -0.55, -0.6, 1.1, 1.2, 0.04); c.fillStyle = '#b5773b'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.02; c.stroke(); for (const u of [-1, 1]) for (const v of [-1, 1]) spot(c, u * 0.5, v * 0.55, 0.02, '#e3e9f2', INK, 0.008);
+    rr(c, -0.44, -0.49, 0.88, 0.98, 0.03); c.fillStyle = '#e2c283'; c.fill(); c.stroke(); for (let i = 0; i < 60; i++) spot(c, (R() - 0.5) * 0.8, (R() - 0.5) * 0.9, 0.008, '#c49f5f', null); for (const [a, b, s] of [[-0.12, 0.2, 0.17], [0.14, 0.3, 0.1]]) { spot(c, a + 0.02, b + 0.03, s, '#c9a666', null); spot(c, a, b, s, '#edd29a', '#a9854a', 0.012); }
+    spot(c, 0.2, -0.24, 0.13, '#2f77c0'); spot(c, 0.2, -0.24, 0.095, '#1d4f86', INK, 0.012); spot(c, 0.2, -0.22, 0.075, '#e2c283', null); strip(c, [[0.08, -0.29], [0.2, -0.46, 0.32, -0.29]], INK, 0.034); strip(c, [[0.08, -0.29], [0.2, -0.46, 0.32, -0.29]], '#f4f7fb', 0.016);
+    strip(c, [[-0.3, -0.08], [-0.16, -0.27]], INK, 0.062); strip(c, [[-0.3, -0.08], [-0.16, -0.27]], '#ffd60a', 0.036); shape(c, [[-0.19, -0.29], [-0.11, -0.22], [-0.03, -0.31, -0.05, -0.41], [-0.16, -0.4, -0.19, -0.29]], '#e4572e', INK, 0.014); c.restore();
+    /* trees and bushes, farther ones for a wide screen */
+    for (const [a, b, r] of [[-3.25, -2.05, 0.78], [3.3, 2.15, 0.8], [3.75, -2.3, 0.62], [-3.7, 2.45, 0.6], [-5.3, 0.9, 0.95], [5.4, -0.7, 0.95], [-5.1, -2.6, 0.7], [5.2, 2.7, 0.75], [0.6, -4.3, 0.9], [-1.4, 4.4, 0.95]]) if (Math.abs(a) - r < half && Math.abs(b) - r < half) crown(c, a, b, r, Math.round(1000 + a * 91 + b * 37));
+    for (const [a, b, n] of [[-2.55, 1.95, 5], [2.62, -1.9, 9]]) { const Q = dice(n * 31); crown(c, a, b, 0.32, n); for (let k = 0; k < 7; k++) { const q = Q() * TAU, d = 0.22 * Math.sqrt(Q()); spot(c, a + d * Math.cos(q), b + d * Math.sin(q), 0.035, '#f07a9a', '#8c2f4c', 0.01); } }
+  });
+}
+/* a bench with somebody's bag and mug on it, its front to +x; and a sandbox. The middle of each is at (0, 0) */
+function bench(c) {
+  c.fillStyle = 'rgba(6,24,16,.32)'; rr(c, -0.24, -0.72, 0.62, 1.62, 0.05); c.fill();
+  for (const b of [-0.66, 0.66]) { rr(c, -0.34, b - 0.045, 0.66, 0.09, 0.03); c.fillStyle = '#39455a'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.016; c.stroke(); }
+  [-0.25, -0.12, 0.05, 0.17, 0.29].forEach((a, i) => { rr(c, a - 0.052, -0.8, 0.104, 1.6, 0.02); c.fillStyle = i < 2 ? '#c98a4b' : '#b5773b'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.016; c.stroke(); for (const g of [-0.018, 0.02]) strip(c, [[a + g, -0.72], [a + g + 0.012, -0.1, a + g, 0.7]], 'rgba(90,50,20,.5)', 0.01); for (const b of [-0.66, 0.66]) spot(c, a, b, 0.015, '#e3e9f2', INK, 0.008); });
+  shape(c, [[0.02, 0.16], [0.02, 0.1, 0.09, 0.1], [0.3, 0.1], [0.37, 0.1, 0.37, 0.16], [0.38, 0.46], [0.36, 0.53, 0.3, 0.53], [0.08, 0.53], [0.02, 0.53, 0.01, 0.46]], '#c8434e'); shape(c, [[0.2, 0.17], [0.35, 0.17], [0.35, 0.46], [0.2, 0.46]], '#a7323e', INK, 0.014); strip(c, [[0.06, 0.2], [-0.05, 0.31, 0.06, 0.43]], INK, 0.05); strip(c, [[0.06, 0.2], [-0.05, 0.31, 0.06, 0.43]], '#e8b04a', 0.024);
+  spot(c, 0.18, -0.36, 0.062, '#f4f7fb'); spot(c, 0.18, -0.36, 0.043, '#5b3a24', null); strip(c, [[0.22, -0.41], [0.3, -0.42, 0.24, -0.33]], INK, 0.036); strip(c, [[0.22, -0.41], [0.3, -0.42, 0.24, -0.33]], '#f4f7fb', 0.016);
+}
+function sandbox(c) {
+  const R = dice(77); c.fillStyle = 'rgba(6,24,16,.32)'; rr(c, -0.47, -0.5, 1.12, 1.18, 0.05); c.fill(); rr(c, -0.55, -0.6, 1.1, 1.2, 0.04); c.fillStyle = '#b5773b'; c.fill(); c.strokeStyle = INK; c.lineWidth = 0.02; c.stroke(); for (const u of [-1, 1]) for (const v of [-1, 1]) spot(c, u * 0.5, v * 0.55, 0.02, '#e3e9f2', INK, 0.008);
+  rr(c, -0.44, -0.49, 0.88, 0.98, 0.03); c.fillStyle = '#e2c283'; c.fill(); c.stroke(); for (let i = 0; i < 60; i++) spot(c, (R() - 0.5) * 0.8, (R() - 0.5) * 0.9, 0.008, '#c49f5f', null); for (const [a, b, s] of [[-0.12, 0.2, 0.17], [0.14, 0.3, 0.1]]) { spot(c, a + 0.02, b + 0.03, s, '#c9a666', null); spot(c, a, b, s, '#edd29a', '#a9854a', 0.012); }
+  spot(c, 0.2, -0.24, 0.13, '#2f77c0'); spot(c, 0.2, -0.24, 0.095, '#1d4f86', INK, 0.012); spot(c, 0.2, -0.22, 0.075, '#e2c283', null); strip(c, [[0.08, -0.29], [0.2, -0.46, 0.32, -0.29]], INK, 0.034); strip(c, [[0.08, -0.29], [0.2, -0.46, 0.32, -0.29]], '#f4f7fb', 0.016);
+  strip(c, [[-0.3, -0.08], [-0.16, -0.27]], INK, 0.062); strip(c, [[-0.3, -0.08], [-0.16, -0.27]], '#ffd60a', 0.036); shape(c, [[-0.19, -0.29], [-0.11, -0.22], [-0.03, -0.31, -0.05, -0.41], [-0.16, -0.4, -0.19, -0.29]], '#e4572e', INK, 0.014);
+}
+/* one of the things round the bark. The canvas is in metres with y down */
+function thing(c, o) {
+  c.save(); c.translate(o.p[0], -o.p[1]); if (o.box) c.rotate(Math.atan2(o.s, -o.c));
+  if (o.t === 'bench') bench(c); else if (o.t === 'sand') sandbox(c); else if (o.t === 'tree') crown(c, 0, 0, 0.62, o.n);
+  else if (o.t === 'bush') { const R = dice(o.n * 31); crown(c, 0, 0, o.r, o.n); for (let i = 0; i < 6; i++) { const q = i * TAU / 6 + R(), l = 0.19 * Math.sqrt(0.2 + 0.8 * R()); spot(c, l * Math.cos(q), l * Math.sin(q), 0.034, '#f07a9a', '#8c2f4c', 0.01); } }
+  c.restore();
+}
+/* the lawn, the bark and a low hedge all the way round it, with the things in front. less: the one that is about to be bumped, drawn on its own by shaken() */
+function yard(x, O, sc, W, H, turn, less) {
+  x.fillStyle = '#2b6b45'; x.fillRect(0, 0, W, H);
+  turning(x, less && less.p ? 'yard2' : 'yard', Math.min(6.4, Math.hypot(W, H) / 2 / sc + 0.05), sc, O, turn, (c, half) => {
+    const R = dice(77), free = (a, b, m) => Math.hypot(a, b) > 2.95 + m && ROUND.every(o => Math.hypot(a - o.p[0], b + o.p[1]) > 0.75 + m);
+    c.fillStyle = '#2b6b45'; c.fillRect(-half, -half, 2 * half, 2 * half); c.fillStyle = '#30754c'; for (let i = -7; i < 7; i++) if (i % 2) c.fillRect(-half, i * 0.9, 2 * half, 0.9);
+    for (let i = 0; i < 520; i++) { const a = (R() * 2 - 1) * 6.4, b = (R() * 2 - 1) * 6.4; if (!free(a, b, 0.05) || Math.abs(a) > half || Math.abs(b) > half) continue; const s = 0.05 + 0.035 * R(), col = i % 2 ? '#4a9a62' : '#1f5538'; strip(c, [[a, b], [a - s * 0.5, b - s * 0.6, a - s * 0.75, b - s]], col, 0.016); strip(c, [[a, b], [a, b - s * 1.35]], col, 0.016); strip(c, [[a, b], [a + s * 0.5, b - s * 0.6, a + s * 0.75, b - s]], col, 0.016); }
+    for (let i = 0; i < 60; i++) { const a = (R() * 2 - 1) * 6, b = (R() * 2 - 1) * 6; if (!free(a, b, 0.12)) continue; const col = ['#f4f7fb', '#f7d560', '#f2a7c3'][i % 3]; for (let k = 0; k < 5; k++) spot(c, a + 0.028 * Math.cos(k * TAU / 5), b + 0.028 * Math.sin(k * TAU / 5), 0.02, col, null); spot(c, a, b, 0.014, i % 3 === 1 ? '#a8641c' : '#e9a92e', null); }
+    spot(c, 0, 0, 2.7, '#5b4a3c', null); for (let i = 0; i < 330; i++) { const q = R() * TAU, d = 2.02 + 0.62 * R(), a = d * Math.cos(q), b = d * Math.sin(q), u = R() * Math.PI, s = 0.025 + 0.03 * R(); strip(c, [[a - s * Math.cos(u), b - s * Math.sin(u)], [a + s * Math.cos(u), b + s * Math.sin(u)]], ['#655344', '#514135'][i % 2], 0.022); }
+    /* the hedge: an even, clipped row, its inner edge 2.6 m from the centre */
+    const M = 84, clip = (d, r, col, off = 0) => { c.fillStyle = col; c.beginPath(); for (let i = 0; i < M; i++) { const q = (i + off) * TAU / M, a = d * Math.cos(q), b = d * Math.sin(q), z = r * (0.96 + 0.08 * ((i * 7) % 5) / 4); c.moveTo(a + z, b); c.arc(a, b, z, 0, TAU); } c.fill(); };
+    c.save(); c.translate(0.03, 0.05); clip(2.75, 0.165, 'rgba(6,24,16,.35)'); c.restore(); clip(2.75, 0.15 + 0.018, INK); clip(2.75, 0.15, '#1f6b3f'); clip(2.735, 0.1, '#2c8a50', 0.5); clip(2.72, 0.042, '#42a865');
+    for (const [a, b, r] of [[-5.3, 0.9, 0.95], [5.4, -0.7, 0.95], [-4.7, -2.5, 0.7], [4.9, 2.6, 0.75], [0.6, -4.6, 0.9], [-1.4, 4.7, 0.95]]) if (Math.abs(a) - r < half && Math.abs(b) - r < half) crown(c, a, b, r, Math.round(1000 + a * 91 + b * 37));
+    for (const o of ROUND) if (o !== less && o.t !== 'friend') thing(c, o);
+  }, less && less.p ? less.q : '');
+}
+/* the thing that gets bumped, with a quick shiver after the bump */
+function shaken(x, O, sc, turn, o, run, t) { if (!o.p || o.t === 'friend') return; const z = t > 0 && !Kit.reduce ? (o.box ? 0.02 : 0.035) * Math.exp(-t * 9) * Math.sin(t * 62) : 0; x.save(); x.translate(...O); x.rotate(-turn); x.scale(sc, sc); x.lineJoin = x.lineCap = 'round'; x.translate(run.u[0] * z, -run.u[1] * z); thing(x, o); x.restore(); }
+/* a few short lines where they touch, and what comes loose: leaves, petals or sand. S: from ground metres to the picture */
+function bump(x, S, sc, run, t) {
+  const o = run.hit.o, at = run.hit.at, q0 = Math.atan2(-run.u[1], -run.u[0]), P = (l, q) => S([at[0] + l * Math.cos(q), at[1] + l * Math.sin(q)]);
+  if (t < 0.22 && o.t !== 'friend') { const e = t / 0.22; for (const g of [-1.15, -0.4, 0.4, 1.15]) { const A = P(0.12 + 0.12 * e, q0 + g), B = P(0.2 + 0.16 * e, q0 + g); line(x, [A, B], INK, 5); line(x, [A, B], '#ffe27a', 2.6); } }
+  const col = o.t === 'sand' ? ['#edd29a', '#d9b571'] : o.t === 'bush' ? ['#f07a9a', '#42a865'] : ['#42a865', '#2c8a50']; if (o.t === 'friend' || o.t === 'bench') return;
+  const R = dice(97 + Math.round(run.end * 100)), e = 1 - Math.exp(-t * 8); for (let i = 0; i < 7; i++) { const g = (i % 2 ? 1 : -1) * (0.75 + 0.95 * R()), l = (0.2 + 0.24 * R()) * e + 0.03, c = P(l, q0 + g), z = (o.t === 'sand' ? 0.022 : 0.045) * sc; x.save(); x.translate(...c); x.rotate(g * 3 + e * 4); x.beginPath(); x.ellipse(0, 0, z, o.t === 'sand' ? z : z * 0.52, 0, 0, TAU); x.fillStyle = col[i % 2]; x.fill(); x.strokeStyle = INK; x.lineWidth = 1; x.stroke(); x.restore(); }
+}
+/* the platform: two close, quiet tones, so that the turning still shows and the people stand out. No tread, no bright paint */
+function ride(x, O, sc, q, turn, open) { /* open: no rails beside the rider of the simulation */
+  x.save(); x.translate(...O); x.rotate(-turn); x.fillStyle = 'rgba(8,10,14,.42)'; x.beginPath(); x.arc(0.05 * sc, 0.08 * sc, 2.1 * sc, 0, TAU); x.fill(); x.restore();
+  turning(x, open ? 'ride2' : 'ride', 2.16, sc, O, q, c => {
+    const P = (d, u) => [d * Math.cos(u), d * Math.sin(u)]; spot(c, 0, 0, 2.09, '#5f7088', INK, 0.03);
+    for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1.97, i * TAU / 8, (i + 1) * TAU / 8); c.closePath(); c.fillStyle = i % 2 ? '#2f4057' : '#374a63'; c.fill(); }
+    for (let i = 0; i < 8; i++) strip(c, [P(0.36, i * TAU / 8), P(1.97, i * TAU / 8)], '#26354a', 0.016);
+    spot(c, 0, 0, 1.975, null, INK, 0.022); for (let i = 0; i < 16; i++) spot(c, ...P(2.03, (i + 0.5) * TAU / 16), 0.014, '#8b9bb2', null);
+    spot(c, 0, 0, 0.36, '#2a394f', '#26354a', 0.016);
+    for (let i = 0; i < 8; i++) { if (open && (i < 2 || i > 5)) continue; const u = -(i + 0.5) * TAU / 8; c.save(); c.rotate(u); for (const d of [1.5, 1.88]) spot(c, d, 0, 0.045, '#5f7088', INK, 0.012); strip(c, [[1.5, 0], [1.88, 0]], INK, 0.072); strip(c, [[1.5, 0], [1.88, 0]], '#7c8da6', 0.046); c.restore(); }
+  });
+}
+/* a teacher seen from high up, facing +x, s pixels a metre. hands: where the two hands are, left one first; look: how far the head is turned;
+   seen: 1 when they face the bottom of the picture, where the face shows, and -1 when they face away and only the hair does */
+/* first the shadow, then the person, in thin dark outlines because it is bright outside. part: 1 for the shadow alone, 2 for the person alone */
+function teacher(x, s, o, hands, look, seen, part) { if (part !== 2) { glow = 1; try { figure(x, s, o, hands, look, seen); } finally { glow = 0; } } if (part !== 1) figure(x, s, o, hands, look, seen); }
+function figure(x, s, o, hands, look, seen) {
+  const e = 0.017, F = (1 - clamp(seen, -1, 1)) / 2; x.save(); x.scale(s, s); x.lineJoin = x.lineCap = 'round';
+  const limb = (p, w, c) => { strip(x, p, INK, w + 2 * e); strip(x, p, c, w); }, up = p => p.map(([a, b]) => [a, -b]);
+  if (glow) { x.fillStyle = 'rgba(5,9,18,.4)'; x.beginPath(); x.ellipse(0.01, 0.02, 0.24, 0.37, 0, 0, TAU); x.fill(); }
+  /* sitting: legs out along the floor */
+  if (o.sit) for (const m of [-1, 1]) { limb([[0.04, m * 0.09], [0.32, m * 0.125], [0.54, m * 0.105]], 0.115, o.leg); strip(x, [[0.29, m * 0.09], [0.31, m * 0.15]], 'rgba(8,13,24,.4)', 0.012); strip(x, [[0.55, m * 0.06], [0.55, m * 0.15]], '#f4f7fb', 0.03); shape(x, [[0.56, m * 0.105 - 0.055], [0.66, m * 0.105 - 0.07, 0.69, m * 0.105 - 0.03], [0.705, m * 0.105, 0.69, m * 0.105 + 0.03], [0.66, m * 0.105 + 0.07, 0.56, m * 0.105 + 0.055]], o.shoe, INK, e); for (const a of [0.6, 0.63]) strip(x, [[a, m * 0.105 - 0.024], [a, m * 0.105 + 0.024]], 'rgba(255,255,255,.75)', 0.01); }
+  /* knees and shoes in front */
+  else for (const m of [-1, 1]) { limb([[0.02, m * 0.09], [0.11, m * 0.1]], 0.1, o.leg); shape(x, [[0.12, m * 0.1 - 0.05], [0.2, m * 0.1 - 0.055, 0.25, m * 0.1 - 0.02], [0.262, m * 0.1, 0.25, m * 0.1 + 0.02], [0.2, m * 0.1 + 0.055, 0.12, m * 0.1 + 0.05]], o.shoe, INK, e); for (const a of [0.15, 0.18]) strip(x, [[a, m * 0.1 - 0.022], [a, m * 0.1 + 0.022]], 'rgba(255,255,255,.7)', 0.009); }
+  /* arms: sleeve, cuff, hand with a thumb */
+  for (const m of [0, 1]) { const g = m ? -1 : 1, h = hands[m], el = [h[0] * 0.42 - 0.03, g * 0.25 + (h[1] - g * 0.2) * 0.42 + g * 0.045], w = [el[0] + (h[0] - el[0]) * 0.74, el[1] + (h[1] - el[1]) * 0.74], u = Math.atan2(h[1] - el[1], h[0] - el[0]);
+    limb(up([w, [w[0] + (h[0] - w[0]) * 0.5, w[1] + (h[1] - w[1]) * 0.5]]), 0.055, SKIN); limb(up([[0, g * 0.2], el, w]), 0.092, o.sleeve); strip(x, up([[el[0] + 0.03 * Math.cos(u) - 0.03 * Math.sin(u), el[1] + 0.03 * Math.sin(u) + 0.03 * Math.cos(u)], [el[0] - 0.01, el[1]]]), 'rgba(8,13,24,.4)', 0.012);
+    const n = [-Math.sin(u) * 0.05, Math.cos(u) * 0.05]; strip(x, up([[w[0] - n[0], w[1] - n[1]], [w[0] + n[0], w[1] + n[1]]]), o.bald ? '#b9c3d3' : 'rgba(8,13,24,.55)', 0.02);
+    spot(x, h[0] - g * 0.045 * Math.sin(u) * -1, -(h[1] - g * 0.045 * Math.cos(u)), 0.024, SKIN, INK, 0.014); spot(x, h[0], -h[1], 0.052, SKIN, INK, 0.015); if (!o.calm) for (const v of [-0.4, 0.1, 0.6]) strip(x, up([[h[0] + 0.024 * Math.cos(u + v), h[1] + 0.024 * Math.sin(u + v)], [h[0] + 0.045 * Math.cos(u + v * 0.9), h[1] + 0.045 * Math.sin(u + v * 0.9)]]), 'rgba(140,88,50,.75)', 0.009); }
+  /* shoulders and clothes */
+  const body = [[0.1, 0], [0.115, 0.17, 0.05, 0.24], [0, 0.3, -0.065, 0.25], [-0.145, 0.15, -0.135, 0], [-0.145, -0.15, -0.065, -0.25], [0, -0.3, 0.05, -0.24], [0.115, -0.17, 0.1, 0]]; shape(x, body, o.top, INK, e);
+  if (!glow) { x.save(); shape(x, body, null, null); x.clip();
+  if (o.bald) { for (const m of [-1, 1]) { x.fillStyle = o.sleeve; x.beginPath(); x.ellipse(-0.005, m * 0.275, 0.12, 0.075, 0, 0, TAU); x.fill(); strip(x, [[-0.12, m * 0.205], [-0.01, m * 0.196, 0.09, m * 0.205]], INK, 0.012); for (const [a, b] of [[-0.09, 0.165], [0.075, 0.165]]) shape(x, [[a, m * b - 0.03], [a + 0.024, m * b], [a, m * b + 0.03], [a - 0.024, m * b]], '#f0c75a', null); } }
+  else if (o.tail) { for (const m of [-1, 1]) { for (const b of [0.185, 0.225]) strip(x, [[-0.12, m * b], [-0.01, m * (b - 0.012), 0.1, m * b]], 'rgba(84,44,168,.55)', 0.011); } shape(x, [[0.16, 0.13], [0.02, 0.15, -0.06, 0.12], [-0.06, -0.12], [0.02, -0.15, 0.16, -0.13]], '#f4f0e6', INK, 0.012); }
+  else { for (const m of [-1, 1]) strip(x, [[-0.1, m * 0.18], [0, m * 0.165, 0.09, m * 0.18]], '#8f1d22', 0.014); shape(x, [[0.12, 0.115], [0, 0.155, -0.1, 0.1], [-0.1, -0.1], [0, -0.155, 0.12, -0.115]], '#b3262c', INK, 0.012); }
+  x.restore(); }
+  /* the head */
+  x.rotate(-look); if (o.calm) x.scale(0.93, 0.93); const S = F * 0.06; /* facing away, the face slides out of sight under the hair */
+  if (o.tail) { x.save(); x.translate(-0.12, 0); x.scale(0.5 + 0.5 * F, 1 - 0.1 * (1 - F)); x.translate(0.12, 0); shape(x, [[-0.1, 0.035], [-0.2, 0.09, -0.27, 0.05], [-0.33, 0.02, -0.36, -0.035], [-0.27, -0.03, -0.24, -0.05], [-0.17, -0.07, -0.1, -0.035]], o.hair, INK, e); strip(x, [[-0.17, 0.02], [-0.25, 0.03, -0.31, -0.01]], o.shine, 0.011); x.restore(); strip(x, [[-0.155, -0.045], [-0.17, 0, -0.155, 0.045]], INK, 0.05); strip(x, [[-0.155, -0.04], [-0.17, 0, -0.155, 0.04]], '#46c0d8', 0.028); }
+  for (const m of [-1, 1]) { spot(x, 0.012, m * 0.146, 0.03, SKIN, INK, 0.014); strip(x, [[0.004, m * 0.15], [0.02, m * 0.158]], '#a8744c', 0.009); }
+  shape(x, [[0.17, 0], [0.17, 0.075, 0.1, 0.115], [0.04, 0.155, -0.03, 0.14], [-0.14, 0.11, -0.14, 0], [-0.14, -0.11, -0.03, -0.14], [0.04, -0.155, 0.1, -0.115], [0.17, -0.075, 0.17, 0]], SKIN, INK, e);
+  if (F < 0.93 && !glow) { x.save(); shape(x, [[0.17, 0], [0.17, 0.075, 0.1, 0.115], [0.04, 0.155, -0.03, 0.14], [-0.14, 0], [-0.03, -0.14], [0.04, -0.155, 0.1, -0.115], [0.17, -0.075, 0.17, 0]], null, null); x.clip(); const X = a => a + S;
+    for (const m of [-1, 1]) { x.fillStyle = 'rgba(226,120,90,.35)'; x.beginPath(); x.arc(X(0.105), m * 0.082, 0.02, 0, TAU); x.fill(); strip(x, [[X(0.036), m * 0.03], [X(0.026), m * 0.055, X(0.04), m * 0.082]], o.bald ? '#8f98a8' : o.hair, 0.014); if (o.oof) strip(x, [[X(0.088), m * 0.07], [X(0.07), m * 0.036], [X(0.052), m * 0.07]], INK, 0.012); else { spot(x, X(0.07), m * 0.053, 0.0145, INK, null); spot(x, X(0.066), m * 0.053 - 0.004, 0.005, '#fff', null); } if (o.tail) strip(x, [[X(0.06), m * 0.068], [X(0.052), m * 0.08]], INK, 0.009); }
+    if (o.li) { for (const m of [-1, 1]) { rr(x, X(0.044), m * 0.054 - 0.036, 0.052, 0.072, 0.01); x.fillStyle = 'rgba(247,250,254,.45)'; x.fill(); x.strokeStyle = '#05070c'; x.lineWidth = 0.014; x.stroke(); } strip(x, [[X(0.064), -0.018], [X(0.064), 0.018]], '#05070c', 0.013); for (const m of [-1, 1]) strip(x, [[X(0.06), m * 0.09], [X(0.04), m * 0.14]], '#05070c', 0.012); }
+    if (o.bald) { for (const m of [-1, 1]) { spot(x, X(0.07), m * 0.053, 0.034, 'rgba(247,250,254,.4)', '#7a5a1e', 0.011); } strip(x, [[X(0.07), -0.019], [X(0.07), 0.019]], '#7a5a1e', 0.01); shape(x, [[X(0.106), 0], [X(0.1), 0.045, X(0.128), 0.062], [X(0.136), 0.03, X(0.13), 0], [X(0.136), -0.03, X(0.128), -0.062], [X(0.1), -0.045, X(0.106), 0]], '#dfe4ec', INK, 0.009); }
+    strip(x, [[X(0.09), -0.012], [X(0.112), -0.014, X(0.108), 0.006]], '#a8744c', 0.012); if (o.oof) strip(x, [[X(0.13), -0.034], [X(0.144), -0.017, X(0.13), 0], [X(0.116), 0.017, X(0.13), 0.034]], '#7c2f2a', 0.013); else if (o.wow) { x.fillStyle = '#7c2f2a'; x.beginPath(); x.ellipse(X(0.134), 0, 0.016, 0.021, 0, 0, TAU); x.fill(); } else if (!o.bald) strip(x, [[X(0.126), -0.032], [X(0.148), 0, X(0.126), 0.032]], '#8c3b32', 0.013); x.restore(); }
+  /* hair, which reaches farther forward when they face away */
+  const Z = a => a + 0.115 * F;
+  if (o.bald) { shape(x, [[0.02 + S, 0.15], [-0.06, 0.165, -0.12, 0.1], [-0.17, 0.04, -0.165, 0], [-0.17, -0.04, -0.12, -0.1], [-0.06, -0.165, 0.02 + S, -0.15], [-0.03, -0.11, -0.07, -0.07], [-0.1, 0, -0.07, 0.07], [-0.03, 0.11, 0.02 + S, 0.15]], o.hair, INK, e); for (const [a, b, c, d] of [[-0.12, 0.06, -0.09, 0.04], [-0.135, 0, -0.1, 0], [-0.12, -0.06, -0.09, -0.04], [-0.07, 0.115, -0.05, 0.09], [-0.07, -0.115, -0.05, -0.09]]) strip(x, [[a, b], [c, d]], '#8b94a4', 0.01); strip(x, [[-0.035, -0.06], [-0.015, -0.03, -0.02, 0.01]], 'rgba(255,255,255,.55)', 0.018); }
+  else { const f = o.tail ? [[Z(0.02), 0.142], [-0.04, 0.17, -0.1, 0.12], [-0.165, 0.06, -0.165, 0], [-0.165, -0.06, -0.1, -0.12], [-0.04, -0.17, Z(0.02), -0.142], [Z(0.055), -0.1, Z(0.03), -0.05], [Z(0.02), -0.02, Z(-0.005), 0.02], [Z(0.02), 0.07, Z(0.02), 0.142]] : [[Z(0.03), 0.142], [-0.03, 0.172, -0.1, 0.125], [-0.165, 0.07, -0.165, 0], [-0.165, -0.07, -0.1, -0.125], [-0.03, -0.172, Z(0.03), -0.142], [Z(0.016), -0.11], [Z(0.042), -0.075], [Z(0.014), -0.05], [Z(0.045), -0.012], [Z(0.012), 0.012], [Z(0.04), 0.052], [Z(0.012), 0.075], [Z(0.036), 0.108], [Z(0.03), 0.142]];
+    shape(x, f, o.hair, INK, e); for (const b of [-0.1, -0.055, -0.01, 0.04, 0.085]) strip(x, [[-0.125 + Math.abs(b) * 0.35, b * 0.75], [-0.06, b * 1.12, Z(-0.012), b]], o.shine, 0.011); }
+  x.restore();
+}
+/* an arrow with an even dark rim */
+function dart(x, a, b, w, c) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 5) return; const h = Math.min(w * 3.4, l * 0.6), g = w * 1.55, z = w / 2; x.save(); x.translate(...a); x.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); x.beginPath(); [[0, -z], [l - h, -z], [l - h, -g], [l, 0], [l - h, g], [l - h, z], [0, z]].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = c; x.fill(); x.restore(); }
+/* which way the platform turns: a bent arrow beside the rim, round the screen angle mid, counterclockwise for way = 1 */
+function bend(x, O, R, mid, way, w, col) { const P = (r, q) => [O[0] + r * Math.cos(q), O[1] - r * Math.sin(q)], a = mid - way * 0.36, b = mid + way * 0.2, tip = mid + way * 0.36; x.beginPath(); for (let i = 0; i <= 14; i++) x.lineTo(...P(R + w / 2, a + (b - a) * i / 14)); x.lineTo(...P(R + w * 1.5, b)); x.lineTo(...P(R, tip)); x.lineTo(...P(R - w * 1.5, b)); for (let i = 14; i >= 0; i--) x.lineTo(...P(R - w / 2, a + (b - a) * i / 14)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 4; x.stroke(); x.fillStyle = col; x.fill(); }
+function ball(x, p, r, q) { x.fillStyle = 'rgba(5,9,18,.35)'; x.beginPath(); x.arc(p[0] + r * 0.35, p[1] + r * 0.4, r, 0, TAU); x.fill(); disc(x, ...p, r, '#ffcf24', null); x.fillStyle = '#e4572e'; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(...p); x.arc(...p, r, q + i * TAU / 3, q + (i + 0.5) * TAU / 3); x.fill(); } disc(x, ...p, r, 'rgba(0,0,0,0)', INK, 2.4); disc(x, ...p, r + 1.2, 'rgba(0,0,0,0)', '#fff', 1.2); disc(x, ...p, r * 0.24, '#fff', null); }
+
+function play(dt) {
+  const { x, W, H, nar } = Kit.fit($('view'), 0.72, 1, 640), { i, j, a: A, b: B, to } = ends(), fly = K.st === 'fly', over = K.st === 'done', gnd = K.view === 'G';
+  if (K.st === 'aim') K.phi += K.w * dt * SLOW;
+  if (fly) { K.tau += dt * SLOW; const left = (K.r.end - K.tau) / SLOW; if (left < 0.6) Sfx.soon('end', K.r.got < 0 ? 'turf' : 'palms', Math.max(0, left), { k: 0.7 }); K.phi = K.phi0 + K.w * Math.max(0, K.tau); if (K.tau >= K.r.end) landed(); }
+  { const d = Math.atan2(Math.sin(up() - K.psi), Math.cos(up() - K.psi)); K.psi += Math.abs(d) < 0.004 ? d : d * Math.min(1, dt * 6); }
+  const won = over && K.r.got === j, a = K.st === 'aim' ? -$('ga').value * D : K.r.a, top = nar ? 42 : 46, low = 28, sc = Math.min(H - top - low, W) / 4.8, O = [W / 2, top + (H - top - low) / 2], ang = gnd ? K.phi : K.psi, turn = gnd ? 0 : K.psi - K.phi;
+  const S = (p, q = ang) => { const z = turned(p, q); return [O[0] + z[0] * sc, O[1] - z[1] * sc]; };
+  park(x, O, sc, W, H, turn); ride(x, O, sc, ang, turn);
+  /* the direction, on both sides and clear of the names. It beats three times when it changes */
+  K.shown += dt; { const beat = K.shown < 2.4 ? Math.sin(K.shown / 0.8 * Math.PI) ** 2 : 0; for (const s of [-1, 1]) bend(x, O, 2.27 * sc, ang + s * Math.PI / 2, K.sign, (0.066 + 0.02 * beat) * sc, beat > 0.5 ? '#bdeeff' : C.CY); }
+  /* the straight line to the catcher, and the way the throw is aimed */
+  const P = S(A), mid = to + ang, say = (t, p, c, s = nar ? 13 : 14) => Game.label(x, t, ...p, { s, c });
+  line(x, [S([A[0] + 0.36 * Math.cos(to), 0]), S([B[0] - 0.4 * Math.cos(to), 0])], 'rgba(255,255,255,.75)', 2, [3, 7]);
+  /* the path so far. Over the ground it stays where it was drawn; over the deck it is what a teacher sees */
+  if (!K.st.startsWith('a')) { const T = [], end = Math.max(K.tau, K.r.t0); for (let m = 0; m <= 60; m++) { const t = K.r.t0 + (end - K.r.t0) * m / 60; T.push(gnd ? S(K.r.ground(t), K.phi0) : S(K.r.deck(t))); } if (end > K.r.t0) { line(x, T, INK, 7); line(x, T, '#fff', 3.4); } K.path = T; }
+  if (gnd && over) { /* where the two stood when the ball left */
+    for (const m of [i, j]) if (m) { const g = S(WHO[m].p, K.phi0); x.save(); x.setLineDash([5, 5]); disc(x, ...g, 0.27 * sc, 'rgba(255,255,255,.14)', '#fff', 2); x.restore(); } }
+  /* the teachers, each looking at the ball */
+  const at = fly || over ? gnd ? S(K.r.ground(Math.max(K.tau, K.r.t0)), K.phi0) : S(K.r.deck(Math.max(K.tau, K.r.t0))) : S([A[0] + HAND * Math.cos(to + a), A[1] + HAND * Math.sin(to + a)]);
+  WHO.forEach((o, m) => {
+    const c = S(o.p), see = Math.atan2(c[1] - at[1], at[0] - c[0]), s = sc * (nar ? 1.32 : 1.22); let face = m === i ? mid + a * 0.55 : m === j ? mid + Math.PI : see, hands = [[0.1, 0.27], [0.1, -0.27]];
+    const has = over && K.r.got === m, hold = (d, q, w) => [[d * Math.cos(q) - w * Math.sin(q), d * Math.sin(q) + w * Math.cos(q)], [d * Math.cos(q) + w * Math.sin(q), d * Math.sin(q) - w * Math.cos(q)]];
+    if (m === i) hands = K.st === 'aim' ? hold(HAND * sc / s, a * 0.45, 0.095) : hold(0.36, a * 0.45, 0.07);
+    else if (has) { face = see + Math.sin(face - see) * 0.3; hands = hold(HAND * sc / s, see - face, 0.095); } else if (m === j) hands = hold(0.27, 0, 0.13);
+    const look = Math.atan2(Math.sin(see - face), Math.cos(see - face)); x.save(); x.translate(...c); x.rotate(-face); { const l = clamp(m === i && K.st === 'aim' ? a * 0.45 : look, -1.25, 1.25); teacher(x, s, o, hands, l, -Math.sin(face + l)); } x.restore();
+  });
+  /* names: outward of the two at the edge. The middle one's stays clear of the ball's way in */
+  const nameAt = m => { if (m) { const q = ang + (m > 1 ? Math.PI : 0), w = Kit.width(x, WHO[m].name, 14, 800) / 2, c = Math.cos(q), s = Math.sin(q), d = RD * sc + 9 + 8 * Math.abs(s) + w * Math.abs(c); return [clamp(O[0] + d * c, w + 6, W - w - 6), clamp(O[1] - d * s, top + 10, H - low - 10)]; } const g = i ? to : to + Math.PI; return [O[0] + 0.42 * sc * Math.cos(g + ang), O[1] - 0.42 * sc * Math.sin(g + ang)]; };
+  const named = m => !(gnd && over) || m === i || m === j;
+  if (!(gnd && over) && !fly) { const l = 0.95, p0 = 0.44, dir = q => [A[0] + q * Math.cos(to + a), A[1] + q * Math.sin(to + a)], s0 = S(dir(p0)), s1 = S(dir(l)); Drag.lit(x, 'ga', x => dart(x, s0, s1, 5, C.YE));
+    if (!over && Math.abs(a) > 0.1) { x.strokeStyle = C.YE; x.lineWidth = 2; x.beginPath(); x.arc(...P, 0.6 * sc, -mid, -(mid + a), a > 0); x.stroke(); const b = mid + (Math.abs(a) > 0.5 ? a / 2 : a + Math.sign(a) * 0.3), r = Math.abs(a) > 0.5 ? 0.79 : 0.8; say(Math.round(Math.abs(a) / D) + '°', [P[0] + r * sc * Math.cos(b), P[1] - r * sc * Math.sin(b)], C.YE); } }
+  if (gnd && over && i) { /* over the ground, the throw and the thrower's own velocity add up */
+    const k = 0.17, r = K.r, p0 = A, p1 = [p0[0] + k * r.U[0], p0[1] + k * r.U[1]], p2 = [p1[0] + k * r.v[0], p1[1] + k * r.v[1]], [s0, s1, s2] = [p0, p1, p2].map(p => S(p, K.phi0));
+    for (const [u, v, c] of [[s0, s1, C.YE], [s1, s2, C.GN]]) dart(x, u, v, 4.4, c);
+    const segs = [[s0, s1], [s1, s2], ...K.path.slice(1).map((p, m) => [K.path[m], p]).filter((_, m) => m % 6 === 0), ...WHO.map(o => { const c = S(o.p), z = 0.3 * sc; return [c[0] - z, c[1] - z, c[0] + z, c[1] + z]; }), [0, 0, W, top], [0, H - low, W, H], ...[-1, 1].map(s => [-0.36, 0.36].map(d => [O[0] + 2.27 * sc * Math.cos(ang + s * Math.PI / 2 + d), O[1] - 2.27 * sc * Math.sin(ang + s * Math.PI / 2 + d)]))]; WHO.forEach((o, m) => { if (named(m)) { const c = nameAt(m), z = Kit.width(x, o.name, 14, 800) / 2; segs.push([c[0] - z, c[1] - 9, c[0] + z, c[1] + 9]); } });
+    for (const [u, v, c, t] of [[s0, s1, C.YE, 'throw'], [s1, s2, C.GN, 'thrower’s motion']]) { const m = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], w = Kit.width(x, t, 13, 800), sp = []; for (const d of [16, 26, 40, 58, 80]) for (let q = 0; q < 16; q++) { const z = q * TAU / 16; sp.push([m[0] + (d + w / 2 * Math.abs(Math.cos(z))) * Math.cos(z), m[1] + d * Math.sin(z)]); } const p = Game.place(w, 16, sp, segs, W, H); say(t, p, c, 13); segs.push([p[0] - w / 2, p[1] - 9, p[0] + w / 2, p[1] + 9]); }
+  }
+  if (!won || fly) ball(x, at, 0.1 * sc + (nar ? 1 : 0), -(gnd ? 0 : turn) + K.phi * 0.5 + K.tau * 14); else ball(x, at, 0.1 * sc + (nar ? 1 : 0), K.phi);
+  WHO.forEach((o, m) => { if (named(m)) say(o.name, nameAt(m), '#fff'); });
+  /* the strips */
+  x.fillStyle = '#0b1322'; x.fillRect(0, H - low, W, low); { const g = `T = ${K.T.toFixed(1)} s, throw ${K.u.toFixed(1)} m/s`, big = document.documentElement.matches('.full'); /* full screen hides the readings, so the picture gives them */ txt(x, big && nar ? g : (gnd ? 'Ground view' : 'Platform view') + (W < 385 ? '' : ', slow motion'), 14, H - 13, { s: 13, w: 700 }); if (big && !nar) txt(x, g, W / 2, H - 13, { a: 'center', s: 13, w: 700 }); }
+  { const t = (nar ? '' : 'platform ') + (K.sign > 0 ? 'turns counterclockwise' : 'turns clockwise'), c = [W - 24, H - 14], g = K.sign; txt(x, t, W - 40, H - 13, { a: 'right', s: 13, w: 700, c: C.CY }); x.save(); x.translate(...c); x.scale(g, 1); x.strokeStyle = x.fillStyle = C.CY; x.lineWidth = 2.4; x.beginPath(); x.arc(0, 0, 6.5, -1, -5, true); x.stroke(); const e = -5; x.translate(6.5 * Math.cos(e), 6.5 * Math.sin(e)); x.rotate(e - Math.PI / 2); x.beginPath(); x.moveTo(8, 0); x.lineTo(-1, -4.4); x.lineTo(-1, 4.4); x.fill(); x.restore(); }
+  Game.banner(x, W, nar, top);
+  /* the arrow turns round the thrower, seen from the platform. Over the ground the platform would carry it away from the finger */
+  { const q = z => S([A[0] + z * Math.cos(to + a), A[1] + z * Math.sin(to + a)]); Drag.show(x, [{ own: true, id: 'ga', how: 'rim', off: K.st !== 'aim' || gnd, seg: [q(0.95), q(0.4)], at: q(0.82), R: 6, turn: [...P, 1] }]); }
+  /* the panel */
+  const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;
+  Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'Play again' : 'Next level'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
+  Kit.set($('score'), `Caught on the first try: ${K.first} of ${K.n + (won ? 1 : 0)}`);
+  Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? '<span style="font-size:.78em;font-weight:800;color:inherit">counterclockwise</span>' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Centre to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
+}
+fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the centre and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'cr', from: 0.8, to: 1.6, base: { cT: 5, cm: 40 }, read: 'Rope tension', name: 'the rope tension', say: 'The rider moves out from 0.80 m to 1.60 m. The period stays the same.' },
+    { control: 'cT', from: 4, to: 8, base: { cr: 1.2, cm: 40 }, read: 'Rope tension', name: 'the rope tension', say: 'The period goes from 4.0 s to 8.0 s.' },
+    { control: 'cm', from: 25, to: 65, base: { cr: 1.2, cT: 4 }, read: 'Centripetal', name: 'the centripetal acceleration', say: 'A heavier rider gets on, 65 kg in place of 25 kg.' },
+  ],
+  mystery: { control: 'cm', name: 'the mass of the rider', unit: 'kg', hide: ['Centripetal'], how: 'Change the radius and the period, and use the rope tension to work it out.' },
+  real: { 'Speed': 0.02, 'Rope tension': 0.03 },
+  table: { names: { cm: 'Mass m' }, read: ['Speed', 'Centripetal', 'Rope tension'] },
+});
+</script>
+</body>
+</html>

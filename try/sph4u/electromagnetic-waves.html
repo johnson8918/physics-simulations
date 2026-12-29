@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electromagnetic waves in 3D · SPH4U</title>
+<meta name="description" content="Turn a light wave around to see its electric and magnetic fields, then block it with filters.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=95"></script>
+<script src="../assets/site.js?v=160"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A three-dimensional light wave with electric and magnetic field arrows, passing through polarizing filters to a screen."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Two filters set at 90° to each other block all the light. Can adding a filter bring light back?</span></p>
+      <p><b>Try</b> <span>Turn the view and compare the two fields. Then choose Two filters, set B to 90°, and move A from 0° to 90°.</span></p>
+      <p><b>Explain</b> <span>How do the directions of the two fields and the direction of travel compare? What does a filter do to the electric field?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Electromagnetic waves in 3D</h1>
+    <p class="note">The arrows show how strong each field is at points along one line. Nothing in the wave moves up and down.</p>
+    <div class="ctl"><label>View</label><div class="seg" role="group" aria-label="View" id="vw"><button data-v="28,18" aria-pressed="true">3D</button><button data-v="0,0" aria-pressed="false">Side</button><button data-v="0,90" aria-pressed="false">Top</button><button data-v="90,0" aria-pressed="false">Head-on</button></div></div>
+    <div class="ctl"><label for="ya">Turn the wave <output id="yao"></output></label><input type="range" id="ya" min="-90" max="90" step="1" value="28"></div>
+    <p class="dr-hint">Drag the picture to turn it. Drag the knobs on the small circles to turn the filters.</p>
+    <div class="ctl"><label for="la">Wavelength λ <output id="lao"></output></label><input type="range" id="la" min="400" max="700" step="10" value="550"></div>
+    <div class="ctl"><label>Polarizing filters</label><div class="seg" role="group" aria-label="Polarizing filters" id="nf"><button data-v="0" aria-pressed="true">None</button><button data-v="1" aria-pressed="false">One</button><button data-v="2" aria-pressed="false">Two</button></div></div>
+    <div class="ctl dr" id="ka"><label for="aa">Filter A angle <output id="aao"></output></label><input type="range" id="aa" min="0" max="90" step="5" value="45" data-unit="°"></div>
+    <div class="ctl dr" id="kb"><label for="ab">Filter B angle <output id="abo"></output></label><input type="range" id="ab" min="0" max="90" step="5" value="90" data-unit="°"></div>
+    <label class="sw">Show the electric field <input type="checkbox" id="se" checked></label>
+    <label class="sw">Show the magnetic field <input type="checkbox" id="sb" checked></label>
+    <div class="row"><button class="btn" id="go">Pause</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Slowed down enormously. The light starts with its electric field up and down (polarized), and each filter passes only the part of <span class="v">ε</span> along its lines. Filters extend lesson 10.4, using brightness = cos² θ.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, seg, refill, loop, reduce, frame, turn, pure , LS, LR, LP } = Kit;
+const view = { yaw: 28, pitch: 18, go: null }, L = 5, PA = -1.5, PB = 1.7; let n = 0, ph = 0, on = !reduce;
+seg($('vw'), v => { const [a, b] = v.split(',').map(Number); view.go = [a, b]; }); seg($('nf'), v => n = +v); $('go').onclick = () => on = !on;
+$('ya').oninput = () => { view.yaw = +$('ya').value; view.go = null; };
+window.DRAGS = () => { const c = $('view'), b = c.getBoundingClientRect(), W = c.W || b.width; return b.width ? [{ id: 'view', x: Math.max(W * 0.33, 54), y: W * b.height / b.width * 0.64, how: 'view', flat: true, all: true }] : []; }; /* what can be dragged, for the hand in pointer.js */
+turn($('view'), view, {});
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), lam = +$('la').value, tA = +$('aa').value * D, tB = +$('ab').value * D; if (on) ph += dt * 2.6;
+  if (view.go) { const e = 1 - Math.exp(-dt * 6); view.yaw = mix(view.yaw, view.go[0], e); view.pitch = mix(view.pitch, view.go[1], e); if (Math.abs(view.yaw - view.go[0]) + Math.abs(view.pitch - view.go[1]) < 0.2) { [view.yaw, view.pitch] = view.go; view.go = null; } }
+  const yv = Math.round(view.yaw); if (+$('ya').value !== yv) { $('ya').value = yv; refill(); } $('yao').textContent = f(yv, 0) + '°'; $('lao').textContent = lam + ' nm'; $('aao').textContent = f($('aa').value, 0) + '°'; $('abo').textContent = f($('ab').value, 0) + '°'; $('ka').style.display = n ? '' : 'none'; $('kb').style.display = n > 1 ? '' : 'none'; set($('go'), on ? 'Pause' : 'Play');
+  const showE = $('se').checked, showB = $('sb').checked, col = pure(lam);
+  /* polarization direction and size of the electric field in each stretch of the wave */
+  const parts = [{ a: -L, b: n ? PA : L, th: 0, A: 1, nm: n ? 'Before A' : 'At one spot' }]; if (n) parts.push({ a: PA, b: n > 1 ? PB : L, th: tA, A: Math.cos(tA), nm: 'After A', ax: tA }); if (n > 1) parts.push({ a: PB, b: L, th: tB, A: Math.cos(tA) * Math.cos(tB - tA), nm: 'After B', ax: tB });
+  const last = parts[parts.length - 1], I = last.A ** 2;
+  back(x, W, H);
+  const dh = nar ? 100 : 142, Hs = H - dh, edge = [-L, PA, PB, L].flatMap(p => [[1.32, 0], [-1.32, 0], [0, 1.32], [0, -1.32], [1.15, 1.15], [1.15, -1.15], [-1.15, 1.15], [-1.15, -1.15]].map(q => [p, ...q])), P = frame(view.yaw, view.pitch, edge, nar ? 10 : 24, nar ? 42 : 62, W - (nar ? 20 : 48), Hs - (nar ? 52 : 80), 24), k = TAU / (2.6 * lam / 550), wave = p => Math.cos(k * p - ph);
+  const E = (q, p) => { const m = q.A * wave(p); return [m * Math.cos(q.th), m * Math.sin(q.th)]; }, B = (q, p) => { const m = q.A * wave(p) * 0.8; return [-m * Math.sin(q.th), m * Math.cos(q.th)]; };
+  const jobs = [], z = p => P(p, 0, 0)[2], add = (p, bias, fn) => jobs.push([z(p) + bias, fn]);
+  /* the wave, cut into thin slices so that nearer slices cover farther ones */
+  const dp = 0.08, sp = 0.32;
+  parts.forEach(q => { for (let p = q.a; p < q.b - 1e-6; p += dp) { const p2 = Math.min(p + dp, q.b); add((p + p2) / 2, 0, () => { line(x, [P(p, 0, 0).slice(0, 2), P(p2, 0, 0).slice(0, 2)], '#cfd8e6', 1.6); for (const [on2, F, c, a] of [[showB, B, C.CY, 0.17], [showE, E, C.YE, 0.2]]) if (on2 && Math.abs(q.A) > 0.01) { const u = F(q, p), v = F(q, p2), t0 = P(p, ...u), t1 = P(p2, ...v), b0 = P(p, 0, 0), b1 = P(p2, 0, 0); x.globalAlpha = a; x.fillStyle = c; x.beginPath(); x.moveTo(b0[0], b0[1]); x.lineTo(t0[0], t0[1]); x.lineTo(t1[0], t1[1]); x.lineTo(b1[0], b1[1]); x.fill(); x.globalAlpha = 1; line(x, [t0.slice(0, 2), t1.slice(0, 2)], c, nar ? 1.8 : 2.4); } }); }
+    for (let p = Math.ceil((q.a + 0.05) / sp) * sp; p < q.b - 0.04; p += sp) add(p, 0.01, () => { const o = P(p, 0, 0); for (const [on2, F, c] of [[showB, B, C.CY], [showE, E, C.YE]]) if (on2) { const e = P(p, ...F(q, p)); arrow(x, o[0], o[1], e[0], e[1], c, nar ? 1.5 : 2.1); } }); });
+  /* filters: the lines show the direction of the electric field that gets through */
+  const filter = (p, th) => add(p, 0.02, () => { const R = 1.32, ring = []; for (let i = 0; i <= 40; i++) ring.push(P(p, R * Math.cos(i / 40 * TAU), R * Math.sin(i / 40 * TAU)).slice(0, 2)); x.fillStyle = 'rgba(150,170,205,.26)'; x.beginPath(); ring.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.fill(); for (let i = -4; i <= 4; i++) { const d = i * R / 5, h = Math.sqrt(R * R - d * d), c = Math.cos(th), w = Math.sin(th); line(x, [P(p, h * c - d * w, h * w + d * c).slice(0, 2), P(p, -h * c - d * w, -h * w + d * c).slice(0, 2)], 'rgba(233,238,246,.5)', 1.2); } line(x, ring, '#e9eef6', 2.4); });
+  if (n) filter(PA, tA); if (n > 1) filter(PB, tB);
+  add(L, -0.02, () => { const c = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(([u, o]) => P(L, u * 1.15, o * 1.15)); const face = (a, st) => { x.fillStyle = a; x.beginPath(); c.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); if (st) { x.strokeStyle = '#8a9ab5'; x.lineWidth = 2; x.stroke(); } }; face('rgba(22,31,49,.82)', true); const spot = (r, al) => { x.globalAlpha = al * I; x.fillStyle = col; x.beginPath(); for (let i = 0; i <= 40; i++) { const q = P(L, r * Math.cos(i / 40 * TAU), r * Math.sin(i / 40 * TAU)); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); } x.fill(); x.globalAlpha = 1; }; /* the spot of light: its brightness is what gets through the filters */ spot(0.62, 0.16); spot(0.46, 0.28); spot(0.32, 0.62); });
+  jobs.sort((a, b) => a[0] - b[0]).forEach(j => j[1]());
+  /* labels stay in clear space above the wave */
+  const s1 = nar ? 14 : 17, ly = nar ? 14 : 22; let lx = nar ? 12 : 20; if (showE) { lx += sym(x, 'ε', '', lx, ly + 2, { c: C.YE, s: s1 }) + 6; lx += txt(x, nar ? 'electric' : 'electric field', lx, ly, { c: C.YE, s: nar ? 13 : 15, w: 700 }) + (nar ? 14 : 24); } if (showB) { lx += sym(x, 'B', '', lx, ly + 1, { c: C.CY, s: s1 }) + 6; txt(x, nar ? 'magnetic' : 'magnetic field', lx, ly, { c: C.CY, s: nar ? 13 : 15, w: 700 }); }
+  const flat = Math.abs(view.yaw) > 62; if (flat) txt(x, 'Looking along the wave', W - (nar ? 12 : 20), ly, { a: 'right', s: nar ? 13 : 15, w: 700 }); else { const w = Kit.width(x, 'light travels', nar ? 13 : 15, 700), d = 1, ax = W - (nar ? 12 : 20) - w - (nar ? 34 : 52); txt(x, 'light travels', ax, ly, { s: nar ? 13 : 15, w: 700, c: C.TX }); arrow(x, ax + w + 7, ly, W - (nar ? 10 : 18), ly, C.TX, 2.4); }
+  if (!flat && view.pitch < 70) { const lab = (p, t) => { const q = P(p, 1.32, 0), q2 = P(p, 1.32 * Math.cos(0.6), -1.32 * Math.sin(0.6)), q3 = P(p, 1.32 * Math.cos(0.6), 1.32 * Math.sin(0.6)); txt(x, t, q[0], Math.min(q[1], q2[1], q3[1]) - (nar ? 9 : 13), { a: 'center', s: nar ? 14 : 17, w: 800 }); }; if (n) lab(PA, 'A'); if (n > 1) lab(PB, 'B'); }
+
+  /* what you would see looking along the wave */
+  const y0 = Hs + 4, cw = W / (nar ? 3 : 3), R = nar ? Math.min(27, W * 0.077) : 40; x.fillStyle = 'rgba(16,24,40,.92)'; x.fillRect(0, y0, W, H - y0); line(x, [[0, y0], [W, y0]], 'rgba(140,165,210,.3)', 1.2);
+  const knobs = [], cells = parts.length, wd = cells === 1 ? W : W / 3; parts.forEach((q, i) => {
+    const cx = cells === 1 ? W * (nar ? 0.2 : 0.3) : wd * i + (nar ? R + 12 : wd * 0.36), cy = y0 + (H - y0) / 2 + (nar ? 9 : 11), p0 = i ? q.a + 0.02 : q.b - 0.02, e = E(q, p0), b = B(q, p0); txt(x, q.nm, cells === 1 ? cx : cx, y0 + (nar ? 12 : 16), { a: 'center', s: nar ? 12.5 : 14, w: 700, c: C.TM });
+    disc(x, cx, cy, R, '#0a101d', '#5b6b84', 1.6); if (q.ax !== undefined) line(x, [[cx - R * Math.sin(q.ax), cy + R * Math.cos(q.ax)], [cx + R * Math.sin(q.ax), cy - R * Math.cos(q.ax)]], 'rgba(233,238,246,.5)', 1.4, [4, 4]);
+    const am = q.A * R * 0.92; if (showE) { line(x, [[cx - am * Math.sin(q.th), cy + am * Math.cos(q.th)], [cx + am * Math.sin(q.th), cy - am * Math.cos(q.th)]], 'rgba(255,214,10,.3)', 5); } if (showB) arrow(x, cx, cy, cx + b[1] * R * 0.92, cy - b[0] * R * 0.92, C.CY, nar ? 2.4 : 3); if (showE) arrow(x, cx, cy, cx + e[1] * R * 0.92, cy - e[0] * R * 0.92, C.YE, nar ? 2.8 : 3.4);
+    if (q.ax !== undefined) knobs.push({ key: i > 1 ? 'ab' : 'aa', x: cx + R * Math.sin(q.ax), y: cy - R * Math.cos(q.ax), R: 7, dir: q.ax / D, set: { [i > 1 ? 'ab' : 'aa']: (u, w) => clamp(Math.atan2(u - cx, cy - w) / D, -60, 150) } }); const tx = cx + R + (nar ? 8 : 16) + (q.ax !== undefined ? 9 : 0), br = Math.round(q.A ** 2 * 100); if (cells === 1) { txt(x, 'Looking along the wave:', tx + 4, cy - (nar ? 12 : 13), { s: nar ? 13.5 : 16, w: 700 }); txt(x, nar ? 'the fields are at right angles.' : 'the two fields stay at right angles, in step.', tx + 4, cy + (nar ? 9 : 12), { s: nar ? 13 : 15, c: C.TM }); } else { txt(x, Math.min(100, Math.round(LR('Brightness', br, 0))) + '%', tx, cy - (nar ? 8 : 10), { s: nar ? 15 : 20, w: 800, c: br ? C.TX : C.RD }); txt(x, nar ? 'bright' : 'as bright', tx, cy + (nar ? 9 : 12), { s: nar ? 11.5 : 13.5, c: C.TM }); }
+  });
+
+  Drag.show(x, knobs);
+  const fr = 3e8 / (lam * 1e-9) / 1e14;
+  tiles($('out'), [['Frequency f', unit(f(fr, 2) + ' × 10¹⁴', 'Hz')], ['Speed', unit('3.00 × 10⁸', 'm/s')], ['Reaches the screen', Math.min(100, Math.round(LR('Brightness', Math.round(I * 100), 0))) + '% as bright', 1]], 'c = fλ');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'la', from: 400, to: 700, base: { pre: '#nf [data-v="0"]' }, read: 'Speed', name: 'the speed of the light', say: 'The light changes from violet to red, from 400 nm to 700 nm.' },
+    { control: 'la', from: 400, to: 700, base: { pre: '#nf [data-v="0"]' }, read: 'Frequency', name: 'the frequency', say: 'The light changes from violet to red, from 400 nm to 700 nm.' },
+    { control: 'aa', from: 0, to: 45, base: { pre: '#nf [data-v="2"]', ab: 90, la: 550 }, read: 'Reaches', name: 'the brightness on the screen', say: 'Filter B stays at 90°. Filter A turns from 0° to 45°.' },
+  ],
+  mystery: { control: 'la', name: 'the wavelength λ', unit: 'nm', how: 'Use the frequency and the speed.' },
+  real: { 'Brightness': 0.04 },
+  table: { skip: ['ya'], first: [{ name: 'Filters', get: () => Lab.picked('#nf button') }], read: ['Frequency', 'Speed', 'Reaches'], names: { Reaches: 'Brightness' } },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/electromagnetic-waves.js?v=7"></script>
+</body>
+</html>
