@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riding a vertical loop · SPH4U</title>
+<meta name="description" content="Send a cart around a loop and watch the track’s push fade and grow.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=88"></script>
+<script src="../assets/site.js?v=140"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A roller coaster car rolling down a ramp and around a vertical loop, with a free-body diagram and a graph of normal force against angle."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>The cart is upside down at the top of the loop. Which way does the track push on it?</span></p>
+      <p><b>Try</b> <span>Lower the starting height a little at a time until the cart leaves the track. Then change only the mass.</span></p>
+      <p><b>Explain</b> <span>Where is the normal force largest, and where is it smallest? At the slowest speed that still works, which force turns the cart at the top?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Riding a vertical loop</h1>
+    <p class="note">A cart rolls from rest down a frictionless ramp and into a loop. The track can push on the cart, but it can’t pull.</p>
+    <p class="dr-hint">Drag the cart up or down the ramp, and the knob to resize the loop.</p>
+    <div class="ctl dr"><label for="hh">Starting height h <output id="hho"></output></label><input type="range" id="hh" min="4" max="36" step="0.5" value="24" data-unit="m"></div>
+    <div class="ctl dr"><label for="rr">Loop radius r <output id="rro"></output></label><input type="range" id="rr" min="4" max="10" step="0.5" value="8" data-unit="m"></div>
+    <div class="ctl"><label for="mm">Cart mass m <output id="mmo"></output></label><input type="range" id="mm" min="300" max="900" step="50" value="500"></div>
+    <div class="row"><button class="btn acc" id="go">Release</button><button class="btn" id="re">Reset</button></div>
+    <label class="sw">Show the net force toward the centre <input type="checkbox" id="nt"></label>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Shown at 0.6 times real speed, with the cart treated as a point on the track. The cart with its two crash-test dummies is 300 kg, and each sandbag adds 100 kg. The cart is drawn larger than life. Uses <span class="nb">g = 9.81 m/s²</span>.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/carts.js?v=1"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script>
+{
+Sfx.use('roll', 'clunk');
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, step, axes, tiles, unit, set, loop , LS, LR, LP } = Kit;
+const g = 9.81; let on = false, st = 'ramp', px = 0, th = 0, v = 0, bx = 0, by = 0, wx = 0, wy = 0, t = 0, top = 0, done = '', tf = 0, off = null, size = [1, 1], arcs = { key: '' };
+const par = () => { const h = +$('hh').value, r = +$('rr').value; return { h, r, m: +$('mm').value, L: 1.4 * Math.sqrt(2 * r * h) }; };
+const reset = () => { on = false; st = 'ramp'; px = -par().L; th = v = t = top = tf = 0; done = ''; off = null; Sfx.cut(); };
+['hh', 'rr', 'mm'].forEach(i => $(i).oninput = reset); $('re').onclick = reset; $('go').onclick = () => { if (done) reset(); on = !on; if (!on) Sfx.cut(); }; reset();
+/* where a fall will end, for its sound: the same steps run ahead once, then put back */
+let crash = null; const ahead = p => { const keep = [st, bx, by, wx, wy, t, tf, done, on]; for (let i = 0; i < 4000 && !done; i++) move(p, 0.001); const q = { tf, k: Math.hypot(wx, wy) / 18 }; [st, bx, by, wx, wy, t, tf, done, on] = keep; return q; };
+/* ramp: height h(x/L)²; loop: angle th from the bottom. Speed comes from conservation of energy */
+const FNloop = (p, a) => p.m * (2 * g * (p.h - p.r * (1 - Math.cos(a)))) / p.r + p.m * g * Math.cos(a);
+function move(p, dt) {
+  t += dt;
+  if (st === 'ramp') { const sl = 2 * p.h * px / p.L ** 2, c = 1 / Math.hypot(1, sl); v -= g * sl * c * dt; px += v * c * dt; const y = p.h * (px / p.L) ** 2, e = Math.sqrt(Math.max(0, 2 * g * (p.h - y))); if (Math.abs(v) > 0.6) v = Math.sign(v) * e; if (px < -p.L) { px = -p.L; v = 0; } if (px >= 0) { st = 'loop'; th = px / p.r; } }
+  else if (st === 'loop') { v -= g * Math.sin(th) * dt; const y = p.r * (1 - Math.cos(th)); if (Math.abs(v) > 0.6) v = Math.sign(v) * Math.sqrt(Math.max(0, 2 * g * (p.h - y))); th += v / p.r * dt; top = Math.max(top, th); if (th < 0) { st = 'ramp'; px = th * p.r; } else if (th >= TAU) { st = 'exit'; px = (th - TAU) * p.r; } else if (Math.cos(th) < 0 && FNloop(p, th) <= 0) { st = 'fall'; bx = p.r * Math.sin(th); by = p.r * (1 - Math.cos(th)); wx = v * Math.cos(th); wy = v * Math.sin(th); } }
+  else if (st === 'fall') { wy -= g * dt; bx += wx * dt; by += wy * dt; tf += dt; if (Math.hypot(bx, by - p.r) > p.r - 0.01 && wy < 0 || by <= 0 || hits(p)) { done = 'fell'; on = false; } }
+  else { px += v * dt; if (px > p.r * 1.25) { done = 'made'; on = false; } }
+}
+/* the cart in the air: it keeps the turning rate it had on the loop, about its middle. It stops where any part of it meets the loop or the ground */
+const MID = 11, turned = p => th + v / p.r * tf, inAir = p => { const c = MID * size[0] / size[1], a = turned(p); return [bx - c * Math.sin(th) + c * Math.sin(a), by + c * Math.cos(th) - c * Math.cos(a), a]; };
+function hits(p) {
+  const u = size[0] / size[1], out = ([q, y, a]) => [[-27, 13], [28, 9], [-5, 31], [9, 31], [-16, 0], [16, 0]].map(([i, j]) => { const X = q + u * (i * Math.cos(a) - j * Math.sin(a)), Y = y + u * (i * Math.sin(a) + j * Math.cos(a)); return Math.max(Math.hypot(X, Y - p.r) - p.r, -Y); });
+  if (!off) off = out(inAir(p)); return out(inAir(p)).some((q, i) => q > Math.max(0, off[i]) + 0.02);
+}
+/* any place on the track from its distance d to the start of the loop: [across, up, angle]. The ramp's length comes from a table */
+function ramp(p) { const key = p.h + '/' + p.r; if (arcs.key !== key) { const far = p.L * 1.6 + 3, n = 480, A = [0]; let q = [0, 0]; for (let i = 1; i <= n; i++) { const a = far * i / n, b = p.h * (a / p.L) ** 2; A.push(A[i - 1] + Math.hypot(a - q[0], b - q[1])); q = [a, b]; } arcs = { key, far, n, A }; } return arcs; }
+const along = (p, q) => { const { A, n, far } = ramp(p), i = clamp(-q / far * n, 0, n - 0.001), k = Math.floor(i); return -(A[k] + (A[k + 1] - A[k]) * (i - k)); };
+function place(p, d) {
+  if (d >= 0) { const a = d / p.r; return a < TAU ? [p.r * Math.sin(a), p.r * (1 - Math.cos(a)), a] : [d - TAU * p.r, 0, 0]; }
+  const { A, n, far } = ramp(p); let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (A[m] > -d) b = m; else a = m; } const q = -far * (a + (-d - A[a]) / (A[b] - A[a])) / n; return [q, p.h * (q / p.L) ** 2, Math.atan(2 * p.h * q / p.L ** 2)];
+}
+/* tubular track on its supports: columns with footings under the ramp, and two braced legs for the loop */
+function track(x, p, X, Y, k, nar, end, floor) {
+  const { h, r, L } = p, d = nar ? 5.5 : 8.5, w = nar ? 2.4 : 3.4, D1 = '#3f506f', E1 = '#6d7f9e', cw = nar ? 2.4 : 3.6, e = BASE * size[0] / k, foot = q => { x.fillStyle = '#4a5a77'; x.fillRect(q - cw * 1.5, floor - cw * 0.9, cw * 3, cw * 0.9 + 1); }, pole = (a, b, u = 1) => { line(x, [a, b], E1, cw * u + 1.4); line(x, [a, b], D1, cw * u); };
+  const q0 = place(p, along(p, -L) - e * 1.25), pts = []; for (let i = 0; i <= 70; i++) { const q = q0[0] * (1 - i / 70), s = 2 * h * q / L ** 2, c = Math.hypot(1, s); pts.push([X(q), Y(h * (q / L) ** 2), s / c, 1 / c]); } const loopPts = []; for (let i = 0; i <= 96; i++) { const a = i * TAU / 96; loopPts.push([X(r * Math.sin(a)), Y(r * (1 - Math.cos(a))), Math.sin(a), Math.cos(a)]); }
+  /* loop legs, drawn behind everything */
+  for (const s of [-1, 1]) { const at = a => [X(s * r * Math.sin(a * D)) + s * d * Math.sin(a * D), Y(r * (1 - Math.cos(a * D))) + d * Math.cos(a * D)], b = [X(s * r * 1.3) + s * d, floor]; pole(at(118), b, 1.25); pole(at(72), [mix(at(118)[0], b[0], 0.72), mix(at(118)[1], b[1], 0.72)], 0.8); foot(b[0]); }
+  /* ramp columns, tied together where they are tall */
+  const gap = Math.max(26, L * k / 9), cols = []; for (let q = X(q0[0]) + (nar ? 3 : 5); q < X(-r * 0.35); q += gap) { const m = (q - X(0)) / k, y = Y(h * (m / L) ** 2) + d * Math.hypot(1, 2 * h * m / L ** 2); if (floor - y > (nar ? 7 : 12)) cols.push([q, y]); }
+  cols.forEach(([q, y], i) => { const n = cols[i + 1]; if (n && floor - n[1] > gap * 0.75) { const y1 = n[1] + 4, st = Math.max(1, Math.round((floor - y1) / (gap * 1.15))); for (let j = 0; j < st; j++) { const a = mix(floor - 5, y1, j / st), b = mix(floor - 5, y1, (j + 1) / st); line(x, j % 2 ? [[q, b], [n[0], a]] : [[q, a], [n[0], b]], D1, nar ? 1.1 : 1.6); line(x, [[q, b], [n[0], b]], D1, nar ? 1.1 : 1.6); } } });
+  cols.forEach(([q, y]) => { pole([q, y], [q, floor]); foot(q); });
+  Carts.tube(x, [...pts, [end, Y(0), 0, 1]], d, w); Carts.tube(x, loopPts, d, w); return w;
+}
+const BASE = Carts.BASE;
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), p = par(), { h, r, m, L } = p; if (on) { const T = dt * 0.6, n = Math.ceil(T / 0.001); for (let i = 0; i < n && !done; i++) move(p, T / n); if (st !== 'fall') { crash = null; if (on) Sfx.hold('roll', Math.abs(v) / 18, 0.45 + Math.abs(v) / 18); } /* no track, no rolling sound */ else { if (!crash && !done) crash = ahead(p); if (crash) Sfx.soon('crash', 'clunk', (crash.tf - tf) / 0.6, { k: crash.k }); } }
+  $('hho').textContent = f(h) + ' m'; $('rro').textContent = f(r) + ' m'; $('mmo').textContent = f(m, 0) + ' kg'; set($('go'), done ? 'Again' : on ? 'Pause' : t ? 'Resume' : 'Release');
+  const sl = 2 * h * px / L ** 2, onLoop = st === 'loop', FN = st === 'fall' ? 0 : onLoop ? Math.max(0, FNloop(p, th)) : st === 'exit' ? m * g : t ? m * g / Math.hypot(1, sl) + m * v * v * (2 * h / L ** 2) / (1 + sl * sl) ** 1.5 : m * g / Math.hypot(1, sl), Fg = m * g, sp = st === 'fall' ? Math.hypot(wx, wy) : Math.abs(v);
+  back(x, W, H);
+
+  /* scene */
+  const S = nar ? { w: W, h: H * 0.54 } : { w: W * 0.66, h: H * 0.61 }, ex = r * 1.45, k = Math.min((S.w - (nar ? 34 : 54)) / (L + ex), (S.h - (nar ? 58 : 88)) / Math.max(h, 2 * r)), gy = S.h - (nar ? 24 : 36), floor = gy + (nar ? 9 : 14), ox = (nar ? 22 : 34) + L * k + Math.max(0, S.w - (nar ? 34 : 54) - (L + ex) * k) / 2, X = q => ox + q * k, Y = q => gy - q * k;
+  const cs = Math.min(nar ? 0.85 : 1.1, r * k / 56); size = [cs, k];
+  x.fillStyle = '#1b2436'; x.fillRect(0, floor, S.w, S.h - floor); line(x, [[0, floor + 1], [S.w, floor + 1]], '#5b6b84', 1.6); const rail = track(x, p, X, Y, k, nar, S.w, floor);
+  disc(x, X(0), Y(r), nar ? 2.4 : 3.4, '#8a9ab5', null);
+  /* heights */
+  /* the line for h stops before the loop's top, so its letter stays in open space */
+  const near = Math.abs(h - 2 * r) * k < 27, R1 = r * k + (nar ? 24 : 32), low = !near && h < 2 * r, stop = near ? X(0) - Math.sqrt(Math.max(0, R1 * R1 - ((h - r) * k) ** 2)) - (nar ? 16 : 22) : X(0) + r * k * (low ? -0.3 : 0.15); line(x, [[X(-L) + 4, Y(h)], [stop, Y(h)]], 'rgba(255,214,10,.5)', 1.4, [5, 5]); txt(x, 'h', low ? stop - 2 : stop + (nar ? 4 : 7), Y(h) - (low ? nar ? 9 : 12 : 0), { a: low ? 'right' : 'left', s: nar ? 13 : 16, w: 700, c: C.YE });
+  const d0 = st === 'ramp' ? along(p, px) : st === 'exit' ? TAU * r + px : th * r, air = st === 'fall' ? inAir(p) : null, spot = air || place(p, d0), cx = X(spot[0]), cy = Y(spot[1]), a = -spot[2];
+  const sit = o => { if (air) return [cx + o * cs * Math.cos(a), cy + o * cs * Math.sin(a), a]; const q = place(p, d0 + o * cs / k); return [X(q[0]), Y(q[1]), -q[2]]; }, B = Carts.BASE;
+  const Fm = Math.max(FNloop({ ...p, m: 900 }, 0), 900 * g), fs = (nar ? 58 : 100) / Fm * mix(1.8, 1, (m - 300) / 600),  nx = -Math.sin(-a), ny = -Math.cos(-a), nX = Math.sin(a), nY = -Math.cos(a), bxx = cx + nX * 14 * cs, byy = cy + nY * 14 * cs;
+  Carts.coaster(x, sit(-B), sit(B), cs, { rail, roll: (d0 + (air ? v * tf : 0)) * k, bags: LS('mm') ? (m - 300) / 100 : 0, cover: !LS('mm'), mood: air || onLoop && t ? 'wow' : 'smile', up: air ? 1 : t ? clamp((sp - 4) / 6, 0, 1) : 0 }); const force = (a, b, c, d, col) => { const w = nar ? 3 : 4, l = Math.hypot(c - a, d - b) || 1, u = (c - a) / l, v = (d - b) / l; arrow(x, a - 1.5 * u, b - 1.5 * v, c + 2 * u, d + 2 * v, '#0b1220', w + 2); arrow(x, a, b, c, d, col, w); }; if (!done || done === 'made') { force(bxx, byy, bxx, byy + Fg * fs, C.OR); if (FN * fs > 3) force(bxx, byy, bxx + nX * FN * fs, byy + nY * FN * fs, C.CY); }
+  const say = done === 'fell' ? ['Fell off the track', C.RD] : done === 'made' ? ['Made it all the way around', C.GN] : st === 'fall' ? ['Off the track: only gravity acts', C.RD] : !t ? ['Ready to roll', C.TM] : v < -0.3 ? ['Rolling back', C.YE] : onLoop ? ['In the loop', C.YE] : ['Rolling', C.YE]; txt(x, say[0], S.w - (nar ? 12 : 20), nar ? 13 : 22, { a: 'right', s: nar ? 13.5 : 16, w: 700, c: say[1] }); 
+
+  /* free-body diagram */
+  const F = nar ? { x: 8, y: S.h + 6, w: W * 0.36, h: H - S.h - 12 } : { x: S.w + 12, y: 14, w: W - S.w - 26, h: S.h - 18 }; panel(x, F.x, F.y, F.w, F.h, nar ? 'Cart' : 'Forces on the cart'); const c0 = [F.x + F.w / 2, F.y + F.h / 2 + (nar ? 9 : 10)], bs = nar ? 28 : 46, room = Math.min(F.w / 2 - 12, (F.h - (nar ? 26 : 34)) / 2) - bs / 2 - (nar ? 17 : 20), sc = room / Math.max(FN, Fg) * mix(0.45, 1, (m - 300) / 600);
+  const vec = (dx, dy, F0, col, sub) => { if (F0 < 1) return; const Q = Math.max(F0 * sc, nar ? 6 : 7); const o = bs / 2 / Math.max(Math.abs(dx), Math.abs(dy)) + 2, x0 = c0[0] + dx * o, y0 = c0[1] + dy * o, e = [x0 + dx * Q, y0 + dy * Q]; arrow(x, x0, y0, ...e, col, nar ? 3 : 3.8); sym(x, 'F', sub, e[0] + dx * (nar ? 10 : 15), e[1] + dy * (nar ? 10 : 15) + 1, { a: 'center', c: col, s: nar ? 14 : 17 }); };
+  if (done !== 'fell') { const same = nY > 0.9 && FN > 1; if (same) { /* both forces point down: side by side */ const o = bs / 2 + 2, q = nar ? 8 : 12; [[-q, FN, C.CY, 'N', 'right'], [q, Fg, C.OR, 'g', 'left']].forEach(([d, F0, col, sub, al]) => { const l = F0 * sc; if (l > 2) { arrow(x, c0[0] + d, c0[1] + o, c0[0] + d, c0[1] + o + l, col, nar ? 3 : 3.8); sym(x, 'F', sub, c0[0] + d + Math.sign(d) * 9, c0[1] + o + Math.max(l / 2, 10), { a: al, c: col, s: nar ? 14 : 17 }); } }); } else { vec(nX, nY, FN, C.CY, 'N'); vec(0, 1, Fg, C.OR, 'g'); } }
+  x.fillStyle = '#1b2333'; x.fillRect(c0[0] - bs / 2, c0[1] - bs / 2, bs, bs); x.strokeStyle = '#a98bf0'; x.lineWidth = 2.4; x.strokeRect(c0[0] - bs / 2, c0[1] - bs / 2, bs, bs); txt(x, LS('mm') ? f(m, 0) : '?', c0[0], c0[1] - (nar ? 5 : 8), { a: 'center', s: nar ? 11 : 14, w: 800 }); txt(x, 'kg', c0[0], c0[1] + (nar ? 7 : 9), { a: 'center', s: nar ? 10.5 : 13, w: 700 });
+
+  /* normal force around the loop */
+  const G = nar ? { x: F.x + F.w + 38, y: S.h + 30 } : { x: 66, y: S.h + 44 }; G.w = W - G.x - (nar ? 14 : 30); G.h = H - G.y - (nar ? 36 : 48); const ym0 = Fm / 1000 * 1.05, yu = step(ym0, 10), ys = Math.ceil(ym0 / (nar ? 2 : 4) / yu) * yu, ym = Math.ceil(ym0 / ys) * ys, q = axes(x, { ...G, x0: 0, x1: 360, y0: 0, y1: ym, xt: nar ? 180 : 90, yt: ys, s: nar ? 11 : 12, fx: v => v + '°', fy: v => v > 1e-9 ? f(v, ys < 1 ? 1 : 0) : '0' });
+  txt(x, nar ? 'Force (kN)' : 'Normal force in the loop (kN)', G.x - (nar ? 28 : 40), G.y - (nar ? 13 : 18), { s: nar ? 12 : 13.5, w: 700, c: C.CY }); txt(x, nar ? 'Angle from the bottom' : 'Angle around the loop (0° at the bottom, 180° at the top)', G.x + G.w, H - (nar ? 9 : 13), { a: 'right', s: nar ? 11.5 : 13, c: C.TM });
+  if (LS('mm')) { line(x, [[q.px(0), q.py(Fg / 1000)], [q.px(360), q.py(Fg / 1000)]], 'rgba(255,159,67,.85)', 1.8, [6, 5]); if (!nar) { sym(x, 'F', 'g', G.x + G.w, G.y - 17, { a: 'right', c: C.OR, s: 15 }); } else sym(x, 'F', 'g', G.x + G.w, G.y - 12, { a: 'right', c: C.OR, s: 13 }); }
+  const run = (a0, a1, col, w, ds) => { const P = []; for (let d = a0; d <= a1 + 1e-6; d += (a1 - a0) / 90 || 1) { const F1 = FNloop(p, d * D); if (F1 < 0 || p.h < p.r * (1 - Math.cos(d * D))) break; P.push([q.px(d), q.py(F1 / 1000)]); } if (P.length > 1) line(x, P, col, w, ds); return P; };
+  if (!t) run(0, 360, 'rgba(34,184,240,.45)', 1.8, [4, 5]); if (top > 0.01) run(0, Math.min(360, top / D), C.CY, 3); if (onLoop) disc(x, q.px(th / D), q.py(FN / 1000), nar ? 4.5 : 5.5, C.CY, '#fff', 1.8);
+  if ($('nt').checked && onLoop) { const Fc = m * v * v / r * fs; arrow(x, bxx, byy, bxx - Math.sin(th) * Fc, byy - Math.cos(th) * Fc, C.YE, 2.4); }
+
+  Drag.show(x, [!t ? { key: 'hh', x: cx, y: cy - 12 * cs, look: 'body', R: 15 * cs, r: 34, dir: 'ns', rel: true, set: { hh: (u, w) => (gy - w) / k } } : { key: 'hh', x: X(-L), y: Y(h), R: 5, rel: true, set: { hh: (u, w) => (gy - w) / k } }, { key: 'rr', x: X(r), y: Y(r), R: t ? 5 : 9, dir: t ? '' : 'ew', rel: true, set: { rr: u => (u - ox) / k } }]);
+  LP('Lowest starting height', f(2.5 * r) + ' m'); LP('Speed at the bottom', f(Math.sqrt(2 * g * h)) + ' m/s');
+  tiles($('out'), [['Speed', unit(f(sp), 'm/s')], ['Normal force F<sub>N</sub>', unit(f(done === 'fell' ? 0 : FN / 1000, 2), 'kN')], ['Weight F<sub>g</sub>', unit(f(Fg / 1000, 2), 'kN')], ['F<sub>c</sub> = mv² / r', onLoop ? unit(f(m * v * v / r / 1000, 2), 'kN') : '—']], 'In the loop, the forces along the line to the centre add up to F<sub>c</sub>.');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'mm', from: 300, to: 900, base: { hh: 24, rr: 6, nt: false }, read: 'Lowest starting', name: 'the lowest starting height that gets the cart around', say: 'The cart’s mass goes from 300 kg to 900 kg.' },
+    { control: 'rr', from: 4, to: 8, base: { hh: 28, mm: 500, nt: false }, read: 'Lowest starting', name: 'the lowest starting height that gets the cart around', say: 'The loop’s radius doubles, from 4.0 m to 8.0 m.' },
+    { control: 'mm', from: 300, to: 900, base: { hh: 24, rr: 6, nt: false }, read: 'Speed at the bottom', name: 'the speed at the bottom of the loop', say: 'The cart’s mass goes from 300 kg to 900 kg.' },
+  ],
+  mystery: { control: 'mm', name: 'the mass of the cart', unit: 'kg', hide: ['Weight', 'Fc'], base: { nt: false }, how: 'Pause in the loop. Use the speed and the normal force to work it out.' },
+  real: { 'Speed': 0.02, 'Normal': 0.02 },
+  table: { read: ['Speed', 'Normal', 'Weight', 'Fc'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/vertical-loop.js?v=7"></script>
+</body>
+</html>
