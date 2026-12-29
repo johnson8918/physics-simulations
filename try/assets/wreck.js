@@ -7,16 +7,21 @@
    3  the ball breaks a wall, which takes E joules, and must still rise by H       h = H + E/mg
    4  a truck shakes three towers and only the red one may fall                    f = 10/storeys, the rule of the page's simulation */
 const Wreck = (() => {
-  const g = 9.81, S = 2.2, LOW = 1.21, BALL = 0.66, FAST = 1.06, EARLY = 0.985, HIT = 0.35, CRATE = 1.05, GAP = 3.08, ROCK = 0.22, ROCKS = 8, DAMP = 0.004, SHORT = 0.03, OVER = 0.13, ZETA = 0.04, FALL = 8;
+  const g = 9.81, S = 2.2, LOW = 1.21, BALL = 0.66, FAST = 1.06, EARLY = 0.985, HIT = 0.7, NEAR = 0.05, BLOCK = 0.924, SIDE = 1.144, GAP = 3.08, ROCK = 0.22, ROCKS = 8, DAMP = 0.004, SHORT = 0.08, FACE = 0.06, OVER = 0.13, ZETA = 0.04, FALL = 8;
   const angle = (L, h) => Math.acos(1 - h / L), speed = h => Math.sqrt(2 * g * h);
   /* S: the game draws S metres as one unit */
   /* the exact period for a swing that starts from rest at the angle a (by the arithmetic-geometric mean) */
   function period(L, a) { let p = 1, q = Math.cos(a / 2); for (let i = 0; i < 20; i++) [p, q] = [(p + q) / 2, Math.sqrt(p * q)]; return 2 * Math.PI * Math.sqrt(L / g) / p; }
+  /* job 2: does the ball touch a block whose middle is e metres above its lowest point? The ball swings in from the left; the hoist's middle is SIDE metres to the right of that point, a block is BLOCK metres wide and high.
+     Goes along the path up to the hoist's chain, which stops the ball, and gives how far to the right the ball is when it touches the block (or comes within NEAR of it), or -1 */
+  function meets(L, e) { for (let x = -0.1; x < SIDE - BALL; x += 0.004) { const y = L - Math.sqrt(L * L - x * x), dx = Math.max(0, Math.abs(SIDE - x) - BLOCK / 2), dy = Math.max(0, Math.abs(e - y) - BLOCK / 2); if (Math.hypot(dx, dy) <= BALL + NEAR) return x; } return -1; }
+  /* job 4: how far to the right the ball is when its middle is z metres above its lowest point. The second block's side stands where the ball touches it at H - FACE */
+  const reach = (L, z) => Math.sqrt(L * L - (L - z) ** 2);
   /* one step of the swing. top: the acceleration of the cable's upper end, to the right */
   function step(s, L, h, top = 0, damp = 0) { const A = (a, w) => -(g / L) * Math.sin(a) - top / L * Math.cos(a) - 2 * damp * w, { a, w } = s, k1 = A(a, w), w2 = w + h / 2 * k1, k2 = A(a + h / 2 * w, w2), w3 = w + h / 2 * k2, k3 = A(a + h / 2 * w2, w3), w4 = w + h * k3, k4 = A(a + h * w3, w4); s.a += h / 6 * (w + 2 * w2 + 2 * w3 + w4); s.w += h / 6 * (k1 + 2 * k2 + 2 * k3 + k4); }
   /* job 3: the ball starts at rest and the crane rocks the top ROCKS times. Stops as soon as the ball touches the chimney, D metres to the right */
   const rock = (f, t) => ROCK * Math.sin(2 * Math.PI * f * t), rocking = (f, L) => ({ a: 0, w: -ROCK * 2 * Math.PI * f / L, t: 0, x: 0, far: 0 });
-  function rocked(s, r, f, h) { const o = 2 * Math.PI * f, on = s.t < ROCKS / f; step(s, r.L, h, on ? -ROCK * o * o * Math.sin(o * (s.t + h / 2)) : 0, DAMP); s.t += h; s.x = (s.t < ROCKS / f ? rock(f, s.t) : 0) + r.L * Math.sin(s.a); if (s.x > s.far) s.far = s.x; return s.x >= r.D; }
+  function rocked(s, r, f, h) { const o = 2 * Math.PI * f, on = s.t < ROCKS / f; step(s, r.L, h, on ? -ROCK * o * o * Math.sin(o * (s.t + h / 2)) : 0, DAMP); s.t += h; s.x = (s.t < ROCKS / f ? rock(f, s.t) : 0) + r.L * Math.sin(s.a); if (s.x > s.far) s.far = s.x; return s.x >= r.D - NEAR; }
   const sway = (f, n) => { const q = f / (10 / n); return q * q / Math.hypot(1 - q * q, 2 * ZETA * q); }; /* how much more the roof moves than the ground */
   function answer(r) {
     if (r.n === 0) return r.v * r.v / (2 * g);
@@ -27,8 +32,8 @@ const Wreck = (() => {
   }
   function fire(r, a) {
     if (r.n === 0) { const v = speed(a), q = v / r.v; return { v, k: q < EARLY ? 'low' : q > FAST ? 'high' : 'win' }; }
-    if (r.n === 1) { const T = period(r.L, angle(r.L, r.h)), at = a + T / 4, e = r.d - r.u * at, near = [-3, -2, -1, 0, 1, 2, 3].map(j => ({ j, e: e + j * GAP })).sort((p, q) => Math.abs(p.e) - Math.abs(q.e))[0]; return { T, at, e, j: near.j, k: Math.abs(e) <= HIT ? 'win' : Math.abs(near.e) > CRATE ? 'gap' : near.j ? 'crate' : 'edge', early: e > 0 }; }
-    if (r.n === 2) { const s = rocking(a, r.L), h = 0.006; let hit = false; while (s.t < ROCKS / a + 1 && !(hit = rocked(s, r, a, h))); return { k: hit ? 'win' : a > answer(r) ? 'fast' : 'slow', t: s.t, far: s.far }; }
+    if (r.n === 1) { const T = period(r.L, angle(r.L, r.h)), at = a + T / 4, e = r.d - r.u * at; let j = 0, x = -1; for (let i = -12; i <= 12; i++) { const m = meets(r.L, e + i * GAP); if (m >= -0.1 && m !== -1 && (x === -1 || m < x)) { x = m; j = i; } } return { T, at, e, j, x: x === -1 ? SIDE - BALL : x, k: x === -1 ? 'gap' : j ? 'crate' : Math.abs(e) <= HIT ? 'win' : 'edge', early: e > 0 }; }
+    if (r.n === 2) { const s = rocking(a, r.L), h = 0.004; let hit = false; let far = 0, best = 0; while (s.t < ROCKS / a + 3 && !(hit = rocked(s, r, a, h))) if (s.far > far) { far = s.far; best = s.t; } return { k: hit ? 'win' : a > answer(r) ? 'fast' : 'slow', t: s.t, far: s.far, best }; }
     if (r.n === 3) { const left = a - r.E / (r.m * g), e = left - r.H; return { left, k: left <= 0 ? 'stuck' : e < -SHORT ? 'low' : e > OVER ? 'high' : 'win' }; }
     const n = [r.N, r.N - r.cut, r.c], q = n.map(s => sway(a, s)), down = q.map(s => s >= FALL); return { q, down, k: down[1] && !down[0] && !down[2] ? 'win' : down[2] ? 'hotel' : down[0] ? 'library' : 'none', over: a > answer(r) };
   }
@@ -56,7 +61,7 @@ const Wreck = (() => {
     }
     throw Error('no deal ' + n);
   }
-  return { g, S, LOW, BALL, GAP, ROCK, ROCKS, DAMP, ZETA, FALL, SPAN, angle, speed, period, step, rock, rocking, rocked, sway, answer, fire, slips, deal, R3 };
+  return { g, S, LOW, BALL, GAP, ROCK, ROCKS, DAMP, ZETA, FALL, SPAN, NEAR, FACE, reach, angle, speed, period, step, rock, rocking, rocked, sway, answer, fire, slips, deal, R3 };
 })();
 /* Wrecking Ball: the game on sph3u/resonance.html. Load after kit.js, people.js, sound.js, game.js, ink.js. The physics is in Wreck, above.
    The old decaf factory has to go, and Mr. Li's coffee shop next door has to stay. A goose in a hard hat is the safety inspector. */
@@ -84,7 +89,7 @@ const WreckingBall = (() => {
 
   /* ---------- the controls */
   const val = () => +$('ga').value, mood = m => { if (G.mood !== m) { G.mood = m; G.mt = 0; } }, still = () => { G.s = G.n === 0 || G.n === 3 ? { a: -Wreck.angle(G.r.L, val()), w: 0 } : G.n === 1 ? { a: -Wreck.angle(G.r.L, G.r.h), w: 0 } : { a: 0, w: 0 }; };
-  function ready() { Object.assign(G, { st: 'set', t: 0, end: 0, F: null, won: false, hit: -1, hit2: -1, top: 0, tw: null, rk: null, done: 0 }); still(); mood('wait'); Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = GO[G.n]; Game.say(`Job ${G.n + 1} of 5: ${HEAD[G.n]}`); }
+  function ready(keep) { Object.assign(G, { st: 'set', t: 0, end: 0, F: null, won: false, hit: -1, hit2: -1, top: 0, tw: null, rk: null, done: 0, ph: 0, q: 0, ts: 0, stop: -1, early: false }); still(); mood('wait'); Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = GO[G.n]; if (keep !== true) Game.say(`Job ${G.n + 1} of 5: ${HEAD[G.n]}`); }
   function start(n) {
     const old = G.r; G.st = 'set'; G.n = n; const r = G.r = Wreck.deal(n, Game.rnd, old), [lo, hi, st] = Wreck.SPAN[n], e = $('ga'); document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
     e.min = lo; e.max = hi; e.step = st; e.dataset.unit = UNIT[n]; $('gal').innerHTML = CTL[n]; Game.set('ga', FIRST[n]); set($('gnote'), NOTE[n](r)); tiles(); ready();
@@ -95,30 +100,40 @@ const WreckingBall = (() => {
     const h = '<div class="tiles">' + q.map(([k, v]) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>', el = $('gout'); if (el._h !== h) { el._h = h; el.innerHTML = h; }
   }
   function go() {
-    if (G.st === 'fly') return; if (G.st === 'over') return G.won ? start((G.n + 1) % 5) : ready();
+    if (G.st === 'fly') { if (G.early) again(); return; } if (G.st === 'over') return G.won ? start((G.n + 1) % 5) : ready();
     G.a = val(); G.F = Wreck.fire(G.r, G.a); G.st = 'fly'; G.t = 0; $('ggo').disabled = true; Game.say(''); mood('watch'); Sfx.play('toggle', { k: 0.8 }); if (G.n === 2) G.rk = Wreck.rocking(G.a, G.r.L); if (G.n === 4) G.tw = [0, 0, 0].map(() => ({ y: 0, v: 0, fell: -1 }));
   }
+  /* Try again before the picture has come to rest: the try counts, and its hint stays up */
+  function again() { finish(); ready(true); }
   function finish() {
     const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New site' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss');
     if (won) Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); else Sfx.play('honk', { k: 0.8 }); const a = Wreck.R3(G.a), slip = !won && Wreck.slips(G.r).find(([, v]) => Math.abs(Wreck.R3(v) / a - 1) < 0.005), h = slip && HINT[slip[0]] && HINT[slip[0]][G.n]; Game.say((won ? YES[G.n] : missed(F)) + (h ? ' ' + h : ''), won ? 'win' : 'miss');
   }
 
   /* ---------- time. G.hit: the moment of the first hit, G.hit2 of the second */
-  const touch3 = r => Math.sqrt(r.L * r.L - (r.L - r.H) ** 2); /* how far to the right the ball is when it reaches the second block */
+  const touch3 = r => Wreck.reach(r.L, r.H - Wreck.FACE), pace = f => Math.max(4, Math.ceil(Wreck.ROCKS / f / 9)); /* how far to the right the ball is when it touches the second block. How many times faster job 3 is shown */
   function run(dt) {
     const r = G.r, F = G.F, s = G.s, n = G.n, h = 0.004; G.t += dt; const thump = (k, gain = 0.8) => { Sfx.play('thud', { k: 0.6 * k, gain }); Sfx.play('crunch', { gain: gain * 0.8 }); };
-    if (n === 4) return shake(dt); if (n === 2 && G.hit < 0) { for (let q = dt * 4; q > 0; q -= h) if (Wreck.rocked(G.rk, r, G.a, h)) { G.hit = G.t; thump(1); break; } G.s = { a: G.rk.a, w: G.rk.w }; G.top = G.rk.t < Wreck.ROCKS / G.a ? Wreck.rock(G.a, G.rk.t) : 0; if (G.hit > 0) G.s.w *= -0.3; else if (G.rk.t > Wreck.ROCKS / G.a + 2.5) finish(); return; }
-    if (n === 1 && G.t < G.a) return; const calm = n === 2 || G.st === 'over' ? 0.5 : n === 1 && G.hit >= 0 && F.k !== 'gap' || n === 0 && G.hit >= 0 ? 0.6 : n === 3 && (G.hit2 >= 0 || F.k === 'stuck' && G.hit >= 0) ? 0.6 : 0;
-    for (let q = dt; q > 0; q -= h) { const was = s.a; Wreck.step(s, r.L, h, 0, calm);
-      if (G.hit < 0 && was < 0 && s.a >= 0) { G.hit = G.t; const k = F.k; if (n === 0) { s.w *= k === 'low' ? -0.22 : 0.12; thump(k === 'low' ? 1.3 : 1); } if (n === 1) { if (k !== 'gap') { s.w *= k === 'edge' ? 0.5 : 0.15; thump(1); } } if (n === 3) { thump(1); s.w = F.left > 0 ? Math.sqrt(2 * Wreck.g * F.left) / r.L : -0.15; } }
-      if (n === 3 && G.hit >= 0 && G.hit2 < 0 && F.left > 0) { if (r.L * Math.sin(s.a) >= touch3(r) - 0.025 && F.k !== 'low') { G.hit2 = G.t; s.w *= F.k === 'high' ? 0.3 : -0.4; Sfx.play('knock', { gain: 0.9 }); } else if (s.w <= 0 && !G.done) { G.done = G.t; } } }
+    if (G.st === 'fly' && !G.early && F.k !== 'win' && lost(r, F, n)) { G.early = true; $('ggo').textContent = 'Try again'; $('ggo').disabled = false; }
+    if (n === 4) return shake(dt); if (n === 2 && G.hit < 0) { for (G.q += dt * pace(G.a); G.q >= h; G.q -= h) if (Wreck.rocked(G.rk, r, G.a, h)) { G.hit = G.t; G.q = 0; thump(1); break; } G.s = { a: G.rk.a, w: G.rk.w }; G.top = G.rk.t < Wreck.ROCKS / G.a ? Wreck.rock(G.a, G.rk.t) : 0; if (G.hit > 0) G.s.w *= -0.3; else if (G.st === 'fly' && G.rk.t > Wreck.ROCKS / G.a + 3) finish(); return; }
+    /* whole steps only, and what is left waits for the next frame: the ball keeps to the clock at every frame rate */
+    for (G.q += dt; G.q >= h; G.q -= h) { G.ts += h; if (n === 1 && G.ts < G.a) continue; const calm = n === 2 || G.st === 'over' ? 0.5 : n === 1 && G.hit >= 0 || n === 0 && G.hit >= 0 ? 0.6 : n === 3 && (G.hit2 >= 0 || F.k === 'stuck' && G.hit >= 0) ? 0.6 : 0; Wreck.step(s, r.L, h, 0, calm);
+      /* what still stands stops the ball again when it swings back */ if (G.hit >= 0 && s.w > 0 && (n === 1 || n === 0 && F.k === 'low' || F.k === 'stuck') && r.L * Math.sin(s.a) >= (n === 1 ? F.k === 'edge' ? F.x : 0.484 : 0)) s.w *= -0.3;
+      if (n === 1) { /* the hoist stops as the ball comes in */ if (G.stop < 0 && s.a >= 0) G.stop = G.ts; if (G.hit < 0 && G.stop >= 0 && r.L * Math.sin(s.a) >= F.x) { G.hit = G.t; if (F.k === 'gap') { /* between two blocks it meets the chain */ s.w *= -0.35; Sfx.play('knock', { gain: 0.6 }); } else { s.w *= F.k === 'edge' ? -0.3 : 0.15; thump(F.k === 'edge' ? 1.3 : 1); } } continue; }
+      if (G.hit < 0 && s.a >= 0) { G.hit = G.t; const k = F.k; if (n === 0) { s.w *= k === 'low' ? -0.22 : 0.12; thump(k === 'low' ? 1.3 : 1); } if (n === 3) { thump(1); s.w = F.left > 0 ? Math.sqrt(2 * Wreck.g * F.left) / r.L : -0.15; } }
+      if (n === 3 && G.hit >= 0 && G.hit2 < 0 && F.left > 0) { const gap = touch3(r) - r.L * Math.sin(s.a); /* it tips the block when it touches it, and at the latest at the top of its swing */ if (F.k !== 'low' && (gap <= 0 || s.w <= 0)) { G.hit2 = G.t; s.w = F.k === 'high' ? s.w * 0.3 : -Math.abs(s.w) * 0.4; Sfx.play('knock', { gain: 0.9 }); } else if (s.w <= 0 && !G.done) G.done = G.t; } }
     if (n === 2 && G.hit >= 0) G.top *= Math.exp(-4 * dt); if (G.st !== 'fly') return;
     const late = n === 3 ? F.k === 'stuck' ? G.hit >= 0 && G.t > G.hit + 0.6 : F.k === 'low' ? G.done && G.t > G.done + 0.3 : G.hit2 >= 0 && G.t > G.hit2 + (F.k === 'win' ? 1.3 : 0.95) : G.hit >= 0 && G.t > G.hit + (n === 1 && F.k === 'gap' ? 0.7 : n === 0 && F.k === 'high' ? 0.95 : 1.1); if (late) finish();
+  }
+  /* can everybody see by now that this try has missed? */
+  function lost(r, F, n) {
+    if (n === 1) return G.hit >= 0 || r.d - r.u * G.t < -1.3; if (n === 2) return G.rk.t > F.best + 0.3 && G.rk.t > 2 / G.a; if (n === 3) return F.k === 'high' ? G.hit2 >= 0 : F.k === 'low' ? G.done > 0 : G.hit >= 0;
+    if (n === 4) return F.down.some(d => d) ? G.tw.some((b, i) => b.fell >= 0 && i !== 1) : G.t > 3; return G.hit >= 0;
   }
   /* job 5: the ground moves by one unit, and each tower follows its own equation of motion */
   function shake(dt) {
     const r = G.r, o = TAU * G.a, n = [r.N, r.N - r.cut, r.c], h = 0.002, on = G.t < 7 && G.st === 'fly'; if (on) Sfx.hold('quake', 0.5, 0.8 + 0.15 * G.a);
-    for (let q = dt; q > 0; q -= h) { G.ph = (G.ph || 0) + h * o; G.tw.forEach((b, i) => { if (b.fell >= 0) return; const w = TAU * 10 / n[i]; b.v += (-w * w * b.y - 2 * Wreck.ZETA * w * b.v + (on ? o * o * Math.sin(G.ph) : 0)) * h; b.y += b.v * h; if (G.F.down[i] && Math.abs(b.y) >= Wreck.FALL * 0.96 && G.st === 'fly') { b.fell = G.t; G.hit = G.t; Sfx.play('crunch', { gain: 1 }); Sfx.play('boom', { k: 0.5 }); } }); }
+    for (G.q += dt; G.q >= h; G.q -= h) { G.ph = (G.ph || 0) + h * o; G.tw.forEach((b, i) => { if (b.fell >= 0) return; const w = TAU * 10 / n[i]; b.v += (-w * w * b.y - 2 * Wreck.ZETA * w * b.v + (on ? o * o * Math.sin(G.ph) : 0)) * h; b.y += b.v * h; if (G.F.down[i] && Math.abs(b.y) >= Wreck.FALL * 0.96 && G.st === 'fly') { b.fell = G.t; G.hit = G.t; Sfx.play('crunch', { gain: 1 }); Sfx.play('boom', { k: 0.5 }); } }); }
     G.tw.forEach(b => { if (b.fell >= 0) b.q = G.t - b.fell; }); if (G.st === 'fly' && (G.F.down.every((d, i) => !d || G.tw[i].fell >= 0 && G.t > G.tw[i].fell + 1.5) && G.F.down.some(d => d) || !G.F.down.some(d => d) && G.t > 5.5)) finish();
   }
 
@@ -198,7 +213,7 @@ if (n === 1 || n === 2) box(c, X(3.02), Y(1.0), X(1.1), X(0.28), 1, CR, '#3f7268
   function wall(x, at, t, kind, thin) {
     const w = thin ? 0.38 : BW, h = thin ? 0.42 : BH; for (let i = 0; i < 5; i++) { const y0 = h * (4.5 - i), q = 'DECAF'[i]; if (t < 0) { brick(x, at, y0, w, h, 0, q); continue; }
       if (kind === 'low') { const s = 0.05 * Math.sin(t * 11) * Math.exp(-2 * t) * (y0 / (5 * h)) ** 1.5; brick(x, at + s, y0, w, h, 0, q); continue; }
-const b = thin ? { x0: at, y0, h, vy: [0.6, 0.5, 0.4, 0.2, 0][i], x1: at + [0.22, -0.2, 0.42, -0.4, 0.01][i], on: i < 2 ? h : 0, turn: [TAU, -TAU, Math.PI, -Math.PI, 0][i] } : { x0: at, y0, h, vy: [1.4, 1.9, 2.3, 1.2, 0.2][i], x1: at + [G.r.n === 3 ? 0.78 : 1.48, 1.03, 1.54, 0.52, 0.01][i], on: i ? 0 : h, turn: [Math.PI, TAU, -Math.PI, Math.PI, 0][i] }; if (kind === 'high' && i === 1) { flyer(x, at, y0, w, h, t, q); continue; } const p = thrown(b, t); brick(x, ...p.slice(0, 2), w, h, p[2], q); }
+const b = thin ? { x0: at, y0, h, vy: [0.6, 0.5, 0.4, 0.2, 0][i], x1: at + [0.22, -0.2, 0.42, -0.4, 0.01][i], on: i < 2 ? h : 0, turn: [TAU, -TAU, Math.PI, -Math.PI, 0][i] } : { x0: at, y0, h, vy: [1.4, 1.9, 2.3, 1.2, 0.2][i], x1: at + [1.48, 1.03, 1.54, 0.52, 0.01][i], on: i ? 0 : h, turn: [Math.PI, TAU, -Math.PI, Math.PI, 0][i] }; if (G.r.n === 3 && !thin && i < 4) { /* job 4: the ball smashes these blocks. The rubble stays on this side of the second block */ for (let j = 0; j < 6; j++) { const m = i * 6 + j, c = thrown({ x0: at + (j % 3 - 1) * 0.16, y0: y0 + (j < 3 ? 0.06 : -0.06), h: 0.09, vy: 0.4 + 1.6 * rand(m + 40), x1: at - 0.06 + 0.62 * rand(m + 70), on: m % 5 ? 0 : 0.06, turn: (rand(m) - 0.5) * 9 }, t); brick(x, c[0], c[1], 0.12 + 0.05 * rand(m + 9), 0.09 + 0.03 * rand(m + 3), c[2], '', j % 2 ? RED : REDD); } continue; } if (kind === 'high' && i === 1) { flyer(x, at, y0, w, h, t, q); continue; } const p = thrown(b, t); brick(x, ...p.slice(0, 2), w, h, p[2], q); }
     if (t >= 0 && kind !== 'low') dust(x, at, 0.15, t, 1); else if (t >= 0) dust(x, at - 0.2, 0.6, t, 0.4, 5);
   }
   /* a block that flies into the shop's window and drops in front of it */
@@ -239,14 +254,14 @@ const b = thin ? { x0: at, y0, h, vy: [0.6, 0.5, 0.4, 0.2, 0][i], x1: at + [0.22
     const lamp = n === 2 ? (on ? G.hit < 0 && Math.sin(TAU * G.a * G.rk.t) > 0 : !reduce && Math.sin(TAU * v * time) > 0) : n === 1 && on ? G.t < G.a : null; boom(x, r, G.top / S, lamp);
     if (n === 0 && k0 === 'high' && since >= 0) crack(x, since); if (n === 3 && k0 === 'high' && since2 >= 0) crack(x, since2);
     goose(x, X(SHOP + 0.5), Y(2.24), X(0.44), bad && G.mt < 1.6 ? Math.abs(Math.sin(G.mt * 6)) : 0, t); man(x, X(SHOP + 1.05), Y(2.24), X(MAN), G.mood, G.mt);
-    if (n === 1) hoist(x, r, on ? G.t : 0, since, k0, strip, nar, fs);
+    if (n === 1) hoist(x, r, on ? G.stop >= 0 ? G.stop : G.ts : 0, since, k0, strip, nar, fs);
     if (n === 0 || n === 3) {
       const wk = k0 === 'stuck' || k0 === 'low' && n === 0 ? 'low' : k0 === 'high' && n === 0 ? 'high' : 'win'; wall(x, COL, since, wk);
       if (n === 3) post(x, r, since2, k0, fs, nar, on);
       if (!on) { const c = ballAt(); const q = c[0] + BALL + 0.13; dash(x, [P([Math.min(c[0], TIP) - 0.2, LOW]), P([TIP, LOW])]); dash(x, [P([c[0], c[1]]), P([q + 0.1, c[1]])]); size(x, P([q, c[1]]), P([q, LOW]), '', { s: fs }); label(x, 'h = ' + f(v, 2) + ' m', nar ? Math.min(X(q), X(COL - BW / 2) - 36) : X(q) + 10, nar ? Y(LOW - BALL) + 14 : Y((LOW + c[1]) / 2), { s: fs, a: nar ? 'center' : 'left', c: YE }); }
       if (since < 0) { const q = P([COL + 0.02, 5 * BH + (nar ? 0.26 : 0.17)]); label(x, n === 0 ? `Falls at ${f(r.v, 1)} m/s` : `Takes ${r.E} J`, q[0] + (n === 0 ? X(0.1) : 0), q[1], { s: fs }); }
     }
-    if (n === 2) { wall(x, TIP + r.D / S + BALL + 0.19, since, 'win', true); if (G.st === 'fly' && G.hit < 0) { label(x, `Rock ${clamp(Math.ceil(G.rk.t * G.a), 1, Wreck.ROCKS)} of ${Wreck.ROCKS}`, X(TIP), Y(r.L / S + LOW + 0.5), { s: fs }); label(x, 'Shown 4 times as fast', X(0.12), Y(0) + (nar ? 16 : 20), { s: fs - 2, a: 'left' }); } }
+    if (n === 2) { wall(x, TIP + r.D / S + BALL + 0.19, since, 'win', true); if (G.st === 'fly' && G.hit < 0) { label(x, `Rock ${clamp(Math.ceil(G.rk.t * G.a), 1, Wreck.ROCKS)} of ${Wreck.ROCKS}`, X(TIP), Y(r.L / S + LOW + 0.5), { s: fs }); label(x, `Shown ${pace(G.a)} times as fast`, X(0.12), Y(0) + (nar ? 16 : 20), { s: fs - 2, a: 'left' }); } }
     if (n === 1) { label(x, on ? G.t < G.a ? `${nar ? 'Go' : 'Letting go'} in ${f(Math.max(0, G.a - G.t), 1)} s` : '' : `Wait: ${f(v, 2)} s`, X(nar ? HOIST - 0.42 : 3.85), Y(1.32), { s: fs, a: nar ? 'right' : 'center', c: YE }); }
     ball(x, r, (n === 0 || n === 1 || n === 3) && (!on || n === 1 && G.t < G.a)); if (n === 3 && !on && !nar) { const c = P(ballAt()); label(x, r.m + ' kg', c[0], c[1] + 1, { s: 12.5 }); }
     if (bad && G.mt < 1.6) Ink.say(x, 'HONK!', X(SHOP + 0.34), Y(2.62), W, H, { s: nar ? 12 : 15, top: strip + 4, gap: 9, side: -1 }); Game.banner(x, W, nar, strip);
@@ -254,16 +269,16 @@ const b = thin ? { x0: at, y0, h, vy: [0.6, 0.5, 0.4, 0.2, 0][i], x1: at + [0.22
   /* job 2: blocks come down between two rails. j counts them from the decaf block, -1 is the one below it */
   function hoist(x, r, t, since, kind, strip, nar, fs) {
     const e = lw(), F = G.F, z = 0.42, y = j => LOW + (r.d - r.u * t) / S + j * GAP, H0 = strip + 2, hitJ = F && since >= 0 ? F.j : 9; x.save(); x.beginPath(); x.rect(0, H0, 1e4, Y(0) - H0); x.clip(); for (const u of [HOIST - 0.33, HOIST + 0.33]) { line(x, [[X(u), H0], [X(u), Y(0)]], INK, e * 4, 'butt'); line(x, [[X(u), H0], [X(u), Y(0)]], '#8d9ab0', e * 2, 'butt'); } line(x, [[X(HOIST), H0], [X(HOIST), Y(0)]], INK, e * 1.3); for (let q = (r.u * t / S) % 0.16 - 0.16; q < 6; q += 0.16) { const v = Y(5.6 - q); if (v > H0) line(x, [[X(HOIST) - 2.6, v], [X(HOIST) + 2.6, v]], INK, e); }
-    for (let j = -4; j < 4; j++) { let b = y(j), a = HOIST; if (b < -0.4 || b > 6) continue; if (j === hitJ && kind !== 'gap') { if (kind === 'win') { x.restore(); const p = thrown({ x0: HOIST, y0: LOW, h: z, vy: 2.2, x1: HOIST + 1.1, turn: Math.PI * 2 }, since); brick(x, p[0], p[1], z, z, p[2], 'DECAF'); x.save(); x.beginPath(); x.rect(0, H0, 1e4, Y(0) - H0); x.clip(); continue; } if (kind === 'crate') { beans(x, since); continue; } }
+    for (let j = -4; j < 4; j++) { let b = y(j), a = HOIST; if (b < -0.4 || b > 6) continue; if (j === hitJ && kind !== 'gap') { if (kind === 'win') { x.restore(); const p = thrown({ x0: HOIST, y0: b, h: z, vy: 2.2, x1: HOIST + 1.1, turn: Math.PI * 2 }, since); brick(x, p[0], p[1], z, z, p[2], 'DECAF'); x.save(); x.beginPath(); x.rect(0, H0, 1e4, Y(0) - H0); x.clip(); continue; } if (kind === 'crate') { beans(x, since, b); continue; } }
       if (j === 0) brick(x, a, b, z, z, kind === 'edge' && since >= 0 ? 0.16 * Math.sin(since * 11) * Math.exp(-1.8 * since) : 0, 'DECAF'); else crate(x, a, b, z); }
     x.restore(); box(x, X(HOIST - 0.46), Y(0.06), X(0.92), X(0.1), 2, '#566176', INK, e); if (since >= 0 && kind !== 'gap') dust(x, HOIST, 0.5, since, 0.7, 3);
     if (t === 0) { const q = X(HOIST + 0.55); dash(x, [P([TIP + 0.35, LOW]), P([HOIST + 0.72, LOW])]); dash(x, [P([HOIST + 0.25, LOW + r.d / S]), P([HOIST + 0.72, LOW + r.d / S])]); size(x, [q, Y(LOW + r.d / S)], [q, Y(LOW)], f(r.d, 2) + ' m', { s: fs, at: 0.3 }); } if (G.st === 'over') return; const m = P([HOIST - 0.52, LOW + 1.75]); Ink.arrow(x, m[0], m[1], m[0], m[1] + X(0.5), YE, nar ? 3 : 4.5); label(x, f(r.u, 2) + ' m/s', m[0] - 6, m[1] + X(0.2), { s: fs, a: 'right', c: YE });
   }
-  function beans(x, t) { for (let i = 0; i < 26; i++) { const b = { x0: HOIST, y0: LOW, h: 0.05, vy: 1 + 3 * rand(i), x1: HOIST - 0.7 + 2.5 * rand(i + 30), turn: 6 * rand(i + 60) }, p = thrown(b, t), [u, v] = P(p); oval(x, u, v, X(0.055), X(0.038), '#6b3f20', INK, lw() * 0.6, p[2]); } for (let i = 0; i < 5; i++) { const p = thrown({ x0: HOIST, y0: LOW, h: 0.08, vy: 1.5 + rand(i), x1: HOIST - 0.5 + 0.5 * i, turn: Math.PI * (i % 2 ? 1 : 2) }, t); brick(x, p[0], p[1], 0.36, 0.09, p[2], '', '#c98f4e'); } }
+  function beans(x, t, at) { for (let i = 0; i < 26; i++) { const b = { x0: HOIST, y0: at, h: 0.05, vy: 1 + 3 * rand(i), x1: HOIST - 0.7 + 2.5 * rand(i + 30), turn: 6 * rand(i + 60) }, p = thrown(b, t), [u, v] = P(p); oval(x, u, v, X(0.055), X(0.038), '#6b3f20', INK, lw() * 0.6, p[2]); } for (let i = 0; i < 5; i++) { const p = thrown({ x0: HOIST, y0: at, h: 0.08, vy: 1.5 + rand(i), x1: HOIST - 0.5 + 0.5 * i, turn: Math.PI * (i % 2 ? 1 : 2) }, t); brick(x, p[0], p[1], 0.36, 0.09, p[2], '', '#c98f4e'); } }
   /* job 4: the second block on its post, with the height that the ball must reach */
   function post(x, r, t, kind, fs, nar, on) {
     const e = lw(), a = TIP + touch3(r) / S + BALL + 0.21, b = LOW + r.H / S, z = 0.42; box(x, X(a - 0.06), Y(b - z / 2 - 0.05), X(0.12), X(b - z / 2 - 0.05), 1, '#8d9ab0', INK, e); box(x, X(a - 0.24), Y(b - z / 2), X(0.48), X(0.07), 1, '#566176', INK, e); box(x, X(a - 0.2), Y(0.07), X(0.4), X(0.07), 1, '#566176', INK, e);
-    if (t < 0) brick(x, a, b, z, z, 0, 'DECAF'); else if (kind === 'high') flyer(x, a, b, z, z, t, 'DECAF'); else { const u = clamp(t / 0.65, 0, 1) ** 2; if (t < 0.65) brick(x, a + 0.24 * u, b + 0.05 * Math.sin(u * 3), z, z, u * 0.9, 'DECAF'); else { const p = thrown({ x0: a + 0.24, y0: b, h: z, vy: 0.1, x1: a + 0.36, on: BH, turn: Math.PI / 2 - 0.9 }, t - 0.65); brick(x, p[0], p[1], z, z, 0.9 + p[2], 'DECAF'); } dust(x, a + 0.36, 0.3, t - 0.95, 0.5, 8); }
+    if (t < 0) brick(x, a, b, z, z, 0, 'DECAF'); else if (kind === 'high') flyer(x, a, b, z, z, t, 'DECAF'); else { const u = clamp(t / 0.65, 0, 1) ** 2; if (t < 0.65) brick(x, a + 0.24 * u, b + 0.05 * Math.sin(u * 3), z, z, u * 0.9, 'DECAF'); else { const p = thrown({ x0: a + 0.24, y0: b, h: z, vy: 0.1, x1: a + 0.3, on: 0.07, turn: Math.PI / 2 - 0.9 }, t - 0.65); brick(x, p[0], p[1], z, z, 0.9 + p[2], 'DECAF'); } dust(x, a + 0.3, 0.16, t - 1.05, 0.5, 8); }
     if (!on || kind === 'low') { const q = X(a - 0.42), c = Y(LOW); dash(x, [P([TIP + 0.35, LOW]), [q + X(0.2), c]]); dash(x, [[q - X(0.16), Y(b)], [q + X(0.26), Y(b)]]); size(x, [q, Y(b)], [q, c], '', { s: fs }); label(x, f(r.H, 2) + ' m', X(a - 0.14), Y(b + 0.36), { s: fs }); }
   }
 
@@ -299,7 +314,7 @@ const b = thin ? { x0: at, y0, h, vy: [0.6, 0.5, 0.4, 0.2, 0][i], x1: at + [0.22
     for (const u of [-0.88, 0.68]) { oval(x, a + u * z, b - 0.2 * z, 0.2 * z, 0.2 * z, '#2b3240', INK, e); oval(x, a + u * z, b - 0.2 * z, 0.09 * z, 0.09 * z, '#c9d3e4', INK, e * 0.8); }
   }
   function setup() {
-    $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; $('ga').addEventListener('input', () => { if (G.st === 'over' && !G.won) ready(); });
+    $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; $('ga').addEventListener('input', () => { if (G.st === 'fly' && G.early) again(); else if (G.st === 'over' && !G.won) ready(); });
     /* the goose's honk, from Find the Goose */ if (!Sfx.bank.honk) Sfx.bank.honk = { s: 0.95, top: 0.24, soft: 0.7, make(o, R, k, n) { const F = [[640, 260, 0.2], [1180, 200, 1], [2300, 380, 1.5]].map(([h, b, a]) => { const g = Math.exp(-Math.PI * b / R); return { c: 2 * g * Math.cos(TAU * h / R), g: g * g, a: a * (1 - g), y1: 0, y2: 0 }; }); for (const [at, a] of [[0, 1], [0.48, 0.85]]) { let w = 0; for (let i = Math.round(at * R), t = 0; t < 0.42 && i < o.length; i++, t += 1 / R) { const hi = t > 0.085, u = hi ? (t - 0.085) / 0.27 : t / 0.085, fr = (hi ? 545 - 75 * u * u : 330 + 40 * u) * (1 + 0.012 * n()), e = hi ? Math.min(1, u * 14 + 0.45) * Math.max(0, 1 - Math.max(0, u - 0.62) / 0.38) : 0.62 * Math.min(1, t / 0.014); w = (w + fr / R) % 1; const s = ((w < 0.28 ? 1 - w / 0.28 * 0.4 : -0.31) + 0.1 * n()) * e; let y = 0; for (const q of F) { const v = s + q.c * q.y1 - q.g * q.y2; q.y2 = q.y1; q.y1 = v; y += q.a * v; } o[i] += a * y; } } } };
     Sfx.use('thud', 'crunch', 'knock', 'boom', 'claps', 'toggle', 'quake', 'honk'); start(0); Game.setup({ canvas: 'view', aria: 'A demolition site. A crane holds a wrecking ball beside an old decaf factory, and Mr. Li’s coffee shop stands next door. A goose in a hard hat watches.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
   }
