@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How high can you hear? · SPH3U</title>
+<meta name="description" content="Step down a ladder of real tones, from ones almost everyone hears to ones only young ears can.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=88"></script>
+<script src="../assets/site.js?v=141"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A ladder of ten tones from 1000 Hz to 20 000 Hz. Each step shows the sound wave and the ages that usually hear it."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Which step will be the first one that you can’t hear?</span></p>
+      <p><b>Try</b> <span>Set the volume with the first tone, then leave it alone. Go down one step at a time and mark each tone.</span></p>
+      <p><b>Explain</b> <span>Compare your highest tone with someone older or younger. If you hear nothing, how could you check whether it’s your ears or the speaker?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>How high can you hear?</h1>
+    <p class="note">Every step down is a higher note. Hearing range shrinks with age, starting with the highest notes.</p>
+    <style>.stage canvas{cursor:pointer}#play{flex:1 1 100%}.row .btn{flex:1 1 120px}</style>
+    <div class="row"><button class="btn acc" id="play">Play this tone</button><button class="btn" id="yes">I heard it</button><button class="btn" id="no">I didn’t</button></div>
+    <div class="ctl"><label for="st">Step <output id="sto"></output></label><input type="range" id="st" min="1" max="10" step="1" value="1"></div>
+    <div class="ctl"><label for="vo">Volume <output id="voo"></output></label><input type="range" id="vo" min="20" max="100" step="5" value="60"></div>
+    <p class="try"><b>Don’t turn it up for the high tones.</b> A tone you can’t hear can still be loud for someone else.</p>
+    <label class="sw">Show the typical ages <input type="checkbox" id="ag" checked></label>
+    <div id="out"></div>
+    <p class="note">Silence can also be the speaker, since many are weak at the highest notes. Your marks stay on this page and clear when you close it.</p>
+    <div class="row"><button class="btn" id="clr">Clear my marks</button></div>
+  </div>
+</section>
+<footer><p>This is not a hearing test. Ages are typical for a quiet tone (about 60 dB), and people of the same age can differ a lot. They come from hearing tests on people aged 10 to 65 (Lee and others, 2012). The last three steps are estimates. High notes go first because hair cells in the inner ear (cochlea) are lost over time and don’t grow back.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script>
+{
+const { $, C, TAU, f, clamp, fit, back, txt, rr, line, disc, tiles, unit, set, loop } = Kit;
+/* frequency, oldest age that usually hears it at about 60 dB, how common it is below that age, words */
+const T = [[1000, 70, 1, 'Almost everyone'], [8000, 65, 1, 'Up to the mid-60s'], [12000, 55, 1, 'Up to the mid-50s'], [13000, 45, 1, 'Up to the mid-40s'], [15000, 35, 1, 'Up to the mid-30s'], [16000, 22, 1, 'Up to the early 20s'], [17000, 20, 0.7, 'Many teens, children'], [18000, 18, 0.45, 'Children, some teens'], [19000, 12, 0.3, 'A few children'], [20000, 12, 0.08, 'Hardly anyone']];
+const hz = v => String(v).replace(/(\d)(?=(\d{3})+$)/g, v >= 10000 ? '$1\u202f' : '$1'), mark = T.map(() => 0); let top = 1e9, rows = null, ph = 0;
+const at = () => +$('st').value - 1, go = i => { $('st').value = clamp(i, 0, 9) + 1; Kit.refill(); };
+function play() { if (Sound.on) { Sound.stop(); return; } top = Sound.highest(); if (T[at()][0] <= top) Sound.beep(T[at()][0], 3); }
+$('play').onclick = play; $('yes').onclick = () => { mark[at()] = 1; Sound.stop(); go(at() + 1); }; $('no').onclick = () => { mark[at()] = -1; Sound.stop(); go(at() + 1); };
+$('clr').onclick = () => mark.fill(0); $('st').addEventListener('input', () => Sound.stop());
+$('vo').oninput = () => Sound.volume($('vo').value / 100); Sound.volume(0.6, 0.1);
+/* a tap on a step picks it */
+$('view').addEventListener('click', e => { if (!rows) return; const i = Math.floor((Kit.at($('view'), e)[1] - rows.y) / rows.h); if (i < 0 || i > 9) return; if (i !== at()) Sound.stop(); go(i); });
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.74, 1, 590), cur = at(), vol = $('vo').value / 100, ages = $('ag').checked, on = Sound.on;
+  $('sto').textContent = (cur + 1) + ' of 10'; $('voo').textContent = f(vol * 100, 0) + '%'; const no = T[cur][0] > top; set($('play'), on ? 'Stop' : no ? 'This device can’t play it' : 'Play this tone'); $('play').disabled = no;
+  ph += dt; back(x, W, H, false);
+  const y0 = nar ? 24 : H < 480 ? 32 : 40, h = (H - y0 - (nar ? 4 : 8)) / 10, L = nar ? 8 : 18, R = W - L, fx = L + (nar ? 88 : 158), wx = fx + (nar ? 8 : 16), ww = nar ? (R - wx) * 0.4 : (R - wx) * 0.46, ax = wx + ww + (nar ? 12 : 26), aw = R - ax - (nar ? 6 : 14); rows = { y: y0, h };
+  const hd = { s: nar ? 12.5 : 14, w: 700, c: C.TM }; txt(x, 'Frequency', fx, y0 / 2 + 2, { ...hd, a: 'right' }); txt(x, nar ? '1 ms of sound' : '1 ms of each sound', wx, y0 / 2 + 2, hd); if (ages) txt(x, nar ? 'Usually heard by' : 'Usually heard by (ages 0 to 70)', ax, y0 / 2 + 2, hd);
+  T.forEach(([v, age, k, say], i) => {
+    const y = y0 + i * h, m = y + h / 2, c = i === cur, live = c && on, col = live ? C.GN : c ? C.YE : C.CY;
+    x.fillStyle = c ? 'rgba(255,214,10,.10)' : i % 2 ? 'rgba(120,150,200,.05)' : 'rgba(120,150,200,.10)'; rr(x, L, y + (nar ? 1 : 2), R - L, h - (nar ? 2 : 4), 9); x.fill(); if (c) { x.strokeStyle = live ? C.GN : C.YE; x.lineWidth = 2; x.stroke(); }
+    /* what the student marked */
+    const mx = L + (nar ? 13 : 24), r = nar ? 7.5 : 11; if (mark[i]) { disc(x, mx, m, r, mark[i] > 0 ? '#13804a' : '#a8283a', '#fff', 1.6); const q = r * 0.48; if (mark[i] > 0) line(x, [[mx - q, m], [mx - q * 0.2, m + q * 0.8], [mx + q, m - q * 0.8]], '#fff', 2); else { line(x, [[mx - q * 0.8, m - q * 0.8], [mx + q * 0.8, m + q * 0.8]], '#fff', 2); line(x, [[mx - q * 0.8, m + q * 0.8], [mx + q * 0.8, m - q * 0.8]], '#fff', 2); } }
+    txt(x, hz(v) + ' Hz', fx, m, { a: 'right', s: nar ? 13 : 17, w: 700, c: c ? '#fff' : C.TX });
+    /* 1 ms of the wave: one cycle at 1000 Hz, twenty at 20 000 Hz; its height follows the volume */
+    const A = (h / 2 - (nar ? 6 : 9)) * (0.18 + 0.82 * vol), p = []; for (let q = 0; q <= ww; q += 0.4) p.push([wx + q, m - A * Math.sin(TAU * (v / 1000 * q / ww - (live ? ph * 1.5 : 0)))]); x.save(); if (v > top) x.globalAlpha = 0.25; line(x, p, col, c ? 2.2 : 1.5); x.restore();
+    if (ages) { const bh = nar ? 5 : h < 42 ? 7 : 9, by = m - (nar ? 9 : h < 42 ? 10 : 10), X = a => ax + aw * a / 70; x.fillStyle = 'rgba(150,175,220,.14)'; rr(x, ax, by - bh / 2, aw, bh, bh / 2); x.fill(); x.save(); x.globalAlpha = 0.25 + 0.75 * k; x.fillStyle = C.PU; rr(x, ax, by - bh / 2, X(age) - ax, bh, bh / 2); x.fill(); x.restore(); txt(x, say, ax, m + (nar ? 5 : h < 42 ? 6 : 11), { s: nar ? 12 : 14.5, w: 600, c: C.TX }); }
+  });
+  const best = T.reduce((a, q, i) => mark[i] > 0 ? q[0] : a, 0), lam = (331.4 + 0.606 * 20) / T[cur][0] * 100;
+  tiles($('out'), [['Highest tone you heard', best ? unit(hz(best), 'Hz') : '–'], ['Wavelength at 20 °C', unit(f(lam, 1), 'cm')]]);
+});
+}
+</script>
+</body>
+</html>

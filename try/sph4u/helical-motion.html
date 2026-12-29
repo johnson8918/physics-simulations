@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helical motion · SPH4U</title>
+<meta name="description" content="Send a charge through parallel electric and magnetic fields and see a circle and a straight line combine into a helix. Then steer a charge from the solar wind to light the aurora.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=88"></script>
+<script src="../assets/site.js?v=141"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Two charges have the same speed along the field. One has a greater speed across it. Which one has coils that are farther apart?</span></p>
+      <p><b>Try</b> <span>Find r from the distance across. Then find T, and use the distance between the patches.</span></p>
+      <p><b>Explain</b> <span>An alpha particle has twice a proton’s charge and about four times its mass. How do its r and T compare at the same speeds?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>You launch a proton, then an H⁻ ion, both with <span class="nb"><span class="v">v</span><sub>∥i</sub></span> at 0. How will their paths differ?</span></p>
+      <p><b>Try</b> <span>Launch both to check, then reverse each field. Next, set <span class="v">ε</span> to 0 and <span class="nb"><span class="v">v</span><sub>∥i</sub></span> to 1.0&nbsp;×&nbsp;10⁵&nbsp;m/s, and compare the pitch of each coil.</span></p>
+      <p><b>Explain</b> <span>Which force bends the path, and which one changes E<sub>k</sub>? What happens to T when you change v<sub>⊥</sub>?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Helical motion</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">A charge from the solar wind spirals down Earth’s magnetic field near the North Pole. Set its two speeds so that it passes through all three patches of oxygen and lights the aurora.</p>
+    <div class="ctl"><label for="gvp"><span>Speed across the field v<sub>⊥</sub></span> <output id="gvpo"></output></label><input type="range" id="gvp" autocomplete="off" min="0.4" max="3.2" step="0.02" value="1.6"></div>
+    <div class="ctl"><label for="gvl"><span>Speed along the field v<sub>∥</sub></span> <output id="gvlo"></output></label><input type="range" id="gvl" autocomplete="off" min="0.1" max="1.2" step="0.005" value="0.8"></div>
+    <div class="row"><button class="btn acc" id="ggo">Launch</button><button class="btn" id="gnew">New charge</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">A charge moves through two uniform fields that point along the same line. Drag the picture to turn it.</p>
+    <div class="ctl"><label>View</label><div class="seg" role="group" aria-label="View" id="vw"><button data-v="-28,15" aria-pressed="true">3D</button><button data-v="-90,0" aria-pressed="false">From the end</button><button data-v="0,0" aria-pressed="false">From the side</button></div></div>
+    <div class="ctl"><label>Charge</label><div class="seg" role="group" aria-label="Charge" id="ch"><button data-v="1" aria-pressed="true">Proton (+)</button><button data-v="-1" aria-pressed="false">H⁻ ion (−)</button></div></div>
+    <div class="ctl"><label for="b"><span>Magnetic field <span class="v">B</span></span> <output id="bo"></output></label><input type="range" id="b" min="-0.1" max="0.1" step="0.01" value="0.06"></div>
+    <div class="ctl"><label for="e"><span>Electric field <span class="v">ε</span></span> <output id="eo"></output></label><input type="range" id="e" min="-400" max="400" step="50" value="150"></div>
+    <div class="ctl"><label for="vp"><span>Speed across the field v<sub>⊥</sub></span> <output id="vpo"></output></label><input type="range" id="vp" min="0" max="4" step="0.1" value="3"></div>
+    <div class="ctl"><label for="vl"><span>Initial velocity along the field <span class="v">v</span><sub>∥i</sub></span> <output id="vlo"></output></label><input type="range" id="vl" min="-2" max="2" step="0.1" value="0"></div>
+    <label class="sw">Hide the path ahead <input type="checkbox" id="hp"></label>
+    <div class="row"><button class="btn acc" id="go">Launch</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Close-up, about 120 km above the ground. Over these few kilometres Earth’s field is nearly uniform. Farther out it isn’t, and it can turn charges back. The real oxygen is spread out, not in patches. Collisions are left out, and the motion is slowed down.</p></div><div class="forS"><p>Uses e = 1.60 × 10⁻¹⁹ C and m = 1.67 × 10⁻²⁷ kg. An H⁻ ion is a proton with two electrons, so its mass is almost the same. Slowed down 1.5 million times. <span class="nb"><span class="v">F</span><sub>E</sub></span> is far smaller than <span class="nb"><span class="v">F</span><sub>M</sub></span> here, so its arrow is drawn to a scale 100 times larger.</p></div></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, width, rr, line, arrow, sym, disc, carrier, tiles, unit, set, seg, loop, reduce, frame, turn, LS, LR } = Kit;
+/* colours go in pairs: each field and its own force */
+const MAG = '#b79cff', ELE = '#ffb020', VEL = C.GN, PATH = [86, 209, 255], FAR = [38, 92, 140];
+/* metres, seconds, coulombs, kilograms. x is [right] along the fields, y is [up], z is [out] */
+const Q0 = 1.6e-19, M0 = 1.67e-27, L = 0.60, RB = 0.09, SLOW = 1.5e6, VMAX = 1e5;
+const view = { yaw: -28, pitch: 15, go: null }, S = { t: 0, run: false, sign: 1 };
+let P = null; /* the settings and the whole flight */
+
+function plan() {
+  const B = +$('b').value, E = +$('e').value, vp = +$('vp').value * VMAX, vl = +$('vl').value * VMAX, q = S.sign * Q0;
+  const w = q * B / M0, a = q * E / M0, r = w ? vp / Math.abs(w) : Infinity, T = w ? TAU / Math.abs(w) : Infinity;
+  /* where it starts: at the end it will move away from. In the middle if it has to turn around, or if it only circles */
+  const x0 = a * vl < 0 || (!a && !vl) ? L / 2 : (a || vl) > 0 ? 0 : L, whole = r <= RB * 0.96, z0 = whole ? vp / (w || 1) : 0, y0 = whole || !vp ? 0 : -RB * 0.94;
+  const x = t => x0 + vl * t + a * t * t / 2, vx = t => vl + a * t;
+  const y = t => w ? y0 + vp / w * Math.sin(w * t) : y0 + vp * t, z = t => w ? z0 + vp / w * (Math.cos(w * t) - 1) : z0;
+  const vy = t => vp * Math.cos(w * t), vz = t => -vp * Math.sin(w * t);
+  /* when it leaves the fields: through an end, or through a side if the circle is too big */
+  let end = Infinity; const hit = c => { /* x0 + vl t + a t²/2 = c, first time after the launch */ const d = x0 - c; if (!a) return vl ? -d / vl : Infinity; const k = vl * vl - 2 * a * d; if (k < 0) return Infinity; const s = Math.sqrt(k), z = [(-vl - s) / a, (-vl + s) / a].filter(u => u > 1e-12).sort((m, n) => m - n); return z.length ? z[0] : Infinity; };
+  end = Math.min(...[x0 < L ? hit(L) : Infinity, x0 > 0 ? hit(0) : Infinity].filter(u => u > 0));
+  if (!whole && vp) { const dt = 0.0005 / vp, out = t => Math.abs(y(t)) > RB || Math.abs(z(t)) > RB; let t = dt; while (!out(t) && t < 1e-4) t += dt; let lo = t - dt, hi = t; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; out(m) ? hi = m : lo = m; } end = Math.min(end, lo); }
+  P = { B, E, vp, vl, q, w, a, r, T, x, y, z, vx, vy, vz, end, whole, side: end < Infinity && x(end) > 0.001 && x(end) < L - 0.001 };
+}
+function reset() { S.t = 0; S.run = false; plan(); }
+['b', 'e', 'vp', 'vl'].forEach(i => $(i).addEventListener('input', reset));
+seg($('ch'), v => { S.sign = +v; reset(); }); seg($('vw'), v => { const [a, b] = v.split(',').map(Number); view.go = [a, b]; });
+$('go').onclick = () => { if (S.t >= P.end) S.t = 0; S.run = !S.run; }; $('re').onclick = reset; plan();
+const mark = () => $('vw').querySelectorAll('button').forEach(z => { const [a, b] = z.dataset.v.split(',').map(Number); z.setAttribute('aria-pressed', !view.go && Math.abs(a - view.yaw) < 1 && Math.abs(b - view.pitch) < 1); });
+window.DRAGS = () => { const c = $('view'), b = c.getBoundingClientRect(), W = c.W || b.width; return b.width ? [{ id: 'view', x: Math.max(W * 0.1, 54), y: W * b.height / b.width * 0.5, how: 'view', flat: true, all: true }] : []; }; /* what can be dragged, for the hand in pointer.js */
+turn($('view'), view, { y0: -90, y1: 90, p0: 0, p1: 80, turned: () => { if (!(window.Game && Game.on)) mark(); } });
+
+/* small ⊥ and ∥ marks, drawn so that every device shows them: v with an arrow, then the mark */
+function vsym(x, kind, px, py, s, c) {
+  const w = sym(x, 'v', '', px, py, { c, s }), a = px + w + 2, b = py + s * 0.34, h = s * 0.42; x.strokeStyle = c; x.lineWidth = Math.max(1.3, s * 0.1); x.lineCap = 'butt'; x.beginPath();
+  if (kind === 'par') { x.moveTo(a + 1.5, b - h * 0.6); x.lineTo(a + 1.5, b + h * 0.6); x.moveTo(a + 1.5 + h * 0.5, b - h * 0.6); x.lineTo(a + 1.5 + h * 0.5, b + h * 0.6); } else { x.moveTo(a, b + h * 0.45); x.lineTo(a + h * 1.1, b + h * 0.45); x.moveTo(a + h * 0.55, b + h * 0.45); x.lineTo(a + h * 0.55, b - h * 0.6); }
+  x.stroke(); return w + 2 + h * 1.1;
+}
+const sci = (v, n = 2) => { if (!v) return '0'; const [m, e] = v.toExponential(n).split('e'); return m + ' × 10' + String(+e).replace('-', '⁻').replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); };
+const way = v => v > 0 ? ' [right]' : v < 0 ? ' [left]' : '';
+
+loop((dt, now) => {
+  if (window.Game && Game.on) { Game.draw(now * 1000); return; }
+  const { x, W, H, nar } = fit($('view'), 0.72, 1, 600), p = P;
+  if (S.run) { S.t += dt * (reduce ? 0.5 : 1) / SLOW; if (S.t >= p.end) { S.t = p.end; S.run = false; } }
+  const t = S.t, done = t >= p.end, X = p.x(t), Y = p.y(t), Z = p.z(t), vx = p.vx(t), vy = p.vy(t), vz = p.vz(t), n = p.vp && p.T < Infinity ? Math.floor(t / p.T + 1e-9) : 0;
+  if (view.go) { const e = 1 - Math.exp(-dt * 6); view.yaw = mix(view.yaw, view.go[0], e); view.pitch = mix(view.pitch, view.go[1], e); if (Math.abs(view.yaw - view.go[0]) + Math.abs(view.pitch - view.go[1]) < 0.2) { [view.yaw, view.pitch] = view.go; view.go = null; } }
+  $('bo').textContent = f(Math.abs(p.B), 2) + ' T' + way(p.B); $('eo').textContent = Math.abs(p.E) + ' N/C' + way(p.E); $('vpo').textContent = f(p.vp / 1e5, 1) + ' × 10⁵ m/s'; $('vlo').textContent = (p.vl ? f(Math.abs(p.vl) / 1e5, 1) + ' × 10⁵ m/s' + way(p.vl) : '0 m/s');
+  set($('go'), S.run ? 'Pause' : done ? 'Launch again' : t > 0 ? 'Keep going' : 'Launch');
+
+  /* ---------- the 3D picture. Units there are 10 cm ---------- */
+  back(x, W, H, false);
+  const sh = Math.round(H * 0.40), top = nar ? 30 : 46, MH = H - sh, U = 10, hl = L * U / 2, hb = RB * U;
+  const box = []; for (const a of [-hl, hl]) for (const b of [-hb, hb]) for (const c of [-hb, hb]) box.push([a, b, c]);
+  const G = frame(view.yaw, view.pitch, box, nar ? 12 : 30, top, W - (nar ? 24 : 60), MH - top - (nar ? 8 : 16), 45), at3 = (a, b, c) => G(a * U - hl, b * U, c * U), xy = q => [q[0], q[1]];
+  const fs = nar ? 13 : 15, jobs = [], add = (d, fn) => jobs.push([d, fn]);
+  /* the space the fields fill: the edges behind first, the near ones last and fainter */
+  { const E8 = [[0, 1], [0, 2], [1, 3], [2, 3], [4, 5], [4, 6], [5, 7], [6, 7], [0, 4], [1, 5], [2, 6], [3, 7]], V = box.map(v => G(...v)), mid = G(0, 0, 0)[2]; E8.forEach(([a, b]) => line(x, [xy(V[a]), xy(V[b])], (V[a][2] + V[b][2]) / 2 > mid ? 'rgba(150,175,220,.17)' : 'rgba(150,175,220,.30)', 1.2)); }
+  /* the fields, as rows of arrows on the floor: a longer arrow is a stronger field */
+  const bs = LS('b') ? p.B / 0.1 : 0.7, es = p.E / 400, lift = clamp(1 - view.pitch / 9, 0, 1) * 0.022;
+  if (Math.abs(view.yaw) < 77) {
+    const cell = L / 3, row = (z, h, s, col, t) => { if (!s) return; for (let i = 0; i < 3; i++) { const m = (i + 0.5) * cell, l = (0.14 + 0.44 * Math.abs(s)) * cell * Math.sign(s), a = at3(m - l / 2, h - RB, z), b = at3(m + l / 2, h - RB, z); x.globalAlpha = 0.8; arrow(x, a[0], a[1], b[0], b[1], col, nar ? 1.7 : 2.4); x.globalAlpha = 1; } if (t && Math.abs(view.yaw) < 70) { const q = at3(t === 'B' ? cell * 0.12 : L - cell * 0.12, h - RB, z); sym(x, t, '', q[0], q[1] + 1, { a: 'center', c: col, s: nar ? 13 : 16 }); } };
+    if (lift < 0.012) row(-0.055, 0, bs, MAG, ''); row(0, lift * (nar ? 0.75 : 1), es, ELE, 'ε'); row(0.055, lift * 0.25, bs, MAG, 'B'); }
+  /* the path: what is done in blue, bright where it is near; what is ahead dashed */
+  const step = Math.min(p.T / 40, 0.012 / Math.max(p.vp, Math.abs(p.vl), 4e4)), loopOnly = p.end === Infinity, zc = G(0, 0, 0)[2], pt = u => at3(p.x(u), p.y(u), p.z(u));
+  const still = !p.vp && !p.vl && !p.a;
+  if (!$('hp').checked && !done && !still) { const to = Math.min(p.end, loopOnly ? t + p.T : Infinity), N = Math.max(2, Math.ceil((to - t) / step)), q = []; for (let i = 0; i <= N; i++) q.push(xy(pt(t + (to - t) * i / N))); line(x, q, 'rgba(205,220,240,.42)', nar ? 1.3 : 1.6, [4, 5]); }
+  const from = loopOnly ? Math.max(0, t - p.T) : 0, CH = 4, N = Math.ceil((t - from) / step / CH), h3 = hb, halo = 0.85 * clamp((74 - Math.abs(view.yaw)) / 18, 0, 1); /* seen from the end, every coil lies on the same circle */
+  for (let i = 0; i < N; i++) { const q = []; for (let k = 0; k <= CH; k++) q.push(pt(from + (t - from) * (i + k / CH) / N)); const d = q[CH >> 1][2], g = clamp((d - G(p.x(from + (t - from) * (i + 0.5) / N) * U - hl, 0, 0)[2]) / h3 / 1.4 + 0.5, 0, 1), c = `rgb(${PATH.map((v, j) => Math.round(mix(FAR[j], v, g)))})`, w = (nar ? 2 : 2.6) + g * (nar ? 0.8 : 1.4); add(d, () => { if (halo > 0.02) line(x, q.slice(1, CH).map(xy), `rgba(9,14,26,${halo})`, w + 4, [1e4]); line(x, q.map(xy), c, w); }); }
+  /* one white mark for each full turn */
+  const marks = [p.x(0)]; for (let i = 1; i <= n && i < 400; i++) marks.push(p.x(i * p.T)); const R = nar ? 8 : 10.5;
+  if (p.vp && n && !loopOnly) marks.forEach((a, i) => { const q = pt(i * p.T); add(q[2] + 0.2, () => disc(x, q[0], q[1], nar ? 2.6 : 3.6, '#fff', '#0a101d', 1.4)); });
+  /* the charge with its arrows, each in its true direction in 3D */
+  const FM = Math.abs(p.q) * p.vp * Math.abs(p.B), FE = p.q * p.E, sF = (nar ? 1.25 : 1) * 0.038 / 2.88e-15, vS = (nar ? 1.25 : 1) * 0.017 / 1e5, sg = Math.sign(p.w);
+  { const o = pt(t), aw = nar ? 2.4 : 3.2, ar = (dx, dy, dz, col) => { const e = at3(X + dx, Y + dy, Z + dz); add(Math.max(o[2], (o[2] + e[2]) / 2) + 0.32, () => { const g = Math.atan2(e[1] - o[1], e[0] - o[0]), l = Math.hypot(e[1] - o[1], e[0] - o[0]); if (l < R + 3) return; const u = o[0] + R * Math.cos(g), w = o[1] + R * Math.sin(g); line(x, [[u, w], [mix(u, e[0], 0.8), mix(w, e[1], 0.8)]], 'rgba(9,14,26,.7)', aw + 3); arrow(x, u, w, e[0], e[1], col, aw); }); };
+    if (!done) { const l = FM * sF; if (FM) ar(0, sg * vz / p.vp * l, -sg * vy / p.vp * l, MAG); if (FE) ar(FE * 100 * sF, 0, 0, ELE); if (vx || p.vp) ar(vx * vS, vy * vS, vz * vS, VEL); }
+    add(o[2] + 0.36, () => carrier(x, S.sign > 0 ? 'I' : 'e', o[0], o[1], 0, R)); }
+  jobs.sort((a, b) => a[0] - b[0]).forEach(j => j[1]());
+
+  /* the key, along the top */
+  { const y = nar ? 14 : 22; let a = W - (nar ? 10 : 20); const it = (s, u, w, col) => { const wt = nar ? 0 : width(x, w, 14, 650) + 6; a -= wt; if (!nar) txt(x, w, a + 6, y, { s: 14, w: 650, c: col }); x.font = '700 16px "Hanken Grotesk",system-ui,sans-serif'; const ws = u ? (nar ? 21 : 24) : (nar ? 9 : 10); a -= ws; sym(x, s, u, a, y + 2, { c: col, s: nar ? 14 : 16 }); a -= nar ? 20 : 30; arrow(x, a, y, a + (nar ? 16 : 24), y, col, nar ? 2.2 : 3); a -= nar ? 12 : 20; };
+    it('F', 'E', 'electric force', ELE); it('F', 'M', 'magnetic force', MAG); it('v', '', 'velocity', VEL);
+}
+
+  /* ---------- the two flat views ---------- */
+  const y0 = MH, ew = nar ? Math.round(W * 0.40) : Math.round(sh * 1.25); x.fillStyle = 'rgba(16,24,40,.94)'; x.fillRect(0, y0, W, sh); line(x, [[0, y0], [W, y0]], 'rgba(140,165,210,.3)', 1.2); line(x, [[ew, y0], [ew, H]], 'rgba(140,165,210,.3)', 1.2);
+  const ty = y0 + (nar ? 12 : 17), ts = nar ? 12.5 : 14.5, ss = nar ? 12 : 13.5, gap = nar ? 15 : 19;
+  const pv = (nar ? 7 : 10) / 1e5, pf = (nar ? 13 : 20) / 2.88e-15; /* one scale for v and one for the forces in both flat views */
+  /* from the end: the circle */
+  txt(x, 'From the right end', nar ? 8 : 14, ty, { s: ts, w: 700 }); txt(x, !FM ? 'no magnetic force' : 'magnetic force turns it', nar ? 8 : 14, ty + gap, { s: ss, w: 650, c: MAG });
+  { const cx = ew / 2, y1 = ty + gap + (nar ? 9 : 12), cy = (y1 + H - (nar ? 4 : 8)) / 2, k = (H - (nar ? 4 : 8) - y1) / 2 / 0.112, E2 = (y, z) => [cx - z * k, cy - y * k]; x.save(); x.beginPath(); x.rect(0, y1 - 2, ew - 1, H - y1 + 2); x.clip();
+    /* the magnetic field points at you or away from you */
+    if (bs) for (let i = -1; i <= 1; i += 2) for (let j = -1; j <= 1; j += 2) { const u = cx + i * (ew / 2 - (nar ? 12 : 20)), w = cy + j * 0.078 * k, r = nar ? 3.6 : 5; x.strokeStyle = x.fillStyle = MAG; x.globalAlpha = 0.75; x.lineWidth = 1.3; x.beginPath(); x.arc(u, w, r, 0, TAU); if (bs < 0) { const c = r * 0.68; x.moveTo(u - c, w - c); x.lineTo(u + c, w + c); x.moveTo(u + c, w - c); x.lineTo(u - c, w + c); } x.stroke(); if (bs > 0) { x.beginPath(); x.arc(u, w, r * 0.34, 0, TAU); x.fill(); } x.globalAlpha = 1; }
+    const arc = (a, b) => { const q = [], m = Math.max(2, Math.ceil((b - a) / step)); for (let i = 0; i <= m; i++) { const u = a + (b - a) * i / m; q.push(E2(p.y(u), p.z(u))); } return q; };
+    if (p.vp) { if (!$('hp').checked && !done) line(x, arc(t, p.whole && p.w ? t + p.T : p.end), 'rgba(205,220,240,.42)', 1.4, [4, 5]); if (t) line(x, arc(p.whole ? Math.max(0, t - p.T) : 0, t), `rgb(${PATH})`, nar ? 2.2 : 2.8); }
+    const [a, b] = E2(Y, Z), r = nar ? 6.5 : 8.5, ls = nar ? 13 : 15;
+    if (p.vp && !done) { const go = (ux, uy, l, col, name) => { if (l < 3) return; const e = r + l, far = 2 * p.r * k; let d = e + (nar ? 11 : 14); if (col === MAG && Math.abs(d - far) < 16) d = far + 17; /* clear of the far side of the circle */ arrow(x, a + ux * r, b + uy * r, a + ux * e, b + uy * e, col, nar ? 2.2 : 3); const u = clamp(a + ux * d, 14, ew - 20), w = clamp(b + uy * d, y1 + 8, H - 10); if (p.whole || Math.hypot(u - a - ux * d, w - b - uy * d) < 4) name(u, w); };
+      if (FM) go(sg * vy / p.vp, -sg * vz / p.vp, FM * pf, MAG, (u, w) => sym(x, 'F', 'M', u, w + 2, { a: 'center', c: MAG, s: ls }));
+      go(-vz / p.vp, -vy / p.vp, p.vp * pv, VEL, (u, w) => vsym(x, 'per', u - ls * 0.5, w + 2, ls, VEL)); }
+    carrier(x, S.sign > 0 ? 'I' : 'e', a, b, 0, r); x.restore(); }
+  /* along the field: the straight line, with one mark for each turn */
+  const push = !FE ? (p.vl ? 'no force this way, so it keeps its speed' : 'no force this way, so it stays at rest') : vx * FE < 0 ? 'electric force slows it down' : 'electric force speeds it up', lx0 = ew + (nar ? 8 : 16);
+  txt(x, 'Along the field', lx0, ty, { s: ts, w: 700 }); txt(x, done ? 'Left at ' + f(p.end * 1e6, 2) + ' µs' : t > 0 ? 't = ' + f(t * 1e6, 2) + ' µs' : 'Ready', W - (nar ? 8 : 18), ty, { a: 'right', s: ts, w: 700 }); txt(x, nar && !FE ? (p.vl ? 'no force, steady speed' : 'no force, stays at rest') : push, lx0, ty + gap, { s: ss, w: 650, c: ELE });
+  { const m0 = nar ? 14 : 26, xa = ew + m0, xb = W - (nar ? 30 : 74), k = (xb - xa) / L, ly = ty + gap + (H - ty - gap) * 0.45, sx = u => xa + u * k;
+    line(x, [[xa, ly], [xb, ly]], 'rgba(150,175,220,.35)', 2);
+    const tk = H - (nar ? 22 : 34); for (let c = 0; c <= 60; c += nar ? 20 : 10) { line(x, [[sx(c / 100), tk - 5], [sx(c / 100), tk]], 'rgba(150,175,220,.6)', 1.2); if (c % 20 === 0) txt(x, c + (c === 60 ? ' cm' : ''), sx(c / 100) + (c === 60 ? (nar ? 9 : 10) : 0), tk + (nar ? 9 : 11), { a: 'center', s: nar ? 11 : 12, c: C.TM }); } line(x, [[xa, tk - 5], [xb, tk - 5]], 'rgba(150,175,220,.6)', 1.2);
+    if (t) { const e = [p.x(0), X]; if (p.vl * p.a < 0 && t > -p.vl / p.a) e.push(p.x(-p.vl / p.a)); /* where it turned around */ const lo = Math.min(...e), hi = Math.max(...e); line(x, [[sx(lo), ly], [sx(hi), ly]], `rgb(${PATH})`, nar ? 2.4 : 3); }
+    if (p.vp && n && !loopOnly) marks.forEach(u => disc(x, sx(u), ly, nar ? 2.6 : 3.6, '#fff', '#0a101d', 1.4));
+    const bx = sx(X), va = vx * pv, fe = FE * 100 * pf, up = nar ? 16 : 22, r = nar ? 6.5 : 8.5, ls = nar ? 13 : 15; x.save(); x.beginPath(); x.rect(ew + 1, y0, W - ew - 1, sh); x.clip();
+    /* the letters sit past the tip, or behind the tail where the tip is near the edge */
+    const lab = (l, y, w, draw) => { const s = Math.sign(l), tip = bx + l + s * 7; let a = s > 0 ? tip : tip - w; if (a < ew + 4 || a + w > W - 6) a = s > 0 ? bx - w - 6 : bx + 6; draw(a, y + 2); };
+    if (Math.abs(va) > 2.5 && !done) { arrow(x, bx, ly - up, bx + va, ly - up, VEL, nar ? 2.2 : 3); lab(va, ly - up, nar ? 15 : 18, (a, y) => vsym(x, 'par', a, y, ls, VEL)); }
+    if (FE && !done) { arrow(x, bx, ly + up, bx + fe, ly + up, ELE, nar ? 2.2 : 3); lab(fe, ly + up, nar ? 16 : 19, (a, y) => sym(x, 'F', 'E', a, y, { c: ELE, s: ls })); }
+    x.restore(); carrier(x, S.sign > 0 ? 'I' : 'e', bx, ly, 0, r); }
+
+  const pitch = n && !loopOnly ? Math.abs(p.x(n * p.T) - p.x((n - 1) * p.T)) * 100 : null, sp = Math.hypot(p.vp, vx);
+  tiles($('out'), [['Radius r', p.w ? unit(f(p.r * 100, 2), 'cm') : '—'], ['Period T', p.w && p.vp ? unit(f(p.T * 1e6, 2), 'µs') : '—'], ['Pitch of latest coil', pitch === null ? (loopOnly && FM ? 'none, a circle' : '—') : unit(f(pitch, 1), 'cm')], ['Velocity along the field <span class="v">v</span><sub>∥</sub>', unit(f(Math.abs(vx) / 1e5, 2) + ' × 10⁵', 'm/s') + way(Math.abs(vx) < 500 ? 0 : vx), 1], ['E<sub>k</sub>', unit(sci(M0 * sp * sp / 2), 'J'), 1]], 'r = mv<sub>⊥</sub> / qB, T = 2πm / qB, a<sub>∥</sub> = qε / m');
+});
+window.__helix = { get plan() { return P; }, S, view, vsym }; /* for the checks */
+}
+</script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/game.js?v=9"></script>
+<script>
+/* Light the aurora: a charge spirals down Earth's field and has to pass through three patches of oxygen */
+{
+const { $, C, D, TAU, f, clamp, mix, txt, width, line, arrow, sym, disc, tiles, unit, reduce } = Kit, vsym = window.__helix.vsym, INK = '#14213a';
+const ION = [{ name: 'Proton', m: 1.67e-27, q: 1.6e-19, sg: '+', ms: '1.67 × 10⁻²⁷', qs: '1.60 × 10⁻¹⁹' }, { name: 'Alpha particle', m: 6.64e-27, q: 3.2e-19, sg: '2+', ms: '6.64 × 10⁻²⁷', qs: '3.20 × 10⁻¹⁹' }];
+const K = { st: 'aim', t: 0, lit: [0, 0, 0], glow: 0, mood: { joy: 0, sad: 0, look0: 0.4, look1: 0.4 } }, WIDE = 0.1, TALL = 0.13, TURN = 1.15; let R = null;
+const speeds = () => [+$('gvp').value * 1e6, +$('gvl').value * 1e6];
+/* the flight. Metres and seconds. x: across from the start toward the patches, z: [out], d: [down]. The field points [down] and the charge starts out moving [out], so the force starts toward the patches */
+function flight(R, vp, vl) { const w = R.ion.q * R.B / R.ion.m, r = vp / w, T = TAU / w; return { r, T, w, pitch: vl * T, vp, vl, at: t => [r * (1 - Math.cos(w * t)), r * Math.sin(w * t), vl * t] }; }
+/* when it first passes through patch k (an oval WIDE of the distance across and TALL of the spacing in each direction from its middle), or null */
+function through(R, F, k) {
+  const a = WIDE * R.A, b = TALL * R.p, y = (k + 0.5) * R.p, t0 = (y - b) / F.vl, t1 = (y + b) / F.vl, n = Math.max(200, Math.ceil((t1 - t0) / F.T * 400));
+  for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n, [X, Z, d] = F.at(t); if (((X - R.A) / a) ** 2 + (Z / a) ** 2 + ((d - y) / b) ** 2 <= 1) return t; } return null;
+}
+const judge = (R, vp, vl) => { const F = flight(R, vp, vl), hits = [0, 1, 2].map(k => through(R, F, k)); return { F, hits, win: hits.every(t => t !== null) }; };
+/* the speeds that go through the middle of all three */
+const best = R => { const w = R.ion.q * R.B / R.ion.m; return [R.A / 2 * w, R.p * w / TAU]; };
+function fresh() {
+  for (let i = 0; i < 900; i++) {
+    const n = { ion: Game.pick(ION), B: +(Game.rnd(4.5, 6, 0.1) * 1e-5).toPrecision(3), p: Game.rnd(700, 1200, 10) }; n.A = Math.round(n.p * Game.rnd(0.8, 1.35, 0.01) / 10) * 10; const [a, b] = best(n), [c, d] = speeds();
+    if (a < 0.7e6 || a > 3e6 || b < 0.2e6 || b > 1.12e6 || (R && Math.abs(n.A - R.A) < 60)) continue;
+    /* the speeds already on the sliders must miss both ways by a clear margin */
+    if (Math.abs(c / a - 1) < 0.18 || Math.abs(d / b - 1) < 0.18) continue; R = n; break;
+  }
+  K.lit = [0, 0, 0]; aim(); $('gnew').hidden = false;
+}
+Sfx.use('ding', 'claps');
+function aim() { K.early = false; K.st = 'aim'; K.t = 0; K.lit = [0, 0, 0]; $('ggo').textContent = 'Launch'; Game.say(`Send the ${R.ion.name.toLowerCase()} through all 3 patches of oxygen`); }
+function go() {
+  if (K.st === 'fly' && !K.early) return; K.early = false; $('ggo').textContent = 'Launch'; if (K.st === 'done' && K.win) { fresh(); return; }
+  const [a, b] = speeds(), J = judge(R, a, b); K.F = J.F; K.hits = J.hits; K.win = J.win; K.st = 'fly'; K.t = 0; K.lit = [0, 0, 0]; Game.say('');
+  K.end = Math.min(2.72 * R.p / b, K.win ? Infinity : 4 * J.F.T);
+}
+/* how it missed, never the speed that works */
+function why(R, F) {
+  const dx = 2 * F.r - R.A, dp = F.pitch - R.p, m = v => Math.max(10, Math.round(Math.abs(v) / 10) * 10).toLocaleString('en-CA') + ' m', w = Math.abs(dx) > 0.075 * R.A, c = Math.abs(dp) > 0.045 * R.p, one = !w && !c ? Math.abs(dx / R.A) / 0.1 > Math.abs(dp / R.p) / 0.052 : 0;
+  const s1 = `${m(dx)} too ${dx > 0 ? 'wide' : 'narrow'}`, s2 = `coils ${m(dp)} too ${dp > 0 ? 'far apart' : 'close together'}`; return w && c ? `Missed: circles ${s1}, ${s2}` : w || one ? `Missed: circles ${s1}` : `Missed: ${s2}`;
+}
+/* soon: it has gone past a patch without touching it, so Launch again comes back and the charge spirals on (Johnson, Dec 28). It counts then, and not again at the end */
+const passed = () => !K.win && K.st === 'fly' && !K.early && K.t > (K.hits.indexOf(null) + 0.5 + TALL) * R.p / K.F.vl + 0.2 * K.F.T;
+function over(soon) { if (K.early) { K.early = false; K.st = 'done'; K.t = 0; return; } if (soon) K.early = true; else { K.st = 'done'; K.t = 0; } Game.done(K.win); if (K.win) Sfx.play('claps', { gain: 0.7 }); Game.say(K.win ? 'You lit the aurora!' : why(R, K.F), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? 'Next charge' : 'Launch again'; $('gnew').hidden = K.win; }
+$('ggo').onclick = go; $('gnew').onclick = fresh; for (const i of ['gvp', 'gvl']) $(i).addEventListener('input', () => { if (K.st === 'fly' || (K.st === 'done' && !K.win)) aim(); else if (K.st === 'done') fresh(); });
+
+/* ---------- the drawings ---------- */
+const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+/* a spruce with snow on it, h high, standing at (a, b) */
+function spruce(g, a, b, h, far) {
+  const c = far ? ['#1b3350', '#2b4a6b'] : ['#1d4a4a', '#143638'], sn = far ? '#5f7f9f' : '#e6f0f8', n = far ? 3 : 4; g.fillStyle = far ? '#16283f' : '#4a3328'; g.fillRect(a - h * 0.03, b - h * 0.12, h * 0.06, h * 0.12);
+  for (let i = 0; i < n; i++) { const y = b - h * 0.1 - i * h * 0.21, w = h * (0.27 - i * 0.052), top = y - h * 0.34, sk = h * 0.018; g.beginPath(); g.moveTo(a, top); g.quadraticCurveTo(a + w * 0.3, y - h * 0.12, a + w, y); g.quadraticCurveTo(a + w * 0.62, y - sk, a + w * 0.45, y + sk); g.quadraticCurveTo(a + w * 0.12, y - sk, a - w * 0.1, y + sk); g.quadraticCurveTo(a - w * 0.45, y - sk, a - w * 0.58, y + sk); g.quadraticCurveTo(a - w * 0.7, y - sk, a - w, y); g.quadraticCurveTo(a - w * 0.3, y - h * 0.12, a, top); g.closePath(); g.fillStyle = i % 2 ? c[1] : c[0]; g.fill(); if (!far) { g.strokeStyle = '#0c2028'; g.lineWidth = 1.2; g.stroke(); }
+    g.beginPath(); g.moveTo(a, top); g.quadraticCurveTo(a - w * 0.3, y - h * 0.12, a - w, y); g.quadraticCurveTo(a - w * 0.52, y - h * 0.075, a - w * 0.34, y - h * 0.05); g.quadraticCurveTo(a - w * 0.22, y - h * 0.12, a - w * 0.05, y - h * 0.1); g.quadraticCurveTo(a + w * 0.08, y - h * 0.18, a, top); g.fillStyle = sn; g.fill(); }
+}
+/* the sky, painted once: flat bands and stars. No stars behind the words */
+function sky(g, W, H, G0, nar) {
+  const r = rnd(29); g.fillStyle = '#0a1230'; g.fillRect(0, 0, W, H);
+  ['#0a1230', '#0c1839', '#0f2045', '#142a52', '#1a3560', '#234877'].forEach((c, i, A) => { if (!i) return; g.fillStyle = c; const y = i ? G0 * (0.12 + 0.8 * (i / A.length) ** 1.1) : 0; g.beginPath(); g.moveTo(0, H); g.lineTo(0, y); for (let a = 0; a <= W + 10; a += 10) g.lineTo(a, y + 5 * Math.sin(a / 90 + i * 1.7)); g.lineTo(W + 10, H); g.fill(); });
+  const top = nar ? 94 : 96, mid = top + (G0 - (nar ? 26 : 40) - top) / (2.5 + TALL * 1.3); /* the row that holds the spacing label */
+  for (let i = 0; i < W * G0 / 3400; i++) { const a = r() * W, b = 6 + r() * (G0 * 0.86), q = 0.5 + r() * r() * 1.3; g.globalAlpha = 0.35 + 0.5 * r(); if (b < (nar ? 56 : 44) || (a > W - (nar ? 160 : 230) && b < 230) || (a > W * 0.1 && a < W * 0.45 && b < (nar ? 150 : 170)) || (a > W * 0.2 && a < W * 0.72 && Math.abs(b - mid) < 15)) continue; disc(g, a, b, q, '#e8f0ff', null); } g.globalAlpha = 1;
+}
+/* everything in front of the aurora, painted once: hills, the frozen lake, snow, trees and a cabin */
+function land(g, W, H, G0, nar) {
+  const r = rnd(31), poly = (q, c) => { g.beginPath(); q.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fillStyle = c; g.fill(); }, ridge = (y, a1, l1, a2, l2, k) => { const q = [[0, H]]; for (let a = 0; a <= W + 6; a += 6) q.push([a, y - a1 * Math.sin(a / l1 + k) - a2 * Math.sin(a / l2 + k * 2)]); q.push([W, H]); return q; };
+  poly(ridge(G0 - 16, 9, 61, 4, 23, 1), '#15284a'); g.fillStyle = '#5a7ba3'; for (const [a, h, w] of [[0.06, 46, 74], [0.2, 62, 96], [0.36, 40, 70], [0.63, 52, 90], [0.8, 70, 108], [0.96, 48, 80]]) { const k = nar ? 0.7 : 1, X = a * W, B = G0 - 4, h1 = h * k, w1 = w * k; poly([[X - w1, B], [X - w1 * 0.28, B - h1 * 0.72], [X, B - h1], [X + w1 * 0.36, B - h1 * 0.6], [X + w1, B]], '#1a3158'); poly([[X - w1 * 0.28, B - h1 * 0.72], [X, B - h1], [X + w1 * 0.36, B - h1 * 0.6], [X + w1 * 0.16, B - h1 * 0.64], [X + w1 * 0.07, B - h1 * 0.5], [X - w1 * 0.05, B - h1 * 0.66], [X - w1 * 0.16, B - h1 * 0.55]], '#b9cfe6'); }
+  for (let a = 3; a < W; a += (nar ? 7 : 9) + r() * 12) spruce(g, a, G0 + 7 + 2 * Math.sin(a / 40), (nar ? 17 : 24) + r() * (nar ? 12 : 18), true);
+  /* the frozen lake, then the near snow */
+  g.fillStyle = '#6f95ba'; g.fillRect(0, G0 + 5, W, H); g.fillStyle = '#89add0'; for (const [a, b, w] of [[0.2, 13, 0.24], [0.62, 18, 0.3], [0.44, 27, 0.2], [0.9, 28, 0.16]]) { g.beginPath(); g.ellipse(a * W, G0 + b * (nar ? 0.8 : 1), w * W * 0.5, nar ? 2 : 3, 0, 0, TAU); g.fill(); }
+  const S = H - G0, snow = a => G0 + S * (nar ? 0.42 : 0.4) - S * 0.12 * Math.sin(a / W * 5.2 + 0.5) - 2 * Math.sin(a / 37), q = [[0, H]]; for (let a = 0; a <= W + 6; a += 6) q.push([a, snow(a)]); q.push([W, H]); poly(q, '#dbe8f4'); g.strokeStyle = '#ffffff'; g.lineWidth = 2.4; g.beginPath(); q.slice(1, -1).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+  poly((() => { const z = [[0, H]]; for (let a = 0; a <= W + 6; a += 6) z.push([a, H - S * 0.2 + S * 0.08 * Math.sin(a / W * 7 + 2)]); z.push([W, H]); return z; })(), '#c3d6e9'); for (let i = 0; i < W / 26; i++) { const a = r() * W, b = mix(snow(a) + 10, H - 4, r()); g.strokeStyle = '#a9c1da'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + 7, b - 3, a + 14, b); g.stroke(); }
+  return snow;
+}
+/* a log cabin, w wide, with its floor at (a, b) in the middle */
+function cabin(g, a, b, w) {
+  const h = w * 0.42, o = (c, l = 1.6) => { g.strokeStyle = c; g.lineWidth = l; g.stroke(); }; g.lineJoin = 'round';
+  g.fillStyle = '#6d4a4a'; g.beginPath(); g.rect(a + w * 0.2, b - h * 2.02, w * 0.12, h * 0.7); g.fill(); o('#241722'); g.fillStyle = '#f3f8fd'; g.beginPath(); g.roundRect(a + w * 0.18, b - h * 2.1, w * 0.16, h * 0.14, 3); g.fill(); o('#241722', 1.2);
+  g.fillStyle = '#8a5a3c'; g.beginPath(); g.rect(a - w * 0.42, b - h, w * 0.84, h); g.fill(); g.strokeStyle = '#5a3626'; g.lineWidth = 1.4; g.beginPath(); for (let i = 1; i < 5; i++) { g.moveTo(a - w * 0.42, b - h * i / 5); g.lineTo(a + w * 0.42, b - h * i / 5); } g.stroke(); g.beginPath(); g.rect(a - w * 0.42, b - h, w * 0.84, h); o('#241722');
+  g.beginPath(); g.moveTo(a - w * 0.55, b - h * 0.92); g.lineTo(a - w * 0.3, b - h * 1.72); g.lineTo(a + w * 0.3, b - h * 1.72); g.lineTo(a + w * 0.55, b - h * 0.92); g.quadraticCurveTo(a + w * 0.45, b - h * 0.78, a + w * 0.32, b - h * 0.9); g.quadraticCurveTo(a + w * 0.18, b - h * 0.74, a + w * 0.02, b - h * 0.9); g.quadraticCurveTo(a - w * 0.14, b - h * 0.76, a - w * 0.28, b - h * 0.9); g.quadraticCurveTo(a - w * 0.42, b - h * 0.76, a - w * 0.55, b - h * 0.92); g.closePath(); g.fillStyle = '#f3f8fd'; g.fill(); o('#241722');
+  for (const u of [-0.28, 0.14]) { g.fillStyle = '#ffd66b'; g.beginPath(); g.rect(a + u * w, b - h * 0.64, w * 0.16, h * 0.34); g.fill(); o('#241722'); g.beginPath(); g.moveTo(a + (u + 0.08) * w, b - h * 0.64); g.lineTo(a + (u + 0.08) * w, b - h * 0.3); g.moveTo(a + u * w, b - h * 0.47); g.lineTo(a + (u + 0.16) * w, b - h * 0.47); o('#7a4a2a', 1.3); }
+  g.fillStyle = '#5b2f2f'; g.beginPath(); g.rect(a - w * 0.07, b - h * 0.62, w * 0.14, h * 0.62); g.fill(); o('#241722'); disc(g, a + w * 0.04, b - h * 0.3, 1.5, '#ffd66b', null); g.fillStyle = '#eaf2fa'; g.beginPath(); g.moveTo(a - w * 0.5, b + 4); g.quadraticCurveTo(a - w * 0.3, b - h * 0.16, a - w * 0.09, b + 1); g.lineTo(a + w * 0.09, b + 1); g.quadraticCurveTo(a + w * 0.3, b - h * 0.18, a + w * 0.52, b + 4); g.closePath(); g.fill();
+}
+/* one bear's arm: from the shoulder s, bending at the elbow e, to the paw p. o.open: the near arm has no line at the shoulder, so it grows out of the body. o.pads: show the paw's pads */
+function arm(x, s, e, p, fill, edge, lw, o) {
+  const at = t => [0, 1].map(i => (1 - t) ** 2 * s[i] + 2 * t * (1 - t) * (2 * e[i] - (s[i] + p[i]) / 2) + t * t * p[i]), L = [], Q = [], N = 24, R = 7.2;
+  for (let i = 0; i <= N; i++) { const t = i / N, [a, b] = at(t), [c, d] = at(t + 0.01), n = Math.hypot(c - a, d - b) || 1, w = 8.6 - 2.8 * ease(t * 1.15), u = (d - b) / n * w, v = -(c - a) / n * w; L.push([a + u, b + v]); Q.push([a - u, b - v]); }
+  const pts = g => g.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)), paw = () => { x.beginPath(); x.arc(p[0], p[1], R, 0, TAU); };
+  /* the outline first, twice as wide, then the fill over its inner half, so the paw joins the wrist with no line between them */
+  x.strokeStyle = edge; x.lineWidth = lw * 2; paw(); x.stroke(); x.lineCap = 'butt'; for (const [g, c] of [[L, o.open ? o.open[0] : 0], [Q, o.open ? o.open[1] : 0]]) { x.beginPath(); pts(g.slice(c)); x.stroke(); } x.lineCap = 'round';
+  x.fillStyle = fill; x.beginPath(); pts([...L, ...Q.slice().reverse()]); x.closePath(); x.fill(); paw(); x.fill();
+  const [a, b] = at(0.86); x.save(); x.translate(...p); x.rotate(Math.atan2(p[1] - b, p[0] - a));
+  if (o.pads) { x.fillStyle = '#5b6b80'; x.beginPath(); x.ellipse(-0.8, 0, 2.5, 3.2, 0, 0, TAU); x.fill(); for (const k of [-0.95, -0.32, 0.32, 0.95]) { x.beginPath(); x.arc(4.4 * Math.cos(k), 4.6 * Math.sin(k), 1.1, 0, TAU); x.fill(); } }
+  else if (!o.tiny) { x.strokeStyle = edge; x.lineWidth = lw * 0.8; for (const k of [-0.38, 0.38]) { x.beginPath(); x.moveTo(R * 0.98 * Math.cos(k), R * 0.98 * Math.sin(k)); x.lineTo(R * 0.55 * Math.cos(k), R * 0.55 * Math.sin(k)); x.stroke(); } }
+  x.restore();
+}
+/* a polar bear sitting in the snow, facing right, 100 high with its seat at (a, b). m.joy: 0 calm to 1 cheering, m.sad: 0 to 1 let down, m.look: how far its head tips up, in radians, m.wave: -1 to 1, m.blink, m.head: size of the head */
+function bear(x, a, b, h, m) {
+  const F = '#f4f8fb', S = '#cfdeeb', E = INK, RD = '#d8434f', DR = '#a92c3b', k = h / 100, w = clamp(h * 0.024, 1, 2) / k, { joy, sad, wave } = m, z = (d, fl, st = E, l = w) => { const p = Game.path(d); if (fl) { x.fillStyle = fl; x.fill(p); } if (st) { x.strokeStyle = st; x.lineWidth = l; x.stroke(p); } }, go = (p, q, u) => [mix(p[0], q[0], u), mix(p[1], q[1], u)], up = wave * 2.6 * joy;
+  x.save(); x.translate(a, b); x.scale(k, k); x.lineJoin = x.lineCap = 'round';
+  /* the tail, then the far arm, behind the body */
+  z('M-29-10C-36-15-41-9-37-4C-34 0-28-1-26-6Z', F);
+  arm(x, [13, -40], go([12, -31], [27, -37 - up * 0.4], joy), go([10, -21], [39, -51 - up], joy), S, E, w, { pads: joy > 0.6, tiny: h < 40 });
+  z('M-28 2C-38-17-34-43-20-56C-11-64 9-65 16-55C25-42 27-20 24 2Z', F);
+  z('M-26.800 0.900C-35.500-18-32-41-20-53C-25-34-24-15-16 0.900Z', S, null);
+  /* the near leg and its foot */
+  z('M-15 2C-23-8-18-25-4-25.500C8-26 14-16 11-6L23-7.500C31-8.500 34 1 27.500 2Z', F); z('M22.500-3.500L24 0M26.500-4L28-0.500', null, E, w * 0.8);
+  /* the head turns on the neck, which goes down into the scarf */
+  x.save(); x.translate(1, -58); x.rotate(-m.look); x.scale(m.head, m.head); x.translate(-1, 58);
+  z('M3-86C0-99 14-102 15-91L13-84Z', S);
+  /* where the neck goes into the scarf, which stays put while the head turns */
+  const N = (p, q) => { const c = Math.cos(m.look), s = Math.sin(m.look), u = (p - 1) / m.head, v = (q + 58) / m.head; return [1 + u * c - v * s, -58 + u * s + v * c]; }, T = N(16, -52), K1 = N(-21, -51), K2 = N(4, -48), n1 = K1.map(v => v.toFixed(2)).join(' ');
+  const open = 0.5 * joy, C0 = [23, -67], r = (p, q) => { const c = Math.cos(open), s = Math.sin(open); return [C0[0] + (p - 23) * c - (q + 67) * s, C0[1] + (p - 23) * s + (q + 67) * c]; }, B = (...q) => x.bezierCurveTo(...r(q[0], q[1]), ...r(q[2], q[3]), ...r(q[4], q[5]));
+  /* inside the mouth, then the tongue */
+  if (open > 0.02) { x.beginPath(); x.moveTo(...C0); x.lineTo(40, -67); const q = r(38, -65.5), n = go([40, -67], q, 0.5); x.quadraticCurveTo(n[0] - 1.5, n[1], ...q); x.closePath(); x.fillStyle = '#7c2436'; x.fill(); x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.save(); x.beginPath(); x.moveTo(...C0); x.lineTo(39, -67); x.lineTo(...r(38, -64)); x.closePath(); x.clip(); x.translate(...C0); x.rotate(open); x.fillStyle = '#ef8d95'; x.beginPath(); x.ellipse(8.4, 0.9, 5, 2.4 * joy, 0, 0, TAU); x.fill(); x.restore(); }
+  /* the lower jaw swings from the corner of the mouth, and the throat follows it */
+  x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); { const p = r(27, -57.4), q = T; x.quadraticCurveTo(...p, ...q); } x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.lineTo(...K2); x.lineTo(12, -70); x.closePath(); x.fillStyle = F; x.fill(); x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); x.quadraticCurveTo(...r(27, -57.4), ...T); x.stroke();
+  { const d = `M${n1}C-24-72-14-92 5-92C14-92 20-87.500 24-82C32-82 40-80.500 43.500-77C47-73 45-67.500 40-66.500C35-65.500 28-65 23-67`; z(d + `C19-64 16-60 ${K2.map(v => v.toFixed(2)).join(' ')}Z`, F, null); z(d, null); }
+  { const e = N(-9, -49), g = N(-19.5, -51); z(`M${g[0].toFixed(2)} ${g[1].toFixed(2)}C-22-71-16-85-6-89.500C-13-77-12-64 ${e[0].toFixed(2)} ${e[1].toFixed(2)}Z`, S, null); }
+  z('M-13-81C-21-91-10-100-2.500-89C-5-85-9-82-13-81Z', F, null); z('M-13-81C-21-91-10-100-2.500-89', null); z('M-12-84C-15-90-9-93.500-5.500-88.500C-7.500-86-9.500-84.500-12-84Z', '#e3a9ae', null);
+  z('M39.500-79.500C43-81 47.500-78 46-74.500C44-71.500 39.500-73 39-76Z', E, null); if (h > 60) z('M41-77.800C42-78.600 43.200-78.300 43.800-77.600', null, '#8fa3bd', w * 0.6);
+  /* the corner of the mouth, then the eye and brow */
+  if (sad > 0.5) z('M27-66.300C24-66.800 21-65 19.500-62', null, E, w); else z('M23.500-67C21.500-67.500 20.300-69 20-71', null, E, w * 0.9);
+  if (joy > 0.5) { x.fillStyle = 'rgba(240,130,140,.45)'; x.beginPath(); x.ellipse(13.5, -70.5, 4, 2.6, 0, 0, TAU); x.fill(); z('M12.500-77.500C14-82 19-82 20.500-77.500', null, E, w * 1.15); }
+  else if (m.blink) z('M13.500-78C15.500-76.500 18-76.500 20-78', null, E, w * 1.1); else { disc(x, 16.5, -78, 2.7, E, null); disc(x, 17.4, -79, 0.95, '#fff', null); }
+  if (sad > 0.5) z('M11.500-83C14-85.500 16.500-86.500 19.500-86', null, E, w * 0.9);
+  x.restore();
+  /* the scarf: one end hangs down the chest, the rest goes round the neck */
+  z('M11-49C14-44 17-39 18-31.500L9.500-29.500C9-36 6-42 3-47Z', RD); z('M17.300-35L9.300-32.800', null, '#f4f8fb', 2);
+  z('M-24.500-58C-12-48 8-47 20-56C22.500-54 22.500-49.500 20.500-47C8-38.500-14-39.500-26.500-50C-28-53-27-56.500-24.500-58Z', RD); z('M-20-51C-8-43.500 7-43 17-49', null, DR, w * 0.9);
+  /* the near arm, from the shoulder, in front of the scarf */
+  arm(x, [-6, -35.5 + 3 * joy], go([-0.5 - 1.5 * sad, -25], [9, -29 + up * 0.4], joy), go([10.5 - 1.5 * sad, -20 + 2 * sad], [23, -41 + up], joy), F, E, w, { open: joy > 0.4 ? [7, 2] : [9, 6], pads: joy > 0.6, tiny: h < 40 });
+  x.restore();
+}
+/* one curtain of the aurora: pointed rays along a wavy lower edge, in flat steps of colour. up: how far it has spread, 0 to 1 */
+const STEP = [[1, '#b04fc0', 0.16, '#3d6fc4', 0.14], [0.8, '#7c5ce0', 0.2, '#3a86c8', 0.16], [0.6, '#2c9fc4', 0.3, '#2ea6b0', 0.2], [0.42, '#2bd39a', 0.45, '#35c894', 0.28], [0.24, '#5cf08c', 0.65, '#5fe49a', 0.36], [0.08, '#caffb8', 0.8, '#a8f5b4', 0.5]];
+function curtain(x, W, y, h, k, now, up, bright) {
+  if (up <= 0) return; const t = reduce ? 0 : now, st = 4, P = [], cusp = v => 1 - Math.abs(Math.sin(v)) ** 0.75, mid = W * (0.35 + 0.15 * k % 0.5);
+  for (let a = -8; a <= W + 8; a += st) { const near = ease((up * 1.6 - Math.abs(a - mid) / W) * 2.2), b = y + 14 * Math.sin(a / 83 + k + t * 0.4) + 6 * Math.sin(a / 31 + k * 2 - t * 0.55), q = 0.42 + 0.16 * Math.sin(a / 47 + k * 3 + t * 0.35) + 0.3 * cusp(a / 27 + k + t * 0.16) + 0.16 * cusp(a / 11.3 + k * 2 - t * 0.22); P.push([a, b, h * q * near]); }
+  x.save(); for (const [u, c1, a1, c2, a2] of STEP) { x.beginPath(); P.forEach(([a, b, q], i) => x[i ? 'lineTo' : 'moveTo'](a, b - (u < 0.1 ? Math.min(q, 5) : q * u))); for (let i = P.length - 1; i >= 0; i--) x.lineTo(P[i][0], P[i][1]); x.closePath(); x.globalAlpha = bright ? a1 : a2; x.fillStyle = bright ? c1 : c2; x.fill(); } x.restore();
+}
+/* a patch of oxygen: a few O₂ molecules in a wisp. on: 0 dark, 1 glowing */
+const MOL = [[-0.42, -0.2, 0.4], [0.34, -0.38, -0.7], [0.05, 0.12, 0.1], [-0.36, 0.46, -0.4], [0.48, 0.34, 1]];
+function oxygen(x, a, b, rw, rh, on, now, k) {
+  x.save(); const w = rw * 1.32, h = rh * 1.2; if (on > 0) { const p = 1 + 0.05 * Math.sin(now * 5 + k); x.globalAlpha = 0.28 * on; disc(x, a, b, w * 2.1 * p, '#6dff9a', null); x.globalAlpha = 0.4 * on; disc(x, a, b, w * 1.55 * p, '#8dffac', null); x.globalAlpha = 1; }
+  x.beginPath(); x.moveTo(a - w, b + h * 0.18); x.bezierCurveTo(a - w * 1.25, b - h * 0.5, a - w * 0.7, b - h * 1.02, a - w * 0.28, b - h * 0.8); x.bezierCurveTo(a - w * 0.05, b - h * 1.25, a + w * 0.72, b - h * 1.18, a + w * 0.72, b - h * 0.62); x.bezierCurveTo(a + w * 1.25, b - h * 0.55, a + w * 1.25, b + h * 0.42, a + w * 0.82, b + h * 0.52); x.bezierCurveTo(a + w * 0.72, b + h * 1.12, a + w * 0.02, b + h * 1.2, a - w * 0.14, b + h * 0.84); x.bezierCurveTo(a - w * 0.62, b + h * 1.16, a - w * 1.12, b + h * 0.8, a - w, b + h * 0.18); x.closePath(); x.fillStyle = on ? '#7dffa6' : '#35608f'; x.fill(); x.strokeStyle = on ? '#eafff0' : '#9cc6ec'; x.lineWidth = 1.8; x.stroke();
+  const q = Math.min(w, h) * 0.2; MOL.forEach(([u, v, g], i) => { const c = a + u * w * 1.05, d = b + v * h * 1.05, s = Math.sin(now * 1.4 + i * 2 + k) * 0.3 * (reduce ? 0 : 1) + g; for (const e of [-1, 1]) disc(x, c + e * q * 0.72 * Math.cos(s), d + e * q * 0.72 * Math.sin(s), q, on ? '#ffffff' : '#d9ecff', on ? '#1d8a53' : INK, 1.2); }); x.restore();
+}
+function ball(x, a, b, r, ion) { disc(x, a, b, r + 1.4, '#0a101d', null); disc(x, a, b, r, '#d92b45', '#fff', 1.6); if (ion.sg === '+') { x.strokeStyle = '#fff'; x.lineWidth = r * 0.3; x.lineCap = 'butt'; const k = r * 0.52; x.beginPath(); x.moveTo(a - k, b); x.lineTo(a + k, b); x.moveTo(a, b - k); x.lineTo(a, b + k); x.stroke(); } else txt(x, '2+', a, b + 0.5, { a: 'center', s: r * 1.12, w: 800, c: '#fff' }); }
+
+function draw(dt, now) {
+  const { x, W, H } = simFit($('view'), 0.7, 1.05, 640), nar = W < 600, G0 = Math.round(H * (nar ? 0.81 : 0.775)), [vp, vl] = speeds(), st = K.st;
+  $('gvpo').textContent = f(vp / 1e6, 2) + ' × 10⁶ m/s'; $('gvlo').textContent = f(vl / 1e6, 3) + ' × 10⁶ m/s';
+  let snow = null; Game.put(x, Game.sheet(x, 'sky', nar, W, H, g => sky(g, W, H, G0, nar)), 0, 0); const paint = Game.sheet(x, 'land', nar, W, H, g => { land.y = land(g, W, H, G0, nar); const a = W * (nar ? 0.8 : 0.79); spruce(g, a - (nar ? 58 : 92), land.y(a - 70) + 8, nar ? 48 : 78); spruce(g, a + (nar ? 40 : 74), land.y(a + 60) + 4, nar ? 42 : 66); cabin(g, a, land.y(a) + (nar ? 9 : 14), nar ? 56 : 88); spruce(g, W * 0.035, land.y(W * 0.035) + 8, nar ? 46 : 74); spruce(g, W * (nar ? 0.5 : 0.47), land.y(W * 0.47) + 5, nar ? 34 : 54); }); snow = land.y;
+  /* time */
+  if (st === 'fly') K.t += dt / TURN * K.F.T; else K.t += dt; const fly = st === 'fly' ? K.t : st === 'done' ? K.end : 0; if (st !== 'aim') K.hits.forEach((h, k) => { if (h !== null && fly >= h) { if (!K.lit[k] && dt) Sfx.play('ding', { rate: [1, 1.122, 1.26][k] }); /* each patch rings softly as it lights, one step higher */ K.lit[k] += dt; } });
+  /* the aurora goes behind the hills: one curtain for each patch that glows */
+  const n = K.lit.map(v => ease(v / 1.6)), all = st === 'done' && K.win ? 1 : 0; K.glow = mix(K.glow, all, 1 - Math.exp(-dt * 1.6));
+  if (n.some(v => v > 0)) { curtain(x, W, G0 * 0.6, G0 * 0.44, 0.4, now, n[0], 0); curtain(x, W, G0 * 0.76, G0 * 0.5, 2.1, now, n[1], 0); curtain(x, W, G0 * 0.9, G0 * (0.56 + 0.08 * K.glow), 4, now, n[2], 1); }
+  Game.put(x, paint, 0, 0); { const a = 0.08 * n[0] + 0.05 * n[1] + 0.07 * K.glow; if (a > 0.002) { x.save(); x.globalAlpha = a; x.fillStyle = '#4dff98'; x.fillRect(0, G0 + 5, W, H); x.restore(); } }
+  /* smoke from the cabin */
+  { const a = W * (nar ? 0.8 : 0.79) + (nar ? 56 : 88) * 0.26, b = snow(W * (nar ? 0.8 : 0.79)) + (nar ? 9 : 14) - (nar ? 56 : 88) * 0.9, k = nar ? 0.65 : 1; for (let i = 0; i < 4; i++) { const u = ((reduce ? 0.3 : now * 0.16) + i / 4) % 1; x.globalAlpha = 0.5 * Math.sin(u * Math.PI); disc(x, a + (10 * u + 5 * Math.sin(u * 5 + i)) * k, b - 34 * u * k, (3 + 6 * u) * k, '#c7d6e6', null); } x.globalAlpha = 1; }
+  { /* the bears watch the charge, cheer for a win and droop after a miss */
+    const M = K.mood, go = (n, v, q) => { M[n] = dt ? mix(M[n], v, 1 - Math.exp(-dt * q)) : M[n]; }, done = st === 'done', q = K.eye || [W * 0.3, 90], h = nar ? 50 : 78, a = W * 0.2, y = snow(a) + (nar ? 20 : 34), t = reduce ? 0 : now;
+    go('joy', done && K.win ? 1 : 0, 7); go('sad', done && !K.win ? 1 : 0, 5);
+    for (const [u, r] of [[0, h * 0.42], [h * 0.92, h * 0.26]]) { x.fillStyle = 'rgba(90,120,160,.35)'; x.beginPath(); x.ellipse(a + u, y + 2 + (u ? 4 : 0), r, r * 0.17, 0, 0, TAU); x.fill(); }
+    [[0, 0, h, 1, 0], [h * 0.92, 4, h * 0.56, 1.14, 1]].forEach(([u, v, k, head, i]) => { const tip = clamp(Math.atan2(y - k * 0.75 - q[1], Math.max(20, q[0] - a - u)), 0.12, 0.5), n = 'look' + i; go(n, M.sad > 0.3 && done ? -0.25 : done && K.win ? 0.3 : tip, 6); bear(x, a + u, y + v - (reduce ? 0 : 2.2 * M.joy * Math.abs(Math.sin(t * 5 + i))) * k / 78, k, { joy: M.joy, sad: M.sad, look: M[n], wave: Math.sin(t * 9 + i * 1.3), blink: !reduce && (t + i * 1.7) % 4.3 < 0.13, head }); });
+  }
+
+  /* ---------- the flight, drawn to one scale. A little to the left and down is [out] */
+  const top = nar ? 94 : 96, s = (G0 - (nar ? 26 : 40) - top) / (2.5 * R.p + TALL * R.p * 1.3), Ap = R.A * s, infoW = nar ? 134 : 210, free = W - infoW - (nar ? 10 : 24), block = Ap + (nar ? 74 : 104), Sx = Math.max(nar ? 60 : 100, (free - block) / 2 + (nar ? 24 : 40)), Z = [-0.32, 0.24], at = ([a, z, d]) => [Sx + (a + Z[0] * z) * s, top + (d + Z[1] * z) * s], cx = Sx + Ap / 2, big = nar ? 13 : 15.5, F = K.F;
+  /* the field: straight down, one line through the middle of the patches' circle */
+  const xl = [Math.max(nar ? 9 : 26, Sx - (nar ? 51 : 100)), cx, Sx + Ap + (nar ? 88 : 132)], fieldLine = (a, al) => { x.save(); x.globalAlpha = al; line(x, [[a, top - (nar ? 18 : 22)], [a, G0 - 16]], '#b79cff', nar ? 1.4 : 1.8); for (const u of [0.24, 0.56, 0.88]) { const y = mix(top, G0 - 20, u); arrow(x, a, y - 12, a, y, '#b79cff', nar ? 2 : 2.6); } x.restore(); };
+  fieldLine(xl[0], 0.6); fieldLine(xl[2], 0.6);
+  const trail = front => { if (st === 'aim') return; const m = 40, N = Math.max(1, Math.ceil(fly / F.T * m)); let q = []; const put = () => { if (q.length > 1) { if (front) line(x, q, 'rgba(8,14,30,.85)', nar ? 6 : 7.5); line(x, q, front ? '#ffd23f' : '#c08a3e', front ? (nar ? 2.8 : 3.6) : (nar ? 2 : 2.6)); } q = []; }; for (let i = 0; i <= N; i++) { const t = fly * i / N, mid = fly * (i + 0.5) / N; q.push(at(F.at(t))); if (i === N || (Math.sin(F.w * mid) >= 0) !== front) put(); } };
+  x.save(); x.beginPath(); x.rect(0, 0, W, G0 + 2); x.clip(); trail(false); fieldLine(cx, 0.5); trail.done = 1;
+  for (let k = 0; k < 3; k++) { const [a, b] = at([R.A, 0, (k + 0.5) * R.p]); oxygen(x, a, b, WIDE * R.A * s, TALL * R.p * s, st !== 'aim' && K.lit[k] > 0 ? 1 : 0, now, k); }
+  trail(true); x.restore();
+  const p0 = at(st === 'aim' ? [0, 0, 0] : F.at(fly)), rb = nar ? 9 : 12;
+  if (st === 'aim') { /* its two velocities, each to the same scale */
+    const kv = nar ? 12 : 22, v1 = vp / 1e6 * kv, v2 = vl / 1e6 * kv, u = Math.hypot(...Z), dx = Z[0] / u, dy = Z[1] / u, e1 = [p0[0] + dx * (rb + v1), p0[1] + dy * (rb + v1)], e2 = [p0[0], p0[1] + rb + v2];
+    arrow(x, p0[0] + dx * rb, p0[1] + dy * rb, ...e1, C.GN, nar ? 2.6 : 3.4); arrow(x, p0[0], p0[1] + rb, ...e2, C.GN, nar ? 2.6 : 3.4); vsym(x, 'per', e1[0] - (nar ? 2 : 4), e1[1] + (nar ? 14 : 17), big, C.GN); vsym(x, 'par', e2[0] + (nar ? 5 : 7), e2[1] - 2, big, C.GN); }
+  ball(x, ...p0, rb, R.ion); K.eye = p0;
+  /* what is given */
+  if (st === 'aim') {
+    const yA = top - (nar ? 24 : 30), dim = (a, b, c, d) => { arrow(x, (a + c) / 2, (b + d) / 2, a, b, '#fff', 2); arrow(x, (a + c) / 2, (b + d) / 2, c, d, '#fff', 2); }; dim(Sx, yA, Sx + Ap, yA); line(x, [[Sx, yA - 5], [Sx, top - rb - 4]], 'rgba(255,255,255,.55)', 1.3, [4, 4]); line(x, [[Sx + Ap, yA - 5], [Sx + Ap, top + (0.5 - TALL * 1.4) * R.p * s]], 'rgba(255,255,255,.55)', 1.3, [4, 4]); Game.label(x, R.A.toLocaleString('en-CA') + ' m', cx, yA - 11, { s: big });
+    const X1 = Sx + Ap + WIDE * R.A * s * 1.7 + (nar ? 10 : 16), y1 = top + 0.5 * R.p * s, y2 = top + 1.5 * R.p * s; dim(X1, y1, X1, y2); for (const y of [y1, y2]) line(x, [[X1 - 5, y], [X1 + 5, y]], '#fff', 1.5); Game.label(x, R.p.toLocaleString('en-CA') + ' m', X1 + (nar ? 6 : 9), (y1 + y2) / 2, { a: 'left', s: big }); }
+  sym(x, 'B', '', xl[0], top - (nar ? 28 : 34), { a: 'center', c: '#cbb8ff', s: nar ? 14 : 17 });
+  if (st === 'aim' || Sx + 2 * F.r * s < W - infoW - 12) {
+    const rx = W - (nar ? 8 : 20), y = nar ? 76 : 96, g = nar ? 18 : 24, L = (t, i, c = '#fff', w = 700) => Game.label(x, t, rx, y + i * g, { a: 'right', s: nar ? 12.5 : 15.5, w, c }); L(R.ion.name, 0, '#ffb3a7', 800); L('m = ' + R.ion.ms + ' kg', 1); L('q = +' + R.ion.qs + ' C', 2); const t = ' = ' + f(R.B * 1e5, 1) + ' × 10⁻⁵ T', w = width(x, t, nar ? 12.5 : 15.5, 700); L(t.trim(), 3, '#cbb8ff'); sym(x, 'B', '', rx - w - 1, y + 3 * g + 1, { a: 'right', c: '#cbb8ff', s: nar ? 12.5 : 15.5 }); }
+  if (st === 'fly' && fly >= K.end) over(); else if (passed()) over(true); Game.banner(x, W, nar);
+  tiles($('gout'), [['Charge', R.ion.name, 1], ['Mass m', unit(R.ion.ms, 'kg')], ['Charge q', unit('+' + R.ion.qs, 'C')], ['Magnetic field <span class="v">B</span>', unit(f(R.B * 1e5, 1) + ' × 10⁻⁵', 'T') + ' [down]', 1], ['Distance across', unit(R.A.toLocaleString('en-CA'), 'm')], ['Between patches', unit(R.p.toLocaleString('en-CA'), 'm')]]);
+}
+fresh(); let kept = null;
+Game.setup({ canvas: 'view', aria: 'A snowy night with two polar bears and a cabin. High above, a charge circles down along Earth’s magnetic field toward three patches of oxygen. The distance across and the distance between the patches are marked.', draw(dt, t) { const v = window.__helix.view; if (!kept) kept = { yaw: v.yaw, pitch: v.pitch }; draw(dt, t); }, leave() { if (kept) Object.assign(window.__helix.view, kept); kept = null; } });
+window.GameTest = { K, bear, get R() { return R; }, set R(v) { R = v; aim(); }, flight, judge, best, why, fresh, go, aim };
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'vp', from: 1, to: 2, base: { b: 0.06, e: 200, vl: 0.5 }, run: false, read: 'Period', name: 'the time for one turn, T', say: 'The speed across the field v<sub>⊥</sub> doubles.' },
+    { control: 'e', from: 0, to: 400, base: { b: 0.06, vp: 3, vl: 0.5 }, run: false, read: 'Radius', name: 'the radius r', say: 'The electric field goes from 0 to 400 N/C [right].' },
+    { control: 'b', from: 0.04, to: 0.08, base: { e: 200, vp: 2, vl: 0.5 }, run: false, read: 'Radius', name: 'the radius r', say: 'The magnetic field goes from 0.04 T to 0.08 T.' },
+  ],
+  mystery: { control: 'b', name: 'the magnetic field strength B', unit: 'T', min: 0.04, max: 0.1, hide: ['Period'], how: 'Change v<sub>⊥</sub>, read the radius, and work it out.' },
+  real: { 'Radius': 0.02, 'Period': 0.02, 'Pitch': 0.02, 'Velocity along': 0.02 },
+  table: { skip: ['gvp', 'gvl'], first: [{ name: 'Charge', get: () => Lab.picked('#ch button') }, { name: 'B direction', get: () => ['[left]', '—', '[right]'][Math.sign(+document.getElementById('b').value) + 1] }, { name: 'ε direction', get: () => ['[left]', '—', '[right]'][Math.sign(+document.getElementById('e').value) + 1] }, { name: 'v∥i direction', get: () => ['[left]', '—', '[right]'][Math.sign(+document.getElementById('vl').value) + 1] }], read: ['Radius', 'Period', 'Pitch', 'Velocity along+', 'Ek'] },
+});
+</script>
+</body>
+</html>
