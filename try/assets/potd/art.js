@@ -78,6 +78,14 @@
                                G.half(u) half the width of the strings' band, G.peg(c, i, turn, tone) draws one peg (for a peg that turns), G.string(c, i, col, thick, wave) draws
                                string i from pin to post, wave(u) px it is pushed up between saddle and nut.
 
+   SOUND, LIGHT, GENERATOR
+     speaker(c, x, y, w, o)    bookshelf loudspeaker: woofer (steel rim, rubber surround, cone with a ring, dust cap) and tweeter. o.view 'front' (x = middle, y = floor, o.h tall) |
+                               'above' (floor plans: x = front edge of the base, y = middle, w across, o.d depth, o.h height; the top and the front face show, heights lean back by half) |
+                               'side' (the sound waves demo's speaker, x = rim, y = middle, w = rim height). o.col cabinet ('#a9744a' wood), o.dir, o.push (-1 to 1). Returns { cone }
+     lamp(c, x, y, s, ang, o)  the photoelectric puzzles' lab lamp head, pivot at (x, y), pointing ang; o.floor adds a pole and base; o.col lens, o.on 0 to 1;
+                               o.view 'above' (x = front edge of its base, y = middle, s across, o.dir). Returns the lens middle
+     generator(c, cx, cy, a, o) coil.js (AC generator and AC motor page): coil between magnet blocks, slip rings (o.rings 'split'), brushes, depth sorted; o.phi coil angle, o.nar,
+                               o.I and o.run (+ charges on the coil), o.crank, o.lead(c, 'L' | 'R', end, otherEnd) draws each outside wire at its depth. Returns { bl, br, P }
    Helpers also exported: TAU, INK, EDGE, shade(hex, k) (k > 0 lighter, < 0 darker), path, seg, poly, disc, rbox (rounded box) */
 window.PotdArt = (() => {
   const TAU = Math.PI * 2, INK = '#0a101d', DARK = '#0b1220', EDGE = '#f1f5fb', STEEL = '#aebacb', IRON = '#5d6b82', SKIN = '#e8b98f', FONT = '"Hanken Grotesk",system-ui,sans-serif';
@@ -910,7 +918,7 @@ window.PotdArt = (() => {
     warm: { side: '#7a3f22', bind: '#fbeccb', trim: '#4a281a', top: ['#efb765', '#efb765'], band: '#e2a552', grain: '150,88,30', ga: 1, shine: 'rgba(255,240,200,.32)', guard: '#6b2f1c', spot: '#3d1a12', ring: '#1f7f86', dots: '#ffcf5c', hole: '#1c1113', inside: '#3b2118',
       bridge: '#54301f', bridgeHi: '#6d4129', bone: '#fff4dc', head: '#5b2f1e', headHi: '#6e3b25', board: '#3a2430', boardLo: '#2f1c28', inlay: '#f6e6c4', fret: '#d5dce3', button: '#fff1d2', shaft: '#c9d2dc', tuner: ['#8f9cab', '#e6ecf2', '#5d6876'], halo: null },
     calm: { side: '#4b3b32', bind: '#e6decd', trim: '#43352f', top: ['#c6a67a', '#ae8d61'], band: null, grain: '92,64,34', ga: 0.55, shine: 'rgba(255,240,215,.16)', guard: '#5a473c', spot: null, ring: '#ae8d61', dots: '#e6decd', hole: '#131a28', inside: '#1d2638',
-      bridge: '#43352f', bridgeHi: '#4f4038', bone: '#e4ebf5', head: '#43352f', headHi: '#4d3e37', board: '#26324a', boardLo: '#212c42', inlay: '#8fa3c4', fret: '#b9c7dd', button: '#cdd8ea', shaft: '#a9bbd8', tuner: ['#8296b8', '#e4ebf5', '#43546f'], halo: '#dfe8f5' },
+      bridge: '#43352f', bridgeHi: '#4f4038', bone: '#e4ebf5', head: '#43352f', headHi: '#4d3e37', board: '#5a3f2e', boardLo: '#4c3426', inlay: '#efe5cf', fret: '#d7dee8', button: '#cdd8ea', shaft: '#a9bbd8', tuner: ['#8296b8', '#e4ebf5', '#43546f'], halo: '#dfe8f5' },
   };
   const GHALF = [[-0.311, 0], [-0.311, -0.64, -0.25, -1, -0.125, -1], [0.005, -1, 0.05, -0.655, 0.14, -0.645], [0.2, -0.64, 0.235, -0.755, 0.305, -0.755], [0.385, -0.755, 0.4454, -0.6, 0.4454, -0.28]];
   function guitar(c, x, y, S, o = {}) {
@@ -966,7 +974,7 @@ window.PotdArt = (() => {
     for (let i = 0; i < 6; i++) { oval(-bw * 1.12, ys(i, 0), Math.max(1.1, sp * 0.26)); fill(p.bone); ink(L * 0.4); }
     /* head */
     headShape(); fill(p.head); c.save(); c.clip(); if (detail) { c.fillStyle = p.headHi; c.beginPath(); c.moveTo(S, -hy * 1.2); c.lineTo(S + h * 1.1, -hy * 1.2); c.lineTo(S + h * 1.1, -hy * 0.1); c.quadraticCurveTo(S + h * 0.5, hy * 0.15, S, -hy * 0.2); c.fill(); } c.restore(); headShape(); ink(L);
-    /* neck: fretboard, inlays, frets, nut */
+    /* neck: fretboard, inlays, frets, nut. The calm fretboard is a dark wood brown (rosewood) a shade lighter than the head, so on the navy card it still reads as a neck */
     neck(); fill(p.board); c.save(); c.clip(); c.fillStyle = p.boardLo; c.fillRect(e20, ne * 0.35, S, ne); c.restore();
     for (const n of [3, 5, 7, 9, 12, 15, 17]) { const a = (FRET(n) + FRET(n - 1)) / 2 * S, d = Math.min(sp * 0.3, (FRET(n - 1) - FRET(n)) * S * 0.3); for (const q of n === 12 ? [-sp * 0.96, sp * 0.96] : [0]) { oval(a, q, d); fill(p.inlay); } }
     c.lineCap = 'butt'; for (let n = 1; n <= 20; n++) { const a = FRET(n) * S, q = half(FRET(n)); c.beginPath(); c.moveTo(a, -q); c.lineTo(a, q); ink(clamp(0.0042 * S, 1, 3.4), p.fret); }
@@ -975,6 +983,130 @@ window.PotdArt = (() => {
     if (o.pegs !== false) for (let i = 0; i < 6; i++) if (i !== o.skipPeg) peg(c, i, o.turn ? o.turn(i) : 0, o.tone && o.tone(i));
     if (o.strings !== false) for (let i = 0; i < 6; i++) if (!skip.includes(i)) string(c, i);
     return G;
+  }
+
+  /* ================= loudspeaker: a bookshelf speaker, in the demos' flat two-tone style ================= */
+  /* view 'front': x = middle, y = the floor or bench under its feet, w wide, o.h tall (2.4 w); a woofer (steel rim, rubber surround, cone with a ring, dust cap) low and a dome tweeter high.
+     view 'above': seen from above for a floor plan, the camera a little toward the way it faces (o.dir), so the top and the front face show and nothing else.
+       x = the front edge of its base on the floor, y = its middle, w = its width across (px), o.d its depth (0.45 w), o.h its height (0.8 w). Heights lean back by half
+       (a point h px up is drawn h/2 px toward the back), so the front face is a strip o.h/2 wide with the woofer on it as a narrow ellipse.
+     view 'side': seen from the side, facing o.dir: ring magnet, frame and cone (the sound waves demo's); x = the rim, y = the middle, w = the rim's height.
+     o.col cabinet colour (default the lab's dark blue; '#a9744a' is wood), o.push (cone pushed out, -1 to 1). Returns { cone: [px, py] } (the dust cap), and for 'above' top (the x of the top's front edge) */
+  function speaker(c, x, y, w, o = {}) {
+    const col = o.col || '#34405a', band = shade(col, -0.25), lite = shade(col, 0.15), edge = o.edge || '#dfe6f2', v = o.view || 'front', dir = o.dir || 1, push = clamp(o.push || 0, -1, 1);
+    const woofer = (cx, cy, rx, ry) => { const p = Math.max(0.8, Math.min(rx, ry) * 0.06), d = rx < ry ? -1 : 0, sh = push * rx * 0.12;
+      ell(c, cx, cy, rx + p, ry + p, '#aebacb', INK, 1.2); ell(c, cx, cy, rx - p * 0.6, ry - p * 0.6, '#0b1220'); ell(c, cx + sh, cy, rx * 0.8, ry * 0.8, '#3a4660', '#56637e', 1.2);
+      ell(c, cx + sh * 1.4, cy, rx * 0.55, ry * 0.55, null, '#2c3650', 1.2); ell(c, cx + sh * 1.8, cy, rx * 0.28, ry * 0.28, '#56637e', INK, 1); ell(c, cx + sh * 1.8 + rx * 0.1 * d, cy - ry * 0.1, Math.max(0.6, rx * 0.08), Math.max(0.6, ry * 0.08), 'rgba(255,255,255,.35)'); return [cx + sh * 1.8, cy]; };
+    return at(c, o, x, () => {
+      if (v === 'side') { const m = w / 38, sx = x; /* the sound waves demo's speaker, scaled so the rim is w tall */
+        rbox(c, sx - 30 * m, y - 9 * m, 9 * m, 18 * m, 2, '#3a4660', '#aebcd4', 1.3); c.fillStyle = '#56637e'; c.fillRect(sx - 28.5 * m, y - 7.5 * m, 6 * m, 2);
+        rbox(c, sx - 22 * m, y - 12 * m, 6 * m, 24 * m, 1.5, '#5b6c88', '#c3cfe2', 1.2);
+        const f = push * 3 * m, q = [[sx - 17 * m + f, y - 6.5 * m], [sx - 1 + f, y - 19 * m], [sx - 1 + f, y + 19 * m], [sx - 17 * m + f, y + 6.5 * m]];
+        poly(c, q, '#ff9f43'); poly(c, [[sx - 17 * m + f, y + 2 * m], [sx - 1 + f, y + 8 * m], [sx - 1 + f, y + 19 * m], [sx - 17 * m + f, y + 6.5 * m]], '#d9822b'); poly(c, [[sx - 17 * m + f, y - 6.5 * m], [sx - 1 + f, y - 19 * m], [sx - 1 + f, y - 15.5 * m], [sx - 17 * m + f, y - 4.5 * m]], '#ffc58a');
+        poly(c, q, null, EDGE, 1.4); seg(c, [[sx, y - 19 * m], [sx, y + 19 * m]], INK, 5 * m); seg(c, [[sx, y - 19 * m], [sx, y + 19 * m]], '#2c3950', 3 * m); c.beginPath(); c.ellipse(sx - 16 * m + f, y, 2.4 * m, 5 * m, 0, -Math.PI / 2, Math.PI / 2); c.fillStyle = '#3a4660'; c.fill();
+        return { cone: [x, y] }; }
+      if (v === 'above') { const d = o.d ?? w * 0.45, h = o.h ?? w * 0.8, q = h / 2, t = y - w / 2, f0 = x - q, b0 = x - d - q, r = Math.min(w * 0.34, h * 0.4), hc = h * 0.46;
+        /* the top (back), then the front face, whose edge with the top is the near top edge */
+        rbox(c, b0, t, d, w, 3, col); c.save(); rbox(c, b0, t, d, w, 3); c.clip(); c.fillStyle = lite; c.fillRect(b0 + 2, t + 2, d - 4, Math.max(1.4, w * 0.03)); c.fillStyle = shade(col, 0.12); c.fillRect(b0 + d * 0.15, t + 3, Math.max(1.4, d * 0.05), w - 6); c.restore(); rbox(c, b0, t, d, w, 3, null, edge, 1.5);
+        rbox(c, f0, t, q, w, 2, band); c.save(); rbox(c, f0, t, q, w, 2); c.clip(); c.fillStyle = shade(col, -0.4); c.fillRect(x - Math.max(1.5, q * 0.1), t, q, w); c.restore(); rbox(c, f0, t, q, w, 2, null, edge, 1.5);
+        const cone = woofer(x - hc / 2, y, r / 2, r);
+        return { cone, top: f0 }; }
+      const h = o.h ?? w * 2.4, top = y - h, l = x - w / 2, ch = h - Math.max(3, w * 0.05), R = w * 0.356, r2 = w * 0.156, fp = Math.max(3, w * 0.05);
+      for (const q of [0.2, 0.8]) rbox(c, l + w * q - fp, y - fp, fp * 2, fp, 1, '#1b2436');
+      rbox(c, l, top, w, ch, 4, col); c.save(); rbox(c, l, top, w, ch, 4); c.clip(); c.fillStyle = band; c.fillRect(l + w * 0.82, top, w, ch); c.fillStyle = lite; c.fillRect(l + 3, top + 2, w - 6, Math.max(1.6, w * 0.03)); c.restore(); rbox(c, l, top, w, ch, 4, null, edge, 1.6);
+      const cone = woofer(x, top + h * 0.557, R, R), ty = top + h * 0.163;
+      disc(c, x, ty, r2 + 1.5, '#aebacb', INK, 1.2); disc(c, x, ty, r2 - 0.5, '#1b2436'); disc(c, x, ty, r2 * 0.55, '#8b9ab3', INK, 1); disc(c, x - r2 * 0.15, ty - r2 * 0.15, r2 * 0.18, 'rgba(255,255,255,.5)');
+      return { cone, tweeter: [x, ty] };
+    });
+  }
+
+  /* ================= lamp: the lab lamp head of the photoelectric puzzles (dark housing, vents, a light strip, a steel bezel and a glowing lens) ================= */
+  /* side view: (x, y) = the pivot, s = its size (the head is 1.45 s long and 1.7 s x 0.85 tall), pointing ang (rad); o.floor (row of the floor) adds a steel pole on a base.
+     view 'above' (floor plans, the same camera as speaker 'above'): x = the front edge of its base, y = its middle, s = its width across, facing o.dir; o.h its height (0.9 s), o.d depth (1.15 s).
+     o.col lens colour ('#ffe680'), o.on (0 to 1, default 1: how lit the lens is). Returns the middle of the lens [px, py] */
+  function lamp(c, x, y, s, ang = 0, o = {}) {
+    const on = o.on ?? 1, lens = o.col || '#ffe680', glass = on > 0.5 ? lens : shade(lens === '#ffe680' ? '#b9bfcc' : lens, -0.35 * (1 - on)), ring = on > 0.5 ? '#fff' : '#8a8f9c';
+    c.save(); c.globalAlpha *= o.a ?? 1; c.lineJoin = c.lineCap = 'round'; let out;
+    if (o.view === 'above') { const dir = o.dir || 1, h = o.h ?? s * 0.9, d = o.d ?? s * 1.15, q = h / 2, t = y - s / 2, f0 = x - dir * q, b0 = f0 - dir * d, l = Math.min(b0, f0), cy = y, lx = x - dir * q / 2, rl = s * 0.38;
+      rbox(c, l, t, d, s, s * 0.22, '#2c3950'); c.save(); rbox(c, l, t, d, s, s * 0.22); c.clip(); c.fillStyle = '#4a5d7e'; c.fillRect(l + 2, t + 2, d - 4, Math.max(1.4, s * 0.07)); c.fillStyle = '#243049'; c.fillRect(l, t + s * 0.7, d, s);
+        for (let i = 0.18; i < 0.62; i += Math.max(0.09, 4.5 / d)) seg(c, [[f0 - dir * d * (1 - i), t + s * 0.28], [f0 - dir * d * (1 - i), t + s * 0.62]], '#16213a', 1.5, 'butt'); c.restore(); rbox(c, l, t, d, s, s * 0.22, null, EDGE, 1.4);
+      /* the front face (toward o.dir): the housing's dark front, a steel bezel ring seen at a slant on it, the lens in the ring */
+      rbox(c, Math.min(f0, x), t + s * 0.04, q, s * 0.92, s * 0.12, '#1c2740', EDGE, 1.3);
+      ell(c, lx, cy, rl / 2, rl, '#8b9ab3', EDGE, 1.3); ell(c, lx + dir * rl * 0.06, cy, rl * 0.36, rl * 0.72, glass, ring, 1); ell(c, lx - dir * rl * 0.04, cy - rl * 0.32, rl * 0.08, rl * 0.16, 'rgba(255,255,255,.7)');
+      out = [lx + dir * rl * 0.06, cy];
+    } else { const a = s, b = s * 0.764;
+      if (o.floor != null) { rbox(c, x - 0.145 * s, y, 0.291 * s, o.floor - y - 4, 2, '#8b9ab3', '#d6dfec', 1); rbox(c, x - 0.818 * s, o.floor - 5, 1.636 * s, 6, 1.5, '#46556e', '#a9b8ce', 1.2); }
+      c.translate(x, y); c.rotate(ang);
+      rbox(c, -a, -b * 0.85, a * 1.45, b * 1.7, 4, '#2c3950', EDGE, 1.5); c.fillStyle = '#243049'; c.fillRect(-a + 2, b * 0.3, a * 1.45 - 4, b * 0.45); c.fillStyle = '#4a5d7e'; c.fillRect(-a + 3, -b * 0.85 + 2, a * 1.45 - 6, 1.8);
+      for (let q = -a * 0.8; q < -a * 0.1; q += 4.5) seg(c, [[q, -b * 0.55], [q, b * 0.15]], '#16213a', 1.6, 'butt');
+      poly(c, [[a * 0.45, -b * 0.85], [a, -b], [a, b], [a * 0.45, b * 0.85]], '#8b9ab3', EDGE, 1.3); rbox(c, a - 3.5, -b * 0.8, 6, b * 1.6, 2, glass, ring, 1); disc(c, 0, 0, Math.max(2.5, 0.164 * s), '#5d6b82', EDGE, 1);
+      out = [x + Math.cos(ang) * (a + 2.5), y + Math.sin(ang) * (a + 2.5)]; }
+    c.restore(); return out;
+  }
+
+  /* ================= generator: coil.js (the AC generator and AC motor page), its raised corner view and drawing order, without the labels and arrows =================
+     A coil turns on an axle between two magnet blocks (N red on the left, S blue on the right), joined by slip rings (or o.rings 'split' for a split ring) and brushes.
+     (cx, cy) = the middle of the coil, a = half the coil's width in px. o.phi = the coil's angle (rad; its face is square to the field at phi = ±90°, so the flux goes as sin phi
+     and the voltage as cos phi). o.nar shortens it for phones. o.I = the current's sign in side A (0 none: no charges on the coil), o.run = how far the charges have moved (in a);
+     o.flow 'I' (+ charges, default) or 'e'. o.crank = true adds a hand crank on the front end of the axle. o.lead(c, side, [px, py], other) is called at the right depth to draw the
+     outside wire from each brush ('L' behind the rings, 'R' in front; other = the other brush's end). Returns { bl, br } (the brushes' outer ends in px) and P (a 3D point [x, y, z] in units of a to px). */
+  function generator(c, cx, cy, a, o = {}) {
+    const CAM = [0.333, 0.616, 0.714], RI = 0.29, RO = 0.52, RM = 0.405, GAP = 11 * Math.PI / 180, CA = '#ffb35c', CB = '#9a6bff', phi = o.phi || 0, rings = o.rings || 'slip', nar = o.nar, flow = o.flow || 'I', dirF = flow === 'e' ? -1 : 1;
+    const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], pt = (r, q, z) => [r * Math.cos(q), r * Math.sin(q), z];
+    const wrap = q => { q %= TAU; return q > Math.PI ? q - TAU : q <= -Math.PI ? q + TAU : q; };
+    const tone = (h, k) => { const n = parseInt(h.slice(1), 16); return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(clamp(k > 1 ? mix(v, 255, k - 1) : v * k, 0, 255))) + ')'; };
+    const LZ = nar ? 0.95 : 1.2, MX = nar ? 1.84 : 2.07, r0 = LZ + 0.9, Z = rings === 'split' ? { A: [r0, r0 + 0.4], B: [r0, r0 + 0.4] } : { A: [r0 + 0.32, r0 + 0.56], B: [r0 - 0.2, r0 + 0.04] };
+    const P = p => [cx + a * (0.906 * p[0] - 0.423 * p[2]), cy + a * (0.26 * p[0] - 0.788 * p[1] + 0.558 * p[2])];
+    const line = (q, col, w) => seg(c, q, col, w);
+    const face = (ps, fill, edge = INK, lw = 1) => { c.beginPath(); ps.map(P).forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = fill; c.fill(); if (edge) { c.strokeStyle = edge; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); } };
+    const box = (x0, x1, y0, y1, z0, z1, col, e) => { face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], tone(col, 1.22), e); face([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], tone(col, 0.72), e); face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col, e); };
+    const L3 = (ps, col, w) => line(ps.map(P), col, w), ww = Math.max(4.6, a * 0.085), mr = Math.max(3.9, a * 0.074), I = o.I || 0, run = o.run || 0;
+    const carrier = (px, py, r) => { disc(c, px, py, r + 1.3, INK); disc(c, px, py, r, flow === 'e' ? '#101a2c' : '#d92b45', '#fff', 1.4); const k = r * 0.52; c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, r * 0.3); c.lineCap = 'butt'; c.beginPath(); c.moveTo(px - k, py); c.lineTo(px + k, py); if (flow !== 'e') { c.moveTo(px, py - k); c.lineTo(px, py + k); } c.stroke(); c.lineCap = 'round'; };
+    const arrow = (x0, y0, x1, y1, col, w) => { const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return; const g = Math.atan2(y1 - y0, x1 - x0), h = Math.min(5 + w * 2.6, L * 0.6); seg(c, [[x0, y0], [x1 - h * 0.8 * Math.cos(g), y1 - h * 0.8 * Math.sin(g)]], col, w, 'butt'); poly(c, [[x1, y1], [x1 - h * Math.cos(g - 0.42), y1 - h * Math.sin(g - 0.42)], [x1 - h * Math.cos(g + 0.42), y1 - h * Math.sin(g + 0.42)]], col); };
+    c.save(); c.globalAlpha *= o.a ?? 1; c.lineJoin = c.lineCap = 'round';
+    /* magnets and field */
+    box(-MX, -1.5, -0.6, 0.6, -LZ, LZ, '#d23c4c', '#ffffff66'); box(1.5, MX, -0.6, 0.6, -LZ, LZ, '#2f63cf', '#ffffff66');
+    for (const [q, t] of [[-(1.5 + MX) / 2, 'N'], [(1.5 + MX) / 2, 'S']]) { const p = P([q, 0, LZ]); label(c, t, p[0], p[1], Math.round(Math.max(Math.min(a * 0.36, (MX - 1.5) * a * 0.72), Math.min(12, (MX - 1.5) * 0.906 * a * 0.85))), '#fff', 'center', 800); } /* at least 12 px where the face has room */
+    for (const z of nar ? [-0.5, 0.45] : [-0.55, 0.2, 0.95]) { const p = P([-1.44, 0, z]), q = P([1.42, 0, z]); arrow(...p, ...q, 'rgba(200,190,255,.34)', 1.5); }
+    /* the coil, from ring A down side A, across the back, up side B, to ring B; every piece drawn in order of depth */
+    const pA = phi, pB = phi + Math.PI, pts = [pt(RM, pA, Z.A[1]), pt(RM, pA, LZ), pt(1, pA, LZ), pt(1, pA, -LZ), pt(1, pB, -LZ), pt(1, pB, LZ), pt(RM, pB, LZ), pt(RM, pB, Z.B[1])];
+    const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), S = [0]; for (let i = 1; i < pts.length; i++) S.push(S[i - 1] + len(pts[i], pts[i - 1]));
+    const g = nar ? 0.5 : 0.43, off = ((run % g) + g) % g;
+    const marks = (s0, s1, p0, p1) => { if (!I) return; const u = P(p0), v = P(p1), L = Math.hypot(v[0] - u[0], v[1] - u[1]); if (L < a * 0.05) return; for (let s = Math.ceil((s0 - off) / g - 1e-9) * g + off; s < s1; s += g) { const k = (s - s0) / (s1 - s0), e = Math.min(k, 1 - k) * L; if (e > mr * 0.5) carrier(mix(u[0], v[0], k), mix(u[1], v[1], k), mr); } };
+    const wire = (p, q, col) => { L3([p, q], INK, ww + 4); L3([p, q], col, ww); };
+    const axle = (u, v, cap) => { const p = P([0, 0, u - 0.01]), q = P([0, 0, v + 0.01]), w = a * 0.12; for (const [col, k] of [[INK, w + 3], ['#66748c', w]]) { seg(c, [p, q], col, k, 'butt'); if (cap) { const e = cap === 'front' ? q : p; disc(c, e[0], e[1], k / 2, col); } } };
+    const mid = [0, 0, -LZ], jobs = [];
+    const add = (p, q, col, i) => jobs.push([dot(CAM, p.map((v, k) => (v + q[k]) / 2)), () => { wire(p, q, col); if (i !== undefined) marks(S[i], S[i + 1], p, q); }]);
+    add(pts[1], pts[2], CA, 1); add(pts[2], pts[3], CA, 2); add(pts[4], pts[5], CB, 4); add(pts[5], pts[6], CB, 5); add(pt(RM, pA, Z.A[0]), pts[1], CA); add(pt(RM, pB, Z.B[0]), pts[6], CB);
+    jobs.push([dot(CAM, mid) - 0.01, () => { L3([pts[3], mid, pts[4]], INK, ww + 4); L3([pts[3], mid], CA, ww); L3([mid, pts[4]], CB, ww); marks(S[3], S[4], pts[3], pts[4]); }]);
+    for (const [u, v] of [[-LZ - 0.35, -LZ], [-LZ, 0], [0, LZ], [LZ, Z.B[0]]]) jobs.push([dot(CAM, [0, 0, (u + v) / 2]), () => axle(u, v, u < -LZ)]);
+    jobs.sort((p, q) => p[0] - q[0]).forEach(j => j[1]());
+    /* brushes and the wires out of them */
+    const zl = r0 + (rings === 'split' ? 0.2 : -0.08), zr = r0 + (rings === 'split' ? 0.2 : 0.44), bl = P([-RO - 0.36, 0, zl]), br = P([RO + 0.36, 0, zr]);
+    if (o.lead) o.lead(c, 'L', bl, br);
+    const brush = (d, z) => box(d > 0 ? RO : -RO - 0.36, d > 0 ? RO + 0.36 : -RO, -0.1, 0.1, z - 0.11, z + 0.11, '#c3ccd9');
+    const ring = (t0, t1, z, col, part) => { const n = Math.max(3, Math.ceil((t1 - t0) / 0.13)), T = Array.from({ length: n + 1 }, (_, i) => t0 + (t1 - t0) * i / n);
+      if (part === 0) for (let i = 0; i < n; i++) { const m = (T[i] + T[i + 1]) / 2; if (-(Math.cos(m) * CAM[0] + Math.sin(m) * CAM[1]) > 0) face([pt(RI, T[i], z[0]), pt(RI, T[i + 1], z[0]), pt(RI, T[i + 1], z[1]), pt(RI, T[i], z[1])], tone(col, 0.45), tone(col, 0.45)); }
+      if (part === 1) { for (let i = 0; i < n; i++) { const m = (T[i] + T[i + 1]) / 2; if (Math.cos(m) * CAM[0] + Math.sin(m) * CAM[1] > 0) face([pt(RO, T[i], z[0]), pt(RO, T[i + 1], z[0]), pt(RO, T[i + 1], z[1]), pt(RO, T[i], z[1])], tone(col, 0.7), tone(col, 0.7)); }
+        if (t1 - t0 < 6) for (const e of [t0, t1]) { const m = e === t0 ? [Math.sin(e), -Math.cos(e), 0] : [-Math.sin(e), Math.cos(e), 0]; if (dot(m, CAM) > 0) face([pt(RI, e, z[0]), pt(RO, e, z[0]), pt(RO, e, z[1]), pt(RI, e, z[1])], tone(col, 0.55)); }
+        if (t1 - t0 < 6) face([...T.map(t => pt(RO, t, z[1])), ...T.slice().reverse().map(t => pt(RI, t, z[1]))], col, INK, 1.6);
+        else { c.beginPath(); for (const r of [RO, RI]) T.map(t => P(pt(r, t, z[1]))).forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.fillStyle = col; c.fill('evenodd'); c.strokeStyle = INK; c.lineWidth = 1.6; c.stroke(); } } };
+    const arcMarks = (p, z, contact, s0, dirn) => { if (!I) return; const d = wrap(p - contact), T = RM * Math.abs(d); for (let s = dirn < 0 ? s0 - (((s0 - off) % g + g) % g) : s0 + ((off - s0) % g + g) % g; Math.abs(s - s0) < T; s += dirn * g) { const u = Math.abs(s - s0); if (u < 0.08) continue; const q = p - Math.sign(d) * u / RM, e = P(pt(RM, q, z)); carrier(e[0], e[1], mr); } };
+    brush(-1, zl);
+    if (rings === 'split') { const h = Math.PI / 2 - GAP, two = [[pA, CA], [pB, CB]].sort((p, q) => Math.sin(p[0]) - Math.sin(q[0])), cA = Math.cos(phi) >= 0 ? 0 : Math.PI;
+      two.forEach(([p, col]) => ring(p - h, p + h, Z.A, col, 0)); axle(Z.A[0], Z.A[1] + 0.12, o.crank ? null : 'front'); two.forEach(([p, col]) => ring(p - h, p + h, Z.A, col, 1)); arcMarks(pA, Z.A[1], cA, 0, -1); arcMarks(pB, Z.A[1], cA + Math.PI, S[7], 1);
+    } else {
+      ring(0, TAU, Z.B, CB, 0); axle(Z.B[0], Z.A[0]); L3([pt(RM * 0.62, pA, Z.B[0]), pt(RM * 0.62, pA, Z.A[0])], CA, ww * 0.8); ring(0, TAU, Z.B, CB, 1); arcMarks(pB, Z.B[1], Math.PI, S[7], 1);
+      axle(Z.B[1], Z.A[0]); L3([pt(RM * 0.62, pA, Z.B[1]), pt(RM * 0.62, pA, Z.A[0])], CA, ww * 0.8);
+      ring(0, TAU, Z.A, CA, 0); axle(Z.A[0], Z.A[1] + 0.12, o.crank ? null : 'front'); ring(0, TAU, Z.A, CA, 1); arcMarks(pA, Z.A[1], 0, 0, -1);
+    }
+    brush(1, zr); if (o.lead) o.lead(c, 'R', br, bl);
+    /* the crank, nearest of all: the axle runs on past the rings to an arm that turns with the coil and a yellow handle pointing at the viewer */
+    if (o.crank) { const z0 = Z.A[1] + 0.12, z1 = z0 + 0.42, R = 0.62, hx = R * Math.cos(phi + Math.PI / 2), hy = R * Math.sin(phi + Math.PI / 2), w = a * 0.12;
+      axle(z0, z1, null); const e = P([0, 0, z1]), h0 = P([hx, hy, z1]), h1 = P([hx, hy, z1 + 0.42]);
+      seg(c, [e, h0], INK, w + 3); seg(c, [e, h0], '#8fa2c2', w); disc(c, e[0], e[1], w * 0.75, '#8fa2c2', INK, 1.4);
+      const hw = a * 0.15; seg(c, [h0, h1], INK, hw + 3); seg(c, [h0, h1], '#ffd60a', hw); disc(c, h1[0], h1[1], hw / 2, '#ffe680', INK, 1.2); }
+    c.restore(); return { bl, br, P };
   }
 
   return {
@@ -988,6 +1120,6 @@ window.PotdArt = (() => {
     beaker, thermometer, hotplate, burner, tripod, mug, steam, bathtub, iceCube, particle,
     magnet, nail, can, dart, dartGun,
     rope: Things.rope, wall: Things.wall, pole: Things.pole, sonometer: Things.sonometer,
-    laser, guitar,
+    laser, guitar, speaker, lamp, generator,
   };
 })();
