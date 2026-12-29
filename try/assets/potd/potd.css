@@ -1,0 +1,69 @@
+/* Puzzle of the day: one card, the same shape as the front page's simulation cards */
+.potd{background:var(--card,#fff);border:1px solid var(--line,#dde2ea);border-radius:18px;padding:12px;display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:12px 26px;align-items:center;color:var(--ink,#0f1520);font-family:"Hanken Grotesk",system-ui,sans-serif}
+.potd [hidden]{display:none!important}
+.potd .pic{border-radius:12px;overflow:hidden;background:#17386a;aspect-ratio:16/10.4}
+.potd canvas{display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+.potd .pic.busy canvas{cursor:default}
+.potd .side{display:grid;gap:10px;padding:6px 10px 6px 0;align-content:center}
+.potd .tag{color:#1769aa;font-weight:700;font-size:14px;line-height:1.2}
+.potd h2{margin:0;font-size:24px;line-height:1.2;font-weight:750;text-wrap:balance}
+.potd .lede{margin:0;color:var(--mute,#5a6475);font-size:16px;line-height:1.45;text-wrap:pretty}
+.potd .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
+.potd .pick{min-height:48px;border:1.5px solid var(--line,#dde2ea);border-radius:12px;background:var(--bg,#f3f5f8);color:inherit;cursor:pointer;font:700 15px/1.15 "Hanken Grotesk",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 8px;transition:border-color .2s,background .2s,opacity .2s}
+.potd .pick:hover:not(:disabled){border-color:#9aa5b6}
+.potd .pick:disabled{cursor:default}
+.potd .pick:focus-visible,.potd .again:focus-visible,.potd .pz-more:focus-visible,.potd .pz-back:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
+.potd .pick i{flex:none;width:14px;height:14px;border-radius:50%;border:1.5px solid #0f1520}
+.potd .pick.mine{border-color:#0f1520;background:#fff}
+.potd .pick.right{border-color:#1f8a4c;background:#e9f6ee}
+.potd .pick.wrong{border-color:#c2410c;background:#fdf0e9}
+.potd .pick.faded{opacity:.5}
+.potd .res{display:grid;gap:4px}
+.potd .res p{margin:0;text-wrap:balance}
+.potd .verdict{font-weight:750;font-size:16px}
+.potd .verdict.ok{color:#1f8a4c}.potd .verdict.no{color:#c2410c}
+.potd .mis{font-size:18px;font-weight:750;line-height:1.3}
+.potd .why{color:var(--mute,#5a6475);font-size:15px;line-height:1.45}
+.potd .foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;color:var(--mute,#5a6475);font-size:14px;font-weight:650}
+.potd .foot svg{vertical-align:-4px;margin-right:5px}
+.potd .again,.potd .pz-more,.potd .pz-back{border:0;background:none;padding:6px 0;color:#1769aa;font:700 14px "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
+/* Watch again and Try another one stay together; on an extra puzzle the small Back to today's puzzle link takes the star's place */
+.potd .pz-btns{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.potd .pz-more{background:#1769aa;color:#fff;padding:0 20px;min-height:44px;border-radius:10px;font-size:15px}
+.potd .pz-more:hover{background:#125a92}
+.potd .pz-back{font-weight:650;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){
+  .potd{grid-template-columns:minmax(0,1fr);padding:10px}
+  .potd .pic{aspect-ratio:4/3.3}
+  .potd .side{padding:2px 4px 6px}
+  .potd h2{font-size:21px}
+  .potd .pick{flex-direction:column;min-height:58px;gap:4px}
+}
+.potd .pick .n{flex:none;width:21px;height:21px;border-radius:50%;background:#24344f;color:#e9eef6;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+/* subscripts in the card words (Ek, Fnet): keep the line height even */
+.potd sub { line-height: 0; }
+/* the difficulty line under the tag line: one line, even on a 390 px phone */
+.potd .diff{display:flex;align-items:center;gap:7px;margin-top:-5px;white-space:nowrap;font-size:14px;line-height:1.2;font-weight:650;color:var(--mute,#5a6475)}
+.potd .diff .peps{display:inline-flex;gap:1px}
+.potd .diff .pep{display:inline-block;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif;font-size:17px;line-height:1;font-weight:400}
+.potd .diff .pep.off{filter:grayscale(1);opacity:.28}
+.potd .diff .dn{color:var(--ink,#0f1520);font-weight:750}
+
+/* ---- on the site's front page (added by site-patch/build.py after the card's own rules) ----
+   The front page styles h2, .pic, .tag and .pick for its own cards and its star total; these keep those rules off the puzzle card.
+   The colours follow the page's own --card, --ink, --line, --mute and --bg, which are light-dark() pairs, so the card also suits a dark page. */
+.potd{font-family:var(--f,"Hanken Grotesk",system-ui,sans-serif);text-align:left;line-height:1.5}
+.potd .pick,.potd .again,.potd .pz-more,.potd .pz-back{font-family:var(--f,"Hanken Grotesk",system-ui,sans-serif)}
+.potd h2{display:block;gap:0;letter-spacing:normal;color:var(--ink,#0f1520)}
+.potd .pic{display:block;flex:none;place-items:normal;align-self:center;color:inherit;font-size:16px;font-weight:400;border-radius:12px}
+.potd .tag{font-variant-numeric:normal;color:#1769aa;color:light-dark(#1769aa,#6cc2ff)}
+.potd .pick{max-width:none;margin:0;text-align:center}
+.potd .pick i{border-color:var(--ink,#0f1520)}
+.potd .pick.mine{border-color:var(--ink,#0f1520);background:var(--card,#fff)}
+.potd .pick.right{background:light-dark(#e9f6ee,#12301f)}
+.potd .pick.wrong{background:light-dark(#fdf0e9,#3a1e10)}
+.potd .verdict.ok{color:light-dark(#1f8a4c,#5fd08a)}.potd .verdict.no{color:light-dark(#c2410c,#ff9f6e)}
+.potd .again,.potd .pz-back{color:light-dark(#1769aa,#6cc2ff)}
+.potd .pz-more{color:#fff;background:light-dark(#1769aa,#2d8bd2)}
+.potd .pick:hover:not(:disabled){border-color:light-dark(#9aa5b6,#5b6880)}
+@media print{.potd{display:none}}

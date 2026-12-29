@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Projectile motion · SPH4U</title>
+<meta name="description" content="Fire a cannon from a castle wall or from level ground and watch both velocity components.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A launcher fires a ball from level ground or from the edge of a cliff. Dots mark its path, and arrows show its horizontal and vertical velocity. In the game, a cannon defends a castle, and an enemy commander on a horse is the target."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p class="onS"><b>Predict</b> <span>One ball is fired horizontally from a cliff just as another is dropped. Which one lands first?</span></p>
+      <p class="onG" hidden><b>Predict</b> <span>One cannonball is fired horizontally from a castle wall just as another is dropped. Which one lands first?</span></p>
+      <p class="onS"><b>Try</b> <span>On level ground, find two angles that give the same range. Then set the launch height to 20 m and θ to 0°, turn on the dropped ball and fire at two speeds.</span></p>
+      <p class="onS"><b>Explain</b> <span>What do the two angles have in common? Is the ball’s velocity ever zero while it is in the air?</span></p>
+      <p class="onG" hidden><b>Try</b> <span>Read Δd<sub>x</sub> and Δd<sub>y</sub> from the picture. Pick an angle, work out the v<sub>i</sub> that hits the target, and fire to check.</span></p>
+      <p class="onG" hidden><b>Explain</b> <span>On level ground, which pairs of angles hit the same target at the same speed? When is no speed fast enough?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Projectile motion</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game" data-auto><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <p class="note onS">Fire a ball over level ground. Raise the launch height to fire from a cliff. Below 0&nbsp;m, the ball lands up on a cliff instead. The dots are 0.2&nbsp;s apart.</p>
+    <p class="note onG" hidden>Defend the castle! The target is the enemy commander on the horse, and you get three cannonballs. Aim for the ring on the commander’s chest: work out a speed and an angle, then fire. Hitting the commander or the horse counts.</p>
+    <p class="onG" id="gmsg" role="status" style="font-weight:700" hidden></p>
+    <div class="ctl"><label for="pv"><span>Launch speed v<sub>i</sub></span> <output id="pvo"></output></label><input type="range" id="pv" min="5" max="30" step="0.1" value="15"></div>
+    <div class="ctl"><label for="pa">Launch angle θ <output id="pao"></output></label><input type="range" id="pa" min="0" max="80" step="1" value="30"></div>
+    <div class="ctl onS"><label for="ph">Launch height <output id="pho"></output></label><input type="range" id="ph" min="-20" max="40" step="1" value="0"></div>
+    <label class="sw onS">Show the path before firing <input type="checkbox" id="pp"></label>
+    <label class="sw">Show velocity components <input type="checkbox" id="pc" checked></label>
+    <label class="sw onS">Drop a second ball too <input type="checkbox" id="pd"></label>
+    <div class="row"><button class="btn acc" id="go">Fire</button><button class="btn onS" id="re">Reset</button><button class="btn onG" id="nt" hidden>New target</button></div>
+    <p class="onG" id="score" style="font-weight:700" hidden>Targets hit: 0 of 0</p>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and <span class="onS">the launcher and the ball</span><span class="onG" hidden>the cannon, its ball and the commander</span> are drawn larger than life. Heights are measured to <span class="onS">the middle of the ball</span><span class="onG" hidden>the middle of the loaded cannonball, which is at the pin that the barrel turns on</span>. With the landing spot up on a cliff, the max height is measured up from the <span class="onS">launcher</span><span class="onG" hidden>cannon</span>, and the near edge of the cliff is placed so that the ball clears it.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/endings.js?v=2"></script>
+<script>
+{
+Sfx.use('boom', 'thud', 'clunk', 'cheer', 'clack', 'endcough', 'endpop');
+const { $, C, D, TAU, f, clamp, fit, txt, line, arrow, sym, disc, tiles, unit, set, loop, mix, LS, LR, LP } = Kit;
+const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81, STEP = 0.2; 
+/* a side-on cartoon person. Lengths are fractions of the height h, y is up, and (px, py) is the ground under the hips.
+   o: { h, hands: [near, far], feet: [near, far], hip, lean, shirt, shorts, skin, hair, mood } */
+const INK = '#0a101d';
+function limb(x, pts, w, col) { for (const [c, k] of [[INK, 3], [col, 0]]) { x.strokeStyle = c; x.lineWidth = w + k; x.lineCap = x.lineJoin = 'round'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.stroke(); } }
+function bend(a, b, l, side) { const dx = b[0] - a[0], dy = b[1] - a[1], d0 = Math.hypot(dx, dy) || 1e-6, d = Math.min(d0, 2 * l * 0.999), q = Math.sqrt(l * l - d * d / 4), ux = dx / d0, uy = dy / d0; return [[a[0] + ux * d / 2 - uy * q * side, a[1] + uy * d / 2 + ux * q * side], [a[0] + ux * d, a[1] + uy * d]]; }
+function person(x, px, py, o) {
+  const h = o.h, P = p => [px + p[0] * h, py - p[1] * h], hip = o.hip || [0, 0.495], lean = o.lean || 0, sh = [hip[0] + lean, hip[1] + 0.285], hd = [sh[0] + 0.015 + lean * 0.35, sh[1] + 0.146], skin = o.skin || '#e0a878', hair = o.hair || '#1b1714', lw = 0.082 * h, aw = 0.06 * h, r = 0.09 * h;
+  const arm = i => { const [e, w] = bend(sh, o.hands[i], 0.195, o.elbow ? o.elbow[i] : 1); const E = u => P([mix(e[0], w[0], u), mix(e[1], w[1], u)]); limb(x, [P(sh), P(e), P(w)], aw * (o.coat ? 1.14 : 1), o.coat ? o.shirt : skin); if (o.coat) limb(x, [E(0.66), E(0.78)], aw * 1.36, o.coat); else if (o.vest) { limb(x, [P(sh), P([mix(sh[0], e[0], 0.5), mix(sh[1], e[1], 0.5)])], aw * 1.16, skin); line(x, [P([mix(sh[0], e[0], 0.55), mix(sh[1], e[1], 0.55)]), P(e)], skin, aw); if (!i) limb(x, [E(0.7), E(0.8)], aw * 1.02, '#fff'); } else limb(x, [P(sh), P([sh[0] + (e[0] - sh[0]) * 0.55, sh[1] + (e[1] - sh[1]) * 0.55])], aw * 1.25, o.shirt); disc(x, ...P(w), 0.043 * h, skin, INK, 1.5); };
+  const leg = i => { const q = o.feet[i], [k, a] = bend([hip[0] + (i ? 0.012 : -0.005), hip[1]], [q[0], q[1] + 0.035], 0.235, 1); limb(x, [P(hip), P(k), P(a)], lw * 0.82, o.legs || skin); limb(x, [P(hip), P([hip[0] + (k[0] - hip[0]) * 0.75, hip[1] + (k[1] - hip[1]) * 0.75])], lw * 1.12, o.shorts); const K = u => P([mix(k[0], a[0], u), mix(k[1], a[1], u)]), U = u => P([mix(hip[0], k[0], u), mix(hip[1], k[1], u)]); if (o.boots) limb(x, [K(0.3), K(1)], lw * 0.94, o.boots); if (o.vest) { limb(x, [K(0.62), K(1)], lw * 0.84, '#fff'); line(x, [K(0.7), K(0.73)], o.shirt, lw * 0.78); line(x, [U(0.7), U(0.76)], '#fff', lw * 1.08); if (!i) line(x, [U(0.12), U(0.7)], '#fff', 0.02 * h); } const t = (q[2] || 0), c = Math.cos(t), s = Math.sin(t); limb(x, [P([a[0] - 0.012 * c, a[1] - 0.012 * s - 0.008]), P([a[0] + 0.075 * c, a[1] + 0.075 * s - 0.008])], 0.05 * h, o.shoes || '#f4f6fa'); if (o.vest) { const F = (u, v) => P([a[0] + u * c - v * s, a[1] + u * s + v * c - 0.008]); line(x, [F(-0.022, -0.02), F(0.082, -0.02)], '#8a97ab', 0.013 * h); line(x, [F(0.012, 0.02), F(0.03, -0.006)], o.shirt, 0.013 * h); line(x, [F(0.034, 0.012), F(0.05, 0.004)], '#8a97ab', 0.009 * h); } };
+  arm(1); leg(1); leg(0);
+  /* neck, then a slim body with rounded shoulders that leans with the back */
+  limb(x, [P([sh[0], sh[1]]), P([hd[0] - 0.006, hd[1] - 0.05])], aw * 1.05, skin);
+  const bl = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]), ux = (sh[0] - hip[0]) / bl, uy = (sh[1] - hip[1]) / bl, B = (a, b) => P([hip[0] + ux * b + uy * a, hip[1] + uy * b - ux * a]), path = q => { x.beginPath(); q.forEach((p, i) => { const e = B(p[p.length - 2], p[p.length - 1]); if (!i) x.moveTo(...e); else if (p.length === 4) x.quadraticCurveTo(...B(p[0], p[1]), ...e); else x.lineTo(...e); }); };
+  if (o.coat) { path([[-0.066, 0.05], [0.02, 0.0], [-0.01, -0.13], [-0.115, -0.16]]); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = o.shirt; x.fill(); }
+  path([[-0.044, 0.325], [-0.096, 0.3, -0.09, 0.2], [-0.084, 0.1, -0.072, 0.05], [-0.077, -0.03], [0.07, -0.03], [0.068, 0.06], [0.086, 0.15, 0.08, 0.22], [0.068, 0.305, 0.042, 0.325]]); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3.2; x.stroke(); x.fillStyle = o.shirt; x.fill();
+  if (o.coat) { x.lineCap = 'round'; x.strokeStyle = '#f4f6fa'; x.lineWidth = 0.034 * h; path([[0.028, 0.29], [-0.058, 0.02]]); x.stroke(); x.strokeStyle = '#39424f'; x.lineWidth = 0.03 * h; path([[-0.062, -0.008], [0.056, -0.008]]); x.stroke(); }
+  if (o.vest) { x.lineCap = 'butt'; x.strokeStyle = '#fff'; x.lineWidth = 0.026 * h; path([[0.0, 0.19], [-0.004, -0.026]]); x.stroke(); x.lineWidth = 0.014 * h; path([[-0.034, 0.316], [0.004, 0.296, 0.034, 0.316]]); x.stroke(); x.beginPath(); x.arc(...P(sh), 0.05 * h, 0, TAU); x.stroke(); }
+  if (h > 60) { x.strokeStyle = 'rgba(10,16,29,.42)'; x.lineCap = 'round'; x.lineWidth = Math.max(1.1, 0.012 * h); path([[-0.064, -0.008], [0.058, -0.008]]); x.stroke(); path([[-0.036, 0.316], [0.004, 0.298, 0.036, 0.316]]); x.stroke(); }
+  /* head in profile: face with a nose, hair, ear, eye and brow */
+  const up = o.look || 0, [hx, hy] = P(hd), H = q => { x.beginPath(); q.forEach((p, i) => { const k = p.map(v => v * r); if (!i) x.moveTo(...k); else if (k.length === 4) x.quadraticCurveTo(...k); else x.lineTo(...k); }); }; x.save(); x.translate(hx, hy); x.rotate(-up * 1.3); x.lineJoin = x.lineCap = 'round';
+  H([[-0.6, 0.62], [-0.98, 0.2, -0.92, -0.3], [-0.74, -1.02, 0.08, -1.02], [0.82, -0.98, 0.88, -0.22], [0.9, 0], [1.12, 0.24, 1.02, 0.32], [0.89, 0.34], [0.9, 0.64], [0.82, 1.02, 0.36, 1.02], [-0.28, 1.02, -0.6, 0.62]]); x.closePath(); x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = skin; x.fill();
+  H([[-0.6, 0.56], [-1.06, 0.2, -1.04, -0.36], [-0.96, -1.2, 0.06, -1.2], [0.74, -1.18, 0.92, -0.52], [0.7, -0.62, 0.42, -0.6], [0.06, -0.56, 0.04, -0.3], [0.02, -0.04], [-0.16, 0], [-0.24, -0.18], [-0.46, -0.12], [-0.42, 0.34], [-0.5, 0.46, -0.6, 0.56]]); x.closePath(); x.strokeStyle = INK; x.lineWidth = 1.6; x.stroke(); x.fillStyle = hair; x.fill();
+  if (o.vest) { H([[-1.05, -0.36], [-0.1, -0.62, 0.92, -0.6], [0.93, -0.3], [-0.1, -0.3, -1.04, -0.04]]); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2; x.stroke(); }
+  if (o.coat) { H([[-1.5, -0.72], [-1.3, -1.62, -0.5, -1.36], [0.1, -1.72, 0.7, -1.3], [1.62, -0.5], [0.2, -0.86, -1.5, -0.72]]); x.closePath(); x.fillStyle = '#22304f'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.6; x.stroke(); H([[-1.32, -0.9], [0.2, -1.04, 1.3, -0.66]]); x.strokeStyle = '#ecbf74'; x.lineWidth = Math.max(1.1, r * 0.2); x.stroke(); }
+  x.beginPath(); x.ellipse(-0.3 * r, 0.14 * r, r * 0.16, r * 0.22, 0, 0, TAU); x.fillStyle = skin; x.fill(); x.strokeStyle = 'rgba(10,16,29,.6)'; x.lineWidth = Math.max(0.9, r * 0.07); x.stroke();
+  disc(x, 0.56 * r, 0, Math.max(1.1, r * 0.11), INK, null); x.strokeStyle = INK; x.lineWidth = Math.max(1, r * 0.09);
+  if (r > 7) { const s = o.mood === 'sad' ? 0.1 : 0, w = o.mood === 'wow' ? -0.08 : 0; H([[0.4, -0.2 + s + w], [0.74, -0.24 - s + w]]); x.stroke(); }
+  x.lineWidth = Math.max(1.1, r * 0.1); if (o.mood === 'sad') { H([[0.46, 0.7], [0.64, 0.5, 0.84, 0.62]]); x.stroke(); } else if (o.mood === 'wow') { x.beginPath(); x.ellipse(0.68 * r, 0.62 * r, r * 0.12, r * 0.17, 0, 0, TAU); x.fillStyle = INK; x.fill(); } else { H([[0.4, 0.52], [0.6, 0.78, 0.84, 0.56]]); x.stroke(); }
+  x.restore();
+  arm(0);
+}
+/* flat, outlined balls: the seams and patches carry the look. a is how far the ball has turned */
+/* iron round shot: dark, with the ridge left by its two-part mould and a pale outline that shows against the sky */
+function ironBall(x, px, py, r, a) {
+  x.save(); x.translate(px, py); x.rotate(a); disc(x, 0, 0, r, '#23272f', '#dfe6f0', Math.max(1.6, r * 0.17)); x.strokeStyle = '#7d8798'; x.lineWidth = Math.max(1, r * 0.11); x.lineCap = 'round'; x.beginPath(); x.ellipse(0, 0, r * 0.8, r * 0.26, 0, 0.12, Math.PI - 0.12); x.stroke();
+  for (const [i, j, k] of [[-0.3, -0.42, 0.1], [0.36, -0.28, 0.075], [0.02, -0.62, 0.06], [0.2, 0.55, 0.075]]) disc(x, i * r, j * r, k * r, '#7d8798', null); x.restore();
+}
+/* velocity and its two components, drawn from the edge of a ball of radius r. k is pixels per m/s, the same for every launch */
+let edge = -99, turf = null; const offTurf = (a, y) => turf && a + 36 > turf[0] && Math.abs(y + 2 - turf[1]) < 15 ? turf[1] + 19 : y, aside = px => px + 26 > edge - 4 && px < edge + 10 ? edge + 10 : px; /* edge: where the cliff starts. turf: its top, which the letters keep off */
+let spot = [0, 0, 0, 0]; /* the commander's middle, the half-width that counts, the grass line and his height */
+let mute = false; const tag = (...q) => mute || sym(...q);
+const over = (px, py) => spot[3] && Math.abs(px + 13 - spot[0]) < spot[3] * 0.5 + 17 && py > spot[2] - spot[3] - 14 && py < spot[2] + 12 ? spot[2] - spot[3] * 1.16 - 12 : py;
+function velocity(x, b, r, vx, vy, k) {
+  const v = Math.hypot(vx, vy) || 1, ux = vx / v, uy = -vy / v, s = Math.sign(-vy), ex = b[0] + r + vx * k, ey = b[1] + s * r - vy * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k), both = Math.abs(vy) * k > 6 && vx * k > 6;
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); tag(x, 'v', 'x', aside(ex + 7), offTurf(ex, over(ex, b[1] + (Math.abs(vy) * k < 12 ? 1 : vy > 0 ? 7 : -7))), { c: C.GN, s: 16 }); }
+  if (Math.abs(vy) * k > 6) { arrow(x, b[0], b[1] + s * r, b[0], ey, C.OR, 3); tag(x, 'v', 'y', b[0] - (shy && Math.abs(vy) * k < shy + 6 ? shy + 6 : 9), vy > 0 ? ey - 2 : mix(b[1] + r, ey, 0.75) + 3, { c: C.OR, s: 16, a: 'right' }); }
+  if (both) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (Math.abs(vy) * k > 14) tag(x, 'v', '', tx + 13 + 3 * ux, vy > 0 && over(ex, b[1] + 7) !== b[1] + 7 && Math.abs(tx - ex) < 24 ? Math.min(ty - 7, spot[2] - spot[3] - 42) : ty + (vy > 0 ? -7 : 0), { s: 16, a: 'center' }); }
+}
+/* a path as a row of small round dots, gap pixels apart along the curve at(u), u from 0 to T. Every dot is worked out from the motion itself, with no lines between them; skip(p) leaves out the ones that would cover something */
+function dotted(x, at, T, col, r = 1.5, gap = 8, skip) {
+  const n = 400; let a = at(0), left = gap; x.fillStyle = col; x.beginPath();
+  for (let i = 1; i <= n && T > 0; i++) { const u0 = T * (i - 1) / n, b = at(T * i / n), d = Math.hypot(b[0] - a[0], b[1] - a[1]); while (left <= d && d) { const k = left / d, q = at(u0 + k * T / n); if (!skip || !skip(q)) { x.moveTo(q[0] + r, q[1]); x.arc(q[0], q[1], r, 0, TAU); } left += gap; } left -= d; a = b; }
+  x.fill();
+}
+/* true where a dot would sit on an arrow ([[a, b], ...]) or a word ([[left, top, right, bottom], ...]) */
+const covers = (arrows, words) => q => words.some(w => q[0] > w[0] && q[0] < w[2] && q[1] > w[1] && q[1] < w[3]) || arrows.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], k = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(q[0] - a[0] - k * dx, q[1] - a[1] - k * dy) < 6; });
+/* a small impact crater in side view: a bowl of bare soil with a raised lip on each side. px is the landing point, gy the grass line, w half the width of the bowl */
+function crater(x, px, gy, w, fresh) {
+  const d = w * 0.5, y = gy - 1.5, soil = fresh ? '#6b4f33' : '#4d4335', lip = fresh ? '#a07b50' : '#75684f';
+  x.strokeStyle = fresh ? '#17100c' : '#1f1712'; x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath(); for (const [e, l] of [[0.5, 0.5], [0.95, 0.34], [2.2, 0.32], [2.64, 0.5]]) { const c = Math.cos(e), s = Math.sin(e); x.moveTo(px + c * w * 0.98, y + s * d * 1.22); x.lineTo(px + c * w * (0.98 + l * 0.8), y + s * (d * 1.22 + l * w * 0.7)); } x.stroke();
+  x.beginPath(); x.moveTo(px - w, y - 1.6); x.bezierCurveTo(px - w * 0.72, y + d * 1.32, px + w * 0.72, y + d * 1.32, px + w, y - 1.6); x.closePath(); x.fillStyle = soil; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.lineJoin = 'round'; x.stroke();
+  for (const s of [-1, 1]) { const X = q => px + s * w * q; x.beginPath(); x.moveTo(X(1.62), y + 1.6); x.bezierCurveTo(X(1.45), y - w * 0.02, X(1.36), y - w * 0.26, X(1.14), y - w * 0.27); x.bezierCurveTo(X(0.95), y - w * 0.27, X(0.93), y + w * 0.02, X(0.8), y + w * 0.2); x.quadraticCurveTo(X(1.1), y + w * 0.1, X(1.62), y + 1.6); x.closePath(); x.fillStyle = lip; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.3; x.stroke(); }
+}
+/* the arrows at landing. The letter of v_y keeps off the range line at height ry, which runs right up to the landing point */
+function landing(x, b, r, vx, vy, k, ry, low, tight) {
+  const v = Math.hypot(vx, vy), ux = vx / v, uy = -vy / v, ey = b[1] + r - vy * k, ex = b[0] + r + vx * k, tx = b[0] + ux * (r + v * k), ty = b[1] + uy * (r + v * k);
+  if (vx * k > 3) { arrow(x, b[0] + r, b[1], ex, b[1], C.GN, 3); tag(x, 'v', 'x', ex + 7, over(ex, b[1] - 13) === b[1] - 13 ? b[1] - 13 : ty > b[1] + 26 ? b[1] + 21 : over(ex, b[1] - 7), { c: C.GN, s: 16 }); }
+  if (-vy * k > 6) { arrow(x, b[0], b[1] + r, b[0], ey, C.OR, 3); let ly = mix(b[1] + r, ey, 0.75) + 3; if (ly < ry + 17) ly = ry + 17; if (tight) sym(x, 'v', 'y', b[0] - 3, Math.min(low, Math.max(ey, ry) + 17), { c: C.OR, s: 16, a: 'center' }); else sym(x, 'v', 'y', b[0] - 9, ly, { c: C.OR, s: 16, a: 'right' }); }
+  if (-vy * k > 6 && vx * k > 6) { arrow(x, b[0] + ux * r, b[1] + uy * r, tx, ty, '#fff', 2.6); if (-vy * k > 14) tag(x, 'v', '', tx + 13 + 3 * ux, Math.min(low, over(ex, b[1] - 13) !== b[1] - 13 && ty > b[1] + 26 ? Math.max(ty, b[1] + 45) : ty), { s: 16, a: 'center' }); }
+}
+/* the game's round: the horizontal distance d and the drop dy from the loaded cannonball to the commander's chest, the chest's height c above the grass, the cannonballs left, and how the round ended */
+const BALLS = 3, R = { h: 0, d: 0, dy: 0, c: 0, m: 5, nar: null, left: BALLS, over: '' };
+let t = 0, on = false, done = false, past = [], after = 0, clock = 0, zoom = 0, pull = 0, wide = 0, rim = null;
+/* the widths, in metres, that the picture can show, and the size of the picture itself */
+const WIDE = [48, 64, 84, 110, 150, 220], VIEW = { room: 554, low: 418, nar: false }, BALL = () => VIEW.nar ? GameTab.on ? 6.5 : 9 : GameTab.on ? 8 : 11;
+const level = (far, high, rise) => (GameTab.on ? WIDE : [32, ...WIDE]).find(m => far <= m * (GameTab.on ? 1.04 : 1) && ((rise ? Math.max(high, 6) + rise : high) * VIEW.room / m <= VIEW.low - 66)) || 220;
+const rest = () => { t = 0; after = 0; on = done = false; Sfx.cut(); };
+/* the commander and the horse as drawn, from bars with round ends: [x, y, x, y, half-width], measured from the horse's feet in heights of the whole figure */
+const CHEST = [0.03, 0.76], BODY = [[0.19, 0.42, -0.15, 0.42, 0.11], [-0.15, 0.48, -0.225, 0.72, 0.075], [-0.235, 0.72, -0.4, 0.55, 0.05], [-0.15, 0.36, -0.16, 0.03, 0.045], [-0.2, 0.34, -0.33, 0.29, 0.04], [-0.34, 0.3, -0.3, 0.13, 0.075], [0.19, 0.36, 0.22, 0.03, 0.05], [0.24, 0.46, 0.35, 0.16, 0.045], [0.03, 0.6, 0.03, 0.84, 0.095], [0.018, 0.915, 0.018, 0.93, 0.085], [0.05, 1.05, 0.19, 1.02, 0.07], [0.09, 0.8, 0.23, 0.52, 0.055], [-0.085, 0.76, -0.12, 1.08, 0.025]];
+const bar = (a, b, [i, j, k, l]) => { const u = k - i, v = l - j, q = clamp(((a - i) * u + (b - j) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a - i - q * u, b - j - q * v); };
+/* one flight from height h, down to the ground */
+const flight = (v, a, h) => { const vx = v * Math.cos(a), vy = v * Math.sin(a), rise = Math.max(0, -h), root = Math.sqrt(Math.max(0, vy * vy + 2 * g * h)), T = (vy + root) / g, first = rise ? vx * (vy - root) / g : 0, game = GameTab.on, goal = game ? R.d : 1e4;
+  /* onto a cliff, a shot has to rise above the edge, come down again on top, and pass the edge before the target */
+  const bar = !rise ? '' : vy * vy <= 2 * g * rise ? 'low' : first > goal - (game ? R.m * 0.5 + 1.5 : 4) ? 'late' : vx * T - first < 3 || vx * T < 5 ? 'edge' : ''; return { rise, first, bar, ok: T > 0.02 && !bar, v, a, h, vx, vy, T, goal, won: false, R: vx * T, Tg: T, Rg: vx * T, top: h + vy * vy / (2 * g), up: vy / g, Td: Math.sqrt(2 * Math.max(0, h) / g) }; };
+/* in the game, the ball stops where it meets the body. Tc and Rc: when and where it passes through the height of the chest, on its way down unless it meets the chest on its way up */
+const aimed = p => { const w = p.vy * p.vy + 2 * g * R.dy; p.Tc = w < 0 ? null : (p.vy + Math.sqrt(w)) / g; p.Rc = p.Tc === null ? null : p.vx * p.Tc; if (!p.ok || !R.d) return p; const T0 = w < 0 ? 0 : (p.vy - Math.sqrt(w)) / g; if (T0 > 0 && Math.abs(p.vx * T0 - R.d) < Math.min(0.1 * R.m, Math.abs(p.Rc - R.d))) { p.Tc = T0; p.Rc = p.vx * T0; }
+  const s = VIEW.room / level(Math.max(R.d, 20, p.Rg, ...past.map(q => q.Rg)), Math.max(p.h, p.rise ? R.c + 2 : 0, 10, p.top, ...past.map(q => q.top)), p.rise), r = BALL() / s, m = (R.c + r) / CHEST[1], from = (R.d - 1.2 * m - r) / Math.max(0.01, p.vx); let T = null;
+  if (p.Tc !== null && Math.abs(p.Rc - R.d) <= 0.1 * m) T = p.Tc; else for (let i = 0, n = 500; i <= n && T === null && from < p.Tg; i++) { const u = from + (p.Tg - from) * i / n, a = (p.vx * u - R.d) / m + CHEST[0], b = (p.h + p.vy * u - g * u * u / 2 + r) / m; if (a < 0.8 && b < 1.4 && BODY.some(q => bar(a, b, q) < q[4] + 0.45 * r / m)) T = u; }
+  if (T !== null) { p.won = true; p.T = T; p.R = p.vx * T; } return p; };
+const make = (v, a) => aimed(flight(v, a, R.h)); let last = [];
+const read = () => { const v = +$('pv').value, a = +$('pa').value * D; if (!GameTab.on) return flight(v, a, +$('ph').value); const k = [v, a, R.h, R.dy, R.d, R.c, VIEW.room, VIEW.low, VIEW.nar, past.length].join('|'); if (last[0] !== k) last = [k, make(v, a)]; return last[1]; };
+/* can any speed on the slider send the ball into the commander's chest at angle a, over the edge of the cliff? And at any angle at all? */
+const needs = a => { const c = Math.cos(a), d = R.d, w = d * Math.tan(a) + R.dy; if (w <= 0) return 0; const v = Math.sqrt(g * d * d / (2 * c * c * w)); return v >= 4.95 && v <= 30.05 && !flight(v, a, R.h).bar ? v : 0; }, reaches = a => needs(a) > 0;
+let asked = '', some = true; const anyAngle = p => { const q = R.h + '|' + R.d; if (q !== asked) { asked = q; some = false; for (let i = 1; i <= 80 && !some; i++) some = reaches(i * D); } return some; };
+const at = (p, q) => [p.vx * q, p.h + p.vy * q - g * q * q / 2];
+$('go').onclick = () => { if (GameTab.on && R.over) return R.over === 'hit' ? fresh() : again(); rest(); on = read().ok; if (GameTab.on && on) { shot = read(); air = true; R.left--; } if (on) GameTab.on ? Sfx.play('boom', { k: (read().v - 5) / 25 }) : Sfx.play('clack', { k: 0.4 + 0.6 * (read().v - 5) / 25 }); };
+$('re').onclick = () => { rest(); past = []; };
+const moved = () => { const fell = air; settle(); if (done || fell) { const p = shot; past = past.filter(q => q.h === p.h && !(q.v === p.v && q.a === p.a)).concat(p).slice(-4); } rest(); };
+/* the game picks the target. A round ends with a hit or when the cannonballs run out */
+let air = false, hits = 0, first = 0, ended = 0, dealt = 0, kept = null;
+const slide = (i, v) => { $(i).value = v; $(i).dispatchEvent(new Event('input', { bubbles: true })); }, say = s => { $('gmsg').textContent = s; };
+const place = () => `The commander’s chest is ${R.d} m away, ${R.dy > 0 ? `${R.dy} m below` : R.dy < 0 ? `${-R.dy} m above` : 'level with'} the loaded cannonball.`, stock = n => n === 1 ? '1 cannonball' : n + ' cannonballs';
+const tally = () => { $('score').textContent = `Targets hit: ${hits} of ${ended}` + (first ? `, ${first} on the first shot` : ''); };
+const missed = p => { if (p.Rc === null) return 'Never as high as the target'; const m = p.Rc - p.goal; return `${f(Math.abs(m), Math.abs(m) < 2 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the target`; };
+const count = won => { air = false; if (won) { R.over = 'hit'; hits++; ended++; if (R.left === BALLS - 1) first++; say(R.left === BALLS - 1 ? 'Direct hit on your first shot!' : `Direct hit on shot ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; say(`${missed(shot)}. That was your last cannonball. Try this target again, or get a new one.`); window.Over && Over.end({ won: false, after: Ends.after('castle'), fresh: 'nt' }); } else say(`${missed(shot)}. ${stock(R.left)} left.`); tally(); };
+/* a shot cut short by a slider or a tab still counts */
+const settle = () => { if (air) count(shot.won); };
+const again = () => { rest(); past = []; R.left = BALLS; R.over = ''; say(`${place()} You have ${stock(BALLS)}.`); };
+/* the chest's height goes with the width of the picture, so that the commander is never too small to see */
+const size = () => { R.nar = VIEW.nar; R.c = Math.round((R.nar ? 0.1 : 0.064) * level(R.d, 0, 0) * 10) / 10; R.m = (R.c + 0.8) / CHEST[1]; R.h = R.dy + R.c; };
+const fresh = () => { rest(); const was = R.d; for (let i = 0; i < 4000; i++) { const kind = dealt < 3 ? dealt : Math.floor(Math.random() * 3), d = 20 + Math.floor(Math.random() * 45); if (Math.abs(d - was) < 8) continue; R.d = d; R.dy = 0; size(); R.dy = [0, 8 + Math.floor(Math.random() * 23), -Math.ceil(R.c) - 4 - Math.floor(Math.random() * 6)][kind]; size(); let n = 0; for (let a = 20; a <= 75; a++) if (reaches(a * D)) n++; if (n < 15) continue; if (!read().won) break; } dealt++; slide('ph', R.h); again(); };
+$('nt').onclick = () => { settle(); if (!R.over && R.left < BALLS) { ended++; tally(); } fresh(); };
+GameTab.change(on => { zoom = 0; settle(); rest(); past = []; if (on) { kept = $('ph').value; if (R.d) slide('ph', R.h); else fresh(); } else if (kept !== null) slide('ph', kept); });
+let shot = read(); ['pv', 'pa'].forEach(i => $(i).addEventListener('input', moved)); $('ph').addEventListener('input', () => { rest(); past = []; });
+
+/* scenery. Everything that stands still is drawn once, kept, and copied into each picture, so the detail costs nothing while the ball flies */
+const STILL = {}, sd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+function still(x, name, key, W, H, draw) {
+  const k = x.getTransform().a, id = [k, W, H, key].join('|'), q = STILL[name] || (STILL[name] = { cv: document.createElement('canvas'), id: '' });
+  if (q.id !== id) { const w = Math.ceil(W * k), h = Math.ceil(H * k), c = q.cv.getContext('2d'); if (q.cv.width !== w || q.cv.height !== h) { q.cv.width = w; q.cv.height = h; } c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(k, 0, 0, k, 0, 0); c.lineCap = c.lineJoin = 'round'; draw(c); q.id = id; }
+  x.drawImage(q.cv, 0, 0, q.cv.width / k, q.cv.height / k);
+}
+/* a flat shape from its corners: fill, and an outline w wide */
+const poly = (c, pts, col, ink, w = 1.4) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.closePath(); if (col) { c.fillStyle = col; c.fill(); } if (ink) { c.strokeStyle = ink; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } };
+const ridge = (px, k) => 0.55 + 0.3 * Math.sin(px / 97 + k) + 0.15 * Math.sin(px / 41 + 2 * k);
+function bands(c, W, h, cols) { cols.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, h * i / cols.length, W, h / cols.length + 1); }); }
+/* a heaped cloud in four flat tones, [lit edge, body, shade, base]. kind 0 is tall, 1 is long and 2 is small */
+const PUFFS = [[[-34, 3, 9], [-20, -3, 13], [-3, -13, 16], [16, -20, 15], [33, -9, 17], [51, -2, 12], [65, 4, 8]], [[-50, 4, 8], [-36, -1, 12], [-18, -7, 13], [0, -5, 15], [20, -13, 15], [39, -6, 14], [56, -1, 11], [71, 4, 7]], [[-20, 3, 8], [-7, -4, 12], [9, -8, 12], [23, -1, 10], [34, 4, 6]]];
+function cloud(c, a, b, s, T, kind = 0) {
+  const L = PUFFS[kind], l = L[0][0] - 8, r = L[L.length - 1][0] + 7, puffs = (d, e, g = 0) => { for (const [i, j, k] of L) { c.moveTo(i + d + k - g, j + e); c.arc(i + d, j + e, k - g, 0, TAU); } }, half = Math.PI; c.save(); c.translate(a, b); c.scale(s, s);
+  c.beginPath(); puffs(0, 0); c.rect(l + 7, 2, r - l - 14, 9); c.rect(l + 24, -9, r - l - 48, 14); c.fillStyle = T[0]; c.fill(); c.save(); c.clip();
+  c.fillStyle = T[1]; c.beginPath(); puffs(2.6, 3.4); c.rect(l, 6, r - l, 20); c.rect(l + 16, -3, r - l - 34, 12); c.fill();
+  /* the shaded side of each heap, then the flat base */
+  c.fillStyle = T[2]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n % 2) { c.moveTo(i + 4 + k * 0.8, j + 10); c.arc(i + 4, j + 10, k * 0.8, 0, TAU); } }); c.rect(l, 7.5, r - l, 20); c.fill(); c.fillStyle = T[1]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n % 2 === 0) { c.moveTo(i - 1 + k * 0.62, j + 9); c.arc(i - 1, j + 9, k * 0.62, 0, TAU); } }); c.fill();
+  c.fillStyle = T[3]; c.beginPath(); c.moveTo(l, 20); c.lineTo(l, 8); for (let i = l, n = 0; i < r; i += 13, n++) c.quadraticCurveTo(i + 6.5, 3.6 + (n % 3) * 1.6, i + 13, 8); c.lineTo(r + 13, 20); c.closePath(); c.fill(); c.restore();
+  /* curls inside the heaps, and wisps trailing under it */
+  c.lineWidth = 1.3; c.strokeStyle = T[0]; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n < L.length - 1) { const q = k * 0.56; c.moveTo(i + 1 + q * Math.cos(half * 1.08), j + 4 + q * Math.sin(half * 1.08)); c.arc(i + 1, j + 4, q, half * 1.08, half * 1.62); } }); c.stroke();
+  c.strokeStyle = T[3]; c.lineWidth = 1.8; c.beginPath(); c.moveTo(l + 16, 15); c.lineTo(l + 16 + (r - l) * 0.34, 15); c.moveTo(l + (r - l) * 0.56, 15.6); c.lineTo(r - 12, 15.6); c.moveTo(l + (r - l) * 0.3, 19); c.lineTo(l + (r - l) * 0.58, 19); c.stroke(); c.restore();
+}
+function hills(c, W, y, amp, col, k, H) { c.fillStyle = col; c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= W + 8; i += 8) c.lineTo(i, y - amp * ridge(i, k)); c.lineTo(W, H); c.closePath(); c.fill(); }
+/* a line of far trees along a hill: pines, with round ones among them where mix is set */
+function treeline(c, W, y, amp, col, k, size, mixed) { c.fillStyle = col; for (let a = -4, i = 0; a < W + 10; i++) { const h = size * (0.6 + 0.75 * sd(i + 60 * k)), b = y - amp * ridge(a, k) + 2; c.beginPath(); if (mixed && sd(i + 7) < 0.55) { for (const [i0, j0, r] of [[-0.24, 0.42, 0.24], [0.02, 0.62, 0.3], [0.26, 0.44, 0.23]]) { c.moveTo(a + (i0 + r) * h, b - j0 * h); c.arc(a + i0 * h, b - j0 * h, r * h, 0, TAU); } c.rect(a - 0.05 * h, b - 0.4 * h, 0.1 * h, 0.4 * h); a += h * 0.62; } else { c.moveTo(a, b - h * 1.25); for (const [u, w] of [[0.95, 0.11], [0.9, 0.06], [0.62, 0.18], [0.57, 0.1], [0.28, 0.25], [0.23, 0.14], [0, 0.28]]) c.lineTo(a + w * h, b - u * h); for (const [u, w] of [[0, 0.28], [0.23, 0.14], [0.28, 0.25], [0.57, 0.1], [0.62, 0.18], [0.9, 0.06], [0.95, 0.11]]) c.lineTo(a - w * h, b - u * h); a += h * (0.34 + 0.24 * sd(i + 31)); } c.fill(); } }
+/* near trees, outlined and in full leaf: a pine with needled boughs, and a round broad-leaved tree */
+function pine(c, a, b, s) {
+  const Q = '#0f261a', X = i => a + i * s, Y = j => b - j * s; c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(a + 2 * s, b + 0.6, 12 * s, 1.8 * s, 0, 0, TAU); c.fill();
+  poly(c, [[X(-3.4), b + 1], [X(-2), Y(4)], [X(-1.7), Y(11)], [X(1.7), Y(11)], [X(2), Y(4)], [X(3.4), b + 1]], '#7a5536', Q, 1.2); if (s > 0.6) { c.strokeStyle = '#4c3320'; c.lineWidth = 0.8; c.beginPath(); for (const i of [-0.7, 0.8]) { c.moveTo(X(i), b - 1); c.lineTo(X(i * 0.8), Y(6)); } c.stroke(); }
+  /* six tiers, darker below. Each has pointed boughs that droop, with a lit upper side and needles hanging from it */
+  [[5, 14, 12], [11.5, 12.2, 11.5], [18, 10.4, 11], [24, 8.4, 10.5], [29.6, 6.3, 10], [35, 4.2, 9.5]].forEach(([y, w, h], j) => {
+    const R = [[0.3, 0.52], [0.62, 0.22], [1, -0.12], [0.76, 0.02], [0.66, -0.2], [0.46, 0], [0.32, -0.24], [0.14, -0.02]], p = [[a, Y(y + h)]]; for (const [u, v] of R) p.push([X(u * w), Y(y + v * h)]); for (const [u, v] of R.slice().reverse()) p.push([X(-u * w * 0.98), Y(y + v * h)]); poly(c, p, ['#1c5133', '#205a39', '#256540', '#2a7048', '#307b50', '#378658'][j], Q, 1.1);
+    poly(c, [[a, Y(y + h * 0.96)], [X(-0.3 * w), Y(y + 0.5 * h)], [X(-0.62 * w), Y(y + 0.22 * h)], [X(-0.86 * w), Y(y + 0.02 * h)], [X(-0.44 * w), Y(y + 0.22 * h)], [X(-0.34 * w), Y(y + 0.12 * h)], [X(-0.1 * w), Y(y + 0.42 * h)]], ['#3a7d53', '#3f8659', '#458f5f', '#4c9967', '#54a370', '#5dad79'][j]);
+    if (s > 0.6) { c.strokeStyle = '#153f27'; c.lineWidth = 0.9; c.beginPath(); for (const [u, v] of [[0.14, 0.44], [0.36, 0.26], [0.56, 0.1]]) { c.moveTo(X(u * w), Y(y + v * h)); c.lineTo(X((u + 0.05) * w), Y(y + (v - 0.17) * h)); } c.stroke(); } });
+}
+function oak(c, a, b, s) {
+  const Q = '#0f261a', X = i => a + i * s, Y = j => b - j * s, ball = (L, g0) => { c.beginPath(); for (const [i, j, r] of L) { c.moveTo(X(i + r) + g0, Y(j)); c.arc(X(i), Y(j), r * s + g0, 0, TAU); } c.fill(); }; c.fillStyle = 'rgba(8,20,14,.35)'; c.beginPath(); c.ellipse(a + 2 * s, b + 0.6, 14 * s, 1.9 * s, 0, 0, TAU); c.fill();
+  poly(c, [[X(-5), b + 1], [X(-2.6), Y(3)], [X(-2.2), Y(10)], [X(-7), Y(18)], [X(-5), Y(19)], [X(-0.6), Y(13)], [X(-0.4), Y(20)], [X(1.4), Y(20)], [X(1.6), Y(13)], [X(6), Y(19)], [X(7.6), Y(17.4)], [X(2.6), Y(9)], [X(2.8), Y(3)], [X(5.2), b + 1]], '#7a5536', Q, 1.2); if (s > 0.6) { c.strokeStyle = '#4c3320'; c.lineWidth = 0.9; c.beginPath(); for (const [i, u, v] of [[-1.1, 1.5, 6], [0.6, 3, 9], [1.6, 1, 4.4]]) { c.moveTo(X(i), Y(u)); c.lineTo(X(i + 0.2), Y(v)); } c.stroke(); }
+  const L = [[-13, 19, 5.6], [-10, 25.5, 6.8], [-4.4, 32, 7], [4, 34, 7], [10.4, 28.6, 6.8], [13.6, 21.6, 5.8], [7, 18.4, 5.8], [-1, 17.4, 5.8], [-7.6, 17.4, 5.2], [0, 25, 9]];
+  c.fillStyle = Q; ball(L, 1.2); c.fillStyle = '#22623b'; ball(L, 0); c.fillStyle = '#2f7a48'; ball([[-9.4, 26.4, 5.8], [-4.4, 32.6, 6], [3.4, 34.6, 5.9], [9.4, 29.8, 5.6], [-1.4, 25.6, 6.6], [6.8, 23, 4.6], [-9.8, 20.4, 4]], 0); c.fillStyle = '#4c9a63'; ball([[-10.6, 27.6, 3.6], [-5.6, 34, 3.8], [2.2, 36, 3.7], [8.4, 31.2, 3.3], [-3, 27, 3.6]], 0);
+  if (s > 0.6) { /* clusters of leaves, light on the lit side and dark on the other */ for (const [col, P] of [['#7cc48f', [[-12, 28.4], [-7, 35], [0.6, 37.4], [7, 32.6], [-4.4, 28.4]]], ['#174a2b', [[11, 21], [5, 19], [-3, 19.6], [9.6, 25.4], [2.6, 24], [-6.4, 21.6]]]]) { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); for (const [i, j] of P) for (const [u, v] of [[-1.5, 0], [0, 0.7], [1.5, 0]]) { c.moveTo(X(i + u - 0.7), Y(j + v)); c.quadraticCurveTo(X(i + u), Y(j + v + 1), X(i + u + 0.7), Y(j + v)); } c.stroke(); } }
+}
+function bush(c, a, b, s, dots) { const L = [[-9, 4, 5], [-2, 7, 6.4], [6, 5.6, 5.6], [11, 3, 3.8]]; for (const [g0, col] of [[1.1, '#0f261a'], [0, '#276b42']]) { c.fillStyle = col; c.beginPath(); for (const [i, j, r] of L) { c.moveTo(a + (i + r) * s + g0, b - j * s); c.arc(a + i * s, b - j * s, r * s + g0, 0, TAU); } c.fill(); } c.fillStyle = '#276b42'; c.fillRect(a - 12 * s, b - 3 * s, 25 * s, 3.4 * s); c.strokeStyle = '#5cae78'; c.lineWidth = 1; c.beginPath(); for (const [i, j, r] of [[-2, 7, 4], [6, 5.6, 3.2]]) { c.moveTo(a + (i + r * Math.cos(3.5)) * s, b + (-j + r * Math.sin(3.5)) * s); c.arc(a + i * s, b - j * s, r * s, 3.5, 5); } c.stroke(); if (dots) for (const [i, j] of [[-8, 5], [-3, 9], [3, 4], [8, 7]]) disc(c, a + i * s, b - j * s, 1.3 * s, dots, null); }
+function boulder(c, a, b, s) { poly(c, [[a - 9 * s, b + 1], [a - 8 * s, b - 5 * s], [a - 3 * s, b - 9 * s], [a + 4 * s, b - 8 * s], [a + 9 * s, b - 3 * s], [a + 10 * s, b + 1]], '#6e7a8c', '#111b2b', 1.3); poly(c, [[a - 7 * s, b - 4.6 * s], [a - 2.8 * s, b - 8 * s], [a + 3.4 * s, b - 7.2 * s], [a, b - 4.4 * s]], '#93a0b3'); c.strokeStyle = '#4c5768'; c.lineWidth = 1; c.beginPath(); c.moveTo(a, b - 4.4 * s); c.lineTo(a + 1.6 * s, b); c.stroke(); }
+/* the ground cut open: grass, its roots, and layers of soil with stones. It runs from a to b along y = 0 and down to H. bare(px) is true where no grass grows. quiet: words and a ruler lie over the soil, so its stones stay faint */
+function ground(c, a, b, H, o = {}) {
+  const N = o.n || 0, lay = [['#3d2f25', 0], ['#33271f', 40], ['#2a201a', 84], ['#221a15', 150]]; c.save(); c.beginPath(); c.rect(a, -40, b - a, H + 40); c.clip();
+  lay.forEach(([col, d], j) => { if (d >= H) return; c.fillStyle = col; c.beginPath(); c.moveTo(a, H); for (let q = a; q <= b + 12; q += 12) c.lineTo(q, d + (j ? 6 * Math.sin(q / 61 + j * 2 + N) + 3 * Math.sin(q / 23 + j * 5) : 0)); c.lineTo(b + 12, H); c.closePath(); c.fill(); });
+  const h0 = o.h0 || Math.min(H, 420); for (let i = 0, n = (b - a) * h0 / 5200; i < n; i++) { const q = a + (b - a) * ((i + 0.8 * sd(i + 3 + N)) / n), d = 20 + (Math.min(H, 420) - 24) * sd(i * 3 + 5 + N), r = 2.2 + 5.5 * sd(i + 77 + N) ** 2; c.beginPath(); c.ellipse(q, d, r * 1.35, r * 0.85, 0.7 * (sd(i + 9) - 0.5), 0, TAU); if (o.quiet > 1 && d > H - (o.low || 60)) continue; c.fillStyle = o.quiet ? '#40332a' : d > 90 ? '#33281f' : '#4a3a2e'; c.fill(); c.strokeStyle = o.quiet ? '#271d17' : '#1d1511'; c.lineWidth = 1; c.stroke(); if (r > 3.6 && !o.quiet) { c.strokeStyle = d > 90 ? '#43362b' : '#5c4a3b'; c.beginPath(); c.ellipse(q, d, r * 0.85, r * 0.45, 0.7 * (sd(i + 9) - 0.5), 3.4, 5.2); c.stroke(); } }
+  c.fillStyle = '#4a3a2e'; for (let i = 0, n = (b - a) / 13; i < n; i++) { const q = a + i * 13 + 8 * sd(i + 11), d = 16 + (Math.min(H, 300) - 16) * sd(i + 400 + N); c.fillRect(q, d, 1.8, 1.4); }
+  /* roots, then the sod with its ragged lower edge */
+  c.strokeStyle = o.quiet ? '#52402f' : '#6a5340'; c.lineWidth = 1; c.beginPath(); for (let q = a + 5, i = 0; q < b; q += 15 + 9 * sd(i + 50), i++) { const l = (7 + 8 * sd(i + 70 + N)) * (o.sod || 1); c.moveTo(q, 7); c.quadraticCurveTo(q + 3 * (sd(i) - 0.5), 7 + l * 0.5, q + 6 * (sd(i + 2) - 0.5), 7 + l); } c.stroke();
+  c.fillStyle = '#2c6b40'; c.beginPath(); c.moveTo(a, -1); for (let q = a, i = 0; q <= b + 6; q += 6, i++) c.lineTo(q, (7.5 + 2.6 * Math.sin(i * 2.1 + N) + 1.8 * sd(i + 20)) * (o.sod || 1)); c.lineTo(b + 6, -1); c.closePath(); c.fill(); c.strokeStyle = '#163722'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#3c8a55'; c.fillRect(a, -0.5, b - a, 4);
+  c.restore(); line(c, [[a, 0], [b, 0]], '#7ccf90', 2.6);
+  /* blades, thick and thin, in two greens */
+  for (const [col, m, w] of [['#4f9f66', 0, 1.2], ['#7ccf90', 1, 1.3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let q = a + 3 + m * 4, i = 0; q < b - 2; q += 7 + 6 * sd(i + 90 * m + N), i++) { if (o.bare && o.bare(q)) continue; const h = (o.tall || 5) * (0.55 + 0.6 * sd(i + 13 + m * 5)); for (const d of i % 4 ? [0.6] : [-1.6, 0, 1.9]) { c.moveTo(q, 0); c.lineTo(q + d * 1.1, -h * (d === 0 ? 1.25 : 1)); } } c.stroke(); }
+}
+function moon(c, a, b, r) { disc(c, a, b, r * 1.75, 'rgba(243,227,176,.10)', null); disc(c, a, b, r * 1.35, 'rgba(243,227,176,.14)', null); disc(c, a, b, r, '#f3e3b0', null); c.save(); c.beginPath(); c.arc(a, b, r, 0, TAU); c.clip(); for (const [i, j, k] of [[-0.35, -0.3, 0.24], [0.38, 0.1, 0.18], [-0.1, 0.45, 0.2], [0.3, -0.52, 0.12], [-0.68, 0.2, 0.12]]) disc(c, a + i * r, b + j * r, k * r, '#dcc88f', null); c.restore(); }
+function streak(c, a, b, w, col) { c.fillStyle = col; for (const [i, j, q, h] of [[0, 0, 1, 1], [0.24, -0.032, 0.52, 0.8], [-0.2, 0.034, 0.6, 0.7]]) { c.beginPath(); c.ellipse(a + i * w, b + j * w, q * w / 2, h * Math.max(1.6, w * 0.024), 0, 0, TAU); c.fill(); } }
+/* the enemy camp on the far hill: striped tents, banners, a siege tower and a catapult, in quiet colours so that the target in front stands out. Y(px) is the top of the hill and m the size */
+function camp(c, W, Y, m) {
+  const Q = '#111b2e', A = '#54487a', B = '#6f6791', w = Math.max(0.8, m), flag = (a, b, h, col) => { line(c, [[a, b], [a, b - h]], '#8f8aa8', Math.max(1, 1.2 * m)); poly(c, [[a, b - h], [a - 9 * m, b - h + 2.4 * m], [a - 6 * m, b - h + 4 * m], [a - 9 * m, b - h + 5.6 * m], [a, b - h + 7 * m]], col, Q, w * 0.7); };
+  const tent = (a, z, lit) => { const b = Y(a) + 3, s = z * m, P = (i, j) => [a + i * s, b - j * s]; flag(a, b - 25 * s, 12 * m, '#a35d4a'); poly(c, [P(-15, 0), P(-12, 13), P(12, 13), P(15, 0)], B, Q, w); for (const i of [-10, -3.4, 3.4, 10]) poly(c, [P(i - 1.7, 0), P(i * 0.82 - 1.4, 13), P(i * 0.82 + 1.4, 13), P(i + 1.7, 0)], A); poly(c, [P(-4.4, 0), P(0, 11.5), P(4.4, 0)], lit ? '#e8a94e' : '#2a2440', Q, w * 0.8); poly(c, [P(-15, 12), P(0, 26), P(15, 12)], A, Q, w); poly(c, [P(-5, 12), P(0, 26), P(5, 12)], B); for (let i = -4; i < 4; i++) poly(c, [P(i * 3.75, 12), P(i * 3.75 + 1.9, 9.4), P(i * 3.75 + 3.75, 12)], i % 2 ? A : B, Q, 0.7); };
+  tent(W * 0.44, 0.85, 0); tent(W * 0.5, 1.15, 1); tent(W * 0.565, 0.9, 0); tent(W * 0.86, 1, 1); tent(W * 0.915, 0.8, 0);
+  { const a = W * 0.645, b = Y(a) + 3, P = (i, j) => [a + i * m, b - j * m]; poly(c, [P(-9, 4), P(-7.6, 46), P(7.6, 46), P(9, 4)], '#574634', Q, w); c.strokeStyle = '#3b2f24'; c.lineWidth = w; c.beginPath(); for (let j = 10; j < 46; j += 6) { c.moveTo(...P(-8.4, j)); c.lineTo(...P(8.4, j)); } c.stroke(); for (const j of [15, 29]) poly(c, [P(-2.6, j), P(-2.6, j + 7), P(2.6, j + 7), P(2.6, j)], '#221a16', Q, 0.8); poly(c, [P(-9.6, 46), P(-9.6, 53), P(-5.8, 53), P(-5.8, 50), P(-1.9, 50), P(-1.9, 53), P(1.9, 53), P(1.9, 50), P(5.8, 50), P(5.8, 53), P(9.6, 53), P(9.6, 46)], '#6b5640', Q, w); flag(a, b - 50 * m, 15 * m, '#a35d4a'); for (const i of [-6, 6]) disc(c, ...P(i, 3.4), 3.6 * m, '#6b5640', Q, w); }
+  { const a = W * 0.755, b = Y(a) + 3, P = (i, j) => [a + i * m, b - j * m]; for (const [q, l, col] of [[[-13, 4], [13, 4], '#6b5640'], [[-8, 4], [0, 21], '#6b5640'], [[8, 4], [0, 21], '#6b5640'], [[15, 11], [-15, 32], '#80684e']]) { line(c, [P(...q), P(...l)], Q, 4.4 * m); line(c, [P(...q), P(...l)], col, 2.6 * m); } poly(c, [P(11, 6), P(11, 14), P(19, 13), P(19, 5)], '#574634', Q, w); disc(c, ...P(-15, 32), 3 * m, '#7d8798', Q, w); for (const i of [-10, 10]) disc(c, ...P(i, 3.4), 3.8 * m, '#574634', Q, w); }
+  { const a = W * 0.8, b = Y(a) + 3; disc(c, a, b - 3 * m, 12 * m, 'rgba(255,170,80,.10)', null); disc(c, a, b - 3 * m, 7 * m, 'rgba(255,170,80,.16)', null); line(c, [[a - 5 * m, b], [a + 5 * m, b - 2 * m]], '#574634', 2 * m); line(c, [[a + 5 * m, b], [a - 5 * m, b - 2 * m]], '#574634', 2 * m); poly(c, [[a - 3 * m, b - 2 * m], [a - 2 * m, b - 7 * m], [a, b - 5 * m], [a + 1 * m, b - 11 * m], [a + 3.4 * m, b - 2 * m]], '#e8a94e'); }
+}
+/* cut stone in staggered courses, from l to r and from top down to bot */
+const NIGHT = ['#4f5a74', '#475169', '#58637e', '#363f55'], STONE = ['#737e90', '#687385', '#7d889a', '#454e5e'];
+function masonry(c, l, r, top, bot, T, n0 = 0) {
+  if (bot <= top || r <= l) return; c.save(); c.beginPath(); c.rect(l, top, r - l, bot - top); c.clip(); c.fillStyle = T[0]; c.fillRect(l, top, r - l, bot - top); const R = 12.5;
+  for (let j = 0; top + j * R < bot; j++) { const y = top + j * R; for (let q = l - 26 * sd(j * 3 + n0), i = 0; q < r; i++) { const w = 20 + 15 * sd(i * 5 + j * 11 + n0), k = sd(i + j * 17 + n0); if (k > 0.62) { c.fillStyle = T[k > 0.84 ? 2 : 1]; c.fillRect(q, y, w, R); } c.strokeStyle = T[3]; c.lineWidth = 1.2; c.beginPath(); c.moveTo(q, y); c.lineTo(q, y + R); c.stroke(); if (k < 0.3) { c.strokeStyle = T[2]; c.lineWidth = 1.1; c.beginPath(); c.moveTo(q + 3, y + 2.4); c.lineTo(q + w * 0.55, y + 2.4); c.stroke(); } else if (k > 0.45 && k < 0.52) { c.strokeStyle = T[3]; c.beginPath(); c.moveTo(q + w * 0.4, y + 2); c.lineTo(q + w * 0.5, y + 6); c.lineTo(q + w * 0.45, y + 9); c.stroke(); } q += w; } c.strokeStyle = T[3]; c.lineWidth = 1.2; c.beginPath(); c.moveTo(l, y); c.lineTo(r, y); c.stroke(); }
+  c.restore();
+}
+/* an arrow slit, with lamplight behind it */
+function slit(c, a, b, s) { poly(c, [[a - 4 * s, b + 11 * s], [a - 4 * s, b - 9 * s], [a, b - 13 * s], [a + 4 * s, b - 9 * s], [a + 4 * s, b + 11 * s]], '#8d98aa', INK, 1.2); c.fillStyle = '#ffcf6b'; c.fillRect(a - 1.2 * s, b - 8.4 * s, 2.4 * s, 17 * s); c.fillRect(a - 2.8 * s, b - 1.6 * s, 5.6 * s, 2.4 * s); }
+/* our castle: a round tower behind the gunner, the far parapet of the wall, and the wall that the gun stands on. face is the wall's outer side and floor its top */
+function keep(c, r, face, floor, m) {
+  const h = clamp(floor - 74, 0, 128 * m), top = floor - h; masonry(c, r, face - 3, floor - 13 * m, floor + 2, NIGHT, 21); for (let q = face - 3, i = 0; q > r + 5; q -= 19 * m, i++) { const l = Math.max(r, q - 11 * m); masonry(c, l, q, floor - 22 * m, floor - 13 * m, NIGHT, i); poly(c, [[l, floor - 13 * m], [l, floor - 22 * m], [q, floor - 22 * m], [q, floor - 13 * m]], null, '#131c2d', 1.3); } line(c, [[r, floor - 13 * m], [face - 3, floor - 13 * m]], '#131c2d', 1.3);
+  if (h < 44 * m) return; masonry(c, -4, r, top, floor + 2, NIGHT, 4); c.fillStyle = 'rgba(12,20,38,.28)'; c.fillRect(r - 9 * m, top, 9 * m, h); line(c, [[r, top], [r, floor]], '#131c2d', 1.6);
+  masonry(c, -4, r + 5 * m, top - 9 * m, top + 3 * m, NIGHT, 9); poly(c, [[-4, top + 3 * m], [-4, top - 9 * m], [r + 5 * m, top - 9 * m], [r + 5 * m, top + 3 * m]], null, '#131c2d', 1.5); for (let q = r + 5 * m; q > -4; q -= 17 * m) { masonry(c, q - 10 * m, q, top - 18 * m, top - 9 * m, NIGHT, q); poly(c, [[q - 10 * m, top - 9 * m], [q - 10 * m, top - 18 * m], [q, top - 18 * m], [q, top - 9 * m]], null, '#131c2d', 1.4); } for (let q = r + 1 * m; q > 0; q -= 11 * m) poly(c, [[q - 5 * m, top + 3 * m], [q - 3.6 * m, top + 8 * m], [q, top + 8 * m], [q, top + 3 * m]], NIGHT[2], '#131c2d', 1.1);
+  if (h > 80 * m) slit(c, r * 0.46, top + 32 * m, m * 0.9);
+  const fx = r * 0.5, fy = top - 17 * m; if (fy > 34) { line(c, [[fx, fy + 6], [fx, fy - 30 * m]], '#c9d3e2', 2); poly(c, [[fx, fy - 30 * m], [fx + 25 * m, fy - 26 * m], [fx + 18 * m, fy - 21.5 * m], [fx + 25 * m, fy - 17 * m], [fx, fy - 14 * m]], '#cf3f46', INK, 1.3); disc(c, fx, fy - 31 * m, 1.9 * m, '#ecbf74', INK, 1); line(c, [[fx + 3, fy - 22 * m], [fx + 17 * m, fy - 21.6 * m]], '#f0d9a4', 1.8 * m); }
+}
+function wall(c, face, floor, gy, H, m) {
+  masonry(c, 0, face, floor, H, STONE, 2); const w = face, L = '#949fb0';
+  /* the foundation goes down into the soil */
+  c.fillStyle = 'rgba(20,14,10,.42)'; c.fillRect(0, gy + 2, face, H - gy);
+  const tall = gy - floor; if (tall > 70) { for (let y = floor + 46, i = 0; y < gy - 24; y += 74, i++) slit(c, w * (i % 2 && tall <= 150 ? 0.24 : 0.78), y, m * 1.05); if (tall > 150 && w > 90) { const a = w * 0.42, t = floor + 34, b = Math.min(gy - 26, t + 96); poly(c, [[a - 17, t], [a - 17, b - 12], [a, b], [a + 17, b - 12], [a + 17, t]], '#b8353f', INK, 1.6); c.strokeStyle = '#ecbf74'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(a - 13, t + 4); c.lineTo(a - 13, b - 14.6); c.lineTo(a, b - 5); c.lineTo(a + 13, b - 14.6); c.lineTo(a + 13, t + 4); c.stroke(); line(c, [[a - 20, t], [a + 20, t]], '#6b4a30', 3.6); /* a small gold tower on the cloth */ const y = (t + b) / 2 + 6; poly(c, [[a - 7, y + 9], [a - 6, y - 5], [a - 8, y - 5], [a - 8, y - 11], [a - 4.4, y - 11], [a - 4.4, y - 8.4], [a - 1.8, y - 8.4], [a - 1.8, y - 11], [a + 1.8, y - 11], [a + 1.8, y - 8.4], [a + 4.4, y - 8.4], [a + 4.4, y - 11], [a + 8, y - 11], [a + 8, y - 5], [a + 6, y - 5], [a + 7, y + 9]], '#ecbf74', INK, 1.1); poly(c, [[a - 2.2, y + 9], [a - 2.2, y + 3], [a, y + 0.6], [a + 2.2, y + 3], [a + 2.2, y + 9]], '#7c2430'); } }
+  /* ivy climbing from the foot of the wall */
+  if (tall > 50) { const v = Math.min(tall * 0.42, 92); for (const [a, k] of w > 90 ? [[0.1, 1], [0.92, 0.72], [0.62, 0.5]] : [[0.12, 1], [0.9, 0.6]]) { c.strokeStyle = '#2d5a3a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(w * a, gy); for (let j = 1; j <= 8; j++) c.lineTo(Math.min(w - 4, w * a + 5 * Math.sin(j * 1.9 + a * 9)), gy - v * k * j / 8); c.stroke(); for (let j = 0; j < 15 * k; j++) { const y = gy - v * k * j / (15 * k), q = Math.min(w - 5, w * a + 5 * Math.sin(8 * j / (15 * k) * 1.9 + a * 9) + (j % 2 ? 4 : -4)); disc(c, q, y, 3.1 - 1.2 * j / (15 * k), j % 3 ? '#3c8a55' : '#5cae78', '#12301e', 0.9); } } }
+  /* the ledge that the gun stands on, held up by corbels */
+  if (tall > 30) for (let q = face - 1, i = 0; q > 4; q -= 15, i++) poly(c, [[q - 7, floor + 8], [q - 5, floor + 15], [q, floor + 15], [q, floor + 8]], '#8d98aa', '#2b3342', 1.1);
+  deck(c, 0, face, floor); line(c, [[face, floor + 8], [face, Math.max(gy, floor + 8)]], INK, 2.2); if (tall > 14) line(c, [[face - 2.4, floor + 9], [face - 2.4, gy - 1]], L, 1.8);
+}
+/* flagstones on top of the wall */
+function deck(c, a, b, y) { c.fillStyle = '#98a3b4'; c.fillRect(a, y - 1, b - a, 9); c.fillStyle = '#7d889a'; c.fillRect(a, y + 3.6, b - a, 4.4); c.strokeStyle = '#4a5364'; c.lineWidth = 1.2; c.beginPath(); for (let q = b - 17, i = 0; q > a; q -= 22 + 8 * sd(i), i++) { c.moveTo(q, y); c.lineTo(q, y + 8); } c.stroke(); line(c, [[a, y + 8], [b, y + 8]], INK, 1.3); line(c, [[b, y - 1], [b, y + 8]], INK, 1.6); line(c, [[a, y - 1], [b, y - 1]], '#c3ccd9', 1.8); }
+/* a rock face: ed is its open edge from top to bottom and far the side it runs back to. Beds of rock lie across it, broken by cracks, with a few tufts on its ledges. pale: 0 dark (behind words) to 1 */
+function rock(c, ed, far, H, pale, n0 = 0) {
+  const dir = Math.sign(far - ed[0][0]), top = ed[0][1], T = pale ? ['#74604d', '#66533f', '#7d6954', '#5d4b3a'] : ['#483b30', '#43372d', '#4b3e33', '#403429'], CR = pale ? '#40332a' : '#362b23', LT = pale ? '#a08a70' : '#54463a', all = [...ed, [ed[ed.length - 1][0], H], [far, H], [far, top]], l = Math.min(far, ...ed.map(q => q[0])), r = Math.max(far, ...ed.map(q => q[0]));
+  c.save(); c.beginPath(); all.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fillStyle = T[0]; c.fill(); c.clip();
+  const bed = (j, q) => top + j * 27 + 5 * Math.sin(q / 47 + j * 1.7 + n0) + 7 * (sd(j + 5) - 0.5);
+  for (let j = 0; top + j * 27 < H + 20; j++) { c.fillStyle = T[j % 4]; c.beginPath(); c.moveTo(l, bed(j, l)); for (let q = l; q <= r + 10; q += 10) c.lineTo(q, bed(j, q)); for (let q = r + 10; q >= l - 10; q -= 10) c.lineTo(q, bed(j + 1, q)); c.closePath(); c.fill(); c.strokeStyle = CR; c.lineWidth = 1.5; c.beginPath(); for (let q = l; q <= r + 10; q += 10) q === l ? c.moveTo(q, bed(j, q)) : c.lineTo(q, bed(j, q)); if (j) c.stroke(); c.strokeStyle = LT; c.lineWidth = 1; c.beginPath(); for (let q = l + 20 * sd(j); q < r; q += 62 + 40 * sd(j + q)) { c.moveTo(q, bed(j, q) + 3); c.lineTo(q + 12, bed(j, q + 12) + 3); c.lineTo(q + 24, bed(j, q + 24) + 3); } if (j) c.stroke();
+    /* joints split each bed into blocks */
+    c.strokeStyle = CR; c.lineWidth = 1.4; c.beginPath(); for (let q = l + 8 + 46 * sd(j + 40 + n0), i = 0; q < r; q += 34 + 44 * sd(i + j * 7 + n0), i++) { const y0 = bed(j, q), y1 = bed(j + 1, q); c.moveTo(q, y0); c.lineTo(q + 4 * (sd(i + j) - 0.5) * 2, (y0 + y1) / 2); c.lineTo(q + 3 * (sd(i + j * 3) - 0.3), y1); if (sd(i + j * 5) < 0.35) { c.moveTo(q + 14, y0 + 8); c.lineTo(q + 19, y0 + 13); c.lineTo(q + 17, y0 + 19); } } c.stroke(); }
+  /* the open edge catches the light */
+  c.strokeStyle = pale ? '#c4a884' : '#a58c70'; c.lineWidth = 7; c.globalAlpha = 0.55; c.beginPath(); ed.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke(); c.globalAlpha = 1; c.restore();
+  line(c, ed, '#17110d', 2.2);
+  if (pale) for (let i = 1; i < ed.length - 1; i += 2) { const [q, y] = ed[i]; c.strokeStyle = '#5fb377'; c.lineWidth = 1.3; c.beginPath(); for (const [u, v] of [[-0.5, -5], [1.5, -7], [4, -5.4], [6, -3]]) { c.moveTo(q + dir * (3 + u * 0.4), y); c.lineTo(q + dir * (3 + u), y + v); } c.stroke(); }
+}
+/* the grass on top of a cliff, hanging a little over its edge */
+function brow(c, a, b, y, end) { c.save(); c.translate(0, y); c.fillStyle = '#2c6b40'; c.beginPath(); c.moveTo(a, -1); for (let q = a, i = 0; q <= b; q += 6, i++) c.lineTo(Math.min(q, b), 6.5 + 2.4 * Math.sin(i * 2.1) + 1.8 * sd(i + 20)); c.lineTo(b, -1); c.closePath(); c.fill(); c.strokeStyle = '#163722'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#3c8a55'; c.fillRect(a, -0.5, b - a, 3.6); line(c, [[a, 0], [b, 0]], '#7ccf90', 2.8); for (const [col, m] of [['#4f9f66', 0], ['#7ccf90', 1]]) { c.strokeStyle = col; c.lineWidth = 1.25; c.beginPath(); for (let q = a + 3 + m * 4, i = 0; q < b - 2; q += 7 + 6 * sd(i + 90 * m), i++) { const h = 5 * (0.55 + 0.6 * sd(i + 13 + m * 5)); for (const d of i % 4 ? [0.6] : [-1.6, 0, 1.9]) { c.moveTo(q, 0); c.lineTo(q + d * 1.1, -h); } } c.stroke(); } c.restore(); }
+/* beside the gun: a stack of shot and a powder keg, standing on the ground at b */
+function stores(c, a, b, s, both) {
+  const r = 4.6 * s; for (const [i, j] of [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]]) { const q = a + i * 2 * r, y = b - r - j * r * 1.74; disc(c, q, y, r, '#2b303a', '#aeb9c9', 1.1); c.strokeStyle = '#7d8798'; c.lineWidth = 1; c.beginPath(); c.arc(q, y, r * 0.56, 3.5, 4.7); c.stroke(); }
+  if (!both) return; const k = a - 13.5 * s, w = 6.6 * s, h = 18 * s; c.beginPath(); c.moveTo(k - w * 0.8, b); c.quadraticCurveTo(k - w * 1.25, b - h / 2, k - w * 0.8, b - h); c.lineTo(k + w * 0.8, b - h); c.quadraticCurveTo(k + w * 1.25, b - h / 2, k + w * 0.8, b); c.closePath(); c.fillStyle = '#9a6a3c'; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); c.strokeStyle = '#6f4826'; c.lineWidth = 1; c.beginPath(); for (const i of [-0.4, 0, 0.4]) { c.moveTo(k + i * w, b - 1); c.lineTo(k + i * w, b - h + 1); } c.stroke(); for (const j of [0.2, 0.8]) line(c, [[k - w * 0.96, b - h * j], [k + w * 0.96, b - h * j]], '#39424f', 2.4 * s);
+}
+/* a bronze field gun on its wooden carriage. (a, b) is the pin on the mount that the barrel turns on: it is also where the ball's flight starts, so the pin never moves, and the mouth is NOSE ahead of it. The wheel's hub stands HUB below the pin and SOLE is from the pin down to the ground, all in units of s */
+const NOSE = 24, HUB = 17.5, SOLE = 35.4;
+function cannon(x, a, b, ang, s, kick) {
+  /* the whole gun rolls back when it fires, so nothing comes apart */
+  const back = kick * 7 * s; a -= back;
+  const L = 41 * s, F = NOSE * s, hub = [a - 1.5 * s, b + HUB * s], BZ = '#c48a3f', LO = '#97642a', HI = '#ecbf74', FE = '#39424f', WD = '#8f5d35';
+  /* the trail: a beam from the axle down to the ground, with iron straps and a spade */
+  const tail = [hub[0] - 40 * s, hub[1] + 12.5 * s]; limb(x, [[hub[0] - 2 * s, hub[1] - 4 * s], tail], 8.4 * s, WD); line(x, [[hub[0] - 6 * s, hub[1] - 4.6 * s], [tail[0] + 2 * s, tail[1] - 2 * s]], '#b57d4c', 1.6 * s); for (const u of [0.5, 0.8]) { const q = [mix(hub[0], tail[0], u), mix(hub[1] - 4 * s, tail[1], u)]; line(x, [[q[0] - 1.8 * s, q[1] - 4.2 * s], [q[0] + 1.8 * s, q[1] + 4.2 * s]], FE, 2.6 * s); } poly(x, [[tail[0] + 1 * s, tail[1] - 4.6 * s], [tail[0] - 5.4 * s, tail[1] - 3 * s], [tail[0] - 5 * s, tail[1] + 3.4 * s], [tail[0] + 2 * s, tail[1] + 4.6 * s]], FE, INK, 1.4);
+  x.save(); x.translate(a, b); x.rotate(-ang); x.translate(F, 0); x.lineJoin = 'round';
+  /* the knob at the breech, then the barrel: thick at the back, swelling again at the mouth */
+  disc(x, -L - 6.4 * s, 0, 3.5 * s, BZ, INK, 1.6); x.beginPath(); x.rect(-L - 4.4 * s, -2 * s, 5 * s, 4 * s); x.fillStyle = LO; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke();
+  const tube = () => { x.beginPath(); x.moveTo(-L, -11.2 * s); x.lineTo(-L * 0.62, -10.2 * s); x.lineTo(-10 * s, -7.8 * s); x.quadraticCurveTo(-5 * s, -7.8 * s, -3 * s, -10.6 * s); x.lineTo(0, -10.6 * s); x.lineTo(0, 10.6 * s); x.lineTo(-3 * s, 10.6 * s); x.quadraticCurveTo(-5 * s, 7.8 * s, -10 * s, 7.8 * s); x.lineTo(-L * 0.62, 10.2 * s); x.lineTo(-L, 11.2 * s); x.quadraticCurveTo(-L - 3.4 * s, 0, -L, -11.2 * s); x.closePath(); };
+  tube(); x.fillStyle = BZ; x.fill(); x.save(); x.clip(); x.fillStyle = LO; x.fillRect(-L - 6 * s, 3.4 * s, L + 8 * s, 10 * s); x.strokeStyle = HI; x.lineWidth = 1.8 * s; x.beginPath(); x.moveTo(-L + 5 * s, -7 * s); x.lineTo(-L * 0.66, -6.4 * s); x.moveTo(-L * 0.54, -6.2 * s); x.lineTo(-12 * s, -4.8 * s); x.stroke(); x.restore(); tube(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke();
+  for (const [q, h, w] of [[-L + 2.6 * s, 12, 3], [-L * 0.62, 10.9, 2.8], [-L * 0.36, 9.4, 2.2]]) { x.beginPath(); x.rect(q - w * s / 2, -h * s, w * s, 2 * h * s); x.fillStyle = HI; x.fill(); x.lineWidth = 1.2; x.stroke(); } x.beginPath(); x.moveTo(-3.4 * s, -10.2 * s); x.lineTo(-3.4 * s, 10.2 * s); x.stroke();
+  x.beginPath(); x.rect(-L + 5.6 * s, -13.2 * s, 2.6 * s, 2.8 * s); x.fillStyle = FE; x.fill(); x.stroke(); x.restore();
+  /* the near side of the mount: a wooden cheek from the axle up to the pin, with an iron cap over the pin */
+  const C = (u, v) => [a + u * s, b + v * s]; poly(x, [C(-5.4, 0.6), C(-14, HUB - 1), C(-9, HUB + 5), C(7, HUB + 5), C(8.6, HUB - 1), C(5.4, 0.6)], WD, INK, 1.6); line(x, [C(-5.2, 3.4), C(-11.6, HUB - 1.6)], '#b57d4c', 1.5 * s);
+  x.beginPath(); x.arc(a, b, 6.6 * s, Math.PI, TAU); x.lineTo(a + 6.6 * s, b + 2.6 * s); x.lineTo(a - 6.6 * s, b + 2.6 * s); x.closePath(); x.fillStyle = FE; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); disc(x, a, b, 3.5 * s, HI, INK, 1.3); /* a notch on the end of the pin turns with the barrel */ line(x, [[a - 2.2 * s * Math.cos(ang), b + 2.2 * s * Math.sin(ang)], [a + 2.2 * s * Math.cos(ang), b - 2.2 * s * Math.sin(ang)]], LO, 1.1 * s);
+  /* the wheel: an iron tyre round a wooden rim, with tapered spokes */
+  disc(x, ...hub, 14.6 * s, 'rgba(10,16,29,.45)', INK, 5.8 * s); disc(x, ...hub, 14.2 * s, 'rgba(0,0,0,0)', '#c08a52', 3.1 * s); disc(x, ...hub, 16.2 * s, 'rgba(0,0,0,0)', '#8592a6', 1.5 * s);
+  for (let i = 0; i < 10; i++) { const e = i * TAU / 10 + 0.2 - back / (17 * s), c = Math.cos(e), q = Math.sin(e), n = [-q, c], P = (r, w) => [hub[0] + c * r * s + n[0] * w * s, hub[1] + q * r * s + n[1] * w * s]; poly(x, [P(3, 1.6), P(12.7, 0.95), P(12.7, -0.95), P(3, -1.6)], '#c08a52', INK, 0.9); disc(x, hub[0] + Math.cos(e + 0.31) * 14.2 * s, hub[1] + Math.sin(e + 0.31) * 14.2 * s, 0.75 * s, '#6f4826', null); }
+  disc(x, ...hub, 4.6 * s, '#a5733f', INK, 1.4); disc(x, ...hub, 2.5 * s, '#aeb9c9', INK, 1.2);
+}
+/* the attackers. Everyone is drawn from fractions of the height h, u forward and v up, with the feet at (a, b). face is 1 toward the right and -1 toward the castle */
+const LORD = { cloth: '#7a4fc0', dark: '#4a2f7c', gold: '#ecbf74', steel: '#c3ccd9', iron: '#7d8798', leg: '#4a4560', skin: '#e0a878' };
+/* the commander's helmet with its plume. (hx, hy) is the middle of its brim, r the size of the head and turn how far it has tumbled */
+function helm(x, hx, hy, r, face, turn = 0) {
+  x.save(); x.translate(hx, hy); x.rotate(turn); x.scale(face, 1); x.lineJoin = 'round'; x.beginPath(); x.moveTo(r * 0.08, -r * 0.97); x.bezierCurveTo(r * 0.24, -r * 2.62, -r * 2.4, -r * 2.52, -r * 2.88, -r * 0.62); x.bezierCurveTo(-r * 1.92, -r * 1.62, -r * 1.12, -r * 1.42, -r * 0.4, -r * 0.72); x.closePath(); x.fillStyle = '#e23d4d'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke();
+  x.beginPath(); x.arc(0, -r * 0.04, r * 1.06, Math.PI, 0); x.closePath(); x.fillStyle = LORD.gold; x.fill(); x.lineWidth = 1.3; x.stroke(); line(x, [[-r * 1.2, 0], [r * 1.2, 0]], INK, Math.max(2.2, r * 0.42)); line(x, [[-r * 1.1, 0], [r * 1.1, 0]], LORD.gold, Math.max(1, r * 0.2)); x.restore();
+}
+/* pose: stand, run, ride, sit or fly. kind: 0 spear and shield, 1 banner, 2 axe, 3 drum, 9 the commander, 8 the commander without a helmet */
+function warrior(x, a, b, h, face, kind, pose, ph = 0) {
+  const L = LORD, P = (u, v) => [a + face * u * h, b - v * h], bare = kind === 8, lord = kind === 9 || bare, run = pose === 'run', wild = run || pose === 'fly', w = 0.105 * h, S = Math.sin(ph), K = Math.cos(ph), tin = lord ? L.gold : L.steel;
+  const pole = (u, lo, hi) => { line(x, [P(u, lo), P(u, hi)], INK, Math.max(3, 0.075 * h)); line(x, [P(u, lo), P(u, hi)], '#a5733f', Math.max(1.4, 0.04 * h)); };
+  /* the cloak streams out behind */
+  if (lord) { const f = wild ? 0.1 : 0; poly(x, [P(0.05, 0.74), P(-0.1, 0.75), P(-0.36 - f, 0.36 + f), P(-0.4 - f, 0.14 + 2 * f), P(-0.24 - f, 0.2 + f), P(-0.12, 0.12 + f), P(-0.04, 0.4)], '#c23b45', INK, 1.4); }
+  if (kind === 1 && !wild) { pole(0.2, 0.02, 1.62); poly(x, [P(0.18, 1.6), P(-0.46, 1.54), P(-0.36, 1.37), P(-0.46, 1.2), P(0.18, 1.14)], L.cloth, INK, 1.4); disc(x, ...P(-0.1, 1.37), 0.1 * h, L.gold, null); }
+  if (kind === 0 && !wild) { pole(0.22, 0, 1.3); poly(x, [P(0.15, 1.26), P(0.22, 1.5), P(0.29, 1.26)], L.steel, INK, 1.2); }
+  if (kind === 2 && !wild) { pole(0.22, 0, 1.24); poly(x, [P(0.2, 1.2), P(0.42, 1.3), P(0.45, 1.06), P(0.42, 0.9), P(0.2, 1.0)], L.steel, INK, 1.2); }
+  /* far arm, then the legs */
+  if (wild) limb(x, [P(-0.04, 0.68), P(-0.2, 0.82), P(-0.17, 1.02)], w * 0.86, L.dark); else if (pose !== 'sit') limb(x, [P(0.02, 0.66), P(0.16, 0.54), P(0.22, 0.62)], w * 0.86, L.dark);
+  const legs = run ? [[[0.16 * S + 0.05, 0.24], [0.24 * S - 0.02, 0.06 + 0.12 * Math.max(0, K)]], [[-0.16 * S + 0.05, 0.24], [-0.24 * S - 0.02, 0.06 + 0.12 * Math.max(0, -K)]]] : pose === 'fly' ? [[[0.18, 0.34], [0.26, 0.14]], [[-0.16, 0.26], [-0.28, 0.12]]] : pose === 'sit' ? [[[0.2, 0.48], [0.36, 0.34]], [[0.17, 0.44], [0.33, 0.33]]] : pose === 'ride' ? [[[0.17, 0.3], [0.1, 0.1]]] : [[[-0.07, 0.24], [-0.08, 0.05]], [[0.09, 0.24], [0.08, 0.05]]];
+  for (const [k, q] of legs) { limb(x, [P(0, 0.42), P(...k), P(...q)], w, lord ? L.iron : L.leg); limb(x, [P(q[0] - 0.01, q[1]), P(q[0] + 0.08, q[1])], w * 0.72, '#2a2336'); }
+  /* tunic with a gold hem, or the commander's breastplate */
+  if (kind === 3 && !wild) { disc(x, ...P(0.24, 0.46), 0.17 * h, '#a3283a', INK, 1.4); line(x, [P(0.13, 0.34), P(0.35, 0.58)], '#f0d9a4', 1.2); line(x, [P(0.13, 0.58), P(0.35, 0.34)], '#f0d9a4', 1.2); }
+  poly(x, [P(-0.13, 0.75), P(0.11, 0.75), P(0.14, 0.52), P(0.17, 0.3), P(-0.19, 0.3), P(-0.14, 0.52)], L.cloth, INK, 1.5); line(x, [P(-0.17, 0.33), P(0.15, 0.33)], L.gold, Math.max(1.2, 0.04 * h)); if (lord) { poly(x, [P(-0.13, 0.75), P(0.11, 0.75), P(0.15, 0.6), P(0.1, 0.47), P(-0.13, 0.47)], L.steel, INK, 1.3); line(x, [P(0.02, 0.73), P(0.04, 0.5)], L.iron, 1.2); } line(x, [P(-0.14, 0.47), P(0.13, 0.47)], '#2a2336', Math.max(1.4, 0.05 * h));
+  /* head: a helmet with a brim, a face below it, and the commander's plume and moustache */
+  const r = 0.125 * h, [hx, hy] = P(0.02, 0.88); disc(x, hx, hy, r, L.skin, INK, 1.4); if (bare) { x.beginPath(); x.moveTo(hx + face * r * 0.78, hy - r * 0.36); x.quadraticCurveTo(hx - face * r * 0.3, hy - r * 0.42, hx - face * r * 0.62, hy + r * 0.42); x.lineTo(hx - face * r * 1.02, hy + r * 0.24); x.bezierCurveTo(hx - face * r * 1.34, hy - r * 1.36, hx + face * r * 0.8, hy - r * 1.6, hx + face * r * 0.78, hy - r * 0.36); x.closePath(); x.fillStyle = '#4a3426'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.3; x.stroke(); } else if (lord) helm(x, hx, hy - r * 0.08, r, face); else { x.beginPath(); x.arc(hx, hy - r * 0.12, r * 1.06, Math.PI, 0); x.closePath(); x.fillStyle = tin; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.3; x.stroke(); line(x, [[hx - r * 1.2, hy - r * 0.08], [hx + r * 1.2, hy - r * 0.08]], INK, Math.max(2.2, r * 0.42)); line(x, [[hx - r * 1.1, hy - r * 0.08], [hx + r * 1.1, hy - r * 0.08]], tin, Math.max(1, r * 0.2)); } disc(x, hx + face * r * 0.5, hy + r * 0.24, Math.max(0.9, r * 0.14), INK, null);
+  if (lord) { x.strokeStyle = '#1b1714'; x.lineWidth = Math.max(1.4, r * 0.32); x.lineCap = 'round'; x.beginPath(); x.moveTo(hx + face * r * 0.05, hy + r * 0.66); x.quadraticCurveTo(hx + face * r * 0.55, hy + r * 0.34, hx + face * r * 1.12, hy + r * 0.62); x.stroke(); } if (wild) disc(x, hx + face * r * 0.55, hy + r * (lord ? 0.92 : 0.66), Math.max(1, r * 0.2), INK, null);
+  /* near arm and what it holds */
+  if (wild) limb(x, [P(0.02, 0.68), P(0.2, 0.84), P(0.16, 1.05)], w, L.cloth); else if (pose === 'sit') { limb(x, [P(0, 0.68), P(-0.16, 0.56), P(-0.24, 0.36)], w, L.iron); } else if (lord) { const g = P(0.19, 0.6); line(x, [g, P(0.25, 1.14)], INK, Math.max(4, 0.1 * h)); line(x, [g, P(0.25, 1.14)], '#eef2f8', Math.max(2, 0.055 * h)); limb(x, [P(0.0, 0.69), P(0.05, 0.5), P(0.19, 0.58)], w, L.iron); line(x, [P(0.11, 0.69), P(0.29, 0.67)], L.gold, Math.max(2, 0.06 * h)); } else limb(x, [P(0, 0.66), P(0.08, 0.5), P(0.2, 0.52)], w, L.cloth);
+  if (wild || pose === 'sit' || !lord) { const q = wild ? P(0.16, 1.05) : pose === 'sit' ? P(-0.24, 0.36) : P(0.2, 0.52); disc(x, ...q, 0.055 * h, L.skin, INK, 1.1); } else disc(x, ...P(0.19, 0.59), 0.055 * h, L.iron, INK, 1.1);
+  if (kind === 0) { const q = wild ? P(-0.16, 0.56) : P(0.1, 0.46), k = 0.2 * h; disc(x, ...q, k, L.dark, INK, 1.5); disc(x, ...q, k * 0.72, L.gold, null); disc(x, ...q, k * 0.5, L.dark, null); disc(x, ...q, k * 0.24, L.steel, INK, 0.9); }
+}
+/* the commander's grey charger, h tall to its ears. gait: a phase while it gallops, or null while it stands */
+function horse(x, a, b, h, face, gait) {
+  const P = (u, v) => [a + face * u * h, b - v * h], CO = '#dfe5ee', FAR = '#a3afc0', MA = '#5d6a80', w = 0.105 * h, go = gait !== null, leg = (u, v, i, far) => { const s = go ? Math.sin(gait + [0, 0.7, 3.2, 3.9][i]) : 0, k = go ? Math.max(0, Math.cos(gait + [0, 0.7, 3.2, 3.9][i])) : 0, q = go ? [[u + 0.13 * s, 0.24], [u + 0.27 * s, 0.05 + 0.13 * k]] : i === 1 ? [[u + 0.16, 0.36], [u + 0.1, 0.17]] : i > 1 ? [[u - 0.05, 0.25], [u - 0.01, 0.05]] : [[u + 0.02, 0.22], [u, 0.05]]; limb(x, [P(u, v), P(...q[0]), P(...q[1])], w * 0.8, far ? FAR : CO); limb(x, [P(q[1][0], q[1][1]), P(q[1][0] + 0.02, q[1][1] - 0.02)], w * 0.92, '#39424f'); };
+  leg(0.24, 0.42, 1, 1); leg(-0.2, 0.42, 3, 1);
+  /* tail */
+  x.beginPath(); x.moveTo(...P(-0.29, 0.6)); x.bezierCurveTo(...P(-0.44, go ? 0.74 : 0.62), ...P(go ? -0.6 : -0.46, go ? 0.62 : 0.4), ...P(go ? -0.62 : -0.44, go ? 0.5 : 0.16)); x.bezierCurveTo(...P(-0.38, 0.34), ...P(-0.38, 0.46), ...P(-0.28, 0.48)); x.closePath(); x.fillStyle = MA; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.lineJoin = 'round'; x.stroke();
+  leg(-0.24, 0.44, 2, 0); leg(0.18, 0.42, 0, 0);
+  /* body, neck and head in one outline */
+  const Q = (c0, c1, p) => x.quadraticCurveTo(...P(c0, c1), ...P(...p)); x.beginPath(); x.moveTo(...P(-0.22, 0.65)); Q(-0.05, 0.57, [0.08, 0.64]); Q(0.18, 0.74, [0.27, 0.9]); x.lineTo(...P(0.27, 1.0)); x.lineTo(...P(0.33, 0.93)); Q(0.45, 0.84, [0.52, 0.71]); Q(0.53, 0.64, [0.47, 0.64]); Q(0.4, 0.66, [0.34, 0.72]); Q(0.32, 0.6, [0.28, 0.5]); Q(0.25, 0.36, [0.1, 0.35]); Q(-0.08, 0.32, [-0.2, 0.38]); Q(-0.33, 0.4, [-0.32, 0.54]); Q(-0.31, 0.64, [-0.22, 0.65]); x.closePath(); x.fillStyle = CO; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.7; x.lineJoin = 'round'; x.stroke();
+  /* mane, bridle and eye */
+  poly(x, [P(0.02, 0.62), P(0.1, 0.76), P(0.09, 0.82), P(0.17, 0.86), P(0.17, 0.93), P(0.25, 0.94), P(0.28, 0.98), P(0.27, 0.86), P(0.18, 0.72), P(0.1, 0.62)], MA, INK, 1.1); disc(x, ...P(0.375, 0.845), Math.max(1, 0.02 * h), INK, null); x.strokeStyle = '#a3283a'; x.lineWidth = Math.max(1.3, 0.026 * h); x.beginPath(); x.moveTo(...P(0.33, 0.92)); x.lineTo(...P(0.36, 0.72)); x.moveTo(...P(0.41, 0.85)); x.lineTo(...P(0.45, 0.66)); x.moveTo(...P(0.42, 0.74)); x.quadraticCurveTo(...P(0.24, 0.66), ...P(0.08, 0.74)); x.stroke(); disc(x, ...P(0.495, 0.685), Math.max(0.7, 0.011 * h), INK, null);
+  /* a purple cloth with a gold edge, and the saddle */
+  poly(x, [P(-0.27, 0.62), P(0.1, 0.62), P(0.14, 0.34), P(0.02, 0.27), P(-0.09, 0.33), P(-0.2, 0.27), P(-0.29, 0.36)], LORD.cloth, INK, 1.4); x.strokeStyle = LORD.gold; x.lineWidth = Math.max(1.3, 0.03 * h); x.beginPath(); for (const [i, q] of [[0.115, 0.36], [0.02, 0.305], [-0.09, 0.362], [-0.195, 0.305], [-0.265, 0.378]].entries()) i ? x.lineTo(...P(...q)) : x.moveTo(...P(...q)); x.stroke(); poly(x, [P(-0.17, 0.7), P(-0.13, 0.62), P(0.07, 0.62), P(0.1, 0.7), P(0.03, 0.655), P(-0.1, 0.65)], '#6b4a30', INK, 1.2);
+}
+/* a thing thrown up from height y0 at v0 falls with g, bounces once or twice by e, and then lies still. Returns its height u seconds later */
+const toss = (y0, v0, u, e) => { let y = y0, v = v0; for (let i = 0; i < 4; i++) { const T = (v + Math.sqrt(v * v + 2 * g * y)) / g; if (u <= T) return y + v * u - g * u * u / 2; u -= T; v = e * Math.sqrt(v * v + 2 * g * y); y = 0; if (v < 0.5) break; } return 0; }, lands = (y0, v0) => (v0 + Math.sqrt(v0 * v0 + 2 * g * y0)) / g;
+/* the commander on his horse, h tall altogether, standing at a. duck: 0 to 1 while a ball passes over. hit: seconds since a ball struck, or -1. fall: how far away he lands. s: pixels in a metre */
+const UP = 4.2, HAT = 6.4, down = (h, s) => lands(0.6 * h / s, UP);
+function commander(x, a, b, h, duck, hit, fall, s) {
+  const m = h * 0.6, seat = [a + 0.03 * h, b - 0.64 * h];
+  if (hit < 0) { horse(x, a, b, h * 0.82, -1, null); x.save(); x.translate(...seat); x.rotate(-0.95 * duck); warrior(x, 0, 0.42 * m, m, -1, 9, 'ride'); x.restore(); return; }
+  /* the horse rears, turns and bolts */
+  const g0 = hit - 0.3; if (g0 < 0) { x.save(); x.translate(a + 0.2 * h, b); x.rotate(0.62 * Math.sin(Math.PI * Math.min(1, hit / 0.3) / 2)); horse(x, -0.2 * h, 0, h * 0.82, -1, 1.4); x.restore(); } else { const d = h * (1.6 * g0 + 2.4 * g0 * g0); horse(x, a + d, b - 0.03 * h * Math.abs(Math.sin(hit * 11)), h * 0.82, 1, hit * 13); }
+  /* the helmet is knocked off. It tumbles down to the grass, rocks once and stays there */
+  const r = 0.125 * m, y1 = 0.9 * h / s, T1 = lands(y1, HAT), u1 = Math.min(1, hit / (T1 + 0.45)), lie = () => helm(x, seat[0] + (0.5 * fall - 0.03 * h) * Math.min(1, u1 * 1.06), b - r * 0.2 - s * toss(y1, HAT, hit, 0.22), r, -1, TAU * 2 * Math.min(1, hit / T1) + (hit > T1 && hit < T1 + 0.6 ? 0.16 * Math.sin((hit - T1) * 21) * (1 - (hit - T1) / 0.6) : 0));
+  /* he falls the same way, sits on the grass seeing stars, then runs after his army without it */
+  const T = down(h, s), up = T + 1.2; if (hit < T) { const u = hit / T, y = 0.6 * h / s + UP * hit - g * hit * hit / 2; x.save(); x.translate(mix(seat[0], a + fall, u), b - 0.2 * m - s * y * (1 - 0.2 * m / (0.6 * h) * (1 - u) * 0)); x.rotate(TAU * u); warrior(x, 0, 0.5 * m, m, -1, 8, 'fly'); x.restore(); }
+  else if (hit < up) { const q = a + fall, y = b + 0.3 * m; warrior(x, q, y, m, -1, 8, 'sit'); for (let i = 0; i < 3; i++) { const e = hit * 5 + i * TAU / 3, sx = q + 0.3 * m * Math.cos(e), sy = y - 1.24 * m + 0.09 * m * Math.sin(e), r = 0.085 * m; x.beginPath(); for (let j = 0; j < 10; j++) { const k = j % 2 ? r * 0.45 : r, o = -Math.PI / 2 + j * Math.PI / 5; x.lineTo(sx + k * Math.cos(o), sy + k * Math.sin(o)); } x.closePath(); x.fillStyle = C.YE; x.fill(); x.strokeStyle = INK; x.lineWidth = 0.9; x.stroke(); } }
+  else warrior(x, a + fall + (hit - up) * 2.3 * h, b, m, 1, 8, 'run', hit * 13);
+  lie();
+}
+/* the cliff on the target's side: rock from its edge a to the right, a flat grassy top at gy and the castle's ground at floor */
+function cliff(x, a, gy, floor, W, H, l) {
+  x.save(); x.translate(0, floor); ground(x, l, a + 9, H - floor, { quiet: 2 }); x.restore();
+  const n = Math.max(1, Math.round((floor - gy) / 26)), ed = [[a, gy]]; for (let i = 1; i < n; i++) ed.push([a + 1 + 7 * seed(i), gy + (floor - gy) * i / n]); ed.push([a + 2, floor]); rock(x, ed, W, H, 0, 3); brow(x, a, W, gy);
+}
+/* ---- the simulation's own picture: a calm night-blue background, plain ground, a plain cliff and a launcher. The castle, the army and the cannon belong to the game */
+const EDGE = '#dfe6f2', EARTH = '#1c2a42', ROCK = '#26374f', BALLS2 = ['#ffd60a', '#22b8f0'];
+/* ground or rock from a to b with its flat top at y: a green strip under a white line, and a few quiet layers below */
+function land(c, a, b, y, H, col, sides) {
+  c.fillStyle = col; c.fillRect(a, y, b - a, H - y); c.save(); c.beginPath(); c.rect(a, y, b - a, H - y); c.clip(); c.strokeStyle = 'rgba(160,185,225,.13)'; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath();
+  for (let j = 0, q = y + 26; q < H; q += 24, j++) for (let i = 0, u = a - 60 * seed(j + 5); u < b; i++) { const l = 26 + 60 * seed(i * 3 + j * 11); c.moveTo(u, q); c.lineTo(u + l, q); u += l + 30 + 70 * seed(i * 7 + j); } c.stroke(); c.fillStyle = '#2f6d50'; c.fillRect(a, y, b - a, 7); c.restore();
+  line(c, [[a, y], [b, y]], EDGE, 2); for (const [q, l] of sides) line(c, [[q, y], [q, l]], EDGE, 2);
+}
+/* o: gy the ground that the ball lands on, floor the ground under the launcher, face the edge of its cliff, fx the edge of a cliff to land on, zh how far the hills are pulled back */
+function calm(c, W, H, nar, o) {
+  const sky = c.createLinearGradient(0, 0, 0, Math.max(o.gy, o.floor)); sky.addColorStop(0, '#0f192c'); sky.addColorStop(1, '#1f3a60'); Kit.back(c, W, H); c.globalAlpha = 0.9; c.fillStyle = sky; c.fillRect(0, 0, W, H); c.globalAlpha = 1; c.strokeStyle = 'rgba(140,170,220,.06)'; c.lineWidth = 1; c.beginPath(); for (let i = 32.5; i < W; i += 32) { c.moveTo(i, 0); c.lineTo(i, H); } for (let j = 32.5; j < H; j += 32) { c.moveTo(0, j); c.lineTo(W, j); } c.stroke(); const low = Math.max(o.gy, o.floor); c.save(); c.beginPath(); c.rect(0, 0, W, low); c.clip(); c.translate(0, low * (1 - o.zh)); c.scale(o.zh, o.zh); const W1 = W / o.zh + 10; hills(c, W1, low, nar ? 62 : 96, '#22395c', 0.4, low + 4); treeline(c, W1, low, nar ? 62 : 96, '#22395c', 0.4, nar ? 8 : 12); hills(c, W1, low, nar ? 34 : 50, '#16283f', 5.1, low + 4); treeline(c, W1, low, nar ? 34 : 50, '#16283f', 5.1, nar ? 8 : 12, 1); c.restore();
+  if (o.up) { land(c, -9, o.fx, o.floor, H, EARTH, []); land(c, o.fx, W + 9, o.gy, H, ROCK, [[o.fx, o.floor]]); }
+  else if (o.gy - o.floor > 1) { land(c, o.face, W + 9, o.gy, H, EARTH, []); land(c, -9, o.face, o.floor, H, ROCK, [[o.face, o.gy]]); }
+  else land(c, -9, W + 9, o.gy, H, EARTH, []);
+}
+const plate = (r, m) => r + 13 * m; let shy = 0; /* shy: how far the letter of the vertical arrow keeps from the plate before the launch */
+/* the launcher. The ball sits in a cup that turns about its middle, in front of a plate marked every 10 degrees */
+function launcher(x, a, b, ang, r, floor, m, drop) {
+  const R = plate(r, m), y1 = drop ? b + r + 3 : floor, box = (l, t, w, h, col) => { x.beginPath(); x.rect(l, t, w, h); x.fillStyle = col; x.fill(); x.strokeStyle = EDGE; x.lineWidth = 1.8; x.stroke(); };
+  x.save(); x.lineJoin = x.lineCap = 'round'; box(a - R - 24 * m, floor - 8 * m, 34 * m, 8 * m, '#3a4b68'); box(a - R - 13 * m, b - 5 * m, 12 * m, floor - 8 * m - b + 5 * m, '#3a4b68'); box(a - R - 13 * m, b - 5 * m, 22 * m, 10 * m, '#4b5f80');
+  x.beginPath(); x.moveTo(a - R, y1); x.lineTo(a - R, b); x.arc(a, b, R, Math.PI, TAU); x.lineTo(a + R, y1); x.closePath(); x.fillStyle = '#24344f'; x.fill(); x.strokeStyle = '#8fa2c2'; x.lineWidth = 1.6; x.stroke();
+  x.lineWidth = 1.3; x.beginPath(); for (let d = 0; d <= 90; d += 10) { const c = Math.cos(d * D), s = Math.sin(d * D), l = d % 30 ? 3 * m : 5.5 * m; x.moveTo(a + (R - 1) * c, b - (R - 1) * s); x.lineTo(a + (R - 1 - l) * c, b - (R - 1 - l) * s); } x.stroke();
+  x.beginPath(); x.rect(a - 99, 0, 299, y1); x.clip(); x.translate(a, b); x.rotate(-ang); const w = r + 3.5 * m, q = r + 5 * m; x.beginPath(); x.moveTo(q, -w); x.lineTo(0, -w); x.arc(0, 0, w, -Math.PI / 2, Math.PI / 2, true); x.lineTo(q, w); x.closePath(); x.fillStyle = '#5d7196'; x.fill(); x.strokeStyle = EDGE; x.lineWidth = 1.8; x.stroke(); x.beginPath(); x.moveTo(q + 1, -r); x.lineTo(0, -r); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, true); x.lineTo(q + 1, r); x.closePath(); x.fillStyle = '#16213a'; x.fill(); x.restore();
+}
+const plainBall = (x, px, py, r, i = 0) => disc(x, px, py, r, BALLS2[i], '#fff', Math.max(1.6, r * 0.18));
+/* where a ball landed: a short bright mark on the ground */
+const spotMark = (x, px, gy, r, col) => line(x, [[px - r, gy], [px + r, gy]], col, 4);
+const seed = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+
+/* trees, bushes and rocks on the ground, [metres from the cannon, size, kind]. They stay where they are when the camera pulls back */
+const PLANTS = [[6, 1, 0], [9, 0.86, 3], [12.5, 0.8, 0], [15.5, 0.9, 1], [29, 0.85, 1], [36, 1, 3], [39.5, 0.85, 0], [43, 0.8, 2], [49.5, 0.9, 2], [53, 1, 3], [56.5, 1.05, 0]]; for (let m = 61, i = 0; m < 310; i++) { PLANTS.push([m, 0.8 + 0.3 * sd(i + 3), [0, 3, 0, 1, 3, 0, 2][Math.floor(7 * sd(i + 50))]]); m += sd(i + 90) < 0.3 ? 9 + 9 * sd(i + 20) : 3 + 3 * sd(i + 20); }
+
+loop(dt => {
+  const { x, W, H } = view(0.68, 1.2, 620), nar = W < 600, game = GameTab.on, p = shot = (VIEW.nar = W < 600, VIEW.room = W - (VIEW.nar ? game ? 164 : 158 : game ? 246 : 214), VIEW.low = H - 126, game && R.nar !== VIEW.nar && !t && R.d && (size(), past = []), read()), two = !game && $('pd').checked && p.h > 0, up = p.rise > 0; clock += dt;
+  $('pd').disabled = p.h <= 0; $('pvo').textContent = f(p.v) + ' m/s'; $('pao').textContent = f(p.a / D, 0) + '°'; $('pho').textContent = (up ? '−' + p.rise + ' m (target up)' : p.h + ' m'); const ahead = !game && $('pp').checked, known = done || ahead && p.ok; $('go').disabled = game && (R.over || on) ? on : !p.ok; $('nt').style.display = R.over === 'hit' ? 'none' : '';
+  /* a ball that lands faster lands louder. The ball leaves when the boom is heard */
+  if (on && (t || Sfx.wait() <= dt / 2)) { t += dt; if (two) Sfx.soon('dropped', 'thud', p.Td - t, { k: g * p.Td / 40 }); Sfx.soon('fired', 'thud', p.T - t, { k: Math.hypot(p.vx, p.vy - g * p.T) / 40 }); if (p.won) { Sfx.soon('fell', 'clunk', p.T + lands(0.6 * R.m, UP) - t, { k: 0.8 }); Sfx.soon('cheer', 'cheer', p.T + 0.35 - t, { k: 0.45 }); } if (t >= p.T) { t = p.T; on = false; done = true; if (game) count(p.won); } } if (done) after += dt; set($('go'), game && R.over ? R.over === 'hit' ? 'Next target' : 'Try it again' : t && !game ? 'Fire again' : 'Fire');
+  /* the strip under the ground line holds the landing arrows and the ruler. Heights are those of the ball's centre, so the grass is one ball radius lower. */
+  const x0 = game ? nar ? 80 : 146 : nar ? 74 : 114, strip = 126, low0 = H - strip, all = [p, ...past], room = VIEW.room, seenNow = game && !t ? past : all, far = Math.max(20, game ? p.goal : 0, ...seenNow.map(q => q.Rg)), high = Math.max(10, p.h, game && up ? R.c + 2 : 0, ...seenNow.map(q => q.top)), aim = room / level(far, high, p.rise);
+  /* a few fixed zooms, so that a faster shot or a taller cliff really looks bigger. The camera eases from one to the next, without a jerk at either end */
+  if (!zoom || wide !== W || Kit.reduce) { zoom = aim; pull = 0; } else { const k = 9, d = Math.log(zoom / aim), q = (pull + k * d) * dt, e = Math.exp(-k * dt); zoom = aim * Math.exp((d + q) * e); pull = (pull - k * q) * e; if (Math.abs(zoom / aim - 1) < 2e-5) { zoom = aim; pull = 0; } } wide = W;
+  /* z: how far the camera is pulled back, 1 at the closest. Things on the ground keep their places in metres, and the hills and the clouds move less because they are far away */
+  const s = zoom, z = s * 48 / room, zh = Math.pow(z, 0.42), zc = Math.pow(z, 0.2), zg = Math.max(z, 0.36), y0 = low0 - p.rise * s, near = Math.pow(z, 0.45), cs = (nar ? 0.88 : 1.2) * near, k = nar ? 1.7 : 1.8, X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; };
+  /* the edge of the cliff stands just past the place where the ball rises above the top, so nothing ever meets the rock. A shot that only just gets there is drawn with a smaller ball on a small screen */
+  const BR = Math.min(BALL(), up && p.ok && !game ? Math.max(2.6, ((p.R - Math.max(p.first, 0)) * s - 4) / 2.2) : 99), gy = y0 + BR, hy = gy + p.rise * s, HH = (R.c * s + BR) / CHEST[1], lim = game ? X(p.goal) - 0.5 * HH - 5 : 1e9, fe = up ? Math.min(Math.max(X(Math.max(p.first, 0)) + BR + 3, X(0) + (game ? 34 * cs : BR + 7)), lim, p.ok ? X(p.Rg) - BR : 1e9) : -99;
+  /* while a slider moves, the edge glides to its new place. It is always there before the ball is */
+  if (!up) rim = null; else rim = rim === null || t > 0 ? (fe - x0) / s : rim + ((fe - x0) / s - rim) * Math.min(1, dt * 9);
+  const fx = up ? t > 0 ? fe : Math.min(Math.max(X(rim), X(0) + (game ? 34 * cs : BR + 7)), lim) : -99;
+  /* ground, then the castle wall or the cliff. The cannon's wheel stands below the pin that its barrel turns on, on the edge of the castle's top. mz is the middle of the cannon's mouth */
+  const mx = X(0), my = Y(p.h), floor = game ? my + SOLE * cs : my + BR, face = game ? mx + 20 * cs : mx - BR - 2, gx = mx - (nar ? 62 : 102) * near + 17 * cs, mz = [mx + NOSE * cs * Math.cos(p.a), my - NOSE * cs * Math.sin(p.a)], [ux, uy] = game && !t ? mz : [mx, my], ur = game && !t ? 11.6 * cs + 1 : BR, inside = game && t && Math.hypot(p.vx * t, p.vy * t - g * t * t / 2) * s < NOSE * cs, big = nar ? 0.72 : 1, cx0 = X(p.goal), side = cx0 - CHEST[0] * HH;
+  const plants = PLANTS.filter(q => X(q[0]) < W + 40 && !(game && q[0] > p.goal - 0.95 * R.m && q[0] < p.goal + 14.2 * R.m));
+  if (!game) still(x, 'calm', [gy, floor, face, fx, zh].map(q => q.toFixed(1)).join() + '|' + up, W, H, c => calm(c, W, H, nar, { gy, floor, face, fx, up, zh }));
+  else still(x, 'scene', [hy, gy, floor, face, fx, gx].map(q => q.toFixed(1)) + '|' + z.toFixed(4) + '|' + (game ? p.goal : ''), W, H, c => {
+    bands(c, W, hy, ['#0c1630', '#11203f', '#17294d', '#1f345b', '#2a4069', '#374b75', '#4a5580']); moon(c, W * (nar ? 0.9 : 0.935), nar ? 84 : 98, nar ? 10 : 13);
+    const T = ['#5b6c96', '#435581', '#374872', '#2c3c64'], T2 = ['#7d83ab', '#626a96', '#525b88', '#454e7a']; c.save(); c.scale(zc, zc); cloud(c, W * 0.5, nar ? 62 : 84, nar ? 0.52 : 0.95, T, 1); cloud(c, W * (nar ? 0.74 : 0.79), nar ? 112 : 150, nar ? 0.42 : 0.74, T, 0); if (!up) cloud(c, W * (nar ? 0.33 : 0.27), nar ? 26 : 32, nar ? 0.36 : 0.6, T, 2); cloud(c, W * 0.63, hy * 0.52, nar ? 0.38 : 0.66, T2, 1); cloud(c, W * 0.93, hy * 0.6, nar ? 0.3 : 0.46, T2, 2); for (const [u, v, r, k] of [[1.17, 2.05, 0.8, 0], [1.3, 1.5, 0.62, 1], [1.24, 0.35, 0.5, 2]]) cloud(c, W * u, (nar ? 70 : 100) * v, (nar ? 0.55 : 1) * r, T, k); c.restore();
+    c.save(); c.translate(0, hy * (1 - zh)); c.scale(zh, zh); const W1 = W / zh + 10, H1 = hy + (H - hy) / zh + 10;
+    const A = nar ? 64 : 104, B = nar ? 40 : 62, D0 = nar ? 26 : 40; hills(c, W1, hy, A, '#2c4168', 0.4, H1); treeline(c, W1, hy, A, '#2c4168', 0.4, nar ? 9 : 14); hills(c, W1, hy, B, '#25405a', 5.1, H1);
+    /* the camp stays below the clouds, and drops out of sight where a high cliff hides the plain */
+    if (p.rise * s < 30) { c.globalAlpha = 1 - p.rise * s / 30; camp(c, W, q => Math.min(hy - B * ridge(q, 5.1), hy + (nar ? 1 : 2) - D0 * ridge(q, 2.2)), nar ? 0.62 : 1.05); c.globalAlpha = 1; }
+    treeline(c, W1, hy + (nar ? 2 : 4), D0, '#1b3247', 2.2, nar ? 9 : 14, 1); hills(c, W1, hy + (nar ? 2 : 4), D0, '#1b3247', 2.2, H1); c.restore();
+    for (const [m, q, kind] of plants) { const a = X(m), k = q * (nar ? 0.00288 : 0.00195) * VIEW.room * z * (m < 14 ? 0.7 : 1), show = up ? clamp((a - fx - 10) / 20, 0, 1) : 1; if (!show) continue; c.globalAlpha = show; kind === 1 ? bush(c, a, gy, k) : kind === 2 ? boulder(c, a, gy, k * 0.9) : kind === 3 ? oak(c, a, gy, k) : pine(c, a, gy, k); } c.globalAlpha = 1;
+    if (up) { c.save(); c.translate(x0, gy); c.scale(zg, zg); cliff(c, (fx - x0) / zg, 0, (floor - gy) / zg, (W - x0) / zg, (H - gy) / zg, -x0 / zg); c.restore(); keep(c, gx + 0.26 * (nar ? 46 : 64) * near, Math.min(face, fx), floor, big); masonry(c, 0, face, floor, H, STONE, 2); c.fillStyle = 'rgba(20,14,10,.42)'; c.fillRect(0, floor + 9, face, H - floor); line(c, [[face, floor + 8], [face, H]], INK, 1.6); deck(c, 0, face, floor); }
+    else {
+      c.save(); c.translate(x0, gy); c.scale(zg, zg); ground(c, (face - x0) / zg, (W - x0) / zg, (H - gy) / zg, { quiet: 2, h0: H - gy, low: 60 / zg }); c.restore(); keep(c, gx + 0.26 * (nar ? 46 : 64) * near, face, floor, big);
+      wall(c, face, floor, gy, H, big); if (floor > gy) { line(c, [[face, gy], [face, floor]], INK, 2.2); c.fillStyle = 'rgba(20,14,10,.42)'; c.fillRect(0, floor + 9, face, H - floor); }
+    }
+    const room = gx - 0.16 * (nar ? 46 : 64) * near - 4; if (room > 22) { const z = Math.min(near * 1.05, room / 30); stores(c, room - 28 * z, floor, z, room > 46 * z); }
+  });
+  /* ruler */
+  const st = [5, 10, 20, 50, 100].find(v => v * s >= 38) || 100, ry = H - 28; line(x, [[mx, ry], [W - 34, ry]], 'rgba(255,255,255,.6)', 1.3); for (let m = 0; X(m) <= W - 44; m += st) { line(x, [[X(m), ry - 5], [X(m), ry + 5]], 'rgba(255,255,255,.6)', 1.3); txt(x, m, X(m), ry + 15, { a: 'center', s: 12.5, c: '#dbe7dc' }); } txt(x, 'm', W - 20, ry + 1, { a: 'center', s: 12.5, c: '#dbe7dc' });
+
+  if (up) line(x, [[mx, my - BR - 3], [mx, gy + (nar ? 27 : 30)]].map(q => [q[0], Math.min(q[1], my)]), done && p.rise * s > 45 ? 'rgba(255,214,10,.35)' : 'rgba(0,0,0,0)', 1.2);
+  /* earlier shots, then the path ahead */
+  const seen = up ? past.filter(q => !q.bar && X(q.first) + BR + 2 <= fx && X(q.R) - BR >= fx) : past; x.save(); if (up) { x.beginPath(); x.rect(fx, 0, W, H); x.clip(); }
+  const path = (q, n = 80) => Array.from({ length: n + 1 }, (_, i) => P(q, q.T * i / n)), old = seen.map(q => path(q)); /* a crater stays where each shot landed: wider for a faster landing, and grey for the earlier shots */
+  const hole = q => BR * mix(1.65, 2.5, clamp(Math.hypot(q.vx, q.vy - g * q.T) / 55, 0, 1)), sink = u => BR * 0.62 * clamp(u / 0.07, 0, 1), dz = P(p, p.T)[0]; if (game) { seen.forEach(q => crater(x, X(q.R), gy, hole(q) * 0.8, false)); if (done && !p.won) crater(x, dz, gy, hole(p), true); } else { seen.forEach(q => spotMark(x, X(q.R), gy, 6, '#7f8fae')); if (done) spotMark(x, dz, gy, 7, BALLS2[0]); } x.restore();
+  edge = up && my - gy > (t ? 20 : -14) ? fx : -99; turf = t ? null : up && !game ? [-99, floor] : [up ? fx : -99, gy]; spot = [cx0, 4, gy, game && R.over !== 'hit' ? HH : 0];
+  /* the page measures to the commander's chest, marked with a ring. The army stands behind */
+  const hit = !game || R.over !== 'hit' ? -1 : done ? Kit.reduce ? 99 : after : 99, foe = () => { const over = p.vx * p.up < p.goal && p.R > p.goal ? p.goal / Math.max(0.01, p.vx) : 0, gap = over ? (p.h + p.vy * over - g * over * over / 2) * s - HH : 1e9, low1 = on && !p.won ? clamp(1 - Math.abs(over - 0.05 - t) / 0.32, 0, 1) * clamp(2 - gap / HH, 0, 1) : 0; commander(x, side, gy, HH, low1, hit, 1.35 * HH, s); if (!done) { disc(x, cx0, gy - CHEST[1] * HH, nar ? 3.6 : 4.6, 'rgba(0,0,0,0)', INK, nar ? 3.6 : 4.4); disc(x, cx0, gy - CHEST[1] * HH, nar ? 3.6 : 4.6, 'rgba(0,0,0,0)', '#ff9a8f', nar ? 1.8 : 2.2); } };
+  if (game) { if (!done) poly(x, [[cx0, gy + 5], [cx0 - 5, gy + 12], [cx0 + 5, gy + 12]], '#ff9a8f', INK, 1.4);
+    /* soldiers clear the ground where a ball comes down */
+    const gaps = seen.map(q => [X(q.R) - 17, X(q.R) + 17, 1]); if (t > p.T - 0.5 && !p.won) gaps.push([dz - 24, dz + BR + ($('pc').checked ? p.vx * k + 38 : 14), clamp((t - p.T + 0.5) / 0.4 + (done ? after : 0), 0, 1)]);
+    const men = [], gap = HH * 0.58, h0 = HH * 0.58, A0 = cx0 + HH * 0.72; for (const row of [1, 0]) for (let i = 0; A0 + (i + row * 0.5) * gap < W + gap && i < 22; i++) { let a = A0 + (i + row * 0.5) * gap + 0.05 * HH * (seed(i + 40 * row) - 0.5), b = 0; for (const [l, r, e] of gaps) if (a > l - 6 && a < r + 6) { const to = l - A0 > 4 && a - l < (r - l) * 0.35 ? l - 6 - (a - l) * 0.15 : r + 6 + (a - l) * 0.2; a = mix(a, to, e); if (e < 1) b = e; }
+      const late = 0.12 + 0.35 * seed(i * 3 + row), v = (3.2 + 1.2 * seed(i + 9 * row)) * h0, kind = row ? [0, 2, 0, 1, 0, 2][i % 6] : [1, 0, 3, 0, 2, 0, 0][i % 7], fled = hit > late; if (fled) a += v * (hit - late); if (a < W + 40) men.push([a, gy - (row ? 2.5 : 0), h0 * (0.95 + 0.1 * seed(i + 70 * row)), fled || b ? 1 : -1, kind, fled || b ? 'run' : 'stand', fled || b ? clock * 12 + i * 1.7 : 0]); }
+    if (men.some(q => q[5] === 'run')) men.forEach(q => warrior(x, ...q)); else if (men.length) still(x, 'army', men.map(q => q[0].toFixed(1)) + '|' + gy.toFixed(1) + '|' + h0.toFixed(1), W, H, c => men.forEach(q => warrior(c, ...q)));
+    foe(); }
+  if (two && t > p.Td) spotMark(x, mx + 2, gy, 7, BALLS2[1]);
+  /* before firing, earlier paths leave room for the arrows and their letters */
+  const vr = ur + p.v * k, tipX = ux + ur + p.vx * k, ax = ux + Math.cos(p.a) * vr, ay = uy - Math.sin(p.a) * vr, off = !t && $('pc').checked ? covers([[[ux, uy], [tipX, uy]], [[ux, uy], [ux, uy - ur - p.vy * k]], [[mx, my], [ax, ay]]], [[tipX + 2, uy - 20, tipX + 32, uy + 20], [ax + 3, ay - 24, ax + 27, ay + 5]]) : null;
+  seen.forEach(q => dotted(x, u => P(q, u), q.T, 'rgba(190,212,240,.5)', 1.2, 7, off));
+  dotted(x, u => P(p, u), ahead && p.ok ? p.T : t, 'rgba(255,255,255,.62)', 1.5, 8.5, game ? null : off);
+  for (let i = 0; i * STEP <= t + 1e-9; i++) { if (t) disc(x, ...P(p, i * STEP), nar ? 2.5 : 3.2, C.YE, null); if (two && t && i * STEP <= p.Td) disc(x, mx, Y(p.h - g * (i * STEP) ** 2 / 2), nar ? 2.5 : 3.2, C.CY, null); }
+  if (!game) launcher(x, mx, my, p.a, BR, floor, nar ? 0.95 : 1.2, p.h > 0);
+  shy = !game && !t ? plate(BR, nar ? 0.95 : 1.2) : 0;
+  /* people and cannon. The last ball missed: the cannon sneezes dust over the gunner (endings.js) */
+  const endU = Ends.time('castle', game && R.over === 'out' && done && after > 0.9, dt);
+  if (game) {
+  const boom = t && t < 1.1 && !(done && p.T > 1.1) && !endU, kick = endU ? Ends.castle.kick(endU) : t ? Math.exp(-t * 7) : 0, gh = (nar ? 46 : 64) * near;
+  if (!t) { const a = [gx + 0.24 * gh, floor - 0.58 * gh], b = [gx + 0.24 * gh + (nar ? 17 : 26), floor - gh * 0.86]; line(x, [a, b], INK, 5); line(x, [a, b], '#d9a766', 2.6); x.fillStyle = C.YE; x.strokeStyle = '#ff7a2e'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(b[0] + 1, b[1] - 5, 3.4, 6 + (Kit.reduce ? 0 : Math.sin(clock * 11)), 0.2, 0, TAU); x.fill(); x.stroke(); }
+  person(x, gx, floor - 1, boom ? { h: gh, hands: [[0.09, 0.89], [0.02, 0.9]], elbow: [-1, -1], feet: [[-0.06, 0], [0.07, 0]], shirt: '#cf3f46', coat: '#f0d9a4', boots: '#1b2233', shorts: '#e9e3d2', legs: '#e9e3d2', shoes: '#1b2233', mood: 'wow' }
+    : t ? { h: gh, hands: [[0.13, 0.93], [-0.1, 0.42]], elbow: [-1, 1], feet: [[-0.05, 0], [0.06, 0]], shirt: '#cf3f46', coat: '#f0d9a4', boots: '#1b2233', shorts: '#e9e3d2', legs: '#e9e3d2', shoes: '#1b2233', look: 0.1, ...(endU ? Ends.castle.gunner(endU) : {}) }
+      : { h: gh, hands: [[0.3, 0.66], [-0.08, 0.42]], elbow: [-1, 1], feet: [[-0.08, 0], [0.09, 0]], lean: 0.02, shirt: '#cf3f46', coat: '#f0d9a4', boots: '#1b2233', shorts: '#e9e3d2', legs: '#e9e3d2', shoes: '#1b2233' });
+  if (endU) Ends.castle.back(x, endU, { x: mx - kick * 7 * cs, y: my, a: p.a, s: cs, nose: NOSE }, { x: gx, y: floor - 1, h: gh });
+  cannon(x, mx, my, p.a, cs, kick);
+  /* the ball comes out through the mouth: only the part ahead of it shows */
+  if (inside) { x.save(); x.translate(...mz); x.rotate(-p.a); x.beginPath(); x.rect(0.6, -99, 199, 198); x.rotate(p.a); x.translate(-mz[0], -mz[1]); x.clip(); ironBall(x, ...P(p, t), BR, t * 2.4); x.restore(); }
+  } else if (!t) plainBall(x, mx, my, BR);
+  /* smoke at the mouth, dust where it lands */
+  if (game && t && t < 0.9) { const q = t / 0.9, c = Math.cos(p.a), z = Math.sin(p.a); if (t < 0.09) { x.fillStyle = C.YE; x.beginPath(); for (let i = 0; i < 12; i++) { const e = p.a + (i - 5.5) * 0.17, r = (i % 2 ? 14 : 30) * cs; x.lineTo(mz[0] + r * Math.cos(e), mz[1] - r * Math.sin(e)); } x.lineTo(...mz); x.closePath(); x.fill(); } x.globalAlpha = 0.5 * (1 - q); for (let i = 0; i < 7; i++) { const d = (8 + 40 * seed(i)) * Math.sqrt(q) * cs, w = (seed(i + 20) - 0.5) * 34 * q * cs; disc(x, mz[0] + c * d - z * w, mz[1] - z * d - c * w - 8 * q, (4 + 9 * q) * cs * (0.7 + 0.6 * seed(i + 7)), '#dfe6f0', null); } x.globalAlpha = 1; }
+  const B = P(p, t), vy = p.vy - g * t; mute = game && (on ? t > p.up && Math.abs(B[0] + 14 - cx0) < HH && B[1] > gy - 1.5 * HH : done && p.won && after < 0.45); const at1 = [...B]; if (done && p.won) { const y1 = Math.max(0, p.h + p.vy * p.T - g * p.T * p.T / 2); B[0] -= 1.1 * s * Math.min(after, lands(y1, 1.4) + 0.3); B[1] = Y(toss(y1, 1.4, after, 0.24)); } else if (done && game) B[1] += sink(after); if (game && done && !p.won && after < 0.7) { const q = after / 0.7; x.globalAlpha = 0.75 * (1 - q); for (let i = 0; i < 9; i++) { const e = Math.PI * (0.08 + 0.84 * i / 8), d = (10 + 22 * seed(i + 3)) * Math.sqrt(q); disc(x, B[0] + d * Math.cos(e), gy - d * Math.sin(e) * 0.7, 3 + 5 * q, '#c9b38e', null); } x.globalAlpha = 1; }
+  /* clods of soil thrown out of the crater */
+  if (game && done && !p.won) for (let i = 0; i < 8; i++) { const vx = (i - 3.5) * 20 + 8 * seed(i), up = 90 + 60 * seed(i + 5), a = Math.min(after, up / 210), cy = -up * a + 210 * a * a; disc(x, dz + (i - 3.5) * 2.5 + vx * a, gy - 1.6 + cy, 1.6 + 1.6 * seed(i + 11), '#8a6641', INK, 0.9); }
+
+  /* how far away the target is, until the ball comes down on it; then the result */
+  const words = nar ? 78 : 86, dy = game ? R.dy : p.h, long = dy ? (nar ? 114 : 124) : words, tip = ux + ur + p.vx * k, clear = up && !t && $('pc').checked && uy - p.vy * k - ur < gy + 58 ? (uy - gy < 64 ? aside(tip + 7) + 30 : tip + 10) : 0, tx = Math.min(Math.max(X(p.goal), up ? fx + long / 2 + 10 : 0, clear && clear + long / 2), W - long / 2 - 4); if (dy && !done && !(t && p.T - t < (game ? 0.45 : 0.8))) sym(x, 'Δd', 'y', tx, gy + (game ? nar ? 41 : 44 : nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + Math.abs(dy) + ' m ' + (dy < 0 ? '[U]' : '[D]') });
+  if (game && !done && !(t && p.T - t < 0.45)) sym(x, 'Δd', 'x', tx, gy + (nar ? 23 : 25), { vec: false, a: 'center', s: nar ? 14 : 15, c: '#ff9a8f', tail: ' = ' + p.goal + ' m' });
+  if (!t && up) { const no = !LS('pv') ? p.bar ? ['This shot can’t land on the cliff', 'Raise the angle'] : null : game && !anyAngle(p) ? ['No shot up to 30 m/s can hit this target', 'Press New target'] : game && !reaches(p.a) ? ['At this angle, no speed up to 30 m/s', 'hits the target'] : p.bar === 'low' ? ['This shot stays below the top of the cliff', 'Raise the angle or the speed'] : p.bar === 'late' ? ['This shot would meet the cliff on its way up', 'Raise the angle or the speed'] : p.bar ? ['This shot barely gets over the edge', 'Raise the angle or the speed'] : null; if (no) no.forEach((q, i) => txt(x, q, nar ? W / 2 : W * 0.29, (nar ? 114 : 34) + 20 * i, { a: 'center', s: nar ? 13.5 : 15, w: 700, c: i ? '#dbe7f5' : '#fff' })); }
+  if (game && !t && !up && p.T > 0.02 && LS('pv')) { const far1 = make(30, p.a), near2 = make(5, p.a), no = far1.Rc < p.goal && !far1.won ? 'At this angle, even 30 m/s falls short of the target' : near2.Rc > p.goal && !near2.won ? 'At this angle, even 5 m/s goes past the target' : ''; if (no) txt(x, no, (mx + W) / 2 - (nar ? 4 : 0), gy + 65, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: '#fff' }); }
+  if (game && done) txt(x, p.won ? 'Direct hit!' : missed(p), W / 2, 23, { a: 'center', s: p.won ? nar ? 18 : 21 : nar ? 15 : 16.5, w: 800, c: p.won ? C.YE : '#fff' });
+
+  /* the cannonballs left in this round */
+  if (game) for (let i = 0; i < BALLS; i++) disc(x, W - 22 - i * 19, nar ? 46 : 50, 6.5, i < R.left ? '#39424f' : 'rgba(0,0,0,0)', i < R.left ? '#e6ecf5' : 'rgba(230,236,245,.35)', 1.6);
+  /* measurements */
+  if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); if (endU < Ends.castle.FLAG) line(x, [[game ? Math.min(q[0], mz[0] + 6) : mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top + p.rise, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], (game ? mz[0] + 14 : mx - 6) + w / 2, W - w / 2 - 12); let ly = q[1] - (game || !$('pc').checked ? 20 : 34); const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - (game || !$('pc').checked ? 20 : 34); if (endU >= Ends.castle.FLAG) { const fs = Math.max(11.5, 11 * cs), fl = Math.max(30 * cs, fs * 1.9 + 12), ux = mz[0] + Math.cos(p.a) * fl, uy = mz[1] - Math.sin(p.a) * fl; if (Math.abs(cx - ux) < w / 2 + fs * 1.9 + 8 && ly > uy - 18 && ly < uy + fs + 22) ly = uy - 18; } /* clear of the OOPS flag */ txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
+  const show = $('pc').checked;
+  /* in the game, the distance is measured where the ball came down through the height of the chest, marked with a dot on the path */
+  const Rx = !game ? p.R : p.won ? p.R : p.Rc, flag = game && done && !p.won && Rx > 0.1 ? [X(Rx), Y(p.h - R.dy)] : null; if (flag) { x.save(); x.setLineDash([4, 4]); line(x, [flag, [flag[0], gy + (nar ? 22 : 25)]], C.YE, 1.4); x.restore(); disc(x, ...flag, nar ? 4 : 5, C.YE, INK, 1.4); }
+  if (done && Rx > 0.1) { const e = X(Rx), y = gy + (nar ? 22 : 25), s0 = (game ? '' : 'range ') + f(game ? Rx : LR('Range', p.R, 0.1)) + ' m'; line(x, [[mx, y], [e, y]], C.YE, 1.5); line(x, [[e, y - 5], [e, y + 5]], C.YE, 1.5); line(x, [[mx, y - 5], [mx, y + 5]], C.YE, 1.5); const e0 = e - (show ? 36 : 0), m0 = up ? fx + 4 : mx; /* the words go under the line, or beside it when it is short, and lose the word range where there is no room */ const wd = q => Kit.width(x, q, 14, 700), s1 = s0.replace('range ', ''), rx = e + (show ? Math.max(p.vx * k + 56, 40) : 16), fit0 = [s0, s1].find(q => e0 - m0 > wd(q) + 8); if (fit0) txt(x, fit0, show && fit0 === s0 && (m0 + e) / 2 + wd(s0) / 2 < e0 - 6 ? (m0 + e) / 2 : (m0 + e0) / 2, y + 17, { a: 'center', s: 14, w: 700, c: C.YE }); else { const q = rx + wd(s0) < W - 8 ? s0 : s1; txt(x, q, Math.min(rx, W - wd(q) - 8), y + 17, { s: 14, w: 700, c: C.YE }); } }
+  if (two && t) plainBall(x, mx, Y(Math.max(0, p.h - g * t * t / 2)), BR, 1);
+  if (show && !(done && p.won)) (done ? landing(x, B, BR, p.vx, vy, k, gy + (nar ? 22 : 25), H - 43, X(p.R) - mx < 38) : velocity(x, game && !t || inside ? mz : B, inside ? 11.6 * cs + 1 : ur, p.vx, vy, k));
+  if (t && !game) plainBall(x, ...B, BR);
+  if (t && game && !inside) ironBall(x, ...B, BR, t * 2.4 - (done && p.won ? 2 * Math.min(after, 1) : 0));
+  sym(x, 't', '', W - 14, 22, { vec: false, a: 'right', s: 16, tail: ' = ' + f(done ? LR('Time in the air', t, 0.01) : t, 2) + ' s' });
+  if (!up && p.T < 0.02) txt(x, game ? 'Raise the angle or the cannon to fire' : 'Raise the angle or the height to fire', W / 2 + 20, y0 - 70, { a: 'center', s: 15, w: 700, c: C.YE });
+
+  const Tx = !game || p.won || p.Tc === null ? p.T : p.Tc, Rn = !game || p.won || p.Rc === null ? p.R : p.Rc, vf = p.vy - g * Tx, ang = Math.round(Math.atan2(-vf, p.vx) / D), dir = p.T < 0.02 || !ang ? '[R]' : ang === 90 ? '[D]' : `[R${ang}D]`, where = done && p.won ? 'at the hit' : 'at target height';
+  const q = s0 => known ? s0 : '?'; LP('Full range', f(p.R) + ' m'); LP('Full time', f(p.T, 2) + ' s');
+  tiles($('out'), [[game ? `Time Δt ${where}` : 'Time in the air Δt', q(unit(f(Tx, 2), 's'))], [game ? `Distance Δd<sub>x</sub> ${where}` : 'Range Δd<sub>x</sub>', q(unit(f(Rn), 'm'))], ['Max height', q(unit(f(p.top + p.rise), 'm'))], ['Time to max height', q(p.vy > 0 ? unit(f(p.up, 2), 's') : '—')], [game ? `Velocity <span class="v">v</span><sub>f</sub> ${where}` : 'Landing velocity <span class="v">v</span><sub>f</sub>', q(unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir)], ['v<sub>x</sub> (never changes)', game ? q(unit(f(p.vx), 'm/s')) : unit(f(p.vx), 'm/s')]].concat(two ? [['Dropped ball’s time in the air', q(unit(f(p.Td, 2), 's')), 1]] : []),
+    'Horizontal: Δd<sub>x</sub> = v<sub>x</sub>Δt. Vertical: Δd<sub>y</sub> = v<sub>iy</sub>Δt + ½a<sub>y</sub>Δt², with a<sub>y</sub> = 9.81 m/s² [down].' + (!p.h && p.vy > 0 ? ' Ground to ground: the top is at half the time and half the range.' : ''));
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'pv', from: 5, to: 25, base: { pa: 0, ph: 20, pd: false }, read: 'Full time', name: 'the time in the air', say: 'The ball is fired horizontally off a 20 m cliff. Its launch speed goes from 5 m/s to 25 m/s.' },
+    { control: 'pa', from: 30, to: 60, base: { pv: 15, ph: 0, pd: false }, read: 'Full range', name: 'the range', say: 'The ball lands at the height it was fired from. The launch angle goes from 30° to 60°.' },
+    { control: 'ph', from: 5, to: 35, base: { pv: 15, pa: 0, pd: false }, read: 'Full time', name: 'the time in the air', say: 'The ball is fired horizontally. The launch height goes from 5 m to 35 m.' },
+  ],
+  mystery: { control: 'pv', base: { ph: 20 }, name: 'the launch speed v<sub>i</sub>', unit: 'm/s', hide: ['Landing', 'vx'], how: 'Use the range and the time in the air to work it out.' },
+  real: { 'Time in the air': { abs: 0.03 }, 'Range': 0.01, 'Max height': 0.02, 'Time to max height': { abs: 0.03 }, 'Dropped ball': { abs: 0.03 }, 'Landing': 0.02 },
+  table: { read: ['Time in the air', 'Range', 'Max height', 'Landing+', 'vx'] },
+});
+</script>
+</body>
+</html>

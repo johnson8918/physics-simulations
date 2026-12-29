@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fictitious forces on a bus · SPH4U</title>
+<meta name="description" content="A rolling ball or a pendulum on a bus that brakes and speeds up, as an observer on the bus and an observer on the platform see it, with a free-body diagram for each.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A ball on a moving bus, as seen by an observer on the platform and an observer on the bus, with a free-body diagram of the ball for each observer"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>The bus brakes. What will the observer on the bus see the ball do? What will the observer on the platform see?</span></p>
+      <p><b>Try</b> <span>Press Brake and compare the two diagrams. Then press Speed up, and do both again with the pendulum.</span></p>
+      <p><b>Explain</b> <span>For each force, name the object that causes it. Why does only one observer need the fictitious force?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Fictitious forces on a bus</h1>
+    <p class="note">Non-inertial reference frames: two observers watch the same ball at the same moment.</p>
+    <div class="seg" id="kind" role="group" aria-label="What is on the bus"><button data-v="F" aria-pressed="true">Rolling ball</button><button data-v="H" aria-pressed="false">Pendulum</button></div>
+    <p class="note" id="fr"></p>
+    <div class="seg" id="side" role="group" aria-label="Observer" hidden><button data-v="B" aria-pressed="true">On the bus</button><button data-v="R" aria-pressed="false">On the platform</button></div>
+    <div class="seg" id="drive" role="group" aria-label="The bus"><button data-v="-3" aria-pressed="false">Brake</button><button data-v="0" aria-pressed="true">Cruise</button><button data-v="3" aria-pressed="false">Speed up</button></div>
+    <div class="ctl dr"><label for="acc">Acceleration of the bus, + is [forward] <output id="acco"></output></label><input type="range" id="acc" min="-5" max="5" step="0.1" value="0" data-unit="m/s²"></div>
+    <p class="note dr-hint">Drag the rolling ball, or the tip of the arrow on the roof.</p>
+    <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Run again</button></div>
+    <label class="sw">Show the fictitious force <input type="checkbox" id="fic" checked></label>
+    <label class="sw">Slow motion <input type="checkbox" id="slow" checked></label>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>The rolling ball is taken as frictionless, so the floor only holds it up. A real one would pick up a little of the bus’s acceleration. The padded walls stop it without a bounce, and the pendulum soon stops swinging. ΣF and a in each diagram are for the ball, as that observer measures them. g = 9.81 m/s².</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script>
+{
+Sfx.use('bus', 'pad');
+const { $, C, TAU, f, clamp, txt, rr, disc, line, arrow, sym, width, LS, LR } = Kit, { sheet, scale } = Scenery;
+/* copy a hidden picture on whole screen pixels, also inside a view that is moved down the canvas */
+const put = (x, c, px, py, s) => { const m = x.getTransform(); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c, Math.round(m.e + px * s), Math.round(m.f + py * s)); x.restore(); };
+const tile = (x, c, px, py, s, W) => { const m = x.getTransform(), w = c.width; let a = Math.round(px * s) % w; if (a > 0) a -= w; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); for (; a < W * s; a += w) x.drawImage(c, Math.round(m.e) + a, Math.round(m.f + py * s)); x.restore(); };
+const g = 9.81, M = 0.5, R = 0.3, HALF = 7, D = HALF - 3, PAD = 0.24, QC = HALF - PAD - R, SOFT = 0.13, L = 0.8, CEIL = 2.3, VMAX = 12, ROAD = 25.5, FROM = 7.5, REST = 7.5, DAMP = 2 * 0.9 * Math.sqrt(g / L);
+/* long bus */ /* D: how much longer each half is than in the first drawing, a 6 m bus */
+const FIC = '#e2b8ff', ACC = '#ff8fc0', BUS = C.CY, BALL = C.YE, INK = '#0b1220', EDGE = '#dfe7f2';
+/* x: road position of the middle of the bus; q, u: the ball's place and velocity in the bus; th, w: the string's angle (forward is +) and how fast it changes */
+const S = { kind: 'F', side: 'B', run: true, go: 0, out: 0 };
+const setA = v => { const e = $('acc'); if (+e.value === v) return; S.own = true; e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); S.own = false; };
+/* every run brings the bus in at the left, cruising; just after that it takes the acceleration go. To speed up, it starts from rest: it stands for a moment, and then the ball stays put on the road until the back wall reaches it. The road is ROAD metres long in the picture. The ball starts near the end that it will roll away from, and in the middle while the bus only cruises */
+window.PageState = () => { const s = { ...S }, copy = () => ({ marks: s.marks.slice(), trail: s.trail.slice() }); Object.assign(s, copy()); return () => Object.assign(S, s, copy()); };
+const start = () => { Object.assign(S, { t: 0, x: S.go > 0 ? REST : FROM, v: S.go > 0 ? 0 : 7, a: 0, q: S.go ? Math.sign(S.go) * (QC - 0.5) : 0, u: 0, th: 0, w: 0, crush: 0, wall: 0, marks: [], trail: [], tick: 0, hold: false, run: true, lead: S.go > 0 ? 0.5 : S.go ? 0.15 : 0 }); setA(0); };
+Kit.seg($('side'), v => { S.side = v; }); Kit.seg($('kind'), v => { S.kind = v; start(); });
+$('drive').querySelectorAll('button').forEach(b => { b.onclick = () => { S.go = +b.dataset.v; start(); }; });
+$('acc').addEventListener('input', () => { if (!S.own) { S.lead = 0; S.go = +$('acc').value; } });
+$('go').onclick = () => { S.run = !S.run; }; $('re').onclick = start; start();
+
+/* ---------- motion ---------- */
+function step(h) {
+  if (S.lead > 0) { S.lead -= h; if (S.lead <= 0) setA(S.go); }
+  let a = +$('acc').value; if ((S.v <= 0 && a < 0) || (S.v >= VMAX && a > 0)) a = 0;
+  S.a = a; const v0 = S.v; S.v = clamp(S.v + a * h, 0, VMAX); S.x += (v0 + S.v) / 2 * h; S.out += (v0 + S.v) / 2 * h; S.wall = 0;
+  if (S.x - HALF - 0.5 > ROAD) { S.x = -HALF - 1.5; S.marks = []; } /* gone past: it comes round again */
+  if (S.kind === 'H') { const al = -(g * Math.sin(S.th) + a * Math.cos(S.th)) / L - DAMP * S.w; S.w += al * h; S.th += S.w * h; }
+  else if (S.hold) S.u = 0;
+  else {
+    let r = -a; const s = Math.sign(S.q);                                   /* r: the ball's acceleration in the bus */
+    if (Math.abs(S.q) >= QC) {
+      if (S.u * s > 1e-6) { if (!S.crush) S.crush = Math.max(S.u * S.u / (2 * SOFT), Math.abs(a) + 1); r = -s * S.crush; if (Math.abs(S.u) <= S.crush * h) { r = -S.u / h; S.crush = 0; } }
+      else { S.crush = 0; if (r * s >= 0) { r = 0; S.u = 0; } }
+      if (r !== -a) S.wall = M * (a + r);
+    } else S.crush = 0;
+    const u0 = S.u; S.u += r * h; S.q += (u0 + S.u) / 2 * h; S.r = r;
+  }
+  S.t += h; S.tick += h; if (S.tick >= 0.1 - 1e-9) { S.tick -= 0.1; S.marks.push([S.x + S.q, S.x]); if (S.marks.length > 160) S.marks.shift(); S.trail.push([S.q, S.t]); if (S.trail.length > 42) S.trail.shift(); }
+}
+/* ball's velocity in the bus, and the forces on it: [x, up] in newtons */
+const rel = () => S.kind === 'H' ? L * S.w * Math.cos(S.th) : S.u;
+function forces() { const T = M * (g * Math.cos(S.th) - S.a * Math.sin(S.th) + L * S.w * S.w), H = S.kind === 'H'; return { T, Tx: -T * Math.sin(S.th), wall: S.wall, fict: -M * S.a, road: H ? -T * Math.sin(S.th) : S.wall, swing: H && Math.hypot(S.w, 3 * (S.th - Math.atan(-S.a / g))) > 0.007 }; }
+
+/* ---------- scenery ---------- */
+const path = Scenery.path, box = Scenery.box, fill = (x, c) => { x.fillStyle = c; x.fill(); }, edge = (x, c, w) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(); };
+const PER = 36; /* the roadside repeats every 36 m */
+function sky(x, name, W, y0, y1, slide, k) {
+  const s = scale(x), h = y1 - y0; put(x, sheet(name + 'sky', '', W, h, s, c => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#12213f'); q.addColorStop(1, '#2f4d78'); c.fillStyle = q; c.fillRect(0, 0, W, h); }), 0, y0, s);
+  const P = Math.round(k * 16 * s) / s; tile(x, sheet(name + 'hills', '', P, h, s, c => { for (const [am, up, col, n, p] of [[0.9, 1.5, '#243d63', 2, 0], [0.6, 0.8, '#20384f', 3, 2]]) { c.beginPath(); c.moveTo(0, h); for (let i = 0; i <= 80; i++) c.lineTo(P * i / 80, h - k * (up + am * 0.5 * Math.sin(n * TAU * i / 80 + p))); c.lineTo(P, h); c.closePath(); fill(c, col); } }), -((slide * k * 0.08) % P), y0, s, W);
+}
+/* trees, houses and lamps, or for the street view only a few dim trees; k pixels a metre, y is the ground */
+function near(x, name, W, y, k, slide, calm) {
+  const s = scale(x), P = Math.round(PER * k * s) / s, h = k * 5.6;
+  tile(x, sheet(name + 'near', calm, P, h, s, c => {
+    c.translate(0, h); c.scale(k, k); const px = 1 / k, e = '#55698c';
+    c.fillStyle = '#24473c'; c.fillRect(0, -0.32, PER, 0.32);
+    const tree = (a, z) => { box(c, a - 0.11 * z, -1.7 * z, 0.22 * z, 1.5 * z, 0); fill(c, calm ? '#37404e' : '#54463c'); c.beginPath(); for (const [u, v, r] of [[-0.55, -2, 0.72], [0.55, -2, 0.72], [0, -2.75, 0.85]]) { c.moveTo(a + (u + r) * z, v * z); c.arc(a + u * z, v * z, r * z, 0, TAU); } edge(c, calm ? '#31565f' : '#4f8370', 2.4 * px); fill(c, calm ? '#234450' : '#2b5a49'); };
+    const house = (a, w, wall, roof) => { box(c, a, -2.5, w, 2.3, 0); fill(c, wall); edge(c, e, 1.2 * px); path(c, [[a - 0.35, -2.5], [a + w / 2, -4.1], [a + w + 0.35, -2.5]], true); fill(c, roof); edge(c, e, 1.2 * px); for (const q of [0.14, 0.62]) { box(c, a + w * q, -1.95, w * 0.24, 0.8, 0); fill(c, '#d3b672'); edge(c, '#2b3950', px); } box(c, a + w * 0.44, -1.35, w * 0.13, 1.15, 0); fill(c, '#2b3950'); };
+    const lamp = a => { c.beginPath(); c.moveTo(a, -0.2); c.lineTo(a, -4.6); c.quadraticCurveTo(a, -5.1, a + 0.8, -5.1); edge(c, '#8090ab', 0.09); box(c, a + 0.55, -5.16, 0.6, 0.16, 0.06); fill(c, '#ffe3a0'); };
+    if (calm) { tree(2.6, 0.9); tree(20.6, 0.8); return; }
+    house(2.2, 4.2, '#46536e', '#5d434a'); tree(8.6, 1); lamp(11); tree(13.4, 0.8); house(20.2, 3.8, '#4c5068', '#3d4f6e'); tree(26, 1.05); lamp(28.8); tree(34, 0.85);
+  }), -((slide * k) % P), y - h, s, W);
+}
+
+/* ---------- the bus ---------- */
+/* inside, in metres from the middle of the floor. The windows stay clear so that the road shows through. full: the view from inside; from the street only the observer's seat is drawn, so that the ball stands out */
+const WIN = Array.from({ length: 7 }, (_, i) => [(i - 3) * 1.96 - 0.86, 1.72]), WY = [0.98, 1.92];
+function room(c, k, full) {
+  const px = 1 / k, x0 = -HALF, x1 = HALF;
+  c.fillStyle = '#33435f'; c.fillRect(x0, -CEIL, x1 - x0, CEIL); c.fillStyle = '#2a3851'; c.fillRect(x0, -0.8, x1 - x0, 0.8); c.fillStyle = '#4a5d7e'; c.fillRect(x0, -0.83, x1 - x0, 0.05); c.fillStyle = '#3d4f6e'; c.fillRect(x0, -CEIL, x1 - x0, 0.14);
+  for (const [a, w] of WIN) { c.save(); box(c, a, -WY[1], w, WY[1] - WY[0], 0.12); c.clip(); c.clearRect(a, -WY[1], w, WY[1] - WY[0]); c.fillStyle = 'rgba(20,34,60,.2)'; c.fillRect(a, -WY[1], w, 1); c.restore(); box(c, a, -WY[1], w, WY[1] - WY[0], 0.12); edge(c, '#8fa3c2', Math.max(1.3 * px, 0.028)); }
+  const tube = (p, w = 0.05) => { path(c, p); edge(c, INK, w + 2 * px); path(c, p); edge(c, '#e8b93a', w); }; c.lineCap = 'round';
+  if (full) for (const a of [-4.9, -1.85, 0.98, 4.9]) tube([[a, -0.03], [a, -CEIL + 0.1]]);
+  for (const a of full ? [-6, -2.42, -1.12, 1.62, 3.6] : [-1.12]) { /* seats face the front */ const p = q => q.map(z => z.length === 4 ? [z[0] + a, -z[1], z[2] + a, -z[3]] : [z[0] + a, -z[1]]);
+    path(c, p([[-0.02, 0.4], [-0.06, 0.02]])); edge(c, '#8191ab', 0.06); path(c, p([[0.3, 0.4], [0.34, 0.02]])); edge(c, '#8191ab', 0.06);
+    path(c, p([[-0.2, 0.42], [-0.34, 1.12], [-0.33, 1.2, -0.25, 1.2], [-0.17, 1.2, -0.15, 1.12], [-0.02, 0.56]]), true); fill(c, '#3f66b0'); edge(c, EDGE, Math.max(1.1 * px, 0.018));
+    path(c, p([[-0.2, 0.42], [-0.18, 0.56], [0.4, 0.58], [0.48, 0.56, 0.46, 0.46], [0.44, 0.38], [-0.14, 0.38]]), true); fill(c, '#35579a'); edge(c, EDGE, Math.max(1.1 * px, 0.018)); }
+}
+/* Mr. Li's head at any stage of a turn, the same drawing as in the coffee shop on sph3u/coffee-for-mr-li.html. u goes from 0 (faces left) to 1 (faces the viewer); f from -1 (left) through 0 (the viewer) to 1 (right) */
+const faceTo = (() => {
+const { mix } = Kit, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, rgb = c => `rgb(${c.map(Math.round)})`, blend = (a, b, u) => a.map((v, i) => mix(v, b[i], u));
+const turnHead = (x, X, Y, r, u, smile) => People.turn(x, X, Y, r, u, { li: true, smile });
+return (x, X, Y, r, f, happy) => { const u = 1 - Math.abs(f); if (u <= 0 || u >= 1) return People.head(x, X, Y, r, u >= 1 ? 0 : Math.sign(f), { li: true, mood: happy ? 'smile' : 'flat' }); x.save(); x.translate(X, Y); x.scale(f > 0 ? -1 : 1, 1); turnHead(x, 0, 0, r, u, happy ? 1 : 0); x.restore(); };
+})();
+/* where an observer looks: a faint dashed line from the eyes to the ball */
+const gaze = (x, a, b, stop) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; if (d > stop + 8) line(x, [a, [b[0] - u[0] * stop, b[1] - u[1] * stop]], 'rgba(255,255,255,.7)', 1.6, [2, 5]); };
+/* a white sock shows between the shoe and the trouser leg, which ends in a straight hem d before the ankle */ 
+const cuffed = (x, kn, an, d, w, edge, e, draw) => { const l = Math.hypot(an[0] - kn[0], an[1] - kn[1]) || 1, u = (an[0] - kn[0]) / l, v = (an[1] - kn[1]) / l, P = (s, t) => [an[0] - u * s - v * t, an[1] - v * s + u * t], b = w * 0.8 + e; x.save(); x.beginPath(); x.rect(-1e4, -1e4, 2e4, 2e4); [P(d, -b), P(d, b), P(-3 * w, b), P(-3 * w, -b)].forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...q)); x.closePath(); x.clip('evenodd'); draw(); x.restore(); x.strokeStyle = edge; x.lineWidth = e; x.lineCap = 'butt'; x.beginPath(); x.moveTo(...P(d - e / 2, -w / 2 - e)); x.lineTo(...P(d - e / 2, w / 2 + e)); x.stroke(); x.lineCap = 'round'; };
+function rider(x, o, k, ball, look) {
+  const P = (a, b) => [o[0] + a * k, o[1] - b * k], A = -1.12, Q = People.LI, e = Math.max(1, k * 0.018), limb = (p, w0, w1, c) => People.limb(x, p, w0 * k, w1 * k, c, People.EDGE, e), hand = p => disc(x, ...p, 0.06 * k + e / 2, People.SKIN, People.EDGE, e);
+  const c = P(A - 0.01, 1.36), turn = (z => Math.sign(z) * Math.abs(z) * (1.5 - 0.5 * z * z))(clamp((ball[0] - c[0]) / k / 0.55, -1, 1)), op = 0.08 * clamp(-turn, 0, 1);
+  const shoe = (a, c) => { path(x, [P(a - 0.07, 0.02), P(a - 0.08, 0.12), P(a + 0.05, 0.13), [...P(a + 0.19, 0.11), ...P(a + 0.18, 0.02)]], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, c); };
+  const leg = (hip, kn, an, w0, w1, col, sock, a, c) => { limb([P(Kit.mix(an[0], kn[0], 0.4), Kit.mix(an[1], kn[1], 0.4)), P(...an)], 0.085, 0.085, sock); shoe(a, c); cuffed(x, P(...kn), P(...an), 0.075 * k, w1 * k * 1.06, People.EDGE, e, () => limb([P(...hip), P(...kn), P(...an)], w0, w1, col)); };
+  leg([A + 0.05, 0.64], [A + 0.48, 0.66], [A + 0.56, 0.14], 0.17, 0.11, Q.farPants, '#d5dce6', A + 0.55, '#6d432a');
+  leg([A + 0.02, 0.62], [A + 0.42, 0.63], [A + 0.45, 0.14], 0.18, 0.12, Q.pants, '#fbfcfe', A + 0.44, Q.shoe);
+  limb([P(A - 0.06, 1.12), P(A - 0.05, 1.24)], 0.13, 0.12, People.SKIN);
+  path(x, [P(A - 0.1, 0.56), [...P(A - 0.24, 0.8), ...P(A - 0.2, 1.08)], [...P(A - 0.16, 1.17), ...P(A - 0.03, 1.17)], [...P(A + 0.08 + op, 1.14), ...P(A + 0.1 + op, 0.95)], P(A + 0.12, 0.56)], true); x.lineJoin = 'round'; edge(x, People.EDGE, 2 * e); fill(x, Q.top);
+  { faceTo(x, ...c, 0.155 * k, turn, Math.abs(S.a) <= 2.5);
+    const e = [c[0] + turn * 0.17 * k, c[1] + 0.01 * k]; if (look) gaze(x, e, ball, (S.kind === 'H' ? 0.15 : R) * k); }
+  hand(P(A + 0.34, 0.74)); limb([P(A - 0.06, 1.06), P(A + 0.02, 0.82), P(A + 0.28, 0.75)], 0.13, 0.095, Q.top);
+}
+/* the padded walls give way under the ball */
+function pads(x, o, k) {
+  for (const s of [-1, 1]) { const a = o[0] + s * HALF * k, w = PAD * k, d = S.kind === 'F' ? clamp(S.q * s - QC, 0, 0.2) * k : 0, y = b => o[1] - b * k; x.beginPath(); x.moveTo(a, y(0.02)); x.lineTo(a, y(0.72)); x.lineTo(a - s * w, y(0.72)); x.lineTo(a - s * w, y(0.46)); x.quadraticCurveTo(a - s * (w - 2 * d), y(R), a - s * w, y(0.02)); x.closePath(); x.lineJoin = 'round'; fill(x, '#7d4327'); edge(x, '#e8b48c', 1.4); }
+}
+function ballAt(x, o, k) { return S.kind === 'H' ? [o[0] + L * Math.sin(S.th) * k, o[1] - (CEIL - 0.1 - L * Math.cos(S.th)) * k] : [o[0] + S.q * k, o[1] - R * k]; }
+function drawBall(x, o, k) {
+  const p = ballAt(x, o, k);
+  if (S.kind === 'H') { const h = [o[0], o[1] - (CEIL - 0.1) * k]; line(x, [h, [h[0], p[1] + 0.25 * k]], 'rgba(233,238,246,.55)', 1.2, [4, 4]); line(x, [h, p], INK, 3.6); line(x, [h, p], '#fff', 1.8); disc(x, ...h, Math.max(2.4, 0.04 * k), '#8fa0ba', INK, 1); const r = 0.15 * k; disc(x, ...p, r, '#c8935a', '#fff', 1.8); x.fillStyle = '#8d5f33'; for (const [a, b] of [[-0.4, -0.2], [0.25, -0.45], [0.4, 0.25], [-0.15, 0.4]]) { x.beginPath(); x.arc(p[0] + a * r, p[1] + b * r, Math.max(0.8, r * 0.13), 0, TAU); x.fill(); } return p; }
+  const r = R * k, an = S.q / R; disc(x, ...p, r, '#ffcf24', null); x.save(); x.beginPath(); x.arc(...p, r, 0, TAU); x.clip(); x.translate(...p); x.rotate(an); x.fillStyle = '#e4572e'; if (r < 11) { x.beginPath(); x.arc(0, 0, r, 0, Math.PI); x.fill(); } else for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, r, i * TAU / 3, i * TAU / 3 + TAU / 6); x.closePath(); x.fill(); } x.restore(); if (r >= 11) disc(x, ...p, r * 0.22, '#fff', INK, 0.8); disc(x, ...p, r, 'rgba(0,0,0,0)', '#fff', r < 11 ? 1.3 : 1.8); return p;
+}
+/* an arrow with a dark rim, readable over the picture */
+function vec(x, a, b, len, col, w, lab, o = {}) {
+  const s = Math.sign(len), l = Math.abs(len); if (l < 4) return; const q = Math.min(7 + w * 2, l * 0.7), z = w / 2, t = w * 1.6 + 1.5, X = d => a + s * d; path(x, [[a, b - z], [X(l - q), b - z], [X(l - q), b - t], [X(l), b], [X(l - q), b + t], [X(l - q), b + z], [a, b + z]], true);
+  x.lineJoin = 'round'; edge(x, 'rgba(8,13,24,.92)', 4); fill(x, col); if (!lab) return; const f0 = o.s || 15, g0 = o.tail ? a - s * 8 : X(l + 8), r0 = (s > 0) !== !!o.tail; const in_ = !o.hi || (g0 > 14 && g0 < o.hi - 14); x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) sym(x, lab, '', in_ ? g0 : a - s * 6, in_ ? b + 1 : b - o.up, { a: r0 ? 'left' : 'right', c: col, s: f0 }); x.restore();
+}
+
+/* ---------- the two views ---------- */
+const VK = 0.3; /* a velocity arrow is 0.3 m long for each m/s */
+const chip = (x, t, a, b, col) => { const w = width(x, t, 13, 700) + 18; x.fillStyle = 'rgba(8,13,24,.82)'; rr(x, a, b - 12, w, 24, 12); x.fill(); x.strokeStyle = col; x.lineWidth = 1.5; x.stroke(); txt(x, t, a + 9, b + 1, { s: 13, w: 700, c: col }); return w; };
+const head = (x, t, X, W, inert) => { const s = W < 380 ? 14 : 15, w = width(x, t, s, 700); x.fillStyle = 'rgba(8,13,24,.82)'; rr(x, X + 8, 6, w + 18, 24, 12); x.fill(); txt(x, t, X + 17, 19, { s, w: 700 }); chip(x, inert ? 'inertial frame' : 'non-inertial frame', X + w + 32, 18, inert ? C.GN : FIC); };
+/* the ball's velocity, from the edge of the ball so that nothing lies on it */
+const ballVec = (x, p, k, v, o) => { const s = Math.sign(v); vec(x, p[0] + s * ((S.kind === 'H' ? 0.15 : R) * k + 1), p[1], v * VK * k, S.kind === 'H' ? '#ffd9a8' : BALL, 4, 'v', o); };
+function inside(x, W, H, nar) {
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+  const low = nar ? 20 : 26, far = S.kind === 'F', k = Math.min(W / (far ? 2 * HALF + 0.5 : 6.35), (H - low - (far ? 46 : 34)) / CEIL), o = [W / 2, H - low], s = scale(x), slide = S.out;
+  sky(x, 'in', W, 0, o[1], slide, k * 0.5); near(x, 'in', W, o[1] - 0.86 * k, k * (far ? 0.7 : 0.42), slide, 0);
+  put(x, sheet('room', [nar, far], W, H, s, c => { if (!far) { c.fillStyle = '#26344d'; c.fillRect(0, 0, W, H); } c.save(); c.translate(...o); c.scale(k, k); room(c, k, true); c.restore();
+    if (far) { /* roof and end walls in the bus's own red */
+      const a = o[0] - HALF * k, w = 2 * HALF * k, u = o[1] - CEIL * k, e = Math.max(3, 0.16 * k), z = Math.max(6, 0.22 * k); c.beginPath(); c.moveTo(a - e, o[1]); c.lineTo(a - e, u - z + 6); c.quadraticCurveTo(a - e, u - z, a - e + 6, u - z); c.lineTo(a + w + e - 6, u - z); c.quadraticCurveTo(a + w + e, u - z, a + w + e, u - z + 6); c.lineTo(a + w + e, o[1]); c.lineTo(a + w, o[1]); c.lineTo(a + w, u); c.lineTo(a, u); c.lineTo(a, o[1]); c.closePath(); fill(c, '#c03a48'); edge(c, EDGE, 1.2);
+    } else for (const q of [-1, 1]) { const a = o[0] + q * HALF * k; c.fillStyle = '#1d2940'; c.fillRect(q < 0 ? 0 : a, 0, q < 0 ? a : W - a, o[1]); c.beginPath(); c.moveTo(a, o[1] - CEIL * k); c.lineTo(a, o[1]); edge(c, '#8fa3c2', 2); }
+    c.fillStyle = '#1b2538'; c.fillRect(0, o[1], W, low); c.fillStyle = '#8c9ab1'; c.fillRect(0, o[1], W, 2); if (!far) { c.fillStyle = '#121a2a'; c.fillRect(0, 0, W, o[1] - CEIL * k); } c.fillStyle = '#8fa3c2'; c.fillRect(o[0] - HALF * k, o[1] - CEIL * k - 1, 2 * HALF * k, 2); }), 0, 0, s);
+  rider(x, o, k, ballAt(x, o, k), true); pads(x, o, k);
+  { x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', o[0] - 1.13 * k, o[1] - 1.54 * k - 11, { a: 'center', s: 13, w: 700 }); x.restore(); }
+  if (S.kind === 'F') { line(x, [[o[0], o[1] + 1], [o[0], o[1] + 9]], BUS, 3); for (const [q, t] of S.trail) { const z = 1 - (S.t - t) / 4.2; if (z > 0) { x.globalAlpha = 0.25 + 0.6 * z; disc(x, o[0] + q * k, o[1] + low * 0.62, 2.6, BALL, null); } } x.globalAlpha = 1; }
+  const p = ballAt(x, o, k), v = rel(); if (Math.abs(v) > 0.05) ballVec(x, p, k, v, { hi: W, up: R * k + 13 }); drawBall(x, o, k);
+  head(x, 'Observer on the bus', 0, W, S.a === 0); x.restore(); return { p, k, o };
+}
+function roadside(x, W, H, nar) {
+  x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+  const fl = S.kind === 'F', strip = nar ? 58 : 68, k = Math.min(W / ROAD, (H - strip - (nar ? 54 : 62)) / 3.45), y = H - strip, s = scale(x), X = m => W / 2 + (m - ROAD / 2) * k, o = [X(S.x), y - 0.86 * k]; /* the floor is above the wheels, so that the ball never meets one */
+  sky(x, 'out', W, 0, y - 6, 3, k); near(x, 'out', W, y - 7, k * 0.8, 1.5, 1);
+  put(x, sheet('road', nar, W, H - y + 10, s, (c, w, h) => { c.fillStyle = '#6d7c95'; c.fillRect(0, 0, w, 3); c.fillStyle = '#303b50'; c.fillRect(0, 3, w, 13); c.fillStyle = '#131d30'; c.fillRect(0, 16, w, h); c.fillStyle = '#8c9ab1'; c.fillRect(0, 15, w, 1.6); c.fillStyle = 'rgba(232,206,120,.8)'; for (let a = k; a < w; a += 3 * k) c.fillRect(a, 12, 1.35 * k, 2);
+    /* the platform the observer stands on */
+    const t = h - (nar ? 7 : 13); c.fillStyle = '#4a566e'; c.fillRect(0, t, w, h - t); c.fillStyle = '#d9ae4a'; c.fillRect(0, t, w, 3); }), 0, y - 10, s);
+  /* body: drawn once, with clear windows */
+  const B = [HALF + 0.6, HALF + 1.6, 2.75, 0.8], m = 4, WH = [-2.05 - D, -1.1 - D, 3.42 + D];
+  put(x, sheet('bus', nar, (B[0] + B[1]) * k + 2 * m, (B[2] + B[3]) * k + 2 * m, s, c => { c.translate(m + B[0] * k, m + B[2] * k); c.scale(k, k); const px = 1 / k;
+    const shell = () => path(c, [[-3.3 - D, 0.62], [-3.38 - D, -2.2], [-3.38 - D, -2.52, -3.05 - D, -2.52], [3.5 + D, -2.52], [3.78 + D, -2.52, 3.88 + D, -2.3], [4.2 + D, -1.05], [4.28 + D, -0.7, 4.28 + D, -0.3], [4.26 + D, 0.62]], true);
+    shell(); fill(c, '#c03a48'); c.save(); shell(); c.clip(); c.fillStyle = '#8f2835'; c.fillRect(-4 - D, -2.52, 9 + 2 * D, 0.12); c.fillStyle = '#16233a'; c.fillRect(-4 - D, 0.02, 9 + 2 * D, 0.8); c.fillStyle = '#e9eef6'; c.fillRect(-4 - D, -0.03, 9 + 2 * D, 0.06); c.restore();
+    c.save(); c.beginPath(); c.rect(-HALF, -CEIL, 2 * HALF, CEIL); c.clip(); c.clearRect(-HALF, -CEIL, 2 * HALF, CEIL); room(c, k, false); c.restore(); c.beginPath(); c.rect(-HALF, -CEIL, 2 * HALF, CEIL); edge(c, INK, 2.4 * px);
+    /* driver's cab */
+    path(c, [[3.16 + D, -2.12], [3.62 + D, -2.12], [3.7 + D, -2.1, 3.74 + D, -2], [3.98 + D, -0.98], [3.16 + D, -0.98]], true); fill(c, '#22385a'); edge(c, EDGE, 1.3 * px);
+    shell(); edge(c, EDGE, 1.7 * px);
+    for (const a of WH) { c.beginPath(); c.arc(a, 0.48, 0.43, Math.PI, 0); c.lineTo(a + 0.43, 0.66); c.lineTo(a - 0.43, 0.66); c.closePath(); fill(c, '#0a111e'); }
+  }), o[0] - B[0] * k - m, o[1] - B[2] * k - m, s);
+  { const c = o[0] + D * k, e = [c + 3.42 * k, o[1] - 1.42 * k]; x.save(); path(x, [[c + 3.17 * k, o[1] - 2.1 * k], [c + 3.72 * k, o[1] - 2.1 * k], [c + 3.97 * k, o[1] - 0.99 * k], [c + 3.17 * k, o[1] - 0.99 * k]], true); x.clip(); People.limb(x, [[e[0] - 0.02 * k, e[1] + 0.6 * k], [e[0] - 0.02 * k, e[1] + 0.28 * k]], 0.42 * k, 0.3 * k, '#5b6b84', People.EDGE, 1); People.head(x, ...e, 0.14 * k, 1, { hair: '#4a3322', mood: 'flat' }); x.restore(); }
+  for (const a of WH) { const p = [o[0] + a * k, o[1] + 0.48 * k], r = 0.38 * k, an = S.x / 0.38; disc(x, ...p, r, '#0d1422', EDGE, 1.3); disc(x, ...p, r * 0.6, '#93a3bd', INK, 1); x.strokeStyle = '#2c3950'; x.lineWidth = Math.max(1, r * 0.13); x.beginPath(); for (let i = 0; i < 5; i++) { x.moveTo(...p); x.lineTo(p[0] + r * 0.55 * Math.cos(an + i * TAU / 5), p[1] + r * 0.55 * Math.sin(an + i * TAU / 5)); } x.stroke(); disc(x, ...p, r * 0.16, EDGE, null); }
+  { const t = [o[0] - (3.32 + D) * k, o[1] - 0.5 * k], on = S.a < 0; if (on) { const q = x.createRadialGradient(...t, 0, ...t, 0.45 * k); q.addColorStop(0, 'rgba(255,70,70,.75)'); q.addColorStop(1, 'rgba(255,70,70,0)'); x.fillStyle = q; x.beginPath(); x.arc(...t, 0.45 * k, 0, TAU); x.fill(); } box(x, t[0] - 0.06 * k, t[1] - 0.22 * k, 0.16 * k, 0.44 * k, 2); fill(x, on ? '#ff5252' : '#7a2430'); edge(x, EDGE, 1); box(x, o[0] + (4.05 + D) * k, o[1] - 0.42 * k, 0.2 * k, 0.24 * k, 2); fill(x, '#ffe9a8'); edge(x, EDGE, 1); }
+  rider(x, o, k, ballAt(x, o, k)); pads(x, o, k);
+  if (fl) {
+    const r = nar ? 2.4 : 2.8, y1 = y + (nar ? 13 : 16), y2 = y + (nar ? 27 : 33), clear = 14 + width(x, 'ball', 13, 700); let la = -99, lb = -99; for (const [a, b] of S.marks) { if (X(a) > clear && Math.abs(X(a) - la) > 0.5) disc(x, la = X(a), y1, r, BALL, null); if (X(b) > clear && Math.abs(X(b) - lb) > 0.5) disc(x, lb = X(b), y2, r, BUS, null); } /* standing still: one dot, not a pile */
+    txt(x, 'ball', 8, y1, { s: 13, w: 700, c: BALL }); txt(x, 'bus', 8, y2, { s: 13, w: 700, c: BUS }); txt(x, 'one dot every 0.1 s', 8, y + (nar ? 41 : 48), { s: 12, c: C.TM }); }
+  const zero = (a, b, c, s) => { x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) sym(x, 'v', '', a, b, { s, c, tail: ' = 0' }); x.restore(); };
+  if (S.v >= 0.05) vec(x, o[0], o[1] + 0.36 * k, S.v * VK * k, BUS, 3.5, 'v', { s: 13.5, tail: true });
+  const p = ballAt(x, o, k);
+  { /* the observer on the platform turns to follow the ball */
+    const f = H - (nar ? 4 : 7), hh = nar ? 42 : 58, px = X(ROAD * 0.44), d = Math.abs(p[0] - px) < 0.35 * k ? 0 : p[0] < px ? -1 : 1, e = [px + d * hh * 0.1, f - hh * 0.875]; gaze(x, e, p, (fl ? R : 0.15) * k + 2);
+    People.stand(x, px, f, hh, d, { top: '#e0a800', pants: '#31508c', shoe: '#8a5530', hair: '#4a3322' }); const left = d >= 0; x.save(); x.shadowColor = '#060b16'; x.shadowBlur = 5; for (let i = 0; i < 2; i++) txt(x, 'observer', px + (left ? -1 : 1) * hh * 0.2, f - (nar ? 3 : 12), { s: nar ? 12 : 13, w: 700, a: left ? 'right' : 'left' }); x.restore(); }
+  if (Math.abs(S.v + rel()) > 0.05) ballVec(x, p, k, S.v + rel()); else if (fl && p[0] + 46 < W) zero(p[0] + 9, y + (nar ? 13 : 16), BALL, 14); /* beside its dot on the road, clear of the bus */ else zero(p[0] + (fl ? R : 0.15) * k + 5, p[1], fl ? BALL : '#ffd9a8', 14);
+  if (S.v < 0.05) zero(o[0] - (nar ? 27 : 38), o[1] + 0.36 * k, BUS, 13.5); drawBall(x, o, k); /* the ball last, on top of everything */
+  /* the bus's acceleration, from a post on the roof */
+  const ak = nar ? 13 : 17, ay = o[1] - 2.52 * k - (nar ? 11 : 13), al = S.a * ak; disc(x, o[0], ay, 3.2, ACC, INK, 1); if (S.a) vec(x, o[0], ay, al, ACC, 4);
+  sym(x, 'a', '', S.a ? o[0] - Math.sign(al) * (Math.abs(al) < 24 ? 32 : 12) : o[0] - 27, ay + 1, { a: S.a > 0 ? 'right' : S.a < 0 ? 'left' : 'right', c: ACC, s: 15, tail: S.a ? '' : ' = 0' });
+  head(x, 'Observer on the platform', 0, W, true); x.restore(); return { tip: [o[0] + al, ay], o, ak, k };
+}
+
+/* ---------- free-body diagrams ---------- */
+function dashArrow(x, a, b, len) { /* wide, hollow and dashed: not like the real forces */
+  const s = Math.sign(len), l = Math.abs(len), h = Math.min(15, l * 0.55), w = 4.5, q = 10; x.save(); x.beginPath(); x.moveTo(a, b - w); x.lineTo(a + s * (l - h), b - w); x.lineTo(a + s * (l - h), b - q); x.lineTo(a + s * l, b); x.lineTo(a + s * (l - h), b + q); x.lineTo(a + s * (l - h), b + w); x.lineTo(a, b + w); x.fillStyle = 'rgba(226,184,255,.16)'; x.fill(); x.setLineDash([4.5, 3]); x.lineJoin = 'miter'; x.strokeStyle = FIC; x.lineWidth = 2; x.stroke(); x.restore();
+}
+const dirw = v => v > 0 ? ' [forward]' : ' [backward]';
+function fbd(x, X, Y, W, H, bus, F, on, title, nar) {
+  Kit.panel(x, X, Y, W, H, '', 12); const H_ = S.kind === 'H', fic = bus && $('fic').checked, s = 14; if (on) { x.strokeStyle = 'rgba(34,184,240,.8)'; x.lineWidth = 1.6; rr(x, X, Y, W, H, 12); x.stroke(); }
+  txt(x, title, X + W / 2, Y + 15, { a: 'center', s: Math.min(13.5, 13.5 * (W - 18) / width(x, title, 13.5, 700)), w: 700 }); if (!nar) txt(x, bus ? (fic ? 'real and fictitious forces' : 'real forces') : 'real forces only', X + W / 2, Y + 32, { a: 'center', s: 12, c: C.TM });
+  const top = Y + (nar ? 29 : 42), bot = Y + H - (nar ? 29 : 44), bw = 58, bh = Math.min(32, (bot - top) * 0.22), cx = X + W / 2, cy = (top + bot) / 2, len = Math.min(92, (bot - top - bh) / 2 - 3), N = len / (M * g) / (H_ ? 1.13 : 1), lg = M * g * N, up = cy - bh / 2, dn = cy + bh / 2;
+  const L1 = (v, y) => sym(x, 'F', v[0], cx + v[2], y, { a: v[2] > 0 ? 'left' : 'right', s, c: v[1], tail: ' = ' + f(v[3]) + ' N' });
+  arrow(x, cx, dn, cx, dn + lg, C.OR, 3.6); L1(['g', C.OR, 9, M * g], dn + (nar ? lg - 5 : Math.min(lg - 2, Math.max(lg * 0.62, bh / 2 + 24))));
+  if (H_) {
+    const t = F.T * N, e = [cx - t * Math.sin(S.th), up - t * Math.cos(S.th)], d = S.th >= 0 ? -1 : 1, deg = Math.abs(S.th) * 180 / Math.PI; if (deg > 0.6) line(x, [[cx, up], [cx, up - Math.min(len, t)]], 'rgba(233,238,246,.5)', 1.2, [4, 4]);
+    arrow(x, cx, up, ...e, C.GN, 3.6); const mid = [cx - t * 0.62 * Math.sin(S.th), up - t * 0.62 * Math.cos(S.th)]; L1(['T', C.GN, mid[0] - cx + (deg > 0.6 ? d : 1) * 9, F.T], mid[1]);
+    if (deg > 0.6 && LS('String angle')) txt(x, 'θ = ' + f(LR('String angle', deg, 0.1)) + '°', cx - d * 8, up - len + 8, { a: d < 0 ? 'left' : 'right', s: 13, w: 700 });
+  } else { arrow(x, cx, up, cx, up - lg, C.GN, 3.6); L1(['N', C.GN, 9, M * g], up - (nar ? lg - 8 : lg * 0.62)); }
+  const room = W / 2 - bw / 2 - 8, side = (v, sub, col, hollow) => { const q = Math.sign(v), l = Math.min(room, Math.abs(v) * N), a = cx + q * bw / 2, m = a + q * room / 2; if (l > 2) { if (hollow) dashArrow(x, a, cy, q * l); else { arrow(x, a, cy, a + q * l, cy, col, 3.6); if (Math.abs(v) * N > room) { const z = a + q * l * 0.45; for (const c of [-3, 3]) line(x, [[z + c - 3, cy + 7], [z + c + 3, cy - 7]], C.PANEL, 2.5); } } }
+    sym(x, 'F', sub, m, cy - (hollow ? 19 : 17), { a: 'center', s, c: col }); txt(x, f(Math.abs(v)) + ' N', m, cy + 19, { a: 'center', s: 13, c: col, w: 700 }); if (hollow && !nar) txt(x, 'fictitious', m, cy + 34, { a: 'center', s: 12, c: col }); };
+  if (Math.abs(F.wall) > 0.02) side(F.wall, 'wall', C.RD);
+  if (fic) { if (S.a) side(F.fict, 'fict', FIC, true); else { const m = cx + (nar ? -1 : 1) * (bw / 2 + room / 2 + 2); sym(x, 'F', 'fict', m, cy - (nar ? 19 : 1), { a: 'center', s, c: FIC, tail: ' = 0' }); } }
+  box(x, cx - bw / 2, up, bw, bh, 3); fill(x, S.kind === 'H' ? '#8d5f33' : '#8a6a08'); edge(x, '#fff', 1.8); txt(x, '0.50 kg', cx, cy + 1, { a: 'center', s: 13.5, w: 700 });
+  /* net force and acceleration of the ball in this view */
+  const net = F.road + (fic ? F.fict : 0), a = (F.road + (bus ? F.fict : 0)) / M, z = v => Math.abs(v) < 0.05 ? '0' : null, sy = 14, l1 = Y + H - (nar ? 12 : 31), l2 = Y + H - 12;
+  line(x, [[X + 12, Y + H - (nar ? 27 : 45)], [X + W - 12, Y + H - (nar ? 27 : 45)]], 'rgba(150,175,220,.25)', 1);
+  if (F.swing) { txt(x, 'still swinging', cx, (l1 + l2) / 2, { a: 'center', s: 13.5, c: C.TM }); return; }
+  const row = (pre, t, v, u, y, d) => { const tail = ' = ' + (z(v) || f(Math.abs(v), d) + ' ' + u + dirw(v)), w0 = width(x, pre, sy, 700), w1 = width(x, t + tail, sy, 700), a0 = cx - (w0 + w1) / 2; if (pre) txt(x, pre, a0, y, { s: sy, w: 700 }); sym(x, t, '', a0 + w0, y, { s: sy, tail }); };
+  row('Σ', 'F', net, 'N', l1, 1); if (!nar) row('', 'a', a, 'm/s²', l2, 1);
+}
+
+/* ---------- sound ---------- */
+let bump = {}; /* a new one for each time the ball leaves a wall */
+function hum() {
+  const T = $('slow').checked ? 0.35 : 1; if (S.run && (S.v > 0.05 || S.a > 0)) Sfx.hold('bus', 0.45 + 0.3 * S.v / VMAX + 0.25 * clamp(S.a / 3, 0, 1), 0.8 + 0.4 * S.v / VMAX);
+  if (!S.run || S.kind === 'H' || S.hold) return;
+  /* seconds until the ball meets the padded wall that it is moving to, if nothing changes */
+  const r = -S.a, s = Math.sign(S.u) || Math.sign(r), d = QC - s * S.q, u = s * S.u, b = s * r; if (d <= 0.001) { bump.met = 1; return; } if (bump.met && d > 0.05) bump = {}; if (!s) return;
+  const q = u * u + 2 * b * d; if (q <= 0) return; const w = b > 1e-6 || b < -1e-6 ? (Math.sqrt(q) - u) / b : u > 0 ? d / u : 9; if (bump.near && w > 0.7) bump = {}; if (w < 0 || w > 0.6) return; bump.near = 1; Sfx.soon(bump, 'pad', w / T, { k: clamp(Math.sqrt(q) / 4, 0, 1) });
+}
+
+/* ---------- each frame ---------- */
+function grabBall(I) { return { key: 'ball', x: I.p[0], y: I.p[1], look: 'body', R: R * I.k + 2, r: R * I.k + 8, dir: 'ew', ids: [], grab: () => { S.hold = true; }, drop: () => { S.hold = false; S.u = 0; }, to: px => { const q = clamp((px - I.o[0]) / I.k, -QC, QC); S.q = q; S.u = 0; S.trail = []; S.marks = []; } }; }
+Kit.loop(dt => {
+  const cv = $('view'), { x, W, H, nar } = Kit.fit(cv, 0.66, 0.98, 620);
+  if (S.run) { const T = dt * ($('slow').checked ? 0.35 : 1), n = Math.ceil(T / 0.002); for (let i = 0; i < n; i++) step(T / n); if (+$('acc').value !== S.a && !(window.Drag && Drag.held)) setA(0); } else { const a = +$('acc').value; S.a = (S.v <= 0 && a < 0) || (S.v >= VMAX && a > 0) ? 0 : a; if (S.kind === 'F' && Math.abs(S.q) >= QC && !S.crush) S.wall = -S.a * Math.sign(S.q) > 0 ? M * S.a : 0; }
+  $('acco').textContent = f(+$('acc').value) + ' m/s²'; Kit.set($('go'), S.run ? 'Pause' : 'Play');
+  $('drive').querySelectorAll('button').forEach(b => { const q = +b.dataset.v, on = Math.sign(q) === Math.sign(S.lead > 0 ? S.go : S.a); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', on); if (!q) Kit.set(b, S.v <= 0 && !S.a && !(S.lead > 0) ? 'Stopped' : 'Cruise'); });
+  Kit.set($('fr'), S.kind === 'F' ? 'No friction between the ball and the floor.' : 'No floor under it, so friction plays no part.');
+  if ($('side').hidden !== !nar) $('side').hidden = !nar;
+  x.fillStyle = '#070c17'; x.fillRect(0, 0, W, H); const F = forces(), list = []; let I, O; hum();
+  const at = (a, b, fn) => { x.save(); x.translate(a, b); const r = fn(); x.restore(); return r; };
+  if (nar) {
+    const h = Math.round(Math.min(H * 0.49, W * 0.52)), w = (W - 18) / 2, y = h + 6, q = H - y - 6;
+    if (S.side === 'B') I = at(0, 0, () => inside(x, W, h, true)); else O = at(0, 0, () => roadside(x, W, h, true));
+    fbd(x, 6, y, w, q, false, F, S.side === 'R', 'Observer on the platform', true); fbd(x, 12 + w, y, w, q, true, F, S.side === 'B', 'Observer on the bus', true);
+  } else {
+    const fw = clamp(W * 0.29, 204, 300), w = W - fw - 12, h2 = Math.round(clamp(w / 6.35 * CEIL + 62, (H - 6) * 0.48, (H - 6) * 0.54)), h1 = H - 6 - h2;
+    O = at(0, 0, () => roadside(x, w, h1, false)); I = at(0, h1 + 6, () => inside(x, w, h2, false)); I.p[1] += h1 + 6;
+    fbd(x, w + 6, 4, fw, h1 - 4, false, F, false, 'Free-body diagram'); fbd(x, w + 6, h1 + 6, fw, h2 - 4, true, F, false, 'Free-body diagram');
+  }
+  if (I && S.kind === 'F') list.push(grabBall(I));
+  if (O) list.push({ x: O.tip[0], y: O.tip[1], look: 'ring', dir: 'ew', set: { acc: px => (px - O.o[0]) / O.ak } });
+  if (window.Drag) Drag.show(x, list);
+  const vb = S.v + rel(), say = v => Math.abs(v) < 0.05 ? '0' : f(Math.abs(v)) + ' m/s' + dirw(v), arr = [['Bus, seen from the platform', say(S.v)], ['Ball, seen from the platform', say(vb)], ['Ball, seen from the bus', say(rel())]];
+  if (S.kind === 'H') arr.push(['String angle θ', f(Math.abs(S.th) * 180 / Math.PI) + '°' + (Math.abs(S.th) > 0.01 ? (S.th > 0 ? ' toward the front' : ' toward the back') : ''), true]);
+  Kit.tiles($('out'), arr.map(q => [q[0], q[1], true]), S.kind === 'H' ? '<span class="nb">a = g tan θ</span>' : '<span class="nb"><span class="v">F</span><sub>fict</sub> = −m<span class="v">a</span><sub>bus</sub></span>');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({ table: { read: ['String angle', 'Bus', 'Ball, seen from the platform', 'Ball, seen from the bus'], first: [{ name: 'Object', get: () => Lab.picked('#kind') }] } });
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/ball-on-a-bus.js?v=7"></script>
+</body>
+</html>
