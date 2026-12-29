@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta name="robots" content="noindex"><meta charset="utf-8"><title>Castle look</title><style>body{margin:2px;font:11px monospace}iframe{border:1px solid #888}canvas{margin:0 2px 2px 0;border:1px solid #bbb}pre{margin:0;white-space:pre-wrap}</style></head><body><pre id="o">wait</pre><div id="s"></div><iframe id="i"></iframe><script>
+/* Defend the Castle: plays the levels lv=1,2,3,4,5 in this order with a right answer. miss=1 fires a low one first at each. w, cw, u=page, live, z */
+const q=new URLSearchParams(location.search),i=document.getElementById('i'),o=document.getElementById('o'),L=[],err=[],slp=t=>new Promise(r=>setTimeout(r,t)),w=+(q.get('w')||1366),cw=+(q.get('cw')||330);i.width=w;i.height=820;
+i.src=(q.get('live')?'../':'')+(q.get('u')||'sph3u/projectile-motion.html')+'?q='+(q.get('z')||1)+'#game';
+i.onload=async()=>{try{const W=i.contentWindow,D=i.contentDocument,E=s=>W.eval(s),$=x=>D.getElementById(x);W.addEventListener('error',e=>err.push(e.message));await slp(1600);
+const btn=t=>[...D.querySelectorAll('button')].find(b=>b.offsetWidth&&t.test(b.textContent.trim())),put=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new W.Event('input',{bubbles:true}))};
+const shot=l=>{const c=[...D.querySelectorAll('.stage canvas')].find(c=>c.offsetWidth),k=document.createElement('canvas');k.width=cw*1.6;k.height=k.width*c.height/c.width;k.style.width=cw+'px';const x=k.getContext('2d');x.drawImage(c,0,0,k.width,k.height);x.font='bold 17px sans-serif';x.fillStyle='#ffd60a';x.strokeStyle='#000';x.lineWidth=4;x.strokeText(l,4,17);x.fillText(l,4,17);document.getElementById('s').append(k)};
+btn(/^Start$/)?.click();await slp(600);W.scrollTo(0,D.querySelector('.stage').offsetTop-60);
+const fire=async(v,a)=>{put('pa',a);put('pv',v);await slp(250);$('go').click();for(let n=0;n<80&&!E('R.over')&&(n<4||E('air'));n++)await slp(150)};
+const plan=(q.get('lv')||'1,2,3,4,5').split(',').map(Number);
+for(const[n,l]of plan.entries()){if(E('R.lv')!==l-1){if(n)L.push('BUTTON for '+l);D.querySelectorAll('#gseg button')[l-1].click();await slp(400)}
+if(!q.get('nostart')){put('pa',45);await slp(200);shot(l+' start')}
+if(q.get('miss')){await fire(9,20);await slp(1300);shot(l+' miss');L.push('miss: '+$('gmsg').textContent.slice(0,90))}
+let v=0,a=0;for(const A of[50,55,60,45,65,40,70,35,75,30]){v=E(`needs(${A}*Math.PI/180)`);if(v){a=A;break}}v=+v.toPrecision(3);await fire(v,a);await slp(q.get('wait')?+q.get('wait'):900);shot(`${l} ${v} m/s ${a}`);L.push(`${l}: ${E('R.over')} | ${$('go').textContent.trim()} | ${$('score').textContent}`);
+if(l<5){await slp(700);$('go').click();await slp(600)}else{await slp(5000);const c=D.querySelector('.ov');L.push('end card: '+(c?c.textContent.trim().replace(/\s+/g,' ').slice(0,120):'none'))}}
+}catch(e){err.push(e.message)}L.push('DONE')};
+setInterval(()=>{o.textContent=L.join('\n')+' errors '+(err.join()||'none')},300);
+</script></body></html>
