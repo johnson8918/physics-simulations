@@ -44,8 +44,8 @@
     <div class="ctl" id="gdc"><label for="gd"><span id="gdn">Displacement</span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0" max="500" step="5" value="0"></div>
     <div class="ctl" id="gac" hidden><label for="ga"><span id="gan">Acceleration</span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.5" max="8" step="0.05" value="0.5"></div>
     <div class="ctl" id="gtc" hidden><label for="gt"><span id="gtn">Time</span> <output id="gto"></output></label><input type="range" id="gt" autocomplete="off" min="1" max="12" step="0.05" value="1"></div>
-    <div class="ctl" id="gsc" hidden><label for="gs"><span id="gsn">His average speed</span> <output id="gso"></output></label><input type="range" id="gs" autocomplete="off" min="0" max="20" step="0.1" value="0"></div>
-    <div class="ctl" id="gvc" hidden><label for="gv"><span id="gvn">His average velocity</span> <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="0" max="20" step="0.1" value="0"></div>
+    <div class="ctl" id="gsc" hidden><label for="gs"><span id="gsn">Average speed</span> <output id="gso"></output></label><input type="range" id="gs" autocomplete="off" min="0" max="20" step="0.1" value="0"></div>
+    <div class="ctl" id="gvc" hidden><label for="gv"><span id="gvn">Average velocity</span> <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="0" max="20" step="0.1" value="0"></div>
     <div class="seg" id="gdir" data-pic hidden style="display:none" role="group" aria-label="Direction of his average velocity"><button aria-pressed="true">[forwards]</button><button aria-pressed="false">[backwards]</button></div>
     <div class="row"><button class="btn acc" id="ggo" style="flex:1">Drive</button><button class="btn" id="gnew" style="flex:1">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
@@ -83,7 +83,7 @@
 <script src="../assets/ink.js?v=5"></script>
 <script src="../assets/animals.js?v=3"></script>
 <script src="../assets/yellow-light.js?v=13"></script>
-<script src="../assets/lunch-goose.js?v=1"></script>
+<script src="../assets/lunch-goose.js?v=2"></script>
 <script>
 {
 const { $, C, f, clamp, fit, back, txt, rr, line, arrow, sym, disc, axes, tiles, unit, set, refill, loop, reduce, LR, LS } = Kit, N = 12;
