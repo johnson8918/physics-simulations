@@ -2,7 +2,7 @@
 /* Defend the Castle: plays the levels lv=1,2,3,4,5 in this order with a right answer. miss=1 fires a low one first at each. w, cw, u=page, live, z */
 const q=new URLSearchParams(location.search),i=document.getElementById('i'),o=document.getElementById('o'),L=[],err=[],slp=t=>new Promise(r=>setTimeout(r,t)),w=+(q.get('w')||1366),cw=+(q.get('cw')||330);i.width=w;i.height=820;
 setTimeout(()=>{i.src=(q.get('live')?'../':'')+(q.get('u')||'sph3u/projectile-motion.html')+'?q='+(q.get('z')||1)+'#game'},3500);
-i.onload=async()=>{try{const W=i.contentWindow,D=i.contentDocument,E=s=>W.eval(s),$=x=>D.getElementById(x);W.addEventListener('error',e=>err.push(e.message));await slp(1600);
+i.onload=async()=>{try{const W=i.contentWindow,D=i.contentDocument,E=s=>W.eval(s.replace(/\b(R\.|needs\(|air\b)/g,'CT.$1')),$=x=>D.getElementById(x);W.addEventListener('error',e=>err.push(e.message));await slp(1600);
 const btn=t=>[...D.querySelectorAll('button')].find(b=>b.offsetWidth&&t.test(b.textContent.trim())),put=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new W.Event('input',{bubbles:true}))};
 const shot=l=>{const c=[...D.querySelectorAll('.stage canvas')].find(c=>c.offsetWidth),k=document.createElement('canvas');k.width=cw*1.6;k.height=k.width*c.height/c.width;k.style.width=cw+'px';const x=k.getContext('2d');x.drawImage(c,0,0,k.width,k.height);x.font='bold 17px sans-serif';x.fillStyle='#ffd60a';x.strokeStyle='#000';x.lineWidth=4;x.strokeText(l,4,17);x.fillText(l,4,17);document.getElementById('s').append(k)};
 btn(/^Start$/)?.click();await slp(600);W.scrollTo(0,D.querySelector('.stage').offsetTop-60);

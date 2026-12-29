@@ -199,7 +199,7 @@ const again = () => { rest(); past = []; R.left = BALLS; R.over = ''; say(`${pla
 const size = () => { R.nar = VIEW.nar; R.c = Math.round((R.nar ? R.ship ? 0.075 : 0.1 : 0.064) * level(R.d, 0, 0) * 10) / 10; R.m = (R.c + 0.8) / CHEST[1]; R.h = R.dy + R.c; };
 const fresh = () => { rest(); const was = R.d; for (let i = 0; i < 9000; i++) { R.dy = R.u = 0; R.wall = null; R.ship = false; DEAL[R.lv](); size(); if (Math.abs(R.d - was) >= 5 && fair()) break; } slide('ph', R.h); again(); };
 /* a level from the row of numbers, or the next one after a hit */
-const start = n => { settle(); if (window.Over) Over.clear(); R.lv = n; $('gseg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n)); fresh(); }; $('gseg').querySelectorAll('button').forEach((b, i) => { b.onclick = () => start(i); });
+const start = n => { settle(); if (window.Over) Over.clear(); R.lv = n; $('gseg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n)); fresh(); }; $('gseg').querySelectorAll('button').forEach((b, i) => { b.onclick = () => start(i); }); window.CT={R,needs,get air(){return air}};
 $('nt').onclick = () => { settle(); fresh(); };
 GameTab.change(on => { zoom = 0; settle(); rest(); past = []; if (on) { kept = $('ph').value; if (R.d) slide('ph', R.h); else start(0); } else if (kept !== null) slide('ph', kept); });
 let shot = read(); ['pv', 'pa'].forEach(i => $(i).addEventListener('input', moved)); $('ph').addEventListener('input', () => { rest(); past = []; });
