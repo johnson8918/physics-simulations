@@ -96,7 +96,7 @@ let play; {
    Sweeping: a stone that slides 5.84 m unswept slides 6.40 m swept, so about 9% less friction (Marmo and others, Proc. IMechE Part L 220, 2006) */
 const clamp01 = q => clamp(q, 0, 1), R = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
 const TEE = 37.8, HOGS = [TEE - 6.401 - 21.945, TEE - 6.401], HACK = -0.605, ENDS = [TEE - 34.747 - 5.486, TEE + 5.486], BACK = TEE + 1.829, RINGS = [[1.829, '#2f6fb8'], [1.219, '#f3f8fc'], [0.61, '#d23b40'], [0.152, '#f3f8fc']], RAD = 0.145, HALF = 2.375, PUSH = 1.5, GLIDE = TEE - PUSH, NEAR = 0.297, MOST = 28, RATE = 3;
-const INK = '#0e1526', GOLD = '#ffd45a', G = { r: null, d: 0, v: 0, state: 'set', won: false, gone: false, end: false, cam: 0, amp: 0, down: 0, stride: 0, brush: 0, dn: [0, 0], glow: 0, tx: 0, tv: 0, last: -1 };
+const INK = '#0e1526', GOLD = '#ffd45a', G = { r: null, d: 0, v: 0, state: 'set', won: false, gone: false, end: false, cam: 0, amp: 0, down: 0, stride: 0, brush: 0, dn: [0, 0], glow: 0, tx: 0, tv: 0, last: -1 }; window.__G = G;
 const poly = (x, p, fill, edge, w = 1.6) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
 const slab = (x, a, b, w, h, fill, edge, lw = 1.6, r = 0) => { rr(x, a, b, w, h, r); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
 const disc = (x, a, b, q, fill, edge, w = 1.6) => { if (q <= 0) return; x.beginPath(); x.arc(a, b, q, 0, TAU); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(); } };

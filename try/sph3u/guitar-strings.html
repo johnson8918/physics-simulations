@@ -293,7 +293,7 @@ function drawSim(dt) {
 }
 
 /* ---- the game: six strings to tune before the show ---- */
-const CLOSE = 15, J = { show: 0, i: 0, st: 'set', t: 0, c: null, tries: 0 }, two = v => +(+v).toPrecision(3);
+const CLOSE = 15, J = { show: 0, i: 0, st: 'set', t: 0, c: null, tries: 0 }, two = v => +(+v).toPrecision(3); window.__J = J;
 const NOTE = ['Mr. Li’s band is about to go on stage, and his guitar is out of tune. Work out the tension that gives each string its note, set it, then pluck. Keep three digits as you work.',
   'Show 2. These strings came with only a mass and a length on the packet. Find each tension, then pluck.', 'Show 3. The labels fell off. Each string was plucked once at a known tension. Find the tension that gives the right note.'];
 /* one string's givens and the tension that answers them, worked out from the numbers on the card */
