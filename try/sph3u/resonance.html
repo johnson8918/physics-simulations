@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance in buildings · SPH3U</title>
+<meta name="description" content="Push Mr. Li on a swing in time with its natural frequency, or shake three buildings and find out which one sways most.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=96"></script>
+<script src="../assets/site.js?v=166"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Three buildings of different heights on a city street in an earthquake, above a graph of sway against frequency."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The ball starts twice as high. Does it hit the wall twice as fast?</span></p>
+      <p><b>Try</b> <span>In job 3, rock the crane at the right frequency, then 10% faster. Compare how far the ball swings.</span></p>
+      <p><b>Explain</b> <span>How can one truck bring down a whole tower and leave the two beside it standing?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>An earthquake shakes three buildings. Will the tallest one always sway the most?</span></p>
+      <p><b>Try</b> <span>Press Nudge to see each building sway on its own. Then raise the shaking frequency slowly from its lowest value.</span></p>
+      <p><b>Explain</b> <span>At which frequency does each building sway most? When can a small shake do more than a big one?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Resonance in buildings</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="seg" id="gseg" role="group" aria-label="Job"><button data-v="0" aria-label="Job 1, the first wall">1</button><button data-v="1" aria-label="Job 2, the hoist">2</button><button data-v="2" aria-label="Job 3, rock the crane">3</button><button data-v="3" aria-label="Job 4, two in one swing">4</button><button data-v="4" aria-label="Job 5, the last tower">5</button></div>
+    <div class="ctl"><label for="ga"><span id="gal">Starting height <i>h</i></span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.1" max="2.2" step="0.01" value="0.4" data-unit="m"></div>
+    <div class="row"><button class="btn acc" id="ggo">Let go</button><button class="btn" id="gnew">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">An earthquake shakes all three buildings with the same motion. Each has its own natural frequency. The diagonal braces are dampers, and more damping adds more of them.</p>
+    <div class="ctl"><label for="fr">Ground frequency f <output id="fro"></output></label><input type="range" id="fr" min="0.2" max="3" step="0.05" value="0.5"></div>
+    <div class="ctl"><label for="am">Ground amplitude A <output id="amo"></output></label><input type="range" id="am" min="0.5" max="3" step="0.5" value="2"></div>
+    <div class="ctl"><label for="zt">Damping <output id="zto"></output></label><input type="range" id="zt" min="4" max="24" step="2" value="4"></div>
+    <div class="row"><button class="btn acc" id="go">Stop</button><button class="btn" id="nu">Nudge</button></div>
+    <label class="sw">Show the resonance graph <input type="checkbox" id="gr"></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Uses <span class="nb">g = 9.81 m/s²</span>. The ball swings as a simple pendulum, and heights are measured from its lowest point. The air takes no energy, except in job 3, where it takes a little. In jobs 1 and 4, a little more speed or height than needed still counts: up to 6% more speed in job 1, and up to 13 cm more height in job 4. In job 2, the ball must hit within 35 cm of the middle of the block. In job 5, each building follows <span class="nb">f = 10 ÷ number of storeys</span>, the rule of the simulation, and it falls when its roof sways about 8 times as far as the ground.</p></div></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/people.js?v=9"></script>
+<script src="../assets/sound.js?v=28"></script>
+<script>
+{
+Sfx.use('quake');
+const { $, C, TAU, f, clamp, fit, back, txt, rr, line, disc, axes, tiles, unit, set, loop , LS, LR, LP } = Kit, { City } = Scenery;
+const B = [{ n: 5, c: C.CY, h: 0.34, w: 84, nm: 'A' }, { n: 10, c: C.YE, h: 0.6, w: 80, nm: 'B' }, { n: 20, c: C.OR, h: 1, w: 76, nm: 'C' }].map(b => ({ ...b, f0: 10 / b.n, y: 0, v: 0, pk: 0, pt: 0 }));
+let ph = 0, on = true, env = 1, nud = -1, clock = 0;
+window.PageState = () => { const q = B.map(b => ({ ...b })), a = [on, env, nud]; return () => { B.forEach((b, i) => Object.assign(b, q[i])); [on, env, nud] = a; }; };
+$('go').onclick = () => { on = !on; nud = -1; };
+$('nu').onclick = () => { on = false; env = 0; nud = 0; B.forEach(b => { b.y = 22; b.v = 0; b.pk = b.pt = 0; }); };
+loop((dt, t) => {
+  if (window.Game && Game.on) return Game.draw(t * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), fg = +$('fr').value, A = +$('am').value, z = +$('zt').value / 100;
+  $('fro').textContent = f(fg, 2) + ' Hz'; $('amo').textContent = f(A) + ' cm'; $('zto').textContent = f(z * 100, 0) + '%'; set($('go'), on ? 'Stop shaking' : 'Shake');
+  const n = Math.ceil(dt / 0.002) || 0, h = n ? dt / n : 0; let g = 0;
+  for (let i = 0; i < n; i++) { ph += fg * h; env += clamp((on ? 1 : 0) - env, -h * 2, h * 2); g = A * env * Math.sin(TAU * ph); const ag = -((TAU * fg) ** 2) * g; B.forEach(b => { const w = TAU * b.f0; b.v += (-w * w * b.y - 2 * z * w * b.v - ag) * h; b.y += b.v * h; const a = Math.abs(b.y); if (a >= b.pk) { b.pk = a; b.pt = 0; } else { b.pt += h; if (b.pt > 0.6 / Math.min(b.f0, on ? fg : 9)) b.pk += (a - b.pk) * Math.min(1, h * 6); } }); }
+  if (!n) g = A * env * Math.sin(TAU * ph); if (nud >= 0) nud += dt;
+  back(x, W, H, false);
+  const G = $('gr').checked, gh = G ? (nar ? H * 0.33 : H * 0.34) : 0, base = H - gh - (nar ? 46 : 58), sc = nar ? 0.95 : 2.1, top = nar ? 42 : 48, HH = base - top - 14, gx = g * sc, at = nar ? [0.19, 0.5, 0.82] : [0.2, 0.5, 0.8];
+  /* the sky stays still; the street shakes and carries everything on it */
+  if (dt && env > 0.02 && (on || env < 1) && nud < 0) Sfx.hold('quake', env * clamp(0.25 + A * fg / 3, 0.3, 1) * (0.4 + 0.6 * Math.abs(Math.cos(TAU * ph))), 0.85 + 0.08 * fg); /* loudest as the ground moves fastest */
+  clock += dt; const shake = on ? env * clamp(A * fg / 2, 0.3, 1) : 0, gaps = [at[0] / 2 - (nar ? 0.045 : 0.03), (at[0] + at[1]) / 2, (at[1] + at[2]) / 2, (at[2] + 1) / 2 + (nar ? 0.045 : 0.03)].map(q => q * W);
+  City.sky(x, W, base); x.save(); x.beginPath(); x.rect(0, 0, W, H - gh); x.clip(); City.street(x, W, H - gh, base, nar ? gaps.slice(1, 3) : gaps, gx, nar);
+  B.forEach((b, i) => {
+    const cx = W * at[i] + gx, w = b.w * (nar ? 0.66 : 1), T = HH * b.h, sway = b.y * sc, sh = u => sway * (u * u * (3 - u) / 2), y = u => base - T * u;
+    City.sway(x, cx, base, w, T, b.n, City.building(x, i, w, T, b.n), sh); const st = b.n; City.dust(x, cx, base, w, clamp((b.pk - 10) / 20, 0, 1), clock);
+    /* dampers: diagonal braces, added floor by floor from the bottom as damping goes up */
+    const nb = Math.round(st * clamp((z - 0.04) / 0.2, 0, 1)); for (let s = 0; s < nb; s++) { const u0 = s / st, u1 = (s + 1) / st, d = s % 2 ? -1 : 1, a = [cx + sh(u0) - d * w * 0.42, y(u0)], c = [cx + sh(u1) + d * w * 0.42, y(u1)]; line(x, [a, c], '#0a101d', nar ? 4 : 5.5); line(x, [a, c], '#fff', nar ? 2 : 2.8); }
+    txt(x, (nar ? '' : 'Building ') + b.nm + ': ' + b.n + ' storeys', cx - gx, base + (nar ? 32 : 40), { a: 'center', s: nar ? 12 : 14, w: 700, c: b.c });
+  });
+  if (!nar) [gaps[1] + 34, gaps[2] - 38].forEach((q, i) => City.car(x, q + gx, base + 11, 0.95, i ? '#6b4a7e' : '#3f6b62', shake > 0.2 && clock % 0.8 < 0.4 ? shake : 0)); x.restore();
+  txt(x, nud >= 0 ? 'Swaying freely: ' + f(nud) + ' s since the nudge' : on ? 'Ground shaking at ' + f(fg, 2) + ' Hz' : 'Ground still', W / 2, nar ? 18 : 22, { a: 'center', w: 700, s: nar ? 13.5 : 15, c: nud >= 0 ? C.GN : on ? C.TX : C.TM });
+
+  if (G) {
+    const gy = H - gh + (nar ? 34 : 36), q = axes(x, { x: nar ? 40 : 58, y: gy, w: W - (nar ? 58 : 90), h: H - gy - (nar ? 40 : 42), x0: 0, x1: 3, y0: 0, y1: 40, xt: 0.5, yt: nar ? 20 : 10, s: nar ? 11 : 12, fx: v => f(v) });
+    txt(x, nar ? 'Steady sway (cm)' : 'Steady sway of the roof (cm)', q.px(0), gy - 15, { s: 13, w: 700 }); txt(x, 'Ground frequency (Hz)', q.px(3), H - 11, { a: 'right', s: nar ? 12 : 13, c: C.TM });
+    B.forEach(b => { const p = []; for (let v = 0.02; v <= 3; v += 0.01) { const r = v / b.f0; p.push([q.px(v), q.py(Math.min(40, A * r * r / Math.hypot(1 - r * r, 2 * z * r)))]); } line(x, p, b.c, 2.5); const i = B.indexOf(b); txt(x, b.nm, q.px(b.f0) + (nar ? 11 : 16), gy + 4, { s: 14, w: 800, c: b.c }); });
+    line(x, [[q.px(fg), gy], [q.px(fg), q.py(0)]], '#fff', 1.5, [5, 4]); B.forEach(b => { const r = fg / b.f0; disc(x, q.px(fg), q.py(Math.min(40, A * r * r / Math.hypot(1 - r * r, 2 * z * r))), 4.5, b.c, '#fff', 1.5); });
+  }
+  if (window.Lab) B.forEach(b => { const q = fg / b.f0; LP('Steady sway of ' + b.nm, f(A / Math.hypot(1 / (q * q || 1e-9) - 1, 2 * z / q), 1) + ' cm'); LP('Natural frequency of ' + b.nm, f(b.f0, 2) + ' Hz'); });
+  loop.k = (loop.k || 0) + dt; if (loop.k > 0.15 || !loop.o) { loop.k = 0; loop.o = 1; tiles($('out'), B.map(b => ['Sway of ' + b.nm, unit(f(b.pk, 0), 'cm')]).concat([['Ground', unit(f(A * env), 'cm')]]), 'Resonance: the ground frequency matches the natural frequency'); }
+});
+}
+</script>
+<script src="../assets/levels.js?v=15"></script>
+<script src="../assets/game.js?v=9"></script>
+<style>.panel:not(.gm) .sfx{display:flex}</style>
+<script src="../assets/ink.js?v=5"></script>
+<script src="../assets/coffee.js?v=1"></script>
+<script src="../assets/wreck.js?v=9"></script>
+<script>WreckingBall.setup();</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'fr', from: 0.5, to: 1, base: { am: 2, zt: 4 }, read: 'Steady sway of B', name: 'the steady sway of building B', say: 'The ground shakes faster, from 0.50 Hz to 1.00 Hz.' },
+    { control: 'fr', from: 0.5, to: 2.5, base: { am: 2, zt: 4 }, read: 'Steady sway of C', name: 'the steady sway of building C', say: 'The ground shakes faster, from 0.50 Hz to 2.50 Hz.' },
+    { control: 'am', from: 0.5, to: 2, base: { fr: 1, zt: 4 }, read: 'Natural frequency of B', name: 'the natural frequency of building B', say: 'The ground shakes with more amplitude, from 0.5 cm to 2.0 cm.' },
+  ],
+  real: { 'Sway of A': 0.04, 'Sway of B': 0.04, 'Sway of C': 0.04 },
+  table: { read: ['Sway of A', 'Sway of B', 'Sway of C'], skip: ['ga'] },
+});
+</script>
+</body>
+</html>
