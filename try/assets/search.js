@@ -5,7 +5,7 @@
    In Education mode it shows simulations by their own names. In Game mode it shows the game's name and opens the game. */
 (() => {
   const TOPICS = {
-    'sph3u/distance-or-displacement': 'kinematics scalar vector distance displacement speed velocity average speed average velocity position uniform motion one dimension five key equations kinematics equations uniform acceleration braking reaction time stopping distance traffic light yellow light moose coffee car hallway walk',
+    'sph3u/distance-or-displacement': 'kinematics scalar vector distance displacement speed velocity average speed average velocity position uniform motion one dimension five key equations kinematics equations uniform acceleration braking reaction time stopping distance traffic light yellow light moose goose lunch odometer trip computer coffee car hallway walk',
     'sph3u/motion-graphs': 'kinematics position time velocity time acceleration time slope area under curve displacement speed uniform motion car',
     'sph3u/crossing-a-river': 'relative velocity vector addition boat current heading resultant components 2d kinematics',
     'sph3u/projectile-motion': 'kinematics cannon cliff horizontal vertical components range time of flight gravity free fall parabola trajectory',
