@@ -13,13 +13,9 @@
   /* a ship facing right, centred at pixel (x, y), len by ht pixels (fins included); f squashes round parts along the motion; flame 0 to 1 */
   function ship(c, E, x, y, len, ht, f = 1, flame = 0, a = 1) {
     const K = E.K, P = (u, v) => [x + u * len, y + v * ht]; c.save(); c.globalAlpha *= a;
-    if (flame > 0) { const q = flame * (0.5 + 0.08 * Math.sin(performance.now() / 60)); K.poly(c, [P(-0.43, -0.12), P(-0.43 - 0.2 * q / f * f, 0), P(-0.43, 0.12)], '#ff9f43', K.INK, 1.2); K.poly(c, [P(-0.43, -0.06), P(-0.43 - 0.1 * q, 0), P(-0.43, 0.06)], '#ffe680'); }
-    for (const s of [-1, 1]) K.poly(c, [P(-0.44, 0.2 * s), P(-0.5, 0.5 * s), P(-0.33, 0.5 * s), P(-0.16, 0.2 * s)], '#c4513f', K.INK, 1.3);
-    K.poly(c, [P(-0.44, -0.24), P(0.2, -0.24), P(0.38, -0.15), P(0.5, 0), P(0.38, 0.15), P(0.2, 0.24), P(-0.44, 0.24)], '#aab8cf', K.INK, 1.5);
-    K.poly(c, [P(-0.44, 0.06), P(0.44, 0.06), P(0.47, 0.03), P(0.47, 0.03), P(-0.44, 0.03)], '#5d7196');
-    c.fillStyle = '#5d7196'; c.fillRect(x - 0.44 * len, y + 0.05 * ht, 0.86 * len, 0.06 * ht);
-    K.box(c, x - 0.5 * len, y - 0.14 * ht, 0.06 * len, 0.28 * ht, '#3a4b68', K.INK, 1.2);
-    c.beginPath(); c.ellipse(x + 0.2 * len, y - 0.06 * ht, Math.max(1, 0.12 * ht * f), 0.12 * ht, 0, 0, K.TAU); c.fillStyle = '#22b8f0'; c.fill(); c.strokeStyle = K.INK; c.lineWidth = 1.3; c.stroke();
+    if (flame > 0) { const q = flame * (0.5 + 0.08 * Math.sin(performance.now() / 60)); K.poly(c, [P(-0.48, -0.12), P(-0.48 - 0.2 * q, 0), P(-0.48, 0.12)], '#ff9f43', K.INK, 1.2); K.poly(c, [P(-0.48, -0.06), P(-0.48 - 0.1 * q, 0), P(-0.48, 0.06)], '#ffe680'); }
+    /* the site's spaceship (PotdArt.ship, from things.js, as on the length contraction page): fins included it fills len by ht */
+    c.save(); c.translate(x, y); PotdArt.ship(c, -0.01 * len, 0, len / 1.02, ht / 1.76, false, 0); c.restore();
     c.restore();
   }
   /* a dimension line between two pixel points with end ticks, and its label */

@@ -38,7 +38,7 @@
     'hearing-range': { play: 'This device can’t make a tone this high. Pick a lower step.' },
     'beats': { hold: 'The sound is still playing. Stop it first.' },
     'banked-curve': { ns: 'The road is flat. Raise the bank angle first.' },
-    'sound-waves': { ggo: () => /again/.test(words('gcl')) ? '' : 'Clap first and listen for the echo.' },
+    'sound-waves': { ggo: () => /again/.test(words('gcl')) ? '' : 'Press the yellow button and listen first.' },
     'rotating-frames': { gre: 'There is nothing to watch yet. Throw first.', go: 'The ball is already let go. Press Reset first.' },
     'chain-reaction': { gr: () => /Start/.test(words('ggo')) ? 'Press Start the shift first.' : '' },
     'ramp-and-friction': { gs: () => /set\)/.test(words('gso')) ? 'This one is set for this round.' : '', gw: () => /set\)/.test(words('gwo')) ? 'This one is set for this round.' : '' },

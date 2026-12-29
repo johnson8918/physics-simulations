@@ -11,11 +11,8 @@
   function ship(c, E, x, y, len, ht, d = 1, flame = 0) {
     const K = E.K, P = (u, v) => [x + d * u * len, y + v * ht];
     if (flame > 0) K.poly(c, [P(-0.43, -0.12), P(-0.43 - 0.22 * flame, 0), P(-0.43, 0.12)], '#ff9f43', K.INK, 1.1);
-    for (const s of [-1, 1]) K.poly(c, [P(-0.44, 0.2 * s), P(-0.5, 0.5 * s), P(-0.33, 0.5 * s), P(-0.16, 0.2 * s)], '#c4513f', K.INK, 1.2);
-    K.poly(c, [P(-0.44, -0.24), P(0.2, -0.24), P(0.38, -0.15), P(0.5, 0), P(0.38, 0.15), P(0.2, 0.24), P(-0.44, 0.24)], '#aab8cf', K.INK, 1.4);
-    K.poly(c, [P(-0.44, 0.05), P(0.42, 0.05), P(0.42, 0.11), P(-0.44, 0.11)], '#5d7196');
-    K.poly(c, [P(-0.5, -0.14), P(-0.44, -0.14), P(-0.44, 0.14), P(-0.5, 0.14)], '#3a4b68', K.INK, 1.1);
-    const [wx, wy] = P(0.2, -0.06); K.disc(c, wx, wy, Math.max(2.5, 0.12 * ht), CY, K.INK, 1.2);
+    /* the site's spaceship (PotdArt.ship, from things.js, as on the length contraction page): fins included it fills len by ht */
+    c.save(); c.translate(x, y); c.scale(d, 1); PotdArt.ship(c, -0.01 * len, 0, len / 1.02, ht / 1.76, false, 0); c.restore();
   }
   function earth(c, E, x, y, R) { window.PotdArt.earth(c, x, y, R); } /* the demos' Earth (things.js) */
   function star(c, E, x, y, R) { const K = E.K, p = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? R * 1.0 : R * 1.32; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } K.poly(c, p, '#ffcf5a', K.INK, 1.3); K.disc(c, x, y, R * 0.8, '#ffe39a', '#c98a1a', 1.2); }

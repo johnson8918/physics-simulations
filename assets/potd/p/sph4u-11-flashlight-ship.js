@@ -8,11 +8,8 @@
   const YEL = '#ffd60a', CY = '#22b8f0';
   function ship(c, E, x, y, len, ht) {
     const K = E.K, P = (u, v) => [x + u * len, y + v * ht];
-    for (const s of [-1, 1]) K.poly(c, [P(-0.44, 0.2 * s), P(-0.5, 0.5 * s), P(-0.33, 0.5 * s), P(-0.16, 0.2 * s)], '#c4513f', K.INK, 1.2);
-    K.poly(c, [P(-0.44, -0.24), P(0.2, -0.24), P(0.38, -0.15), P(0.5, 0), P(0.38, 0.15), P(0.2, 0.24), P(-0.44, 0.24)], '#aab8cf', K.INK, 1.4);
-    K.poly(c, [P(-0.44, 0.05), P(0.42, 0.05), P(0.42, 0.11), P(-0.44, 0.11)], '#5d7196');
-    K.poly(c, [P(-0.5, -0.14), P(-0.44, -0.14), P(-0.44, 0.14), P(-0.5, 0.14)], '#3a4b68', K.INK, 1.1);
-    const [wx, wy] = P(0.12, -0.06); K.disc(c, wx, wy, Math.max(2.5, 0.12 * ht), CY, K.INK, 1.2);
+    /* the site's spaceship (PotdArt.ship, from things.js, as on the length contraction page): fins included it fills len by ht */
+    c.save(); c.translate(x, y); PotdArt.ship(c, -0.01 * len, 0, len / 1.02, ht / 1.76, false, 0); c.restore();
     const [hx, hy] = P(0.5, 0); K.disc(c, hx, hy, Math.max(3, 0.1 * ht), '#fff2a8', K.INK, 1.2);
   }
   function earth(c, E) { const K = E.K, { X, Y, k } = E, cx = X(8), cy = Y(-34), R = 35.6 * k; c.save(); c.beginPath(); c.arc(cx, cy, R, 0, K.TAU); c.fillStyle = '#2f6fae'; c.fill(); c.clip();

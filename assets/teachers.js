@@ -58,7 +58,7 @@ const FIVE = {
     sim: 'Everyone follows dot 1 with a finger in the air while a **Transverse** wave goes by. Do it again with **Longitudinal** and then with **Ocean wave**. Ask what moved across the screen and what didn’t.' },
   'sph3u/sound-waves': {
     sim: 'Choose **One pulse** and watch only the yellow particle. Once the pulse has gone by, ask where the particle ended up. Then play **Steady tone**, raise the frequency and ask what happens to the distance between two compressions.',
-    game: 'Press **Clap** and read the time of the echo together. Students sketch the path of the sound, work out the distance and hold it up on paper. Send Mr. Li to the most common answer, and go back to the sketches if he misses.' },
+    game: 'Press **Clap** and read the time of the echo together. Students sketch the path of the sound, work out the distance and hold it up on paper. Send Mr. Li to the most common answer, and go back to the sketches if he misses. In levels 2 to 4, ask first what is new about the path: it goes one way, to a goose that walks, or through steel and air.' },
   'sph3u/guitar-strings': {
     sim: 'Choose **One string** and pluck it softly, then hard. Ask what you can hear changing and what stays the same. Then change only the tension, and students finish this sentence: the note depends on … but not on ….',
     game: 'Tune the first string together: wavelength from the length, wave speed from the note, tension from the wave speed. Every string has another kind of clue, from a capo to beats, so give each group one of the others to work out and explain. Type in their tensions and press **Pluck** each time.' },
@@ -168,7 +168,7 @@ const FIVE = {
     game: 'Use RHR #3 first, to choose the direction of the current at the top of the coil. Then everyone works out the missing number from the push that the song needs. Press **Play it** and watch Mr. Li’s face.' },
   'sph4u/helical-motion': {
     sim: 'Set the electric field to 0 and give the charge some velocity along the magnetic field. Students sketch the path as seen **From the end** and **From the side**, and you check both views. Then add the electric field, and ask what happens to the distance between the coils.',
-    game: 'Half of the class uses the distance across to find the speed across the field. The other half uses the distance between the patches to find the speed along it. Press **Launch** and see if the bears cheer.' },
+    game: 'Half of the class uses the distance across to find the speed across the field. The other half uses the distance between the patches to find the speed along it. Press **Launch** and see if the bears cheer. Before level 5, ask why a charge that circles faster must move along the field more slowly.' },
   'sph4u/refraction': {
     sim: 'With **Water waves**, ask which of v, f and λ stays the same in the shallow water, and lower **Shallow-water speed** to check. Then switch to **Light** with glass on top and air below, and students use the two indices to work out where the refracted beam disappears. Swap the two media, and ask if it can happen that way too.',
     game: 'Each lock is one problem with light, and every lock can be picked on its own. Pairs draw the normal and the triangle first, and only then use the box. For lock 4, ask first what happens at an angle that is a little too small.' },

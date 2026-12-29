@@ -9,11 +9,8 @@
   function ship(c, E, x, y, len, ht, flame = 0) {
     const K = E.K, P = (u, v) => [x + u * len, y + v * ht];
     if (flame > 0) { K.poly(c, [P(-0.47, -0.13), P(-0.47 - 0.32 * flame, 0), P(-0.47, 0.13)], '#ff9f43', K.INK, 1.1); K.poly(c, [P(-0.47, -0.06), P(-0.47 - 0.15 * flame, 0), P(-0.47, 0.06)], '#ffe680'); }
-    for (const s of [-1, 1]) K.poly(c, [P(-0.44, 0.2 * s), P(-0.5, 0.5 * s), P(-0.33, 0.5 * s), P(-0.16, 0.2 * s)], '#c4513f', K.INK, 1.2);
-    K.poly(c, [P(-0.44, -0.24), P(0.2, -0.24), P(0.38, -0.15), P(0.5, 0), P(0.38, 0.15), P(0.2, 0.24), P(-0.44, 0.24)], '#aab8cf', K.INK, 1.4);
-    K.poly(c, [P(-0.44, 0.05), P(0.42, 0.05), P(0.42, 0.11), P(-0.44, 0.11)], '#5d7196');
-    K.poly(c, [P(-0.5, -0.14), P(-0.44, -0.14), P(-0.44, 0.14), P(-0.5, 0.14)], '#3a4b68', K.INK, 1.1);
-    const [wx, wy] = P(0.2, -0.06); K.disc(c, wx, wy, Math.max(2.5, 0.12 * ht), CY, K.INK, 1.2);
+    /* the site's spaceship (PotdArt.ship, from things.js, as on the length contraction page): fins included it fills len by ht */
+    c.save(); c.translate(x, y); PotdArt.ship(c, -0.01 * len, 0, len / 1.02, ht / 1.76, false, 0); c.restore();
   }
   const gx = (E, q) => E.X(GX0 + (GX1 - GX0 - 0.5) * q / TT), gy = (E, v) => E.Y(GY0 + CS * v);
   Potd.add({

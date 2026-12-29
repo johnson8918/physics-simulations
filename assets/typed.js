@@ -30,7 +30,7 @@
     'heating-curve': { fine: ['ga'], box: { ga: t => /Mass/.test(t) ? 'kg' : /Heating/.test(t) ? 'min' : 'h' } },
     'resonance': { fine: ['ga'], box: { ga: t => /Wait/.test(t) ? 's' : /frequency/.test(t) ? 'Hz' : 'm' } },
     'roller-coaster': { box: { gh: 'm', gf: 'N' } },
-    'sound-waves': { box: { gd: 'm' } },
+    'sound-waves': { box: { gd: t => /Speed/.test(t) ? 'm/s' : 'm' } },
     'half-life': { fine: ['gd'], box: { gd: t => /million/.test(t) ? '' : 'years' } },
     'tug-of-war': { fine: ['gm', 'gb', 'gp'], box: { gm: '', gb: 'kg', gp: 'N' } },
     'projectile-motion': { go: 'go', fine: ['pv'], tabs: 'both', box: { pv: 'm/s', pa: '°' } },
@@ -44,7 +44,7 @@
     'bungee-jump': { fine: ['gl', 'gk'], box: { gl: 'm', gk: 'N/m' } },
     'charges-in-a-magnetic-field': { box: { gB: 'T' } },
     'diffraction': { box: { gg: 'm' } },
-    'helical-motion': { box: { gvp: '× 10⁶ m/s', gvl: '× 10⁶ m/s' } },
+    'helical-motion': { fine: ['gvp', 'gvl'], box: { gvp: t => /Field/.test(t) ? '× 10⁻⁵ T' : '× 10⁶ m/s', gvl: t => /angle/.test(t) ? '°' : '× 10⁶ m/s' } },
     'orbits-and-energy': { fine: ['ga', 'gh', 'gd'], box: { ga: 'km/s', gh: 'km', gd: 'km/s' } },
     'photoelectric-effect': { box: { gl: 'nm' } },
     'ramp-and-friction': { box: { gs: '°', gw: '' } },
@@ -97,11 +97,11 @@ html.full.bare .ty-on>.ty{grid-area:1/2/span 3/auto}html.full.bare .ty-on>:is(in
     if ((cfg.fine || []).includes(id)) { const h = document.createElement('small'); h.className = 'ty-h'; h.id = `ty-${id}-h`; h.textContent = 'Round to 3 digits'; label.after(h); }
     const e = wrap.firstChild, tag = wrap.lastChild, base = r.step; let mine = false, step = base;
     const tell = t => { if (note.textContent !== t) note.textContent = t; if (t) e.setAttribute('aria-invalid', 'true'); else e.removeAttribute('aria-invalid'); };
-    const get = () => { const v = read(e.value, u(), +r.min, +r.max), p = /^× 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/.exec(u()), k = p ? 10 ** +[...p[1]].map(c => UP.indexOf(c)).join('') : 1; return v !== null && k > 1 && v >= r.min * k && v <= r.max * k ? +(v / k).toPrecision(12) : v; }; /* 1.7 × 10⁶ typed in a box marked × 10⁶ */
+    const get = () => { const v = read(e.value, u(), +r.min, +r.max), p = /^× 10([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/.exec(u()), k = p ? 10 ** +[...p[1]].map(c => c === '⁻' ? '-' : UP.indexOf(c)).join('') : 1; return v !== null && k !== 1 && v >= r.min * k * 0.999999 && v <= r.max * k * 1.000001 ? +(v / k).toPrecision(12) : v; }; /* 1.7 × 10⁶ typed in a box marked × 10⁶ */
     const wrong = () => {
       if (!e.value.trim()) return 'Type your answer here first.'; const v = get(), k = u();
       if (v === null) return 'Type a number, like ' + (r.max < 2 ? '0.75' : '12.5') + '.';
-      return v < +r.min || v > +r.max ? `Keep it from ${say(r.min)} to ${say(r.max)}${k === '°' ? '°' : k ? '\u00a0' + k : ''}.` : '';
+      return v < +r.min || v > +r.max ? `Keep it from ${say(r.min)} to ${say(r.max)}${k === '°' ? '°' : k ? '\u00a0' + k : ''}.` + (window.TYPED_HINT ? ' ' + TYPED_HINT(id, v) : '') : ''; /* a page can ask about a common slip */
     };
     const own = label.querySelector('output'), name = () => { const k = cfg.tail && own && own.textContent.replace(/^[^\s\u00a0]+[\s\u00a0]*/, '') || u(); if (tag.textContent !== k) tag.textContent = k; };
     if (cfg.tail && own) new MutationObserver(name).observe(own, { childList: true, characterData: true, subtree: true });

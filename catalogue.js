@@ -309,7 +309,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [8], sections: ['8.4'], title: "Helical motion", play: "Light the Aurora",
     page: 'sph4u/helical-motion.html',
     about: "Send a charge through parallel electric and magnetic fields, and watch a helix form.",
-    game: "Steer a charge from the solar wind so that it lights the aurora." },
+    game: "Steer a charge from the solar wind so that it lights the aurora, in five levels." },
 
   // SPH4U, chapter 9
   { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Refraction: water waves and light", short: "Refraction", play: "Laser Heist",

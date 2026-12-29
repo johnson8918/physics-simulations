@@ -68,6 +68,15 @@
      sonometer(c, a, b, y, base, pad) (things.js)
    OPTICS
      laser(c, x, y, L, ang, o) laser box whose aperture is at (x, y), beam going along ang; o.col (beam colour)
+   GUITAR (assets/guitar.js, the guitar strings page: same outline, binding, grain, rosette, bridge and pins, frets and inlays, head, pegs and tuners)
+     guitar(c, x, y, S, o)     acoustic guitar seen from the front, lying along x: the saddle at (x, y), the nut S px to the right, the head beyond it (o.dir -1 mirrors).
+                               Real proportions (0.648 m scale, 0.38 m body): about 1.6 S long and 0.6 S tall. String 0 (low E) is at the top, 5 (high E) at the bottom.
+                               o.pal 'calm' (the simulation's quiet colours with a thin pale edge, default) | 'warm' (the game's wood); o.lw outline width; o.detail (1 default);
+                               o.skip a string index (or array) left out, so the puzzle can draw it itself; o.strings false for none; o.pegs false, o.skipPeg (index) for none or one;
+                               o.turn(i) how far peg i is turned (rad), o.tone(i) a colour for its button. c may be null: nothing is drawn, only the geometry comes back.
+                               Returns G: G.at(i, u) -> [px, py] on string i at the share u from the saddle (0) to the nut (1), G.pin(i), G.post(i), G.nut (px of the nut),
+                               G.half(u) half the width of the strings' band, G.peg(c, i, turn, tone) draws one peg (for a peg that turns), G.string(c, i, col, thick, wave) draws
+                               string i from pin to post, wave(u) px it is pushed up between saddle and nut.
 
    Helpers also exported: TAU, INK, EDGE, shade(hex, k) (k > 0 lighter, < 0 darker), path, seg, poly, disc, rbox (rounded box) */
 window.PotdArt = (() => {
@@ -895,6 +904,79 @@ window.PotdArt = (() => {
     c.restore();
   }
 
+  /* ================= guitar (assets/guitar.js: Guitar.still, Guitar.pegs and Guitar.string, adapted) ================= */
+  const GTR_INK = '#14202e', FRET = n => 2 ** (-n / 12);
+  const GPAL = {
+    warm: { side: '#7a3f22', bind: '#fbeccb', trim: '#4a281a', top: ['#efb765', '#efb765'], band: '#e2a552', grain: '150,88,30', ga: 1, shine: 'rgba(255,240,200,.32)', guard: '#6b2f1c', spot: '#3d1a12', ring: '#1f7f86', dots: '#ffcf5c', hole: '#1c1113', inside: '#3b2118',
+      bridge: '#54301f', bridgeHi: '#6d4129', bone: '#fff4dc', head: '#5b2f1e', headHi: '#6e3b25', board: '#3a2430', boardLo: '#2f1c28', inlay: '#f6e6c4', fret: '#d5dce3', button: '#fff1d2', shaft: '#c9d2dc', tuner: ['#8f9cab', '#e6ecf2', '#5d6876'], halo: null },
+    calm: { side: '#4b3b32', bind: '#e6decd', trim: '#43352f', top: ['#c6a67a', '#ae8d61'], band: null, grain: '92,64,34', ga: 0.55, shine: 'rgba(255,240,215,.16)', guard: '#5a473c', spot: null, ring: '#ae8d61', dots: '#e6decd', hole: '#131a28', inside: '#1d2638',
+      bridge: '#43352f', bridgeHi: '#4f4038', bone: '#e4ebf5', head: '#43352f', headHi: '#4d3e37', board: '#26324a', boardLo: '#212c42', inlay: '#8fa3c4', fret: '#b9c7dd', button: '#cdd8ea', shaft: '#a9bbd8', tuner: ['#8296b8', '#e4ebf5', '#43546f'], halo: '#dfe8f5' },
+  };
+  const GHALF = [[-0.311, 0], [-0.311, -0.64, -0.25, -1, -0.125, -1], [0.005, -1, 0.05, -0.655, 0.14, -0.645], [0.2, -0.64, 0.235, -0.755, 0.305, -0.755], [0.385, -0.755, 0.4454, -0.6, 0.4454, -0.28]];
+  function guitar(c, x, y, S, o = {}) {
+    const dir = o.dir || 1, V = 0.293 * S, sp = 0.0167 * S, r = 0.077 * S, h = 0.285 * S, bw = 0.0165 * S, L = o.lw ?? Math.max(1.1, S * 0.0062), detail = o.detail ?? 1, p = GPAL[o.pal] || GPAL.calm;
+    const nutW = sp * 0.68, ys = (i, u) => (i - 2.5) * mix(sp, nutW, u), half = u => mix(sp, nutW, u) * 2.5 + sp * 0.36, hn = half(1), hy = hn * 1.62;
+    const postL = i => { const q = [0, 1, 2].map(k => S + h * (0.27 + 0.265 * k)), a = i < 3 ? q[i] : q[5 - i]; return [a, (i < 3 ? -1 : 1) * hn * 0.92]; };
+    const toPx = ([a, b]) => [x + dir * a, y + b], skip = [].concat(o.skip ?? []);
+    const oval = (a, b, rx, ry = rx, t = 0) => { c.beginPath(); c.ellipse(a, b, Math.max(0.1, rx), Math.max(0.1, ry), t, 0, TAU); }, ink = (w, col = GTR_INK) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }, fill = col => { c.fillStyle = col; c.fill(); };
+    const rand = n => { let q = n * 7919 + 13; return () => { q = (q * 16807) % 2147483647; return q / 2147483647; }; };
+    const outline = g => { const P = (u, v, s) => { const k = 1 + g / V; return [(u - 0.067) * S * (1 + g / (0.378 * S)) + 0.067 * S, v * V * k * s]; };
+      c.beginPath(); c.moveTo(...P(...GHALF[0], 1)); for (const q of GHALF.slice(1)) c.bezierCurveTo(...P(q[0], q[1], 1), ...P(q[2], q[3], 1), ...P(q[4], q[5], 1));
+      c.lineTo(...P(0.4454, -0.28, -1)); for (let i = GHALF.length - 1; i > 0; i--) { const q = GHALF[i], e = i > 1 ? GHALF[i - 1].slice(-2) : GHALF[0]; c.bezierCurveTo(...P(q[2], q[3], -1), ...P(q[0], q[1], -1), ...P(e[0], e[1], -1)); } c.closePath(); };
+    const headShape = () => { c.beginPath(); c.moveTo(S, -hn); c.bezierCurveTo(S + h * 0.05, -hn, S + h * 0.06, -hy, S + h * 0.13, -hy); c.lineTo(S + h * 0.93, -hy * 1.08); c.quadraticCurveTo(S + h * 1.02, -hy * 1.06, S + h * 0.99, -hy * 0.7); c.quadraticCurveTo(S + h * 0.93, -hy * 0.35, S + h * 1.03, 0);
+      c.quadraticCurveTo(S + h * 0.93, hy * 0.35, S + h * 0.99, hy * 0.7); c.quadraticCurveTo(S + h * 1.02, hy * 1.06, S + h * 0.93, hy * 1.08); c.lineTo(S + h * 0.13, hy); c.bezierCurveTo(S + h * 0.06, hy, S + h * 0.05, hn, S, hn); c.closePath(); };
+    const e20 = FRET(20) * S, ne = half(FRET(20)), neck = () => { c.beginPath(); c.moveTo(e20, -ne); c.lineTo(S, -hn); c.lineTo(S, hn); c.lineTo(e20, ne); c.closePath(); };
+    const peg = (cc, i, t = 0, tone) => { const sv = c; c = cc; c.save(); c.translate(x, y); c.scale(dir, 1); c.lineJoin = c.lineCap = 'round';
+      const [a, b] = postL(i), s = i < 3 ? -1 : 1, yy = s * hy * 1.05, w = h * (0.052 + 0.05 * Math.abs(Math.cos(t))), bl = h * 0.17, rt = h * 0.062, y0 = yy + s * h * 0.075;
+      c.beginPath(); c.moveTo(a, yy); c.lineTo(a, yy + s * h * 0.1); ink(h * 0.05 + L * 0.8); c.beginPath(); c.moveTo(a, yy); c.lineTo(a, yy + s * h * 0.1); ink(h * 0.05, p.shaft);
+      rr(c, a - w, Math.min(y0, y0 + s * bl), w * 2, bl, Math.min(w, bl * 0.42)); fill(tone || p.button); ink(L * 0.75);
+      if (detail && w > 4) { c.beginPath(); c.moveTo(a - w * 0.35, y0 + s * bl * 0.3); c.lineTo(a - w * 0.35, y0 + s * bl * 0.72); ink(Math.max(1, L * 0.5), 'rgba(40,50,70,.35)'); }
+      oval(a, b, rt * 1.35); fill(p.tuner[0]); ink(L * 0.5); oval(a, b, rt * 0.8); fill(p.tuner[1]); ink(L * 0.4); c.save(); c.translate(a, b); c.rotate(t); c.beginPath(); c.moveTo(-rt * 0.55, 0); c.lineTo(rt * 0.55, 0); ink(Math.max(1, rt * 0.3), p.tuner[2]); c.restore(); c.restore(); c = sv; };
+    const string = (cc, i, col, thick, wave) => { const sv = c; c = cc; c.save(); c.translate(x, y); c.scale(dir, 1); c.lineJoin = c.lineCap = 'round';
+      const wound = i < 4, base = col || (wound ? '#e8b86d' : '#e9eff5'), n = wave ? 120 : 1, [a, b] = postL(i), tk = thick ?? Math.max(0.8, S * 0.0042 * (1.45 - i * 0.17)), edge = Math.max(1, S * 0.0035);
+      const run = () => { c.beginPath(); c.moveTo(-bw * 1.12, ys(i, 0)); for (let j = 0; j <= n; j++) { const u = j / n; c.lineTo(u * S, ys(i, u) - (wave ? wave(u) : 0)); } c.lineTo(a, b); };
+      run(); ink(tk + edge * 2, GTR_INK); run(); ink(tk, base); if (!col && wound && tk > 2.6 && detail) { c.setLineDash([1.3, 1.9]); c.lineCap = 'butt'; run(); ink(tk * 0.86, '#a8733a'); c.setLineDash([]); }
+      c.restore(); c = sv; };
+    const G = { S, V, dir, x, y, nut: x + dir * S, half, at: (i, u) => toPx([u * S, ys(i, u)]), pin: i => toPx([-bw * 1.12, ys(i, 0)]), post: i => toPx(postL(i)), peg, string };
+    if (!c) return G;
+    c.save(); c.globalAlpha *= o.a ?? 1; c.translate(x, y); c.scale(dir, 1); c.lineJoin = c.lineCap = 'round';
+    /* the thin pale edge that the simulation puts round its guitar on the dark page */
+    const e = o.halo ?? (p.halo ? Math.max(1, S * 0.003) : 0); if (e) { outline(L * 1.2); ink(L * 1.5 + e * 2, p.halo); neck(); ink(L + e * 2, p.halo); headShape(); ink(L + e * 2, p.halo); }
+    /* rim, binding, purfling, top */
+    outline(L * 1.2); fill(p.side); ink(L * 1.5); outline(-L * 0.2); fill(p.bind); outline(-L * 1.5); fill(p.trim);
+    outline(-L * 2.1); if (p.top[0] === p.top[1]) fill(p.top[0]); else { const g = c.createLinearGradient(0, -V, 0, V); g.addColorStop(0, p.top[0]); g.addColorStop(1, p.top[1]); fill(g); }
+    c.save(); outline(-L * 2.1); c.clip();
+    if (p.band) { c.fillStyle = p.band; c.beginPath(); c.moveTo(-0.4 * S, 0.34 * V); c.bezierCurveTo(-0.1 * S, 0.66 * V, 0.1 * S, 0.3 * V, 0.5 * S, 0.44 * V); c.lineTo(0.5 * S, 1.2 * V); c.lineTo(-0.4 * S, 1.2 * V); c.fill(); }
+    if (detail) { const q = rand(5); c.lineWidth = 1; for (let i = 0; i < 46; i++) { const gy = (i / 45 * 2 - 1) * V + (q() - 0.5) * 3, al = (0.10 + 0.16 * q()) * p.ga; c.strokeStyle = `rgba(${p.grain},${al})`; c.beginPath(); c.moveTo(-0.36 * S, gy); c.bezierCurveTo(-0.1 * S, gy + (q() - 0.5) * 5, 0.2 * S, gy + (q() - 0.5) * 5, 0.47 * S, gy + (q() - 0.5) * 3); c.stroke(); } }
+    c.fillStyle = p.shine; c.beginPath(); c.moveTo(-0.27 * S, -0.62 * V); c.quadraticCurveTo(-0.2 * S, -0.93 * V, -0.08 * S, -0.92 * V); c.quadraticCurveTo(-0.18 * S, -0.8 * V, -0.225 * S, -0.55 * V); c.closePath(); c.fill();
+    c.restore();
+    /* pickguard below the hole */
+    const hc = FRET(20) * S - r - 0.004 * S;
+    c.beginPath(); c.moveTo(hc + r * 0.98, r * 0.62); c.bezierCurveTo(hc + r * 1.05, r * 1.25, hc + r * 0.6, r * 1.6, hc - r * 0.1, r * 1.92); c.bezierCurveTo(hc - r * 0.95, r * 2.2, hc - r * 1.5, r * 1.7, hc - r * 1.12, r * 1.05); c.quadraticCurveTo(hc - r * 0.95, r * 0.8, hc - r * 0.86, r * 0.5); c.closePath(); fill(p.guard);
+    if (detail && p.spot) { c.save(); c.clip(); const q = rand(3); c.fillStyle = p.spot; for (let i = 0; i < 26; i++) { oval(hc + (q() * 2.7 - 1.6) * r, (0.5 + q() * 1.5) * r, r * (0.05 + 0.1 * q()), r * (0.04 + 0.05 * q()), q() * 3); c.fill(); } c.restore(); }
+    ink(L * 0.6);
+    /* rosette and hole */
+    for (const [k, col] of [[1.36, p.trim], [1.32, p.ring], [1.2, p.bind], [1.15, p.trim], [1.1, p.bind], [1.05, p.trim]]) { oval(hc, 0, r * k); fill(col); }
+    if (detail && r > 12) { c.fillStyle = p.dots; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; c.save(); c.translate(hc + r * 1.26 * Math.cos(a), r * 1.26 * Math.sin(a)); c.rotate(a + Math.PI / 4); c.fillRect(-r * 0.028, -r * 0.028, r * 0.056, r * 0.056); c.restore(); } }
+    oval(hc, 0, r); fill(p.hole); if (detail) { c.save(); c.clip(); c.fillStyle = p.inside; c.fillRect(hc - r, r * 0.25, r * 2, r); c.restore(); } oval(hc, 0, r); ink(L * 0.7);
+    /* bridge, saddle and pins */
+    const bh = sp * 6.6; c.beginPath(); c.moveTo(bw * 0.55, -bh); c.lineTo(bw * 0.55, bh); c.lineTo(-bw * 0.75, bh); c.quadraticCurveTo(-bw * 1.1, bh * 0.75, -bw * 1.15, bh * 0.62); c.quadraticCurveTo(-bw * 2.1, bh * 0.35, -bw * 2.1, 0); c.quadraticCurveTo(-bw * 2.1, -bh * 0.35, -bw * 1.15, -bh * 0.62); c.quadraticCurveTo(-bw * 1.1, -bh * 0.75, -bw * 0.75, -bh); c.closePath(); fill(p.bridge); ink(L * 0.8);
+    if (detail) { c.save(); c.clip(); c.fillStyle = p.bridgeHi; c.fillRect(-bw * 2.2, -bh, bw * 1.1, bh * 2); c.restore(); }
+    rr(c, -bw * 0.17, -sp * 3, bw * 0.34, sp * 6, bw * 0.15); fill(p.bone); ink(L * 0.4);
+    for (let i = 0; i < 6; i++) { oval(-bw * 1.12, ys(i, 0), Math.max(1.1, sp * 0.26)); fill(p.bone); ink(L * 0.4); }
+    /* head */
+    headShape(); fill(p.head); c.save(); c.clip(); if (detail) { c.fillStyle = p.headHi; c.beginPath(); c.moveTo(S, -hy * 1.2); c.lineTo(S + h * 1.1, -hy * 1.2); c.lineTo(S + h * 1.1, -hy * 0.1); c.quadraticCurveTo(S + h * 0.5, hy * 0.15, S, -hy * 0.2); c.fill(); } c.restore(); headShape(); ink(L);
+    /* neck: fretboard, inlays, frets, nut */
+    neck(); fill(p.board); c.save(); c.clip(); c.fillStyle = p.boardLo; c.fillRect(e20, ne * 0.35, S, ne); c.restore();
+    for (const n of [3, 5, 7, 9, 12, 15, 17]) { const a = (FRET(n) + FRET(n - 1)) / 2 * S, d = Math.min(sp * 0.3, (FRET(n - 1) - FRET(n)) * S * 0.3); for (const q of n === 12 ? [-sp * 0.96, sp * 0.96] : [0]) { oval(a, q, d); fill(p.inlay); } }
+    c.lineCap = 'butt'; for (let n = 1; n <= 20; n++) { const a = FRET(n) * S, q = half(FRET(n)); c.beginPath(); c.moveTo(a, -q); c.lineTo(a, q); ink(clamp(0.0042 * S, 1, 3.4), p.fret); }
+    c.lineCap = 'round'; neck(); ink(L); rr(c, S - 1, -hn, Math.max(3, 0.013 * S), hn * 2, 2); fill(p.bone); ink(L * 0.6);
+    c.restore();
+    if (o.pegs !== false) for (let i = 0; i < 6; i++) if (i !== o.skipPeg) peg(c, i, o.turn ? o.turn(i) : 0, o.tone && o.tone(i));
+    if (o.strings !== false) for (let i = 0; i < 6; i++) if (!skip.includes(i)) string(c, i);
+    return G;
+  }
+
   return {
     TAU, INK, EDGE, shade, path, seg, poly, disc, rbox, heat,
     car, pickup, truck, van, bus, rearCar, topCar, coach, loco, wagon, wheel: Carts.wheel,
@@ -906,6 +988,6 @@ window.PotdArt = (() => {
     beaker, thermometer, hotplate, burner, tripod, mug, steam, bathtub, iceCube, particle,
     magnet, nail, can, dart, dartGun,
     rope: Things.rope, wall: Things.wall, pole: Things.pole, sonometer: Things.sonometer,
-    laser,
+    laser, guitar,
   };
 })();
