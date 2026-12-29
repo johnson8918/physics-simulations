@@ -72,9 +72,9 @@
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/scooter.js?v=7"></script>
 <script src="../assets/goose.js?v=2"></script>
-<script src="../assets/walker.js?v=1"></script>
+<script src="../assets/walker.js?v=2"></script>
 <script src="../assets/street.js?v=2"></script>
-<script src="../assets/yellow-light.js?v=3"></script>
+<script src="../assets/yellow-light.js?v=4"></script>
 <script src="../assets/double-yellow.js?v=1"></script>
 <script>
 {
@@ -93,14 +93,14 @@ function vector(x, p, q, col, w) {
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]), h = Math.min(w * 3.8, L * 0.6), z = Math.min(w * 1.75, L * 0.3), r = w / 2; x.save(); x.translate(...p); x.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
   x.beginPath(); [[0, -r], [L - h, -r], [L - h, -z], [L, 0], [L - h, z], [L - h, r], [0, r]].forEach((v, i) => i ? x.lineTo(...v) : x.moveTo(...v)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = col; x.fill(); x.restore();
 }
-/* Mr. Li from above, k pixels to a metre of his own size, walking toward the angle a. w: how far he has walked, or null when he stands */
-function top(x, px, py, k, a, w) {
+/* Mr. Li from above, k pixels to a metre of his own size. a: which way his shoulders point, hd his head and ft his feet. w: how far he has walked, or null when he stands */
+function top(x, px, py, k, a, w, hd = a, ft = a) {
   const e = Math.max(1.1, k * 0.03), s = w === null ? 0 : Math.sin(w / 0.62 * Math.PI), oval = (u, v, p, q, c, g = 0) => { x.beginPath(); x.ellipse(u * k, v * k, p * k, q * k, g, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); };
-  x.save(); x.translate(px, py); x.fillStyle = 'rgba(10,25,40,.3)'; x.beginPath(); x.ellipse(k * 0.05, k * 0.07, k * 0.3, k * 0.32, 0, 0, TAU); x.fill(); x.rotate(-a);
-  for (const i of [1, -1]) oval(0.05 + 0.22 * s * i, 0.12 * i, 0.15, 0.062, '#8a4f28'); /* shoes */
+  x.save(); x.translate(px, py); x.fillStyle = 'rgba(10,25,40,.3)'; x.beginPath(); x.ellipse(k * 0.05, k * 0.07, k * 0.3, k * 0.32, 0, 0, TAU); x.fill(); x.rotate(-ft);
+  for (const i of [1, -1]) oval(0.05 + 0.22 * s * i, 0.12 * i, 0.15, 0.062, '#8a4f28'); /* shoes */ x.rotate(ft - a);
   for (const i of [1, -1]) { const q = -s * i; oval(0.1 * q + (i > 0 ? 0.14 : 0), 0.25 * i, 0.13, 0.066, '#3e495a'); oval(0.1 * q + 0.13 + (i > 0 ? 0.14 : 0), 0.24 * i, 0.05, 0.05, '#f0bd93'); }
   oval(0.33, 0.2, 0.066, 0.066, '#fff'); oval(0.33, 0.2, 0.045, 0.045, '#7b4a28'); /* his coffee */
-  oval(0, 0, 0.15, 0.27, '#4a5568'); oval(0.045, 0, 0.13, 0.125, '#f0bd93'); oval(0, 0, 0.15, 0.142, '#1a1f28'); x.strokeStyle = '#55617a'; x.lineWidth = e; for (const v of [-0.05, 0.02]) { x.beginPath(); x.moveTo(-0.08 * k, v * k); x.quadraticCurveTo(0, (v - 0.03) * k, 0.08 * k, v * k); x.stroke(); }
+  oval(0, 0, 0.15, 0.27, '#4a5568'); x.rotate(a - hd); oval(0.045, 0, 0.13, 0.125, '#f0bd93'); oval(0, 0, 0.15, 0.142, '#1a1f28'); x.strokeStyle = '#55617a'; x.lineWidth = e; for (const v of [-0.05, 0.02]) { x.beginPath(); x.moveTo(-0.08 * k, v * k); x.quadraticCurveTo(0, (v - 0.03) * k, 0.08 * k, v * k); x.stroke(); }
   x.restore();
 }
 loop((dt, now) => {
@@ -126,7 +126,7 @@ loop((dt, now) => {
   disc(x, ...O, nar ? 4 : 5, '#fff', INK, 1.4);
   { const w1 = Math.min(w.L, w.d(t)); line(x, [O, P(w1, 0)], INK, nar ? 6 : 7.4); if (leg) line(x, [T, E], INK, nar ? 6 : 7.4); line(x, [O, P(w1, 0)], C.YE, nar ? 3.4 : 4.4); if (leg) line(x, [T, E], C.YE, nar ? 3.4 : 4.4); }
   if (leg && w.h && w.h < 180) { const F = P(X, 0); if (Y * m > 6) line(x, [F, E], 'rgba(255,255,255,.75)', 1.4, [4, 4]); if (Math.abs(X) * m > 6) line(x, [O, F], 'rgba(255,255,255,.5)', 1.2, [4, 4]); }
-  top(x, ...E, k, leg ? u : 0, t > 0 && t < w.T ? d * m / k : null);
+  { /* he turns the corner as he walks: his head first, then his shoulders, then his feet */ const n = 0.35 + 0.35 * w.h / 180, go = (p, q) => reduce ? leg ? u : 0 : u * Walker.soft(((t - w.b) / n + 0.5 - p) / (q - p)); top(x, ...E, k, go(0.14, 0.84), t > 0 && t < w.T ? d * m / k : null, go(0, 0.66), go(0.28, 1)); }
   if (S * m > 10) { vector(x, O, E, C.CY, nar ? 3.6 : 4.6); }
   /* the lengths, clear of the hallways */
   const rt = w.h > 90, say = YellowLight.art.say, tag = (q, a, b, al, c) => say(x, q, a, b, s, c, al); if (LS('Distance')) tag(`d = ${LR('Distance', d, 0.1).toFixed(1)} m`, rt ? W - (nar ? 8 : 12) : nar ? 8 : 12, nar ? 13 : 17, rt ? 'right' : 'left', C.YE);

@@ -126,6 +126,7 @@ const YellowLight = (() => {
   function car(x, nose, gy, k, o = {}) {
     const e = clamp(0.017 * k, 1.1, 2.6), X = u => (u - NOSE) * k, Y = v => -v * k, Q = q => q.map(p => p.map((v, i) => i % 2 ? Y(v) : X(v))), Fm = (q, c, w = e, ed = INK) => form(x, Q(q), c, w, ed), P = (q, c, w) => pen(x, Q(q), c, w * k);
     x.save(); x.translate(nose, gy); if (o.left) { x.translate(-LEN * k * 0, 0); x.scale(-1, 1); }
+    if (!o.shell) { /* shell: only what is on the outside, for the car as it turns */
     x.fillStyle = 'rgba(16,28,46,.3)'; x.beginPath(); x.ellipse(X(2.1), 0.01 * k, 2.2 * k, 0.09 * k, 0, 0, TAU); x.fill();
     Fm(flip([[0.5, 0.2], [3.75, 0.2], [3.75, 0.5], [0.5, 0.5]]), '#141c28', 0); for (const u of [0.86, 3.36]) disc(x, X(4.18 - u), Y(0.34), 0.392 * k, '#141c28');
     /* inside: the far doors and their windows, the driver on the far side, then the passenger seat on ours */
@@ -142,7 +143,7 @@ const YellowLight = (() => {
     /* the empty seat on our side stands farther back, so it hides only the back of him */
     if (!o.moose) { Fm([[1.42, 0.85], [1.4, 1.14], [1.46, 1.19, 1.56, 1.18], [1.62, 1.14], [1.68, 0.85]], '#66768c', e * 0.8); Fm([[1.42, 1.21], [1.4, 1.38], [1.48, 1.42, 1.55, 1.38], [1.555, 1.21]], '#7788a0', e * 0.8); P([[1.48, 1.17], [1.48, 1.23]], '#aeb9c6', 0.02); }
     else mooseIn(x, X, Y, k, e, o.moose);
-    x.restore();
+    x.restore(); }
     /* the shell with its windows cut out, then glass, doors, lights and wheels */
     x.beginPath(); for (const s of [SHELL, WF, WR]) { trace(x, Q(s)); x.closePath(); } x.fillStyle = RED; x.fill('evenodd'); x.save(); x.beginPath(); trace(x, Q(SHELL)); x.closePath(); x.clip(); Fm(flip([[-0.1, 0.1], [-0.1, 0.46], [4.3, 0.46], [4.3, 0.1]]), LOW, 0); P(flip([[0.12, 0.79], [1.2, 0.93, 4.1, 0.86]]), '#e88a7c', 0.022); x.restore(); Fm(SHELL, null, e * 1.15);
     for (const w of [WF, WR]) { x.save(); x.beginPath(); trace(x, Q(w)); x.closePath(); x.clip(); if (w === WR || !o.moose) { const a = w === WF ? 2.72 : 1.3; for (const [u, l] of [[0, 0.07], [-0.13, 0.03]]) P([[a + u, 0.85], [a + u - 0.5, 1.7]], 'rgba(255,255,255,.3)', l); } x.restore(); Fm(w, null, e * 1.1); }
@@ -151,6 +152,44 @@ const YellowLight = (() => {
     Fm(flip([[-0.05, 0.3], [-0.05, 0.42], [0.46, 0.44], [0.47, 0.28]]), '#c4cdd8', e * 0.9); Fm(flip([[3.76, 0.28], [3.77, 0.44], [4.27, 0.42], [4.27, 0.3]]), '#c4cdd8', e * 0.9); P(flip([[1.3, 0.27], [2.92, 0.27]]), '#8b4038', 0.03);
     for (const u of [0.86, 3.36]) { const a = X(4.18 - u), b = Y(0.31), r = 0.32 * k; disc(x, a, b, r, '#1c232e', INK, e); disc(x, a, b, r * 0.7, '#aeb9c6', INK, e * 0.8); disc(x, a, b, r * 0.58, '#4a5665'); for (let i = 0; i < 5; i++) { const t = (o.turn || 0) / 0.32 + i * TAU / 5; pen(x, [[a, b], [a + r * 0.62 * Math.cos(t), b + r * 0.62 * Math.sin(t)]], '#c4cdd8', r * 0.17); } disc(x, a, b, r * 0.17, '#dbe3ec', INK, e * 0.6); }
     if (o.cup) o.cup(x, X, Y, k, e); x.restore();
+  }
+  /* the same car as it turns round, away from us, from driving right (th = 0) to driving left (th = 180 degrees). (cx, gy): the middle of the car on the road. Its side, its back and its roof are all drawn where a solid car has them */
+  const MID = 2.13, HALF = 0.84, PROFILE = (() => { const q = flip([[0.05, 0.3], [-0.02, 0.36, 0.0, 0.52], [0.0, 0.74, 0.16, 0.8], [0.6, 0.93, 1.1, 0.97], [1.38, 1.44, 1.72, 1.58], [2.3, 1.72, 3.12, 1.61], [3.52, 1.48, 3.84, 1.0], [4.12, 0.96, 4.18, 0.78], [4.24, 0.56, 4.2, 0.3]]), o = [q[0]]; for (const p of q.slice(1)) { const a = o[o.length - 1]; for (let i = 1; i <= 6; i++) { const k = i / 6; o.push([0, 1].map(m => (1 - k) ** 2 * a[m] + 2 * k * (1 - k) * p[m] + k * k * p[m + 2])); } } return o; })();
+  function carTurn(x, cx, gy, k, th, o = {}) {
+    if (th < 0.02 || th > Math.PI - 0.02) { x.save(); x.translate(cx, gy); x.scale(th < 1 ? 1 : -1, 1); car(x, (NOSE - MID) * k, 0, k, o); x.restore(); return; }
+    const path = q => { x.beginPath(); trace(x, q); };
+    const e = clamp(0.017 * k, 1.1, 2.6), c = Math.cos(th), s = Math.sin(th), up = 0.2 * s, near = c >= 0 ? 1 : -1, IN = 0.13 / 0.65;
+    /* u along the car from its tail, v up, w toward the side that we see at first. The cabin leans in above the doors */
+    const wide = v => HALF - Math.max(0, v - 0.95) * IN, P = (u, v, w) => [cx + ((u - MID) * c + w * s) * k, gy + (-v + (-(u - MID) * s + w * c) * up) * k], poly = (q, col, n = e, ed = INK) => form(x, q.map(p => P(...p)), col, n, ed), rect = (a, b, g, col, n) => poly([[...a, -g], [...a, g], [...b, g], [...b, -g]], col, n);
+    /* its shadow and its tires, each as thick as a real one */
+    x.fillStyle = 'rgba(16,28,46,.3)'; x.beginPath(); x.ellipse(cx, gy + 0.01 * k, (2.2 * Math.abs(c) + 0.95 * s) * k, (0.09 + 0.3 * s) * k, 0, 0, TAU); x.fill();
+    const tire = (u, w0, w1) => { const L = [w0, w1].map(w => Array.from({ length: 20 }, (_, i) => P(u + 0.32 * Math.cos(i * TAU / 20), 0.31 + 0.32 * Math.sin(i * TAU / 20), w))); x.lineJoin = 'round'; for (const n of [2 * e, 0]) { x.fillStyle = x.strokeStyle = n ? INK : '#1c232e'; x.lineWidth = n; for (let i = 0; i < 20; i++) { path([L[0][i], L[0][(i + 1) % 20], L[1][(i + 1) % 20], L[1][i]]); x.closePath(); x.fill(); if (n) x.stroke(); } for (const q of L) { path(q); x.closePath(); x.fill(); if (n) x.stroke(); } } };
+    for (const u of [3.32, 0.82]) for (const g of [-near, near]) tire(u, g * 0.58, g * 0.82);
+    poly([[0.5, 0.2, -0.6], [0.5, 0.2, 0.6], [0.5, 0.5, 0.6], [0.5, 0.5, -0.6]], '#141c28', 0);
+    /* the back, the roof and the hood: bands across the car, each where it faces us */
+    const bands = PROFILE.slice(1).map((b, i) => [PROFILE[i], b]).filter(([a, b]) => { const nu = -(b[1] - a[1]), nv = b[0] - a[0]; /* the way out of the car */ return -nu * -s + -nv * up > 1e-3; }), hole = ([a, b]) => { const v = (a[1] + b[1]) / 2, u = (a[0] + b[0]) / 2; return u < 1.5 && v > 1.08 && v < 1.5; };
+    const band = ([a, b]) => [P(...a, -wide(a[1])), P(...a, wide(a[1])), P(...b, wide(b[1])), P(...b, -wide(b[1]))];
+    const across = set => { for (const pass of [0, 1]) for (const q of set) { const glass = hole(q), v = (q[0][1] + q[1][1]) / 2, col = v > 1.5 ? '#dd6152' : v < 0.46 ? LOW : RED; const part = L => { path(L); x.closePath(); if (pass) { x.fillStyle = col; x.fill(); x.strokeStyle = col; x.lineWidth = 1; x.stroke(); } else { x.strokeStyle = INK; x.lineWidth = 2 * e; x.lineJoin = 'round'; x.stroke(); } };
+      if (!glass || !pass) { if (!glass) part(band(q)); continue; } for (const g of [-1, 1]) part([P(...q[0], g * wide(q[0][1])), P(...q[0], g * 0.56), P(...q[1], g * 0.56), P(...q[1], g * wide(q[1][1]))]); } };
+    across(bands.filter(q => q[0][0] >= 2.7)); /* the hood is beyond the cabin, so it comes first */
+    /* inside, seen through the windows: the far wall, the two seats and Mr. Li, who sits on the left */
+    const G = '#a9c6d4', IT = [], solid = (w, f) => IT.push([w, f]); path(PROFILE.map(([u, v]) => P(u, Math.max(0.8, v - 0.05), 0))); x.closePath(); x.fillStyle = G; x.fill();
+    const seat = (w, u, H = 0.6) => solid(-u * s + w * c, () => { const [a, b] = P(u, 0.8, w), W = (0.13 * Math.abs(c) + 0.25 * s) * k; rr(x, a - W, b - 0.38 * k, 2 * W, 0.42 * k, 0.09 * k); x.fillStyle = '#66768c'; x.fill(); x.strokeStyle = INK; x.lineWidth = e * 0.8; x.stroke(); const V = (0.08 * Math.abs(c) + 0.14 * s) * k; rr(x, a - V, b - H * k, 2 * V, 0.19 * k, 0.05 * k); x.fillStyle = '#7788a0'; x.fill(); x.stroke(); });
+    seat(0.36, 1.66); seat(-0.36, 1.66, 0.48);
+    solid(-2.03 * s - 0.36 * c, () => { const [a, b] = P(2.0, 1.335, -0.36), r = 0.122 * k, W = (0.15 * Math.abs(c) + 0.24 * s) * k, z = Math.abs(c) > 0.55; form(x, [[a - W, b + 0.55 * k], [a - W, b + 0.25 * k], [a - W * 0.9, b + 0.15 * k, a, b + 0.14 * k], [a + W * 0.9, b + 0.15 * k, a + W, b + 0.25 * k], [a + W, b + 0.55 * k]], '#4a5568', e);
+      /* from behind, his head is hair with an ear on each side */
+      if (z) { x.save(); x.translate(a, b); x.scale(near, 1); Walker.head(x, 0, 0, r, 0, o.mood); x.restore(); } else { disc(x, a, b + 0.75 * r, 0.5 * r, '#d9a57c', INK, e * 0.7); for (const g of [-1, 1]) disc(x, a + g * r * 0.98, b + 0.15 * r, 0.24 * r, '#f0bd93', INK, e * 0.7); x.beginPath(); x.ellipse(a, b - 0.12 * r, 1.04 * r, 1.12 * r, 0, 0, TAU); x.fillStyle = '#1b1d26'; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); } });
+    IT.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
+    across(bands.filter(q => q[0][0] < 2.7));
+    /* the point on the tail at the height v */
+    const tail = v => { let u = 0; for (let i = 1; i < PROFILE.length; i++) { const [a, b] = [PROFILE[i - 1], PROFILE[i]]; if (b[0] < 1.6 && a[1] >= v && b[1] <= v) u = mix(a[0], b[0], (a[1] - v) / ((a[1] - b[1]) || 1)); } return [u, v]; };
+    { const Q = [1.5, 1.35, 1.2, 1.08].map(tail), z = [...Q.map(p => P(...p, -0.56)), ...Q.slice().reverse().map(p => P(...p, 0.56))]; x.save(); path(z); x.closePath(); x.clip(); x.fillStyle = 'rgba(190,220,235,.22)'; x.fillRect(cx - 3 * k, gy - 3 * k, 6 * k, 3 * k); pen(x, [P(...tail(1.52), 0.42), P(...tail(1.06), 0.12)], 'rgba(255,255,255,.3)', 0.07 * k); x.restore(); form(x, z, null, e); }
+    pen(x, [P(...tail(0.93), -0.62), P(...tail(0.93), 0.62)], EDGE, e * 0.9);
+    for (const g of [-1, 1]) { if (o.brake) { const [a, b] = P(...tail(0.72), g * 0.68); x.fillStyle = 'rgba(255,60,60,.4)'; x.beginPath(); x.arc(a, b, 0.2 * k, 0, TAU); x.fill(); } poly([[...tail(0.84), g * 0.52], [...tail(0.84), g * 0.82], [...tail(0.63), g * 0.82], [...tail(0.63), g * 0.52]], o.brake ? '#ff3b3b' : '#8f1f24', e * 0.9); }
+    rect(tail(0.72), tail(0.54), 0.24, '#f7fafc', e * 0.8); rect(tail(0.655), tail(0.605), 0.15, '#4f6f9a', 0);
+    poly([[-0.09, 0.43, -HALF - 0.03], [-0.09, 0.43, HALF + 0.03], [-0.09, 0.29, HALF + 0.03], [-0.09, 0.29, -HALF - 0.03]], '#c4cdd8', e * 0.9); poly([[-0.09, 0.43, -HALF - 0.03], [-0.09, 0.43, HALF + 0.03], [0.02, 0.44, HALF + 0.03], [0.02, 0.44, -HALF - 0.03]], '#dbe3ec', e * 0.7);
+    /* its side, the same drawing as on the road, laid on the side of the solid car: the doors stand straight and the cabin leans in */
+    for (const top of [0, 1]) { const w = near * (HALF + (top ? 0.95 * IN : 0)), lean = top ? near * IN : 0; x.save(); x.transform(c, -s * up, lean * s, 1 + lean * c * up, cx - MID * k * c + w * s * k, gy + (MID * s + w * c) * up * k); x.beginPath(); if (top) x.rect(-3 * k, -4 * k, 9 * k, 3.05 * k); else x.rect(-3 * k, -0.95 * k, 9 * k, 3 * k); x.clip(); car(x, NOSE * k, 0, k, { ...o, shell: true, cup: null }); x.restore(); }
   }
   const CUP = 2.3; /* how many times larger than life the cup is */
   const cupOn = (x, X, Y, k, e, u = ROOF[0], v = ROOF[1], tilt = 0, full = 1) => Street.cup(x, X(u), Y(v), k * CUP / 100, tilt, full);
@@ -259,18 +298,18 @@ const YellowLight = (() => {
 
   /* level 1: along the street, into the parking lot, and back. m: metres from home. The drive is shown much faster than it is */
   const road1 = (W, k, nar) => { const kc = k * (nar ? 0.8 : 0.78), m0 = 2.1 * kc + (nar ? 5 : 12); return q => m0 + q * (W - m0 - (nar ? 14 : 30)) / 500; };
-  const TRIP = { far: 1.7, lot: 2.55, back: 3.7 };
+  const TRIP = { far: 1.7, lot: 2.95, back: 4.1 };
   function coffee(x, W, top, h, nar, V, now) {
     const r = G.r, live = G.st !== 'set', over = G.st === 'over', t = over ? 9 : live ? G.t : 0, v = live ? G.val : val(), { gy, k } = V, kc = k * (nar ? 0.8 : 0.78), mx = road1(W, k, nar), foot = gy - V.road * 0.42 - 3, yb = gy - V.road * 0.2, yf = gy + V.road * 0.12, s = nar ? 12.5 : 15.5;
     /* the parking lot, a patch of pavement behind the road, with its sign */
     const lot = mx(r.far), e = clamp(0.02 * k, 1.2, 2); form(x, [[lot - 1.9 * kc, foot + 3], [lot - 1.4 * kc, foot - 0.62 * kc], [lot + 1.6 * kc, foot - 0.62 * kc], [lot + 2.1 * kc, foot + 3]], '#7b828d', e, '#5b626d'); for (const q of [-0.7, 0.2, 1.1]) line(x, [[lot + q * kc, foot - 0.56 * kc], [lot + q * 1.12 * kc, foot - 0.12 * kc]], '#e9edf2', 1.6);
     const px0 = lot + (lot + 2.7 * kc < W ? 2.3 : -2.2) * kc; post(x, px0, foot, 1.5 * kc, kc, e); rr(x, px0 - 0.34 * kc, foot - 2.15 * kc, 0.68 * kc, 0.72 * kc, 3); x.fillStyle = '#2f6fc0'; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); txt(x, 'P', px0, foot - 1.78 * kc, { a: 'center', s: 0.56 * kc, w: 800, c: '#fff' });
     /* the pin the student moves, then the car */
-    const got = over && G.won, stop = Math.min(v, r.far); let c, left = 0, y = yf, sc = 1, d = 0;
-    if (!live) c = mx(0); else if (t < TRIP.far) { const u = soft(t / TRIP.far); c = mix(mx(0), lot, u); d = u * r.far; } else if (t < TRIP.lot) { const u = at(t, TRIP.far, TRIP.lot), q = Math.sin(u * Math.PI); c = lot; y = mix(yf, yb, u) - 0.36 * kc * q; sc = Math.cos(u * Math.PI); left = sc < 0; d = r.far; } else { const u = soft(at(t, TRIP.lot, TRIP.back)); c = mix(lot, mx(stop), u); left = 1; y = yb; d = r.far + (r.far - stop) * u; }
+    const got = over && G.won, stop = Math.min(v, r.far); let c, left = 0, y = yf, th = 0, d = 0;
+    if (!live) c = mx(0); else if (t < TRIP.far) { const u = soft(t / TRIP.far); c = mix(mx(0), lot, u); d = u * r.far; } else if (t < TRIP.lot) { /* round in a circle into the lot and out again, always the way its nose points */ const q = at(t, TRIP.far, TRIP.lot), u = mix(q, soft(q), 0.6); th = u * Math.PI; c = lot + Math.min(0.42 * kc, W - 3 - lot - 2.15 * kc) * Math.sin(th); /* never past the edge of the picture */ y = mix(yf, yb, (1 - Math.cos(th)) / 2) - 0.2 * kc * Math.sin(th); left = u > 0.5; d = r.far; } else { const u = soft(at(t, TRIP.lot, TRIP.back)); c = mix(lot, mx(stop), u); left = 1; th = Math.PI; y = yb; d = r.far + (r.far - stop) * u; }
     const pin = mx(v), P = () => { const b = top + h - (nar ? 5 : 8), H = 0; /* it ends above the words of the road, so it never runs through them */ const near = [[0, 'home, 0 m'], [r.far, `${r.far} m`]].some(([q, w]) => { const z = width(x, w, s, 800) / 2; return Math.abs(pin - clamp(mx(q), z + 4, W - z - 4)) < z + 5; }), low = near ? top + h - (nar ? 19 : 24) : top + h; line(x, [[pin, foot + 2], [pin, low]], INK, 5); line(x, [[pin, foot + 2], [pin, low]], '#ffd60a', 2.4); };
     if (!got) P();
-    const draw = () => { x.save(); x.translate(c, y); x.scale(Math.abs(sc) < 0.32 ? 0.32 * (left ? -1 : 1) : live && t >= TRIP.lot ? -1 : sc, 1); car(x, 2.1 * kc, 0, kc, { turn: d * 0.05, mood: over ? G.won ? 'glee' : 'hush' : live ? 'ouch' : '', brake: over || (live && t > TRIP.back - 0.3), empty: got && G.end > 0.35, cup: got || live ? (live && t < 0.55 ? (...q) => cupOn(...q, ROOF[0] - 0.9 * soft(t / 0.5), ROOF[1] - (t > 0.35 ? (t - 0.35) * 3 : 0), -t * 1.4) : null) : (...q) => cupOn(...q) }); x.restore(); };
+    const draw = () => { carTurn(x, c, y, kc, live && t >= TRIP.lot ? Math.PI : th, { turn: d * 0.05 + th * 0.4, mood: over ? G.won ? 'glee' : 'hush' : live ? 'ouch' : '', brake: over || (live && t > TRIP.back - 0.3), empty: got && G.end > 0.35, cup: got || live ? (live && t < 0.55 ? (...q) => cupOn(...q, ROOF[0] - 0.9 * soft(t / 0.5), ROOF[1] - (t > 0.35 ? (t - 0.35) * 3 : 0), -t * 1.4) : null) : (...q) => cupOn(...q) }); };
     /* once he has it, he stands on the far sidewalk behind the car with his cup held up */
     if (got) { const u = soft(at(G.end, 0.35, 0.7)); if (u > 0) { const a = mx(stop) - 2.75 * kc, side = a < 26 ? mx(stop) + 2.7 * kc : a, z = kc * 1.12, hand = [0.36, mix(0.9, 1.5, soft(at(G.end, 0.6, 1)))]; x.save(); x.globalAlpha = u; Walker.man(x, side, foot - 1, z, { walk: null, hand, mood: 'glee', pole: () => Street.cup(x, side + (hand[0] + 0.05) * z, foot - 1 - (hand[1] - 0.12) * z, z * 0.017, 0) }); x.restore(); } }
     draw(); if (over && !G.won) { const u = soft(at(G.end, 0.2, 0.5)), b = [c - 0.2 * kc, y - 2.35 * kc]; x.save(); x.globalAlpha = u; say(x, '?', b[0], b[1], nar ? 26 : 36, '#ffd60a'); x.restore(); }
@@ -398,5 +437,5 @@ const YellowLight = (() => {
     start(0); Game.setup({ canvas: 'view', aria: BOOK.aria || 'Mr. Li drives to school with a cup of coffee on the roof of his car. Under the street are the values he knows, and the five equations or a graph of velocity against time.', draw, leave() { Sfx.cut(); place(false); if (G.st === 'drive' || G.st === 'over') ready(); } });
   }
   return { G, setup, deal, slips, wins, miss, plan, where, start, go, pick, ready, draw, get LV() { return LV; }, EQ,
-    art: { say, disc, car, cupOn, spill, light, zone, cone, span, arrow, box, form, pen, lined, eqn, sym, panel, at, soft, INK, YE, NOSE, LEN, ROOF, a_, vf, vi, dt, dd, t2 } };
+    art: { say, disc, car, carTurn, cupOn, spill, light, zone, cone, span, arrow, box, form, pen, lined, eqn, sym, panel, at, soft, INK, YE, NOSE, LEN, ROOF, a_, vf, vi, dt, dd, t2 } };
 })();

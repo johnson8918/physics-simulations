@@ -70,13 +70,13 @@
 <script src="../assets/levels.js?v=4"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/scooter.js?v=7"></script>
-<script src="../assets/walker.js?v=1"></script>
+<script src="../assets/walker.js?v=2"></script>
 <script src="../assets/street.js?v=2"></script>
-<script src="../assets/yellow-light.js?v=3"></script>
+<script src="../assets/yellow-light.js?v=4"></script>
 <script>
 {
 const { $, C, f, clamp, fit, back, txt, rr, line, arrow, sym, disc, axes, tiles, unit, set, refill, loop, reduce, LR, LS } = Kit, N = 12;
-let t = reduce ? 1e9 : 0, on = !reduce, face = 1;
+let t = reduce ? 1e9 : 0, on = !reduce;
 /* a symbol whose arrow stands over the letter only, not over the Δ in front of it */
 const qty = (x, k, vec, a, y, o) => { if (k[0] !== 'Δ') return sym(x, k, '', a, y, { ...o, vec }); const w = Kit.width(x, 'Δ', o.s, 700); if (o.a === 'right') { const z = sym(x, k.slice(1), '', a, y, { ...o, vec }); txt(x, 'Δ', a - z, y, { a: 'right', s: o.s, w: 700, c: o.c }); return z + w; } txt(x, 'Δ', a, y, { s: o.s, w: 700, c: o.c }); return w + sym(x, k.slice(1), '', a + w, y, { ...o, vec }); };
 /* the walk: v1 for t1 seconds, a rest, then v2 the other way for t2 seconds */
@@ -98,8 +98,9 @@ loop((dt, now) => {
   const hh = nar ? Math.min(146, Math.round(H * 0.34)) : Math.round(H * 0.39), floor = hh - (nar ? 10 : 14), u = (hh - (nar ? 16 : 22)) / 2.35, m = nar ? 26 : 34, ppm = (W / 2 - m) / N, px = q => W / 2 + q * ppm;
   Game.put(x, Game.sheet(x, 'hall', nar, W, hh, g => Scooter.hall(g, W, 0, floor, hh, u, nar)), 0, 0);
   { const a = px(0); x.fillStyle = '#f7fafc'; x.fillRect(a - 2.5, floor + 1, 5, hh - floor - 1); } /* the start line on the floor */
-  { const goal = back2 ? -1 : 1; face = reduce || !dt ? goal : clamp(face + Math.sign(goal - face) * dt * 9, -1, 1); if (t === 0) face = 1; const a = px(p), s = Math.abs(face) < 0.3 ? 0.3 * (face < 0 ? -1 : 1) : face, gy = floor + (hh - floor) * 0.55;
-    x.fillStyle = 'rgba(30,55,70,.35)'; x.beginPath(); x.ellipse(a, gy + 1, 0.24 * u, 0.035 * u, 0, 0, Math.PI * 2); x.fill(); x.save(); x.translate(a, 0); x.scale(s, 1); Walker.man(x, 0, gy, u, { walk: v && t > 0 && t < w.T ? d * ppm / u : null }); x.restore(); }
+  { const a = px(p), gy = floor + (hh - floor) * 0.55, z = ppm / u, turn = reduce ? null : Walker.aboutAt(t, w.A, w.B, d * z, w.far * z);
+    x.fillStyle = 'rgba(30,55,70,.35)'; x.beginPath(); x.ellipse(a, gy + 1, 0.24 * u, 0.035 * u, 0, 0, Math.PI * 2); x.fill();
+    if (turn) Walker.about(x, a, gy, u, turn); else { x.save(); x.translate(a, 0); x.scale(t > (w.A + w.B) / 2 ? -1 : 1, 1); Walker.man(x, 0, gy, u, { walk: v && t > 0 && t < w.T ? d * z : null }); x.restore(); } }
 
   /* under it: the path he has walked, his displacement, and a ruler */
   const y1 = hh + (nar ? 17 : 23), gap = nar ? 7 : 9, y2 = y1 + (nar ? 31 : 40), yr = y2 + (nar ? 17 : 22), fs = nar ? 13.5 : 16.5, lo = Math.min(0, p), hi = back2 || t > w.A ? w.far : p, L = px(lo), R = px(hi), right = W - R > L;
