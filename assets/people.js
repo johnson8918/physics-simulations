@@ -18,6 +18,8 @@
      o.close: 0 to 1, how far the fingers have closed. o.side: 1 or -1, fixes the way the fingers go round when the forearm swings along the object.
      o.at: the point of the object that he holds, else just past the wrist. o.thumb: 1 or -1, the end of the axis where the thumb is. o.skin, o.edge, o.e as for limb.
      draw(x) works in pixels round the middle of the grip, with the object's long axis up. A bag or anything that hangs keeps o.turn = 0 (a handle that lies flat).
+   People.hardHat(x, px, py, r, d, o): a yellow hard hat on a head of radius r centred on (px, py), drawn after the head. d as for head: from the side the brim sticks out only ahead of him.
+     o.edge, o.e: the outline and its width. o.rib: a colour for the two lines inside the hat, for a light outline, which then goes round the outside of each part. Use it for every hard hat.
    People.LI: his colours (charcoal mock-neck top, jeans, brown shoes). */
 const People = (() => {
   const EDGE = '#f4f7fb', INK = '#141b29', SKIN = '#e8b98f', TAU = Math.PI * 2, LI = { hair: '#15181f', top: '#4a5262', far: '#343b49', pants: '#38578c', farPants: '#273e66', shoe: '#8a5530', skin: SKIN };
@@ -93,6 +95,13 @@ const People = (() => {
       if (o.mood === 'wow') { x.fillStyle = INK; x.beginPath(); x.ellipse(...P(0, 0.66), r * 0.14, r * 0.18, 0, 0, TAU); x.fill(); } else mark(o.mood === 'flat' ? [[-0.28, 0.64], [0.28, 0.64]] : [[-0.32, 0.56], [0, 0.86, 0.32, 0.56]], INK, Math.max(1.1, r * 0.1));
     }
   }
+  function hardHat(x, px, py, r, d, o = {}) {
+    const { edge = EDGE, e = Math.max(1.2, r * 0.17), rib } = o, s = d || 1, out = !!rib, k = out ? 0.06 : 0, trace = q => { seq(x, q.map(p => p.map((v, i) => i % 2 ? py + (v - k) * r : px + s * v * r))); x.closePath(); }, pen = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); }, part = (q, c, w) => { trace(q); if (out) pen(edge, w * 2); x.fillStyle = c; x.fill(); if (!out) pen(edge, w); }, Y = '#ffc933';
+    const dome = d ? [[-1.14, -0.5], [-1.24, -1.78, 0, -1.82], [1.16, -1.8, 1.08, -0.5]] : [[-1.12, -0.5], [-1.2, -1.8, 0, -1.82], [1.2, -1.8, 1.12, -0.5]], ridge = d ? [[-0.3, -0.56], [-0.42, -1.9, 0.02, -1.94], [0.44, -1.9, 0.34, -0.56]] : [[-0.34, -0.56], [-0.42, -1.9, 0, -1.94], [0.42, -1.9, 0.34, -0.56]];
+    if (out) { trace(ridge); pen(edge, e * 2); } part(dome, Y, e);
+    if (out) { trace(ridge); x.fillStyle = '#ffdf7d'; x.fill(); x.save(); trace(dome); x.clip(); trace(ridge); pen(rib, e * 0.7); x.restore(); } else part(ridge, '#ffdf7d', e * 0.7);
+    part(d ? [[-1.22, -0.56], [1.3, -0.56], [1.62, -0.5, 1.56, -0.3], [-1.2, -0.3]] : [[-1.2, -0.58], [0, -0.64, 1.2, -0.58], [1.36, -0.44, 1.2, -0.36], [0, -0.2, -1.2, -0.36], [-1.36, -0.44, -1.2, -0.58]], Y, e);
+  }
   let H2 = null;
   function hand(x, w, angle, r, thumb = 1, skin = SKIN, edge = EDGE, e = 1.5) {
     H2 = H2 || [new Path2D('M0-2.4L1-2.4q3-1.1 5.6-.5 3 .8 3 3.1-.1 2.300-3.200 2.600Q4 3.100 1 2.400L0 2.400z'), new Path2D('M2.200 1.800Q4 4.900 6.400 4.500q1.400-.7.2-2.200L5 1.200'), new Path2D('M5 1.300L6.500 2.700M9-.9H7M9 .8H7.200')];
@@ -163,5 +172,5 @@ const People = (() => {
       (h < 56 ? tiny : head)(x, ...P([0, hd]), r, 0, o); if (o.near) arm(o.near, 1); if (o.far) arm(o.far, -1);
     }
   }
-  return { EDGE, INK, SKIN, LI, limb, head, turn, hand, grip, hold, stand };
+  return { EDGE, INK, SKIN, LI, limb, head, turn, hand, grip, hold, stand, hardHat };
 })();
