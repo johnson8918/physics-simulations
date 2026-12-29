@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newton’s third law on ice · SPH3U</title>
+<meta name="description" content="Push two skaters apart and compare the forces, the accelerations and the speeds.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=93"></script>
+<script src="../assets/site.js?v=157"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Two skaters on ice pushing each other apart, with force arrows and graphs of force and velocity for each skater."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>A light skater and a heavy skater push apart. Which one feels the bigger force?</span></p>
+      <p><b>Try</b> <span>Press Push. Then change who does the pushing, change the masses, and push on a wall.</span></p>
+      <p><b>Explain</b> <span>How do the two forces compare each time? If the forces match, why don’t the skaters move the same way?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Newton’s third law on ice</h1>
+    <p class="note">Two skaters stand on frictionless ice with their hands together. Each is 30 kg, and each full block on their backs adds 10 kg. East [E] is to the right.</p>
+    <div class="ctl"><label>Skater 1 pushes against</label><div class="seg" role="group" aria-label="Skater 1 pushes against" id="to"><button data-v="s" aria-pressed="true">Skater 2</button><button data-v="w" aria-pressed="false">A wall</button></div></div>
+    <div class="ctl"><label>Who does the pushing</label><div class="seg" role="group" aria-label="Who does the pushing" id="who"><button data-v="1" aria-pressed="true">Skater 1</button><button data-v="2" aria-pressed="false">Skater 2</button><button data-v="b" aria-pressed="false">Both</button></div></div>
+    <div class="ctl"><label for="m1">Skater 1 mass m₁ <output id="m1o"></output></label><input type="range" id="m1" min="30" max="100" step="5" value="55"></div>
+    <div class="ctl"><label for="m2">Skater 2 mass m₂ <output id="m2o"></output></label><input type="range" id="m2" min="30" max="100" step="5" value="65"></div>
+    <div class="ctl"><label for="ff">Push F <output id="ffo"></output></label><input type="range" id="ff" min="20" max="160" step="5" value="85"></div>
+    <div class="row"><button class="btn acc" id="go">Push</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Shown at half speed. The push lasts until the arms are straight, 0.45 m, and is drawn as a steady force.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/sound.js?v=27"></script>
+<script>
+{
+Sfx.use('shove', 'bite', 'blades');
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, line, arrow, sym, disc, step, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit;
+let to = 's', who = '1', t = 0, on = false; const reset = () => { t = 0; on = false; Sfx.cut(); }, GAP = 0.45, R0 = 0.3;
+const pick = seg($('who'), v => { who = v; reset(); }); seg($('to'), v => { to = v; if (v === 'w') pick('1'); reset(); });
+['m1', 'm2', 'ff'].forEach(i => $(i).oninput = reset); $('re').onclick = reset;
+$('go').onclick = () => { if (t >= end) t = 0; on = !on; if (!on) Sfx.cut(); else if (!t) { const k = +$('ff').value / +$('ff').max; Sfx.play('shove', { k }); Sfx.play('bite', { k, after: 0.05 }); } /* hands push, and the blades bite as the two part */ }; let end = 9;
+/* side view, facing d (1 right, -1 left), k pixels per metre. Body lengths are fractions of a 1.70 m height (Drillis and Contini): they never stretch, the elbows and knees bend. */
+/* P: reach of the palms from the body's centre in metres, lean of the trunk in degrees, g 0 to 1 as the arms ease down. Each block on the back is 10 kg, a 5 kg one is half as thick; the skater alone is 30 kg */
+const UP = 0.316, FORE = 0.255, PALM = 0.048, THIGH = 0.416, SHIN = 0.418, TRUNK = 0.49, RAD = Math.PI / 180;
+const joint = (a, b, p, q, s) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = Math.min(Math.hypot(dx, dy), p + q - 1e-4), th = Math.atan2(dy, dx) + s * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
+/* skater 1 is Mr. Li; look holds the jacket, the darker far side, the trousers, the boots and what People.head needs */
+const LOOK = [{ top: '#ff9f43', far: '#a85f1a', legs: '#3a4458', farLegs: '#262e3e', boot: '#8a5530', farBoot: '#5e3a20', neck: People.LI.top, head: { li: true } }, { top: '#22b8f0', far: '#14688a', legs: '#33507f', farLegs: '#223757', boot: '#e4eaf3', farBoot: '#aab5c6', neck: '#14688a', head: { toque: '#14688a', band: '#22b8f0' } }];
+function skater(x, cx, ice, k, d, P, look, n, load, mood) {
+  const S = q => [cx + d * q[0] * k, ice - q[1] * k], { EDGE, INK, SKIN, limb } = People, col = look.top, e = clamp(k * 0.018, 1.1, 2), L = P.lean * RAD, hip = [0, 0.915], sh = [hip[0] + TRUNK * Math.sin(L), hip[1] + TRUNK * Math.cos(L)], hd = [sh[0] + 0.21 * Math.sin(L * 0.6) + 0.02, sh[1] + 0.225];
+  const arm = (dy, da) => { const hand = [P.reach - PALM, 1.355 + dy], q = joint(sh, hand, UP, FORE, -1), a1 = mix(Math.atan2(q[1] - sh[1], q[0] - sh[0]), (-88 + da) * RAD, P.g), a2 = mix(Math.atan2(hand[1] - q[1], hand[0] - q[0]), (-58 + da) * RAD, P.g), el = [sh[0] + UP * Math.cos(a1), sh[1] + UP * Math.sin(a1)]; return [sh, el, [el[0] + FORE * Math.cos(a2), el[1] + FORE * Math.sin(a2)]]; };
+  const drawArm = (q, c) => { limb(x, q.map(S), k * 0.115, k * 0.082, c, EDGE, e); disc(x, ...S(q[2]), k * 0.055, SKIN, EDGE, e); };
+  const leg = (an, c, boot) => {
+    limb(x, [S(hip), S(joint(hip, [an, 0.14], THIGH, SHIN, 1)), S([an, 0.14])], k * 0.165, k * 0.1, c, EDGE, e);
+    const [ax, ay] = S([an, 0]), B = (u, v) => [ax + d * u * k, ay - v * k]; x.beginPath(); x.moveTo(...B(-0.07, 0.19)); x.lineTo(...B(0.06, 0.19)); x.lineTo(...B(0.075, 0.13)); x.quadraticCurveTo(...B(0.2, 0.125), ...B(0.2, 0.05)); x.lineTo(...B(-0.085, 0.05)); x.quadraticCurveTo(...B(-0.1, 0.12), ...B(-0.07, 0.19)); x.closePath(); x.fillStyle = boot; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineJoin = 'round'; x.stroke();
+    if (k > 80) for (const u of [0.165, 0.14]) line(x, [B(0.02, u), B(0.07, u - 0.005)], INK, 1.2);
+    for (const u of [-0.04, 0.12]) line(x, [B(u, 0.05), B(u, 0.015)], '#cfd8e6', 1.8); line(x, [B(-0.09, 0.012), B(0.2, 0.012), B(0.225, 0.03)], '#e9eef6', 2.4);
+  };
+  if (load > 0.01) { x.save(); x.translate(...S(hip)); x.rotate(d * L); const l = d > 0 ? -0.3 * k : 0.1 * k, ww = 0.2 * k; let y = -k * 0.01; const y0 = y; for (let q = load; q > 0.01; q--) { const h = k * 0.076 * Math.min(1, q); y -= h; x.fillStyle = '#b9c4d6'; x.fillRect(l, y, ww, h); x.strokeStyle = INK; x.lineWidth = 1.2; x.strokeRect(l, y, ww, h); } x.strokeStyle = '#fff'; x.lineWidth = 1.6; x.strokeRect(l, y, ww, y0 - y); x.restore(); }
+  drawArm(arm(0.03, 10), look.far); leg(-0.14 - P.back, look.farLegs, look.farBoot); leg(0.05 - P.back, look.legs, look.boot);
+  { const u = [Math.sin(L), Math.cos(L)], v = [u[1], -u[0]], at = (a, s) => S([hip[0] + u[0] * a + v[0] * s, hip[1] + u[1] * a + v[1] * s]), T = TRUNK, path = (q, c) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...at(p[0], p[1]), ...at(p[2], p[3])) : x.lineTo(...at(...p)) : x.moveTo(...at(...p))); x.closePath(); x.fillStyle = c; x.fill(); x.strokeStyle = EDGE; x.lineWidth = e; x.lineJoin = 'round'; x.stroke(); };
+    path([[T - 0.02, -0.052], [T + 0.13, -0.042], [T + 0.13, 0.062], [T - 0.02, 0.062]], SKIN); path([[T - 0.02, -0.062], [T + 0.075, -0.056], [T + 0.075, 0.072], [T - 0.02, 0.076]], look.neck);
+    path([[-0.065, -0.084], [T * 0.5, -0.1], [T - 0.02, -0.108], [T + 0.045, -0.1, T + 0.05, -0.05], [T + 0.05, 0.05], [T + 0.035, 0.1, T - 0.04, 0.106], [T * 0.5, 0.108], [-0.065, 0.088]], col); }
+  People.head(x, ...S(hd), k * 0.135, d, { ...look.head, mood });
+  drawArm(arm(0, 0), col); txt(x, n, S([-0.03, 0])[0], S([0, 0.96])[1], { a: 'center', s: k * 0.16, w: 800, c: INK });
+}
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), m1 = +$('m1').value, m2 = +$('m2').value, F = +$('ff').value, wall = to === 'w', a1 = F / m1, a2 = wall ? 0 : F / m2, tp = Math.sqrt(2 * GAP / (a1 + a2)), V1 = a1 * tp, V2 = a2 * tp, ice = H * (nar ? 0.54 : 0.53), k = Math.min(W / (nar ? 5.3 : 7.5), (ice - (nar ? 66 : 90)) / 1.84), span = W / k;
+  const pos = (a, v) => t < tp ? 0.5 * a * t * t : 0.5 * a * tp * tp + v * (t - tp), lim = span / 2 - R0 - 0.75 + (wall ? 0.1 * span : 0), far = a => (lim - 0.5 * a * tp * tp) / (a * tp) + tp; end = Math.min(far(a1), a2 ? far(a2) : 99);
+  if (on) { t = Math.min(end, t + dt * 0.5); if (t >= end) on = false; else if (dt) Sfx.hold('blades', (0.35 + 0.65 * F / 160) * (wall ? 0.75 : 1) * (t < tp ? Math.sqrt(t / tp) : Math.exp((tp - t) / 0.9)), 0.92 + 0.1 * Math.min(1, Math.max(V1, V2) * Math.min(1, t / tp) / 1.5)); /* the blades scrape louder as the push speeds them up, then the sound fades as they coast */ }
+  $('m1o').textContent = f(m1, 0) + ' kg'; $('m2o').textContent = wall ? 'not used' : f(m2, 0) + ' kg'; $('m2').disabled = wall; $('ffo').textContent = f(F, 0) + ' N'; [...$('who').children].forEach(b => b.disabled = wall && b.dataset.v !== '1'); set($('go'), on ? 'Pause' : t >= end ? 'Push again' : t ? 'Resume' : 'Push');
+  back(x, W, H);
+  const mid = wall ? W * 0.6 : W / 2, d1 = pos(a1, V1), d2 = wall ? 0 : pos(a2, V2), r1 = who === '1' ? 0.22 : who === 'b' ? R0 : 0.36, r2 = who === '2' ? 0.22 : who === 'b' ? R0 : 0.36, x1 = mid - (r1 + d1) * k, x2 = mid + (r2 + d2) * k, pushing = t > 0 && t < tp, sep = Math.min(d1 + d2, GAP);
+  x.fillStyle = '#1d3a55'; x.fillRect(0, ice, W, nar ? 30 : 42); line(x, [[0, ice], [W, ice]], '#d6ecfa', 3); for (let i = -6; i <= 6; i++) { const q = mid + i * k; line(x, [[q, ice + 2], [q, ice + (i % 2 ? 6 : 9)]], '#d6ecfa', 1.5); }
+  for (const q of wall ? [mid - r1 * k] : [mid - r1 * k, mid + r2 * k]) line(x, [[q, ice - (nar ? 8 : 12)], [q, ice - k * 1.78]], 'rgba(233,238,246,.28)', 1.4, [4, 5]);
+  const reach = i => (i === 1 ? (who === '1' ? sep : who === 'b' ? sep / 2 : 0) : (who === '2' ? sep : who === 'b' ? sep / 2 : 0)), after = t > tp, ez = clamp((t - tp) / 0.7, 0, 1), g = ez * ez * (3 - 2 * ez), pose = (r, i) => ({ reach: r + reach(i), lean: mix(r > 0.35 ? 3 : 1 + 15.5 * reach(i), 4, g), g, back: wall ? 0.08 : 0 }), load = m => (m - 30) / 10;
+  if (wall) { const wx = mid, ww = Math.min(W - wx, nar ? 60 : 110); x.fillStyle = '#5b6b84'; x.fillRect(wx, ice - k * 1.95, ww, k * 1.95); x.strokeStyle = '#cfd8e6'; x.lineWidth = 2; x.strokeRect(wx, ice - k * 1.95, ww, k * 1.95); for (let r = 1; r < 7; r++) { const yy = ice - k * 1.95 * r / 7; line(x, [[wx, yy], [wx + ww, yy]], 'rgba(207,216,230,.45)', 1.2); for (let c = r % 2 ? 0.25 : 0.75; c < 1; c += 0.5) line(x, [[wx + ww * c, yy], [wx + ww * c, yy + k * 1.95 / 7]], 'rgba(207,216,230,.45)', 1.2); } txt(x, 'wall', wx + ww / 2, ice + (nar ? 19 : 26), { a: 'center', s: nar ? 13 : 15, w: 700 }); }
+  else skater(x, x2, ice, k, -1, pose(r2, 2), LOOK[1], '2', LS('m2') ? load(m2) : 0, pushing ? 'flat' : 'smile');
+  skater(x, x1, ice, k, 1, pose(r1, 1), LOOK[0], '1', load(m1), pushing ? 'flat' : 'smile');
+  const ly = ice + (nar ? 19 : 26); txt(x, f(m1, 0) + ' kg', x1 + k * 0.17, ly, { a: 'right', s: nar ? 13 : 15, w: 700, c: C.OR }); if (!wall) txt(x, (LS('m2') ? f(m2, 0) : '?') + ' kg', x2 - k * 0.17, ly, { a: 'left', s: nar ? 13 : 15, w: 700, c: '#7fdcfb' });
+
+  /* equal arrows during the push, velocity arrows afterwards */
+  const fy = ice - k * 1.78 - (nar ? 20 : 30), L = F / 160 * (nar ? 74 : 150) + 12; if (pushing || !t) { if (!t) x.globalAlpha = 0.38; const s1 = x1 - k * 0.12, s2 = wall ? mid + 8 : x2 + k * 0.12; arrow(x, s1, fy, s1 - L, fy, C.OR, nar ? 4 : 5); arrow(x, s2, fy, s2 + L, fy, C.CY, nar ? 4 : 5); const o = { s: nar ? 15 : 17 }; sym(x, 'F', wall ? 'wall on 1' : '2 on 1', s1 - L / 2, fy - (nar ? 16 : 20), { ...o, a: 'center', c: C.OR }); sym(x, 'F', wall ? '1 on wall' : '1 on 2', s2 + L / 2, fy - (nar ? 16 : 20), { ...o, a: 'center', c: C.CY }); x.globalAlpha = 1; }
+  else if (after) { const vs = Math.min(nar ? 42 : 90, (nar ? 66 : 120) / Math.max(V1, V2)), a = (px, v, d, col) => { const l = Math.max(8, v * vs); arrow(x, px - d * l / 2, fy, px + d * l / 2, fy, col, nar ? 3.4 : 4); sym(x, 'v', '', px, fy - (nar ? 13 : 17), { a: 'center', s: nar ? 14 : 17, c: col }); }; a(x1, V1, -1, C.OR); if (!wall) a(x2, V2, 1, C.CY); }
+  const say = !t ? 'Ready: faint arrows show the push to come' : pushing ? 'Pushing: a force on each of them' : wall ? 'Gliding: no forces along the ice' : 'Gliding apart: no forces along the ice'; txt(x, say, W / 2, nar ? 13 : 20, { a: 'center', s: nar ? 13 : 15, w: 700, c: pushing ? C.YE : C.TM });
+
+  /* graphs: force on each, velocity of each */
+  const gy = ice + (nar ? 60 : 88), gh = H - gy - (nar ? 36 : 46), gw = W / 2 - (nar ? 48 : 84), xs = step(end, nar ? 3 : 4), xm = Math.max(Math.ceil(end / xs - 0.02) * xs, xs), fm = Math.ceil(F * 1.15 / 20) * 20, vm0 = Math.max(V1, V2) * 1.15, vs = step(vm0, 2), vm = Math.ceil(vm0 / vs) * vs, dec = s => Math.max(0, -Math.floor(Math.log10(s) + 1e-6));
+  const gr = (gx, title, y1, yt, fy2, tr) => { const q = axes(x, { x: gx, y: gy, w: gw, h: gh, x0: 0, x1: xm, y0: -y1, y1, xt: xs, yt, s: nar ? 11 : 12, fx: v => v > 1e-9 ? f(v, dec(xs)) : '0', fy: fy2 }); txt(x, title, gx - (nar ? 26 : 38), gy - (nar ? 13 : 18), { s: nar ? 12 : 13.5, w: 700 }); if (t > 0) tr(q); return q; };
+  const now = Math.max(t, 0.001), fseries = s => { const p = [[0, 0], [0, s * F]]; if (now < tp) p.push([now, s * F]); else p.push([tp, s * F], [tp, 0], [now, 0]); return p; }, vseries = (s, V) => now < tp ? [[0, 0], [now, s * V * now / tp]] : [[0, 0], [tp, s * V], [now, s * V]], plot = (q, p, col) => { const z = p.map(([a, b]) => [q.px(a), q.py(b)]); line(x, z, col, 3); disc(x, ...z[z.length - 1], nar ? 3.6 : 4.5, col, '#fff', 1.4); };
+  gr(nar ? 38 : 60, nar ? 'Force on each (N)' : 'Force on each one (N)', fm, fm, v => v ? f(v, 0) : '0', q => { plot(q, fseries(1), C.CY); plot(q, fseries(-1), C.OR); }); gr(W / 2 + (nar ? 36 : 60), nar ? 'Velocity (m/s)' : 'Velocity of each one (m/s)', vm, vs, v => Math.abs(v) > 1e-9 ? f(v, dec(vs)) : '0', q => { plot(q, vseries(1, V2), C.CY); plot(q, vseries(-1, V1), C.OR); });
+  txt(x, 'Time (s)', W - (nar ? 12 : 24), H - (nar ? 9 : 13), { a: 'right', s: nar ? 11.5 : 13, c: C.TM }); txt(x, 'Time (s)', (nar ? 38 : 60) + gw, H - (nar ? 9 : 13), { a: 'right', s: nar ? 11.5 : 13, c: C.TM });
+
+  const o2 = wall ? 'wall' : 'skater 2', v1 = t <= 0 ? 0 : Math.min(1, t / tp) * V1, v2 = t <= 0 ? 0 : Math.min(1, t / tp) * V2;
+  LP('Push on 1', f(F, 0) + ' N'); LP('Pushed 1', f(a1, 2) + ' m/s²'); LP('Pushed 2', f(a2, 2) + ' m/s²');
+  tiles($('out'), [['Force on skater 1', pushing ? unit(f(F, 0), 'N [W]') : unit('0', 'N')], ['Force on ' + o2, pushing ? unit(f(F, 0), 'N [E]') : unit('0', 'N')], ['Acceleration of 1', pushing ? unit(f(a1, 2), 'm/s² [W]') : unit('0', 'm/s²')], ['Acceleration of ' + (wall ? 'wall' : '2'), pushing && !wall ? unit(f(a2, 2), 'm/s² [E]') : unit('0', 'm/s²')], ['Speed of 1', unit(f(v1, 2), 'm/s')], ['Speed of ' + (wall ? 'wall' : '2'), unit(f(v2, 2), 'm/s')]], wall ? 'The wall is fixed to Earth, which is far too massive to notice the push.' : 'a = ΣF / m for each skater on its own');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'rerun',
+  predict: [
+    { control: 'm2', from: 30, to: 100, base: { pre: '#to [data-v=s] | #who [data-v="1"]', m1: 55, ff: 85 }, read: 'Push on 1', name: 'the force on skater 1 during the push', say: 'Skater 1 pushes skater 2 with 85 N. Skater 2’s mass goes from 30 kg to 100 kg.' },
+    { control: 'm2', from: 30, to: 100, base: { pre: '#to [data-v=s] | #who [data-v="1"]', m1: 55, ff: 85 }, read: 'Pushed 2', name: 'the acceleration of skater 2 during the push', say: 'Skater 1 pushes skater 2 with 85 N. Skater 2’s mass goes from 30 kg to 100 kg.' },
+    { control: 'pre', from: '#who [data-v="1"]', to: '#who [data-v="2"]', base: { pre: '#to [data-v=s]', m1: 55, m2: 65, ff: 85 }, read: 'Pushed 1', name: 'the acceleration of skater 1 during the push', say: 'Skater 2 does the pushing instead of skater 1, with the same 85 N.' },
+  ],
+  mystery: { control: 'm2', name: 'the mass of skater 2', unit: 'kg', base: { pre: '#to [data-v=s]' }, lock: ['#to'], how: 'Pause during the push and use the readings, or compare the two speeds afterwards.' },
+  real: { 'Force on skater 1': 0.02, 'Force on skater 2': 0.02, 'Force on wall': 0.02, 'Acceleration of 1': 0.03, 'Acceleration of 2': 0.03, 'Speed of 1': 0.02, 'Speed of 2': 0.02 },
+  table: { first: [{ name: 'Skater 1 pushes', get: () => Lab.picked('#to button') }, { name: 'Pushing', get: () => Lab.picked('#who button') }], read: ['Force on skater 1+', 'Force on skater 2+', 'Acceleration of 1+', 'Acceleration of 2+', 'Speed of 1', 'Speed of 2'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/third-law.js?v=7"></script>
+</body>
+</html>
