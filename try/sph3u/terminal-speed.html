@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skydiver and terminal speed · SPH3U</title>
+<meta name="description" content="Jump from a plane and watch air resistance grow until it matches gravity, or catch Mr. Li’s falling pizza and land without spilling his coffee.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=90"></script>
+<script src="../assets/site.js?v=143"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A skydiver jumping from a moving propeller plane, with force arrows for gravity and air resistance, beside graphs of speed and force against time."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Mr.&nbsp;Li spreads out to fall as slowly as his pizza. What happens to his mass, his area and the force of gravity on him?</span></p>
+      <p><b>Try</b> <span>Before each try, write F<sub>air</sub> = F<sub>g</sub> and solve for what you need. Watch the two forces as his speed settles.</span></p>
+      <p><b>Explain</b> <span>He grabs the pizza and gets heavier, yet their speed stays the same. How can that be?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>The skydiver falls at a steady 42 m/s. Which is larger then, gravity or air resistance?</span></p>
+      <p><b>Try</b> <span>Wait until the speed levels off, then open the parachute. Watch both force arrows and both graphs.</span></p>
+      <p><b>Explain</b> <span>Why does air resistance change during the fall? As the parachute opens, which way does the skydiver accelerate, and which way do they still move?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Skydiver and terminal speed</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl" id="ka"><label for="ga">Mr. Li’s body area&nbsp;A <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.2" max="0.8" step="0.01" value="0.2"></div>
+    <div class="ctl" id="kc" hidden><label for="gc">Parachute area&nbsp;A <output id="gco"></output></label><input type="range" id="gc" autocomplete="off" min="10" max="60" step="0.5" value="10"></div>
+    <div class="ctl" id="kh" hidden><label for="gh">Fully open at a height&nbsp;h <output id="gho"></output></label><input type="range" id="gh" autocomplete="off" min="100" max="1200" step="5" value="100"></div>
+    <div class="row gask" id="gask" role="group" aria-label="Your answer" hidden><button class="btn" type="button"></button><button class="btn" type="button"></button><button class="btn" type="button"></button></div>
+    <div class="row" id="grow"><button class="btn acc" id="ggo">Jump!</button><button class="btn" id="gnew">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    </div>
+    <div class="forS">
+    <p class="note">A skydiver jumps from a moving plane 4000 m above the ground. The view moves along with the skydiver, and the graphs show only the downward motion. A heavier skydiver carries a bigger pack.</p>
+    <div class="row"><button class="btn acc" id="go">Jump</button><button class="btn" id="ch">Open parachute</button><button class="btn" id="re">Reset</button></div>
+    <div class="ctl"><label for="mm">Mass m <output id="mmo"></output></label><input type="range" id="mm" min="45" max="110" step="5" value="75"></div>
+    <div class="ctl"><label for="ar">Area facing the air A <output id="aro"></output></label><input type="range" id="ar" min="0.2" max="0.8" step="0.05" value="0.7"></div>
+    <label class="sw">Take away the air <input type="checkbox" id="na"></label>
+    <label class="sw">Fast forward <input type="checkbox" id="ff"></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Uses F<sub>air</sub> = ½ρC<sub>d</sub>Av² with <span class="nb">ρ = 1.2 kg/m³</span>, C<sub>d</sub> = 1.0 for Mr.&nbsp;Li and for the boxes, 1.5 for the parachute, and <span class="nb">g = 9.81 m/s²</span>. Under the open parachute, only the air resistance on the parachute is counted. He moves sideways as fast as the wind. Long stretches play faster than real time. People are drawn larger than the distances around them.</p></div><div class="forS"><p>Uses F<sub>air</sub> = ½ρC<sub>d</sub>Av² with <span class="nb">ρ = 1.2 kg/m³</span>, C<sub>d</sub> = 1.0 for the skydiver and 1.5 for a 30 m² parachute, and <span class="nb">g = 9.81 m/s²</span>. The sideways speed from the plane, which the air soon takes away, is left out of the numbers. The first 3 s run at real speed, then 3 times as fast.</p></div></footer>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script>
+{
+Sfx.use('wind', 'plane', 'cloth', 'canopy', 'turf');
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, line, arrow, sym, disc, step, axes, tiles, unit, set, loop , LS, LR, LP } = Kit;
+const g = 9.81, RHO = 1.2, TOP = 4000, AUTO = 900; let t = 0, v = 0, y = TOP, on = false, chute = 0, open = false, auto = false, hist = [], fallen = 0, a = g, Fa = 0, u = 45, lag = 0, side = 0, clock = 0, peek = -9, was = TOP;
+const reset = () => { t = v = chute = fallen = Fa = lag = 0; u = 45; a = g; y = TOP; on = open = auto = false; hist = []; Sfx.cut(); };
+$('go').onclick = () => { if (y <= 0 || stuck()) reset(); on = !on; if (!on) Sfx.cut(); }; $('re').onclick = reset; $('ch').onclick = () => { if (t > 0 && !$('na').checked) open = true; }; $('na').onchange = reset;
+/* moving a slider before the jump shows the falling position for a moment */
+$('mm').oninput = $('ar').oninput = () => { peek = clock; };
+const stuck = () => $('na').checked && y <= AUTO;
+/* one side-view body, facing right, in three poses with the same limb lengths: crouched in the doorway, falling, and hanging from the parachute */
+const POSE = {
+  door: { hip: [-6, 14], sh: [13, -19], hd: [21, -33], l1: [[14, 15], [3, 34]], l2: [[10, 20], [-7, 34]], a1: [[17, -3], [31, -13]], a2: [[27, -20], [31, -35]], tilt: 0 },
+  fall: { hip: [-22, 0], sh: [16, 0], hd: [31, 3], l1: [[-40, 3], [-50, -12]], l2: [[-38, -4], [-46, -20]], a1: [[30, -1], [42, -15]], a2: [[28, -8], [36, -24]], tilt: 0 },
+  hang: { hip: [-3, 18], sh: [2, -19], hd: [5, -34], l1: [[5, 36], [0, 54]], l2: [[1, 37], [-9, 53]], a1: [[17, -15], [25, -31]], a2: [[-12, -27], [-12, -44]], tilt: 0 },
+};
+const turned = (P, w) => { const c = Math.cos(w), s = Math.sin(w), R = ([a, b]) => [a * c - b * s, a * s + b * c], o = { tilt: w }; for (const k in P) if (k !== 'tilt') o[k] = typeof P[k][0] === 'number' ? R(P[k]) : P[k].map(R); return o; };
+/* joints turn between two poses, so no limb shrinks on the way; legs swing down past the body, back (1) or forward (-1). With arms, from 0 to 1, the arms turn along with the head and clear of the face at their own pace */
+const near = d => Math.atan2(Math.sin(d), Math.cos(d)), blend = (A, B, e, way, arms) => { const hip = A.hip.map((v, i) => mix(v, B.hip[i], e)), part = (fa, fb, a, b, from, leg) => { const p = Math.atan2(a[1] - fa[1], a[0] - fa[0]), q = Math.atan2(b[1] - fb[1], b[0] - fb[0]); let d = ((q - p) % TAU + TAU) % TAU; if (leg ? way < 0 : d > Math.PI) d -= TAU; let t = d * e; if (leg === 0 && arms !== undefined) { const h = near(Math.atan2(B.hd[1] - B.sh[1], B.hd[0] - B.sh[0]) - Math.atan2(A.hd[1] - A.sh[1], A.hd[0] - A.sh[0])); t = h * e + near(d - h) * arms; } const l = mix(Math.hypot(a[0] - fa[0], a[1] - fa[1]), Math.hypot(b[0] - fb[0], b[1] - fb[1]), e); return [from[0] + l * Math.cos(p + t), from[1] + l * Math.sin(p + t)]; };
+  const sh = part(A.hip, B.hip, A.sh, B.sh, hip), two = (k, j, at, leg) => { const m = part(A[j], B[j], A[k][0], B[k][0], at, leg); return [m, part(A[k][0], B[k][0], A[k][1], B[k][1], m, leg)]; };
+  return { hip, sh, hd: part(A.sh, B.sh, A.hd, B.hd, sh), l1: two('l1', 'hip', hip, 1), l2: two('l2', 'hip', hip, 1), a1: two('a1', 'sh', sh, 0), a2: two('a2', 'sh', sh, 0), tilt: mix(A.tilt, B.tilt, e) }; };
+function diver(x, cx, cy, s, P, m) {
+  const pk = mix(7, 24, (m - 45) / 65), dx = P.sh[0] - P.hip[0], dy = P.sh[1] - P.hip[1], L = Math.hypot(dx, dy), E = '#fff', SUIT = '#ff9f43', FAR = '#c9791f', e = 1.5; x.save(); x.translate(cx, cy); x.scale(s, s); x.lineJoin = x.lineCap = 'round';
+  const part = (path, fill, w = 3) => { x.beginPath(); path(); x.closePath(); x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.fillStyle = fill; x.fill(); };
+  /* boots point forward from the shin, or lie flat when both feet are on the floor of the plane; gloves are round */
+  const flat = clamp(1 - Math.abs(P.l1[1][1] - P.l2[1][1]) / 3, 0, 1);
+  const leg = (q, suit, boot) => { const [k, a] = q, l = Math.hypot(a[0] - k[0], a[1] - k[1]) || 1, d = [(a[0] - k[0]) / l, (a[1] - k[1]) / l], f = [mix(d[1] * 0.85 + d[0] * 0.4, 0.95, flat), mix(-d[0] * 0.85 + d[1] * 0.4, 0.03, flat)], toe = [a[0] + f[0] * 7.5, a[1] + f[1] * 7.5]; People.limb(x, [P.hip, k, a], 11, 7.4, suit, E, e); People.limb(x, [[a[0] - d[0] * 4.5, a[1] - d[1] * 4.5], [a[0] + d[0] * 0.6, a[1] + d[1] * 0.6], toe], 8.2, 6.2, boot, E, e); };
+  const arm = (q, suit, glove) => { const [k, a] = q; People.limb(x, [P.sh, k, [mix(k[0], a[0], 0.86), mix(k[1], a[1], 0.86)]], 8.6, 6, suit, E, e); disc(x, a[0], a[1], 4, glove, E, 1.5); };
+  leg(P.l2, FAR, '#20293a'); arm(P.a2, FAR, '#2b3750');
+  /* pack, then a slim body with a harness strap */
+  x.save(); x.translate(...P.hip); x.rotate(Math.atan2(dy, dx)); part(() => { rr(x, 5, -5 - pk, 28, pk + 2, 5); }, '#33415c'); if (pk > 10) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(10, -5 - pk * 0.5); x.lineTo(28, -5 - pk * 0.5); x.stroke(); }
+  part(() => { x.moveTo(-2, -5.6); x.quadraticCurveTo(L * 0.35, -6, L * 0.6, -7.8); x.quadraticCurveTo(L + 3, -8.4, L + 5.4, -3.4); x.lineTo(L + 5.4, 3.4); x.quadraticCurveTo(L + 1, 8, L * 0.62, 7.6); x.quadraticCurveTo(L * 0.3, 6, -2, 5.6); x.quadraticCurveTo(-8.5, 0, -2, -5.6); }, SUIT);
+  x.strokeStyle = '#33415c'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(L * 0.28, -5.6); x.quadraticCurveTo(L * 0.62, 5.4, L + 3.4, 2.2); x.stroke(); x.restore();
+  leg(P.l1, SUIT, '#2b3750');
+  /* neck and head: face in profile, helmet with a chin strap, goggles */
+  People.limb(x, [[mix(P.sh[0], P.hd[0], 0.3), mix(P.sh[1], P.hd[1], 0.3)], [mix(P.sh[0], P.hd[0], 0.7), mix(P.sh[1], P.hd[1], 0.7)]], 7, 7, '#e8b98f', E, e);
+  x.save(); x.translate(...P.hd); x.rotate(P.tilt); const r = 9.3;
+  part(() => { x.moveTo(-0.55 * r, 0.6 * r); x.quadraticCurveTo(-1 * r, 0, -0.7 * r, -0.7 * r); x.lineTo(0.8 * r, -0.5 * r); x.lineTo(0.88 * r, 0); x.quadraticCurveTo(1.12 * r, 0.24 * r, 1 * r, 0.32 * r); x.lineTo(0.88 * r, 0.36 * r); x.quadraticCurveTo(0.96 * r, 1 * r, 0.36 * r, 1.02 * r); x.quadraticCurveTo(-0.2 * r, 1.02 * r, -0.55 * r, 0.6 * r); }, '#e8b98f');
+  x.strokeStyle = '#33415c'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(-0.34 * r, 0.3 * r); x.lineTo(0.24 * r, 0.98 * r); x.stroke();
+  part(() => { x.moveTo(0.98 * r, -0.3 * r); x.quadraticCurveTo(0.9 * r, -1.24 * r, -0.05 * r, -1.24 * r); x.quadraticCurveTo(-1.18 * r, -1.2 * r, -1.14 * r, -0.05 * r); x.quadraticCurveTo(-1.1 * r, 0.5 * r, -0.62 * r, 0.52 * r); x.lineTo(-0.2 * r, 0.4 * r); x.quadraticCurveTo(-0.06 * r, 0, 0.02 * r, -0.3 * r); }, '#e5484d', 2.6);
+  x.strokeStyle = '#1b2436'; x.lineWidth = 1.9; x.beginPath(); x.moveTo(-1.02 * r, -0.12 * r); x.lineTo(0.42 * r, -0.1 * r); x.stroke(); rr(x, 0.32 * r, -0.36 * r, 0.62 * r, 0.52 * r, 2); x.fillStyle = '#9fd4ff'; x.fill(); x.strokeStyle = '#1b2436'; x.lineWidth = 1.6; x.stroke(); disc(x, 0.68 * r, -0.08 * r, 1.05, '#141b29', null);
+  x.strokeStyle = '#141b29'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(0.46 * r, 0.56 * r); x.quadraticCurveTo(0.64 * r, 0.8 * r, 0.84 * r, 0.6 * r); x.stroke(); x.restore();
+  arm(P.a1, SUIT, '#33415c');
+  /* no outline where the sleeve joins the suit: only the underside of the arm keeps its line */
+  { const [k] = P.a1, l = Math.hypot(k[0] - P.sh[0], k[1] - P.sh[1]) || 1, u = [(k[0] - P.sh[0]) / l, (k[1] - P.sh[1]) / l], w = [-dx / L, -dy / L], q = [P.sh[0] + w[0] * 3.4, P.sh[1] + w[1] * 3.4]; x.strokeStyle = SUIT; x.lineWidth = 8.6; x.beginPath(); x.moveTo(P.sh[0] + u[0] * 2, P.sh[1] + u[1] * 2); x.lineTo(P.sh[0], P.sh[1]); x.lineTo(...q); x.stroke(); disc(x, P.sh[0] + w[0] * 1.2, P.sh[1] + w[1] * 1.2, 6, SUIT, null); }
+  x.restore();
+}
+/* an umbrella-shaped canopy: ribs from the top to the tips, a scalloped edge, and lines from every tip to the harness. o runs from 0, a bundle, to 1, full of air */
+function canopy(x, cx, cy, s, o) {
+  const e = clamp((o - 0.12) / 0.7, 0, 1), k = e * e * (3 - 2 * e), w = 84 * (0.09 + 0.91 * k + 0.07 * Math.sin(Math.PI * e) * e), h = mix(30, 56, k), rim = mix(-58, -98, clamp(o / 0.3, 0, 1)), n = 8, tip = i => { const a = Math.PI * i / n; return [-w * Math.cos(a), rim + w * 0.15 * Math.sin(a)]; }, rib = (i, a) => { const t = tip(i); return [t[0] * Math.sin(a), rim - h + (t[1] - rim + h) * (1 - Math.cos(a))]; };
+  x.save(); x.translate(cx, cy); x.scale(s, s);
+  for (let i = 0; i <= n; i++) line(x, [tip(i), [i < n / 2 ? -3 : 5, -21]], 'rgba(233,238,246,.75)', 1.1);
+  x.fillStyle = '#0d3a55'; x.beginPath(); x.ellipse(0, rim, w * 0.98, w * 0.13, 0, 0, TAU); x.fill();
+  for (let i = 0; i < n; i++) { const A = tip(i), B = tip(i + 1), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2 - Math.hypot(A[0] - B[0], A[1] - B[1]) * 0.42 - 2; x.beginPath(); x.moveTo(0, rim - h); for (let q = 1; q <= 12; q++) x.lineTo(...rib(i, Math.PI / 2 * q / 12)); x.quadraticCurveTo(mx, my, ...B); for (let q = 12; q >= 0; q--) x.lineTo(...rib(i + 1, Math.PI / 2 * q / 12)); x.closePath(); x.fillStyle = i % 2 ? '#e9eef6' : '#22b8f0'; x.fill(); x.strokeStyle = '#0a101d'; x.lineWidth = 1.2; x.lineJoin = 'round'; x.stroke(); }
+  disc(x, 0, rim - h, 2.6, '#e9eef6', '#0a101d', 1); x.restore();
+}
+/* side view of a small high-wing plane flying right; px, py is the doorway, k pixels per metre, about 8.4 m long */
+function plane(x, px, py, k, spin) {
+  const P = q => [px + q[0] * k, py - q[1] * k], shape = (p, c, o = '#fff', w = 1.6) => { x.beginPath(); p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...P(q))); x.closePath(); x.lineJoin = 'round'; x.fillStyle = c; x.fill(); if (o) { x.strokeStyle = o; x.lineWidth = w; x.stroke(); } };
+  shape([[-4.5, 0.55], [-4.7, 1.75], [-4.05, 1.75], [-3.1, 0.6]], '#e5484d'); line(x, [P([1.35, -0.7]), P([1.55, -1.2])], '#cfd8e6', Math.max(2, k * 0.09)); line(x, [P([3, -0.45]), P([3.05, -1.2])], '#cfd8e6', Math.max(2, k * 0.09));
+  for (const q of [[1.55, -1.22], [3.05, -1.22]]) disc(x, ...P(q), k * 0.23, '#1b2436', '#fff', 1.4);
+  shape([[-4.6, 0.6], [-1.6, 0.8], [-0.7, 0.95], [1.5, 0.95], [2.15, 0.4], [3.35, 0.25], [3.55, 0], [3.4, -0.5], [2.6, -0.75], [-0.9, -0.75], [-4.5, 0.2]], '#dfe6f0'); shape([[-4.45, 0.42], [-1, 0.02], [3.52, 0.02], [3.48, -0.22], [-1, -0.22], [-4.5, 0.25]], '#e5484d', null);
+  shape([[0.75, 0.75], [1.4, 0.75], [1.88, 0.32], [0.75, 0.32]], '#3f77a8', '#5b6b84', 1.2); shape([[-1.55, 0.62], [-0.72, 0.72], [-0.72, 0.32], [-1.55, 0.32]], '#3f77a8', '#5b6b84', 1.2);
+  shape([[-0.5, 0.8], [0.52, 0.8], [0.52, -0.66], [-0.5, -0.66]], '#141b29', '#5b6b84', 1.4); line(x, [P([0.62, -0.5]), P([1.35, 0.95])], '#aab6c8', Math.max(1.6, k * 0.07)); shape([[-0.35, 1.02], [1.75, 0.98], [1.85, 1.1], [1.6, 1.2], [0.3, 1.18]], '#e5484d'); shape([[-4.75, 0.52], [-3.75, 0.5], [-3.75, 0.62], [-4.7, 0.64]], '#cfd8e6', '#fff', 1.2);
+  const h = 0.98 * Math.cos(spin); x.fillStyle = 'rgba(233,238,246,.2)'; x.beginPath(); x.ellipse(...P([3.68, 0]), k * 0.09, k * 1, 0, 0, TAU); x.fill(); line(x, [P([3.68, h]), P([3.68, -h])], '#e9eef6', Math.max(2, k * 0.09)); disc(x, ...P([3.62, 0]), k * 0.13, '#e5484d', '#fff', 1.2);
+}
+const smooth = q => { q = clamp(q, 0, 1); return q * q * (3 - 2 * q); };
+const DOTS = Array.from({ length: 60 }, () => [Math.random(), Math.random()]), CLOUD = [[0.2, 0.1, 1], [0.75, 0.45, 0.8], [0.3, 0.8, 0.9]];
+
+loop((dt, T) => {
+  if (window.Game && Game.on) return Game.draw(T * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), m = +$('mm').value, A = +$('ar').value, air = !$('na').checked, Fg = m * g;
+  if (on && y > 0 && !stuck()) { const T = dt * ($('ff').checked ? 15 : t < 3 ? 1 : 3), n = Math.ceil(T / 0.01) || 0, h = n ? T / n : 0; for (let i = 0; i < n; i++) { if (air && y < AUTO && !open) { open = true; auto = true; } if (open) chute = Math.min(1, chute + h / 4); const CA = air ? A + 45 * chute ** 3 : 0; Fa = 0.5 * RHO * CA * v * v; a = (Fg - Fa) / m; { const du = 0.5 * RHO * CA / m * Math.hypot(u, v) * u; u = Math.max(0, u - du * h); lag += (45 - u) * h; side += u * h; } v += a * h; y -= v * h; fallen += v * h; t += h; if (!hist.length || t - hist[hist.length - 1][0] > 0.12) hist.push([t, v, Fa]); if (y <= 0) { y = 0; on = false; break; } if (stuck()) { on = false; break; } } }
+  /* the rush of air grows with the speed. With the air taken away there is nothing to hear */
+  if (air) { const pace = $('ff').checked ? 15 : t < 3 ? 1 : 3; /* the cloth streams out, then fills with a whump as the pull peaks, when chute is 0.46: at that moment at every playing speed */ if (on && chute && dt) { if (chute < 0.46) Sfx.hold('cloth', 0.35 + 1.4 * chute, 0.8 + 0.6 * chute); Sfx.soon('fill', 'canopy', (0.46 - chute) * 4 / pace, { rate: pace > 3 ? 1.4 : 1 }); } if (y < 200 && v && dt && was > 0 && (on || y <= 0)) Sfx.soon('land', 'turf', y > 0 ? y / v / pace : 0, { k: v / 10 }); if (on) { Sfx.hold('wind', (v / 52) ** 1.4 + 0.08 * chute, 0.55 + v / 75); if (fallen < 200) Sfx.hold('plane', 0.4 * Math.exp(-fallen / 45), 0.95); } } was = y;
+  if (t === 0) { Fa = 0; a = 0; } if (!t || on) clock += dt; if (!t) side += 45 * dt * 0.35;
+  const landed = y <= 0, vt = Math.sqrt(2 * Fg / (RHO * (A + 45 * chute ** 3))), steady = air && t > 1 && Math.abs(Fg - Fa) < 0.012 * Fg;
+  $('mmo').textContent = f(m, 0) + ' kg'; $('aro').textContent = f(A, 2) + ' m²'; set($('go'), landed || stuck() ? 'Jump again' : on ? 'Pause' : t ? 'Resume' : 'Jump'); $('ch').disabled = !t || open || !air || landed; set($('ch'), open ? 'Parachute open' : 'Open parachute');
+  back(x, W, H);
+
+  /* the sky slides up past the skydiver */
+  const S = { w: W * (nar ? 0.46 : 0.47), h: H }, cx = S.w * (nar ? 0.45 : 0.44), cy = H * 0.53, full = nar ? 0.68 : 1.15, hx = nar ? 10 : 16, k0 = (S.w - hx - (nar ? 24 : 34)) / 8.5, zoom = smooth((t - 0.7) / 2.4), sc = mix(k0 / 59, full, zoom), dx = mix(hx + (nar ? 16 : 24) + 4.75 * k0, cx, zoom), dy = mix(H * (nar ? 0.25 : 0.27), cy, smooth(t / 2.6)), ppm = 59 * sc; x.save(); x.beginPath(); x.rect(0, 0, S.w, H); x.clip();
+  const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#16345c'); sky.addColorStop(1, '#245a86'); x.fillStyle = sky; x.fillRect(0, 0, S.w, H);
+  CLOUD.forEach(([u0, w, k]) => { const span = H + 140, yy = ((w * span - fallen * 1.6 * k) % span + span) % span - 70, wd = S.w + 120, px = ((u0 * S.w - side * 3 * k) % wd + wd) % wd - 60; x.fillStyle = 'rgba(233,241,250,.17)'; for (const [ox, oy, r] of [[-26, 4, 15], [-6, -5, 21], [18, -1, 17], [36, 6, 11]]) { x.beginPath(); x.arc(px + ox * full, yy + oy * full, r * full, 0, TAU); x.fill(); } });
+  if (air) DOTS.forEach(([u0, w]) => { const yy = ((w * H - fallen * 7) % H + H) % H, xx = ((u0 * S.w - side * 7) % S.w + S.w) % S.w, L = clamp(v * 0.32, 0, 15), M = clamp(u * 0.32, 0, 15); line(x, [[xx, yy], [xx + M, yy + L + 1]], 'rgba(200,228,250,.42)', 1.8); });
+  const gp = y * (nar ? 3 : 5), gy = cy + mix(20, 58, smooth(chute / 0.4)) * full + gp; if (gy < H) { x.fillStyle = '#2b6b43'; x.fillRect(0, gy, S.w, H - gy); line(x, [[0, gy], [S.w, gy]], '#8fd3a5', 2.5); }
+  /* the skydiver leaves the doorway; the plane flies on ahead as the air slows the skydiver's sideways motion */
+  const flat = Math.acos(clamp((A - 0.2) / 0.6, 0, 1)) * 0.86, up2 = fallen * ppm; if (dy - up2 > -2 * ppm) plane(x, dx + lag * ppm, dy - up2, ppm, clock * 23);
+  /* crouched and holding the door frame, then out, then flat once clear of the plane; the parachute swings the body upright */
+  const fall = turned(POSE.fall, flat), pose = chute > 0 ? blend(fall, POSE.hang, smooth(chute / 0.4), -1, smooth(chute / 0.08)) : blend(POSE.door, fall, smooth((t - 0.35) / 1.1), 1); if (chute > 0) canopy(x, dx + sc * 1, dy, sc * (nar ? 0.74 : 1), chute); diver(x, dx, dy, sc, pose, m);
+  if (!t && clock - peek < 4) { const al = Math.min(1, 4 - clock + peek); x.globalAlpha = 0.4 * al; diver(x, cx, cy + (nar ? 10 : 16), full, fall, m); x.globalAlpha = al; txt(x, 'falling position', cx, cy + (nar ? 62 : 104), { a: 'center', s: nar ? 12 : 13.5, c: '#cfe3f5' }); x.globalAlpha = 1; }
+  /* height scale */
+  const h0 = nar ? 30 : 46, h1 = H - (nar ? 26 : 34), hy = q => mix(h1, h0, q / TOP); line(x, [[hx, h0], [hx, h1]], '#cfe3f5', 2); for (let q = 0; q <= 4; q++) line(x, [[hx, hy(q * 1000)], [hx + 6, hy(q * 1000)]], '#cfe3f5', 2); x.fillStyle = C.YE; x.beginPath(); x.moveTo(hx + 3, hy(y)); x.lineTo(hx + 13, hy(y) - 6); x.lineTo(hx + 13, hy(y) + 6); x.closePath(); x.fill(); txt(x, '4000 m', nar ? 5 : 8, nar ? 14 : 24, { s: nar ? 12 : 13.5, w: 700 }); txt(x, 'ground', nar ? 5 : 8, H - (nar ? 11 : 15), { s: nar ? 12 : 13.5, w: 700 });
+  /* force arrows, to one scale, beside the skydiver */
+  const ax = S.w - (nar ? 34 : 56), up = cy - (nar ? 34 : 50), k = Math.min((nar ? 62 : 96) / 1080, up / Math.max(Fa, 1)); if (!landed) { x.globalAlpha = t ? 1 : 0.4; arrow(x, ax, cy, ax, cy + Fg * k, C.OR, nar ? 4 : 5); sym(x, 'F', 'g', ax, cy + Fg * k + (nar ? 15 : 20), { a: 'center', c: C.OR, s: nar ? 15 : 18 }); if (Fa > Fg * 0.02) { arrow(x, ax, cy, ax, cy - Fa * k, C.GN, nar ? 4 : 5); sym(x, 'F', 'air', ax, cy - Math.max(Fa * k, 8) - (nar ? 9 : 12), { a: 'center', c: C.GN, s: nar ? 15 : 18 }); } disc(x, ax, cy, nar ? 3 : 4, '#fff', null); x.globalAlpha = 1; }
+  x.restore(); line(x, [[S.w, 0], [S.w, H]], 'rgba(140,165,210,.3)', 1.5);
+
+  /* speed and forces against time */
+  const gx = S.w + (nar ? 38 : 66), gw = W - gx - (nar ? 12 : 28), ph = (H - (nar ? 108 : 146)) / 2, tm = Math.max(60, Math.ceil(t / 30) * 30), xs = step(tm, nar ? 3 : 6), vmx = Math.max(60, Math.ceil(hist.reduce((q, z) => Math.max(q, z[1]), 0) / 20 + 0.2) * 20), g1 = { x: gx, y: nar ? 32 : 46, w: gw, h: ph }, g2 = { x: gx, y: g1.y + ph + (nar ? 40 : 54), w: gw, h: ph };
+  const q1 = axes(x, { ...g1, x0: 0, x1: tm, y0: 0, y1: vmx, xt: xs, yt: step(vmx, nar ? 2 : 3), s: nar ? 11 : 12 }); const fm = Math.ceil(Fg * 2.2 / 500) * 500, q2 = axes(x, { ...g2, x0: 0, x1: tm, y0: 0, y1: fm, xt: xs, yt: step(fm, nar ? 2 : 4), s: nar ? 11 : 12 });
+  txt(x, nar ? 'Speed (m/s)' : 'Speed (m/s), falling', gx - (nar ? 28 : 40), g1.y - (nar ? 15 : 20), { s: nar ? 12 : 13, w: 700, c: C.YE }); txt(x, 'Forces (N)', gx - (nar ? 28 : 40), g2.y - (nar ? 13 : 18), { s: nar ? 12 : 13, w: 700 }); txt(x, 'Time (s)', gx + gw, H - (nar ? 9 : 13), { a: 'right', s: nar ? 12 : 13, c: C.TM });
+  const st = Math.max(1, Math.floor(hist.length / 700)), pts = hist.filter((_, i) => i % st === 0 || i === hist.length - 1); if (pts.length > 1) {
+    if (LS('mm')) line(x, [[q2.px(0), q2.py(Fg)], [q2.px(t), q2.py(Fg)]], C.OR, 2.6, [7, 5]); x.save(); x.beginPath(); x.rect(g2.x, g2.y - 1, g2.w + 2, g2.h + 3); x.clip(); line(x, [[q2.px(0), q2.py(0)], ...pts.map(p => [q2.px(p[0]), q2.py(p[2])])], C.GN, 2.8); x.restore(); if (Fa <= fm) disc(x, q2.px(t), q2.py(Fa), nar ? 4 : 5, C.GN, '#fff', 1.6);
+    line(x, [[q1.px(0), q1.py(0)], ...pts.map(p => [q1.px(p[0]), q1.py(p[1])])], C.YE, 2.8); disc(x, q1.px(t), q1.py(v), nar ? 4 : 5, C.YE, '#fff', 1.6); }
+  sym(x, 'F', 'g', gx + gw - (nar ? 36 : 54), g2.y - (nar ? 12 : 17), { a: 'right', c: C.OR, s: nar ? 13 : 15 }); sym(x, 'F', 'air', gx + gw, g2.y - (nar ? 12 : 17), { a: 'right', c: C.GN, s: nar ? 13 : 15 });
+
+  { const v0 = Math.sqrt(2 * Fg / (RHO * A)); LP('Terminal speed', f(v0) + ' m/s'); LP('Air resistance at terminal speed', f(Fg, 0) + ' N'); LP('Speed after 5 s', f(air ? v0 * Math.tanh(g * 5 / v0) : g * 5) + ' m/s'); LP('Time since the jump', f(t) + ' s'); }
+  const say = !t ? 'Ready to jump: the plane still holds the skydiver up' : landed ? 'Landed at ' + unit(f(v), 'm/s') : stuck() ? 'Stopped at 900 m: with no air, a parachute can’t slow the fall' : !air ? 'Free fall: gravity is the only force' : steady ? 'Terminal speed: the forces balance' : a > 0 ? 'Speeding up' : auto && chute < 1 ? 'A safety device opened the parachute: slowing down' : 'Slowing down';
+  tiles($('out'), [['Speed', unit(f(v), 'm/s')], ['In km/h', unit(f(v * 3.6, 0), 'km/h')], ['Acceleration', landed ? unit('0', 'm/s²') : unit(f(Math.abs(a)), 'm/s²') + (Math.abs(a) < 0.05 ? '' : a > 0 ? ' [down]' : ' [up]')], ['Height', unit(f(y, 0), 'm')], ['What’s happening', say, 1]], 'ΣF = F<sub>g</sub> − F<sub>air</sub> = ma, with down as positive');
+});
+}
+</script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/bungee.js?v=9"></script>
+<style>.panel:not(.gm) .sfx{display:flex}.gask .btn{flex:1 1 92px;padding:0 8px}.gask .btn[aria-pressed=true]{border-color:var(--cy);box-shadow:inset 0 0 0 2px var(--cy)}</style>
+<script src="../assets/pizza-jump.js?v=10"></script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'rerun',
+  predict: [
+    { control: 'mm', from: 50, to: 100, base: { ar: 0.7, na: false, ff: false }, read: 'Terminal speed', name: 'the terminal speed', say: 'The skydiver’s mass doubles, from 50 kg to 100 kg, with the same area.' },
+    { control: 'ar', from: 0.3, to: 0.7, base: { mm: 75, na: false, ff: false }, read: 'Terminal speed', name: 'the terminal speed', say: 'The skydiver goes from a dive to lying flat. The area goes from 0.30 m² to 0.70 m².' },
+    { control: 'ar', from: 0.3, to: 0.7, base: { mm: 75, na: false, ff: false }, read: 'Air resistance at', name: 'the air resistance at terminal speed', say: 'The skydiver goes from a dive to lying flat. The area goes from 0.30 m² to 0.70 m².' },
+    { control: 'mm', from: 50, to: 100, base: { na: true, ff: false }, read: 'Speed after 5', name: 'the speed after 5 s', say: 'There is no air. The mass doubles, from 50 kg to 100 kg.' },
+  ],
+  mystery: { control: 'mm', name: 'the mass of the skydiver', unit: 'kg', tol: 0.08, base: { na: false }, how: 'Let them reach terminal speed. Use the force graph, or the speed with the formula under the demo.' },
+  real: { 'Speed': 0.02, 'Height': 0.01 }, calc: ['In km'],
+  table: { skip: ['ga', 'gc', 'gh'], read: ['Time since', 'Speed', 'Acceleration+', 'Height'] },
+});
+</script>
+</body>
+</html>
