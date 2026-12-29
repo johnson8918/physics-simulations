@@ -183,16 +183,18 @@ function face(x, px, py, r, mood, u, t) {
 Sfx.use('toggle', 'xhum', 'drip', 'sip', 'bang', 'puff');
 
 /* ---- the clock of one try, in seconds. A good brew is sipped, the other ends are shorter */
-const REACH = 0.45, BREW = 0.5, FULL = 2.7, SIP = 3.1, UP = 3.9, OVER = 4.75, POP = 1.7, LAST = { win: 5.7, weak: 3.7, cold: 4.1, hot: 3.6, boom: 2.9 };
+const REACH = 0.45, BREW = 0.5, FULL = 2.7, SIP = 3.1, UP = 3.9, OVER = 4.75, POP = 1.7, LAST = { win: 5.7, weak: 3.7, cold: 4.1, hot: 3.6, boom: 2.9 },
+  /* the picture shows by then that it is a miss, so Try again comes back and the scene goes on behind it (Johnson, Dec 28). The try counts there, and not again at the end */
+  SEEN = { weak: 2.6, cold: 2.3, hot: 1.7, boom: 2.05 };
 const W0 = TAU / 1.5, TAUF = 0.32, SPAN = 3.6;
-const J = { st: 'aim', t: 0, after: 0, D: null, n: 0, bad: 0, v: null, set: false, src: 'ac', j: null, quip: '' }, E = { clock: 0, t0: 0, phi: 0, e: 0, vs: 0, hist: [], runP: 0, runS: 0, blade: 0 };
-let flow = 'I';
+const J = { st: 'aim', t: 0, after: 0, D: null, n: 0, bad: 0, v: null, set: false, src: 'ac', j: null, quip: '', early: false }, E = { clock: 0, t0: 0, phi: 0, e: 0, vs: 0, hist: [], runP: 0, runS: 0, blade: 0 };
+let flow = 'I', pickSrc = () => {};
 const volt = v => (v >= 99.95 ? f(v, 0) : v >= 9.995 ? f(v, 1) : f(v, 2)) + ' V', amp = v => (v >= 9.95 ? f(v, 1) : String(+v.toFixed(2)).replace(/^(\d)$/, '$1.0').replace(/^0\.(\d)$/, '0.$10')) + ' A';
 const QUIP = { win: ['Ahh. Class may now begin.', 'Perfect. No quiz today.', 'That’s my kind of induction.'], weak: ['Is it brewing, or just thinking about it?', 'This is warm water with ambitions.'], cold: [''], hot: ['I said brew, not boil!', 'It smells like a campfire.'], boom: ['I only wanted one cup.', 'My coffee! Also, my eyebrows.'] };
 const NOTE = {
   down: () => `Mr. Li’s coffee maker needs ${unit(J.D.Vs, 'V')}. The supply gives far more. Choose the secondary turns so that it brews.`,
   up: () => `This time the supply gives only ${unit(J.D.Vp, 'V')}, and the coffee maker needs ${unit(J.D.Vs, 'V')}. Choose the secondary turns.`,
-  battery: () => `There are two supplies on the shelf: ${J.D.Vb === 18 ? 'an' : 'a'} ${unit(J.D.Vb, 'V')} battery and ${unit(J.D.Vp, 'V')} AC. Pick one, then choose the secondary turns.`,
+  battery: () => `There are two supplies on the shelf: ${J.D.Vb === 18 ? 'an' : 'a'} ${unit(J.D.Vb, 'V')} battery and ${unit(J.D.Vp, 'V')} AC. Tap one on the machine’s screen, then choose the secondary turns.`,
   primary: () => 'Someone already wound the secondary coil and went home. Choose the primary turns.',
   current: () => `The voltage label fell off. When the coffee brews properly, the primary carries ${unit(amp(J.D.Ip).slice(0, -2), 'A')} and the coffee maker gets ${unit(amp(J.D.Is).slice(0, -2), 'A')}. Choose the secondary turns.`,
   line: () => 'The pole transformer outside feeds this machine straight from the power line. Choose the secondary turns.',
@@ -208,20 +210,21 @@ function fresh() {
 function load(D) {
   J.D = D; J.bad = 0; J.src = D.kind === 'battery' ? 'dc' : 'ac'; J.j = null; const e = $('ga'); e.min = B.MIN; e.max = B.MAX; e.step = 5; e.value = B.MIN; e.style.setProperty('--p', '0%'); J.set = false; if (box()) box().value = '';
   set($('gal'), D.ask === 'Np' ? `Primary turns ${S2('N', 'p')}` : `Secondary turns ${S2('N', 's')}`); set($('gnote'), NOTE[D.kind]()); $('gout').innerHTML = '';
-  $('gsrc').hidden = D.kind !== 'battery'; if (D.kind === 'battery') { $('gsrc').querySelectorAll('button').forEach(b => { b.textContent = b.dataset.v === 'dc' ? `${D.Vb} V battery` : `${D.Vp} V AC`; b.setAttribute('aria-pressed', b.dataset.v === J.src); }); }
+  if (D.kind === 'battery') { $('gsrc').querySelectorAll('button').forEach(b => { (b.querySelector('b') || b).textContent = b.dataset.v === 'dc' ? `${D.Vb} V battery` : `${D.Vp} V AC`; b.setAttribute('aria-pressed', b.dataset.v === J.src); }); }
   $('gsr').textContent = [D.line ? `The pole transformer is on a 27.6 kV line, with ${D.line.Np} primary turns and ${D.line.Ns} secondary turns.` : D.kind === 'battery' ? '' : `Primary voltage ${D.Vp} V AC.`, D.ask === 'Ns' ? `Primary turns ${D.Np}.` : `Secondary turns ${D.Ns}.`, D.kind === 'current' ? '' : `Voltage needed ${D.Vs} V.`].join(' ');
   E.hist = []; E.phi = E.vs = E.e = 0; ready();
 }
 function goal() { const D = J.D; return D.kind === 'current' ? `Give the coffee maker ${amp(D.Is)}` : `Give the coffee maker ${D.Vs} V`; }
-function ready() { J.st = 'aim'; J.t = J.after = 0; J.j = null; $('ggo').textContent = 'Switch on'; $('gnew').hidden = false; $('ggo').disabled = $('gnew').disabled = false; Game.say(goal()); }
+function ready() { J.early = false; J.st = 'aim'; J.t = J.after = 0; J.j = null; $('ggo').textContent = 'Switch on'; $('gnew').hidden = false; $('ggo').disabled = $('gnew').disabled = false; Game.say(goal()); }
 function go() {
-  if (J.st === 'run') return; if (J.st === 'won') return fresh(); if (J.st === 'lost') { ready(); $('gout').innerHTML = ''; const b = box(); if (b && !matchMedia('(pointer:coarse)').matches) b.focus({ preventScroll: true }); return; }
+  if (J.st === 'run' && !J.early) return; if (J.st === 'won') return fresh(); if (J.st === 'lost' || J.early) { ready(); $('gout').innerHTML = ''; const b = box(); if (b && !matchMedia('(pointer:coarse)').matches) b.focus({ preventScroll: true }); return; }
   if (!J.set) { Game.no('Choose the turns first'); return; }
   const n = val(); if (Math.abs(n - Math.round(n)) > 1e-9) { Game.no('A coil needs a whole number of turns'); return; }
   J.v = n; J.j = B.judge(J.D, n, J.src); J.st = 'run'; J.t = reduce ? LAST[J.j.how] : 1e-3; J.after = 0; J.quip = QUIP[J.j.how][(J.n + J.bad) % QUIP[J.j.how].length]; E.t0 = E.clock; E.hist = []; $('ggo').disabled = $('gnew').disabled = true; $('gout').innerHTML = ''; Game.say('Brewing...'); Sfx.play('toggle');
 }
-function verdict() {
-  const { D, j } = J, cur = D.kind === 'current', got = cur ? `The coffee maker gets ${amp(j.Is)}` : j.src === 'dc' ? '0 V' : volt(j.Vs), need = cur ? '' : ` It needs ${D.Vs} V.`; J.st = j.won ? 'won' : 'lost';
+function verdict(soon) {
+  if (J.early) { J.early = false; J.st = 'lost'; return; }
+  const { D, j } = J, cur = D.kind === 'current', got = cur ? `The coffee maker gets ${amp(j.Is)}` : j.src === 'dc' ? '0 V' : volt(j.Vs), need = cur ? '' : ` It needs ${D.Vs} V.`; if (soon) J.early = true; else J.st = j.won ? 'won' : 'lost';
   Game.done(j.won); Game.say(got + ': ' + { win: 'a perfect brew!', weak: 'not quite enough.' + need, cold: (j.src === 'dc' ? 'nothing brews.' : 'cold drips.') + need, hot: 'too much!' + need, boom: 'boom!' + need }[j.how], j.won ? 'win' : 'miss');
   $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = j.won ? 'Next round' : 'Try again'; $('gnew').hidden = j.won; if (j.won) return work(); J.bad++; hint();
 }
@@ -240,8 +243,8 @@ function work() { /* after a good brew: his equation with this round's numbers *
     : D.kind === 'current' ? eq([`${N} = ${S2('I', 'p')}/${S2('I', 's')}`, `${S2('N', 's')} = ${S2('N', 'p')}(${S2('I', 'p')}/${S2('I', 's')}) = (${D.Np})(${amp(D.Ip).slice(0, -2)}/${amp(D.Is).slice(0, -2)})`], 0, `${S2('N', 's')} = ${end}`)
     : eq([...(D.line ? [`Pole: ${S2('V', 's')} = (${q(D.line.V)})(${D.line.Ns}/${D.line.Np}) = ${D.Vp} V`] : []), `${V} = ${N}`, `${S2('N', 's')} = ${S2('N', 'p')}(${S2('V', 's')}/${S2('V', 'p')}) = (${D.Np})(${D.Vs}/${D.Vp})`], 0, `${S2('N', 's')} = ${end}`);
 }
-const changed = () => { if (J.st === 'lost') { ready(); $('gout').innerHTML = ''; } else if (J.st === 'aim') Game.say(goal()); };
-$('ggo').onclick = go; $('gnew').onclick = () => { if (J.st !== 'run') fresh(); }; $('ga').addEventListener('input', () => { if (J.st === 'run' || J.st === 'won') return; J.set = true; changed(); });
+const changed = () => { if (J.st === 'lost' || J.early) { ready(); $('gout').innerHTML = ''; } else if (J.st === 'aim') Game.say(goal()); };
+$('ggo').onclick = go; $('gnew').onclick = () => { if (J.st !== 'run' || J.early) fresh(); }; $('ga').addEventListener('input', () => { if (J.st === 'run' && !J.early || J.st === 'won') return; J.set = true; changed(); });
 $('gsrc').querySelectorAll('button').forEach(b => { b.onclick = () => { if (J.st === 'run' || J.st === 'won') return; J.src = b.dataset.v; $('gsrc').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); changed(); }; });
 seg($('gflow'), v => { flow = v; });
 
@@ -282,7 +285,7 @@ function plate(x, L) {
   const put = (a, b, X, v, c = C.TX, w = 700) => { const k = sym(x, a, b, X, y, { ...o, c }); txt(x, ' = ' + v, X + k, y, { s, w, c }); return k + width(x, ' = ' + v, s, w); };
   if (D.line) { const k = txt(x, nar ? 'Pole: ' : 'Pole transformer: ', c0, y, { s, w: 800, c: '#9fdcff' }); let q = c0 + k; const it = nar || P.w < 400 ? [['27.6 kV, '], ['N', 'p', D.line.Np + ', '], ['N', 's', D.line.Ns + '']] : [['V', 'p', '27.6 kV,  '], ['N', 'p', D.line.Np + ',  '], ['N', 's', D.line.Ns + '']]; for (const [a, b, v] of it) q += v === undefined ? txt(x, a, q, y, { s, w: 700 }) : put(a, b, q, v); y += row; }
   txt(x, 'Primary coil', c0, y, { s, w: 800, c: PR }); txt(x, 'Secondary coil', c1, y, { s, w: 800, c: SE }); y += row;
-  put('V', 'p', c0, D.line ? '?' : J.src === 'dc' ? D.Vb + ' V battery' : D.Vp + ' V' + (nar && D.kind !== 'battery' ? '' : ' AC')); put('V', 's', c1, D.kind === 'current' ? '?' : D.Vs + ' V' + (nar ? '' : ' needed')); y += row;
+  put('V', 'p', c0, D.line ? '?' : J.src === 'dc' ? D.Vb + (L.W < 385 ? ' V DC' : ' V battery') : D.Vp + ' V' + (nar && D.kind !== 'battery' ? '' : ' AC')); put('V', 's', c1, D.kind === 'current' ? '?' : D.Vs + ' V' + (nar ? '' : ' needed')); y += row;
   put('N', 'p', c0, D.ask === 'Np' ? n : D.Np, D.ask === 'Np' ? YE : C.TX, D.ask === 'Np' ? 800 : 700); put('N', 's', c1, D.ask === 'Ns' ? n : D.Ns, D.ask === 'Ns' ? YE : C.TX, D.ask === 'Ns' ? 800 : 700); y += row;
   if (D.kind === 'current') { put('I', 'p', c0, amp(D.Ip)); put('I', 's', c1, amp(D.Is) + (nar ? '' : ' needed')); }
 }
@@ -323,6 +326,12 @@ function coils(x, L, dt, iP, iS, hot) {
 }
 /* the screen: the field in the core, and the voltage on the coffee maker with the voltage it needs as dashed lines */
 function screen(x, L) {
+  /* before the switch closes, the screen is where the supply is chosen (Johnson, Dec 28). Then it shows what happens */
+  if (J.st === 'aim' && J.D.kind === 'battery') {
+    const { T } = L, cw = $('view').offsetWidth || L.W, z = L.W / cw, big = T.w > 330 * z, row = big || T.h < 60 * z, sm = cw < 600, bw = (big ? sm ? 104 : 140 : 66) * z, g = (big ? 10 : T.w < 130 * z ? 3 : 5) * z, y = row ? T.y + T.h / 2 + (big ? 1 : 2) : T.y + T.h - Math.max(26 * z, (T.h - 18 * z) / 2), a = row ? T.x + T.w - bw - g : T.x + T.w / 2;
+    if (row || T.h > 84 * z) txt(x, 'Supply', row ? (T.x + a - bw - g / 2) / 2 : a, row ? y : T.y + 12 * z, { a: 'center', s: (sm ? 13 : 15.5) * z, w: 800, c: '#fff' }); $('gsrc').classList.toggle('gr-n', !big); $('gsrc').classList.toggle('gr-t', T.w < 130 * z); pickSrc([[a - g / 2, y, -1], [a + g / 2, y, 1]], sm); return;
+  }
+  pickSrc(null);
   const { T, nar, side } = L, s = nar ? 12.5 : 13.5, half = side ? T.w / 2 : T.h / 2, on = J.j && J.st !== 'aim', A = [{ i: 1, c: PUR, n: nar ? 'Field' : 'Field in the core', top: 1 }, { i: 2, c: SE, n: '', top: 2.35 }];
   A.forEach((q, k) => { const a = T.x + (side ? k * half : 0) + (nar ? 7 : 11), b = T.y + (side ? 0 : k * half), w = (side ? half : T.w) - (nar ? 14 : 22), h = side ? T.h : half, y = b + (nar ? 11 : 13), t0 = b + (nar ? 20 : 24), t1 = b + h - (nar ? 4 : 7), m = (t0 + t1) / 2, u = (t1 - t0) / 2;
     if (k) { const o = { s, w: 700, vec: false, c: SE }, z = sym(x, 'V', 's', a, y, o); let end = a + z; if (on) end += txt(x, ' = ' + (J.j.src === 'dc' ? E.e < 0.02 ? '0 V' : volt(E.vs * J.D.Vs) : volt(J.j.Vs)), a + z, y, { s, w: 700, c: SE }); { const q = nar || end + 12 + width(x, 'dashed: needed', 12.5, 600) > a + w ? 11.5 : 12.5; if (end + 9 + width(x, 'dashed: needed', q, 600) < a + w) txt(x, 'dashed: needed', a + w, y, { a: 'right', s: q, w: 600, c: DIM }); } for (const v of [1, -1]) line(x, [[a, m - v / q.top * u], [a + w, m - v / q.top * u]], '#e9eef6', 1.3, [5, 4]); } else txt(x, q.n, a, y, { s, w: 700, c: PUR });
@@ -382,8 +391,8 @@ function pole(g, a, b, w, h) { const px = a + w * 0.3, y = b + h * 0.2; g.save()
 /* ---- one frame */
 function draw(dt, clock) {
   const { x, W, H, nar } = fit($('view'), 0.65, 0.95, 560), D = J.D, L = plan(W, H, nar), { cy, base, lh, lx, ly, mk, strip } = L, clk = reduce ? 0.4 : clock;
-  if (J.st === 'run') { const end = LAST[J.j.how]; J.t = Math.min(end, J.t + dt); if (J.t >= end) verdict(); else if (J.j.how === 'boom' && J.t >= POP) Game.say('Boom!', 'miss'); } if (J.st === 'won' || J.st === 'lost') J.after += dt;
-  { const b = box(); if (b) { if (!b.brew) { b.brew = true; b.addEventListener('input', () => { if (J.st !== 'run' && J.st !== 'won') { J.set = !!b.value.trim(); changed(); } }); } if (!J.set && J.st === 'aim' && b.value && document.activeElement !== b) b.value = ''; } }
+  if (J.st === 'run') { const end = LAST[J.j.how]; J.t = Math.min(end, J.t + dt); if (J.t >= end) verdict(); else if (J.early) ; else if (!J.j.won && J.t >= SEEN[J.j.how]) verdict(true); else if (J.j.how === 'boom' && J.t >= POP) Game.say('Boom!', 'miss'); } if (J.st === 'won' || J.st === 'lost') J.after += dt;
+  { const b = box(); if (b) { if (!b.brew) { b.brew = true; b.addEventListener('input', () => { if ((J.st !== 'run' || J.early) && J.st !== 'won') { J.set = !!b.value.trim(); changed(); } }); } if (!J.set && J.st === 'aim' && b.value && document.activeElement !== b) b.value = ''; } }
   const [iP, iS] = step(dt), t = J.t, j = J.j, how = j && J.st !== 'aim' ? j.how : '', over = J.st === 'won' || J.st === 'lost', dead = how === 'boom' && t >= POP, warm = j && how ? smooth(t / 0.7) : 0, hot = !how ? 0 : dead ? 0 : j.src === 'dc' ? 0.5 * Math.exp(-t / TAUF) : warm * (j.q > 1.02 ? 1.3 : Math.max(0, j.q) ** 1.5);
   /* kitchen */
   const kind = D.line ? 1 : 0, wx = nar ? W * 0.7 : L.M.x + L.M.w + 26, ww = nar ? W * 0.27 : lx - lh * 0.115 - wx - 14, wy = strip + (nar ? 20 : H * 0.2), wh = nar ? H * 0.17 : Math.min(H * 0.21, base - mk.h - 34 - wy);
@@ -435,6 +444,8 @@ function bubble(x, t, right, py, wmax, to, s, k) {
   x.strokeStyle = INK; x.lineWidth = 5; nib(); x.stroke(); rr(x, -w / 2, -h / 2, w, h, s * 0.8); x.stroke(); x.fillStyle = '#fffaf0'; x.fill(); nib(); x.fill(); rows.forEach((r, i) => txt(x, r, 0, (i - (rows.length - 1) / 2) * s * 1.28 + 1, { a: 'center', s, w: 700, c: INK })); x.restore();
   return [right - w, py, w, h];
 }
-fresh(); Game.setup({ canvas: 'view', aria: 'A kitchen counter with a transformer in a glass-fronted cabinet, wired to a coffee maker. Mr. Li waits beside it. Labels give the voltages and turns.', draw, leave() { Sfx.cut(); if (J.st === 'run') ready(); } });
+$('view').closest('.stage').append($('gsrc')); { const e = document.createElement('style'), art = m => `<svg viewBox="0 0 34 34" aria-hidden="true">${m}</svg>`; e.textContent = '#gsrc.op button{width:140px}#gsrc.op button>svg{width:28px;height:28px}#gsrc.op-s button{width:104px}#gsrc.gr-n button{width:auto;max-width:72px;min-width:50px;padding:3px 5px;font-size:13px;text-align:center}#gsrc.gr-t button{padding:3px 1px;font-size:12px}#gsrc.gr-n button b{margin:auto}#gsrc.gr-n button>svg{display:none}'; document.head.append(e);
+  pickSrc = OnPic('gsrc', 'view', { dc: art('<rect x="3" y="10" width="25" height="15" rx="3" fill="#ffd60a" stroke="#0f1520" stroke-width="2.200"/><path d="M28.500 14.500h2.500v6h-2.500z" fill="#0f1520" stroke="#0f1520" stroke-width="1.500"/><path d="M8 17.500h6M19 17.500h6M22 14.500v6" stroke="#0f1520" stroke-width="2.200" stroke-linecap="round"/>'), ac: art('<circle cx="17" cy="17" r="13" fill="#0e1729" stroke="#fff" stroke-width="2.200"/><path d="M9 17q4-9.500 8 0t8 0" fill="none" stroke="#ffe04a" stroke-width="2.800" stroke-linecap="round"/>') }); }
+fresh(); Game.setup({ canvas: 'view', aria: 'A kitchen counter with a transformer in a glass-fronted cabinet, wired to a coffee maker. Mr. Li waits beside it. Labels give the voltages and turns.', draw, leave() { pickSrc(null); Sfx.cut(); if (J.st === 'run') ready(); } });
 window.BrewTest = { J, E, load, go, B, plan, LAST, POP };
 })();

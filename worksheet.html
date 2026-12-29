@@ -24,8 +24,8 @@ body{margin:0;font-family:"Hanken Grotesk",system-ui,sans-serif}
 <div class="bar"><button type="button" id="print"><svg viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V2h10v6M6 16H3.5A1.5 1.5 0 0 1 2 14.5v-5A1.5 1.5 0 0 1 3.5 8h15A1.5 1.5 0 0 1 20 9.5v5a1.5 1.5 0 0 1-1.5 1.5H16M6 13h10v7H6z"/></svg>Print this worksheet</button><a id="back" href="index.html">Back to the game</a></div>
 <main id="sheet"></main>
 <script src="catalogue.js"></script>
-<script src="assets/stars.js?v=25"></script>
-<script src="assets/worksheets.js?v=23"></script>
+<script src="assets/stars.js?v=26"></script>
+<script src="assets/worksheets.js?v=24"></script>
 <script>
 if (Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('small');
 (() => {
@@ -35,7 +35,7 @@ if (Math.min(screen.width, screen.height) < 600) document.documentElement.classL
   const css = document.createElement('style'); css.textContent = Worksheets.CSS; document.head.append(css);
   document.getElementById('print').onclick = () => print();
   if (!s || !Worksheets.S[name]) { document.getElementById('print').remove(); back.textContent = 'All games'; box.innerHTML = '<p id="none">There is no worksheet here. Open a page that has a game and press Worksheet.</p>'; return; }
-  { const sim = q.get('from') === 'simulation'; back.href = simLink(s) + (sim ? (SIDE[name] ? '?show=' + SIDE[name][1] : '') + '#simulation' : '#game'); if (sim) back.textContent = 'Back to the simulation'; } document.title = Worksheets.S[name].t + ', worksheet';
+  { const sim = q.get('from') === 'simulation' || name === 'water-waves'; /* its game is gone, so it always goes back to the simulation */ back.href = simLink(s) + (sim ? (SIDE[name] ? '?show=' + SIDE[name][1] : '') + '#simulation' : '#game'); if (sim) back.textContent = 'Back to the simulation'; } document.title = Worksheets.S[name].t + ', worksheet';
   box.innerHTML = Worksheets.html(name, s.course, SIDE[name] ? s.course + ' ' + SIDE[name][2] : simTag(s));
 })();
 </script>

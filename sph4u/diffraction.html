@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim" id="p-diffraction">
   <div class="left">
     <div class="stage"><canvas id="c2"></canvas></div>
@@ -169,12 +169,13 @@ function fresh() {
   }
   K.won = false; aim(); if (worst(R, +$('gg').value) < 0.14) { Game.set('gg', R.ok[0] > 26 ? 14 : 42); }
 }
-function aim() { $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
+function aim() { K.early = false; $('gnew').style.display = ''; K.st = 'aim'; K.t = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Open the gate'; Game.say('Size the gap to keep the sailboats calm'); }
 function go() {
-  if (K.st === 'run') return; if (K.st === 'done') { if (K.won) fresh(); else aim(); return; }
+  if (K.st === 'run' && !K.early) return; if (K.st === 'done' || K.early) { if (K.won) fresh(); else aim(); return; }
   K.w = +$('gg').value; K.st = 'run'; K.t = -Sfx.wait(); Sfx.play('slosh', { k: 0.8 }); K.h = ROW.map(m => high(m, R.q, K.w, R.lam)); K.max = Math.max(...K.h); K.mid = high(75, 0, K.w, R.lam); $('ggo').disabled = true; Game.say('');
 }
-function over() { K.st = 'done'; K.end = K.t; K.won = K.max < CALM; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (K.won) Sfx.play('horn', { k: 0.5 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Close the gate'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
+/* soon: the first boats that are too rough are rocking, so Try again comes back and the waves run on (Johnson, Dec 28). It counts then, and not again at the end */
+function over(soon) { if (K.early) { K.early = false; K.st = 'done'; K.end = K.t; return; } K.won = K.max < CALM; if (soon) K.early = true; else { K.st = 'done'; K.end = K.t; } $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (K.won) Sfx.play('horn', { k: 0.5 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New harbour' : 'Try again'; Game.say(K.won ? 'Calm at every boat!' : `Too rough: ${Math.round(K.max * 100)} cm waves at the boats`, K.won ? 'win' : 'miss'); }
 $('ggo').onclick = go; $('gnew').onclick = fresh; $('gg').addEventListener('input', () => { if (K.st !== 'aim') { if (K.won) fresh(); else aim(); } });
 
 const rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, INK = '#0d1626';
@@ -261,7 +262,7 @@ function draw(dt, now) {
       for (const m of [q1 - 3, 82, 72, 62, 52, 42, 34].filter(z => z <= q1)) for (const k of [1, -1]) { const [a, b] = p(m); spots.push([a + k * (tw / 2 + 11), b]); } Game.label(x, t, ...Game.place(tw, g, spots, segs, W, H), { s: g, c: '#8ff5d8' }); }
   }
   if (K.st === 'done') for (const k of [-1, 1]) { const j = K.h.indexOf(K.max), p = rowAt(k, ROW[j], BL / s * 0.36 + (nar ? 15 : 13)); Game.label(x, Math.round(K.max * 100) + ' cm', clamp(p[0], 26, W - 26), p[1], { s: g, c: K.won ? '#ffe04a' : '#ffb3a7' }); }
-  if (K.st === 'run' && K.t > T) over(); Game.banner(x, W, nar, strip);
+  if (K.st === 'run' && K.t > T) over(); else if (K.st === 'run' && !K.early && K.max >= CALM && Math.max(0, K.t) * SPEED > ROW[K.h.findIndex(h => h >= CALM)] + lam) over(true); Game.banner(x, W, nar, strip);
   const out = [['Wavelength λ', unit(lam, 'm')], ['Boats, from straight ahead', R.q + '°'], ['w / λ', f(+$('gg').value / lam, 2)]]; if (K.st === 'done') { const c1 = line1(w, lam); out.push(['First calm direction', c1 === null ? 'none' : f(c1, 0) + '°'], ['Waves at the boats', unit(f(K.max * 100, 0), 'cm')], ['Waves straight ahead', unit(f(K.mid * 100, 0), 'cm')]); }
   tiles($('gout'), out);
 }

@@ -171,7 +171,7 @@ const FIVE = {
     game: 'Half of the class uses the distance across to find the speed across the field. The other half uses the distance between the patches to find the speed along it. Press **Launch** and see if the bears cheer.' },
   'sph4u/refraction': {
     sim: 'With **Water waves**, ask which of v, f and λ stays the same in the shallow water, and lower **Shallow-water speed** to check. Then switch to **Light** with glass on top and air below, and students use the two indices to work out where the refracted beam disappears. Swap the two media, and ask if it can happen that way too.',
-    game: 'Start with Wave 1: find the angle in the shallow water from the two distances, and work back to the wave machine. After that, each lock is one problem with light, and every stage can be picked on its own. For lock 4, ask first what happens at an angle that is a little too small.' },
+    game: 'Each lock is one problem with light, and every lock can be picked on its own. Pairs draw the normal and the triangle first, and only then use the box. For lock 4, ask first what happens at an angle that is a little too small.' },
   'sph4u/diffraction': {
     sim: 'Ask if a wider gap or a narrower gap makes the waves spread out more. Change only **Gap width**, then only **Wavelength**, and write down w/λ each time. Ask from which values on the spreading becomes strong.',
     game: 'Students sketch the harbour and the directions behind the gap where the water stays calm. Each group works out a gap that turns one of those directions toward the boats. Test their gaps with **Open the gate**, one after the other.' },

@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of the applied force and friction over time."></canvas></div>
@@ -110,11 +110,14 @@ function deal() {
   if (kind === 2) r.sweep = Game.rnd(8, 26, 2); if (kind === 3) { const need = Game.rnd(10, 24, 0.5); r.v = +Math.sqrt(2 * g * (mu * (GLIDE - need) + ms * need)).toFixed(2); $('gw').value = 0; }
   if (kind === 1) $('gp').value = Game.pick([20, 22, 24]); else if (kind < 3) $('gv').value = Game.pick([1.5, 1.6, 1.7]); ready();
 }
-const ready = () => { const r = G.r; Object.assign(G, { d: 0, v: 0, state: 'set', won: false, gone: false, end: false, hit: 9, tx: 0, tv: 0, walk: 0 }); Sfx.cut(); Game.say(r.kind === 0 ? `Release the stone so that it stops on the button, ${f(GLIDE)}\u00a0m away.` : r.kind === 1 ? `Push from rest for ${f(PUSH)}\u00a0m. The stone must stop on the button, ${f(GLIDE)}\u00a0m after that.` : r.kind === 2 ? `Your team will sweep ${f(r.sweep, 0)}\u00a0m of ice. Choose the release speed that reaches the button.` : `The release speed is only ${f(r.v, 2)}\u00a0m/s. How far must your team sweep?`); };
+const ready = () => { const r = G.r; Object.assign(G, { d: 0, v: 0, state: 'set', won: false, gone: false, end: false, early: false, hit: 9, tx: 0, tv: 0, walk: 0 }); Sfx.cut(); Game.say(r.kind === 0 ? `Release the stone so that it stops on the button, ${f(GLIDE)}\u00a0m away.` : r.kind === 1 ? `Push from rest for ${f(PUSH)}\u00a0m. The stone must stop on the button, ${f(GLIDE)}\u00a0m after that.` : r.kind === 2 ? `Your team will sweep ${f(r.sweep, 0)}\u00a0m of ice. Choose the release speed that reaches the button.` : `The release speed is only ${f(r.v, 2)}\u00a0m/s. How far must your team sweep?`); };
 const WHERE = off => { const q = Math.abs(off); return q < RINGS[2][0] + RAD ? 'in the 4-foot ring' : q < RINGS[1][0] + RAD ? 'in the 8-foot ring' : q < RINGS[0][0] + RAD ? 'in the house' : ''; };
 const HINT = ['Which force slows it, and what acceleration does that give?', 'Work back from the button: the glide first, then the push.', 'Swept ice slows it less. Take each part by itself.', 'Sweeping changes the acceleration on that part only.'];
 /* called when the stone stops, or when it is all the way over the back line */
-function judge(out) { const off = G.d - TEE, won = !out && Math.abs(off) <= NEAR + 1e-9, w = WHERE(off); G.won = won; G.state = 'over'; Game.done(won); Game.say(won ? 'On the button! ' + ['Friction alone brought it to rest there.', 'Your push gave it the right release speed.', 'You allowed for both kinds of ice.', 'Sweeping carried it the rest of the way.'][G.r.kind] : (out ? 'Over the back line. ' : off < 0 ? w ? 'Short, but ' + w + '. ' : 'Too short. ' : 'Too far, but ' + w + '. ') + HINT[G.r.kind], won ? 'win' : 'miss'); }
+/* soon: the picture shows that it will miss, so Try again comes up while the stone glides on (Johnson, Dec 28). It counts then, and not again when the stone stops */
+function rest() { const r = G.r, end = HOGS[0] + sweepNow(); let v2 = G.v * G.v, d = G.d; for (const [to, mu] of [[HOGS[0], r.mu], [end, r.ms], [99, r.mu]]) { if (to <= d) continue; const a = 2 * mu * g * (to - d); if (a >= v2) return d + v2 / (2 * mu * g); v2 -= a; d = to; } return d; }
+function clearMiss() { if (!G.gone || G.early || G.state !== 'go') return; const at = rest(), off = at - TEE; if (Math.abs(off) <= NEAR + 0.01) return; if (off > 0 ? G.d > TEE + 0.6 : G.v / (G.r.mu * g) / RATE < (off < -3 ? 3 : 1.4)) { G.early = true; Game.done(false); Game.say((off > 0 ? 'Too far: it’s sliding past the button. ' : 'Too short: it won’t reach the button. ') + HINT[G.r.kind], 'miss'); } }
+function judge(out) { const off = G.d - TEE, won = !out && Math.abs(off) <= NEAR + 1e-9, w = WHERE(off); G.won = won; G.state = 'over'; if (G.early) G.early = false; else Game.done(won); Game.say(won ? 'On the button! ' + ['Friction alone brought it to rest there.', 'Your push gave it the right release speed.', 'You allowed for both kinds of ice.', 'Sweeping carried it the rest of the way.'][G.r.kind] : (out ? 'Over the back line. ' : off < 0 ? w ? 'Short, but ' + w + '. ' : 'Too short. ' : 'Too far, but ' + w + '. ') + HINT[G.r.kind], won ? 'win' : 'miss'); }
 /* one frame of motion, in pieces of constant acceleration, so the stopping place is exact */
 function move(dt) {
   for (let i = 0; i < 12 && dt > 1e-9 && !G.end; i++) {
@@ -124,7 +127,7 @@ function move(dt) {
     if (h === tg) { G.d = goal; if (goal === PUSH) G.gone = true; if (goal === BACK + RAD && G.state === 'go') judge(true); if (goal === ENDS[1] - RAD) { G.v = 0; G.hit = 0; G.end = true; } } else if (h === ts) { G.v = 0; G.end = true; if (G.state === 'go') judge(false); }
   }
 }
-$('ggo').onclick = () => { if (!G.r || G.state === 'go') return; if (G.state === 'over') { if (G.won) deal(); else ready(); return; } G.state = 'go'; };
+$('ggo').onclick = () => { if (!G.r || G.state === 'go' && !G.early) return; if (G.state === 'over' || G.early) { if (G.won) deal(); else ready(); return; } G.state = 'go'; };
 $('gnew').onclick = deal; document.querySelectorAll('.fine button').forEach(b => { b.onclick = () => { const e = $(b.dataset.for); if (!e.disabled) Game.set(e.id, +e.value + b.dataset.d * e.step); }; });
 Game.setup({ canvas: 'view', aria: 'A curling stone sliding along a sheet of ice towards the house, with sweepers beside it, its free-body diagram and the whole sheet seen from above.', leave() { G.r = null; Sfx.cut(); } });
 
@@ -225,8 +228,8 @@ const TEAM = [{ id: 'A', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe
 
 play = dt => {
   if (!G.r) deal(); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 54 : 40, { x, W, H: H0, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 620 + bar), H = H0 - bar; Kit.back(x, W, H0, false);
-  const r = G.r, F = pushNow(), sw = sweepNow(), all = r.kind < 2, brushed = all ? [0, ENDS[1]] : [HOGS[0], HOGS[0] + sw], go = G.state !== 'set'; if (go) { move(Math.min(dt, 0.05) * RATE); if (!G.gone) { G.tx = G.d; G.tv = G.v; } else if (G.tv > 0) { const h = Math.min(dt, 0.05) * RATE; G.tv = Math.max(0, G.tv - 0.75 * h); G.tx = Math.min(G.d, G.tx + G.tv * h); } }
-  $('gpo').textContent = f(F) + ' N'; $('gvo').textContent = f($('gv').value, 2) + ' m/s'; $('gwo').textContent = f(sw) + ' m'; $('fp').hidden = r.kind !== 1; $('fv').hidden = r.kind !== 0 && r.kind !== 2; $('fw').hidden = r.kind !== 3; for (const e of document.querySelectorAll('.fine input,.fine button')) e.disabled = go; $('ggo').disabled = G.state === 'go'; Kit.set($('ggo'), G.state === 'over' ? G.won ? 'Next stone' : 'Try again' : go ? 'Gliding…' : 'Throw'); $('gnew').hidden = G.state === 'over' && G.won;
+  const r = G.r, F = pushNow(), sw = sweepNow(), all = r.kind < 2, brushed = all ? [0, ENDS[1]] : [HOGS[0], HOGS[0] + sw], go = G.state !== 'set'; if (go) { move(Math.min(dt, 0.05) * RATE); clearMiss(); if (!G.gone) { G.tx = G.d; G.tv = G.v; } else if (G.tv > 0) { const h = Math.min(dt, 0.05) * RATE; G.tv = Math.max(0, G.tv - 0.75 * h); G.tx = Math.min(G.d, G.tx + G.tv * h); } }
+  $('gpo').textContent = f(F) + ' N'; $('gvo').textContent = f($('gv').value, 2) + ' m/s'; $('gwo').textContent = f(sw) + ' m'; $('fp').hidden = r.kind !== 1; $('fv').hidden = r.kind !== 0 && r.kind !== 2; $('fw').hidden = r.kind !== 3; for (const e of document.querySelectorAll('.fine input,.fine button')) e.disabled = go; $('ggo').disabled = G.state === 'go' && !G.early; Kit.set($('ggo'), G.state === 'over' || G.early ? G.won ? 'Next stone' : 'Try again' : go ? 'Gliding…' : 'Throw'); $('gnew').hidden = G.state === 'over' && G.won;
   const moving = G.v > 0, onSwept = G.d >= HOGS[0] - 1e-9 && G.d < HOGS[0] + sw - 1e-9, rough = Sfx.bank.stone ? 'stone' : 'glide'; if (go) { if (moving) { Sfx.hold(rough, Math.min(1, 0.3 + G.v / 3.2) * Math.min(1, G.v / 0.35), 0.78 + G.v / 9); if ((all ? G.dn[0] > 0.5 : onSwept) && Sfx.bank.sweep) Sfx.hold('sweep', 0.8, 0.86 + G.v / 15); } Sfx.soon('end', 'knock', G.hit, { k: 0.8 }); }
   Game.banner(x, W, nar, bar); x.save(); x.translate(0, bar);
 

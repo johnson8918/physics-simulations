@@ -16,8 +16,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim" id="p-coaster">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="A roller coaster cart on a track of hills and dips, with bars for its energies."></canvas></div>
@@ -253,14 +253,14 @@ const lapF=(a,b,p,q)=>Math.max(0,Math.min(b,Math.max(p,q))-Math.max(a,Math.min(p
 function drag(T,F,p,q){let W=F*lapF(T.brake.a,T.brake.b,p,q);for(const z of T.rough)W+=z.F*lapF(z.a,z.b,p,q);return W;}
 const jEk=s=>J.r.m*g0*(J.h-spot(J.T,s)[1])-J.W;
 const inF=()=>J.r.fixed||+$('gf').value;
-function jReady(say){J.st='aim';J.go=false;J.s=4.2;J.dir=1;J.W=0;J.t=J.after=0;J.wow=0;J.passed=[];J.bad=-1;J.turns=0;J.peak=0;J.hit=0;J.won=false;Sfx.cut();buttons();if(say)Game.say(say);}
+function jReady(say){J.past=false;J.st='aim';J.go=false;J.s=4.2;J.dir=1;J.W=0;J.t=J.after=0;J.wow=0;J.passed=[];J.bad=-1;J.turns=0;J.peak=0;J.hit=0;J.won=false;Sfx.cut();buttons();if(say)Game.say(say);}
 const askFor=r=>{const l=r.parts.some(p=>p.t==='loop'),n=r.parts.filter(p=>p.t==='hill').length;return 'Clear the '+(l?(n?'hill and the loop':'loop'):n>1?'hills':'hill')+', then stop at the mark';};
 function buttons(){const run=J.st==='run';$('ggo').disabled=$('gnew').disabled=run;$('ggo').textContent=J.st==='won'?(J.r.lv<4?'Next level':'New park'):J.st==='lost'?'Test again':'Test the ride';for(const id of ['gh','gf'])$(id).disabled=run||J.st==='won';$('gseg').querySelectorAll('button').forEach(b=>{b.disabled=run;});}
 function fresh(lv){J.r=order(lv);J.T=null;$('gname').textContent='Level '+(lv+1)+': '+RIDES[lv];$('gfb').hidden=!!J.r.fixed;$('gseg').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===lv));jReady(askFor(J.r));}
 function test(){if(J.st==='run')return;if(J.st==='won'){return fresh((J.r.lv+1)%5);}
   const h=+$('gh').value,F=inF(),over=cost(J.r,h,F)-J.r.budget;if(over>0){jReady();return Game.no('Over budget by '+money(over)+', so it can’t be built',money(over));}
   jReady();J.h=h;J.F=F;J.T=lay(J.r,h);J.st='run';J.go=true;J.v=0;Game.say('');buttons();}
-function verdict(won,say){if(J.st!=='run')return;J.st=won?'won':'lost';J.after=0;Game.done(won);Game.say(say,won?'win':'miss');if(won){Sfx.play('claps');}buttons();}
+function verdict(won,say){if(J.st!=='run'){if(J.past){J.past=false;Game.say(say,'miss');}return;} /* past: it had already gone past the mark, so this only gives the final words */J.st=won?'won':'lost';J.after=0;Game.done(won);Game.say(say,won?'win':'miss');if(won){Sfx.play('claps');}buttons();}
 const f1s=v=>v.toFixed(1);
 /* where it turned back: which hill or loop, and how far up it got */
 function turned(){const T=J.T,y=spot(T,J.s)[1],i=T.tops.findIndex((q,k)=>!J.passed[k]),q=T.tops[i];if(J.turns++||!q)return;J.bad=i;const top=q.p.t==='loop'?2*q.p.r:q.p.H,w=q.p.t==='loop'?'loop':'hill';
@@ -277,6 +277,8 @@ function roll(dt){const T=J.T,m=J.r.m,n=40,hh=dt/n;J.t+=dt;
       J.dir*=-1;J.v=0;turned();continue;}
     if(J.dir>0)T.tops.forEach((q,k)=>{if(J.s<q.s&&s>=q.s){const u=+Math.sqrt(2*Math.max(0,m*g0*(J.h-spot(T,q.s)[1])-J.W-drag(T,J.F,J.s,q.s))/m).toFixed(1);q.u=u;if(q.p.t==='loop'&&u<q.p.v){J.bad=J.bad<0?k:J.bad;verdict(false,'Too slow at the top of the loop: '+f1s(u)+' m/s');}else J.passed[k]=true;}});
     J.s=s;J.W+=W;J.v=Math.sqrt(2*e1/m);
+    /* over the mark and out of its green zone: Test again comes back and the car rolls on (Johnson, Dec 28) */
+    if(J.st==='run'&&J.s>T.mark+HALF+0.6){verdict(false,'It’s going past the mark');J.past=true;}
     if(J.s>=T.end){J.go=false;J.hit=1e-3;J.vh=J.v;J.v=0;const w='It went past the mark and hit the buffer at '+f1s(J.vh)+' m/s';Sfx.play(J.vh>4?'bang':'clunk',{k:Math.min(1,0.25+J.vh/16)});return verdict(false,w);}}
 }
 /* ---- pictures ---- */

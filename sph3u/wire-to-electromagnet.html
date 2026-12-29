@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Compasses on a card around a current-carrying wire, which can be wound into a coil with an iron core."></canvas><div id="gbtn" hidden><button class="btn acc" id="ggo">Lift</button><button class="btn" id="goff" hidden>Turn the current off</button></div></div>
@@ -37,7 +37,6 @@
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
     <p class="note" id="gnote"></p>
-    <div class="ctl" id="gpick" hidden></div>
     <div class="ctl" id="gcI"><label for="gi">Current <span class="v">I</span> <output id="gio"></output></label><input type="range" id="gi" autocomplete="off" min="1" max="80" step="0.1" value="10" data-unit="A"></div>
     <div class="ctl" id="gcN" hidden><label for="gn">Number of turns N <output id="gno"></output></label><input type="range" id="gn" autocomplete="off" min="10" max="1500" step="1" value="100" data-unit="turns"></div>
     <p class="note" id="gaim"></p>
@@ -226,7 +225,8 @@ loop((dt, T) => {
 </script>
 <script src="../assets/levels.js?v=2"></script>
 <script src="../assets/game.js?v=9"></script>
-<style>.panel:not(.gm) .sfx{display:flex}</style><style id="gcss">#gbtn{position:absolute;z-index:2;display:grid}#gbtn .btn{min-height:0;height:100%;width:100%;padding:0 6px;border-radius:12px;font-size:inherit;font-weight:800;line-height:1.15;text-wrap:balance;border:0}#gbtn #goff{background:#ff7a86;color:#0f1520}#gbtn .btn:disabled{opacity:1;background:#33415c;color:#a3afc2}#gpick{gap:6px}#gpick .seg button{line-height:1.15;padding:4px}</style>
+<script src="../assets/onpic.js?v=1"></script>
+<style>.panel:not(.gm) .sfx{display:flex}</style><style id="gcss">#gbtn{position:absolute;z-index:2;display:grid}#gbtn .btn{min-height:0;height:100%;width:100%;padding:0 6px;border-radius:12px;font-size:inherit;font-weight:800;line-height:1.15;text-wrap:balance;border:0}#gbtn #goff{background:#ff7a86;color:#0f1520}#gbtn .btn:disabled{opacity:1;background:#33415c;color:#a3afc2}#gpA.op button,#gpL.op button,#gpC.op button{width:var(--w);text-align:center}#gpA.op button>svg{width:26px;height:26px}#gpL.op button{white-space:normal;padding:3px 6px}#gpL.op button b,#gpC.op button b{margin:auto}#gpA.op-s button{padding:3px 2px;gap:4px;font-size:12.500px;white-space:nowrap}#gpA.op-s button>svg{width:21px;height:21px}#gpL.op-s button,#gpC.op-s button{padding:3px 1px;font-size:12.500px;letter-spacing:-.1px}#gpC.op-t button,#gpL.op-t button{font-size:12px}#gpA.op-t button b{margin:auto}</style>
 <script>
 /* The game: a crane in a scrapyard whose electromagnet has to be just strong enough. Students work out the current or the turns */
 {
@@ -444,15 +444,15 @@ function man(x, px, py, k, q) {
 }
 /* ---------- the rounds ---------- */
 const NAME = { cart: 'Shopping cart', car: 'Mr. Li’s car', canoe: 'Aluminum canoe', lockers: 'Steel lockers', cans: 'Aluminum cans', pipes: 'Copper pipes', truck: 'Poutine truck' };
-const K = { n: 0, st: 'plan', t: 0, now: 0, cur: 0, tx: 4, v: 0, h: 3, vh: 0, th: 0, w: 0, dy: 0, vy: 0, ph: 0, fade: 0, out: 0, last: null, bare: 0, dust: 9, dx: 0, moved: 0 }; let r = null, J = null, L = [], bits = [], A = { core: null, dir: 0, load: -1 }, flow = 'I';
+const K = { park: 8.4, n: 0, st: 'plan', t: 0, now: 0, cur: 0, tx: 4, v: 0, h: 3, vh: 0, th: 0, w: 0, dy: 0, vy: 0, ph: 0, fade: 0, out: 0, last: null, bare: 0, dust: 9, dx: 0, moved: 0 }; let r = null, J = null, L = [], bits = [], A = { core: null, dir: 0, load: -1 }, flow = 'I';
 /* st: plan, over (the trolley goes above the load), down, on (the current comes on), up, carry, wait (above the trailer), fall, win, slip, miss, home */
 const load = () => L.find(q => q.i === (r.n === 3 ? Math.max(0, A.load) : 0)), art = q => LOADS[q.kind], top = q => art(q).h, busy = () => K.st !== 'plan' && K.st !== 'win';
 const say = [() => 'Round 1 of 5: lift the shopping cart onto the trailer', () => 'Round 2 of 5: Mr. Li parked in the wrong yard. Lift his car', () => 'Round 3 of 5: this canoe has a magnet on top', () => 'Round 4 of 5: which load can this magnet pick up?', () => 'Round 5 of 5: lunch is stuck in the yard. Save the poutine truck'], ask = () => Game.say(say[K.n]());
-const SPOTS = [2.65, 4.3, 5.95], HOVER = q => Math.min(RAIL - TOPH - 0.4, top(q) + 0.95);
+const SPOTS = [2.65, 4.3, 5.95], HOVER = q => Math.min(RAIL - TOPH - 0.4, top(q) + (r.n === 3 ? 0.6 : 0.95));
 function place(n) {
   K.n = n; r = deal(n); J = null; K.last = null; A = { core: r.core, dir: n === 2 ? 0 : 1, load: n === 3 ? -1 : 0 };
   const kinds = [['cart'], ['car'], ['canoe'], ['lockers', 'cans', 'pipes'], ['truck']][n]; L = kinds.map((kind, i) => ({ kind, i, x0: n === 3 ? SPOTS[r.order.indexOf(i)] : 4.15, caps: 1, bump: 1 })); reset(); K.fade = 1;
-  K.tx = n === 3 ? SPOTS[1] : L[0].x0; K.h = n === 3 ? 2.75 : HOVER(L[0]); K.v = K.vh = K.th = K.w = 0; panel(true); ready();
+  K.tx = n === 3 ? K.park : L[0].x0; K.h = n === 3 ? 2.75 : HOVER(L[0]); K.v = K.vh = K.th = K.w = 0; panel(true); ready();
 }
 /* how high the middle of each small thing is when it lies on the ground */
 const LIE = { bolt: 0.035, tin: 0.105, lock: 0.095, fork: 0.055, cap: 0.19, sign: 0.28, specs: 0.055 };
@@ -465,20 +465,22 @@ function reset() {
 function ready() { K.st = 'plan'; K.t = 0; lock(); ask(); }
 const typed = () => { const e = $('ty-' + (r.ask === 'I' ? 'gi' : 'gn')); return e; }, value = () => r.ask === 'I' ? +$('gi').value : Math.round(+$('gn').value);
 function go() {
-  if (K.st === 'win') { place((K.n + 1) % ROUNDS); return; } if (K.st !== 'plan') return;
+  if (K.st === 'win') { place((K.n + 1) % ROUNDS); return; } if (K.st === 'miss' || K.st === 'home') return again(); if (K.st !== 'plan') return;
   if (r.n === 3 && A.load < 0) return Game.no('First pick a load'); if (r.n === 4 && !A.core) return Game.no('First pick a core for the coil'); if (r.n === 2 && !A.dir) return Game.no('First pick which way the current goes');
   J = judge(r, { v: value(), core: A.core, dir: A.dir, load: A.load }); K.st = 'over'; K.t = 0; K.last = null; lock(); Game.say('Lowering the magnet');
 }
 /* the current off: everything lets go */
 function off() { if (!['up', 'carry', 'wait'].includes(K.st) || J.end !== 'lift') return; Sfx.play('toggle', { k: 0.7 }); drop(); K.early = K.st !== 'wait' && K.tx < BAY - 0.7; K.st = 'fall'; K.t = 0; lock(); }
 function drop() { K.goal = 0; L.forEach(q => { if (q.held) { q.held = false; q.down = false; q.vx = K.v; q.vy = 0; } }); }
-const lose = t => { K.st = 'miss'; K.t = 0; Game.done(false); K.last = J; Game.say(t, 'miss'); };
+const lose = t => { K.st = 'miss'; K.t = 0; Game.done(false); K.last = J; Game.say(t, 'miss'); lock(); };
+/* Try again, while the crane is still busy with the miss: everything back in its place at once (Johnson, Dec 28: "you don't have to wait for the animation to actually finish") */
+function again() { K.from = null; if (K.st !== 'miss' && K.st !== 'home') return; Sfx.cut(); K.goal = 0; reset(); K.out = 0; K.v = K.vh = K.th = K.w = K.aa = K.av = 0; K.tx = r.n === 3 ? K.park : load().x0; K.h = r.n === 3 ? 2.75 : HOVER(load()); K.fade = 1; ready(); }
 const WIN = ['Shopping cart saved!', 'Mr. Li has his car back!', 'The canoe is on its way to the Ottawa River!', 'Yes, steel! Off to school with those lockers', 'Lunch is saved! Poutine for everyone'];
 
 /* ---------- motion. The magnet hangs like a pendulum: when the trolley speeds up or stops, it swings */
 const near = (v, to, d) => v + clamp(to - v, -d, d);
 /* drive the trolley and the hoist to a place with a gentle start and stop. true when there */
-function trolley(to, dt, max = 1.7, pull = 0.75) { const g = to - K.tx, want = Math.sign(g) * Math.min(max, Math.sqrt(2 * pull * 0.8 * Math.abs(g))); K.av = near(K.aa || 0, clamp((want - K.v) / dt, -pull, pull), 3 * dt); if (Math.abs(g) < 0.1) K.av = clamp((want - K.v) / dt, -pull, pull); K.aa = K.av; if (Math.abs(g) < Math.abs(K.v) * dt * 1.2 + 0.01 && Math.abs(K.v) < 0.35) { K.tx = to; K.v = 0; K.av = 0; return true; } return false; }
+function trolley(to, dt, max = 1.7, pull = 0.75) { const g = to - K.tx, want = Math.sign(g) * Math.min(max, Math.sqrt(2 * pull * (K.st === 'over' ? 0.4 : 0.8) * Math.abs(g))); K.av = near(K.aa || 0, clamp((want - K.v) / dt, -pull, pull), 3 * dt); if (Math.abs(g) < 0.1) K.av = clamp((want - K.v) / dt, -pull, pull); K.aa = K.av; if (Math.abs(g) < Math.abs(K.v) * dt * 1.2 + 0.01 && Math.abs(K.v) < 0.35) { K.tx = to; K.v = 0; K.av = 0; return true; } return false; }
 function hoist(to, dt, max = 1.25) { const g = to - K.h, want = Math.sign(g) * Math.min(max, Math.sqrt(2 * 2 * Math.abs(g)) + 0.02); K.vh = near(K.vh, want, 3 * dt); if (Math.abs(g) <= Math.abs(K.vh * dt) + 1e-3) { K.h = to; K.vh = 0; return true; } K.h += K.vh * dt; return false; }
 const pose = (a, b) => { const l = RAIL - K.h, s = Math.sin(K.th), c = Math.cos(K.th); return [K.tx + l * s + a * c - b * s, RAIL - l * c + a * s + b * c]; }; /* a point a to the right of the middle of the magnet's face and b above it */
 function land(q) { /* what is under a falling load: the ground, the trailer, or the edge of the trailer. foot: from its middle to its outer wheels, under: how high its underside is */
@@ -487,14 +489,16 @@ function land(q) { /* what is under a falling load: the ground, the trailer, or 
   if (q.x >= DECK) { const t = Math.atan2(c, q.x + w - DECK); return { y: deck - w * Math.sin(t), a: t }; } /* front wheels on the trailer, its underside on the edge */
   const l = DECK - q.x + w, R = Math.hypot(l, c), a = Math.max(l < 2 * w ? Math.asin(Math.min(1, deck / (2 * w))) : 0, R > deck ? Math.asin(deck / R) - Math.atan2(c, l) : 9);
   return a < 0.45 ? { y: w * Math.sin(a), a } : { y: 0, a: 0, to: DECK - h - 0.04 }; /* too short to lean on it: it slides off to the ground */ }
+/* level 4: from where it waits to the load in one smooth pull, with a small lean and no swing left at the end. It takes 1 to 2.5 s from the start of a state */
+function glide(to) { if (!K.from || K.from.st !== K.st) K.from = { st: K.st, x: K.tx }; const d = to - K.from.x, T = 1 + 0.25 * Math.abs(d), u = clamp(K.t / T, 0, 1); K.tx = K.from.x + d * u * u * u * (u * (6 * u - 15) + 10); K.v = K.av = K.aa = K.w = 0; K.th = clamp(-0.025 * d / T / T * (120 * u ** 3 - 180 * u * u + 60 * u), -0.14, 0.14); if (u < 1 && Game.on) Sfx.hold('motor', 0.55, 1); if (u === 1) K.from = null; return u === 1; }
 function step(dt) {
   K.now += dt; K.t += dt; K.av = 0; K.fade = Math.max(0, K.fade - dt * 2.4); K.dust += dt; const st = K.st, q = load(), above = q.x0, reach = RAIL - TOPH - 0.35; let run = false;
-  if (st === 'plan' && r.n === 3 && A.load >= 0) { trolley(above, dt); hoist(HOVER(q), dt); }
+  if (st === 'plan' && r.n === 3) { K.tx = K.park; hoist(2.75, dt); } /* it waits beside the choices, so that its cable and magnet are never behind them */
   if (st === 'plan' || st === 'win') K.t = Math.min(K.t, 9);
-  if (st === 'over') { const a = trolley(above, dt), b = hoist(HOVER(q), dt); if (a && b && Math.abs(K.th) < 0.03 && Math.abs(K.w) < 0.05) { K.st = 'down'; K.t = 0; } }
+  if (st === 'over') { const a = r.n === 3 ? glide(above) : trolley(above, dt), b = hoist(r.n === 3 && Math.abs(K.tx - above) > 0.6 ? 2.75 : HOVER(q), dt, 1.6); if (a && b && Math.abs(K.th) < 0.05 && Math.abs(K.w) < 0.12) { K.st = 'down'; K.t = 0; } }
   else if (st === 'down') { if (hoist(top(q) + (r.n === 2 ? 0.02 : 0), dt, 0.95)) { K.st = 'on'; K.t = 0; K.goal = 1; Sfx.play('clack', { k: 0.4 }); Game.say('Current on'); K.hit = 0; } }
   else if (st === 'on') {
-    if (J.end === 'repel') { if (K.t > 0.25) { hoist(top(q) + 0.42, dt, 1.6); } if (K.t > 1.9) lose(`${J.low} above ${r.top}: like poles repel`); }
+    if (J.end === 'repel') { if (K.t > 0.25) { hoist(top(q) + 0.42, dt, 1.6); } if (K.t > 1.1) lose(`${J.low} above ${r.top}: like poles repel`); }
     else {
       if (K.cur > 0.6 && !K.hit && J.end !== 'metal' && J.q > 0.6) { K.hit = 1; Sfx.play('clunk', { k: 1 }); q.held = true; }
       if (K.t > (J.end === 'strong' ? 1.5 : 1)) { K.st = J.end === 'strong' ? 'slip' : 'up'; K.t = 0; if (J.end === 'lift') Game.say('It holds! Turn the current off above the trailer'); lock(); }
@@ -502,22 +506,22 @@ function step(dt) {
   }
   else if (st === 'up') {
     if (J.end === 'lift') { if (hoist(Math.min(reach, 1.0 + top(q)), dt)) { K.st = 'carry'; K.t = 0; } }
-    else if (J.end === 'weak' && J.q >= 0.6) { hoist(top(q) + 0.9, dt, 0.7); if (q.held && K.h > top(q) + 0.24) { q.held = false; q.down = false; q.vx = q.vy = 0; } if (!q.held && q.down && K.t > 1.5) lose('Too weak: it slipped off'); }
-    else { if (J.end === 'weak' && r.n === 1 && K.t > 0.05 && load().caps) pop(); if (hoist(Math.min(reach, top(q) + 0.9), dt, 0.8) && K.t > 1.1) lose(J.end === 'metal' ? `The magnet doesn’t pull on ${A.load === 1 ? 'aluminum' : 'copper'}` : r.n === 1 ? 'Too weak: only the hubcaps came up' : 'Too weak: only the small stuff came up'); }
+    else if (J.end === 'weak' && J.q >= 0.6) { hoist(top(q) + 0.9, dt, 0.7); if (q.held && K.h > top(q) + 0.24) { q.held = false; q.down = false; q.vx = q.vy = 0; } if (!q.held && q.down && K.t > 0.6) lose('Too weak: it slipped off'); }
+    else { if (J.end === 'weak' && r.n === 1 && K.t > 0.05 && load().caps) pop(); hoist(Math.min(reach, top(q) + 0.9), dt, 0.8); if (K.t > 0.75) lose(J.end === 'metal' ? `The magnet doesn’t pull on ${A.load === 1 ? 'aluminum' : 'copper'}` : r.n === 1 ? 'Too weak: only the hubcaps came up' : 'Too weak: only the small stuff came up'); }
   }
-  else if (st === 'slip') { hoist(top(q) + 0.35, dt, 0.7); if (K.t > 0.9) { lose(J.q > 1.6 ? 'Way too strong! The glasses and the sign flew up too' : 'Too strong! Mr. Li’s glasses flew up too'); } }
+  else if (st === 'slip') { hoist(top(q) + 0.35, dt, 0.7); if (K.t > 0.55) { lose(J.q > 1.6 ? 'Way too strong! The glasses and the sign flew up too' : 'Too strong! Mr. Li’s glasses flew up too'); } }
   else if (st === 'carry') { hoist(Math.min(reach, 1.0 + top(q)), dt); if (trolley(BAY, dt)) { K.st = 'wait'; K.t = 0; Game.say('Now let go: turn the current off'); } }
   else if (st === 'fall') { if (q.down && K.t > 0.7) { if (q.safe) { K.st = 'win'; K.t = 0; Game.done(true); Game.say(WIN[K.n], 'win'); lock(); } else lose('The current went off too soon, so the magnet let go'); } }
   else if (st === 'win') hoist(Math.min(reach, 0.75 + top(q) + 0.7), dt, 0.9);
-  else if (st === 'miss') { if (J.end === 'repel' && K.goal) hoist(top(q) + 0.42, dt, 1.6); if (K.goal && K.t > 1.6) { Sfx.play('toggle', { k: 0.5 }); drop(); } if (K.t > (K.goal ? 9 : 3.3) || !K.goal && J.end === 'lift' && K.t > 2.6) { K.st = 'home'; K.t = 0; } }
-  else if (st === 'home') { const a = trolley(above, dt, 3, 1.6), b = hoist(HOVER(q), dt, 1.6); K.out = Math.min(1, K.t / 0.35); if (K.t > 0.35 && K.moved !== 2) { reset(); K.moved = 2; } if (K.moved === 2) K.out = Math.max(0, 1 - (K.t - 0.35) / 0.35); if (a && b && K.t > 0.75) { K.out = 0; K.moved = 0; ready(); const e = typed(); if (e && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => e.focus({ preventScroll: true })); } }
+  else if (st === 'miss') { if (J.end === 'repel' && K.goal) hoist(top(q) + 0.42, dt, 1.6); else if (J.end !== 'lift') hoist(J.end === 'strong' ? top(q) + 0.35 : r.n === 3 ? 2.75 : Math.min(reach, top(q) + 0.9), dt, 0.8); if (K.goal && K.t > 1.6) { Sfx.play('toggle', { k: 0.5 }); drop(); } if (K.t > (K.goal ? 9 : 3.3) || !K.goal && J.end === 'lift' && K.t > 2.6) { K.st = 'home'; K.t = 0; } }
+  else if (st === 'home') { const a = r.n === 3 ? glide(K.park) : trolley(above, dt, 3, 1.6), b = hoist(r.n === 3 ? 2.75 : HOVER(q), dt, 1.6); K.out = Math.min(1, K.t / 0.35); if (K.t > 0.35 && K.moved !== 2) { reset(); K.moved = 2; } if (K.moved === 2) K.out = Math.max(0, 1 - (K.t - 0.35) / 0.35); if (a && b && K.t > 0.75) { K.out = 0; K.moved = 0; ready(); const e = typed(); if (e && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => e.focus({ preventScroll: true })); } }
   /* let go on the way: the trolley brakes, it doesn't roll on */
   if ((st === 'fall' || st === 'win' || st === 'miss') && K.v) { K.av = clamp(-K.v / dt, -1.1, 1.1); if (Math.abs(K.v) < 0.03) K.v = K.av = 0; }
   /* the current follows the switch */
   K.cur = near(K.cur, K.goal ? 1 : 0, dt * (K.goal ? 3.2 : 9));
   /* trolley and pendulum, in small steps */
   const push = J && J.end === 'repel' && K.cur > 0.3 && K.h < top(q) + 0.75 ? 2.3 * K.cur : 0;
-  for (let i = 0, d = dt / 4; i < 4; i++) { K.v += K.av * d; K.tx += K.v * d; const l = Math.max(0.9, RAIL - K.h); K.w += (-9.81 / l * Math.sin(K.th) - K.av / l * Math.cos(K.th) + push / l - (st === 'down' || st === 'on' && J.end !== 'repel' ? 5 : 0.85) * K.w) * d; K.th += K.w * d; }
+  for (let i = 0, d = dt / 4; i < 4; i++) { K.v += K.av * d; K.tx += K.v * d; const l = Math.max(0.9, RAIL - K.h); K.w += (-9.81 / l * Math.sin(K.th) - K.av / l * Math.cos(K.th) + push / l - (st === 'over' && !K.v ? 3 : st === 'down' || st === 'on' && J.end !== 'repel' ? 5 : 0.85) * K.w) * d; K.th += K.w * d; }
   run = Math.abs(K.v) > 0.05 || Math.abs(K.vh) > 0.05; if (run && Game.on) Sfx.hold('motor', 0.55, 0.8 + 0.12 * Math.abs(K.v) + 0.14 * Math.abs(K.vh));
   /* the loads */
   for (const o of L) {
@@ -568,7 +572,16 @@ function draw(dt) {
   bits.filter(b => b.st === 2).forEach(bitAt);
   if (K.dust < 0.7) { const u = K.dust / 0.7; x.fillStyle = `rgba(214,198,170,${(0.75 * (1 - u)).toFixed(3)})`; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(X(K.dx + s * (K.big + 0.15 + (0.25 + 0.3 * i) * u)), gy - (0.06 + 0.16 * i * u) * k, (0.08 + 0.13 * u) * k * (1.2 - 0.2 * i), 0, TAU); x.fill(); } }
   if (K.fade > 0) { x.fillStyle = `rgba(11,19,34,${soft(K.fade).toFixed(3)})`; x.fillRect(0, up, W, H - up); } x.restore();
-  strip(x, V, dt, live); Game.banner(x, W, nar, up); knobs(V);
+  strip(x, V, dt, live); Game.banner(x, W, nar, up); choose(x, V); knobs(V);
+}
+/* the one choice of levels 3, 4 and 5 stands in the sky under the beam (Johnson, Dec 28): beside the magnet that it is about, or over the loads, each button above its own */
+const PICK = {};
+function choose(x, V) {
+  const on = K.st === 'plan' && Game.on, { W, X, Y, k } = V, cw = $('view').offsetWidth || W, z = W / cw, sm = cw < 600, beam = Y(RAIL) + 0.16 * k + 3; for (const n of [2, 3, 4]) if (PICK[n] && !(on && r.n === n)) PICK[n](null); if (!on || !PICK[r.n]) return;
+  const w = (id, v) => { v = Math.round(v / z) + 'px'; if ($(id)._w !== v) { $(id)._w = v; $(id).style.setProperty('--w', v); } };
+  if (r.n === 3) { const gap = Math.max(1.65 * k, 70 * z), bw = Math.min(gap - 5 * z, 128 * z); w('gpL', bw); PICK[3]([0, 1, 2].map(i => [X(SPOTS[1]) + (r.order.indexOf(i) - 1) * gap, Y(1.9) - 31 * z]), sm); K.park = SPOTS[1] + (gap + bw / 2 + 10 * z) / k + 0.6; return; }
+  const m = r.n === 2 ? 2 : 3, a = X(4.15) + 0.5 * k + 8 * z, g = (sm ? 5 : 10) * z, bw = Math.min((r.n === 2 ? 150 : 118) * z, (W - 8 * z - a - (m - 1) * g) / m), all = m * bw + (m - 1) * g, l = a + Math.min(sm ? 0 : 24 * z, (W - 8 * z - a - all) / 2), low = r.n === 4 && Y(top(L[0])) - beam < 71 * z, y = beam + (low ? 25 : sm ? 47 : 54) * z; w(r.n === 2 ? 'gpA' : 'gpC', bw);
+  if (!low) Game.label(x, r.n === 2 ? 'Current on the front of the coil' : 'Core inside the coil', l + all / 2, y - (sm ? 38 : 41) * z, { a: 'center', s: (sm ? 12.5 : 15.5) * z, c: '#fff', e: INK }); PICK[r.n](Array.from({ length: m }, (_, i) => [l + bw / 2 + i * (bw + g), y]), sm);
 }
 /* a letter with a vector arrow over it, wide enough to read over a thin I */
 const vec = (x, t, a, y, s, c) => { const w = txt(x, t, a + (t === 'I' ? 2.5 : 0), y, { s, w: 700, c }) + (t === 'I' ? 5 : 0), h = y - s * 0.66; x.strokeStyle = x.fillStyle = c; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, h); x.lineTo(a + w - 2, h); x.stroke(); x.beginPath(); x.moveTo(a + w + 1, h); x.lineTo(a + w - 3.6, h - 2.7); x.lineTo(a + w - 3.6, h + 2.7); x.closePath(); x.fill(); return w; };
@@ -600,22 +613,27 @@ function knobs(V) { const b = $('gbtn'), { W, H, nar, strip: h } = V, w = nar ? 
 
 /* ---------- the panel ---------- */
 function lock() {
-  const plan = K.st === 'plan', can = ['up', 'carry', 'wait'].includes(K.st) && J && J.end === 'lift'; $('goff').hidden = !can; $('ggo').hidden = can; $('ggo').disabled = !plan && K.st !== 'win'; $('ggo').textContent = K.st === 'win' ? K.n === ROUNDS - 1 ? 'New shift' : 'Next level' : 'Lift'; if (can && document.activeElement === $('ggo')) $('goff').focus({ preventScroll: true });
-  ['gi', 'gn'].forEach(i => { $(i).disabled = !plan; }); document.querySelectorAll('#gpick button').forEach(b => { b.disabled = !plan; }); $('gnew').disabled = !plan; $('gnew').style.display = K.st === 'win' ? 'none' : '';
+  const plan = K.st === 'plan', lost = K.st === 'miss' || K.st === 'home', can = ['up', 'carry', 'wait'].includes(K.st) && J && J.end === 'lift'; $('goff').hidden = !can; $('ggo').hidden = can; $('ggo').disabled = !plan && !lost && K.st !== 'win'; $('ggo').textContent = lost ? 'Try again' : K.st === 'win' ? K.n === ROUNDS - 1 ? 'New shift' : 'Next level' : 'Lift'; if (can && document.activeElement === $('ggo')) $('goff').focus({ preventScroll: true });
+  ['gi', 'gn'].forEach(i => { $(i).disabled = !plan && !lost; }); $('gnew').disabled = !plan && !lost; $('gnew').style.display = K.st === 'win' ? 'none' : '';
 }
 function panel(fresh) {
   const I = r.ask === 'I', A1 = v => unit(f(v, v % 1 ? 1 : 0), 'A'), T = unit(String(r.need.toPrecision(3)), 'T'), Ln = unit(f(r.L, 2), 'm'), V = c => `<span class="v">${c}</span>`, aim = `Aim for the field on its tag. Less won’t hold it, and over 10% more pulls up other steel too.`;
   const text = [`The cart needs a field of ${T} inside the coil. The coil is ${Ln} long with ${r.N} turns and no core. What current lifts the cart?`, `The car needs ${T}. The coil is ${Ln} long, the battery sends ${A1(r.I)}, and a soft iron core makes the field 20 times as strong. How many turns lift the car?`, `The canoe is aluminum, but a strong magnet is tied on top with its ${r.top} pole up. The coil is ${Ln} long with ${r.N} turns and no core, and it has to make ${T}. Pick the current and its direction.`, `Each load has a mass of ${unit(r.m, 'kg')}, so a load this magnet can lift needs ${T}. The coil is ${Ln} long, carries ${A1(r.I)} and has a soft iron core that makes the field 20 times as strong. Pick a load and the number of turns.`, `The truck needs ${T}. You have ${unit(r.wire, 'm')} of wire to use up, and each turn takes ${unit(f(r.turn, 1), 'm')}. The coil is ${Ln} long and the battery gives up to ${unit(80, 'A')}. Pick a core and the current.`][r.n];
   set($('gnote'), text); set($('gaim'), `${aim} ${unit('µ<sub>0</sub> = 4π × 10⁻⁷', 'T·m/A')}`); $('gcI').hidden = !I; $('gcN').hidden = I;
-  const box = $('gpick'), opts = r.n === 2 ? ['Current on the front of the coil', [['1', 'To the right'], ['-1', 'To the left']], v => { A.dir = +v; }] : r.n === 3 ? ['Load to lift', r.order.map(i => [String(i), NAME[['lockers', 'cans', 'pipes'][i]].replace(' ', '<br>')]), v => { A.load = +v; }] : r.n === 4 ? ['Core inside the coil', [['none', 'None'], ['alum', 'Aluminum'], ['iron', 'Soft iron']], v => { A.core = v; }] : null;
-  box.hidden = !opts; box.innerHTML = ''; if (opts) { box.innerHTML = `<label id="gpl">${opts[0]}</label><div class="seg" role="group" aria-labelledby="gpl">${opts[1].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join('')}</div>`; Kit.seg(box.querySelector('.seg'), v => { opts[2](v); K.last = null; if (K.st === 'plan') ask(); }); }
+  for (const [q, v] of [[$('gpA'), n => n === 2 ? A.dir : 0], [$('gpL'), () => A.load], [$('gpC'), () => A.core]]) q.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === String(v(r.n))));
+  if (r.n === 3) r.order.forEach(i => $('gpL').append($('gpL').querySelector(`[data-v="${i}"]`)));
   if (fresh) { Game.set('gi', 10); Game.set('gn', 100); }
 }
-['gi', 'gn'].forEach(i => $(i).addEventListener('input', () => { $(i + 'o').textContent = i === 'gi' ? f($(i).value, 1) + ' A' : f($(i).value, 0) + ' turns'; if (Game.on && K.st === 'plan') { K.last = null; ask(); } }));
+['gi', 'gn'].forEach(i => $(i).addEventListener('input', () => { $(i + 'o').textContent = i === 'gi' ? f($(i).value, 1) + ' A' : f($(i).value, 0) + ' turns'; if (Game.on && (K.st === 'miss' || K.st === 'home')) again(); if (Game.on && K.st === 'plan') { K.last = null; ask(); } }));
 Kit.seg($('gflow'), v => { flow = v; set($('gsay'), FLOW[v].say); }); set($('gsay'), FLOW.I.say);
-$('ggo').onclick = go; $('goff').onclick = off; $('gnew').onclick = () => { if (K.st === 'plan') place(K.n); };
+$('ggo').onclick = go; $('goff').onclick = off; $('gnew').onclick = () => { if (K.st === 'plan' || K.st === 'miss' || K.st === 'home') { Sfx.cut(); K.out = 0; K.goal = 0; place(K.n); } };
+{ const way = d => `<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="8" width="30" height="18" rx="5" fill="#d08a4c" stroke="#0f1520" stroke-width="2.200"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  for (const [n, id, name, list, act, art] of [[2, 'gpA', 'Current on the front of the coil', [['-1', 'To the left'], ['1', 'To the right']], v => { A.dir = +v; }, { '-1': way('M26 17H9M14 12l-5 5 5 5'), 1: way('M8 17h17M20 12l5 5-5 5') }], [3, 'gpL', 'Load to lift', [['0', 'Steel lockers'], ['1', 'Aluminum cans'], ['2', 'Copper pipes']], v => { A.load = +v; }], [4, 'gpC', 'Core inside the coil', [['none', 'None'], ['alum', 'Aluminum'], ['iron', 'Soft iron']], v => { A.core = v; }]]) {
+    const s = document.createElement('div'); s.id = id; s.className = 'seg'; s.setAttribute('role', 'group'); s.setAttribute('aria-label', name); s.innerHTML = list.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join(''); $('view').closest('.stage').append(s);
+    Kit.seg(s, v => { if (K.st !== 'plan') return; act(v); K.last = null; ask(); }); PICK[n] = OnPic(id, 'view', art);
+  } }
 Sfx.use('motor', 'clunk', 'clack', 'thud', 'crunch', 'toggle');
-Game.setup({ canvas: 'view', aria: 'A gantry crane in a scrapyard with an electromagnet on its cable, a load to lift, a flat trailer and Mr. Li. Under the yard: a close-up of the coil and the numbers of the round.', draw, leave() { Sfx.cut(); K.goal = 0; K.cur = 0; reset(); K.v = K.vh = K.th = K.w = 0; K.tx = r.n === 3 ? SPOTS[1] : L[0].x0; K.h = r.n === 3 ? 2.75 : HOVER(L[0]); if (K.st === 'win') place((K.n + 1) % ROUNDS); else ready(); $('gbtn').hidden = true; } });
+Game.setup({ canvas: 'view', aria: 'A gantry crane in a scrapyard with an electromagnet on its cable, a load to lift, a flat trailer and Mr. Li. Under the yard: a close-up of the coil and the numbers of the round.', draw, leave() { for (const n of [2, 3, 4]) PICK[n](null); Sfx.cut(); K.goal = 0; K.cur = 0; reset(); K.v = K.vh = K.th = K.w = 0; K.tx = r.n === 3 ? K.park : L[0].x0; K.h = r.n === 3 ? 2.75 : HOVER(L[0]); if (K.st === 'win') place((K.n + 1) % ROUNDS); else ready(); $('gbtn').hidden = true; } });
 place(0);
 if (window.__test) window.GameTest = { K, judge, deal, place, field, get r() { return r; }, get J() { return J; }, get A() { return A; }, get L() { return L; }, get bits() { return bits; }, CORES };
 }

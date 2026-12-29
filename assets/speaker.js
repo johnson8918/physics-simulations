@@ -370,7 +370,7 @@ const Glide = () => { let p = null; const HALF = deg(88, 94), low = {}, high = {
   if (!(m.L > 0.8 || m.R > 0.8)) o.over = 0; return p = o; }; };
 
 /* ---------- the game ---------- */
-const J = { n: -1, st: 'aim', t: 0, m: null, r: null, bad: 0, way: 0, kind: 'I', go: 0, needle: 0, f: 1 / 0.6 }; let last = [], glide = Glide(); S.glide = Glide(); const past = Past();
+const J = { n: -1, st: 'aim', t: 0, m: null, r: null, bad: 0, way: 0, kind: 'I', go: 0, needle: 0, f: 1 / 0.6 }; let last = [], choose = () => {}, glide = Glide(); S.glide = Glide(); const past = Past();
 const T1 = 0.5, T2 = 1.6, LONG = 3.6, f3 = v => { const s = (+v).toPrecision(3); return s.includes('e') ? String(+s) : s; }, rad = v => (+v).toFixed(2) + ' cm', tes = v => (+v).toFixed(2) + ' T', amp = v => (+v).toFixed(2) + ' A', num = v => { const q = +(+v).toFixed(3); return (String(q).split('.')[1] || '').length < 2 ? q.toFixed(2) : String(q); };
 const USES = { way: [], amps: ['gi'], turns: ['gn'], reel: ['gn', 'gi'], limit: ['gn', 'gi'] };
 const ans = () => ({ way: J.way, I: +$('gi').value, N: Math.round(+$('gn').value) });
@@ -393,9 +393,9 @@ function fresh(step) {
   J.bad = 0; for (const i of ['gi', 'gn']) $(i).closest('.ctl').hidden = !USES[k].includes(i); Game.set('gi', R.START.I); Game.set('gn', R.START.N); pick(0); J.needle = 0; $('gnote').innerHTML = STORY[k](J.m); $('gout').textContent = ''; aim();
 }
 function lock(v) { for (const e of [$('gi'), $('gn'), ...$('gway').querySelectorAll('button')]) e.disabled = v; }
-function aim() { J.st = 'aim'; J.t = 0; J.r = null; J.fall = null; J.smoke = 0; past.clear(); lock(false); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Play it'; Game.say(ASK[J.m.k](J.m)); if (SAFE) Sfx.cut(); }
+function aim() { J.early = ''; J.st = 'aim'; J.t = 0; J.r = null; J.fall = null; J.smoke = 0; past.clear(); lock(false); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Play it'; Game.say(ASK[J.m.k](J.m)); if (SAFE) Sfx.cut(); }
 function go() {
-  if (J.st === 'run') return; if (J.st === 'won' || J.st === 'out') return fresh(J.st === 'won'); if (J.st === 'lost') return aim();
+  if (J.st === 'run' && J.early) return J.early === 'out' ? fresh(false) : aim(); if (J.st === 'run') return; if (J.st === 'won' || J.st === 'out') return fresh(J.st === 'won'); if (J.st === 'lost') return aim();
   if (!J.way) return Game.no('First choose which way the current goes');
   const m = J.m, r = J.r = R.judge(m, ans()), w = r.what; J.ans = ans(); J.st = 'run'; J.t = 0; past.clear(); J.stop = w === 'way' || w === 'jam'; J.long = J.stop ? 2.7 : T2 + LONG + 0.15; lock(true); $('ggo').disabled = $('gnew').disabled = true; Game.say('Here comes the first push...'); if (SAFE) Sfx.ready(T1);
 }
@@ -403,10 +403,13 @@ const WHY = {
   way: () => 'Wrong way! The cone pulled in, not out', quiet: (r, m) => `Too quiet! The coil only pushes with ${f3(r.F)} N`, loud: r => `Too loud! The coil pushes with ${f3(r.F)} N`,
   jam: r => `Too many turns! The coil is stuck in the gap`, hot: () => 'Too much current! The wire starts to smoke', over: () => 'The wire on the reel runs out before that many turns', left: () => 'There is still wire left on the reel',
 };
-function end() {
-  const m = J.m, r = J.r; if (!r.won) J.bad++; const again = m.k === 'way'; J.st = r.won ? 'won' : J.bad >= 3 || again ? 'out' : 'lost'; Game.done(r.won); Game.say(r.won ? m.k === 'way' ? 'The cone pushes out, and the song starts!' : `Just right! The coil pushes with ${f3(r.F)} N` : WHY[r.what](r, m), r.won ? 'win' : 'miss');
-  lock(J.st !== 'lost'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = r.won ? 'Next speaker' : J.st === 'out' ? again ? 'New magnet' : 'New numbers' : 'Try again';
-  if (r.won) work(m); else $('gout').innerHTML = `<p class="note">${J.st === 'out' ? again ? 'The next magnet may be the other way around.' : 'That was the third try, so the next speaker brings new numbers.' : J.bad === 1 ? 'Two more tries with these numbers.' : 'One more try with these numbers.'}</p>`;
+/* the picture shows that the try is lost: the cone has gone the wrong way or is stuck, the wire smokes, or Mr. Li has heard it. The button comes back at once, and the song goes on behind it (Johnson, Dec 28). It counts here, and not again at the end */
+const lost = () => J.t > ({ way: T1 + 0.55, jam: T1 + 0.7, hot: T2 + 0.9 }[J.r.what] || T2 + (J.hear || 1) + 0.35);
+function end(early) {
+  if (!early && J.early) { J.st = J.early; J.early = ''; return; }
+  const m = J.m, r = J.r; if (!r.won) J.bad++; const again = m.k === 'way', st = r.won ? 'won' : J.bad >= 3 || again ? 'out' : 'lost'; if (early) J.early = st; else J.st = st; Game.done(r.won); Game.say(r.won ? m.k === 'way' ? 'The cone pushes out, and the song starts!' : `Just right! The coil pushes with ${f3(r.F)} N` : WHY[r.what](r, m), r.won ? 'win' : 'miss');
+  lock(st !== 'lost'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = r.won ? 'Next speaker' : st === 'out' ? again ? 'New magnet' : 'New numbers' : 'Try again';
+  if (r.won) work(m); else $('gout').innerHTML = `<p class="note">${st === 'out' ? again ? 'The next magnet may be the other way around.' : 'That was the third try, so the next speaker brings new numbers.' : J.bad === 1 ? 'Two more tries with these numbers.' : 'One more try with these numbers.'}</p>`;
 }
 /* after a win only: his method with this round's numbers */
 function work(m) {
@@ -415,8 +418,8 @@ function work(m) {
   const say = { way: '', amps: 'L = N(2πr). F<sub>M</sub> = ILB, so I = F<sub>M</sub> / (LB).', turns: 'F<sub>M</sub> = ILB, so L = F<sub>M</sub> / (IB). N = L / (2πr).', reel: 'N = L / (2πr). F<sub>M</sub> = ILB, so I = F<sub>M</sub> / (LB). All of the wire is in the field.', limit: `F<sub>M</sub> = ma = ${f3(m.F)} N. F<sub>M</sub> = ILB, with L = N(2πr). More turns need less current.` }[m.k];
   $('gout').innerHTML = '<div class="tiles">' + t.map(([a, v, w]) => `<div class="tile${w ? ' wide' : ''}"><span>${a}</span><b>${v}</b></div>`).join('') + '</div>' + (say ? `<p class="formula">${window.keepEq ? keepEq(say) : say}</p>` : '') + `<p class="note">${rule}</p>`;
 }
-$('ggo').onclick = go; $('gnew').onclick = () => { if (J.st !== 'run') fresh(J.st === 'won'); };
-for (const i of ['gi', 'gn']) $(i).addEventListener('input', () => { if (J.st === 'lost') { aim(); $('gout').textContent = ''; } });
+$('ggo').onclick = go; $('gnew').onclick = () => { if (J.st !== 'run' || J.early) fresh(J.st === 'won'); };
+for (const i of ['gi', 'gn']) $(i).addEventListener('input', () => { if (J.st === 'lost' || J.early === 'lost') { aim(); $('gout').textContent = ''; } });
 
 /* the current over a run, from -1 to 1: a first push that is held for a moment, then the song */
 function signal(t) { if (t < T1) return 0; if (t < T2) return Math.min(1, (t - T1) / 0.22); const u = t - T2; if (J.stop) return Math.max(0, 1 - u / 0.4); if (u > LONG) return 0; return Math.cos(TAU * J.f * u) * Math.min(1, (LONG - u) / 0.3); }
@@ -427,18 +430,18 @@ const STUFF = ['mug', 'cactus', 'cup', 'globe', 'books'];
 function draw(dt, now) {
   const { x, W, H } = simFit($('view'), 0.6, 1.2, 600), m = J.m, nar = W < 599, st = J.st, r = J.r; x$ = x;
   $('gio').textContent = num($('gi').value) + ' A'; $('gno').textContent = Math.round(+$('gn').value) + ' turns';
-  if (st === 'run') { const was = J.t; J.t += dt; if (SAFE) { Sfx.soon('kick', 'kick', T1 - J.t, { gain: r.what === 'jam' ? 0.3 : clamp(r.u, 0.15, 1) }); if (!J.stop) { const wrong = r.what === 'loud', u = r.what === 'won' ? 1 : clamp(r.u * r.u, 0.05, 0.6); Sfx.soon('song', wrong ? 'blown' : 'tune' + m.k, T2 - J.t, { gain: wrong ? 1 : u }); if (r.what === 'hot') Sfx.soon('fizz', 'fizz', T2 + 0.7 - J.t, {}); } } if (was < T2 && J.t >= T2 && !J.stop) Game.say(r.what === 'won' ? 'Now the current keeps reversing' : 'Now the current keeps reversing...'); if (J.t >= J.long) end(); }
+  if (st === 'run') { const was = J.t; J.t += dt; if (SAFE) { Sfx.soon('kick', 'kick', T1 - J.t, { gain: r.what === 'jam' ? 0.3 : clamp(r.u, 0.15, 1) }); if (!J.stop) { const wrong = r.what === 'loud', u = r.what === 'won' ? 1 : clamp(r.u * r.u, 0.05, 0.6); Sfx.soon('song', wrong ? 'blown' : 'tune' + m.k, T2 - J.t, { gain: wrong ? 1 : u }); if (r.what === 'hot') Sfx.soon('fizz', 'fizz', T2 + 0.7 - J.t, {}); } } if (was < T2 && J.t >= T2 && !J.stop) Game.say(r.what === 'won' ? 'Now the current keeps reversing' : 'Now the current keeps reversing...'); if (J.t >= J.long) end(); else if (!r.won && !J.early && lost()) end(true); }
   const hd = nar ? 42 : 40, rows = GIVEN(m), gs = (nar ? 24 : 27) * rows.length + 5, T = hd + gs, G = plan(W, H, T, nar, 1), t = J.t;
   const s = st === 'run' ? signal(t) : 0, cur = s * J.way, strong = r ? clamp(r.what === 'way' || r.what === 'jam' ? 1 : r.u, 0.12, 2.2) : 1, reach = r && r.what === 'jam' ? 0 : r ? 8 * (strong < 1 ? strong : 1 + 0.6 * Math.min(1, strong - 1)) : 0, d = r ? s * r.out * reach : 0; past.add(st === 'run' ? t : (J.after = (J.after || 0) + dt, J.long + J.after), d); if (st === 'run') J.after = 0; J.go += dt * cur * 0.9 * (J.kind === 'e' ? -1 : 1);
   /* the third miss: the cone's cap pops out on a spring (endings.js) */
   const endU = Ends.time('ears', st === 'out' && J.bad >= 3, dt), popped = endU >= Ends.ears.POP;
   /* the room */
   A.room(x, W, H, T, G.floor, nar ? 0 : W - 60 * G.z, 100 * G.z);
-  const lam = clamp((G.man - G.end) * 0.55, 54, 104), speed = lam * J.f, hear = Math.min(1.25, (G.man - 0.2 * G.k - G.end) / speed), tn = st === 'run' ? t : J.long + (J.after || 0), px = 0.066 * lam / 8;
+  const lam = clamp((G.man - G.end) * 0.55, 54, 104), speed = lam * J.f, hear = Math.min(1.25, (G.man - 0.2 * G.k - G.end) / speed), tn = st === 'run' ? t : J.long + (J.after || 0), px = 0.066 * lam / 8; J.hear = hear;
   /* the shelf, and what falls off it: at the back of the room, so the air passes in front of it all */
-  const n = nar ? 4 : 5, kk = nar ? 0.92 : 1.1 * G.z, sw = n * (nar ? 33 : 44 * G.z) + 8, sa = nar ? W - sw - 5 : clamp(G.man + 0.1 * G.k, 0, W - sw - 14), sy = T + 43 * kk + 3, rock = r && r.what === 'loud' && st === 'run' ? clamp((t - T2 - hear) / 0.4, 0, 1) : 0;
+  const n = W < 380 ? 0 : nar ? 4 : 5, kk = nar ? 0.92 : 1.1 * G.z, sw = n * (nar ? 33 : 44 * G.z) + 8, sa = nar ? W - sw - 5 : clamp(G.man + 0.1 * G.k, 0, W - sw - 14), sy = T + 43 * kk + 3, rock = r && r.what === 'loud' && st === 'run' ? clamp((t - T2 - hear) / 0.4, 0, 1) : 0;
   const DROP = nar ? { 0: [0.5, -24] } : { 1: [0.4, 38 * G.z], 2: [1.35, 34 * G.z] };
-  A.shelf(x, sa, sy, sw, kk); const low = [];
+  if (n) A.shelf(x, sa, sy, sw, kk); const low = [];
   for (let i = 0; i < n; i++) { const a0 = sa + 4 + (i + 0.5) * (sw - 8) / n, shake = rock && !reduce ? 1.8 * Math.sin(now * 46 + i * 2) : 0, f = DROP[i], q = r && r.what === 'loud' && f && st !== 'aim' ? (st === 'run' ? t : 99) - T2 - hear - f[0] : -1; if (q <= 0) { A.thing(x, STUFF[i], a0 + shake, sy, kk, shake * 0.05); continue; }
     /* it slides off the front edge, falls beside him and stays where it lands */ const g = 5 * G.k, drop = G.floor + (i ? 9 : -2) - sy, tf = Math.sqrt(2 * drop / g), v = Math.min(q, tf), u = v / tf, b = q > tf ? Math.sin(Math.min(1, (q - tf) / 0.3) * Math.PI) * 9 : 0; low.push([STUFF[i], a0 + f[1] * u, sy + g * v * v / 2 - b, kk, { 0: 1.35, 1: -0.25, 2: 0.4, 3: 0.2 }[i] * u]); }
   low.forEach(q => A.thing(x, ...q)); if (st === 'aim') airOf(G, () => 0, 1); else airOf(G, a => past.at(tn - a / speed) * px * 1.0);
@@ -458,6 +461,8 @@ function draw(dt, now) {
   const pp = J.pose = glide(pose, dt); A.man(x, G.man, G.floor + 3, G.k, { ...pp, t: reduce ? 0 : st === 'run' ? now : now * 0.12 });
   if (w === 'won' && heard > 0 && st === 'run' && !reduce) for (let i = 0; i < 3; i++) { const u = (now * 0.42 + i / 3) % 1; x.globalAlpha = Math.min(1, 4 * u, 3 * (1 - u)); A.note(x, G.man + (i % 2 ? 1 : -1) * (0.5 * G.k + 6 * Math.sin(now * 3 + i)) * (nar ? 0.86 : 1), G.floor - (0.75 + 0.8 * u) * G.k, nar ? 0.8 : 1, ['#ffe04a', '#8fd0ff', '#ff9fb0'][i], i === 1); x.globalAlpha = 1; }
   if (st !== 'aim' && st !== 'run' && w && !(popped && endU < Ends.ears.RUDE)) { const q = w === 'won' ? SAY.won[m.k] : popped ? 'Rude.' : SAY[w], z = nar ? 12.5 : 14.5, rs = wrap(x, q, nar ? 132 : 210, z), h = rs.length * (z + 4) + 12, y = nar ? Math.max(sy + 15, G.floor - 1.8 * G.k - h) : G.floor - 1.35 * G.k - h * 0.5; if (nar) A.bubble(x, rs, W - 160, y, G.man + pp.sway * G.k - 4, Math.max(y + h + 5, G.floor - 1.74 * G.k), z, W); else { const l = G.man + (w === 'won' ? 0.62 : w === 'loud' ? 0.78 : 0.55) * G.k; A.bubble(x, rs, l, sy + 26 + 18 * G.z, G.man + 0.2 * G.k, G.floor - 1.52 * G.k, z, W); } }
+  /* the choice stands between the speaker and Mr. Li, under the shelf on a phone */
+if (st === 'aim') { const cw = $('view').offsetWidth || W, z = W / cw, sm = cw < 599, room = nar ? 999 : (G.man - 0.34 * G.k - G.end) / z, tiny = cw < 380 || room < 172, w = (tiny ? 66 : sm ? 74 : 98) * z, a = nar ? n ? clamp(sa + sw / 2, G.end + 6 + w, W - 6 - w) : (G.end + W) / 2 : (G.end + G.man - 0.34 * G.k) / 2, b = nar ? Math.min(n ? sy + 65 : T + 54, G.floor - 1.8 * G.k - 24) : Math.max(sy + 36 * z, G.axis - 60 * G.s); A.words(x, [['Current at the top']], a, b - (sm ? 38 : 41) * z, { a: 'center', s: (sm ? 13 : 15.5) * z, c: '#fff' }); $('gway').classList.toggle('gw-t', tiny); choose([[a - 3, b, -1], [a + 3, b, 1]], sm); } else choose(null);
   /* the numbers of this round, under the task */
   x.fillStyle = '#15233f'; x.fillRect(0, hd, W, gs); rows.forEach((row, i) => { const z = nar ? 13 : 15.5, ws = row.map(q => A.words(x, q, 0, 0, { s: z, dry: 1 })), sum = ws.reduce((p, q) => p + q), gap = Math.min(nar ? 24 : 48, (W - 14 - sum) / Math.max(1, row.length - 1)); let a = (W - sum - gap * (row.length - 1)) / 2; row.forEach((q, j) => { A.words(x, q, a, hd + 2.5 + (i + 0.5) * (gs - 5) / rows.length + 1, { s: z, c: q[0][0] === 'F' || i ? '#ffe04a' : '#d5e2f5' }); a += ws[j] + gap; }); });
   Game.banner(x, W, nar, hd);
@@ -470,7 +475,9 @@ function meter(x, l, t, w, h, dt, s, G) {
   const z = G.nar ? 12 : 13; if (w > 99) { txt(x, 'soft', l + 5, t + 10, { s: z, w: 700, c: '#35548a' }); txt(x, 'loud', l + w - 5, t + 10, { a: 'right', s: z, w: 700, c: '#a32f2f' }); }
   const g = ang(J.needle) + (J.needle > 1.98 && J.st === 'run' ? 0.04 * Math.sin(J.t * 60) : 0); x.strokeStyle = INK; x.lineWidth = 2.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + (q + 1) * Math.cos(g), cy + (q + 1) * Math.sin(g)); x.stroke(); A.dot(x, cx, cy, 3.6, INK);
 }
-Game.setup({ canvas: 'view', aria: 'A loudspeaker cut open from the side, on an amplifier with a meter. Its cone faces Mr. Li, who stands beside a shelf.', draw, leave() { if (J.st === 'run') aim(); } });
+Game.setup({ canvas: 'view', aria: 'A loudspeaker cut open from the side, on an amplifier with a meter. Its cone faces Mr. Li, who stands beside a shelf.', draw, leave() { choose(null); if (J.st === 'run') J.early === 'out' ? fresh(false) : aim(); } });
+/* which way the current goes, chosen on the picture: a cross for into the page, a dot for out of it, like the wires of the coil */
+$('view').closest('.stage').append($('gway')); $('gdir').remove(); { const e = document.createElement('style'), wire = m => `<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="#e2394d" stroke="#0f1520" stroke-width="2.500"/>${m}</svg>`; e.textContent = '#gway.op button{width:98px;padding:3px 8px}#gway.op-s button{width:74px;padding:3px 4px}#gway.gw-t button{width:66px}#gway.gw-t button b{margin:auto}#gway.gw-t button>svg{display:none}'; document.head.append(e); choose = OnPic('gway', 'view', { 1: wire('<path d="M12 12L22 22M22 12L12 22" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>'), [-1]: wire('<circle cx="17" cy="17" r="4.500" fill="#fff"/>') }); }
 fresh(true);
 loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt, t); });
 window.SpeakerGame = { J, S, R, ans, fresh, aim, go, pick };

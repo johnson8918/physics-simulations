@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
@@ -209,9 +209,9 @@ function fresh() {
   K.lit = [0, 0, 0]; aim(); $('gnew').hidden = false;
 }
 Sfx.use('ding', 'claps');
-function aim() { K.st = 'aim'; K.t = 0; K.lit = [0, 0, 0]; $('ggo').textContent = 'Launch'; Game.say(`Send the ${R.ion.name.toLowerCase()} through all 3 patches of oxygen`); }
+function aim() { K.early = false; K.st = 'aim'; K.t = 0; K.lit = [0, 0, 0]; $('ggo').textContent = 'Launch'; Game.say(`Send the ${R.ion.name.toLowerCase()} through all 3 patches of oxygen`); }
 function go() {
-  if (K.st === 'fly') return; if (K.st === 'done' && K.win) { fresh(); return; }
+  if (K.st === 'fly' && !K.early) return; K.early = false; $('ggo').textContent = 'Launch'; if (K.st === 'done' && K.win) { fresh(); return; }
   const [a, b] = speeds(), J = judge(R, a, b); K.F = J.F; K.hits = J.hits; K.win = J.win; K.st = 'fly'; K.t = 0; K.lit = [0, 0, 0]; Game.say('');
   K.end = Math.min(2.72 * R.p / b, K.win ? Infinity : 4 * J.F.T);
 }
@@ -220,7 +220,9 @@ function why(R, F) {
   const dx = 2 * F.r - R.A, dp = F.pitch - R.p, m = v => Math.max(10, Math.round(Math.abs(v) / 10) * 10).toLocaleString('en-CA') + ' m', w = Math.abs(dx) > 0.075 * R.A, c = Math.abs(dp) > 0.045 * R.p, one = !w && !c ? Math.abs(dx / R.A) / 0.1 > Math.abs(dp / R.p) / 0.052 : 0;
   const s1 = `${m(dx)} too ${dx > 0 ? 'wide' : 'narrow'}`, s2 = `coils ${m(dp)} too ${dp > 0 ? 'far apart' : 'close together'}`; return w && c ? `Missed: circles ${s1}, ${s2}` : w || one ? `Missed: circles ${s1}` : `Missed: ${s2}`;
 }
-function over() { K.st = 'done'; K.t = 0; Game.done(K.win); if (K.win) Sfx.play('claps', { gain: 0.7 }); Game.say(K.win ? 'You lit the aurora!' : why(R, K.F), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? 'Next charge' : 'Launch again'; $('gnew').hidden = K.win; }
+/* soon: it has gone past a patch without touching it, so Launch again comes back and the charge spirals on (Johnson, Dec 28). It counts then, and not again at the end */
+const passed = () => !K.win && K.st === 'fly' && !K.early && K.t > (K.hits.indexOf(null) + 0.5 + TALL) * R.p / K.F.vl + 0.2 * K.F.T;
+function over(soon) { if (K.early) { K.early = false; K.st = 'done'; K.t = 0; return; } if (soon) K.early = true; else { K.st = 'done'; K.t = 0; } Game.done(K.win); if (K.win) Sfx.play('claps', { gain: 0.7 }); Game.say(K.win ? 'You lit the aurora!' : why(R, K.F), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? 'Next charge' : 'Launch again'; $('gnew').hidden = K.win; }
 $('ggo').onclick = go; $('gnew').onclick = fresh; for (const i of ['gvp', 'gvl']) $(i).addEventListener('input', () => { if (K.st === 'fly' || (K.st === 'done' && !K.win)) aim(); else if (K.st === 'done') fresh(); });
 
 /* ---------- the drawings ---------- */
@@ -365,7 +367,7 @@ function draw(dt, now) {
   sym(x, 'B', '', xl[0], top - (nar ? 28 : 34), { a: 'center', c: '#cbb8ff', s: nar ? 14 : 17 });
   if (st === 'aim' || Sx + 2 * F.r * s < W - infoW - 12) {
     const rx = W - (nar ? 8 : 20), y = nar ? 76 : 96, g = nar ? 18 : 24, L = (t, i, c = '#fff', w = 700) => Game.label(x, t, rx, y + i * g, { a: 'right', s: nar ? 12.5 : 15.5, w, c }); L(R.ion.name, 0, '#ffb3a7', 800); L('m = ' + R.ion.ms + ' kg', 1); L('q = +' + R.ion.qs + ' C', 2); const t = ' = ' + f(R.B * 1e5, 1) + ' × 10⁻⁵ T', w = width(x, t, nar ? 12.5 : 15.5, 700); L(t.trim(), 3, '#cbb8ff'); sym(x, 'B', '', rx - w - 1, y + 3 * g + 1, { a: 'right', c: '#cbb8ff', s: nar ? 12.5 : 15.5 }); }
-  if (st === 'fly' && fly >= K.end) over(); Game.banner(x, W, nar);
+  if (st === 'fly' && fly >= K.end) over(); else if (passed()) over(true); Game.banner(x, W, nar);
   tiles($('gout'), [['Charge', R.ion.name, 1], ['Mass m', unit(R.ion.ms, 'kg')], ['Charge q', unit('+' + R.ion.qs, 'C')], ['Magnetic field <span class="v">B</span>', unit(f(R.B * 1e5, 1) + ' × 10⁻⁵', 'T') + ' [down]', 1], ['Distance across', unit(R.A.toLocaleString('en-CA'), 'm')], ['Between patches', unit(R.p.toLocaleString('en-CA'), 'm')]]);
 }
 fresh(); let kept = null;

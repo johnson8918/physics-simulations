@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim" id="p-twins">
   <div class="left">
     <div class="stage"><canvas id="c4" role="img" aria-label="Earth, a star and a ship, with the ages of the twin on Earth and the twin in the ship."></canvas></div>
@@ -155,15 +155,17 @@ const task=m=>m.own?'Age only '+m.own+' years on the trip, and come home '+m.gap
 function gFresh(next){if(next)J.n++;const k=['d','v','both'][J.n%3];J.m=J.m?mission(k):{kind:'d',v:0.96,gap:30,far:30};
   $('gd').max=J.m.far;$('gd').closest('.ctl').hidden=k==='v';$('gv').closest('.ctl').hidden=k==='d';Game.set('gd',START.d);Game.set('gv',START.v);
   $('gnote').textContent='You and your twin are both 16, and you fly the ship. '+(k==='d'?'Its speed is set, so choose how far away the star is.':k==='v'?'The star is set, so choose your speed.':'Choose the star’s distance and your speed.');gReady();}
-function gReady(){J.st='aim';J.p=J.home=0;for(const i of ['gd','gv'])$(i).disabled=false;$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent='Launch';Game.say(task(J.m));}
-function gGo(){if(J.st==='fly')return;if(J.st==='won')return gFresh(true);if(J.st==='lost')return gReady();J.st='fly';J.p=J.home=0;Sfx.play('rocket',{k:0.7});for(const i of ['gd','gv'])$(i).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
+function gReady(){J.early='';J.st='aim';J.p=J.home=0;for(const i of ['gd','gv'])$(i).disabled=false;$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent='Launch';Game.say(task(J.m));}
+function gGo(){if(J.st==='fly'&&!J.early)return;if(J.st==='won')return gFresh(true);if(J.st==='lost'||J.early)return gReady();J.st='fly';J.p=J.home=0;Sfx.play('rocket',{k:0.7});for(const i of ['gd','gv'])$(i).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
 const gd=()=>J.m.kind==='v'?J.m.d:+$('gd').value,gv=()=>J.m.kind==='d'?J.m.v:+$('gv').value;
-function gEnd(){const m=J.m,q=trips(gd(),gv()),won=hits(m,gd(),gv()),g=y1(q.gap),own=y1(q.Ts);J.st=won?'won':'lost';Game.done(won);if(won)Sfx.play('claps',{gain:0.7});
-  Game.say(won?(m.own?'You aged '+own+' years and came home '+g+' years younger. Mission complete!':'Home '+g+' years younger. Mission complete!')
+/* soon: the ages on the way already show a miss, or the ship is home and misses. Try again comes back and the scene runs on (Johnson, Dec 28). It counts then, and not again at the end */
+function gSoon(){const m=J.m,q=trips(gd(),gv());if(J.early||hits(m,gd(),gv()))return;const g=q.gap*J.p-m.gap,o=m.own?q.Ts*J.p-m.own:-9;if(J.p>=1)return gEnd('home');if(g>1.5||o>1.5)gEnd(g>1.5?'You’re already more than '+m.gap+' years younger than your twin':'You’ve already aged more than '+m.own+' years');}
+function gEnd(soon){const m=J.m,q=trips(gd(),gv()),won=hits(m,gd(),gv()),g=y1(q.gap),own=y1(q.Ts),was=J.early;if(soon)J.early=soon;else{J.early='';J.st=won?'won':'lost';}if(!was)Game.done(won);if(won)Sfx.play('claps',{gain:0.7});
+  Game.say(soon&&soon!=='home'?soon:won?(m.own?'You aged '+own+' years and came home '+g+' years younger. Mission complete!':'Home '+g+' years younger. Mission complete!')
     :m.own?(near(q.gap,m.gap)?'You came home '+g+' years younger, but you aged '+own+' years, not '+m.own:near(q.Ts,m.own)?'You aged '+own+' years, but came home '+g+' years younger, not '+m.gap:'You aged '+own+' years and came home '+g+' years younger')
     :q.gap<m.gap?'Only '+g+' years younger. You needed '+m.gap:g+' years younger is too much. You needed '+m.gap,won?'win':'miss');
   /* after a win the settings stay as they were flown */for(const i of ['gd','gv'])$(i).disabled=won;$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent=won?'Next mission':'Try again';}
-$('ggo').onclick=gGo;$('gnew').onclick=()=>{if(J.st!=='fly')gFresh(J.st==='won');};for(const i of ['gd','gv'])$(i).addEventListener('input',()=>{if(J.st==='lost')gReady();});
+$('ggo').onclick=gGo;$('gnew').onclick=()=>{if(J.st!=='fly'||J.early)gFresh(J.st==='won');};for(const i of ['gd','gv'])$(i).addEventListener('input',()=>{if(J.st==='lost'||J.early)gReady();});
 
 /* ---- the drawings: flat tones with a dark outline, like the wave games. Sizes are in their own units ---- */
 const INK='#141d2b',P2=Game.path;
@@ -281,7 +283,7 @@ function drawGame(dt,t){
   const mg=nar?8:14,gap=nar?8:12,hd=nar?27:34,ph=Math.round(H*(nar?0.5:0.55)),pt=H-mg-ph,top=nar?42:40,room=pt-top,low=room<(nar?96:126),er=low?Math.min(nar?22:27,(room-53)/1.31):nar?22:33,hs=nar?29:low?36:50,up=low?hs*0.56+9.5:nar?28:42,dn=low?hs*0.56+3:nar?20:31,ny=low?er*1.31+(nar?10:12):er*0.76*1.72+(nar?11:14),ly=low?top+(room+up-Math.max(ny,dn+(nar?13:15)))/2:top+room*(nar?0.47:0.46);
   /* ---- the trip ---- */
   const ex=er*1.3+(nar?20:40),far=W-(nar?56:88)-ex,fmin=nar?0.58:0.42,sx=ex+far*(fmin+(1-fmin)*(d-2)/28),sr=er*0.76,hl=hs,a=ex+er+hl+(nar?6:9),z=sx-sr*1.72-hl-5;
-  if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){if(!J.home&&dt)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}}
+  if(J.st==='fly'){if(J.p<1)J.p=Math.min(1,J.p+dt*far*0.42*b/(2*(sx-ex)));if(J.p>=1){if(!J.home&&dt)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}if(J.st==='fly')gSoon();}
   const p=J.p,f=p<0.5?p*2:2-p*2,shx=a+f*(z-a),dir=p<0.5?1:-1,home=J.home>0,lab={a:'center',w:700,s:nar?13.5:15.5,h:1};
   x.setLineDash([3,8]);x.strokeStyle='rgba(214,228,255,.55)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(ex+er+9,ly);x.lineTo(sx-sr*1.72-8,ly);x.stroke();x.setLineDash([]);
   Scenery.Globe.draw(x,ex,ly,er);const ty=ly+ny;txt(x,'Earth',ex,ty,lab);Drag.lit(x,'gd',x=>sun(x,sx,ly,sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t));txt(x,m.sun?m.sun[0]:'Star',sx,ty,lab);

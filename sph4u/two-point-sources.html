@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim" id="p-two-source">
   <div class="left">
     <div class="stage"><canvas id="c3"></canvas></div>
@@ -57,6 +57,7 @@
 <footer><div class="forG" hidden><p>The pond is seen at a slant, so distances up and down the picture look about 20% shorter than they are. The waves are drawn higher than real ones. Far from the frogs the water on a nodal line is not perfectly flat, because the wave from the nearer frog is slightly bigger.</p></div><div class="forS"><p>The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
 <script src="../assets/drag.js?v=6"></script>
+<script src="../assets/onpic.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -205,6 +206,8 @@ function go() {
 function over() { $('gnew').style.display = K.won ? 'none' : ''; K.st = 'done'; K.end = K.t; Game.done(K.won); Sfx.play(K.won ? 'quack' : 'splash', { k: 0.4 }); $('ggo').disabled = false; $('ggo').textContent = K.won ? 'New dock' : 'Try again'; const g = K.c.gap; Game.say(K.won ? 'The duck is home!' : g > 20 ? 'Tipped over: that line never comes near the dock' : `Tipped over: the calm line passed ${g < 1 ? Math.round(g * 100) + ' cm' : f(g, 1) + ' m'} from P`, K.won ? 'win' : 'miss'); }
 const where = m => { const L = K.len; let i = 1; while (i < L.length - 1 && L[i] < m) i++; const u = clamp((m - L[i - 1]) / (L[i] - L[i - 1] || 1), 0, 1), a = K.path[i - 1], b = K.path[i]; return [mix(a[0], b[0], u), mix(a[1], b[1], u), b[0] - a[0]]; };
 $('ggo').onclick = go; $('gnew').onclick = fresh; const back = () => { if (K.st === 'aim') Game.say('Lead a calm line to the dock'); else if (K.won) fresh(); else aim(); }; $('gl').addEventListener('input', back); Kit.seg($('gn'), v => { K.n = +v; back(); });
+/* the nodal line is chosen on the picture, on the open water beside the dock (Johnson, Dec 28) */
+{ const s = $('gn'), row = s.closest('.ctl'), e = document.createElement('style'); s.removeAttribute('aria-labelledby'); s.setAttribute('aria-label', 'Nodal line the duck follows'); $('c3').closest('.stage').append(s); row.remove(); e.textContent = '#gn.op button{width:78px;padding:3px 6px}#gn.op-s button{width:60px;padding:3px 4px}#gn.op-t button{width:52px}#gn.op button b{margin:auto}'; document.head.append(e); K.pick = OnPic('gn', 'c3'); }
 
 const INK = '#12302f', rand = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 const shape = (x, q, fill, edge = INK, w = 1.6) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
@@ -331,7 +334,7 @@ function duck(x, a, b, L, dir, roll, tip, o = {}) {
 }
 const buf = {}, pads = []; { const r = rand(913); for (let i = 0; i < 400 && pads.length < 15; i++) { const p = [(r() - 0.5) * 22.4, 1.6 + r() * 17, 0.42 + r() * 0.28, r() * 6, i % 3 === 0]; if (pads.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 3)) pads.push(p); } }
 function draw(dt, now) {
-  const { x, W, H } = simFit($('c3'), 0.72, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, bank = nar ? 26 : 34, s = Math.min(W / WIDE, (H - strip - bank) / (TILT * 17.4)), y0 = strip + bank + 2.3 * s * TILT, lam = K.st === 'aim' ? +$('gl').value : K.lam, r = R, slow = Kit.reduce ? 0.4 : 1, amp = nar ? 5.5 : 8.5, X = m => W / 2 + m * s, Y = m => y0 + m * s * TILT;
+  const { x, W, H } = simFit($('c3'), 0.72, 1.0, 640), nar = W < 600, strip = nar ? 28 : 36, bank = nar ? 26 : 34, s = Math.min(W / WIDE, (H - strip - bank) / (TILT * 17.4)), y0 = strip + bank + 2.3 * s * TILT, lam = K.st === 'aim' ? +$('gl').value : K.lam, r = R, slow = Kit.reduce ? 0.4 : 1, cw = $('c3').offsetWidth || W, z = W / cw, bn = cw < 600, bw = (cw < 350 ? 52 : bn ? 60 : 78) * z, bg = (bn ? 6 : 10) * z, bx = W / 2 - r.side * (W / 2 - (bn ? 10 : 22) * z - 1.5 * bw - bg), by = H - (bn ? 34 : 44) * z, open = K.st === 'aim' || K.st === 'done' && !K.won, amp = nar ? 5.5 : 8.5, X = m => W / 2 + m * s, Y = m => y0 + m * s * TILT;
   $('glo2').textContent = f($('gl').value, 2) + ' m'; if (K.st !== 'aim') K.t += dt * slow; const run = K.st !== 'aim', k = TAU / lam, w = k * SPEED, clock = now * slow, RMAX = 34, N = 2048, T = buf.T || (buf.T = new Float32Array(N + 1)), A = buf.A || (buf.A = new Float32Array(N + 1)), front = run ? 1.5 * lam + K.t * SPEED : 0;
   /* the height of the water at a distance from one frog: a table, looked up twice for every point */
   for (let i = 0; i <= N; i++) { const q = i / N * RMAX, near = clamp((1.75 * lam - q) / (0.7 * lam), 0, 1), e = run ? Math.max(near, clamp((front - q) / lam, 0, 1)) : near; A[i] = e * 0.62 / Math.sqrt(1 + q / 3); T[i] = A[i] * Math.cos(k * q - w * clock); }
@@ -346,7 +349,7 @@ function draw(dt, now) {
     for (let n = 0; n < W / 70; n++) { /* clumps of cattails */ const c = (n + 0.2 + 0.6 * q()) * 70, m = 3 + Math.floor(q() * 4); for (let i = 0; i < m; i++) { const a = c + (i - m / 2) * 6 + q() * 3, h = 17 + q() * 11, e = edge(a) + 7, v = (i - m / 2) * 2.4, t = Math.max(strip + 2, e - h); g.strokeStyle = '#1f5a34'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(a, e); g.quadraticCurveTo(a, e - h * 0.6, a + v * 1.6, t + 4); g.stroke(); g.strokeStyle = i % 2 ? '#7cc05c' : '#5aa94f'; g.lineWidth = 2; g.stroke(); if (i % 2 === 0) { g.strokeStyle = '#3c2413'; g.lineWidth = 6; g.beginPath(); g.moveTo(a + v * 0.8, t + 11); g.lineTo(a + v, t + 4); g.stroke(); g.strokeStyle = '#9a5f32'; g.lineWidth = 3.8; g.stroke(); } } }
   }), 0, 0);
   /* lily pads show which water moves */
-  const lift = (a, b) => at(a, b) * amp, DL = (nar ? 43 : 63) * Math.min(1, s / (nar ? 15 : 28)), dw = 1.5 * s, seen = []; for (const [a, b, q, t, bl] of pads) if (Math.hypot(Math.abs(a) - r.d / 2, b) > 2 && !(b > 0 && Math.abs(a) < r.d / 2 + 0.6 && b < 4.4) && !(b > r.y - 1.6 && Math.abs(a - r.x) < 1.7) && Y(b) < H - 6 && Math.min(distTo(a, b, -r.d / 2), distTo(a, b, r.d / 2)) > 0) { pad(x, X(a), Y(b) - lift(a, b), q * s, t, bl); seen.push([X(a) - q * s, Y(b) - q * s * 0.6, X(a) + q * s, Y(b) + q * s * 0.6]); }
+  const lift = (a, b) => at(a, b) * amp, DL = (nar ? 43 : 63) * Math.min(1, s / (nar ? 15 : 28)), dw = 1.5 * s, seen = []; for (const [a, b, q, t, bl] of pads) if (Math.hypot(Math.abs(a) - r.d / 2, b) > 2 && !(b > 0 && Math.abs(a) < r.d / 2 + 0.6 && b < 4.4) && !(b > r.y - 1.6 && Math.abs(a - r.x) < 1.7) && Y(b) < H - 6 && !(Math.abs(X(a) - bx) < 1.5 * bw + bg + q * s + 4 && Y(b) + q * s > by - (bn ? 62 : 72) * z) && Math.min(distTo(a, b, -r.d / 2), distTo(a, b, r.d / 2)) > 0) { pad(x, X(a), Y(b) - lift(a, b), q * s, t, bl); seen.push([X(a) - q * s, Y(b) - q * s * 0.6, X(a) + q * s, Y(b) + q * s * 0.6]); }
   /* the dock, from P to the near shore, with two ducklings waiting */
   const px = X(r.x), py = Y(r.y), PL = nar ? 7 : 10; x.fillStyle = 'rgba(8,50,68,.4)'; x.fillRect(px - dw / 2 + 6, py + 8, dw, H); x.fillStyle = '#5b3f27'; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.rect(px - dw / 2 + 1, py + 2, dw - 2, 7); x.fill(); x.stroke();
   for (let y = py, i = 0; y < H; y += PL, i++) { x.fillStyle = ['#c69761', '#b98a55', '#cda06c', '#bd9059'][i * 7 % 4]; const o = (i * 5 % 3) - 1; x.beginPath(); x.rect(px - dw / 2 + o, y, dw, PL); x.fill(); x.strokeStyle = '#7d5a34'; x.lineWidth = 1.1; x.stroke(); if (!nar) { x.fillStyle = '#6b4c2b'; for (const c of [-1, 1]) { x.beginPath(); x.arc(px + c * (dw / 2 - 6) + o, y + PL / 2, 1, 0, TAU); x.fill(); } } }
@@ -363,10 +366,11 @@ function draw(dt, now) {
   else { const h = lift(pos[0], pos[1]), slope = (lift(pos[0] + 0.3, pos[1]) - lift(pos[0] - 0.3, pos[1])) / (0.6 * s), dir = (pos[2] || r.side) < 0 ? -1 : 1, a = X(pos[0]), b = Y(pos[1]) - h; const swims = K.st === 'run' && K.t > 0.5; if (!tip) wake(x, a, b, DL, dir, now * slow, swims); lap(x, a, b, DL, dir, now * slow, swims, tip, () => duck(x, a, b + (tip ? 0 : DL * 0.05), DL, dir, clamp(-slope * dir * 4, -1, 1), tip, { t: now * slow, swims })); if (tip) { const u = clamp((K.t - K.end) / 0.7, 0, 1); if (u < 1) for (let i = 0; i < 7; i++) { const c = (i - 3) * 9 * u; disc(x, a + c, b - 26 * Math.sin(u * Math.PI) * (1 - Math.abs(i - 3) / 5), 2.6, '#f2feff', null); } } }
   if (K.st === 'aim') { const segs = [...ends, ...seen, [S1[0] - FR * 2, S1[1] - FR * 2.2, S1[0] + FR * 2, S1[1] + FR], [S2[0] - FR * 2, S2[1] - FR * 2.2, S2[0] + FR * 2, S2[1] + FR], [px - dw / 2, py - 12, px + dw / 2, H], [X(pos[0]) - DL * 0.6, Y(pos[1]) - DL * 0.8, X(pos[0]) + DL * 0.6, Y(pos[1]) + 8]]; ends.forEach((e, i) => { const t = `PS${i ? '₂' : '₁'} = ${f(i ? r.p2 : r.p1, 2)} m`, tw = Kit.width(x, t, g, 800), spots = []; for (const u of [0.55, 0.45, 0.65, 0.35, 0.75, 0.25]) for (const o of [9, 17, 26, 38]) for (const k of i ? [1, -1] : [-1, 1]) spots.push([mix(e[0][0], e[1][0], u) + k * (tw / 2 + o), mix(e[0][1], e[1][1], u)]); const p = Game.place(tw, g, spots, segs, W, H); segs.push([p[0] - tw / 2, p[1] - g, p[0] + tw / 2, p[1] + g]); Game.label(x, t, ...p, { s: g, c: '#ffe04a' }); }); }
   Game.label(x, 'P', px + r.side * (dw / 2 + (nar ? 13 : 19)), py + 6, { s: g + 1, c: '#ffe04a' }); Game.banner(x, W, nar, strip);
+  if (open) { Kit.txt(x, 'Nodal line for the duck', bx, by - (bn ? 41 : 45) * z, { a: 'center', s: (bn ? 13.5 : 16) * z, w: 800, c: '#fff' }); K.pick([-1, 0, 1].map(i => [bx + i * (bw + bg), by]), bn); } else K.pick(null);
   const out = [['PS₁', unit(f(r.p1, 2), 'm')], ['PS₂', unit(f(r.p2, 2), 'm')], ['Frogs apart, d', unit(f(r.d, 1), 'm')]]; if (K.st === 'done') out.push(['Calm line to P', K.c.gap > 20 ? 'never close' : unit(f(K.c.gap, 2), 'm')]); tiles($('gout'), out, 'Nodal lines: |PₙS₁ − PₙS₂| = (n − ½)λ');
 }
 const distTo = (a, b, sx) => { /* pads keep off the two measuring lines */ const vx = R.x - sx, vy = R.y, t = clamp(((a - sx) * vx + b * vy) / (vx * vx + vy * vy), 0, 1); return Math.hypot(a - sx - t * vx, b - t * vy) - 0.8; };
-fresh(); Game.setup({ canvas: 'c3', aria: 'A pond with two frogs that bounce on lily pads and send out waves. A duck between them must reach a dock at P along calm water.', draw });
+fresh(); Game.setup({ canvas: 'c3', aria: 'A pond with two frogs that bounce on lily pads and send out waves. A duck between them must reach a dock at P along calm water.', draw, leave() { K.pick(null); } });
 window.GameTest = { K, get R() { return R; }, onLine, closest, fresh, go, set: r => { R = r; aim(); } };
 }
 </script>
