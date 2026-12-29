@@ -69,7 +69,7 @@ const wear = () => { drawn = true; for (const o of WEAR.splice(0)) for (const k 
 const SCENE = { asked: null, ask() {
   if (this.asked) return this.asked;
   const put = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.async = false; s.fetchPriority = 'high'; s.onload = s.onerror = ok; document.head.append(s); });
-  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=20')));
+  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=21')));
   return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=26'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
 } };
 if (SIDE === 'games') SCENE.ask();

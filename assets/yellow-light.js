@@ -105,9 +105,9 @@ const YellowLight = (() => {
     G.bad = [k, 1.2]; Game.no(out === step.find ? `That one has no ${NAME[out].replace('the ', '')} in it, and that’s what you’re looking for.` : r.n === 6 && out !== 't' && !BOOK.levels ? 'The time you have is his reaction. Nobody knows how long he brakes.' : `That one needs ${NAME[need]}. It isn’t given, and it isn’t what you’re looking for.`);
   }
   /* every ending plays to its end before Try again or Next level shows (Mr. Li, Dec 28) */
-  const playing = () => G.st === 'over' && G.end < (G.won ? G.n === 6 ? 6 : G.n ? 1.3 : 1.5 : own().over || (G.n === 6 ? 2.2 : G.n ? 3.1 : 0.6));
+  const playing = () => G.st === 'over' && G.end < (G.won ? G.n === 6 ? 6 : G.n ? 1.3 : 2.1 : own().over || (G.n === 6 ? 2.2 : G.n ? 3.1 : 0.6));
   function go() {
-    if (G.st === 'drive' || playing()) return; if (G.st === 'over') return G.won ? start((G.n + 1) % 7) : ready(); if (G.st === 'pick') return Game.no('First tap the equation that fits.');
+    if (G.st === 'drive' || playing()) return; if (G.st === 'over') return G.won ? start((G.n + 1) % 7) : G.n || own().over ? ready() : start(0) /* the cup on the road showed him the place, so the next try has new numbers */; if (G.st === 'pick') return Game.no('First tap the equation that fits.');
     const r = G.r; G.val = val(); G.st = 'drive'; G.t = 0; G.film = r.n || own().plan ? plan(r, G.val) : { T: 4.3 };
     if (r.n && !own().plan) { /* where he ends, and when: a stop past the limit, or a red light */ const p = G.film, lim = r.n === 3 && miss(r, G.val) > tol(r) ? r.L - 0.2 : LIMIT(r); if (r.n !== 1 && where(p, p.T).x > lim) { let lo = 0, hi = p.T; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; where(p, m).x > lim ? hi = m : lo = m; } p.T = hi; p.hard = 1; } }
     Game.say(own().going || ['Off to the parking lot, and back again...', 'Gently on the gas...', 'Here he goes...', 'Foot off the gas...', 'On the brake...', 'He can’t see his speed...', 'Moose!'][G.n]);
@@ -260,7 +260,7 @@ const YellowLight = (() => {
     G.room = (W - 10 - px(r.L)) / V.m; /* the road left past the line, in metres */
     x.save(); x.beginPath(); x.rect(0, top, W, h); x.clip();
     /* after a miss the picture moves in on his windshield, or on the seat beside him; in level 1 on him and his cup */
-    const lost = over && !G.won && r.n > 0, found = over && G.won && r.n === 0, Z = lost ? soft(at(G.end, 0.7, 1.5)) : found ? soft(at(G.end, 0.6, 1.4)) : 0; if (Z) { const cx = found ? road1(W, k, nar)(r.c) - 0.9 * k : px(where(p, G.film.T).x) - 1.75 * k, cy = gy - 1.12 * k, z = mix(1, r.n === 6 ? 1.7 : 1.95, Z), tx = clamp(mix(cx, W * 0.5, Z), W - z * (W - cx), z * cx), ty = clamp(mix(cy, top + h * (r.n === 6 ? 0.74 : 0.6), Z), top + h - z * (top + h - cy), top + z * (cy - top)); x.translate(tx, ty); x.scale(z, z); x.translate(-cx, -cy); }
+    const lost = over && !G.won && r.n > 0, found = over && G.won && r.n === 0, Z = lost ? soft(at(G.end, 0.7, 1.5)) : found ? soft(at(G.end, 0.6, 1.4)) : 0; if (Z) { const cx = found ? road1(W, k, nar)(r.c) - 0.3 * k : px(where(p, G.film.T).x) - 1.75 * k, cy = gy - 1.12 * k, z = mix(1, r.n === 6 ? 1.7 : 1.95, Z), tx = clamp(mix(cx, W * 0.5, Z), W - z * (W - cx), z * cx), ty = clamp(mix(cy, top + h * (r.n === 6 ? 0.74 : found ? 0.5 : 0.6), Z), top + h - z * (top + h - cy), top + z * (cy - top)); x.translate(tx, ty); x.scale(z, z); x.translate(-cx, -cy); }
     backdrop(x, W, top, h, V); const foot = gy - V.road * 0.42 - 3; /* where signs and poles stand: on the curb */
     if (r.n === 0) { coffee(x, W, top, h, nar, V, now); x.restore(); return; }
     const t = live ? over ? G.film.T : G.t : 0, w = where(p, t), dist = w.x - p.x0, eT = r.n === 1 || r.n === 3 || r.n === 5 ? 0 : 1, stopped = over && eT, Lx = px(r.L);
@@ -302,6 +302,8 @@ const YellowLight = (() => {
   /* level 1: along the street, into the parking lot, and back. m: metres from home. The drive is shown much faster than it is */
   const road1 = (W, k, nar) => { const kc = k * (nar ? 0.8 : 0.78), m0 = 2.1 * kc + (nar ? 5 : 12); return q => m0 + q * (W - m0 - (nar ? 14 : 30)) / 500; };
   const TRIP = { far: 1.7, lot: 2.95, back: 4.1 };
+  /* when the cup lands: he is 30 m past the spot by then. It leaves the roof FALL seconds before */
+  const FALL = 0.42, lands = r => { const q = (r.c + 30) / r.far; let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (soft(m) < q) a = m; else b = m; } return a * TRIP.far; };
   function coffee(x, W, top, h, nar, V, now) {
     const r = G.r, live = G.st !== 'set', over = G.st === 'over', t = over ? 9 : live ? G.t : 0, v = live ? G.val : val(), { gy, k } = V, kc = k * (nar ? 0.8 : 0.78), mx = road1(W, k, nar), foot = gy - V.road * 0.42 - 3, yb = gy - V.road * 0.2, yf = gy + V.road * 0.12, s = nar ? 12.5 : 15.5;
     /* the parking lot, a patch of pavement behind the road, with its sign */
@@ -310,16 +312,22 @@ const YellowLight = (() => {
     /* the pin the student moves, then the car */
     const got = over && G.won, stop = Math.min(v, r.far); let c, left = 0, y = yf, th = 0, d = 0;
     if (!live) c = mx(0); else if (t < TRIP.far) { const u = soft(t / TRIP.far); c = mix(mx(0), lot, u); d = u * r.far; } else if (t < TRIP.lot) { /* round in a circle into the lot and out again, always the way its nose points */ const q = at(t, TRIP.far, TRIP.lot), u = mix(q, soft(q), 0.6); th = u * Math.PI; c = lot + Math.min(0.42 * kc, W - 3 - lot - 2.15 * kc) * Math.sin(th); /* never past the edge of the picture */ y = mix(yf, yb, (1 - Math.cos(th)) / 2) - 0.2 * kc * Math.sin(th); left = u > 0.5; d = r.far; } else { const u = soft(at(t, TRIP.lot, TRIP.back)); c = mix(lot, mx(stop), u); left = 1; th = Math.PI; y = yb; d = r.far + (r.far - stop) * u; }
-    const pin = mx(v), P = () => { const b = top + h - (nar ? 5 : 8), H = 0; /* it ends above the words of the road, so it never runs through them */ const near = [[0, 'home, 0 m'], [r.far, `${r.far} m`]].some(([q, w]) => { const z = width(x, w, s, 800) / 2; return Math.abs(pin - clamp(mx(q), z + 4, W - z - 4)) < z + 5; }), low = near ? top + h - (nar ? 19 : 24) : top + h; line(x, [[pin, foot + 2], [pin, low]], INK, 5); line(x, [[pin, foot + 2], [pin, low]], '#ffd60a', 2.4); };
+    const pin = mx(v), P = () => { const b = top + h - (nar ? 5 : 8), H = 0; /* it ends above the words of the road, so it never runs through them */ const near = [[0, 'home, 0 m'], [r.far, `${r.far} m`]].some(([q, w]) => { const z = width(x, w, s, 800) / 2; return Math.abs(pin - clamp(mx(q), z + 4, W - z - 4)) < z + 5; }), low = live ? yf + 0.13 * kc - 11 * kc * CUP / 100 /* it stops above the cup that lies there */ : near ? top + h - (nar ? 19 : 24) : top + h; line(x, [[pin, foot + 2], [pin, low]], INK, 5); line(x, [[pin, foot + 2], [pin, low]], '#ffd60a', 2.4); };
     if (!got) P();
-    const draw = () => { carTurn(x, c, y, kc, live && t >= TRIP.lot ? Math.PI : th, { turn: d * 0.05 + th * 0.4, mood: over ? G.won ? 'glee' : 'hush' : live ? 'ouch' : '', brake: over || (live && t > TRIP.back - 0.3), empty: got && G.end > 0.35, cup: got || live ? (live && t < 0.55 ? (...q) => cupOn(...q, ROOF[0] - 0.9 * soft(t / 0.5), ROOF[1] - (t > 0.35 ? (t - 0.35) * 3 : 0), -t * 1.4) : null) : (...q) => cupOn(...q) }); };
-    /* once he has it, he stands on the far sidewalk behind the car with his cup held up */
-    if (got) { const u = soft(at(G.end, 0.35, 0.7)); if (u > 0) { const a = mx(stop) - 2.75 * kc, side = a < 26 ? mx(stop) + 2.7 * kc : a, z = kc * 1.12, hand = [0.36, mix(0.9, 1.5, soft(at(G.end, 0.6, 1)))]; x.save(); x.globalAlpha = u; Walker.man(x, side, foot - 1, z, { walk: null, hand, mood: 'glee', pole: () => Street.cup(x, side + (hand[0] + 0.05) * z, foot - 1 - (hand[1] - 0.12) * z, z * 0.017, 0) }); x.restore(); } }
-    draw(); if (over && !G.won) { const u = soft(at(G.end, 0.2, 0.5)), b = [c - 0.2 * kc, y - 2.35 * kc]; x.save(); x.globalAlpha = u; say(x, '?', b[0], b[1], nar ? 26 : 36, '#ffd60a'); x.restore(); }
+    const tl = lands(r), tr = tl - FALL, slip = soft(at(t, tr - 0.35, tr)); const draw = () => { carTurn(x, c, y, kc, live && t >= TRIP.lot ? Math.PI : th, { turn: d * 0.05 + th * 0.4, mood: over ? G.won ? 'glee' : 'hush' : live ? 'ouch' : '', brake: over || (live && t > TRIP.back - 0.3), empty: got && G.end > 0.28, cup: !live ? (...q) => cupOn(...q) : t < tr ? (...q) => cupOn(...q, ROOF[0] - 0.75 * slip, ROOF[1] - 0.06 * slip, -0.45 * slip) : null }); };
+    /* the cup is always one thing in one place: on the roof, in the air, lying on the road where it fell, or in his hand. The road there is nearer to us than the lane he comes back in */
+    const cu = kc * CUP / 100, SX = mx(r.c), SY = yf + 0.13 * kc, LIE = -1.5, down = [SX + 6.5 * cu, SY - 4.9 * cu], cupAt = (a, b, tilt) => Street.cup(x, a, b, cu, tilt), shade = q => { x.fillStyle = `rgba(16,28,46,${0.3 * q})`; x.beginPath(); x.ellipse(SX, SY + 0.4 * cu, 8 * cu, 1.7 * cu, 0, 0, TAU); x.fill(); };
+    const cup = () => { if (!live || t < tr || got && G.end > 0.15) return; const q = at(t, tr, tl), n = t - tl; shade(q * q); if (q < 1) { const c0 = mix(mx(0), lot, soft(tr / TRIP.far)) + (ROOF[0] - 0.75 - MID) * kc, y0 = yf - (ROOF[1] - 0.06) * kc; cupAt(mix(c0, down[0], q), mix(y0, down[1], q * q), mix(-0.45, LIE - TAU, q)); } else cupAt(down[0], down[1] - (n < 0.22 ? 0.13 * kc * Math.sin(Math.PI * n / 0.22) : 0), LIE); };
+    /* he gets out, bends down for it, and holds it up. Until his hand has it, it lies there */
+    const him = () => { if (!got || G.end <= 0.15) return; const E = G.end, z = kc * 1.12, dir = SX - 0.75 * z < 4 ? -1 : 1, b = soft(at(E, 0.4, 0.85)) * (1 - soft(at(E, 1, 1.45))), up = soft(at(E, 1, 1.5)), hand = up ? [mix(0.45, 0.36, up), mix(0.16, 1.5, up)] : [mix(0.12, 0.45, soft(at(E, 0.4, 0.85))), mix(0.86, 0.16, soft(at(E, 0.4, 0.85)))], fx = SX - dir * 0.47 * z, fy = SY - 1; shade(1 - up);
+      x.save(); x.translate(fx, 0); x.scale(dir, 1); x.save(); x.globalAlpha = soft(at(E, 0.15, 0.4)); x.fillStyle = 'rgba(16,28,46,.3)'; x.beginPath(); x.ellipse(0, fy + 1, 0.3 * z, 0.045 * z, 0, 0, TAU); x.fill(); x.restore();
+      const own = () => cupAt(mix(dir * (down[0] - fx), (hand[0] + 0.05) * z, up), mix(down[1], fy - (hand[1] - 0.12) * z, up), mix(dir * LIE, 0, up)); if (E < 0.4) own(); x.globalAlpha = soft(at(E, 0.15, 0.4));
+      Walker.man(x, 0, fy, z, { walk: null, hand, dip: 0.36 * b, lean: 50 * b, nod: 0.25 * b, mood: E > 1.1 ? 'glee' : '', pole: E < 0.4 ? null : own }); x.restore(); };
+    draw(); cup(); him(); if (over && !G.won) { const u = soft(at(G.end, 0.2, 0.5)), b = [c - 0.2 * kc, y - 2.35 * kc]; x.save(); x.globalAlpha = u; say(x, '?', b[0], b[1], nar ? 26 : 36, '#ffd60a'); x.restore(); }
     /* the road in metres */
     const yr = top + h - (nar ? 9 : 12); if (!got || G.end < 0.6) for (const [q, w] of [[0, 'home, 0 m'], [r.far, `${r.far} m`]]) { line(x, [[mx(q), yr - (nar ? 15 : 19)], [mx(q), yr - (nar ? 9 : 11)]], '#fff', 2.4); const ww = width(x, w, s, 800) / 2 + 4; say(x, w, clamp(mx(q), ww, W - ww), yr, s); }
     if (live && !(got && G.end > 0.75)) { const o = `Odometer: ${f(Math.min(d, r.far + r.far - stop), 0)} m`; say(x, o, nar ? 8 : 14, top + (nar ? 14 : 19), nar ? 13 : 16.5, '#fff', 'left'); }
-    if (live && !over && t < 1.3 && t > 0.4) say(x, 'Oh no, my coffee!', clamp(c, nar ? 70 : 90, W - (nar ? 70 : 90)), y - 2.35 * kc, nar ? 14 : 17, '#ffe04a');
+    if (live && !over && t > tl - 0.1 && t < Math.max(tl + 0.8, TRIP.far)) say(x, 'Oh no, my coffee!', clamp(c, nar ? 70 : 90, W - (nar ? 70 : 90)), y - 2.35 * kc, nar ? 14 : 17, '#ffe04a');
   }
 
   /* ---------- the end of the trip: he walks in as the bell is about to ring */
@@ -426,7 +434,7 @@ const YellowLight = (() => {
   }
   /* sounds: the engine while he drives, the brakes only for a sudden stop, the coffee on the glass, the bell */
   function sounds() {
-    const r = G.r; if (own().sounds) return own().sounds(r, G); if (G.st === 'drive') { const v = r.n ? where(G.film, G.t).v : 9; if (v > 0.3) Sfx.hold('car', 0.3 + 0.3 * Math.min(1, v / 14), 0.75 + Math.min(1, v / 20) * 0.7); if (r.n === 0 && G.t < 0.6) Sfx.soon('off', 'tink', 0.55 - G.t, { k: 0.4, rate: 1.4 }); if (r.n === 6 && r.vi && G.val > 0 && G.t > r.tr && G.t < G.film.T - 0.2) Sfx.hold('brakes', 0.35, 0.9); }
+    const r = G.r; if (own().sounds) return own().sounds(r, G); if (G.st === 'drive') { const v = r.n ? where(G.film, G.t).v : 9; if (v > 0.3) Sfx.hold('car', 0.3 + 0.3 * Math.min(1, v / 14), 0.75 + Math.min(1, v / 20) * 0.7); if (r.n === 0 && G.t < lands(r) + 0.05) Sfx.soon('off', 'tink', lands(r) - G.t, { k: 0.4, rate: 1.4 }); if (r.n === 6 && r.vi && G.val > 0 && G.t > r.tr && G.t < G.film.T - 0.2) Sfx.hold('brakes', 0.35, 0.9); }
     if (G.st !== 'over') return; const e = G.end; if (G.won) { Sfx.soon('ok', 'ding', 0.02 - e, { k: 0.7 }); if (G.n === 6) { Sfx.soon('bell', 'schoolbell', 4.7 - e, { k: 0.9 }); Sfx.soon('sip', 'sip', 5.9 - e, { k: 0.7 }); } return; }
     if (r.n === 0) return; if (r.n === 6) { Sfx.soon('door', 'thud', 1.2 - e, { k: 0.5 }); return; } if (e < 0.35) Sfx.hold('brakes', 0.5, 1); Sfx.soon('roof', 'splat', 1.05 - e, { k: 0.8 }); Sfx.soon('cup', 'tink', 1.5 - e, { k: 0.5, rate: 1.4 });
   }
