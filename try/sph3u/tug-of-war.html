@@ -213,18 +213,25 @@ const NOTE = [
   'Now you choose how hard both teams push back on the floor. Get Mr. Li’s team sliding without your own feet slipping.',
   'Push so that Mr. Li lands in the poutine just as the bell rings, within 0.1 s. Both teams start from rest and move together from the first moment.'];
 const ASK = ['Round 1 of 4: choose your soles', 'Round 2 of 4: load the backpack', 'Round 3 of 4: choose the push', 'Round 4 of 4: land him at the bell'];
-function ready() { J.st = 'set'; J.t = 0; J.fall = -1; const q = J.q, us = J.n ? q.uA : +$('gm').value, m = q.m + (J.n === 1 ? +$('gb').value : 0);
+function ready() { J.early = false; J.st = 'set'; J.t = 0; J.fall = -1; const q = J.q, us = J.n ? q.uA : +$('gm').value, m = q.m + (J.n === 1 ? +$('gb').value : 0);
   J.A = team({ m, us, uk: r2(us * 0.8), shoe: J.n ? shoeFor(us) : 'sole' }); J.B = team({ m: q.mB, us: q.us, uk: q.uk, shoe: shoeFor(q.us) }); J.A.pack = J.n === 1 ? { kg: +$('gb').value, kind: 'books' } : null; J.B.pack = null; J.w = world(J.A, J.B); }
 function round(n) { J.n = n; J.q = deal(n); $('k1').hidden = n !== 0; $('k2').hidden = n !== 1; $('k3').hidden = n < 2; set($('gnote'), NOTE[n]); ready(); if (n === 0) Game.set('gm', 0.2); if (n === 1) Game.set('gb', 0); if (n >= 2) Game.set('gp', 400); ready(); Game.say(ASK[n]); }
-for (const i of ['gm', 'gb', 'gp']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'go') return; if (J.st === 'end' && J.won) return; if (J.st === 'end') Game.say(ASK[J.n]); ready(); });
+for (const i of ['gm', 'gb', 'gp']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'go' && !J.early) return; if (J.st === 'end' && J.won) return; if (J.st === 'end' || J.early) Game.say(ASK[J.n]); ready(); });
 $('gnew').onclick = () => { Sfx.cut(); round(0); };
-$('ggo').onclick = () => { if (J.st === 'go') return; if (J.st === 'end') { if (J.won) return round((J.n + 1) % 4); ready(); Game.say(ASK[J.n]); return; } J.st = 'go'; J.t = 0; Game.say('Heave!'); Sfx.ready(0.4); };
+$('ggo').onclick = () => { if (J.st === 'go' && !J.early) return; if (J.st === 'end' || J.early) { if (J.won) return round((J.n + 1) % 4); ready(); Game.say(ASK[J.n]); return; } J.st = 'go'; J.t = 0; Game.say('Heave!'); Sfx.ready(0.4); };
+/* a miss that already shows: your team slides, his team slides too early to count, nobody moves, or the bell has rung. Try again comes back, the pull goes on (Johnson, Dec 28), and it counts only then */
+function soon() {
+  if (J.early || J.st !== 'go') return; const { A, n, q, w } = J, B = J.B, t = J.t - 0.35, sl = Math.abs(w.s) > 0.12 * q.d, ratio = A.max / B.max; let why = '';
+  if (n < 2) { if (sl && w.s < 0) why = 'Your team is slipping first: his F_s,max is higher'; else if (sl && w.s > 0 && (A.slip || ratio > 1.05 + 1e-9)) why = ratio < 1.12 ? 'He’s slipping, but it’s a little too easy' : 'He’s slipping, but it’s far too easy'; }
+  else if (t > 1 && A.slip) why = 'Everybody is slipping: you’re pushing harder than your own soles can hold'; else if (t > 1 && !A.slip && !B.slip && Math.abs(w.s) < 1e-6) why = 'Nobody moves: static friction matches the push'; else if (n === 3 && J.fall < 0 && t > q.t + 0.25) why = 'The bell rang before he landed';
+  if (why) { J.early = true; J.won = false; Game.done(false); Game.say(why.replace('F_s,max', 'friction limit'), 'miss'); }
+}
 /* the verdict, once the pull is over */
 function judge() {
   const { A, n, q } = J, B = J.B, ratio = A.max / B.max; let ok = false, t = '';
   if (n < 2) { ok = J.fall >= 0 && J.who === 1 && !A.slip && ratio <= 1.05 + 1e-9; t = ok ? 'By a hair! Mr. Li is in the poutine' : J.who === 0 && J.fall >= 0 ? (ratio > 0.95 ? 'So close: your team slipped just before his' : 'Your team slipped first: his F_s,max is higher') : ratio < 1.12 ? 'You won, but a little too easily. Rematch!' : 'Far too easy. Mr. Li wants a rematch!'; }
   else { const ft = J.ft; if (A.slip) t = 'Everybody slipped: you pushed harder than your own soles can hold'; else if (J.fall < 0) t = 'Nobody moved: static friction matched the push'; else if (n === 2) { ok = true; t = 'Splat! Mr. Li is in the poutine'; } else { const e = J.at - q.t; ok = Math.abs(e) <= 0.1; t = ok ? 'Ding, splat! Right at the bell' : e > 0 ? 'The bell rang ' + (e < 0.35 ? 'just before' : 'well before') + ' he landed' : 'He landed ' + (e > -0.35 ? 'just before' : 'well before') + ' the bell'; } }
-  J.won = ok; J.st = 'end'; Game.done(ok); if (ok && n === 3) t += '. You win the match!'; Game.say(t.replace('F_s,max', 'friction limit'), ok ? 'win' : 'miss'); if (ok) Sfx.play('claps', { gain: 0.9 });
+  J.won = ok; J.st = 'end'; if (J.early) J.early = false; else Game.done(ok); if (ok && n === 3) t += '. You win the match!'; Game.say(t.replace('F_s,max', 'friction limit'), ok ? 'win' : 'miss'); if (ok) Sfx.play('claps', { gain: 0.9 });
 }
 const SLIDE = { sock: 'glide', dress: 'drag', run: 'rubber', sole: 'rubber' };
 function draw(dt) {
@@ -236,7 +243,7 @@ function draw(dt) {
     if (J.fall >= 0) { J.fall += dt; w.v = 0; if (J.fall > 0.55) judge(); }
     else if (n >= 2 && J.t > wind + (A.slip || B.slip ? 4 : 1.8)) judge();
     if (w.v && J.fall < 0) { const u = Math.abs(w.v), a = Math.abs(w.a), left = (Math.sqrt(u * u + 2 * a * (q.d - Math.abs(w.s))) - u) / a; scuffs([A, B], w.v, dt); if (left < 9) Sfx.soon('in', 'splash', left + 0.36, { k: 0.7 }); }
-    if (n === 3) Sfx.soon('bell', 'ding', q.t - (J.t - wind), {}); J.shown = Math.max(0, J.t - wind);
+    if (n === 3) Sfx.soon('bell', 'ding', q.t - (J.t - wind), {}); J.shown = Math.max(0, J.t - wind); soon();
   } else if (J.st === 'end' && J.fall >= 0) J.fall += dt;
   const go = J.st === 'go', aim = n < 2 ? 0.25 : clamp((+$('gp').value) / 1500, 0.12, 0.8), eff = go ? Math.max(aim, clamp(ft / 1000, 0, 1), J.t < 0.35 ? J.t / 0.35 * 0.6 : 0.6) : J.st === 'end' && J.fall < 0 ? 0.7 : aim;
   const rang = n === 3 && (go || J.st === 'end') && J.shown >= q.t, tm = go || J.st === 'end' ? Math.min(J.st === 'end' && J.fall >= 0 ? J.at : J.shown || 0, 99) : 0;
@@ -248,7 +255,7 @@ function draw(dt) {
   card(x, L, 0, 'Your team', n === 0 ? [[['m', '', mine]], [['µ', 's', fine(A.us, 2), 1]]] : n === 1 ? [[['m', '', mine]], [['', '', '+ ' + books + (nar ? '' : ' of books'), 1]], [['µ', 's', f(A.us, 2)]]] : [[['m', '', mine]], [['µ', 's', f(A.us, 2)]], [['', '', 'push ' + fine($('gp').value, 0) + ' N', 1]]], A);
   card(x, L, 1, 'Mr. Li’s team', [[['m', '', f(B.m, 0) + ' kg']], [['µ', 's', f(B.us, 2)]], [['µ', 'k', f(B.uk, 2)]]], B);
   $('gmo').textContent = f(+$('gm').value, 2); $('gbo').textContent = f(+$('gb').value, 0) + ' kg'; $('gpo').textContent = f(+$('gp').value, 0) + ' N';
-  const lock = go || J.st === 'end' && J.won; for (const i of ['gm', 'gb', 'gp']) $(i).disabled = lock; $('ggo').disabled = go; set($('ggo'), J.st === 'end' ? J.won ? n === 3 ? 'New match' : 'Next level' : 'Try again' : 'Heave!'); $('gnew').hidden = J.st === 'end' && J.won && n === 3;
+  const lock = go && !J.early || J.st === 'end' && J.won; for (const i of ['gm', 'gb', 'gp']) $(i).disabled = lock; $('ggo').disabled = go && !J.early; set($('ggo'), J.st === 'end' || J.early ? J.won ? n === 3 ? 'New match' : 'Next level' : 'Try again' : 'Heave!'); $('gnew').hidden = J.st === 'end' && J.won && n === 3;
   /* after a win, the numbers behind it */
   if (J.st === 'end' && J.won) { const r = [['Rope on your team F<sub>T</sub>', unit(f(J.rope, 0), 'N')], ['Rope on Mr. Li’s team F<sub>T</sub>', unit(f(J.rope, 0), 'N')], ['Your F<sub>s,max</sub>', unit(f(A.max, 0), 'N')], ['Mr. Li’s F<sub>s,max</sub>', unit(f(B.max, 0), 'N')]]; if (n === 3) r.push(['F<sub>k</sub> on Mr. Li’s team', unit(f(B.kin, 0), 'N')], ['Landed at', unit(f(J.at, 2), 's')]); show(r); } else show(null);
 }

@@ -329,7 +329,7 @@ function load(q) {
   J.q = q; J.bad = 0; const K = KINDS[q.kind], e = $('ga'); e.min = K.min; e.max = K.max; e.step = K.step; $('gal').textContent = K.label; $('gnote').textContent = K.note; Game.set('ga', START[q.kind]); ready(); $('gout').innerHTML = '';
   const say = r => `${r[0]}: ${r[1] ? r[1] + ' g' : 'mass unknown'}, ${r[3] ? r[3] + ' °C' : 'temperature unknown'}, c = ${r[2]} J/(kg·°C).`; $('gsr').textContent = `The order: a final temperature of ${q.Tf} °C. In the mug, ${say(q.a)} To pour in, ${say(q.b)}`;
 }
-function ready() { J.st = 'aim'; J.t = 0; $('ggo').textContent = 'Pour and serve'; $('ggo').disabled = $('gnew').disabled = false; Game.say(`Make it ${J.q.Tf} °C for Mr. Li`); }
+function ready() { J.early = false; J.st = 'aim'; J.t = 0; $('ggo').textContent = 'Pour and serve'; $('ggo').disabled = $('gnew').disabled = false; Game.say(`Make it ${J.q.Tf} °C for Mr. Li`); }
 const sub = (a, b) => `${a}<sub>${b}</sub>`, short = n => n === 'Old coffee' ? 'old' : n === 'Fresh coffee' ? 'fresh' : n.toLowerCase(), NUM = c => c === CC ? '4.18 × 10³' : '3.9 × 10³';
 function work() { /* after a perfect sip: his method with this order’s numbers */
   const { a, b, Tf, kind } = J.q, v = answer(J.q), g = r => f(r[1] / 1000, 3), A = short(a[0]), B = short(b[0]), n1 = kind === 'heat' ? `${g(a)}(${NUM(a[2])})(${Tf} − ${sub('T', A)})` : `${g(a)}(${NUM(a[2])})(${Tf} − ${a[3]})`, n2 = kind === 'heat' ? `${g(b)}(${NUM(b[2])})(${Tf} − ${b[3]})` : `${sub('m', B)}(${NUM(b[2])})(${Tf} − ${b[3]})`;
@@ -337,19 +337,21 @@ function work() { /* after a perfect sip: his method with this order’s numbers
 }
 const QUIP = { win: ['Ahh. Class may now begin.', 'Perfect. No quiz today.', 'Now that is specific heat.'], hot: ['My tongue! Call the fire hall!', 'Is this coffee or lava?', 'I can no longer taste physics.'], cold: ['Did this come from a snowbank?', 'I ordered coffee, not a popsicle.', 'Brrr. Skate on it instead.'], warm: ['Ow. A little too hot.', 'Close, but it still bites.'], cool: ['Hmm. A little too cool.', 'Close, but a bit sad.'] };
 const REACH = 0.45, SIP = DONE + 0.6, UP = SIP + 0.9, OVER = UP + 0.95, END = OVER + 1, LIPS = UP + 0.2;
-function serve() { if (J.st === 'run') return; if (J.st === 'won') return fresh(); if (J.st === 'lost') { ready(); } J.v = val('ga'); J.T = served(J.v); J.st = 'run'; J.t = reduce ? END : 1e-3; J.after = 0; $('ggo').disabled = $('gnew').disabled = true; Game.say('One coffee, coming up'); }
-function verdict() {
-  const T = Math.round(J.T * 10) / 10, d = Math.round((T - J.q.Tf) * 10) / 10, won = Math.abs(d) <= OK, big = Math.abs(d) > 4; J.d = d; J.st = won ? 'won' : 'lost'; J.mood = won ? 'win' : d > 0 ? big ? 'hot' : 'warm' : big ? 'cold' : 'cool'; J.quip = QUIP[J.mood][(J.n + J.bad) % QUIP[J.mood].length];
+function serve() { if (J.st === 'run' && !J.early) return; if (J.st === 'won') return fresh(); if (J.st === 'lost' || J.early) return ready(); J.v = val('ga'); J.T = served(J.v); J.st = 'run'; J.t = reduce ? END : 1e-3; J.after = 0; $('ggo').disabled = $('gnew').disabled = true; Game.say('One coffee, coming up'); }
+/* soon: the thermometer already shows the final temperature, so a miss counts there and Try again comes back. He still tastes it behind the button (Johnson, Dec 28) */
+function verdict(soon) {
+  if (J.early) { J.early = false; J.st = 'lost'; return; }
+  const T = Math.round(J.T * 10) / 10, d = Math.round((T - J.q.Tf) * 10) / 10, won = Math.abs(d) <= OK, big = Math.abs(d) > 4; J.d = d; if (soon && won) return; if (soon) J.early = true; else J.st = won ? 'won' : 'lost'; J.mood = won ? 'win' : d > 0 ? big ? 'hot' : 'warm' : big ? 'cold' : 'cool'; J.quip = QUIP[J.mood][(J.n + J.bad) % QUIP[J.mood].length];
   Game.done(won); Game.say(won ? `${deg(T)}: the perfect sip!` : `${deg(T)}: ${f(Math.abs(d))} °C too ${d > 0 ? 'hot' : 'cold'}`, won ? 'win' : 'miss'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = won ? 'Next order' : 'Try again';
   if (won) return work(); J.bad++; const q = J.q, same = q.kind === 'old' ? null : answer({ ...q, a: [q.a[0], q.a[1], CC, q.a[3]], b: [q.b[0], q.b[1], CC, q.b[3]] });
   $('gout').innerHTML = same !== null && Math.abs(J.v - same) <= (q.kind === 'heat' ? 0.5 : 1.5) ? '<p class="note">Very close. Check the value of c for each liquid.</p>' : J.bad > 1 ? '<p class="note">Each liquid needs its own m, c and ΔT. One Q is negative and one is positive.</p>' : '';
 }
-$('ggo').onclick = serve; $('gnew').onclick = () => { if (J.st !== 'run') fresh(); }; $('ga').addEventListener('input', () => { if (J.st === 'lost' || J.st === 'won') { if (J.st === 'lost') ready(); } });
+$('ggo').onclick = serve; $('gnew').onclick = () => { if (J.st !== 'run' || J.early) fresh(); }; $('ga').addEventListener('input', () => { if (J.st === 'lost' || J.early) ready(); });
 
 function drawGame(dt, clock) {
   lab(false);
   const { x, W, H, nar } = fit($('view'), 0.65, 0.95, 560), q = J.q, K = KINDS[q.kind], v = J.st === 'aim' ? val('ga') : J.v, [a0, b0] = set2(v), strip = nar ? 34 : 38, F = nar ? 1 : H / 530;
-  $('gao').textContent = f(val('ga'), K.step < 1 ? 1 : 0) + ' ' + K.u; if (J.st === 'run') { J.t = Math.min(END, J.t + dt); if (J.t >= END) verdict(); } if (J.st === 'won' || J.st === 'lost') J.after += dt; const t = J.t, over = J.st === 'won' || J.st === 'lost';
+  $('gao').textContent = f(val('ga'), K.step < 1 ? 1 : 0) + ' ' + K.u; if (J.st === 'run') { J.t = Math.min(END, J.t + dt); if (J.t >= END) verdict(); else if (J.t >= DONE + 0.35 && !J.early) verdict(true); } if (J.st === 'won' || J.st === 'lost') J.after += dt; const t = J.t, over = J.st === 'won' || J.st === 'lost';
   const cy = H * 0.845, base = cy + (nar ? 7 : 13), lx = W * (nar ? 0.835 : 0.84), lh = nar ? H * 0.94 : H * 1.08, w = lh * 0.085, ly = cy + lh * 0.45, clk = reduce ? 0.4 : clock;
   const bd = { x: nar ? 6 : 16, y: strip + 7, w: nar ? W * 0.66 : W * 0.525, h: nar ? 103 : Math.max(128, 148 * F) };
   Game.put(x, Game.sheet(x, 'gw' + nar, '1', W, H, g => { wall(g, W, H, cy, { nar }); shelf(g, nar ? W * 0.7 : W * 0.6, nar ? strip + 48 : strip + 62 * F, nar ? W * 0.28 : W * 0.37, nar ? 0.85 : 1.15 * F); board(g, bd.x, bd.y, bd.w, bd.h); }), 0, 0);
