@@ -88,17 +88,18 @@ function bear(x, a, b, h, m) {
   z('M3-86C0-99 14-102 15-91L13-84Z', S);
   /* where the neck goes into the scarf, which stays put while the head turns */
   const N = (p, q) => { const c = Math.cos(m.look), s = Math.sin(m.look), u = (p - 1) / m.head, v = (q + 58) / m.head; return [1 + u * c - v * s, -58 + u * s + v * c]; }, T = N(16, -52), K1 = N(-21, -51), K2 = N(4, -48), n1 = K1.map(v => v.toFixed(2)).join(' ');
-  const open = 0.5 * joy, C0 = [23, -67], r = (p, q) => { const c = Math.cos(open), s = Math.sin(open); return [C0[0] + (p - 23) * c - (q + 67) * s, C0[1] + (p - 23) * s + (q + 67) * c]; }, B = (...q) => x.bezierCurveTo(...r(q[0], q[1]), ...r(q[2], q[3]), ...r(q[4], q[5]));
+  /* C0: the corner of the mouth. It stays forward on the muzzle, clear of the scarf, and goes back a little only for a wide laugh */
+  const open = 0.5 * joy, C0 = [mix(28, 24, joy), -67], r = (p, q) => { const c = Math.cos(open), s = Math.sin(open), u = p - C0[0], v = q - C0[1]; return [C0[0] + u * c - v * s, C0[1] + u * s + v * c]; }, B = (...q) => x.bezierCurveTo(...r(q[0], q[1]), ...r(q[2], q[3]), ...r(q[4], q[5]));
   /* inside the mouth, then the tongue */
   if (open > 0.02) { x.beginPath(); x.moveTo(...C0); x.lineTo(40, -67); const q = r(38, -65.5), n = go([40, -67], q, 0.5); x.quadraticCurveTo(n[0] - 1.5, n[1], ...q); x.closePath(); x.fillStyle = '#7c2436'; x.fill(); x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.save(); x.beginPath(); x.moveTo(...C0); x.lineTo(39, -67); x.lineTo(...r(38, -64)); x.closePath(); x.clip(); x.translate(...C0); x.rotate(open); x.fillStyle = '#ef8d95'; x.beginPath(); x.ellipse(8.4, 0.9, 5, 2.4 * joy, 0, 0, TAU); x.fill(); x.restore(); }
   /* the lower jaw swings from the corner of the mouth, and the throat follows it */
-  x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); { const p = r(27, -57.4), q = T; x.quadraticCurveTo(...p, ...q); } x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.lineTo(...K2); x.lineTo(12, -70); x.closePath(); x.fillStyle = F; x.fill(); x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); x.quadraticCurveTo(...r(27, -57.4), ...T); x.stroke();
-  { const d = `M${n1}C-24-72-14-92 5-92C14-92 20-87.500 24-82C32-82 40-80.500 43.500-77C47-73 45-67.500 40-66.500C35-65.500 28-65 23-67`; z(d + `C19-64 16-60 ${K2.map(v => v.toFixed(2)).join(' ')}Z`, F, null); z(d, null); }
+  x.beginPath(); x.moveTo(...C0); B(31, -65.4, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); { const p = r(27, -57.4), q = T; x.quadraticCurveTo(...p, ...q); } x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.lineTo(...K2); x.lineTo(12, -70); x.closePath(); x.fillStyle = F; x.fill(); x.beginPath(); x.moveTo(...C0); B(31, -65.4, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); x.quadraticCurveTo(...r(27, -57.4), ...T); x.stroke();
+  { const d = `M${n1}C-24-72-14-92 5-92C14-92 20-87.500 24-82C32-82 40-80.500 43.500-77C47-73 45-67.500 40-66.500C35-65.500 31-65.4 ${C0[0].toFixed(2)}-67`; z(d + `C19-64 16-60 ${K2.map(v => v.toFixed(2)).join(' ')}Z`, F, null); z(d, null); }
   { const e = N(-9, -49), g = N(-19.5, -51); z(`M${g[0].toFixed(2)} ${g[1].toFixed(2)}C-22-71-16-85-6-89.500C-13-77-12-64 ${e[0].toFixed(2)} ${e[1].toFixed(2)}Z`, S, null); }
   z('M-13-81C-21-91-10-100-2.500-89C-5-85-9-82-13-81Z', F, null); z('M-13-81C-21-91-10-100-2.500-89', null); z('M-12-84C-15-90-9-93.500-5.500-88.500C-7.500-86-9.500-84.500-12-84Z', '#e3a9ae', null);
   z('M39.500-79.500C43-81 47.500-78 46-74.500C44-71.500 39.500-73 39-76Z', E, null); if (h > 60) z('M41-77.800C42-78.600 43.200-78.300 43.800-77.600', null, '#8fa3bd', w * 0.6);
   /* the corner of the mouth, then the eye and brow */
-  if (sad > 0.5) z('M27-66.300C24-66.800 21-65 19.500-62', null, E, w); else z('M23.500-67C21.500-67.500 20.300-69 20-71', null, E, w * 0.9);
+  { const c = C0[0]; z(sad > 0.5 ? `M${c}-67C${c - 1.6}-67.4 ${c - 2.8}-66.4 ${c - 3.2}-64.6` : `M${c}-67C${c - 1.7}-67.6 ${c - 2.8}-68.8 ${c - 3}-70.6`, null, E, w * 0.95); }
   if (joy > 0.5) { x.fillStyle = 'rgba(240,130,140,.45)'; x.beginPath(); x.ellipse(13.5, -70.5, 4, 2.6, 0, 0, TAU); x.fill(); z('M12.500-77.500C14-82 19-82 20.500-77.500', null, E, w * 1.15); }
   else if (m.blink) z('M13.500-78C15.500-76.500 18-76.500 20-78', null, E, w * 1.1); else { disc(x, 16.5, -78, 2.7, E, null); disc(x, 17.4, -79, 0.95, '#fff', null); }
   if (sad > 0.5) z('M11.500-83C14-85.500 16.500-86.500 19.500-86', null, E, w * 0.9);

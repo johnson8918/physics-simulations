@@ -7,7 +7,7 @@
    Detour.lens(x, J, W, top, h)       moves in on the car at the end, where that helps. Call it before the street is drawn
    Detour.back(x, J, now), front      what stands behind the car, and in front of it. Draw the car between them, with Detour.car(J, now) in its options
    Detour.cup(q, J, now, cupOn)       his coffee on the roof, and what the way does to it: the wash turns it into a cappuccino, the wind to Quebec leans it back, a honk makes it hop. q: what the car hands to its cup option, cupOn: draws the plain cup there
-   Detour.gap(x, words, nar, top)     the size of the miss, top left
+   Detour.gap(x, words, nar, top, J)  the size of the miss, top left. With J, it goes before the sign of the car wash passes under it
    Detour.lawn(x, W, top, h, nar, E, now, from, kind)   a drone sets the coffee down at the wrong customer's. from: where on the picture the view opens. kind: 'lawn', 'quebec' (it lands there) or 'lunch' (a goose gets away with the lunch)
    Detour.picnic(x, a, b, u, E, now, side)        two more geese and a blanket for the goose that got away with the lunch
    Detour.drone(x, a, b, k, now)      the drone from the side, the middle of its body at (a, b), k pixels to a metre
@@ -138,7 +138,7 @@ const Detour = (() => {
 
   function back(x, J, now) { if (J.kind === 'wash') washBack(x, J, now); else if (J.kind === 'quebec') { gapInRoad(x, J); village(x, J, now); } else row(x, J, now); }
   function front(x, J, now) { if (J.kind === 'wash') washFront(x, J, now); else if (J.kind === 'quebec') guard(x, J, now); }
-  const gap = (x, words, nar, top) => say(x, words, nar ? 8 : 14, top + (nar ? 15 : 21), nar ? 15 : 20, '#ffd60a', 'left');
+  const gap = (x, words, nar, top, J) => { const a = J && J.kind === 'wash' ? 1 - at(J.E, OUT - 0.3, OUT) : 1; if (a <= 0) return; x.save(); x.globalAlpha *= a; say(x, words, nar ? 8 : 14, top + (nar ? 15 : 21), nar ? 15 : 20, '#ffd60a', 'left'); x.restore(); };
 
   /* ---------- the drone: the coffee comes down at a goose's. The view opens from the place where the drone was */
   function lawn(x, W, top, h, nar, E, now, from, kind = 'lawn') {
