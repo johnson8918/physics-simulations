@@ -57,6 +57,7 @@
   const BOOK = {
     'electric-field-lines': NONE, /* its own hint */
     'right-hand-rules': NONE, /* the answers are the buttons */
+    'heating-curve': ['#ga', 'go'],
     'resonance': ['#ga', 'go'],
     'chain-reaction': ['go', '#gr'],
     'sound-waves': ['#gcl', 'answer', 'go'],

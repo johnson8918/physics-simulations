@@ -27,6 +27,7 @@
     'elevator': { box: { gs: 'N' } },
     'friction-up-close': { fine: ['gv', 'gp', 'gw'], box: { gv: 'm/s', gp: 'N', gw: 'm' } },
     'guitar-strings': { fine: ['gt'], box: { gt: 'N' } },
+    'heating-curve': { fine: ['ga'], box: { ga: t => /Mass/.test(t) ? 'kg' : /Heating/.test(t) ? 'min' : 'h' } },
     'resonance': { fine: ['ga'], box: { ga: t => /Wait/.test(t) ? 's' : /frequency/.test(t) ? 'Hz' : 'm' } },
     'roller-coaster': { box: { gh: 'm', gf: 'N' } },
     'sound-waves': { box: { gd: 'm' } },

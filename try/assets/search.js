@@ -18,7 +18,7 @@
     'sph3u/friction-up-close': 'static kinetic friction coefficient mu surface normal force slip ice',
     'sph3u/roller-coaster': 'kinetic potential gravitational energy conservation of energy work hill loop track height speed',
     'sph3u/coffee-for-mr-li': 'heat specific heat capacity thermal equilibrium q=mcΔt q=mcdt temperature mixture milk calorimetry',
-    'sph3u/heating-curve': 'latent heat fusion vaporization melting boiling freezing phase change states of matter ice water steam temperature',
+    'sph3u/heating-curve': 'rink night hockey ice skating kettle latent heat fusion vaporization melting boiling freezing phase change states of matter ice water steam temperature',
     'sph3u/alpha-beta-gamma': 'radioactive decay nuclear equation nucleus isotope shielding penetrating helium electron',
     'sph3u/half-life': 'radioactive decay carbon dating isotope exponential nuclei random',
     'sph3u/chain-reaction': 'nuclear fission reactor candu uranium neutron control rods moderator critical mass power',
