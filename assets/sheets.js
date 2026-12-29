@@ -5,8 +5,10 @@
      - in the bar over the picture: Investigation lab, where the game has its Worksheet button. That one is for the game only
    With the game, the challenge or the quiz open, a box "How to play" ("How it works" for a quiz) stands in the place of Investigate, with the same Printables. Its steps are in how.js.
    The bar over the picture is the page's own then, and full screen shows none of this.
-   Student sheets only. No key and no solutions, because anyone can open this site */
+   Student sheets only. No key and no solutions, because anyone can open this site. SHEETS.keys is only the way to ask for them: a private folder, where the owner says yes or no to each person */
 const SHEETS = {
+  /* the answer keys, for every page and the page for teachers. To move them, change this one address */
+  keys: 'https://drive.google.com/drive/folders/1txcFBNn3Q_jcXoY2S_gX0ZELxTqfPAIi',
   /* a page's name */
   worksheets: /*WORKSHEETS*/["hammer-throw","displacement-around-a-corner","distance-or-displacement","airbag-crash","banked-curve","bungee-jump","chain-reaction","charges-in-a-magnetic-field","circuits","coffee-for-mr-li","collisions-2d","crossing-a-river","diffraction","doppler-and-mach-cone","double-slit","electric-field-lines","elevator","faraday-ring","flight-in-wind","friction-up-close","golf-on-a-slope","guitar-strings","half-life","heating-curve","helical-motion","loudspeaker","motion-graphs","muon-race","orbits-and-energy","photoelectric-effect","projectile-motion","ramp-and-friction","refraction","resonance","right-hand-rules","river-crossing","roller-coaster","rotating-frames","sound-waves","terminal-speed","three-point-shot","tug-of-war","twin-trip","two-point-sources","water-waves","wire-to-electromagnet"]/*END*/,
   /* a page's name: sheet, the one that the button opens; lab, a longer one for the page for teachers, and its minutes */
@@ -35,15 +37,17 @@ const SHEETS = {
 .inv .is-h a.is-i{box-shadow:inset 0 0 0 2px #0f1520;font-weight:800}
 .inv ol.is-o{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}.inv .is-o li{counter-increment:s;display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 10px;text-wrap:balance}.inv .is-o li::before{content:counter(s);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffd60a;color:#0f1520;font:800 13px/1 ${FONT}}.inv .is-o b{font-weight:700}
 .sim:has(.gt>button+button[aria-pressed=true]) .inv:not(.is-how){display:none}html:not(.full) .qz-go .inv.is-how:not([hidden]){display:grid!important}
+.inv .is-k{flex:1 0 100%;margin:-2px 0 2px;text-align:right;font:600 13.500px/1.3 ${FONT}}.inv .is-h .is-k a{display:inline;min-height:0;padding:0;border-radius:3px;background:none;box-shadow:none;color:var(--mute);font:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.inv .is-h .is-k a:hover{background:none;color:#0f1520}.inv .is-h .is-k a::after{inset:-7px 0}
 .inv .is-h a:hover{background:#fff}.inv .is-h a:focus-visible{outline:3px solid #22b8f0;outline-offset:2px}
 /* a phone: with two buttons, the word gets a line and the two share the next one */
 @media(max-width:560px),(max-width:960px) and (max-height:500px) and (orientation:landscape){.inv .is-2,.inv .is-2 .is-l{flex:1 0 100%}.inv .is-2 a{flex:1 1 auto;min-height:42px;padding:0 8px}.inv .is-2 a::after{inset:-1px 0}}
 /* some browser extensions add a mark of their own beside a link to a PDF: it looked like an empty button */
-.inv .is-h a:not(.is-i):not(.is-w),.vw a.is-p+a:not(.ws-b){display:none!important}
+.inv .is-h a:not(.is-i):not(.is-w):not(.is-q),.vw a.is-p+a:not(.ws-b){display:none!important}
 /* over the picture. The bar gives up words before it gives up a button: here "Investigation lab" turns into "Lab" */
 .vw a.is-p .is-s{display:none}.vw.b3 a.is-p.is-p .is-n,.vw.b4 a.is-p.is-p .is-n{display:none}.vw.b3 a.is-p.is-p .is-s,.vw.b4 a.is-p.is-p .is-s{display:inline}html.full .vw a.is-p.is-p{display:none!important}
 ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not(.is-p){display:none}' : ''}
-@media print{.inv .is-g{display:none}}`; document.head.append(css);
+@media(max-width:560px),(max-width:960px) and (max-height:500px) and (orientation:landscape){.inv .is-k{margin-top:2px;text-align:left}}
+@media print{.inv .is-g,.inv .is-k{display:none}}`; document.head.append(css);
     const link = (cls, url, what, words) => { const a = document.createElement('a'); a.className = cls; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.title = `Open the ${what.toLowerCase()} of this simulation, ready to print`; a.setAttribute('aria-label', what + ', printable, opens in a new tab'); a.innerHTML = words; return a; };
     /* the word Printables and its buttons. The worksheet's way back leads to the tab it was opened from */
     const printables = play => {
@@ -57,7 +61,9 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
       if (inv) set.append(link('is-i', SHEETS.pdf(inv.sheet), 'Investigation lab', 'Investigation lab'));
       if (ws) set.append(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase(), play), 'Worksheet', 'Worksheet')); return set;
     };
-    const heading = (h, play) => { const row = document.createElement('div'); row.className = 'is-h'; row.append(h); if (inv || ws) row.append(printables(play)); return row; };
+    /* a quiet line under the sheets */
+    const keys = () => { const p = document.createElement('div'); p.className = 'is-k'; p.innerHTML = `<a class="is-q" href="${SHEETS.keys}" target="_blank" rel="noopener" title="Opens a private folder. Press Request access there">Answer keys (teachers: request access)</a>`; return p; };
+    const heading = (h, play) => { const row = document.createElement('div'); row.className = 'is-h'; row.append(h); if (inv || ws) row.append(printables(play), keys()); return row; };
     const box = head && head.parentElement; let how = null, pill = null;
     if (head && (inv || ws)) { const spot = document.createComment(''); head.before(spot); spot.replaceWith(heading(head, false)); }
     if (inv && bar) {

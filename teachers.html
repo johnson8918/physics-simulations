@@ -58,7 +58,8 @@ article p b{font-weight:750}
 .sh a::after{content:"";position:absolute;inset:-4px}.sh a:hover{box-shadow:inset 0 0 0 2px var(--ink)}.sh .i{background:#ffd60a;box-shadow:none}.sh .i:hover{background:#ffe98a}.sh svg{flex:none;width:17px;height:17px}
 /* a browser extension can add a mark of its own beside a link to a PDF: it looked like an empty button */
 .sh a:not([aria-label$="new tab"]){display:none!important}
-@media print{.sh{display:none}}
+.keys{margin-top:16px;color:var(--mute);font-size:15px;line-height:1.45;text-wrap:balance}.keys a{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media print{.sh,.keys{display:none}}
 footer{background:#0b1020;color:#c4cee0;font-size:15px}
 footer .wrap{padding-block:26px calc(28px + env(safe-area-inset-bottom))}
 footer a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
@@ -81,11 +82,12 @@ header #book{margin-top:5px;color:#c4cee0;font-size:15px}
     <div class="seg m" id="mode" role="group" aria-label="Education mode or Game mode"><button type="button" data-g="">Education mode</button><button type="button" data-g="1">Game mode</button></div>
   </div>
   <nav class="jump" id="jump" aria-label="Chapters"></nav>
+  <p class="keys" id="keys"></p>
 </div>
 <main class="wrap" id="list"><noscript><p style="padding-top:28px">This page needs JavaScript turned on.</p></noscript></main>
 <footer><div class="wrap"><p>Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes, and free for any teacher to use.</p></div></footer>
 <script src="catalogue.js?v=96"></script>
-<script src="assets/sheets.js?v=49"></script>
+<script src="assets/sheets.js?v=50"></script>
 <script src="assets/teachers.js?v=31"></script>
 <script>
 {
@@ -121,6 +123,8 @@ function draw() {
   $('back').href = 'index.html#' + course.toLowerCase();
   $('lead').textContent = `A five-minute way to use each ${games ? 'game' : 'simulation'} in class, with the section that it fits.`;
   $('book').textContent = `Chapters and sections follow ${BOOK[course]}.`;
+  /* the keys belong to the sheets, so they show where the sheets do */
+  $('keys').hidden = games; $('keys').innerHTML = `<a href="${esc(SHEETS.keys)}" target="_blank" rel="noopener">Answer keys</a>: Teachers can open the folder and press Request access.`;
   $('jump').innerHTML = '<span>Chapter</span>' + all.map(n => `<a href="#${course.toLowerCase()}-${n}">${n}</a>`).join('');
   $('list').innerHTML = all.map(n => `<section class="u${(UNIT[course] || '')[n - 1] || 1}" id="${course.toLowerCase()}-${n}"><h2><span>Chapter ${n}</span>${esc((CHAPTERS[course] || {})[n] || '')}</h2><div class="list">${mine.filter(s => s.chapters[0] === n).map(s => entry(s, n)).join('')}</div></section>`).join('');
   document.querySelectorAll('.top img').forEach(i => i.onerror = () => { if (i.src.includes('/game/')) i.src = i.src.replace('/game/', '/'); else if (i.src.includes('/small/')) i.src = i.src.replace('/small/', '/'); else i.style.visibility = 'hidden'; });
