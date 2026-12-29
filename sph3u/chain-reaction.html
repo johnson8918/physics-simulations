@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=91"></script>
-<script src="../assets/site.js?v=147"></script>
+<script src="../catalogue.js?v=92"></script>
+<script src="../assets/site.js?v=152"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A reactor core with uranium nuclei, moving neutrons and four control rods above a graph of the number of neutrons."></canvas></div>
@@ -37,7 +37,7 @@
     <h1>Chain reaction</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
-    <p class="note">You have the night shift. Move the control rods so that the reactor’s power stays in the green lane, which shows what the city needs. Stay in it for 75% of the night.</p>
+    <p class="note" id="gnote">You have the night shift. Move the control rods so that the reactor’s power stays in the green lane, which shows what the city needs. Stay in it for 75% of the night.</p>
     <div class="ctl"><label for="gr">Control rods lowered <output id="gro"></output></label><input type="range" id="gr" autocomplete="off" min="0" max="100" step="1" value="50" data-unit="%"></div>
     <div class="row"><button class="btn acc" id="ggo">Start the shift</button><button class="btn" id="gnew">New night</button></div>
     <p id="score">Score: 0 of 0</p>
@@ -53,7 +53,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG" hidden><p>Simplified: each white dot stands for a huge number of neutrons, so chance evens out and the power changes smoothly. A real reactor changes its power over minutes or hours, with k much closer to 1, and other power stations help to follow the city’s needs. A reactor that gets too hot can be badly damaged, but it can’t explode like a nuclear bomb: far too little of its uranium is U-235.</p></div><p class="forS">Simplified: a real core is far larger, changes k by tiny amounts, and holds far more U-238 than U-235. Used nuclei are replaced here so that the fuel doesn’t run out.</p></footer>
+<footer><div class="forG" hidden><p>Simplified: each white dot stands for a huge number of neutrons, so chance evens out and the power changes smoothly. A real reactor changes its power over minutes or hours, with k much closer to 1, and other power stations help to follow the city’s needs. Fresh fuel really does go into Ontario’s reactors while they run, though it takes hours. A reactor that gets too hot can be badly damaged, but it can’t explode like a nuclear bomb: far too little of its uranium is U-235.</p></div><p class="forS">Simplified: a real core is far larger, changes k by tiny amounts, and holds far more U-238 than U-235. Used nuclei are replaced here so that the fuel doesn’t run out.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/people.js?v=5"></script>
@@ -120,50 +120,69 @@ loop((dt, now) => {
 /* The power P follows dP/dt = P (k - 1) / LIFE, so k = 1 holds any power steady. k depends only on the rods and the fuel: K0 - K1 S(depth), the usual S-shaped rod curve,
    fitted to the k that the moving neutrons on this page give (within about 0.06 at every depth). The dots in the core show P: PER megawatts each. */
 const LIFE = 0.55, PER = 4, LIMIT = 1000, NEED = 0.75, INK = '#0b111d';
-const FUEL = [{ k0: 1.22, k1: 0.43 }, { k0: 1.265, k1: 0.47 }, { k0: 1.335, k1: 0.5 }]; /* 50%, 55% and 60% of the drawn nuclei are U-235 */
+const FUEL = [{ k0: 1.22, k1: 0.43 }, { k0: 1.265, k1: 0.47 }, { k0: 1.335, k1: 0.5 }]; /* 50%, 55% and 60% of the drawn nuclei are U-235. Every shift starts with 50%, and fresh fuel brings it to 60% */
 const kOf = (fuel, r) => { const z = clamp(r / 100, 0, 1); return FUEL[fuel].k0 - FUEL[fuel].k1 * (z - Math.sin(TAU * z) / TAU); };
 const level = fuel => { let a = 0, b = 100; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; kOf(fuel, m) > 1 ? a = m : b = m; } return a; };
 const UP = [['Supper time: every oven goes on', 'pot'], ['Hockey intermission: 10,000 kettles go on', 'kettle'], ['Cold snap: every heater goes on', 'snow'], ['Mr. Li marks tests with every light on', 'tests'], ['Everyone plugs in an electric car', 'car']];
 const DOWN = [['Bedtime: the lights go out', 'moon'], ['Earth Hour: candles only', 'candle'], ['The hockey game ends: the TVs go off', 'tv'], ['Mr. Li falls asleep on the test pile', 'zzz']];
-const SHIFT = [{ n: 2, hold: 7, ramp: 4, b: 0.15 }, { n: 3, hold: 6, ramp: 3.5, b: 0.14 }, { n: 4, hold: 5.5, ramp: 3.2, b: 0.14 }];
-const A = { st: 'ready', lvl: 0, fuel: 0, t: 0, P: 400, rod: 50, k: 1, inn: 0, hist: [], trip: 0, spin: 0, steam: [], puff: 0, wind: 0, cheer: 0 };
+const SHIFT = [{ n: 2, hold: 7, ramp: 4, b: 0.15 }, { n: 3, hold: 7, ramp: 4, b: 0.15 }]; /* later shifts are longer, never faster */
+const A = { st: 'ready', lvl: 0, fuel: 0, t: 0, P: 400, rod: 50, k: 1, inn: 0, hist: [], trip: 0, spin: 0, steam: [], puff: 0, wind: 0, cheer: 0, tw: [], jam: null, mix: 0 };
+/* ---------- the twist of each shift (Johnson, Dec 28: the physics changes from shift to shift, not only the numbers, and the pace stays that of shift 1).
+   Shift 2: the motor of rod i fails. The rod slides down to `to` % and jams there, so the other three must sit higher to give the same k. Shift 3: fresh fuel goes in while the reactor runs, as in Ontario, and the U-235 goes from 50% to 60% of the drawn nuclei, so all rods must sit deeper. From shift 4 on: both.
+   A.jam = { i, z } is the jammed rod and its depth, A.mix how much of the fresh fuel is in, from 0 to 1. k goes by the average of the four rods */
+const mix = (a, b, p) => a + (b - a) * p, curve = r => { const z = clamp(r / 100, 0, 1); return z - Math.sin(TAU * z) / TAU; }, depth = i => A.jam && A.jam.i === i ? A.jam.z : A.rod;
+const kNow = () => mix(FUEL[0].k0, FUEL[2].k0, A.mix) - mix(FUEL[0].k1, FUEL[2].k1, A.mix) * RODS.reduce((s, r, i) => s + curve(depth(i)), 0) / RODS.length;
+const NOTE = ['', 'Tonight the motor of one control rod fails. The rod slides down and jams, and you can’t move it any more. Use the other three rods to keep k where the city needs it. Stay in the green lane for 75% of the night.',
+  'Tonight fresh fuel goes in while the reactor runs. It has more U-235, so more neutrons find a nucleus that they can split. Stay in the green lane for 75% of the night.', 'Anything can happen tonight: a rod jams, and fresh fuel goes in. Stay in the green lane for 75% of the night.'];
+/* the twists of a night: each has one level stretch, a little longer than the others, to itself */
+function twists(seg) {
+  const l = A.lvl === 0 ? [] : A.lvl === 1 ? ['jam'] : A.lvl === 2 ? ['fuel'] : Game.pick([['jam', 'fuel'], ['fuel', 'jam']]), at = A.lvl > 2 ? [0, 2] : [Game.pick([0, 1])]; let add = 0, n = -1; A.tw = [];
+  for (const q of seg) { q.a += add; if (!q.ev) { n++; const i = at.indexOf(n); if (i >= 0 && l[i]) { add += TWIST; const a = q.a + 3.5; A.tw.push(l[i] === 'jam' ? { kind: 'jam', a, b: a + 4, i: Game.pick([0, 1, 2, 3]), to: Game.pick([70, 75, 80]) } : { kind: 'fuel', a, b: a + 4 }); } } q.b += add; }
+}
+const TWIST = 5, says = w => w.kind === 'jam' ? `A motor fails: rod ${w.i + 1} slides down and jams` : 'Fresh fuel goes in, with more U-235';
+function twist() {
+  for (const w of A.tw) { const p = clamp((A.t - w.a) / (w.b - w.a), 0, 1); if (!p) continue;
+    if (w.kind === 'jam') { if (!A.jam) { A.jam = { i: w.i, from: A.rod, z: A.rod, wind: A.wind }; Sfx.play('toggle'); } A.jam.z = mix(A.jam.from, Math.max(w.to, A.jam.from), p); }
+    else { A.mix = p; const l = Q.U.filter(u => u.mid), n = Math.round(p * l.length); l.forEach((u, i) => { if (i < n && u.k === 238) { u.k = 235; u.w = 0.35; } }); } }
+}
 const mix3 = (a, b, t) => 'rgb(' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)) + ')';
 
 /* a night: level, change, level, ... The needs always change by a half or more, and staying at the first power never covers half of the night */
 function night() {
-  const s = SHIFT[Math.min(A.lvl, 2)]; A.b = s.b;
+  const s = SHIFT[Math.min(A.lvl, 1)]; A.b = s.b;
   for (;;) {
     const d = [Game.rnd(300, 550, 50)], ev = [], u = UP.slice(), w = DOWN.slice(); let ok = true;
     for (let i = 0; i < s.n && ok; i++) { const c = d[i], q = []; for (let v = 250; v <= 800; v += 50) { const r = v / c; if (r >= 1.5 && r <= 2.05 || r <= 0.67 && r >= 0.48) q.push(v); } if (!q.length) { ok = false; break; } const v = Game.pick(q), l = v > c ? u : w; if (!l.length) { ok = false; break; } d.push(v); ev.push(l.splice(Math.floor(Game.random() * l.length), 1)[0]); }
     if (!ok || d.slice(1).some(v => Math.abs(v / d[0] - 1) < 0.3)) continue;
     const seg = []; let t = 0; d.forEach((v, i) => { seg.push({ a: t, b: t += s.hold, u: v, v }); if (i < s.n) seg.push({ a: t, b: t += s.ramp, u: v, v: d[i + 1], ev: ev[i] }); });
-    A.seg = seg; A.T = t; A.d0 = d[0]; return;
+    twists(seg); A.seg = seg; A.T = seg[seg.length - 1].b; A.d0 = d[0]; return;
   }
 }
 /* what the city needs at time t. A change is a steady growth, so one value of k follows it exactly */
 const need = t => { const q = A.seg.find(q => t < q.b) || A.seg[A.seg.length - 1]; if (t <= q.a) return q.u; return q.u * (q.v / q.u) ** clamp((t - q.a) / (q.b - q.a), 0, 1); };
 function ready(fresh) {
-  if (fresh) { A.fuel = [0, 1][A.lvl] ?? Game.rnd(0, 2, 1); night(); core(); }
-  Object.assign(A, { st: 'ready', t: 0, P: A.d0, rod: Math.round(level(A.fuel)), inn: 0, hist: [[0, A.d0]], trip: 0, steam: [], why: { up: 0, down: 0, stuck: 0, late: 0, early: 0 }, lo: 100, hi: 0, cheer: 0 }); A.lo = A.hi = A.rod; A.k = kOf(A.fuel, A.rod); Game.set('gr', A.rod); fill(1e3);
-  Game.say(A.lvl === 0 ? 'Shift 1: keep the white line in the green lane' : A.lvl === 1 ? 'Shift 2: fresher fuel, with more U-235' : `Shift ${A.lvl + 1}: a busy night ahead`);
+  if (fresh) { A.fuel = 0; night(); core(); }
+  Q.U.forEach(u => { if (u.mid) u.k = 238; }); NOTE[0] = NOTE[0] || $('gnote').textContent; Kit.set($('gnote'), NOTE[Math.min(A.lvl, 3)]);
+  Object.assign(A, { st: 'ready', t: 0, P: A.d0, rod: Math.round(level(A.fuel)), inn: 0, hist: [[0, A.d0]], trip: 0, steam: [], why: { up: 0, down: 0, stuck: 0, late: 0, early: 0 }, lo: 100, hi: 0, cheer: 0, jam: null, mix: 0 }); A.lo = A.hi = A.rod; A.k = kNow(); Game.set('gr', A.rod); fill(1e3);
+  Game.say(A.lvl === 0 ? 'Shift 1: keep the white line in the green lane' : A.lvl === 1 ? 'Shift 2: one control rod will jam' : A.lvl === 2 ? 'Shift 3: fresh fuel goes in tonight' : `Shift ${A.lvl + 1}: anything can happen tonight`);
 }
 function finish() {
   const pc = Math.floor(100 * A.inn / A.T + 1e-6), won = !A.trip && pc >= NEED * 100; A.st = 'end'; A.won = won; Game.done(won); if (won) Sfx.play('claps', { gain: 0.7 }); if (A.trip) Sfx.play('clunk', { k: 0.8, after: Math.max(0, (100 - A.rod) / 160) });
-  if (A.trip) return Game.say('Too hot! The shutoff rods dropped in. Why was the power still growing?', 'miss');
+  if (A.trip) return Game.say(`Too hot! The shutoff rods dropped in. ${A.mix ? 'Fresh fuel needs deeper rods.' : 'Why was the power still growing?'}`, 'miss');
   if (won) return Game.say(`In the lane ${pc}% of the night. ` + Game.pick(['Not too hot, not too cold: just right!', 'Nobody noticed a thing. Perfect!', 'The kettles thank you.']), 'win');
   const top = Object.entries(A.why).sort((a, b) => b[1] - a[1])[0][0], why = { up: 'The power went on growing after the lane went level.', down: 'The power went on falling after the lane went level.', stuck: 'The power was held steady outside the lane.', late: 'The power changed too late.', early: 'The power changed too early.' };
-  Game.say(`In the lane ${pc}% of the night, not ${NEED * 100}%. ` + (A.hi - A.lo < 4 ? 'The city’s needs changed, but k never did.' : why[top]), 'miss');
+  Game.say(`In the lane ${pc}% of the night, not ${NEED * 100}%. ` + (A.hi - A.lo < 4 ? A.lvl ? 'The rods never moved.' : 'The city’s needs changed, but k never did.' : A.jam && top === 'down' ? 'One rod sits deep, so the other three must sit higher to hold it steady.' : A.mix && top === 'up' ? 'Fresh fuel needs deeper rods to hold the power steady.' : why[top]), 'miss');
 }
 
 /* ---- the core: the same nuclei and neutrons as in the simulation */
 const Q = { U: [], N: [], fl: [] };
-function core() { const s = []; let c = 0; for (let j = 0; j < 7; j++) for (let i = 0; i < 12; i++) { const m = (c * 7 + j * 3) % 10, u = { x: 1 + i + (j % 2 ? 0.12 : -0.12), y: 1 + j, k: m < 4 || m === 4 && (A.fuel === 0 || A.fuel === 1 && c % 20 < 10) ? 238 : 235, w: 0 }; for (const r of RODS) if (Math.abs(u.x - r) < 0.42) u.x = r + (u.x < r ? -0.42 : 0.42); s.push(u); c++; } Q.U = s; Q.N = []; Q.fl = []; }
+function core() { const s = []; let c = 0; for (let j = 0; j < 7; j++) for (let i = 0; i < 12; i++) { const m = (c * 7 + j * 3) % 10, u = { x: 1 + i + (j % 2 ? 0.12 : -0.12), y: 1 + j, k: m < 4 || m === 4 && (A.fuel === 0 || A.fuel === 1 && c % 20 < 10) ? 238 : 235, mid: m === 4, w: 0 }; for (const r of RODS) if (Math.abs(u.x - r) < 0.42) u.x = r + (u.x < r ? -0.42 : 0.42); s.push(u); c++; } Q.U = s; Q.N = []; Q.fl = []; }
 const born = (u, n) => { const b = Math.random() * TAU, q = []; for (let i = 0; i < n; i++) { const a = b + i * TAU / n + Math.random() * 0.8; q.push({ x: u.x, y: u.y, vx: V * Math.cos(a), vy: V * Math.sin(a), s: u }); } u.w = 0.35; Q.fl.push({ x: u.x, y: u.y, s: 0, k: 1, b: Math.random() * TAU }); return q; };
 function move(h) {
-  const deep = A.rod / 100 * CH, more = [], grey = p => { p.dead = 1; Q.fl.push({ x: p.x, y: p.y, s: 0, k: 0 }); };
+  const deep = RODS.map((r, i) => depth(i) / 100 * CH), more = [], grey = p => { p.dead = 1; Q.fl.push({ x: p.x, y: p.y, s: 0, k: 0 }); };
   for (const p of Q.N) {
     p.x += p.vx * h; p.y += p.vy * h; if (p.x < 0 || p.y < 0 || p.x > CW || p.y > CH) { p.dead = 1; continue; }
-    if (p.y < deep && RODS.some(r => Math.abs(p.x - r) < 0.14)) { grey(p); continue; }
+    if (RODS.some((r, i) => p.y < deep[i] && Math.abs(p.x - r) < 0.14)) { grey(p); continue; }
     for (const u of Q.U) { const dx = u.x - p.x, dy = u.y - p.y; if (dx * dx + dy * dy < R * R) { if (u === p.s) break; if (u.k === 238) { if (Math.random() < 0.55) grey(p); else p.s = u; break; } p.dead = 1; pops++; more.push(...born(u, Math.random() < 0.55 ? 2 : 3)); break; } }
   }
   Q.N = Q.N.filter(p => !p.dead).concat(more); Q.U.forEach(u => { u.w = Math.max(0, u.w - h); });
@@ -177,15 +196,15 @@ function fill(rate) {
 function tick(dt) {
   const want = A.trip ? 100 : +$('gr').value, before = A.rod; A.rod += clamp(want - A.rod, -dt * (A.trip ? 160 : 70), dt * (A.trip ? 160 : 70)); A.wind += (A.rod - before) * 0.12;
   if (A.st === 'run') {
-    A.k = kOf(A.fuel, A.rod); A.P = Math.max(20, A.P * Math.exp((A.k - 1) / LIFE * dt)); A.t += dt; A.lo = Math.min(A.lo, A.rod); A.hi = Math.max(A.hi, A.rod);
+    twist(); A.k = kNow(); A.P = Math.max(20, A.P * Math.exp((A.k - 1) / LIFE * dt)); A.t += dt; A.lo = Math.min(A.lo, A.rod); A.hi = Math.max(A.hi, A.rod);
     const d = need(A.t), q = A.seg.find(q => A.t < q.b) || A.seg[A.seg.length - 1], over = A.P > d;
     if (Math.abs(A.P / d - 1) <= A.b) A.inn += dt; else A.why[q.ev ? over === q.v < q.u ? 'late' : 'early' : A.k > 1.01 ? over ? 'up' : 'late' : A.k < 0.99 ? over ? 'late' : 'down' : 'stuck'] += dt; /* what the time outside the lane was like, for the last message */
     A.hist.push([A.t, A.P]); while (A.hist.length > 2 && A.hist[1][0] < A.t - 8) A.hist.shift();
-    const nx = A.seg.find(q => q.ev && A.t > q.a - 3.2 && A.t < q.b + 0.4); if (nx) Game.say(nx.ev[0]); else Game.say(A.P > d * (1 + A.b) ? 'Too much power: the station lets steam out' : A.P < d * (1 - A.b) ? 'Too little power: parts of the city are dark' : '');
+    const tw = A.tw.find(w => A.t > w.a - 2.8 && A.t < w.b + 0.6), nx = A.seg.find(q => q.ev && A.t > q.a - 3.2 && A.t < q.b + 0.4); if (tw) Game.say(says(tw)); else if (nx) Game.say(nx.ev[0]); else Game.say(A.P > d * (1 + A.b) ? 'Too much power: the station lets steam out' : A.P < d * (1 - A.b) ? 'Too little power: parts of the city are dark' : '');
     if (window.Countdown) Countdown(A.T - A.t, { end: true });
     if (window.TimeBar) TimeBar(A.T - A.t, A.T, { end: true });
     if (A.P >= LIMIT) { A.trip = 1; finish(); } else if (A.t >= A.T) finish();
-  } else if (A.trip) { A.k = kOf(A.fuel, A.rod); A.P = Math.max(4, A.P * Math.exp(-1.7 * dt)); A.t += dt; A.hist.push([A.t, A.P]); }
+  } else if (A.trip) { A.k = kNow(); A.P = Math.max(4, A.P * Math.exp(-1.7 * dt)); A.t += dt; A.hist.push([A.t, A.P]); }
   const n = Math.ceil(dt / 0.012); for (let i = 0; i < n; i++) move(dt / n); if (A.st === 'run') crackle(dt); else pops = 0; fill(Math.min(1, dt * 7));
 }
 
@@ -231,7 +250,7 @@ function scenery(x, g, dawn) {
   { const n = nar ? 6 : 9; x.strokeStyle = 'rgba(11,17,29,.22)'; x.lineWidth = 1; for (let i = 1; i < n; i++) { const b = bt + (gy - base - bt) * i / n; line(x, [[bl + 1, b], [X - 1, b]], 'rgba(11,17,29,.28)', 1); line(x, [[wr - wall + 1, b], [wr - 1, b]], 'rgba(11,17,29,.28)', 1); } for (let i = 0; i < 26; i++) { const k = (i * 0.618) % 1; disc(x, i % 2 ? bl + 3 + (i * 3.7) % (wall - 5) : wr - wall + 3 + (i * 3.1) % (wall - 5), bt + 8 + k * (gy - bt - 14), 0.9, dark, null); } }
   /* the key is a plate on the foundation */
   slab(x, bl, gy - base, wr - bl, base, 0, '#3a4557', e); for (const a of [bl + 5, wr - 5]) if (!nar) disc(x, a, gy - base / 2, 2, '#8794a8', INK, 1);
-  { const s = nar ? 11.5 : 13, key = [['U-235', 5], ['U-238', 5], ['neutron', 3], [nar ? 'rod' : 'control rod', 4]], ws = key.map(q => Kit.width(x, q[0], s, 700) + (nar ? 13 : 16)), gap = Math.max(4, (wr - bl - (nar ? 8 : 24) - ws.reduce((a, b) => a + b)) / 4), yy = gy - base / 2 + 0.5; let a = bl + (nar ? 4 : 12) + gap / 2; key.forEach((q, i) => { if (i < 2) nucleus(x, a + 4, yy, nar ? 4 : 5.5, i ? 238 : 235); else if (i === 2) disc(x, a + 4, yy, nar ? 2.4 : 3, '#fff', INK, 1); else slab(x, a + 1, yy - (nar ? 6 : 8), nar ? 4 : 6, nar ? 12 : 16, 1.5, '#c9d2e0', 1.2); txt(x, q[0], a + (nar ? 11 : 14), yy, { s, w: 700, c: '#eef2f8' }); a += ws[i] + gap; }); }
+  { const s = nar ? 10.4 : 13, key = [['U-235', 5], ['U-238', 5], ['neutron', 3], [nar ? 'rod' : 'control rod', 4]], ws = key.map(q => Kit.width(x, q[0], s, 700) + (nar ? 13 : 16)), gap = Math.max(4, (wr - bl - (nar ? 8 : 24) - ws.reduce((a, b) => a + b)) / 4), yy = gy - base / 2 + 0.5; let a = bl + (nar ? 4 : 12) + gap / 2; key.forEach((q, i) => { if (i < 2) nucleus(x, a + 4, yy, nar ? 4 : 5.5, i ? 238 : 235); else if (i === 2) disc(x, a + 4, yy, nar ? 2.4 : 3, '#fff', INK, 1); else slab(x, a + 1, yy - (nar ? 6 : 8), nar ? 4 : 6, nar ? 12 : 16, 1.5, '#c9d2e0', 1.2); txt(x, q[0], a + (nar ? 11 : 14), yy, { s, w: 700, c: '#eef2f8' }); a += ws[i] + gap; }); }
   if (!nar) txt(x, 'Goldilocks Generating Station', (bl + wr) / 2, bt - dome + wall + 14, { a: 'center', s: 13.5, w: 800, c: '#ffe9a8' });
   /* the tank of heavy water, with the fuel channels across it */
   slab(x, X - 1, Y - 1, u * CW + 2, u * CH + 2, nar ? 5 : 9, '#0d3557', e * 1.4);
@@ -269,6 +288,8 @@ const ART = {
   moon: [['M15 2a10 10 0 1 0 7 14A8.500 8.500 0 0 1 15 2z', '#f3e6b8', INK]],
   candle: [['M8.500 10h7v11h-7z', '#fff3d6', INK], ['M12 1c3 4 3.500 5 0 8c-3.500-3-3-4 0-8z', '#ff9f43', INK, 1.200], ['M5 21h14', null, INK, 4], ['M5 21h14', null, '#c9d2e0', 2]],
   tv: [['M8 2l4 4.500L16 2', null, INK, 3.500], ['M8 2l4 4.500L16 2', null, '#c9d2e0', 1.500], ['M2.500 6.500h19v13h-19z', '#7a5238', INK], ['M5 9h11v8H5z', '#26324a', INK, 1.200], ['M18.700 10v.01M18.700 13v.01', null, '#ffd60a', 2.200]],
+  jam: [['M9 2h6v12h-6z', '#c9d2e0', INK], ['M9 5.500h6M9 9h6', null, '#8794a8', 1.400], ['M12 10.500l10 11.500H2z', '#ffd60a', INK], ['M12 14.500v3.500M12 20v.01', null, INK, 2]],
+  fuel: [['M3 5h18v14H3z', '#5fa88a', INK], ['M3 9h18M3 12h18M3 15h18', null, '#2f6a52', 1.300], ['M1.500 4h3v16h-3zM19.500 4h3v16h-3z', '#c9d2e0', INK, 1.200], ['M12 8v8M8 12h8', null, INK, 4.600], ['M12 8v8M8 12h8', null, '#eafff4', 2.200]],
   zzz: [['M3 13h7l-7 8h7M12 7h5l-5 6h5M18 2h4l-4 4.500h4', null, INK, 4.600], ['M3 13h7l-7 8h7M12 7h5l-5 6h5M18 2h4l-4 4.500h4', null, '#c9b8ff', 2.200]],
 };
 /* a nucleus splitting */
@@ -284,9 +305,9 @@ function operator(x, g, pose, up, t) {
 }
 /* the rods: motors on the deck, and below it the part that is in the core */
 function rods(x, g) {
-  const { X, Y, u, nar, deck } = g, w = u * 0.3, deep = A.rod / 100 * CH * u, m = nar ? 9 : 17, top = Y - deck + (nar ? 5 : 8);
-  RODS.forEach(r => { const a = X + r * u; slab(x, a - w * 0.9, top + m * 0.6, w * 1.8, Y - top - m * 0.6 + 2, 1.5, '#55657f', nar ? 1 : 1.5); x.save(); x.beginPath(); x.rect(a - w, Y - 1, 2 * w, deep + 6); x.clip(); slab(x, a - w / 2, Y - 8, w, deep + 8, w * 0.3, '#c9d2e0', nar ? 1 : 1.5); x.fillStyle = '#93a1b8'; for (let z = deep - u * 0.55, i = 0; z > 0; z -= u * 0.8, i++) x.fillRect(a - w / 2 + 1, Y + z, w - 2, nar ? 1.2 : 2); x.restore();
-    disc(x, a, top + m * 0.4, m * 0.52, '#ff9f43', INK, nar ? 1 : 1.6); for (let i = 0; i < 3; i++) { const q = A.wind + i * TAU / 6, c = Math.cos(q) * m * 0.4, s = Math.sin(q) * m * 0.4; line(x, [[a - c, top + m * 0.4 - s], [a + c, top + m * 0.4 + s]], '#8a4d12', nar ? 1 : 1.5); } });
+  const { X, Y, u, nar, deck } = g, w = u * 0.3, m = nar ? 9 : 17, top = Y - deck + (nar ? 5 : 8);
+  RODS.forEach((r, n) => { const a = X + r * u, deep = depth(n) / 100 * CH * u, jam = A.jam && A.jam.i === n; slab(x, a - w * 0.9, top + m * 0.6, w * 1.8, Y - top - m * 0.6 + 2, 1.5, '#55657f', nar ? 1 : 1.5); x.save(); x.beginPath(); x.rect(a - w, Y - 1, 2 * w, deep + 6); x.clip(); slab(x, a - w / 2, Y - 8, w, deep + 8, w * 0.3, '#c9d2e0', nar ? 1 : 1.5); x.fillStyle = '#93a1b8'; for (let z = deep - u * 0.55, i = 0; z > 0; z -= u * 0.8, i++) x.fillRect(a - w / 2 + 1, Y + z, w - 2, nar ? 1.2 : 2); x.restore();
+    disc(x, a, top + m * 0.4, m * 0.52, jam ? '#e5484d' : '#ff9f43', INK, nar ? 1 : 1.6); if (jam) txt(x, 'jam', a + m * 0.52 + (nar ? 3 : 5), top + m * 0.4, { s: nar ? 11 : 13, w: 800, c: '#ff9aa3' }); for (let i = 0; i < 3; i++) { const q = (jam ? A.jam.wind + (A.jam.z - A.jam.from) * 0.12 : A.wind) + i * TAU / 6, c = Math.cos(q) * m * 0.4, s = Math.sin(q) * m * 0.4; line(x, [[a - c, top + m * 0.4 - s], [a + c, top + m * 0.4 + s]], '#8a4d12', nar ? 1 : 1.5); } });
 }
 function steam(x, g, dt) {
   const { nar, X, u, Y, deck, dome, top } = g, spots = [0.27, 0.73].map(k => [X + CW * u * k, Y - deck - dome * 0.72]), big = nar ? 0.5 : 1;
@@ -324,7 +345,7 @@ function desk(x, g) {
   /* the lane */
   { const lo = [], hi = [], s0 = Math.max(A.t + x0, -20), s1 = A.t + x1, n = 90, z = Math.min(s1, A.T); for (let i = 0; i <= n; i++) { const s = s0 + (z - s0) * i / n, v = need(s); hi.push([X(s), a.py(v * (1 + A.b))]); lo.push([X(s), a.py(v * (1 - A.b))]); } seq(x, [...hi, ...lo.slice().reverse()], true); x.fillStyle = 'rgba(61,220,132,.3)'; x.fill(); line(x, hi, C.GN, 1.6); line(x, lo, C.GN, 1.6);
     if (A.T < s1) { const e = X(A.T); line(x, [[e, a.py(1000)], [e, G.y + G.h]], '#f3e6b8', 2, [5, 4]); if (e < G.x + G.w - 74) txt(x, 'Sunrise', e + 8, a.py(500), { s: lab, w: 800, c: '#f3e6b8' }); } }
-  const s = nar ? 0.82 : 1.05; A.seg.forEach(q => { if (!q.ev) return; const c = X((q.a + q.b) / 2); if (c > G.x - 20 && c < G.x + G.w + 20) Game.art(x, c - 12 * s, a.py(0) - 25.5 * s, s, ART[q.ev[1]]); });
+  const s = nar ? 0.82 : 1.05; A.seg.forEach(q => { if (!q.ev) return; const c = X((q.a + q.b) / 2); if (c > G.x - 20 && c < G.x + G.w + 20) Game.art(x, c - 12 * s, a.py(0) - 25.5 * s, s, ART[q.ev[1]]); }); A.tw.forEach(q => { const c = X((q.a + q.b) / 2); if (c > G.x - 20 && c < G.x + G.w + 20) Game.art(x, c - 12 * s, a.py(0) - 25.5 * s, s, ART[q.kind]); });
   line(x, [[G.x, a.py(LIMIT)], [G.x + G.w, a.py(LIMIT)]], C.RD, 2);
   const T = A.hist.map(q => [X(q[0]), a.py(Math.min(q[1], 1120))]); if (T.length > 1) { line(x, T, INK, 6); line(x, T, '#fff', 3); } x.restore();
   txt(x, nar ? 'Shutoff rods drop in' : 'Shutoff rods drop in at 1000 MW', G.x + G.w - 3, a.py(LIMIT) - (nar ? 7 : 8), { a: 'right', s: nar ? 11 : 12, w: 700, c: '#ff8f9a' });
@@ -348,13 +369,14 @@ function play(dt, t) {
   steam(x, g, dt); turbine(x, g); { const a = g.hall + g.hw - (nar ? 7 : 14), b = g.gy - g.hh - (nar ? 6 : 10); slab(x, a - (nar ? 3 : 5), b - (nar ? 4 : 7), nar ? 6 : 10, nar ? 6 : 10, nar ? 3 : 5, A.trip ? '#ff3b4a' : '#5a2430', 1.3); }
   const bad = run && (off > 1 + A.b || off < 1 - A.b); operator(x, g, A.st === 'end' ? A.won ? 'cheer' : 'oops' : bad ? 'worry' : 'work', A.rod / 100, Kit.reduce ? 0 : t);
   desk(x, g); Game.banner(x, W, nar, g.top);
-  { const h = Y + $('gr').value / 100 * CH * u, y0 = Math.max(Y - (nar ? 4 : 12), nar ? h - 64 : 0); Drag.show(x, RODS.map(q => ({ own: true, key: 'gr', x: X + q * u, y: h, box: [X + (q - 0.15) * u, y0, 0.3 * u, Math.max(4, h - y0)], at: [X + q * u, h - 4], how: 'ns', gap: 14, set: { gr: (a, b) => (b - Y) / (CH * u) * 100 } }))); }
+  { const h = Y + $('gr').value / 100 * CH * u, y0 = Math.max(Y - (nar ? 4 : 12), nar ? h - 64 : 0); Drag.show(x, RODS.filter((q, i) => !(A.jam && A.jam.i === i)).map(q => ({ own: true, key: 'gr', x: X + q * u, y: h, box: [X + (q - 0.15) * u, y0, 0.3 * u, Math.max(4, h - y0)], at: [X + q * u, h - 4], how: 'ns', gap: 14, set: { gr: (a, b) => (b - Y) / (CH * u) * 100 } }))); }
   /* the panel */
   $('gro').textContent = f($('gr').value, 0) + '%'; if ($('gr').disabled !== !run) $('gr').disabled = !run; Kit.set($('ggo'), A.st !== 'end' ? 'Start the shift' : A.won ? 'Next shift' : 'Try again'); if ($('ggo').disabled !== run) $('ggo').disabled = run;
   if (!play.c || t - play.c > 0.2 || !run) { play.c = t; Kit.tiles($('gout'), [['Power now', f(A.P, 0) + ' MW'], ['The city needs', f(n, 0) + ' MW'], ['Multiplication factor k', f(A.k, 2)], ['Time in the lane', A.t && !A.trip ? Math.floor(100 * A.inn / Math.min(A.t, A.T) + 1e-6) + '%' : A.trip ? 'shut down' : 'not started']], 'k = fissions in the next generation ÷ fissions in this generation'); }
 }
 $('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl++; ready(A.won); } else if (A.st === 'ready') { const count = window.Countdown && Countdown.start || (go => go()); count(() => { A.st = 'run'; Sfx.play('toggle'); $('gr').disabled = false; $('gr').focus({ preventScroll: true }); }); } };
 $('gnew').onclick = () => ready(true);
+window.GameTest = { A, tick, kNow, need, ready, level, LIFE, FUEL, Q, RODS, get U() { return Q.U; } };
 ready(true);
 Game.setup({ canvas: 'view', aria: 'A reactor cut open beside a city at night. Neutrons split uranium nuclei between four control rods, and a graph shows the reactor’s power against the power that the city needs.', draw: play, leave() { if (A.st === 'run') ready(false); } });
 }

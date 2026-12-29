@@ -129,7 +129,7 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [7], sections: ['7.4'], title: "Chain reaction", play: "Reactor Night Shift",
     page: 'sph3u/chain-reaction.html',
     about: "Raise and lower the control rods in a reactor core, and watch the number of free neutrons change.",
-    game: "Work a night shift at the reactor, and keep a city’s lights on." },
+    game: "Work the night shift at a reactor, and keep a city’s lights on even when a control rod jams." },
 
   // SPH3U, chapter 8
   { course: 'SPH3U', chapters: [8], sections: ['8.2'], title: "How the medium moves",
@@ -142,7 +142,7 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [8, 9], sections: ['8.4', '9.2c'], title: "Guitar strings", play: "Tune It Up",
     page: 'sph3u/guitar-strings.html',
     about: "Change the tension of six real guitar strings, and hear each note change.",
-    game: "Tune Mr. Li’s guitar before the band goes on stage." },
+    game: "Tune Mr. Li’s guitar before the band goes on stage, with another clue for each string." },
   { course: 'SPH3U', chapters: [8], sections: ['8.5a'], title: "How high can you hear?",
     page: 'sph3u/hearing-range.html',
     about: "Step down a ladder of real tones, from ones almost everyone hears to ones only young ears can." },
@@ -273,7 +273,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [5], sections: ['5.3', '5.5'], title: "Collisions", play: "Pool Shark",
     page: 'sph4u/collisions-2d.html',
     about: "Collide two air hockey pucks, and add up the momentum arrows before and after.",
-    game: "Aim a pool shot so that the ball stops right at the pocket." },
+    game: "Aim a pool shot so that the ball ends up at the pocket, even when the ball is already moving." },
 
   // SPH4U, chapter 6
   { course: 'SPH4U', chapters: [6], sections: ['6.2'], title: "Orbits and energy", play: "Slingshot to Mars",
@@ -301,7 +301,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [8], sections: ['8.2', '8.4'], title: "Charges in a magnetic field", play: "Catch the Ion",
     page: 'sph4u/charges-in-a-magnetic-field.html',
     about: "Send an ion into a magnetic field, and see where it lands on the detector of a mass spectrometer.",
-    game: "Set the magnetic field so that a disguised ion bends into the right jar." },
+    game: "Set the magnetic field so that a disguised ion bends into the right jar. Then sort two isotopes at once." },
   { course: 'SPH4U', chapters: [8], sections: ['8.3'], title: "Inside a loudspeaker", play: "Save Mr. Li’s Ears",
     page: 'sph4u/loudspeaker.html',
     about: "Change the current, the turns and the magnet, and see how the force moves a speaker’s cone.",
@@ -330,7 +330,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [9], sections: ['9.5'], title: "Young’s double slit", play: "Laser Detective",
     page: 'sph4u/double-slit.html',
     about: "Shine a laser through two slits, change the spacing, and measure the fringes on the screen.",
-    game: "Match the fringes on a museum camera to the laser of one of five suspects." },
+    game: "Match the fringes on a museum camera to the laser or the slits of one of five suspects, even under water." },
 
   // SPH4U, chapter 10
   { course: 'SPH4U', chapters: [10], sections: ['10.1a'], title: "Thin films",

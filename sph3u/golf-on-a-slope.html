@@ -14,8 +14,8 @@
 </head>
 <body>
 <script src="../assets/sports.js?v=1"></script>
-<script src="../catalogue.js?v=91"></script>
-<script src="../assets/site.js?v=147"></script>
+<script src="../catalogue.js?v=92"></script>
+<script src="../assets/site.js?v=152"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A golfer hits a ball on a hillside. In the game, a hole with a flag stands farther along the slope. Where the ball lands, its horizontal, vertical and along-the-slope distances are marked."></canvas></div>
@@ -46,12 +46,12 @@
   </div>
 </section>
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance and spin are ignored, so speeds stay at those of a chip or a pitch shot. At the top speed, air would make a real ball land roughly 15% shorter, and spin makes real golf balls lift and curve. The golfer is drawn larger than life, and the ball beside the golfer is about three times its true size. The hole is drawn 0.6 m wide, to show how close counts. A real one is about 0.11 m wide.</p></footer>
-<script src="../assets/levels.js?v=8"></script>
+<script src="../assets/levels.js?v=9"></script>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sports-levels.js?v=1"></script>
 <script src="../assets/sound.js?v=26"></script>
 <script src="../assets/endings.js?v=3"></script>
-<script src="../assets/props.js?v=1"></script>
+<script src="../assets/props.js?v=2"></script>
 <script>
 {
 Sfx.use('swing', 'strike', 'turf', 'knock', 'endpop', 'splash');
@@ -298,7 +298,7 @@ loop(dt => {
   /* each zoom is half of the one before, so a faster shot really looks longer. The camera glides between them. */
   let aim = unit0; while (aim > most * 1.0001) aim /= nar && game ? 1.15 : 2; if (!zoom || wide !== W || Kit.reduce) { zoom = aim; pull = 0; } else { const k = 9, d = Math.log(zoom / aim), q = (pull + k * d) * dt, e = Math.exp(-k * dt); zoom = aim * Math.exp((d + q) * e); pull = (pull - k * q) * e; if (Math.abs(zoom / aim - 1) < 2e-5) { zoom = aim; pull = 0; } } wide = W;
   const s = zoom, big = Math.pow(s / unit0, 0.16), ph = (nar ? 58 : 84) * big;
-  const topRoom = Math.max(T0, need - hi * s), spare = Math.max(0, H - topRoom - B0 - (hi - lo) * s), x0 = L, y0 = topRoom + hi * s + spare * (up ? 0.72 : 0.5), X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; }, G = px => y0 - (px - x0) * tan + SB / Math.cos(p.b), dk = Q.u ? SL.DECK * s : 0, GR = px => G(px) + dk; /* the grass. Where a cart drives, G is its deck and the raised green, and the grass is lower by dk */
+  const topRoom = Math.max(T0, need - hi * s), spare = Math.max(0, H - topRoom - B0 - (hi - lo) * s), x0 = L, y0 = topRoom + hi * s + spare * (up ? 0.72 : 0.5), X = m => x0 + m * s, Y = m => y0 - m * s, P = (q, u) => { const [a, b] = at(q, u); return [X(a), Y(b)]; }, G = px => y0 - (px - x0) * tan + SB / Math.cos(p.b), dk = Q.u ? SL.DECK * s : 0, GR = px => G(px) + dk, shore = Q.pond && Props.basin(X, Y, ...Q.pond, SL.ground(Q, (Q.pond[0] + Q.pond[1]) / 2), m => Y(SL.ground({ ...Q, pond: 0 }, m)) + SB / Math.cos(p.b)); /* the grass. Where a cart drives, G is its deck and the raised green, and the grass is lower by dk */
   /* how far the cart is from where the ball is hit, in metres: it speeds up evenly to u, keeps it through the strike and then brakes */
   const away = (() => { if (!Q.u) return 0; if (!t && !since) { const w = Math.min(1, pre / lead); return -Q.u * lead / 2 * (1 - w * w); } const q = t + since, z = Math.min(Math.max(0, q - 0.15), Q.u / 9); return Q.u * Math.min(q, 0.15) + Q.u * z - 4.5 * z * z; })(), ax = away * s * Math.cos(p.b), ay = -away * s * Math.sin(p.b);
 
@@ -314,11 +314,12 @@ loop(dt => {
     if (!up) { const a = W * 0.745, k = nar ? 0.5 : 0.8, q = hx / zh - a; c.globalAlpha = game ? clamp(Math.max(-40 - q, q - 100) / 20, 0, 1) : 1; if (c.globalAlpha) clubhouse(c, a, hb - 64 * m * ridge(a + 37 * k, 3) + 3, k); c.globalAlpha = 1; } c.restore();
     if (p.b >= 0) for (const [u, r, kind] of [[0.02, 1.05, 1], [0.062, 0.85, 0]]) (kind ? oak : pine)(c, W * u, G(W * u), r * near * 1.12 * big);
     for (const [m, r, kind] of TREES) { const a = X(m * Math.cos(p.b)); if (a < W + 40 && !(game && (m < p.hole || m - p.hole < 3.4))) (kind ? oak : pine)(c, a, G(a), r * near * 1.12 * zt); }
+    if (shore) { c.save(); Props.hollow(c, shore); }
     c.save(); c.transform(1, -tan, 0, 1, 0, G(0)); c.translate(x0, 0); c.scale(zg, zg); ground(c, -x0 / zg, (W - x0) / zg, (H + Math.abs(tan) * W) / zg, { tall: nar ? 4.6 : 6.4, sod: 0.66, quiet: 1, h0: 420, bare: q => { const a = x0 + q * zg; return game && green(a) || Q.pond && a > X(Q.pond[0]) - 4 && a < X(Q.pond[1]) + 4 || Q.u && a < x0 + 90 || a > x0 - 12 && a < x0 + rb * 1.3; } }); c.restore();
     /* a post every 10 m along the slope, but none on the green */
     for (let i = Math.ceil(-x0 / (10 * s * Math.cos(p.b))); i * 10 * s * Math.cos(p.b) < W - x0; i++) { const a = x0 + i * 10 * s * Math.cos(p.b), h = nar ? 11 : 15; if (i > 0 && !green(a) && !(Q.pond && a > X(Q.pond[0]) - 8 && a < X(Q.pond[1]) + 8) && !(Q.bridge && a > X(Q.bridge[0]) - 14 && a < X(Q.bridge[1]) + 14) && !(Q.tree && Math.abs(a - X(Q.tree[0])) < 0.9 * s) && !(dk && Math.abs(a - hx) < 4 * s)) { line(c, [[a, G(a) + 2], [a, G(a) - h]], INK, 5.4); line(c, [[a, G(a) + 2], [a, G(a) - h]], '#e9eef6', 3); line(c, [[a, G(a) - h * 0.62], [a, G(a) - h * 0.44]], '#e23d4d', 3.2); } }
     if (dk) { /* the green is raised to the height of the cart's deck */ const e = [[-SL.FLAT - SL.BANK, 1], [-SL.FLAT - 0.35, 0.12], [-SL.FLAT, 0], [SL.FLAT, 0], [SL.FLAT + 0.35, 0.12], [SL.FLAT + SL.BANK, 1]].map(([m, v]) => [hx + m * s, mix(G(hx + m * s) - dk, G(hx + m * s), v)]); poly(c, [...e, [e[5][0], e[5][1] + 5], [e[0][0], e[0][1] + 5]], '#2c6b40'); c.save(); c.beginPath(); e.forEach(q => c.lineTo(...q)); c.lineTo(e[5][0], e[5][1] + 6); c.lineTo(e[0][0], e[0][1] + 6); c.closePath(); c.clip(); c.lineWidth = 9; c.strokeStyle = '#3c8a55'; c.beginPath(); e.forEach(q => c.lineTo(...q)); c.stroke(); c.restore(); line(c, e, '#7ccf90', 2.6); }
-    if (Q.pond) Props.pond(c, X, Y, ...Q.pond, SL.ground(Q, (Q.pond[0] + Q.pond[1]) / 2), m => G(X(m)));
+    if (shore) { c.restore(); Props.pond(c, shore); }
     if (Q.tree) Props.maple(c, X(Q.tree[0]), G(X(Q.tree[0])) + 1, G(X(Q.tree[0])) - Y(Q.tree[1] - 0.35));
     if (Q.bridge) Props.bridge(c, X, Y, [...Q.bridge, SL.RIDGE], m => G(X(m)), 'back'); }
     if (!Q.u && (p.b >= -0.02 || x0 - 0.78 * ph > 20)) bag(c, x0 - BR - (nar ? 0.66 : 0.62) * ph, G(x0 - BR - (nar ? 0.66 : 0.62) * ph) + 1.5, ph * 0.72);
@@ -348,14 +349,14 @@ loop(dt => {
   function beside(last) {
     const B = Q.bridge, m = !B ? 0 : endU ? p.after.length ? p.after[p.after.length - 1] : [p.X, p.Y] : [(BL[0] - x0) / s, (y0 - BL[1]) / s], in0 = B && m[0] > B[0] && m[0] < B[1] && m[1] < B[3] + 0.02, ball = () => golfBall(x, X(m[0]), Y(m[1]), BR, -t * 6);
     const near = () => { Props.bridge(x, X, Y, [...B, SL.RIDGE], m => GR(X(m)), 'front'); const ms = nar ? 13 : 14.5, q = [B[0], B[3]]; Props.mark(x, X(q[0]), Y(q[1]), BR + 3, t || nar ? [] : [m1(q[1]) + ' up', m1(q[0]) + ' across'], -1, { s: ms, dx: 3 - 0.35 * s }); Props.mark(x, X(B[1]), Y(B[2]), BR + 3, []); };
-    if (endU && Q.lodge) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - 2, { mad: p.by === 'lodge', ball: has });
+    if (endU && Q.lodge) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - 2, { shore, mad: p.by === 'lodge', ball: has });
     if (B && endU) { if (in0) ball(); near(); if (!in0) ball(); } else if (B && !!in0 === !!last) near();
   }
   /* the level's own things, on the near side of the path: the beaver, and the marks that the ball has to pass */
-  if (Q.lodge && !endU) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - 2, { mad: done && p.by === 'lodge', ball: has });
+  if (Q.lodge && !endU) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - 2, { shore, mad: done && p.by === 'lodge', ball: has });
   if (wet > 0 && !Kit.reduce) { const e = p.after.length ? p.after[p.wet] : [p.X, p.Y]; Props.splash(x, X(e[0]), Y(SL.ground(Q, Q.lodge[0])), wet, nar ? 0.6 : 1); }
   if (done && p.by === 'tree' && !Kit.reduce) for (let i = 0; i < 6; i++) { const u = since - 0.03 * i; if (u > 0 && u < 1.6) { x.save(); x.translate(X(p.X) - 6 + 9 * Math.sin(u * 5 + i * 2) + (i - 3) * 5, Y(p.Y) + 46 * u + 9 * u * u); x.rotate(u * 4 + i); x.fillStyle = i % 2 ? '#4c9a63' : '#7cc48f'; x.fillRect(-2.6, -1.6, 5.2, 3.2); x.restore(); } }
-  if (game) { const ms = nar ? 13 : 14.5, two = q => t ? [] : [m1(q[1]) + ' up', m1(q[0]) + ' across'], ring = (q, side, w, o = {}) => Props.mark(x, X(q[0]), Y(q[1]), BR + 3, w, side, { s: ms, ...o }); if (Q.tree) ring(Q.tree, 1, two(Q.tree), { dy: nar ? -18 : -20 }); if (Q.lodge) ring(Q.lodge, Q.u ? -1 : 1, two(Q.lodge), Q.u ? {} : { dy: -20 }); /* from the cart the stick is as high as the flag, so its words go on the other side */ }
+  if (game) { const ms = nar ? 13 : 14.5, two = q => t ? [] : [m1(q[1]) + ' up', m1(q[0]) + ' across'], ring = (q, side, w, o = {}) => Props.mark(x, X(q[0]), Y(q[1]), BR + 3, w, side, { s: ms, ...o }); if (Q.tree) ring(Q.tree, 1, two(Q.tree), { dy: nar ? -18 : -20 }); if (Q.lodge) ring(Q.lodge, Q.u ? -1 : 1, two(Q.lodge), { dy: -20 }); /* from the cart the stick is as high as the flag, so its words go on the other side */ }
 
   /* the golfer faces us and swings toward the right, with the club's head behind the ball at the start and at the strike */
   const px = x0 + ax - BR - 0.12 * ph, g0 = G(px), after = t + since;

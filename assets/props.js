@@ -2,8 +2,9 @@
    WHAT IS IN IT
    Props.maple(c, a, b, h)                 a full maple tree standing on (a, b), h pixels high
    Props.bridge(c, X, Y, q, ground, part)  a covered bridge from the side. q: [from, to, deck, roof edge, ridge] in metres, X and Y: metres to pixels, ground(m): the pixel height of the grass. part 'back', then whatever flies through it, then 'front'
-   Props.pond(c, X, Y, l, r, water, ground)  a pond dug into a hill, with its water level (metres)
-   Props.beaver(x, a, b, h, o)             a beaver on its lodge. (a, b): the water under it, h: up to the tip of the stick it holds. o: { mad, ball: true: it has your ball }
+   Props.basin(X, Y, l, r, water, land)    the shape of a pond in a hill: from l to r, water: its level (metres), land(m): the pixel height of the grass at m. The next two and the beaver take it
+   Props.hollow(c, basin)                  cuts the pond out of the ground that is drawn next. Props.pond(c, basin) then fills it
+   Props.beaver(x, a, b, h, o)             a beaver on its lodge. (a, b): the water under it, h: up to the tip of the stick it holds. o: { shore: the basin, mad, ball: true: it has your ball }
    Props.splash(x, a, b, u, k)             a ball falling into water, u seconds ago
    Props.cart(x, a, b, h, drop, o)         a golf cart with a flat deck in front, facing right. (a, b): a point on the deck, h: the size of a person on it, drop: from the deck to the grass. o: { roll: pixels driven, tilt: the slope in radians, wow }. The gopher from the endings drives
    Props.ceiling(c, l, r, top, y, m)       a low gym ceiling whose underside is at y, m pixels to a metre
@@ -44,23 +45,54 @@ const Props = (() => {
     } c.restore();
   }
 
-  function pond(c, X, Y, l, r, water, ground) {
-    const L = X(l), R = X(r), W = Y(water), z = 0.85 * (R - L) / (r - l); c.save(); c.lineCap = c.lineJoin = 'round';
-    /* what the digger left: a hollow with a clay edge, then the water with its darker deep end */
-    poly(c, [[L - 1, ground(l) - 3], [L + 0.1 * z, W + z * 0.55, L + 0.8 * z, W + z], [R - 0.8 * z, W + z], [R - 0.1 * z, W + z * 0.55, R + 1, ground(r) - 3], [R + 1, ground(r) - 14], [L - 1, ground(l) - 14]], null); const hole = [[L - 1, ground(l) - 1], [L + 0.1 * z, W + z * 0.55, L + 0.8 * z, W + z], [(L + R) / 2, W + z * 1.16, R - 0.8 * z, W + z], [R - 0.1 * z, W + z * 0.5, R + 1, ground(r) - 1]];
-    c.save(); trace(c, [...hole, [R + 1, W - 200], [L - 1, W - 200]]); c.closePath(); c.clip(); c.beginPath(); c.rect(L - 2, W, R - L + 4, 3 * z); c.fillStyle = '#2f7fae'; c.fill(); c.beginPath(); c.rect(L - 2, W + z * 0.45, R - L + 4, 3 * z); c.fillStyle = '#25658f'; c.fill(); c.restore();
-    trace(c, hole); c.strokeStyle = '#17120e'; c.lineWidth = 4.6; c.stroke(); trace(c, hole); c.strokeStyle = '#8d6a4c'; c.lineWidth = 2.2; c.stroke(); line(c, [[L + 2, W], [R - 1, W]], '#a9dcf5', 2); for (const [u, v, k] of [[0.12, 0.2, 0.09], [0.36, 0.34, 0.07], [0.86, 0.24, 0.07], [0.62, 0.62, 0.08]]) pen(c, [[mix(L, R, u - k), W + v * z], [mix(L, R, u + k), W + v * z]], '#6fb6dc', 1.3);
-    /* bulrushes at the edge */
-    for (const [u, h, t] of [[0.02, 0.95, -0.1], [0.05, 0.7, 0.12], [0.085, 1.1, 0.05]]) { const a = mix(L, R, u), y = W + 2, k = h * z; pen(c, [[a, y], [a + t * k * 0.4, y - k * 0.6, a + t * k, y - k]], '#163722', 2.6); pen(c, [[a, y], [a + t * k * 0.4, y - k * 0.6, a + t * k, y - k]], '#5cae78', 1.3); pen(c, [[a + t * k, y - k], [a + t * k * 0.85, y - k * 0.76]], INK, 4.4); pen(c, [[a + t * k, y - k], [a + t * k * 0.85, y - k * 0.76]], '#9a6a42', 2.4); }
+  /* A pond lies in a real hollow of the hill. basin() is its shape: the turf rolls down to the water on the low side, the bed is mud, and the bank climbs back to the grass under the lodge.
+     W is the level water, s the pixels to a metre, land(m) the height of the grass at m if there were no pond */
+  function basin(X, Y, l, r, water, land) {
+    const s = (X(r) - X(l)) / (r - l), W = Y(water), at = m => [X(m), land(m)], A = at(l - 0.3), B = [X(l + 0.62), W], E = [X(r - 1.1), W], F = at(r - 0.3), bed = W + 0.86 * s;
+    return { s, W, A, B, E, F, l, r, X, land, low: [A, [X(l + 0.25), land(l + 0.25) + 1, ...B]], bank: [E, [X(r - 0.75), W - 0.02 * s, ...F]], deep: [[...B], [X(l + 1.05), W + 0.6 * s, X(l + 1.9), bed - 0.06 * s], [X((l + r) / 2), bed + 0.1 * s, X(r - 2.5), bed - 0.12 * s], [X(r - 1.55), W + 0.5 * s, ...E]] };
+  }
+  /* cuts the hollow out of what is drawn next, the ground of the page. Between c.save() and c.restore() */
+  function hollow(c, q) { trace(c, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1), [q.F[0], -9999], [q.A[0], -9999]]); c.closePath(); c.rect(-9999, -9999, 29999, 29999); c.clip('evenodd'); }
+  function pond(c, q) {
+    const { s, W, A, B, E, F, X, land, l, r } = q, k = clamp(s / 22, 0.6, 1.2), bed = [...q.deep], edge = [q.A, q.low[1], ...bed.slice(1), q.bank[1]], M = u => mix(B[0], E[0], u), far = []; for (let i = 0; i <= 12; i++) { const m = mix(l - 0.3, r - 0.3, i / 12); far.push([X(m), land(m)]); } c.save(); c.lineCap = c.lineJoin = 'round';
+    /* the grass on the far side of the hollow, in the shade, down to a strip of wet mud */
+    { c.save(); trace(c, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1), [F[0], land(r) - 40], [A[0], land(r) - 40]]); c.closePath(); c.clip(); const g = c.createLinearGradient(0, F[1], 0, W); g.addColorStop(0, '#2c6b40'); g.addColorStop(0.45, '#22563a'); g.addColorStop(1, '#1b412f'); poly(c, [...far, [F[0], W + 1], [A[0], W + 1]], g); pen(c, far, '#4f9f66', 1.6 * k); c.strokeStyle = '#3c8a55'; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i < 44; i++) { const m = mix(l + 0.1, r - 0.4, (i + 0.7 * sd(i)) / 44), u = sd(i + 60), y = mix(land(m), W, 0.62 * u * u), h = (4.6 + 2 * sd(i + 9)) * k; c.moveTo(X(m), y); c.lineTo(X(m) + 1.6 * (sd(i + 31) - 0.5) * k, y - h); } c.stroke(); pen(c, [[B[0] - 3, W - 1], [E[0] + 5, W - 1]], '#32281f', 4 * k); c.restore(); }
+    /* the bed: wet mud that fades into the soil below it */
+    c.save(); poly(c, [...far, [X(r + 2), land(r + 2)], [X(r + 2), 9999], [A[0] - 40, 9999], [A[0] - 40, land(l - 2)]]); c.clip(); for (const [w, o] of [[17, 0.22], [11, 0.3], [6, 0.5]]) pen(c, [...bed, ...q.bank.slice(1)], `rgba(84,66,48,${o})`, w * k); c.restore();
+    /* the water, cut open like the soil: lighter near the top, dim over the mud */
+    c.save(); trace(c, [...q.low, ...bed.slice(1), ...q.bank.slice(1)]); c.closePath(); c.clip(); c.beginPath(); c.rect(A[0], W, F[0] - A[0], 3 * s); c.clip(); const g = c.createLinearGradient(0, W, 0, W + 0.95 * s); g.addColorStop(0, '#2f78a4'); g.addColorStop(0.45, '#23597f'); g.addColorStop(1, '#1a3d57'); c.fillStyle = g; c.fillRect(A[0], W, F[0] - A[0], 3 * s); for (const [w, o] of [[20, 0.16], [12, 0.22], [6, 0.34]]) pen(c, edge, `rgba(58,46,34,${o})`, w * k);
+    for (const [u, v, d] of [[0.2, 0.3, 0.06], [0.42, 0.42, 0.05], [0.6, 0.26, 0.05]]) pen(c, [[M(u - d), W + v * s], [M(u + d), W + v * s]], 'rgba(126,188,220,.5)', 1.2); c.restore();
+    /* its surface, seen at a low angle, and always level */
+    poly(c, [[B[0] - 2, W + 0.6], [M(0.03), W - 2.6 * k], [M(0.97), W - 2.6 * k], [E[0] + 2, W + 0.6]], '#4b95be'); for (const [a, b, o] of [[0.03, 0.2, 0.95], [0.235, 0.4, 0.8], [0.43, 0.5, 0.6]]) pen(c, [[M(a), W], [M(b), W]], `rgba(190,229,246,${o})`, 1.5); pen(c, [[M(0.1), W - 1.8 * k], [M(0.3), W - 1.8 * k]], 'rgba(20,58,60,.45)', 1.1);
+    /* the turf rolls over the edge and ends in mud: the same sod as on the rest of the hill */
+    { const side = q.low, wet = B, d = -1, down = side.map(p => p.map((v, i) => i % 2 ? v + 2.6 * k : v)); pen(c, down, '#163722', 6.4 * k); pen(c, down, '#2c6b40', 5 * k); pen(c, side, '#3c8a55', 3.4 * k); pen(c, side, '#7ccf90', 2.4 * k); for (const [u, v, w] of [[0.4, 1.4, 5], [2.6, 0, 3.6], [-1.6, 2.6, 4.4]]) { c.beginPath(); c.ellipse(wet[0] + d * u * k, wet[1] + v * k, w * k, w * 0.5 * k, -d * 0.35, 0, TAU); c.fillStyle = '#4a3828'; c.fill(); } }
+    const on = m => m < l + 0.3 ? land(m) : mix(land(l + 0.3) + 0.5, W, clamp((m - l - 0.3) / 0.34, 0, 1) ** 1.3); for (const [col, n, w] of [['#4f9f66', 0, 1.2], ['#7ccf90', 20, 1.3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = 0; i < 9; i++) { const m = l - 0.34 + 0.9 * (i + 0.8 * sd(i + n)) / 9, h = (5 + 3 * sd(i + n + 3)) * k; c.moveTo(X(m), on(m) + 0.5); c.lineTo(X(m) + (i % 3 - 0.6) * 1.6 * k, on(m) - h); } c.stroke(); }
+    /* stones, half in the mud, and bulrushes with their feet in the water */
+    for (const [m, y, w, col] of [[0.72, 1.6, 3.6, '#5f6b7c'], [0.98, 3.4, 2.5, '#4f5b6c'], [0.42, -1.6, 2.3, '#6e7a8c']]) { c.beginPath(); c.ellipse(X(l + m), (m < 0.6 ? on(l + m) : W) + y * k, w * k, w * 0.62 * k, 0.1, 0, TAU); c.fillStyle = col; c.fill(); c.strokeStyle = '#111b2b'; c.lineWidth = 1; c.stroke(); pen(c, [[X(l + m) - w * 0.5 * k, (m < 0.6 ? on(l + m) : W) + (y - w * 0.3) * k], [X(l + m) + w * 0.3 * k, (m < 0.6 ? on(l + m) : W) + (y - w * 0.34) * k]], '#8c99ac', 1); }
+    for (const [m, h, t, head] of [[0.5, 0.62, -0.3, 0], [0.62, 1, -0.12, 1], [0.84, 0.72, 0.2, 0], [0.92, 1.18, 0.06, 1], [1.2, 0.84, 0.16, 1], [1.12, 0.5, -0.24, 0]]) { const a = X(l + m), y = W + 2.4 * k, z = h * 0.85 * s, tip = [a + t * z * 0.5, y - z * 0.6, a + t * z, y - z]; pen(c, [[a, y], tip], '#163722', 2.5 * k); pen(c, [[a, y], tip], head ? '#5cae78' : '#3f8c5c', 1.3 * k); if (head) { const e = [[tip[2], tip[3]], [tip[2] - t * z * 0.1, tip[3] + z * 0.22]]; pen(c, e, INK, 4 * k); pen(c, e, '#8a5d3a', 2.2 * k); } else pen(c, [[a - 3 * k, y], [a + 2 * k, y]], 'rgba(190,229,246,.6)', 1); }
     c.restore();
   }
 
-  /* the lodge is a heap of peeled sticks and mud. The beaver has the build of the endings' gopher, with a flat tail */
+  /* the lodge is a heap of peeled sticks and mud, with one foot in the water and one on the bank. The beaver has the build of the endings' gopher, with a flat tail */
   const FUR = ['#8a5a3a', '#d3a577', '#5d3a22'];
+  function lodge(x, q, a, b, L, w, k) {
+    const { s, E, X, land, r } = q, foot = [X(r + 0.12), land(r + 0.12) + 1.5], z = clamp(s / 22, 0.6, 1.2), wood = ['#8f6a47', '#a98256', '#745539'];
+    const up = [[a - w * 1.04, b + 0.24 * s], [a - w * 0.84, b - L * 0.46, a - w * 0.42, b - L * 0.86], [a, b - L * 1.16, a + w * 0.3, b - L * 0.86], [a + w * 0.46, Math.min(b - L * 0.62, foot[1] - L * 0.14), foot[0], foot[1]]], heap = [...up, [X(r - 0.1), land(r - 0.1) + 5 * z, q.F[0], q.F[1] + 5 * z], [q.bank[1][0] + 2 * z, q.bank[1][1] + 4 * z, E[0] - 2, b + 0.1 * s], [a - w * 0.3, b + 0.62 * s, a - w * 0.7, b + 0.5 * s], [a - w * 0.96, b + 0.44 * s, a - w * 1.04, b + 0.24 * s]];
+    const stick = (u, v, t, l, i) => { const p = [[u - l * Math.cos(t), v - l * Math.sin(t)], [u + l * Math.cos(t), v + l * Math.sin(t)]]; pen(x, p, INK, Math.max(2.8, 4.3 * k)); pen(x, p, wood[i % 3], Math.max(1.4, 2.6 * k)); };
+    /* mud and loose sticks that have slid down the bank */
+    for (const [u, v, l] of [[0.02, 1.4, 11], [0.34, 0.6, 7]]) { x.beginPath(); x.ellipse(X(r + u), land(r + u) + v * z, l * z, 2.7 * z, Math.atan2(land(r + 1) - land(r), s), 0, TAU); x.fillStyle = '#46362a'; x.fill(); } stick(X(r + 0.2), land(r + 0.2) - 1 * z, -0.35, 6.5 * z, 1);
+    trace(x, heap); x.closePath(); x.fillStyle = '#463429'; x.fill(); x.save(); x.clip();
+    for (let i = 0; i < 34; i++) { const u = a + (sd(i + 3) * 1.86 - 1.04) * w, v = b + 0.4 * s - sd(i + 41) * (L * 0.98 + 0.4 * s), t = (sd(i + 77) - 0.5) * 1.3, l = w * (0.2 + 0.16 * sd(i + 9)); stick(u, v, t, l, i); if (i % 5 === 2) { x.beginPath(); x.ellipse(u + 6 * k, v + 3 * k, 8 * k, 3.4 * k, t, 0, TAU); x.fillStyle = 'rgba(58,43,32,.9)'; x.fill(); } }
+    { const g = x.createLinearGradient(a - w * 0.5, b - L, a + w * 0.5, b + 0.3 * s); g.addColorStop(0, 'rgba(12,22,44,0)'); g.addColorStop(1, 'rgba(12,22,44,.42)'); x.fillStyle = g; x.fillRect(a - 2 * w, b - 2 * L, 4 * w, 4 * L); }
+    x.restore(); pen(x, up, INK, 1.6);
+    /* sticks that lie half in the water */
+    stick(a - w * 1.06, b - 0.02 * s, 0.32, w * 0.2, 1); stick(a - w * 0.62, b + 0.1 * s, -0.2, w * 0.24, 0); stick(a - w * 0.2, b + 0.05 * s, 0.24, w * 0.2, 2);
+    /* the water stands in front of the foot: below its line everything is blue, with a soft picture of the heap in it */
+    x.save(); trace(x, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1)]); x.closePath(); x.clip(); x.beginPath(); x.rect(a - 1.5 * w, b, E[0] + 2 - a + 1.5 * w, 3 * s); x.clip(); { const g = x.createLinearGradient(0, b, 0, b + 0.8 * s); g.addColorStop(0, 'rgba(40,98,136,.6)'); g.addColorStop(1, 'rgba(28,66,94,.94)'); x.fillStyle = g; x.fillRect(a - 1.5 * w, b, 3 * w, 3 * s); } for (const [u, v, l] of [[-0.62, 0.13, 0.36], [-0.34, 0.27, 0.27], [-0.5, 0.42, 0.17]]) pen(x, [[a + (u - l) * w, b + v * s], [a + (u + l) * w, b + v * s]], 'rgba(150,112,76,.4)', 1.7 * z); x.restore();
+    for (const [u, l, o] of [[-1.06, 0.13, 0.95], [-0.72, 0.13, 0.8], [-0.36, 0.17, 0.65], [-0.02, 0.09, 0.5]]) pen(x, [[a + (u - l) * w, b + 0.4], [a + (u + l) * w, b + 0.4]], `rgba(190,229,246,${o})`, 1.4);
+  }
   function beaver(x, a, b, h, o = {}) {
-    const lodge = h * 0.4, k = h * 0.0098, y0 = b - lodge + 3 * k, w = h * 0.44; x.save(); x.lineCap = x.lineJoin = 'round';
-    const heap = [[a - w, b + 1], [a - w * 0.8, b - lodge * 0.5, a - w * 0.42, b - lodge * 0.86], [a, b - lodge * 1.16, a + w * 0.3, b - lodge * 0.86], [a + w * 0.52, b - lodge * 0.5, a + w * 0.58, b + 1]]; poly(x, heap, '#5a4030', INK, 1.6); x.save(); trace(x, heap); x.closePath(); x.clip();
-    for (let i = 0; i < 26; i++) { const u = a + (sd(i + 3) * 1.8 - 1) * w, v = b - sd(i + 41) * lodge * 0.98, t = (sd(i + 77) - 0.5) * 1.3, l = w * (0.2 + 0.16 * sd(i + 9)), p = [[u - l * Math.cos(t), v - l * Math.sin(t)], [u + l * Math.cos(t), v + l * Math.sin(t)]]; pen(x, p, INK, Math.max(3, 4.6 * k)); pen(x, p, ['#a97c50', '#c99a63', '#8d6a4c'][i % 3], Math.max(1.5, 2.7 * k)); } x.restore();
+    const k = h * 0.0098, y0 = b - h * 0.4 + 3 * k; x.save(); x.lineCap = x.lineJoin = 'round'; lodge(x, o.shore, a, b, h * 0.4, h * 0.44, k);
     /* the tail lies on the heap behind it */
     x.save(); x.translate(a - 9 * k, y0 + 3 * k); x.rotate(0.45); x.beginPath(); x.ellipse(-10 * k, 0, 11 * k, 5.4 * k, 0, 0, TAU); x.fillStyle = FUR[2]; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); x.beginPath(); for (const i of [-15, -11, -7]) { x.moveTo(i * k, -3.6 * k); x.lineTo((i + 3) * k, 3.6 * k); } x.strokeStyle = '#3d2413'; x.lineWidth = 0.9; x.stroke(); x.restore();
     const tip = b - h, sx = a, low = y0 - 3 * k; x.save(); x.translate(a - 9.4 * k, y0 - 12 * k); x.scale(k, k); Ends.golf.gopher(x, k, o.mad ? 0.5 : 0.25, o.mad ? 1 : 0, FUR); x.restore();
@@ -104,5 +136,5 @@ const Props = (() => {
     const A = [a, b], B = [a + v[0] * k, b - v[1] * k], E = [B[0] + u[0] * k, B[1] - u[1] * k]; arrow(x, ...A, ...E, C.YE, 3.2); arrow(x, ...A, ...B, '#fff', 2.8); arrow(x, ...B, ...E, C.GN, 2.8);
     txt(x, words[0], (A[0] + B[0]) / 2 - 9, (A[1] + B[1]) / 2 - 7, { a: 'right', s, w: 700, c: '#fff' }); txt(x, words[1], (B[0] + E[0]) / 2, Math.min(B[1], E[1]) - 13, { a: 'center', s, w: 700, c: C.GN }); txt(x, words[2], (A[0] + E[0]) / 2 + 12, (A[1] + E[1]) / 2 + 10, { a: 'left', s, w: 700, c: C.YE });
   }
-  return { maple, bridge, pond, beaver, splash, cart, ceiling, mark, sum, MARK };
+  return { maple, bridge, basin, hollow, pond, beaver, splash, cart, ceiling, mark, sum, MARK };
 })();

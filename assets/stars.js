@@ -36,8 +36,9 @@ window.Stars = (() => {
   /* golf and basketball: five levels with three balls at a time. tries: 1, because the page counts a round once the balls are gone, so a win in the first round took 3 balls or fewer */
   const SPORT = { n: 5, noun: 'level', tries: 1, set: '3 balls or fewer', at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 };
   const RULES = {
+    'collisions-2d': { n: 5, noun: 'level', at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'refraction': { n: 5, noun: 'lock', word: 'Open', from: 7, at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
-    'diffraction': { n: 5, noun: 'level' }, 'heating-curve': { n: 5, noun: 'level' }, 'circuits': { n: 5, noun: 'level' }, 'two-point-sources': { n: 5, noun: 'level' }, 'wire-to-electromagnet': { n: 5, noun: 'level' }, 'tug-of-war': { n: 4, noun: 'level' },
+    'diffraction': { n: 5, noun: 'level' }, 'heating-curve': { n: 5, noun: 'level' }, 'circuits': { n: 5, noun: 'level' }, 'two-point-sources': { n: 5, noun: 'level' }, 'wire-to-electromagnet': { n: 5, noun: 'level' }, 'charges-in-a-magnetic-field': { n: 5, noun: 'level' }, 'tug-of-war': { n: 4, noun: 'level' },
     'crossing-a-river': cross, 'river-crossing': cross,
     'doppler-and-mach-cone': { n: 5, noun: 'coffee', word: 'Save', from: 5, at: said(/Jet (\d) of 5/) },
     'resonance': { n: 5, noun: 'job', word: 'Finish' }, 'rotating-frames': { n: 6, noun: 'throw', by: 'say' },
@@ -52,6 +53,7 @@ window.Stars = (() => {
     'guitar-strings': { n: 6, tries: 2, noun: 'string', word: 'Tune', names: ['E', 'A', 'D', 'G', 'B', 'E'], at: () => ['Low E', 'A', 'D', 'G', 'B', 'High E'].findIndex(s => last.startsWith(s + ' string')) + 1 },
     'distance-or-displacement': { n: 7, noun: 'level' },
     'displacement-around-a-corner': { n: 7, noun: 'level' },
+    'double-slit': { n: 5, noun: 'level' },
     'motion-graphs': { n: 3, noun: 'kind of graph', many: 'kinds of graph', word: 'Match', names: ['Position', 'Velocity', 'Acceleration'], at: () => pressed(['Position', 'Velocity', 'Acceleration']), best: [/matched (\d+)%/, 'best match ', '%'] },
     'banked-curve': { n: 3, noun: 'road', word: 'Deliver on', names: ['Wet road', 'Snow', 'Black ice'], at: () => pressed(['Wet road', 'Snow', 'Black ice']), best: [/with (\d+) s to spare/, 'best time left ', ' s'] },
     'projectile-motion': { n: 5, noun: 'level', at: () => [...$('gseg').children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 }, 'golf-on-a-slope': SPORT, 'three-point-shot': SPORT,
@@ -88,11 +90,11 @@ window.Stars = (() => {
     'loudspeaker': ['Get any song right', 'After song 1, get one right in 2\u00a0tries\u00a0or\u00a0fewer', 'After song 1, get one right on the first try'],
     'muon-race': ['Win a round', 'Win a round in 2\u00a0tries\u00a0or\u00a0fewer', 'Win a round on the first try'],
     'right-hand-rules': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, losing one\u00a0shield\u00a0or\u00a0none\u00a0in\u00a0each'],
-    'charges-in-a-magnetic-field': ['Catch one ion', 'Catch 3 ions', 'Catch 5 ions'],
+    'charges-in-a-magnetic-field': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'coffee-for-mr-li': ['Get one coffee right', 'Get 3 coffees right', 'Get 5 coffees right'],
-    'collisions-2d': ['Stop B at the pocket once', 'Stop B at the pocket 3 times', 'Stop B at the pocket 5 times'],
+    'collisions-2d': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0shots\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'diffraction': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'double-slit': ['Solve one case', 'Solve 3 cases', 'Solve 5 cases'],
+    'double-slit': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'elevator': ['Predict one scale reading', 'Predict 3 scale readings', 'Predict 5 scale readings'],
     'faraday-ring': ['Win one round', 'Win 3 rounds', 'Win 5 rounds'],
     'flight-in-wind': ['Land in the right city once', 'Land in the right city 3 times', 'Land in the right city 5 times'],
@@ -334,8 +336,7 @@ window.Stars = (() => {
     } else if (isGame) {
       /* pages with a score of their own. They are looked at five times a second */
       let old = null;
-      const look = { 'three-point-shot': () => { const t = [...panel.querySelectorAll('.tile')].find(z => /^Spots made/.test(text(z))), m = t && /(\d+) of (\d+)/.exec(text(t.querySelector('b'))); return m && [+m[1], +m[2]]; },
-        'collisions-2d': () => { const m = /from (\d+) shots?/.exec(text($('score'))); return m && [old && +m[1] > old[1] ? old[0] + (text($('go')) === 'Next shot' ? 1 : 0) : old ? old[0] : 0, +m[1]]; } }[name] || (() => { const m = /: (\d+) of (\d+)/.exec(text($('score'))); return m && [+m[1], +m[2]]; });
+      const look = { 'three-point-shot': () => { const t = [...panel.querySelectorAll('.tile')].find(z => /^Spots made/.test(text(z))), m = t && /(\d+) of (\d+)/.exec(text(t.querySelector('b'))); return m && [+m[1], +m[2]]; } }[name] || (() => { const m = /: (\d+) of (\d+)/.exec(text($('score'))); return m && [+m[1], +m[2]]; });
       setInterval(() => {
         if (document.hidden || !inGame()) return;
         if (rule.quiz) { const h = document.querySelector('#quiz h2'), m = h && /^(\d+) out of 10$/.exec(text(h)); if (!m) { old = null; return; } if (old) return; old = 1; const s = me(); if (+m[1] > (s.b || 0)) { const was = stars(name); s.b = +m[1]; judge(was); } return; }

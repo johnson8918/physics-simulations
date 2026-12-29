@@ -53,7 +53,7 @@ const FIVE = {
     game: 'Put the four finds of the first room in order from youngest to oldest, using only the number of half-lives. Each group dates one find, and you place all four on the timeline. Vote on the fake before you press **Stamp FAKE**.' },
   'sph3u/chain-reaction': {
     sim: 'Press **Fire neutrons**, and let the class call out “up” or “down” for the rods until the graph stays level. Ask what k must be at that moment. Then lower the rods all the way, and ask where the neutrons go.',
-    game: 'First agree on what k should be while the power has to rise, hold steady and fall. Press **Start the shift**: one student moves the rods and the others give directions. Afterwards, find a moment on the graph where the rods moved too late.' },
+    game: 'First agree on what k should be while the power has to rise, hold steady and fall. Press **Start the shift**: one student moves the rods and the others give directions. Afterwards, find a moment on the graph where the rods moved too late. Before shifts 2 and 3, let the class predict: with one rod jammed deep, or with fresh fuel, where must the other rods sit to keep k at 1?' },
   'sph3u/wave-particles': {
     sim: 'Everyone follows dot 1 with a finger in the air while a **Transverse** wave goes by. Do it again with **Longitudinal** and then with **Ocean wave**. Ask what moved across the screen and what didn’t.' },
   'sph3u/sound-waves': {
@@ -61,7 +61,7 @@ const FIVE = {
     game: 'Press **Clap** and read the time of the echo together. Students sketch the path of the sound, work out the distance and hold it up on paper. Send Mr. Li to the most common answer, and go back to the sketches if he misses.' },
   'sph3u/guitar-strings': {
     sim: 'Choose **One string** and pluck it softly, then hard. Ask what you can hear changing and what stays the same. Then change only the tension, and students finish this sentence: the note depends on … but not on ….',
-    game: 'Tune the first string together: wavelength from the length, wave speed from the note, tension from the wave speed. Then every group works out one of the other strings. Type in their tensions and press **Pluck** each time.' },
+    game: 'Tune the first string together: wavelength from the length, wave speed from the note, tension from the wave speed. Every string has another kind of clue, from a capo to beats, so give each group one of the others to work out and explain. Type in their tensions and press **Pluck** each time.' },
   'sph3u/hearing-range': {
     sim: 'Set the volume with the first tone and then leave it alone. Everyone closes their eyes and keeps a hand up for as long as they can hear the tones, while you go down one step at a time. Ask how you could tell if your ears or the speaker stopped first.' },
   'sph3u/pulses': {
@@ -144,7 +144,7 @@ const FIVE = {
     game: 'Half of the class works out the shortest stopping time that is safe, and the other half works out the longest. Pick a time between them and press **Crash!** Then ask what could go wrong with a much softer airbag.' },
   'sph4u/collisions-2d': {
     sim: 'Drag puck B a little to the side, so that the hit is off-centre, and press **Collide**. Students add the two momentum arrows after the collision tip to tail, and compare the sum with the sum before. Switch to **Completely inelastic**, and ask what is still conserved.',
-    game: 'Students sketch the shot and mark the spot where ball A has to hit ball B, and one of them shoots. After each try, the class decides if the next one should be faster, slower or aimed differently. End by asking what makes B stop where it does.' },
+    game: 'Students sketch the shot and mark the spot where ball A has to hit ball B, and one of them shoots. After each try, the class decides if the next one should be faster, slower or aimed differently. End by asking what makes B stop where it does. In level 3, ask what B keeps of its own velocity when A hits it from the side.' },
   'sph4u/orbits-and-energy': {
     sim: 'Set **Launch speed** a little below the circular-orbit speed, and have everyone sketch the path before you launch. Do the same a little above that speed, and at the escape speed. Write ΣE beside each sketch, and ask what its sign tells you.',
     game: 'Each leg is one problem, so the class can fly the whole trip in one period. Levels 1, 2 and 4 use energy, level 3 uses relative velocity, and level 5 starts from the period. For level 3, students draw Earth’s velocity and the probe’s velocity from Earth tip to tail, before and after. Then ask what Earth lost.' },
@@ -162,7 +162,7 @@ const FIVE = {
       '*': 'One student reads the question aloud, and everyone shows a hand at the same moment. Pick the answer that most hands show, and let the hand on the screen go through it. Then ask what would change in the picture to turn the answer around.' } },
   'sph4u/charges-in-a-magnetic-field': {
     sim: 'Tick **Hide the path**, have everyone use RHR #3 to find which way the ion will curve, and press **Launch ion** to check. Change the sign of the charge, then the direction of the field, and predict each time. End with **Fire isotope pair**, and ask why there are two landing spots.',
-    game: 'First decide as a class if the field has to point into or out of the page. Then pairs sketch the path from the slit to the jar, mark the radius and work out the field strength. Press **Launch ion**, and look at the radius on the sketch first if it misses.' },
+    game: 'First decide as a class if the field has to point into or out of the page. Then pairs sketch the path from the slit to the jar, mark the radius and work out the field strength. Press **Launch ion**, and look at the radius on the sketch first if it misses. Before level 4, ask which force wins when an ion is too fast for the selector.' },
   'sph4u/loudspeaker': {
     sim: 'Choose **Steady current** and ask if Mr. Li will hear anything. Switch to **Alternating current**, and have everyone follow one dot of air. Then press **Reverse the current**, and ask the class to show the new force with an open right hand.',
     game: 'Use RHR #3 first, to choose the direction of the current at the top of the coil. Then everyone works out the missing number from the push that the song needs. Press **Play it** and watch Mr. Li’s face.' },
@@ -182,7 +182,7 @@ const FIVE = {
     game: 'Find the path difference at the dock together from the two distances. Each group picks its own nodal line and works out a wavelength for it. Press **Paddle** with two of the answers, and ask how more than one can work. Before level 5, ask what changes when one frog is half a cycle late.' },
   'sph4u/double-slit': {
     sim: 'Ask if violet light puts the bright fringes closer together or farther apart than red light, and slide **Wavelength** from 700 nm to 400 nm to find out. Do the same for the slit separation and the distance to the screen. Compare what you saw with the equation.',
-    game: 'One student measures across a single gap, and another measures across as many gaps as possible. The class works out the wavelength both ways and decides which one to trust. Vote on a suspect, type in the number and press **Accuse**.' },
+    game: 'One student measures across a single gap, and another measures across as many gaps as possible. The class works out the wavelength both ways and decides which one to trust. Vote on a suspect, type in the number and press **Accuse**. In level 4, ask what water does to the wavelength before anyone measures.' },
   'sph4u/thin-films': {
     sim: 'Ask what a soap film looks like just before it pops, when there is almost nothing left of it. Lower **Film thickness** slowly to zero while the class calls out the colours. Then ask which of the two reflections inverts the wave, and how that explains the end.' },
   'sph4u/slits-and-gratings': {
