@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ramp and friction · SPH4U</title>
+<meta name="description" content="Tilt a crate on ice, wood or rubber until it slips, then try a surface of your own. Or wax Mr. Li’s skis so that he stops at the coffee stand.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script>window.INTRO = { t: 'Ski Run', c: '#a9dcff', e: 'ski', goal: 'Get Mr. Li to stop in front of the coffee booth. Not before it, and not in the snowbank.', steps: ['Read the hill, the distances and what is already set.', 'Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Anywhere in front of the booth counts. After two misses you get a new hill.'] };</script>
+<script src="../catalogue.js?v=92"></script>
+<script src="../assets/site.js?v=152"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A crate on a tilted ramp beside its free-body diagram"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>He leaves the hill and glides on level snow. Which forces act on him there?</span></p>
+      <p><b>Try</b> <span>Before each run, find his acceleration on each part of the snow. Then work out where he stops.</span></p>
+      <p><b>Explain</b> <span>Would a heavier skier need a different wax? Why does the same wax give less friction on a steeper hill?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>Which crate starts to slide at a smaller angle, a light one or a heavy one?</span></p>
+      <p><b>Try</b> <span>Raise θ until the crate slides. Repeat with a different mass, then with a different surface.</span></p>
+      <p><b>Explain</b> <span>Which changes affect the angle where it slips, and why? What happens to the friction force the moment the crate starts to move?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Ramp and friction</h1>
+    <style>[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}</style>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">Mr. Li starts from rest at the gate. Get him to stop in front of the coffee booth, anywhere in the yellow zone. The booth is 5 m wide, and distances go to its middle. After two misses the hill changes, but your tries for the third star keep counting.</p>
+    <div class="seg" id="gseg" role="group" aria-label="Run"><button data-v="0" aria-label="Run 1, pick the wax">1</button><button data-v="1" aria-label="Run 2, the stand is on a second hill">2</button><button data-v="2" aria-label="Run 3, pick the slope">3</button><button data-v="3" aria-label="Run 4, pick both">4</button></div>
+    <div class="ctl"><label for="gs"><span>Slope of the hill θ</span> <output id="gso"></output></label><input type="range" id="gs" autocomplete="off" min="5" max="38" step="1" value="10"></div>
+    <div class="ctl"><label for="gw"><span>Ski wax μ<sub>K</sub></span> <output id="gwo"></output></label><input type="range" id="gw" autocomplete="off" min="0.02" max="0.42" step="0.01" value="0.05"></div>
+    <div class="row"><button class="btn acc" id="ggo" style="flex:1">Ski!</button><button class="btn" id="gnew" style="flex:1">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Tilt the ramp. The crate stays put until gravity’s pull down the ramp beats the maximum static friction. Add sand to make it heavier.</p>
+    <div class="ctl"><label id="sfl">Surfaces that touch <output id="pair"></output></label>
+      <div class="seg" id="surf" role="group" aria-labelledby="sfl"><button data-v="ice">Ice</button><button data-v="wood">Wood</button><button data-v="rubber">Rubber</button><button data-v="own">My own</button></div></div>
+    <div class="ctl"><label for="ia">Ramp angle θ <output id="iao"></output></label><input type="range" id="ia" min="0" max="60" step="0.5" value="20"></div>
+    <div class="ctl"><label for="im">Mass m <output id="imo"></output></label><input type="range" id="im" min="1" max="20" step="0.5" value="5"></div>
+    <div class="two">
+      <div class="ctl"><label for="is"><span>μ<sub>S</sub></span> <output id="iso"></output></label><input type="range" id="is" min="0" max="1" step="0.01" value="0.5"></div>
+      <div class="ctl"><label for="ik"><span>μ<sub>K</sub></span> <output id="iko"></output></label><input type="range" id="ik" min="0" max="1" step="0.01" value="0.3"></div>
+    </div>
+    <label class="sw">Show components of gravity <input type="checkbox" id="icm" checked></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><p>Uses g = 9.81&nbsp;m/s². The coefficients are typical values. Real ones change with temperature, dirt and wear.<span class="forG" hidden> In the game, distances are measured along the snow to the middle of the booth, and Mr. Li is drawn larger than life. It leaves out air resistance. The bend at the bottom is short and smooth, so it doesn’t change his speed. If friction can hold him at the gate, he stays there. After he stops, he digs in his edges so that he doesn’t slide again.</span></p></footer>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/levels.js?v=9"></script>
+<script src="../assets/game.js?v=9"></script>
+<script>
+{
+Sfx.use('drag', 'rubber', 'glide', 'knock');
+const { $, C, TAU, D, f, txt, rr, line, arrow, sym, mix } = Kit, g0 = 9.81;
+/* typical coefficients for the two surfaces that touch */
+const SURF = { ice: [0.10, 0.03, 'ice on ice'], wood: [0.50, 0.30, 'wood on wood'], rubber: [1.00, 0.80, 'rubber on dry asphalt'], own: [null, null, 'you set both μ'] };
+const IN = { s: 0, v: 0, wait: 0, k: 'wood' }, val = id => +$(id).value;
+const back0 = () => { IN.s = IN.v = IN.wait = 0; };
+const mark = k => { IN.k = k; document.querySelectorAll('#surf button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k)); };
+Kit.seg($('surf'), v => { IN.k = v; const [s, k] = SURF[v]; if (s !== null) { $('is').value = s; $('ik').value = k; Kit.refill(); } back0(); }); mark('wood');
+['is', 'ik'].forEach(i => $(i).addEventListener('input', () => { mark('own'); if (val('ik') > val('is')) { if (i === 'ik') $('is').value = $('ik').value; else $('ik').value = $('is').value; Kit.refill(); } }));
+/* fixed scatter, so the textures stay still */
+const R = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+
+/* the ramp in its own axes: q along the slope from the top, n into the ramp */
+function ramp(x, top, bot, base, th, len, k, rough) {
+  const body = { ice: '#4f86ad', wood: '#6f4a2a', rubber: '#3f4552', own: '#46536b' }[k];
+  x.save(); x.beginPath(); x.moveTo(top.x, top.y); x.lineTo(bot.x, bot.y); x.lineTo(bot.x, base + 15); x.lineTo(top.x, base + 15); x.closePath(); x.fillStyle = body; x.fill(); x.clip();
+  x.translate(top.x, top.y); x.rotate(th);
+  if (k === 'ice') {
+    x.fillStyle = '#d6f0fc'; x.fillRect(-20, 0, len + 40, 13); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 2; x.beginPath();
+    for (let i = 0; i < 9; i++) { const q = len * (0.06 + 0.11 * i), n = 28 + 60 * R(i); x.moveTo(q, n); x.lineTo(q + 16, n + 10); x.lineTo(q + 24, n + 30); } x.stroke();
+    x.strokeStyle = '#8cc9e6'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i < 12; i++) { const q = len * (i + R(i + 30)) / 12; x.moveTo(q, 4); x.lineTo(q + 13, 9); } x.stroke();
+  } else if (k === 'wood') {
+    x.fillStyle = '#c58c4e'; x.fillRect(-20, 0, len + 40, 14); x.strokeStyle = '#7d5027'; x.lineWidth = 1.6; x.strokeRect(-20, 0, len + 40, 14);
+    x.beginPath(); for (let i = 1; i < 6; i++) { const q = len * i / 6; x.moveTo(q, 0); x.lineTo(q, 14); } x.stroke();
+    x.strokeStyle = 'rgba(110,66,28,.6)'; x.lineWidth = 1; x.beginPath(); for (let i = 0; i < 22; i++) { const q = len * R(i), n = 4 + 7 * R(i + 50); x.moveTo(q, n); x.lineTo(q + 14 + 16 * R(i + 9), n); } x.stroke();
+    x.strokeStyle = 'rgba(255,220,170,.10)'; x.lineWidth = 2; for (let n = 34; n < 420; n += 24) { x.beginPath(); x.moveTo(-20, n); x.lineTo(len + 300, n); x.stroke(); }
+  } else if (k === 'rubber') {
+    x.fillStyle = '#23272f'; x.fillRect(-20, 0, len + 40, 15);
+    for (let i = 0; i < len / 2.2; i++) { x.fillStyle = ['#8b93a1', '#5d6470', '#aab1bd'][i % 3]; x.beginPath(); x.arc(len * R(i + 3), 2.5 + 10 * R(i + 70), 0.8 + 1.1 * R(i + 200), 0, TAU); x.fill(); }
+  }
+  x.restore();
+  x.save(); x.translate(top.x, top.y); x.rotate(th);
+  if (k === 'own' && rough > 0) { x.fillStyle = '#c3cede'; x.beginPath(); for (let q = 4; q < len - 6; q += 9) { x.moveTo(q, 0.5); x.lineTo(q + 3.5, -rough); x.lineTo(q + 7, 0.5); } x.fill(); }
+  line(x, [[0, 0], [len, 0]], { ice: '#fff', wood: '#e9bd86', rubber: '#9aa2b0', own: '#9fb0c8' }[k], 2); x.restore();
+}
+/* an open-topped crate with a cut-away front, so the sand inside shows. Origin: middle of its base */
+function crate(x, b, m, k) {
+  const h = b * 0.92, foot = { ice: 7, wood: 0, rubber: 6, own: 0 }[k], w = b, t = b * 0.12;
+  if (k === 'ice') { x.fillStyle = '#d6f0fc'; x.strokeStyle = '#4b8fb4'; x.lineWidth = 1.5; rr(x, -w / 2, -foot, w, foot, 2); x.fill(); x.stroke(); }
+  if (k === 'rubber') { x.fillStyle = '#0c0e13'; x.strokeStyle = '#8b93a1'; x.lineWidth = 1.2; for (const s of [-w / 2, w / 2 - b * 0.3]) { rr(x, s, -foot, b * 0.3, foot, 2); x.fill(); x.stroke(); } }
+  x.translate(0, -foot);
+  x.fillStyle = '#5a3a1c'; x.fillRect(-w / 2, -h, w, h);
+  const lv = (h - t * 1.2) * (m - 1) / 19; if (lv > 0) { x.fillStyle = '#ecd08a'; x.fillRect(-w / 2 + t, -t - lv, w - 2 * t, lv); x.fillStyle = '#b8924a'; for (let i = 0; i < lv * 1.1; i++) x.fillRect(-w / 2 + t + (w - 2 * t - 2) * R(i), -t - lv * R(i + 40), 1.6, 1.6); line(x, [[-w / 2 + t, -t - lv], [w / 2 - t, -t - lv]], '#fff2c9', 1.5); }
+  x.fillStyle = '#dca25a'; x.strokeStyle = '#3f2710'; x.lineWidth = 1.6;
+  for (const [a, c, d, e] of [[-w / 2, -h, t, h], [w / 2 - t, -h, t, h], [-w / 2, -t, w, t]]) { x.fillRect(a, c, d, e); x.strokeRect(a, c, d, e); }
+  return h + foot;
+}
+
+/* ---------- the game: Mr. Li skis down a hill and has to stop at a coffee stand ----------
+   A run r: n which run (0 wax, 1 wax with the stand on a second hill, 2 slope, 3 both), th the slope and mu the wax that win, L the length of the hill,
+   phi the slope of the second part in degrees (up is positive, 0 is level), D metres along it to the stand, m kilograms, vb the speed for the radar sign (run 4).
+   s is his place along the snow in metres: -L at the gate, 0 at the bottom of the hill, D at the stand */
+const Ski = (() => {
+  const { clamp, rr, width } = Kit, INK = '#14202e', NEAR = 2.5, VNEAR = 0.2, OVER = NEAR + 3.5, g = g0, S = {}, YEL = '#ffd23a', ORG = '#ffb52e', RED = '#ff7a6b', CYA = '#6fd3ff', GRN = '#46e08b';
+  const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
+  const G = { n: 0, r: null, state: 'set', t: 0, end: 0, plan: null, won: false, crash: false, laps: 0, rate: 1, tries: 0 };
+  const sin = d => Math.sin(d * D), cos = d => Math.cos(d * D), r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
+  /* the whole run from its forces. a = ΣF/m on each part, and each part has a constant acceleration */
+  function plan(r, th, mu) {
+    const a1 = g * (sin(th) - mu * cos(th)), wall = r.D + OVER; if (a1 <= 1e-9) return { a1: 0, stuck: true, v1: 0, t1: 0, stop: -r.L, T: 0 };
+    const v1 = Math.sqrt(2 * a1 * r.L), t1 = v1 / a1, a2 = -g * (sin(r.phi) + mu * cos(r.phi)), d = a2 < 0 ? v1 * v1 / (-2 * a2) : Infinity, hit = d >= wall, vw = hit ? Math.sqrt(v1 * v1 + 2 * a2 * wall) : 0;
+    return { a1, v1, t1, a2, stop: d, hit, vw, T: t1 + (hit ? Math.abs(a2) < 1e-9 ? wall / v1 : (vw - v1) / a2 : -v1 / a2) };
+  }
+  const at = (p, r, t) => p.stuck ? { s: -r.L, v: 0 } : t < p.t1 ? { s: -r.L + p.a1 * t * t / 2, v: p.a1 * t } : (t = Math.min(t, p.T) - p.t1, { s: p.v1 * t + p.a2 * t * t / 2, v: Math.max(0, p.v1 + p.a2 * t) });
+  const good = (r, th, mu) => { const p = plan(r, th, mu); return !p.stuck && Math.abs(p.stop - r.D) <= NEAR + 1e-9 && (r.n < 3 || Math.abs(p.v1 - r.vb) <= VNEAR + 1e-9); };
+  /* answers that a common mistake gives, so that no run is dealt where one of them wins, and a miss can point at it. N: the normal force taken as mg. hill: no friction on the first hill. g2, sign and flat: gravity left out, turned around or left alone on the second hill. swap: sine for cosine. noang: all of gravity pulling him down the hill */
+  function slips(r) {
+    const { L, D: d, phi, th, mu } = r, q = [], a = sin(th), b = cos(th), e = d * sin(phi), h = d * cos(phi), arc = v => Math.asin(clamp(v, 0, 1)) / D;
+    if (r.n < 2) { q.push(['N', (L * a - e) / (L + d)], ['hill', (L * a - e) / h], ['swap', (L * b - e) / (L * a + h)], ['noang', (L - e) / (L + d)]); if (phi) q.push(['g2', L * a / (L * b + h)], ['sign', (L * a + e) / (L * b + h)], ['flat', (L * a - e) / (L * b)]); }
+    else { const k = r.n === 2 ? mu * d / L : r.vb * r.vb / (2 * g * L), z = Math.atan(1 / mu) / D; q.push(['N', arc(mu + k)], ['hill', arc(k)], ['swap', z - arc(k / Math.hypot(1, mu))]); }
+    return q;
+  }
+  const WAX = [2, 42], TILT = [5, 38], tidy = (r, v) => r.n < 2 ? [v, +v.toFixed(2), +v.toFixed(3)] : [v, Math.round(v), +v.toFixed(1)], wins = (r, v) => r.n < 2 ? good(r, r.th, v) : good(r, v, r.mu);
+  const count = r => { let n = 0; if (r.n < 2) for (let i = WAX[0]; i <= WAX[1]; i++) n += good(r, r.th, i / 100); else if (r.n === 2) for (let t = TILT[0]; t <= TILT[1]; t++) n += good(r, t, r.mu); else for (let i = WAX[0]; i <= WAX[1]; i++) for (let t = TILT[0]; t <= TILT[1]; t++) n += good(r, t, i / 100); return n; };
+  /* a run is fair when he really gets there, at most 4 of the 41 waxes, 3 of the 34 slopes or 12 of the 1394 pairs win, the values that the sliders start on or have in the middle lose, and so does every common mistake, exact or rounded */
+  function fair(r) {
+    const p = plan(r, r.th, r.mu), far = r.L * cos(r.th) + r.D * cos(r.phi); if (p.stuck || p.a2 > -0.7 || p.a1 < 0.8 || r.D < 8 || r.D < 0.35 * r.L || far < 24 || far > 45 || r.L * sin(r.n > 1 ? TILT[1] : r.th) > 0.38 * (far + OVER)) return false;
+    if (r.n < 2 ? [0.05, 0.22].some(v => wins(r, v)) : r.n === 2 ? [10, 21, 22].some(v => wins(r, v)) : [[10, 0.05], [21, 0.22], [22, 0.22]].some(v => good(r, ...v))) return false;
+    return !slips(r).some(([, v]) => tidy(r, v).some(z => wins(r, z))) && good(r, r.th, r.mu) && count(r) <= [4, 4, 3, 12][r.n];
+  }
+  function make(n) {
+    const two = n === 1, down = two && G.laps % 2; for (let i = 0; i < 40; i++) {
+      /* the answer is picked first, evenly over all that work, and then a hill and distances that fit it, so that no one answer comes up often */
+      const wax = two ? down ? [21, 25, 38] : [20, 24, 31] : [19, 24, 36], q = Game.rnd(wax[1] - 2, wax[2], 1), mu0 = n > 1 ? 0 : (q < wax[1] ? wax[0] - (wax[1] - 1 - q) : q) / 100, th0 = n > 1 ? Game.rnd(24, 37, 1) : 0; /* the middle of the slider never wins, so the waxes near it are left out */
+      if (G.r && G.r.n === n && (n < 2 ? Math.abs(G.r.mu - mu0) < 0.025 : Math.abs(G.r.th - th0) < 2.5)) continue;
+      for (let j = 0; j < 2500; j++) { const r = { n, th: th0 || Game.rnd(21, 38, 1), mu: mu0 || r2(Game.rnd(0.16, 0.38, 0.01)), L: Game.rnd(12, 34, 1), phi: two ? down ? -Game.rnd(3, 6, 1) : Game.rnd(2, 7, 1) : 0, D: 0, m: Game.rnd(66, 92, 1), vb: 0 }, p = plan(r, r.th, r.mu); if (p.stuck || !(p.stop < 40)) continue; r.D = r1(p.stop); r.vb = r1(p.v1); if (fair(r)) return r; }
+    }
+    const r = { n, m: 74, vb: 0, ...[{ th: 32, mu: 0.27, L: 21, phi: 0 }, { th: 35, mu: 0.24, L: 20, phi: 4 }, { th: 30, mu: 0.3, L: 24, phi: 0 }, { th: 30, mu: 0.3, L: 24, phi: 0 }][n] }, p = plan(r, r.th, r.mu); r.D = r1(p.stop); r.vb = r1(p.v1); return r;
+  }
+  const HEAD = [() => 'pick the wax that stops him at the booth', r => r.phi > 0 ? 'the booth is up a second hill. Pick the wax' : 'the booth is on a gentle downhill. Pick the wax', () => 'the wax is set. Pick the slope of the hill', r => `pass the radar at ${f(r.vb)} m/s, then stop at the booth. Pick both`];
+  function ready() { Object.assign(G, { state: 'set', t: 0, end: 0, plan: null, won: false, crash: false, early: false }); Sfx.cut(); Game.say(`Run ${G.n + 1} of 4: ${HEAD[G.n](G.r)}.`); }
+  function deal(n) {
+    G.n = n; G.r = make(n); G.tries = 0; const r = G.r; document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
+    Game.set('gs', n < 2 ? r.th : 10); Game.set('gw', n === 2 ? r.mu : 0.05); ready();
+  }
+  const pickS = () => G.n > 1, pickW = () => G.n !== 2, th = () => +$('gs').value, mu = () => +$('gw').value;
+  /* how it missed, and one thing to think about. Never the answer */
+  function judge() {
+    const r = G.r, first = !G.early, p = G.plan, off = p.stop - r.D, spot = !p.stuck && Math.abs(off) <= NEAR + 1e-9, dv = p.v1 - r.vb, fast = r.n < 3 || Math.abs(dv) <= VNEAR + 1e-9; G.crash = !!p.hit; G.won = spot && fast; G.state = 'over'; G.early = false; if (first) { G.tries++; Game.done(G.won); }
+    if (G.won) { if (G.n === 3) G.laps++; const yes = Math.abs(off) <= 0.5 ? 'Perfect!' : 'Good stop!'; return Game.say([yes + ' One coffee for Mr. Li.', yes + (r.phi > 0 ? ' Friction and gravity stopped him together.' : ' Friction beat gravity on the way down.'), yes + ' One coffee for Mr. Li.', 'The right speed and the right spot. All four coffees earned!'][G.n], 'win'); }
+    Game.say(words(p, off, spot, fast), 'miss');
+  }
+  /* the picture shows that this run is lost: he skis past the booth, he is about to stop short of it, or the radar has shown the wrong speed. Try again comes up at once, and he skis on behind it (Johnson, Dec 28). It counts here, and not again when he stops */
+  function lost(p, r, s, v) { const off = p.stop - r.D; return s > r.D + NEAR + 0.3 || off < -NEAR - 1e-9 && s > 0 && v < 0.9 || r.n === 3 && Math.abs(p.v1 - r.vb) > VNEAR + 1e-9 && G.t > p.t1 + 0.4; }
+  function early() { const r = G.r, p = G.plan, off = p.stop - r.D; G.early = true; G.tries++; Game.done(false); Game.say(words(p, off, Math.abs(off) <= NEAR + 1e-9, r.n < 3 || Math.abs(p.v1 - r.vb) <= VNEAR + 1e-9, at(p, r, G.t).s > r.D ? 'He’s going past the booth! ' : r.n === 3 && at(p, r, G.t).v > 0.9 ? '' : 'He’s stopping short. '), 'miss'); }
+  function words(p, off, spot, fast, now) {
+    const r = G.r, how = now !== undefined ? now : p.stuck ? 'He didn’t move. ' : p.hit ? 'Too far! He’s in the snowbank. ' : spot ? 'Right spot, ' : off < 0 ? `Stopped ${f(-off)} m before the middle. ` : `Went ${f(off)} m past the middle. `, slip = slips(r).filter(([k, v]) => r.n < 2 ? Math.abs(v - mu()) < 0.0051 : r.n === 2 && Math.abs(v - th()) < 0.51)[0];
+    const why = p.stuck ? 'Compare mg sin θ with friction.' : r.n === 3 ? spot && now === undefined ? `but the radar says ${f(p.v1)} m/s.` : fast ? 'But the radar speed is right.' : `The radar says ${f(p.v1)} m/s.` :
+      slip ? { N: 'Is F_N the same on the hill as on level snow?', hill: 'Friction acts on the first hill too.', g2: 'Gravity also acts along the second hill.', sign: 'Which way does gravity pull on the second hill?', flat: 'Friction acts on the second hill too.', swap: 'Check your sine and cosine.', noang: 'Does all of gravity pull him down the hill?' }[slip[0]] : off < 0 || p.stuck ? ['Too much friction?', 'Too much friction?', 'Did he need more speed?'][r.n] : ['Too little friction?', 'Too little friction?', 'Did he need less speed?'][r.n];
+    return how + why.replace('F_N', 'the normal force');
+  }
+
+  /* ---- shapes ---- */
+  const seq = (x, q, close) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 6 ? x.bezierCurveTo(...p) : p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); if (close) x.closePath(); };
+  const shape = (x, q, fill, w = 1.6, edge = INK) => { seq(x, q, true); x.lineJoin = 'round'; if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(); } };
+  const mark = (x, q, c, w) => { seq(x, q); x.strokeStyle = c; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
+  const box = (x, a, b, w, h, r, fill, lw = 1.6, edge = INK) => { rr(x, a, b, w, h, r); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+  const rand = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  /* an arrow with a dark edge, and a letter with a vector arrow over it */
+  function force(x, a, b, ux, uy, L, c, w) { const h = Math.min(5 + w * 1.9, L * 0.62), q = h * 0.6, P = (u, v) => [a + ux * u - uy * v, b + uy * u + ux * v]; x.save(); x.lineJoin = 'round'; seq(x, [P(0, -w / 2), P(L - h, -w / 2), P(L - h, -q), P(L, 0), P(L - h, q), P(L - h, w / 2), P(0, w / 2)], true); x.strokeStyle = INK; x.lineWidth = 3.4; x.stroke(); x.fillStyle = c; x.fill(); x.restore(); }
+
+  /* ---- scenery that stands still ---- */
+  const SKY = ['#5fa9de', '#74b7e5', '#8bc5eb', '#a4d3f0', '#bee0f4', '#d7ecf7'], PUFF = [[[-34, 3, 9], [-20, -3, 13], [-3, -13, 16], [16, -20, 15], [33, -9, 17], [51, -2, 12], [65, 4, 8]], [[-50, 4, 8], [-36, -1, 12], [-18, -7, 13], [0, -5, 15], [20, -13, 15], [39, -6, 14], [56, -1, 11], [71, 4, 7]], [[-20, 3, 8], [-7, -4, 12], [9, -8, 12], [23, -1, 10], [34, 4, 6]]];
+  function cloud(c, a, b, s, kind) {
+    const L = PUFF[kind], l = L[0][0] - 8, r = L[L.length - 1][0] + 7, heap = (d, e, z = 0) => { for (const [i, j, k] of L) { c.moveTo(i + d + k + z, j + e); c.arc(i + d, j + e, k + z, 0, TAU); } }; c.save(); c.translate(a, b); c.scale(s, s);
+    c.beginPath(); heap(0, 0, 1.5); c.rect(l + 5, 2, r - l - 10, 10.5); c.fillStyle = '#7fa9c9'; c.fill(); c.beginPath(); heap(0, 0); c.rect(l + 7, 2, r - l - 14, 9); c.rect(l + 24, -9, r - l - 48, 14); c.fillStyle = '#fff'; c.fill(); c.save(); c.clip();
+    c.fillStyle = '#e9f3fa'; c.beginPath(); heap(3, 4.4); c.rect(l, 7, r - l, 20); c.fill(); c.fillStyle = '#d3e5f1'; c.beginPath(); L.forEach(([i, j, k], n) => { if (n % 2) { c.moveTo(i + 4 + k * 0.8, j + 11); c.arc(i + 4, j + 11, k * 0.8, 0, TAU); } }); c.rect(l, 8, r - l, 20); c.fill(); c.restore();
+    c.strokeStyle = '#c3d9e8'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); L.forEach(([i, j, k], n) => { if (n && n < L.length - 1) { const q = k * 0.56; c.moveTo(i + 1 + q * Math.cos(3.4), j + 4 + q * Math.sin(3.4)); c.arc(i + 1, j + 4, q, 3.4, 5.1); } }); c.stroke(); c.restore();
+  }
+  function peak(c, a, b, w, h, k, tone) { /* a mountain with a snow cap */
+    const L = [a - w, b], R = [a + w * 1.05, b], T = [a, b - h], lj = i => [mix(T[0], L[0], i) + (rand(k + i * 9) - 0.5) * w * 0.12, mix(T[1], L[1], i)], rj = i => [mix(T[0], R[0], i) + (rand(k + 5 + i * 9) - 0.5) * w * 0.12, mix(T[1], R[1], i)], l = [0.25, 0.45, 0.7].map(lj), q = [0.22, 0.48, 0.74].map(rj);
+    shape(c, [T, ...q, R, L, ...l.slice().reverse()], tone[0], 1.5, tone[3]); shape(c, [T, ...q, R, [a + w * 0.25, b], [a + w * 0.05, b - h * 0.42], [a + w * 0.12, b - h * 0.62]], tone[1], 0, null);
+    const s = l[1], z = q[1]; shape(c, [T, q[0], z, [mix(s[0], z[0], 0.8), z[1] - h * 0.08], [mix(s[0], z[0], 0.66), z[1] + h * 0.09], [mix(s[0], z[0], 0.5), z[1] - h * 0.09], [mix(s[0], z[0], 0.32), z[1] + h * 0.07], [mix(s[0], z[0], 0.16), s[1] - h * 0.07], s, l[0]], '#f6fbfe', 0, null); shape(c, [T, q[0], z, [mix(s[0], z[0], 0.8), z[1] - h * 0.08], [mix(s[0], z[0], 0.66), z[1] + h * 0.09], [a + w * 0.12, b - h * 0.66]], '#d8e8f3', 0, null); mark(c, [s, l[0], T, q[0], z], tone[3], 1.5);
+  }
+  /* a snowy pine, h tall, standing at (a, b). far: flat and pale */
+  function pine(c, a, b, h, far) {
+    const k = h / 46, X = i => a + i * k, Y = j => b - j * k, N = far ? 4 : 5;
+    if (far) { c.fillStyle = far; c.beginPath(); c.moveTo(a, Y(46)); for (const [y, w] of [[33, 6], [32, 4], [21, 9.4], [20, 6], [8, 13], [0, 13]]) c.lineTo(X(w), Y(y)); for (const [y, w] of [[0, 13], [8, 13], [20, 6], [21, 9.4], [32, 4], [33, 6]]) c.lineTo(X(-w), Y(y)); c.fill(); return; }
+    c.fillStyle = 'rgba(60,96,130,.28)'; c.beginPath(); c.ellipse(a + 3 * k, b + 1, 13 * k, 2.2 * k, 0, 0, TAU); c.fill(); shape(c, [[X(-2.4), b + 1], [X(-1.8), Y(8)], [X(1.8), Y(8)], [X(2.4), b + 1]], '#7d5636', 1.3);
+    for (let i = 0; i < N; i++) { const y = 5 + i * 7.6, w = 13.4 - i * 2.3, t = y + 13.4 - i * 0.7, q = [[a, Y(t)], [X(w * 0.45), Y(y + 5.6)], [X(w * 0.36), Y(y + 5.4)], [X(w), Y(y - 0.6)], [X(w * 0.72), Y(y + 0.9)], [X(w * 0.5), Y(y - 1.4)], [X(w * 0.2), Y(y + 0.3)], [X(-w * 0.1), Y(y - 1.5)], [X(-w * 0.42), Y(y + 0.2)], [X(-w * 0.68), Y(y - 1.3)], [X(-w), Y(y - 0.6)], [X(-w * 0.36), Y(y + 5.4)], [X(-w * 0.45), Y(y + 5.6)]]; shape(c, q, ['#1f6147', '#236b4d', '#287554', '#2d7f5b', '#338a63'][i], 1.4);
+      /* snow lying on the boughs, thicker on the left */
+      shape(c, [[a, Y(t - 0.6)], [X(w * 0.34), Y(y + 6.6)], [X(w * 0.74), Y(y + 1.6)], [X(w * 0.42), Y(y + 3.4)], [X(w * 0.24), Y(y + 2.4)], [X(w * 0.02), Y(y + 4.6)], [X(-w * 0.26), Y(y + 2.2)], [X(-w * 0.5), Y(y + 3.2)], [X(-w * 0.86), Y(y + 0.7)], [X(-w * 0.36), Y(y + 6.6)]], '#f4fafd', 0, null); mark(c, [[X(w * 0.42), Y(y + 3.4)], [X(w * 0.24), Y(y + 2.4)], [X(w * 0.02), Y(y + 4.6)], [X(-w * 0.26), Y(y + 2.2)], [X(-w * 0.5), Y(y + 3.2)]], '#b9d3e4', 1); }
+  }
+  const ridge = (q, k) => 0.55 + 0.3 * Math.sin(q / 97 + k) + 0.15 * Math.sin(q / 41 + 2 * k);
+  function backdrop(c, W, H, bar, gy) { /* gy: about where the level ground lies */
+    const top = bar, n = SKY.length, low = gy + 10; SKY.forEach((q, i) => { c.fillStyle = q; c.fillRect(0, top + (low - top) * i / n, W, (low - top) / n + 1); });
+    const u = clamp(W / 816, 0.55, 1.25); for (const [i, j, s, k] of [[0.30, 0.13, 0.86, 1], [0.545, 0.25, 0.6, 2], [0.07, 0.25, 0.56, 0], [0.86, 0.36, 0.62, 0], [0.42, 0.42, 0.44, 2]]) cloud(c, W * i, top + (gy - top) * j + 8, s * u, k);
+    const A = ['#8fb2cd', '#7ca2c0', 0, '#5f87a8'], B = ['#7aa0be', '#698fae', 0, '#4f7898'], h = (gy - top); for (const [i, w, q, k, T] of [[0.12, 0.17, 0.5, 1, A], [0.5, 0.16, 0.46, 9, A], [0.93, 0.18, 0.5, 21, A], [0.32, 0.17, 0.62, 13, B], [0.71, 0.18, 0.58, 17, B]]) peak(c, W * i, gy, W * w, h * q, k, T);
+    /* two wooded ridges */
+    for (const [y, amp, k, hill, tree, size] of [[gy - 8 * u, 46 * u, 2, '#9fc0d6', '#6f98b2', 17 * u], [gy + 4 * u, 34 * u, 5, '#c6dcea', '#4f8096', 23 * u]]) { for (let a = -4, i = 0; a < W + 10; i++) { const z = size * (0.65 + 0.7 * rand(i + 60 * k)); pine(c, a, y - amp * ridge(a, k) + 3, z, tree); a += z * (0.4 + 0.42 * rand(i + 31)); } c.fillStyle = hill; c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= W + 8; i += 8) c.lineTo(i, y - amp * ridge(i, k)); c.lineTo(W, H); c.fill(); }
+  }
+  /* the coffee booth. (a, b): its middle on the ground, k pixels to a unit, w units from its middle to each end, about 126 units tall */
+  const scallops = w => { const n = Math.max(2, Math.round((w - 2) / 13)) * 2, z = 2 * (w - 2) / n; return [n, z]; };
+  function booth(c, a, b, k, drop, w) {
+    c.save(); c.translate(a, b); c.scale(k, k); const P = (d, q, e, z) => { const p = Game.path(d); if (q) { c.fillStyle = q; c.fill(p); } if (e) { c.strokeStyle = e; c.lineWidth = z || 1.8; c.lineJoin = c.lineCap = 'round'; c.stroke(p); } }, X = i => +(i * w / 54).toFixed(2), W1 = w - 6, W2 = w - 11, W3 = w - 4.5;
+    if (drop > 0) for (const i of [-w + 6, -w / 3, w / 3, w - 6]) P(`M${i - 2.5} 0H${i + 2.5}V${drop + 6}H${i - 2.5}Z`, '#8a5a35', INK, 1.5);
+    P(`M${-w + 0.9} -5H${w - 0.9}V2H${-w + 0.9}Z`, '#a9713f', INK); P([-2, -1, 0, 1, 2].map(i => `M${i * w / 3} -5V2`).join(''), 0, '#7d5029', 1.1);
+    P(`M${-W1} -88H${W1}V-5H${-W1}Z`, '#c98a4f', INK); P([20, 32, 44, 56, 68].map(i => `M${-W1} ${-i}H${W1}`).join(''), 0, '#a56c37', 1.2); P(`M${W2 - 5} -88H${W1}V-5H${W2 - 5}Z`, 'rgba(88,48,18,.2)');
+    /* the open window: shelves and a machine */
+    P(`M${-W2} -80H${W2}V-32H${-W2}Z`, '#4a3324', INK); const m = W2 - 20, sh = Math.min(24, W2 + m - 5), n = Math.floor((sh - 1) / 7); P(`M${-W2} -60H${-W2 + sh}M${W2 - 18} -62H${W2}`, 0, '#8a6040', 2.4); for (let i = 0; i < n; i++) cupOn(P, -W2 + 2.4 + i * 7, -61.4, ['#e8553f', '#f2e7d2', '#5fb0d8'][i % 3]); cupOn(P, W2 - 15, -63.4, '#f2e7d2'); cupOn(P, W2 - 8, -63.4, '#ffc23d');
+    P(`M${m} -52H${m + 18}V-32H${m}Z`, '#aeb9c6', INK, 1.4); P(`M${m + 3} -49H${m + 15}V-44H${m + 3}Z`, '#e8553f', INK, 1); P(`M${m + 5.5} -40V-37M${m + 12.5} -40V-37`, 0, INK, 1.8); P(`M${m + 3} -36H${m + 15}`, 0, '#6c7888', 1.6);
+    P(`M${-W3} -33H${W3}V-27H${-W3}Z`, '#e7b478', INK); P(`M${-W1 + 4} -26H${W1 - 4}V-8H${-W1 + 4}Z`, '#2d4f46', INK, 1.4); c.fillStyle = '#f7efe0'; c.font = `800 ${Math.min(13, (W1 - 7) * 0.46).toFixed(1)}px "Hanken Grotesk",system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('COFFEE', 0, -16.6);
+    /* awning, with snow on the roof and a cup on top */
+    const [q, z] = scallops(w); for (let i = 0; i < q; i++) { const l = -w + 2 + i * z, t = l * (w - 8) / (w - 2), t2 = (l + z) * (w - 8) / (w - 2); P(`M${t} -96L${l} -78Q${l + z / 2} -69 ${l + z} -78L${t2} -96Z`, i % 2 ? '#fff6e8' : '#e8553f', INK, 1.4); }
+    P(`M${X(-52)} -94Q${X(-53)} -104 ${X(-40)} -103Q${X(-30)} -109 ${X(-16)} -105Q${X(-4)} -110 ${X(10)} -105.6Q${X(24)} -110 ${X(36)} -104.4Q${X(53)} -105 ${X(52)} -95Q${X(49)} -90 ${X(44)} -94Q${X(38)} -89.600 ${X(33)} -94Q${X(24)} -91 ${X(18)} -94.4Q${X(8)} -90 0 -94Q${X(-10)} -90.600 ${X(-18)} -94.4Q${X(-28)} -90 ${X(-34)} -94Q${X(-44)} -89 ${X(-52)} -94Z`, '#fafdff', INK, 1.7); P(`M${X(-40)} -98Q${X(-28)} -103 ${X(-18)} -100M${X(6)} -100.6Q${X(18)} -104 ${X(28)} -100.4`, 0, '#c5dcea', 1.4);
+    P('M-13 -126H13L9.6 -104H-9.6Z', '#fff', INK); P('M-11.6 -119H11.6L10.4 -111H-10.4Z', '#b0713e', INK, 1.1); P('M-14.6 -130H14.6V-125H-14.6Z', '#7b4a28', INK, 1.5); c.restore();
+  }
+  const cupOn = (P, a, b, q) => P(`M${a} ${b - 7}H${a + 5}L${a + 4.2} ${b}H${a + 0.8}Z`, q, INK, 0.9);
+  /* the person at the counter, seen through the window: over the counter and under the awning. at: how far along the counter they are, in the booth's units */
+  function seller(c, a, b, k, w, at) {
+    c.save(); c.translate(a, b); c.scale(k, k); const P = (d, q, e, w) => { const p = Game.path(d); if (q) { c.fillStyle = q; c.fill(p); } if (e) { c.strokeStyle = e; c.lineWidth = w || 1.8; c.lineJoin = c.lineCap = 'round'; c.stroke(p); } };
+    c.beginPath(); c.rect(-w + 12, -90, 2 * w - 24, 56); c.clip(); const [n, z] = scallops(w); c.beginPath(); c.moveTo(-w + 2, -34); c.lineTo(-w + 2, -77.2); for (let i = 0; i < n; i++) { const l = -w + 2 + i * z; c.quadraticCurveTo(l + z / 2, -68.2, l + z, -77.2); } c.lineTo(w - 2, -34); c.closePath(); c.clip(); c.translate(at, -8);
+    P('M-13 -22Q-13 -44 -5 -45H4Q12 -44 12 -22Z', '#3f9b7c', INK, 1.5); P('M-6 -22V-41H5V-22Z', '#f7efe0', INK, 1.1); P('M-8 -53Q-8 -44 -.5 -44Q7 -44 7 -53Z', '#c98a5c', INK, 1.4); P('M-9.6 -52Q-9.6 -63 -.5 -63Q8.6 -63 8.6 -52Q-.5 -54.6 -9.6 -52Z', '#e8553f', INK, 1.4); P('M-3 -65.6A2.6 2.6 0 1 0 2.2 -65.6A2.6 2.6 0 1 0 -3 -65.6Z', '#fff', INK, 1.1); P('M-4.4 -49.4V-49.2M3.4 -49.4V-49.2', 0, INK, 2); P('M-3 -47.2Q-.5 -45 2 -47.2', 0, INK, 1.1);
+    c.restore();
+  }
+  function hut(c, a, b, k) { /* the start gate's hut */
+    c.save(); c.translate(a, b); c.scale(k, k); const P = (d, q, e, w) => { const p = Game.path(d); if (q) { c.fillStyle = q; c.fill(p); } if (e) { c.strokeStyle = e; c.lineWidth = w || 1.7; c.lineJoin = c.lineCap = 'round'; c.stroke(p); } };
+    P('M-21 1V-36H17V1Z', '#4f7fae', INK); P('M-21 -28H17M-21 -19H17M-21 -10H17', 0, '#3d6891', 1.2); P('M-13 1V-24H1V1Z', '#2f5376', INK, 1.4); P('M-2 -11V-10.6', 0, '#ffd23a', 2.4); P('M6 -25H14V-16H6Z', '#ffe9a8', INK, 1.3); P('M-28 -33L-2 -52L24 -33L20 -29L-2 -45L-24 -29Z', '#fafdff', INK); c.restore();
+  }
+  function banner0(c, a, b, k) { /* START, on two posts */
+    c.save(); c.translate(a, b); c.scale(k, k); box(c, -1.8, -84, 3.6, 84, 1, '#8a5a35', 1.4); box(c, 1, -84, 47, 17, 2.4, '#e8553f', 1.6); c.fillStyle = '#fff'; c.font = '800 12.5px "Hanken Grotesk",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('START', 24.5, -75); c.restore();
+  }
+
+  /* ---- Mr. Li on skis. (a, b): the snow under his boots, A the slope of the snow there, h his height. The head is the site's own drawing of him, with a dark outline */
+  const dimmed = new WeakMap(), inked = x => { let q = dimmed.get(x); if (!q) dimmed.set(x, q = new Proxy(x, { get(o, p) { const v = o[p]; return typeof v === 'function' ? v.bind(o) : v; }, set(o, p, v) { o[p] = v === People.EDGE ? INK : v; return true; } })); return q; };
+  const joint = (a, b, p, q, z) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = Math.min(Math.hypot(dx, dy), p + q - 1e-4), t = Math.atan2(dy, dx) + z * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r || 1), -1, 1)); return [a[0] + p * Math.cos(t), a[1] + p * Math.sin(t)]; };
+  /* hip, lean forward in degrees, hands h1 (near) and h2 (far), pole tips p1 and p2, all in heights from the boots, forward and up. up: 1 when he stands upright, 0 square to the snow */
+  const POSE = { gate: { hip: [-0.07, 0.47], lean: 22, h1: [0.24, 0.555], h2: [0.29, 0.56], p1: [0.2, 0], p2: [0.26, 0], up: 0.6 }, tuck: { hip: [-0.17, 0.36], lean: 47, h1: [0.27, 0.45], h2: [0.31, 0.47], p1: [-0.4, 0.24], p2: [-0.36, 0.28], up: 0 }, tall: { hip: [-0.06, 0.45], lean: 16, h1: [0.23, 0.46], h2: [0.27, 0.49], p1: [-0.16, 0.06], p2: [-0.12, 0.09], up: 0.4 },
+    stop: { hip: [-0.02, 0.535], lean: 5, h1: [0.205, 0.565], h2: [0.265, 0.585], p1: [0.15, 0.01], p2: [0.21, 0.03], up: 0.85 }, sad: { hip: [-0.03, 0.525], lean: 15, h1: [0.15, 0.555], h2: [0.21, 0.56], p1: [0.15, 0], p2: [0.22, 0], up: 0.85 } };
+  const blend = (p, q, u) => { const o = {}; for (const k in p) o[k] = p[k] === null || q[k] === null ? u < 0.5 ? p[k] : q[k] : Array.isArray(p[k]) ? p[k].map((v, i) => mix(v, q[k][i], u)) : mix(p[k], q[k], u); return o; };
+  /* at the coffee stand, by the seconds since he stopped: he plants the poles and lets go, eases, takes the cup, sips and stands at ease.
+     Each key is [time, hip up, lean, near hand, far hand, tilt of the cup, nod]. A hand that is null is still on its pole */
+  const TAKE = 2.75, SIP = 3.95, REST = [[0, 0.535, 5, null, null, 0, 0], [0.55, 0.53, 6, null, null, 0, 0], [0.95, 0.532, 5, null, null, 0, 0], [1.75, 0.567, 1.5, [0.035, 0.535], [0.07, 0.54], 0, 0], [2, 0.567, 1.5, [0.032, 0.533], [0.07, 0.54], 0, 0], [2.65, 0.566, 4, [0.03, 0.533], [0.18, 0.62], 0, 0], [2.85, 0.566, 4, [0.03, 0.533], [0.18, 0.62], 0, 0], [3.6, 0.568, 0.5, [0.02, 0.53], [0.2, 0.82], 0.25, -0.03], [SIP, 0.568, 0, [0.02, 0.53], [0.193, 0.842], 0.62, -0.1], [4.85, 0.569, -0.5, [0.02, 0.53], [0.193, 0.845], 0.7, -0.12], [5.75, 0.567, 1.5, [0.025, 0.532], [0.19, 0.685], 0, 0]];
+  const ease = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, PLANT = 0.45, PL = 0.56, SINK = 0.035, SPOT = [0.235, 0.3];
+  function atRest(E, grips) {
+    let i = 0; while (i < REST.length - 2 && E > REST[i + 1][0]) i++; const p = REST[i], q = REST[i + 1], u = ease((E - p[0]) / (q[0] - p[0])), hand = (n, g) => { const a = p[n] || g, b = q[n] || g; return [mix(a[0], b[0], u), mix(a[1], b[1], u)]; }, calm = Kit.reduce ? 0 : Math.sin(Math.max(0, E - 5.75) * 1.7) * 0.0022;
+    return { hip: [-0.02, mix(p[1], q[1], u) + calm], lean: mix(p[2], q[2], u), h1: hand(3, grips[0]), h2: hand(4, grips[1]), p1: null, p2: null, up: POSE.stop.up, tilt: mix(p[5], q[5], u), nod: mix(p[6], q[6], u) };
+  }
+  /* the two poles once he has stopped: grip and tip in pixels, and the grips again in his own measure */
+  function planted(a, b, A, h, E) {
+    const p = POSE.stop, B = A * (1 - p.up), cb = Math.cos(B), sb = Math.sin(B), ca = Math.cos(A), sa = Math.sin(A), U = (u, v) => [a + (u * cb + v * sb) * h, b + (u * sb - v * cb) * h], F = (u, v) => [a + (u * ca + v * sa) * h, b + (u * sa - v * ca) * h], s = ease(E / PLANT);
+    const one = (hand, tip, spot, v0) => { const P0 = U(...hand), D0 = U(...tip), l = Math.hypot(D0[0] - P0[0], D0[1] - P0[1]), T0 = [P0[0] + (D0[0] - P0[0]) / l * PL * h, P0[1] + (D0[1] - P0[1]) / l * PL * h], G1 = F(spot, v0), T1 = [G1[0], G1[1] + SINK * h], P1 = [T1[0], T1[1] - PL * h], P = [mix(P0[0], P1[0], s), mix(P0[1], P1[1], s)], T = [mix(T0[0], T1[0], s), mix(T0[1], T1[1], s)], x = (P[0] - a) / h, y = (P[1] - b) / h; return { P, T, foot: G1, own: [x * cb + y * sb, x * sb - y * cb], s }; };
+    return [one(p.h1, p.p1, SPOT[0], 0), one(p.h2, p.p2, SPOT[1], 0.03)];
+  }
+  function stuck(x, q, h, c) { /* one pole standing in the snow, with its grip, strap and a little heap of snow around it */
+    const e = clamp(h * 0.02, 1.2, 1.9), { P, T, foot, s } = q, cut = Math.max(0, T[1] - foot[1]) / (T[1] - P[1]), at = u => [mix(P[0], T[0], u), mix(P[1], T[1], u)], end = at(1 - cut), z = at(0.9), g = at(0.1);
+    mark(x, [P, end], INK, 0.022 * h + 1.6 * e); mark(x, [P, end], c, 0.022 * h); x.beginPath(); x.ellipse(z[0], z[1], 0.042 * h, 0.017 * h, Math.atan2(T[1] - P[1], T[0] - P[0]) + Math.PI / 2, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke();
+    mark(x, [P, g], INK, 0.04 * h + 1.2 * e); if (h > 60) mark(x, [at(0.01), at(0.09)], '#5d6b80', 0.02 * h); mark(x, [at(0.02), [P[0] - 0.045 * h, P[1] + 0.05 * h, P[0] - 0.012 * h, P[1] + 0.075 * h]], INK, Math.max(1.1, 0.014 * h));
+    const m = clamp((s - 0.6) / 0.4, 0, 1); if (m > 0) { const w = 0.075 * h * m, k = 0.045 * h * m, [a, b] = foot; shape(x, [[a - w, b + 1], [a - w * 0.7, b - k * 0.9, a - w * 0.15, b - k], [a + w * 0.7, b - k * 0.95, a + w, b + 1]], '#fafdff', e * 0.9); }
+  }
+  function skier(x, a, b, A, h, p, o) {
+    const { LI, SKIN } = People, e = clamp(h * 0.02, 1.2, 1.9), ca = Math.cos(A), sa = Math.sin(A), B = A * (1 - p.up), cb = Math.cos(B), sb = Math.sin(B), F = (u, v) => [a + (u * ca + v * sa) * h, b + (u * sa - v * ca) * h], U = (u, v) => [a + (u * cb + v * sb) * h, b + (u * sb - v * cb) * h], limb = (q, w0, w1, c) => People.limb(x, q, w0 * h, w1 * h, c, INK, e);
+    const l = p.lean * D, up = [Math.sin(l), Math.cos(l)], sh = [p.hip[0] + up[0] * 0.27, p.hip[1] + up[1] * 0.27], neck = [sh[0] + up[0] * 0.05 + 0.012, sh[1] + up[1] * 0.05], hd = [sh[0] + up[0] * 0.105 + 0.035, sh[1] + 0.118 + up[1] * 0.02];
+    const ski = (d, dy, c, c2) => { const q = [F(d - 0.52, dy + 0.02), F(d + 0.4, dy + 0.02), [...F(d + 0.53, dy + 0.02), ...F(d + 0.6, dy + 0.12)]]; for (const [col, w] of [[INK, 0.04 * h + 2 * e], [c, 0.04 * h]]) mark(x, q, col, w); if (h > 60) for (const [i, j] of [[-0.46, -0.16], [0.2, 0.38]]) mark(x, [F(d + i, dy + 0.02), F(d + j, dy + 0.02)], c2, Math.max(1, 0.014 * h)); };
+    const pole = (hand, tip, c) => { if (!tip) return; const P = U(...hand), T0 = p.up > 0.5 && tip[1] === 0 ? F(...tip) : U(...tip), pl = PL * h / (Math.hypot(T0[0] - P[0], T0[1] - P[1]) || 1), T = [mix(P[0], T0[0], pl), mix(P[1], T0[1], pl)]; mark(x, [P, T], INK, 0.022 * h + 2 * e * 0.8); mark(x, [P, T], c, 0.022 * h); const q = 0.9, z = [mix(P[0], T[0], q), mix(P[1], T[1], q)]; x.beginPath(); x.ellipse(z[0], z[1], 0.042 * h, 0.017 * h, Math.atan2(T[1] - P[1], T[0] - P[0]) + Math.PI / 2, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); };
+    const boot = (d, dy, c) => { const s = [F(d - 0.056, dy), F(d - 0.062, dy + 0.12), F(d + 0.03, dy + 0.128), F(d + 0.042, dy + 0.07), [...F(d + 0.108, dy + 0.062), ...F(d + 0.106, dy)]]; shape(x, s, c, e * 1.5); mark(x, [F(d - 0.04, dy + 0.088), F(d + 0.03, dy + 0.094)], '#f2dcc0', Math.max(1, 0.014 * h)); mark(x, [F(d - 0.04, dy + 0.05), F(d + 0.036, dy + 0.052)], '#f2dcc0', Math.max(1, 0.014 * h)); };
+    const back = q => { const [u, v] = q, U0 = u * h, V0 = v * h, X0 = U0 * cb + V0 * sb, Y0 = U0 * sb - V0 * cb; return [(X0 * ca + Y0 * sa) / h, (X0 * sa - Y0 * ca) / h]; }; /* a body point in the skis' own axes */
+    const leg = (d, dy, c) => { const an = [d - 0.012, dy + 0.12], hp = back(p.hip), kn = joint(hp, an, 0.215, 0.205, 1); limb([hp, kn, an].map(q => F(...q)), 0.105, 0.08, c); };
+    const arm = (hand, c, skin) => { const el = joint(sh, hand, 0.165, 0.155, -1), H = U(...hand); limb([U(...sh), U(...el), U(mix(el[0], hand[0], 0.8), mix(el[1], hand[1], 0.8))], 0.082, 0.062, c); const Q = U(...el); palm(x, H[0], H[1], 0.036 * h, Math.atan2(H[1] - Q[1], H[0] - Q[0]), skin, e * 0.8); };
+    /* far side, then near side */
+    if (o.poles) stuck(x, o.poles[1], h, '#c2ccd8'); else pole(p.h2, p.p2, '#c2ccd8'); ski(0.05, 0.03, '#c9442f', '#ffd9a0'); boot(0.05, 0.065, '#6b3f20'); leg(0.05, 0.065, LI.farPants); arm(p.h2, LI.far, '#d9493a');
+    ski(0, 0, '#f0603f', '#ffe3ad'); boot(0, 0.04, LI.shoe); leg(0, 0.04, LI.pants);
+    /* the scarf streams behind him the faster he goes */
+    { const v = clamp((o.v || 0) / 9, 0, 1), t = o.t || 0, w = Math.sin(t * 13) * 0.02 * v, n = [neck[0] - 0.03, neck[1] + 0.01], q = [n, [n[0] - 0.08 - 0.06 * v, n[1] - 0.1 + 0.09 * v + w], [n[0] - 0.09 - 0.2 * v, n[1] - 0.2 + 0.2 * v - w * 1.6]].map(z => U(...z)); mark(x, [q[0], [...q[1], ...q[2]]], INK, 0.056 * h + 2 * e); mark(x, [q[0], [...q[1], ...q[2]]], '#e8553f', 0.056 * h); }
+    limb([U(...p.hip), U(mix(p.hip[0], sh[0], 0.5) - 0.014, mix(p.hip[1], sh[1], 0.5) + 0.01), U(...sh)], 0.145, 0.175, LI.top); mark(x, [U(p.hip[0] + up[0] * 0.03 - up[1] * 0.05, p.hip[1] + up[1] * 0.03 + up[0] * 0.05), U(p.hip[0] + up[0] * 0.03 + up[1] * 0.05, p.hip[1] + up[1] * 0.03 - up[0] * 0.05)], '#2c3340', Math.max(1, 0.016 * h));
+    { const q = [U(neck[0] - 0.045, neck[1] + 0.012), U(neck[0] + 0.052, neck[1] - 0.004)]; mark(x, q, INK, 0.06 * h + 2 * e); mark(x, q, '#e8553f', 0.06 * h); }
+    { const c = U(...hd); x.save(); x.translate(c[0], c[1]); x.rotate(B * 0.7 + (o.nod || 0)); People.head(inked(x), 0, 0, h * 0.1, 1, { li: true, mood: o.mood }); x.restore(); }
+    if (o.poles) stuck(x, o.poles[0], h, '#e9eef6'); else pole(p.h1, p.p1, '#e9eef6'); if (o.cup) { cup(x, ...U(p.h2[0] + 0.035, p.h2[1] - 0.02), h * 0.0085, o.t, p.tilt); const H = U(...p.h2), Q = U(...joint(sh, p.h2, 0.165, 0.155, -1)); palm(x, H[0], H[1], 0.036 * h, Math.atan2(H[1] - Q[1], H[0] - Q[0]), '#d9493a', e * 0.8); } arm(p.h1, LI.top, '#f0603f');
+  }
+  /* a mitten or a hand at (a, b), r wide, reaching along the angle w, with the thumb on its forward or upper side */
+  function palm(x, a, b, r, w, c, e) {
+    x.save(); x.translate(a, b); x.rotate(w); x.scale(r, r); x.lineJoin = x.lineCap = 'round'; const T = () => { x.beginPath(); x.moveTo(-0.35, -0.45); x.quadraticCurveTo(-0.1, -1.3, 0.62, -1.42); }, B = () => { x.beginPath(); x.moveTo(-1.05, -0.62); x.bezierCurveTo(-0.3, -0.95, 1.25, -1, 1.3, 0.02); x.bezierCurveTo(1.3, 1, -0.3, 0.98, -1.05, 0.66); x.closePath(); }, d = e / r;
+    T(); x.strokeStyle = INK; x.lineWidth = 0.62 + 2 * d; x.stroke(); B(); x.lineWidth = 2 * d; x.stroke(); x.fillStyle = c; x.fill(); T(); x.strokeStyle = c; x.lineWidth = 0.62; x.stroke(); x.restore();
+  }
+  function cup(x, a, b, k, t, tilt = 0) { x.save(); x.translate(a, b); x.rotate(-tilt); x.scale(k, k); const P = (d, q, w) => { const p = Game.path(d); if (q) { x.fillStyle = q; x.fill(p); } x.strokeStyle = INK; x.lineWidth = w; x.lineJoin = x.lineCap = 'round'; x.stroke(p); }; P('M-6 -14H6L4.6 3H-4.6Z', '#fff', 1.8); P('M-5.4 -9H5.4L4.9 -3H-4.9Z', '#b0713e', 1.2); P('M-7 -17.4H7V-13.6H-7Z', '#7b4a28', 1.5); x.restore(); if (tilt < 0.3) steam(x, a - 19 * k * Math.sin(tilt), b - 19 * k * Math.cos(tilt), k, t); }
+  function steam(x, a, b, k, t) { for (const i of [-3, 3]) { const w = Kit.reduce ? 0 : Math.sin(t * 2.4 + i) * 1.6; mark(x, [[a + i * k, b], [a + (i - 3 + w) * k, b - 5 * k, a + i * k, b - 9 * k], [a + (i + 3 - w) * k, b - 13 * k, a + i * k, b - 17 * k]], 'rgba(255,255,255,.92)', Math.max(1.4, 2 * k)); } }
+  /* head first in the snowbank */
+  function buried(x, a, b, h, t) {
+    const q = Kit.reduce ? 0 : Math.sin(t * 7) * 0.03 * Math.exp(-t * 0.5), e = clamp(h * 0.02, 1.2, 1.9), P = (u, v) => [a + u * h, b - v * h], limb = (p, w0, w1, c) => People.limb(x, p.map(z => P(...z)), w0 * h, w1 * h, c, INK, e);
+    const one = (hx, kx, ky, fx, fy, r, c, bc, sc) => { limb([[hx, 0.1], [kx, ky], [fx, fy]], 0.115, 0.08, c); x.save(); x.translate(...P(fx, fy)); x.rotate(r); x.scale(h, h); const S0 = (z, col, w) => { seq(x, z, true); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 1.5 * e / h; x.fillStyle = col; x.fill(); x.stroke(); }; S0([[-0.056, 0.03], [-0.06, -0.09], [0.105, -0.09], [0.1, -0.04], [0.045, -0.025], [0.035, 0.03]], bc); S0([[-0.5, -0.085], [-0.5, -0.125], [0.4, -0.125], [0.5, -0.135, 0.55, -0.205], [0.585, -0.185], [0.54, -0.083, 0.42, -0.085]], sc); x.restore(); };
+    one(0.08, 0.16, 0.34, 0.1, 0.52, -0.5 - q, People.LI.farPants, '#6b3f20', '#c9442f'); one(-0.02, -0.12, 0.33, -0.2, 0.5, 0.42 + q, People.LI.pants, People.LI.shoe, '#f0603f');
+    shape(x, [P(-0.42, -0.02), [...P(-0.36, 0.13), ...P(-0.2, 0.12)], [...P(-0.1, 0.24), ...P(0.05, 0.17)], [...P(0.2, 0.22), ...P(0.27, 0.1)], [...P(0.42, 0.1), ...P(0.46, -0.02)]], '#fafdff', 1.6); mark(x, [P(-0.2, 0.05), [...P(-0.1, 0.12), ...P(0.02, 0.09)]], '#c5dcea', 1.6);
+    { x.save(); x.translate(...P(-0.62, 0.06)); x.rotate(-0.25); const s = 0.1 * h; for (const i of [-1, 1]) { rr(x, i * s * 0.56 - s * 0.44, -s * 0.36, s * 0.88, s * 0.72, s * 0.1); x.fillStyle = 'rgba(255,255,255,.55)'; x.fill(); x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.6, s * 0.2); x.stroke(); } x.restore(); }
+  }
+  /* the base of the ski on the snow, up close: more wax fills the base in and leaves it smooth */
+  function base(x, a, b, w, h, u) {
+    x.save(); rr(x, a, b, w, h, 7); x.clip(); x.fillStyle = '#bfe0f3'; x.fillRect(a, b, w, h); const q = clamp((u - 0.02) / 0.38, 0, 1), y = b + h * 0.6, tooth = h * (0.03 + 0.2 * q), n = Math.max(5, Math.round(w / 11)), z = w / n, col = ['#5fb0d8', '#46b59b', '#f0a13a', '#e2503c'][Math.min(3, Math.floor(q * 3.999))];
+    const p = [[a - 4, y - tooth - h * 0.16]]; p.push([a + w + 4, y - tooth - h * 0.16]); for (let i = n; i >= 0; i--) { p.push([a + (i + 0.5) * z, y - tooth]); p.push([a + (i + 0.36) * z, y]); p.push([a + (i - 0.1) * z, y]); p.push([a + (i - 0.3) * z, y - tooth]); }
+    x.fillStyle = '#fafdff'; x.beginPath(); x.moveTo(a, b + h); x.lineTo(a, y + 1); for (let i = 0; i < n; i++) x.quadraticCurveTo(a + (i + 0.5) * z, y + 1 - tooth * 1.1, a + (i + 1) * z, y + 1); x.lineTo(a + w, b + h); x.fill(); x.strokeStyle = '#9cc0d6'; x.lineWidth = 1.4; x.stroke(); x.fillStyle = '#c5dcea'; for (let i = 0; i < 14; i++) { x.beginPath(); x.arc(a + w * rand(i + 5), mix(y + 5, b + h - 2, rand(i + 40)), 1.1 + rand(i + 9), 0, TAU); x.fill(); }
+    shape(x, p, col, 1.7); x.fillStyle = '#f0603f'; x.fillRect(a - 3, b - 3, w + 6, y - tooth - h * 0.16 - b + 3); mark(x, [[a - 3, y - tooth - h * 0.16], [a + w + 3, y - tooth - h * 0.16]], INK, 1.7); mark(x, [[a + w * 0.12, b + (y - tooth - h * 0.16 - b) * 0.45], [a + w * 0.88, b + (y - tooth - h * 0.16 - b) * 0.45]], '#ffe3ad', 2.4); x.restore(); rr(x, a, b, w, h, 7); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke();
+  }
+  function card(x, a, b, w, h, c) { if (S.cards) S.cards.push([a, b, w, h]); box(x, a, b, w, h, 9, '#101a2b', 2.4); x.save(); rr(x, a + 1.2, b + 1.2, w - 2.4, h - 2.4, 8); x.clip(); x.fillStyle = c; x.fillRect(a, b, 6, h); x.restore(); }
+
+  /* he has stopped in front of the booth. Past its middle he first hops around to face back, so there is always counter in front of him. Then whoever is behind the counter comes over and holds out the cup, and he takes it once his poles are standing in the snow.
+     serve works out one moment of that: E seconds after the stop, with side 1 or -1 the way he ends up facing, s how far around he is (1 to -1), and C where the cup changes hands */
+  const TURN = 0.9, LEAD = 0.14;
+  function serve(a, b, A, h, E0, deck, dy, ks, w) {
+    const side = a > deck + 0.01 ? -1 : 1, s0 = side < 0 ? Math.cos(Math.PI * ease((E0 - 0.27) / 0.3)) : 1, hop = side < 0 ? Math.sin(Math.PI * clamp((E0 - 0.2) / 0.44, 0, 1)) * 0.13 * h : 0, s = Math.abs(s0) < 0.3 ? s0 < 0 ? -0.3 : 0.3 : s0, E = Math.max(0, E0 - (side < 0 ? TURN : 0)), T = A * s, poles = planted(a, b, T, h, E), p = atRest(E, [poles[0].own, poles[1].own]);
+    const B = A * side * (1 - POSE.stop.up), cs = Math.cos(B), sn = Math.sin(B), K = h * 0.0085, [u, v] = [REST[5][4][0] + 0.035, REST[5][4][1] - 0.02], C = [a + side * (u * cs + v * sn) * h, b + (u * sn - v * cs) * h], goal = clamp((C[0] - deck) / ks + side * 17, -w + 18, w - 18);
+    return { a, b, h, hop, E, E0, A, side, s, T, poles, p, K, C, deck, dy, ks, at: goal * ease(E0 / 1.15) };
+  }
+  function atStand(x, o, now) {
+    const { a, b, h, hop, E, E0, A, side, s, T, poles, p, K, C, dy, ks } = o, e = clamp(h * 0.02, 1.2, 1.9), mine = E >= TAKE, out = ease((E - 1) / 1.2) * (1 - ease((E - TAKE - LEAD) / 0.8)), up = dy - 34 * ks;
+    if (out > 0) { /* the cup comes up from behind the counter, and the hand goes back down there */
+      const mid = o.deck + o.at * ks, sh = [mid - side * 8 * ks, dy - 48 * ks], home = [mid - side * 10 * ks, dy - 8 * ks], hold = [C[0] + side * 5 * K, C[1] - 4 * K], v = ease(clamp(out * 1.6, 0, 1)), q = [mix(home[0], hold[0], ease(clamp(out * 1.6 - 0.6, 0, 1))), mix(home[1], hold[1], v)], seg = Math.max(5 * ks, Math.hypot(q[0] - sh[0], q[1] - sh[1]) * 0.55), el = [1, -1].map(z => joint(sh, q, seg, seg, z)).sort((i, j) => j[1] - i[1])[0]; /* the elbow hangs down */
+      x.save(); x.beginPath(); x.rect(0, 0, 9999, up); x.clip(); People.limb(x, [sh, el, [mix(el[0], q[0], 0.8), mix(el[1], q[1], 0.8)]], 7 * ks, 5.4 * ks, '#3f9b7c', INK, e); if (!mine) cup(x, q[0] - side * 5 * K, q[1] + 4 * K, K, now); palm(x, q[0], q[1], 2.7 * ks, Math.atan2(q[1] - el[1], q[0] - el[0]), '#c98a5c', e * 0.8); x.restore(); S.cup = mine ? null : [q[0] - side * 5 * K, q[1] + 4 * K]; }
+    if (side < 0 && E0 > 0.62 && E0 < 1.1) { /* snow from the landing */ const c = (E0 - 0.62) / 0.48; x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1; for (let i = 0; i < 14; i++) { const l = (i % 2 ? 1 : -1) * (0.12 + 0.3 * rand(i + 4) + 0.22 * c) * h; x.beginPath(); x.arc(a + l * Math.cos(A), b + l * Math.sin(A) - Math.sin(Math.PI * c) * (0.04 + 0.09 * rand(i + 20)) * h, (1 - c) * (0.018 + 0.02 * rand(i + 33)) * h + 0.3, 0, TAU); x.fill(); x.stroke(); } }
+    x.save(); x.translate(a, -hop); x.scale(s, 1); x.translate(-a, 0); skier(x, a, b, T, h, p, { v: 0, t: now, mood: 'smile', cup: mine, nod: p.nod, poles }); x.restore();
+    if (mine) { const B = T * (1 - p.up), u = p.h2[0] + 0.035, v = p.h2[1] - 0.02; S.cup = [a + s * (u * Math.cos(B) + v * Math.sin(B)) * h, b + (u * Math.sin(B) - v * Math.cos(B)) * h]; }
+  }
+
+  /* ---- one picture ---- */
+  function play(dt, now) {
+    if (!G.r) deal(G.n); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 52 : 40, { x, W, H, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 640 + bar), r = G.r, T = th(), M = mu();
+    if (G.state === 'go') { G.t += Math.min(dt, 0.05) * G.rate; if (G.t >= G.plan.T) { G.t = G.plan.T; judge(); } else if (!G.early) { const q = at(G.plan, r, G.t); if (lost(G.plan, r, q.s, q.v)) early(); } } else if (G.state === 'over') G.end += dt;
+    const p = G.plan, here = p ? at(p, r, G.t) : { s: -r.L, v: 0 }, moving = G.state === 'go' && here.v > 0;
+    $('gso').textContent = f(T, 0) + '°' + (pickS() ? '' : ' (set)'); $('gwo').textContent = f(M, 2) + (pickW() ? '' : ' (set)'); $('gs').disabled = !pickS() || G.state !== 'set'; $('gw').disabled = !pickW() || G.state !== 'set'; $('ggo').disabled = $('gnew').disabled = G.state === 'go' && !G.early; Kit.set($('ggo'), G.state === 'over' || G.early ? G.won ? 'Next level' : G.tries < 2 ? 'Try again' : 'Try a new hill' : G.state === 'go' ? 'Skiing…' : 'Ski!'); $('gnew').hidden = (G.state === 'over' || G.early) && (G.won || G.tries > 1); document.querySelectorAll('#gseg button').forEach(b => { b.disabled = G.state === 'go'; });
+    if (moving) Sfx.hold('snow', clamp(0.15 + here.v / 14, 0, 1) * (0.7 + 0.6 * M), 0.8 + here.v / 40); if (G.state !== 'set' && p && p.hit) Sfx.soon('bank', 'pow', (p.T - G.t) / G.rate, { k: clamp(p.vw / 10, 0.3, 1) }); if (G.state === 'over' && G.won) { const late = here.s > r.D ? TURN : 0; Sfx.soon('cup', 'ding', 0.35 - G.end, { k: 0.7 }); Sfx.soon('sip', 'sip', late + SIP - G.end, { k: 0.8 }); }
+
+    /* where things go. The bottom of the hill stays put when the slope changes */
+    const u = nar ? clamp(W / 432, 0.8, 1.3) : clamp(W / 816, 0.78, 1.3), hs = (nar ? 47 : 78) * u, foot = nar ? 94 * u : 130 * u, left = (nar ? 58 : 104) * u, right = (nar ? 34 : 56) * u, tMax = pickS() ? TILT[1] : T, wideL = r.L * (pickS() ? cos(5) : cos(T)), cp = cos(r.phi), sp = sin(r.phi), low = Math.max(0, -(r.D + OVER) * sp);
+    const k = Math.min((W - left - right) / (wideL + (r.D + OVER) * cp), (H - bar - foot - hs * 1.62) / (r.L * sin(tMax) + low)), fx = left + wideL * k, fy = H - foot - low * k, ct = cos(T), st = sin(T), bend = Math.min(1.1, 9 / k);
+    const raw = s => s < 0 ? [fx + s * ct * k, fy + s * st * k] : [fx + s * cp * k, fy - s * sp * k], ang = s => s < -bend ? T * D : s > bend ? -r.phi * D : mix(T * D, -r.phi * D, (s + bend) / (2 * bend)), P = s => { if (Math.abs(s) >= bend) return raw(s); const v = (s + bend) / (2 * bend), a = raw(-bend), b = raw(bend); return [(1 - v) ** 2 * a[0] + 2 * v * (1 - v) * fx + v * v * b[0], (1 - v) ** 2 * a[1] + 2 * v * (1 - v) * fy + v * v * b[1]]; };
+    const wall = r.D + OVER, ext = 0.62 * hs / k, top = P(-r.L - ext), gate = P(-r.L), end = P(wall), goal = P(r.D), ks = (nar ? 0.53 : 0.92) * u, deck = goal[0], dy = goal[1] - 1, wide = NEAR * cp * k / ks;
+    const sheet = Game.sheet(x, 'ski', [G.n, r.L, r.D, r.phi, T, bar].join(), W, H, c => {
+      backdrop(c, W, H, bar, fy);
+      /* trees behind the run */
+      const ground = q => q < top[0] ? top[1] : q < fx ? fy - (fx - q) * st / ct : q < end[0] ? fy - (q - fx) * sp / cp : end[1]; for (const [i, z] of [[0.02, 50], [0.17, 38], [0.26, 47], [0.37, 36], [0.475, 45], [0.55, 34], [0.625, 43]]) { const a = W * i, q = z * u * (nar ? 0.62 : 0.95); if (Math.abs(a - gate[0] - 12 * u) < 46 * u || a > goal[0] - wide * ks - 12 * u && a < end[0] + 14 * u) continue; pine(c, a, ground(a) + 3, q); }
+      hut(c, top[0] - (nar ? 15 : 26) * u, top[1] + 1, (nar ? 0.72 : 1.12) * u); banner0(c, gate[0] - (nar ? 12 : 20) * u, gate[1] - (nar ? 12 : 20) * u * st / ct + 1, (nar ? 0.8 : 1.16) * u); booth(c, deck, dy, ks, r.phi ? (Math.abs(sp) * NEAR * k + 4) / ks : 0, wide);
+      /* the snow */
+      const E = [P(-bend), P(-bend / 2), P(0), P(bend / 2), P(bend)], edge = [[-6, top[1] - 1], [top[0] - 5, top[1] - 1], top, ...E, end], bank = (nar ? 20 : 30) * u, far = [[end[0] + 2, end[1]], [end[0] + 3, end[1] - bank * 0.7, end[0] + bank * 0.5, end[1] - bank * 0.86], [end[0] + bank * 0.9, end[1] - bank * 1.5, end[0] + bank * 1.7, end[1] - bank * 1.12], [end[0] + bank * 2.6, end[1] - bank * 1.6, W + 6, end[1] - bank * 1.15]];
+      seq(c, [...edge, ...far, [W + 6, H + 6], [-6, H + 6]], true); c.fillStyle = '#f4fafd'; c.fill(); c.save(); c.clip();
+      /* packed layers under the surface */
+      ['#e6f1f8', '#d6e7f2', '#c5dceb', '#b5d0e3'].forEach((q, i) => { const d = (nar ? 15 : 22) * u * (i + 1) * (1 + i * 0.16); c.fillStyle = q; c.beginPath(); c.moveTo(-6, H + 6); c.lineTo(-6, top[1] + d); for (let a = -6; a <= W + 12; a += 10) { const y = a < top[0] ? top[1] : a < fx ? fy - (fx - a) * st / ct : a < end[0] ? fy - (a - fx) * sp / cp : end[1]; c.lineTo(a, y + d + 3 * u * Math.sin(a / 47 + i * 2) + 1.6 * u * Math.sin(a / 19 + i)); } c.lineTo(W + 12, H + 6); c.fill(); });
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.6; c.beginPath(); for (let i = 0; i < 26; i++) { const a = W * rand(i + 3), b = mix(bar + 60, H, rand(i + 71)), l = (6 + 12 * rand(i + 19)) * u; c.moveTo(a, b); c.quadraticCurveTo(a + l / 2, b - 2.4, a + l, b); } c.stroke();
+      if (!nar) for (const [i, j, z] of [[0.045, 0.72, 1], [0.12, 0.9, 0.7], [0.5, 0.955, 0.8], [0.62, 0.93, 0.6]]) { const a = W * i, b = mix(bar, H, j), s = 9 * u * z; if (b < ground(a) + 40 * u) continue; shape(c, [[a - s, b], [a - s * 0.7, b - s * 0.6], [a, b - s * 0.8], [a + s * 0.9, b - s * 0.4], [a + s * 1.1, b + s * 0.1], [a + s * 0.3, b + s * 0.5], [a - s * 0.6, b + s * 0.4]], '#93abc0', 1.4, '#5f7d97'); }
+      c.restore();
+      /* the measured strips: the hill, then the part to the stand, and the yellow zone where a stop counts, to the same scale */
+      const strip = (s0, s1, col, w) => { const q = [], n = 24; for (let i = 0; i <= n; i++) q.push(P(mix(s0, s1, i / n))); c.beginPath(); q.forEach(([a, b], i) => i ? c.lineTo(a, b + w / 2) : c.moveTo(a, b + w / 2)); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'butt'; c.lineJoin = 'round'; c.stroke(); };
+      const sw = (nar ? 5 : 6.5) * u; strip(-r.L, 0, '#5b9fe0', sw); strip(0, r.D, '#3fae8a', sw); strip(r.D - NEAR, r.D + NEAR, YEL, sw * 1.9);
+      c.lineJoin = c.lineCap = 'round'; seq(c, [...edge, ...far]); c.strokeStyle = INK; c.lineWidth = nar ? 2 : 2.6; c.stroke(); for (const s of [r.D - NEAR, r.D + NEAR]) { const [a, b] = P(s), z = ang(s), l = sw * 1.9; mark(c, [[a, b], [a - Math.sin(z) * l, b + Math.cos(z) * l]], INK, nar ? 1.8 : 2.2); } for (const s of [-r.L, 0, r.D]) { const [a, b] = P(s), z = ang(s), l = (nar ? 9 : 12) * u; mark(c, [[a, b], [a - Math.sin(z) * l, b + Math.cos(z) * l]], INK, 2.2); }
+      /* angles: the hill from the level, and the second hill */
+      const wedge = (dir, a, deg) => { const R = (nar ? 40 : 58) * u, l = R + 10 * u, y = fy; c.setLineDash([5, 4]); mark(c, [[fx, y], [fx + dir * l, y]], '#33506c', 1.6); c.setLineDash([]); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); if (dir < 0) c.arc(fx, y, R, Math.PI, Math.PI + deg * D); else c.arc(fx, y, R, -deg * D, 0); c.stroke(); };
+      wedge(-1, 0, T); if (r.phi > 0) wedge(1, 0, r.phi); else if (r.phi < 0) { const R = (nar ? 40 : 58) * u; c.setLineDash([5, 4]); mark(c, [[fx, fy], [fx + R + 10 * u, fy]], '#33506c', 1.6); c.setLineDash([]); c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(fx, fy, R, 0, -r.phi * D); c.stroke(); }
+    }); Game.put(x, sheet, 0, 0);
+    /* words on the snow: dark, with a white edge */
+    const s = nar ? 13 : 16.5 * Math.min(1, u), note = (t, a, b, z = 0) => { x.save(); x.translate(a, b); x.rotate(z); Game.label(x, t, 0, 0, { s, c: INK, e: 'rgba(255,255,255,.95)' }); x.restore(); };
+    { const off = (nar ? 19 : 24) * u, a = raw(-r.L * (nar ? 0.72 : 0.62)), b = raw(r.D * (r.phi ? 0.62 : 0.5)); note(f(r.L) + ' m', a[0] - st * off, a[1] + ct * off, T * D); note(f(r.D) + ' m', b[0] + sp * off, b[1] + cp * off, -r.phi * D);
+      const R = (nar ? 40 : 58) * u; note((pickS() ? 'θ = ' : 'θ = ') + f(T, 0) + '°', fx - R * 0.62, fy + (nar ? 13 : 16) * u); if (r.phi) note(f(Math.abs(r.phi), 0) + '°', r.phi > 0 ? fx + R * 0.66 : fx + R + 24 * u, r.phi > 0 ? fy + (nar ? 13 : 16) * u : fy + (nar ? 1 : 2) * u + (R + 24 * u) * Math.tan(-r.phi * D) / 2 - 3 * u); }
+
+    /* the radar sign at the bottom of the hill */
+    if (r.n === 3) { const z = (nar ? 0.86 : 1) * u, a = fx + (nar ? 4 : 6) * u, b = fy - 2, seen = p && !p.stuck && (G.state === 'over' || G.t >= p.t1), ok = seen && Math.abs(p.v1 - r.vb) <= VNEAR + 1e-9, hh = hs * 1.12; x.save(); x.translate(a, b - hh); x.scale(z, z); box(x, -2.4, 0, 4.8, hh / z, 1, '#7f8ea0', 1.6); box(x, -37, -61, 74, 64, 6, '#101a2b', 2.2); txt(x, 'RADAR', 0, -51, { a: 'center', s: 12, w: 800, c: '#c9d6e6' }); box(x, -31, -42, 62, 40, 4, '#05080f', 1.2, '#34445c'); txt(x, seen ? f(p.v1) : f(r.vb), 0, -29, { a: 'center', s: 20, w: 800, c: !seen ? YEL : ok ? GRN : RED }); txt(x, 'm/s', 0, -11, { a: 'center', s: 12, w: 800, c: '#c9d6e6' }); x.restore(); }
+    const my0 = q => P(q)[1] - 1; steam(x, deck, dy - 132 * ks, 1.25 * ks, now);
+    const coffee = G.state === 'over' && G.won ? serve(P(here.s)[0], my0(here.s), ang(here.s), hs, G.end, deck, dy, ks, wide) : null; seller(x, deck, dy, ks, wide, coffee ? coffee.at : 0);
+
+
+    /* Mr. Li */
+    const [mx, my] = P(here.s), A = ang(here.s), go = G.state === 'go' ? clamp(G.t / 0.5, 0, 1) : 0, slow = p && !p.stuck && !p.hit ? clamp((p.T - G.t) / 1.1, 0, 1) : 1;
+    if (moving) { /* snow thrown up behind the skis, more of it with more friction */ const n = Math.round(4 + 26 * M), v = clamp(here.v / 8, 0.1, 1); x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1; for (let i = 0; i < n; i++) { const c = ((now * (1.9 + rand(i)) + rand(i + 9)) % 1), l = (0.34 + (0.3 + 0.5 * rand(i + 30)) * c * v) * hs, up = (0.03 + 0.26 * v * rand(i + 50) * Math.sin(c * Math.PI)) * hs, q = (1 - c * 0.6) * (1.4 + 1.9 * rand(i + 80)) * (nar ? 0.8 : 1); x.beginPath(); x.arc(mx - Math.cos(A) * l + Math.sin(A) * up, my - Math.sin(A) * l - Math.cos(A) * up, q, 0, TAU); x.fill(); x.stroke(); } }
+    if (G.state === 'over' && G.crash) { buried(x, end[0] + 0.12 * hs, end[1] - 0.02 * hs, hs, G.end); if (G.end < 0.9) { const q = G.end / 0.9; x.fillStyle = '#fff'; x.strokeStyle = '#a9c8dc'; x.lineWidth = 1.2; for (let i = 0; i < 22; i++) { const z = Math.PI * (1.02 + 0.96 * rand(i)), l = (0.3 + 1.1 * rand(i + 7)) * hs * Math.sqrt(q); x.beginPath(); x.arc(end[0] + Math.cos(z) * l, end[1] - 0.2 * hs + Math.sin(z) * l + q * q * 0.7 * hs, (1 - q) * (3 + 4 * rand(i + 3)) * (nar ? 0.7 : 1), 0, TAU); x.fill(); x.stroke(); } } }
+    else { const over = G.state === 'over', z = clamp(G.end / 0.45, 0, 1), pose = G.state === 'go' ? blend(blend(POSE.gate, POSE.tuck, go), POSE.stop, 1 - slow) : over && !G.won ? p.stuck ? blend(POSE.gate, POSE.sad, z) : blend(POSE.stop, POSE.sad, z) : POSE.gate; if (over && G.won) atStand(x, coffee, now); else Drag.lit(x, 'gs', x => skier(x, mx, my - 1, A, hs, pose, { v: here.v, t: now, mood: over ? G.won ? 'smile' : 'flat' : moving && here.v > 7.5 ? 'wow' : over ? 'flat' : 'smile', nod: over && !G.won ? 0.22 * z : 0 })); }
+    { const q = raw(-r.L * 0.3), q8 = raw(-r.L * 0.45), up = [mx + Math.sin(A) * hs * 0.8, my - Math.cos(A) * hs * 0.8], o = { own: true, id: 'gs', how: 'rim', off: G.state !== 'set', turn: [fx, fy, 1] }, at = [q8[0], q8[1] - 3]; Drag.show(x, [{ ...o, seg: [[mx, my - hs * 0.1], up], at, R: hs * 0.2 }, { ...o, seg: [[mx, my], q], at, R: 4 }]); }
+    if (G.state !== 'set') { /* the point that is measured */ const l = (nar ? 7 : 10) * u, a = mx - Math.sin(A) * 2, b = my + 3; if (!G.crash) shape(x, [[a, b], [a + l * 0.62, b + l], [a - l * 0.62, b + l]], '#e8553f', 1.6); }
+
+    /* cards: the skis, his speed, and the forces on him */
+    { const h = (nar ? 58 : 86) * u, w = (nar ? 158 : 216) * u, a = (nar ? 8 : 12) * u, b = H - h - (nar ? 8 : 11) * u, z = (nar ? 12.5 : 15) * u, iw = (nar ? 62 : 84) * u; card(x, a, b, w, h, ORG); base(x, a + w - iw - 7 * u, b + 7 * u, iw, h - 14 * u, M); const q = a + 14 * u; txt(x, 'Mr. Li’s skis', q, b + h * 0.21, { s: z * (nar ? 0.98 : 1), w: 800, c: ORG }); { let c = q + txt(x, 'μ', q, b + h * 0.53, { s: z, w: 800, c: '#c9d6e6' }); c += txt(x, 'K', c + 1, b + h * 0.53 + z * 0.3, { s: z * 0.72, w: 800, c: '#c9d6e6' }) + 1; txt(x, ' = ' + fine(M, 2), c, b + h * 0.53, { s: z, w: 800, c: pickW() ? YEL : '#fff' }); } { const c = q + txt(x, 'm', q, b + h * 0.82, { s: z, w: 800, c: '#c9d6e6' }); txt(x, ' = ' + r.m + ' kg', c, b + h * 0.82, { s: z, w: 800, c: '#fff' }); } }
+    { const h = (nar ? 42 : 58) * u, w = (nar ? 104 : 150) * u, a = W - w - (nar ? 8 : 12) * u, b = H - h - (nar ? 8 : 11) * u, z = (nar ? 12 : 14.5) * u; card(x, a, b, w, h, CYA); txt(x, 'His speed', a + 14 * u, b + h * 0.3, { s: z, w: 800, c: CYA }); txt(x, f(G.state === 'over' ? 0 : here.v) + ' m/s', a + 14 * u, b + h * 0.7, { s: z * 1.12, w: 800, c: '#fff' }); }
+    { /* free-body diagram, tilted with the snow he is on */
+      const roof = Math.min(dy - 134 * ks - 22 * ks, r.n === 3 && nar ? 1e9 : 1e9), w = (nar ? 124 : 184) * u, h = Math.min((nar ? 122 : 200) * u, roof - bar - (nar ? 10 : 18) * u), a = W - w - (nar ? 8 : 12) * u, b = bar + (nar ? 7 : 11) * u; if (h > 60) {
+        card(x, a, b, w, h, GRN); const at2 = here.s > 0, z = (nar ? 11.5 : 14) * u, over = G.state === 'over', name = G.crash ? 'Forces: in the snow' : over ? p.stuck ? 'Forces: at rest' : 'Forces: stopped' : at2 ? r.phi > 0 ? 'Forces: going up' : r.phi < 0 ? 'Forces: second hill' : 'Forces: level snow' : 'Forces on the hill'; txt(x, name, a + 14 * u, b + (nar ? 12 : 16) * u, { s: z, w: 800, c: GRN });
+        const head = (nar ? 21 : 27) * u, q = (h - head) / 2 - (nar ? 5 : 8) * u, bb = (nar ? 13 : 19) * u, sc = q - bb * 0.5, cx = a + w * 0.5, cy = b + head + (h - head) / 2 - 1, C1 = Math.cos(A), S1 = Math.sin(A), rest = over && !G.crash, along = Math.abs(sin(A / D)), Fk = rest ? along : M * C1, dir = rest ? (A > 0 ? -1 : A < 0 ? 1 : 0) : -1;
+        /* in units of mg. At rest, static friction balances gravity's part along the snow */
+        const fa = (ux, uy, L, c, lw) => force(x, cx + ux * bb * 0.72, cy + uy * bb * 0.72, ux, uy, L, c, lw), lw = (nar ? 3.6 : 5) * u, FS = (nar ? 12.5 : 15.5) * u; const l0 = sc - bb * 0.22; fa(0, 1, l0, ORG, lw); fa(S1, -C1, l0 * C1, CYA, lw); if (Fk * l0 > 1.5 && dir && !G.crash) fa(C1 * dir, S1 * dir, Math.max(l0 * Fk, 3), RED, lw);
+        x.save(); x.translate(cx, cy); x.rotate(A); box(x, -bb * 0.72, -bb * 0.72, bb * 1.44, bb * 1.44, 2, '#22314a', 1.8, '#f4f7fb'); txt(x, 'm', 0, 1, { a: 'center', s: z, w: 800, c: '#fff' }); x.restore();
+        sym(x, 'F', 'g', cx + (nar ? 10 : 11) * u, cy + bb * 0.72 + l0 * 0.72, { s: FS, c: ORG, w: 800 }); sym(x, 'F', 'N', cx + S1 * (bb * 0.72 + l0 * C1 * 0.74) + (nar ? 11 : 12) * u, cy - C1 * (bb * 0.72 + l0 * C1 * 0.74), { s: FS, c: CYA, w: 800 });
+        if (Fk > 0.01 && dir && !G.crash) { const l = bb * 0.72 + Math.max(l0 * Fk, 3) + 7 * u; sym(x, 'F', rest ? 'S' : 'K', cx + C1 * dir * l, cy + S1 * dir * l + (dir < 0 ? A > 0.2 ? -3 * u : 0 : 0), { s: FS, c: RED, w: 800, a: dir < 0 ? 'right' : 'left' }); }
+      } }
+    if (G.state === 'go' && window.TimeBar) TimeBar(G.plan.T - G.t, G.plan.T);
+    Game.banner(x, W, nar, bar);
+    /* givens for screen readers and full words; the working only after a win */
+    const row = [['Length of the hill', f(r.L) + ' m'], ['Slope of the hill θ', pickS() && G.state === 'set' ? 'you pick' : f(T, 0) + '°'], [r.phi > 0 ? 'Up the second hill to the middle of the booth' : r.phi < 0 ? 'Down the second hill to the middle of the booth' : 'Level snow to the middle of the booth', f(r.D) + ' m'], ...(r.phi ? [['Slope of the second hill', f(Math.abs(r.phi), 0) + '° ' + (r.phi > 0 ? 'up' : 'down')]] : []), ...(r.n === 3 ? [['Radar speed', f(r.vb) + ' m/s']] : [])], win = G.state === 'over' && G.won;
+    Kit.tiles($('gout'), win ? [['a on the hill', f(p.a1, 2) + ' m/s² [down the hill]'], ['Speed at the bottom', f(p.v1) + ' m/s'], [r.phi ? 'a on the second hill' : 'a on level snow', f(Math.abs(p.a2), 2) + (r.phi > 0 ? ' m/s² [down the hill]' : r.phi < 0 ? ' m/s² [up the hill]' : ' m/s² [backward]')], ['Stops after', f(p.stop) + ' m']] : row, win ? 'On the hill, ma = mg sin θ − μ<sub>K</sub>mg cos θ. Every force has an m in it, so his mass doesn’t matter.' : '');
+  }
+  $('ggo').onclick = () => { if (G.state === 'go' && !G.early || !G.r) return; if (G.state === 'over' || G.early) { if (G.won) deal((G.n + 1) % 4); else if (G.tries > 1) deal(G.n); else ready(); return; } G.plan = plan(G.r, th(), mu()); G.state = 'go'; G.t = 0; G.end = 0; G.rate = G.plan.T > 12 ? Math.ceil(G.plan.T / 7) : 1; if (G.plan.stuck) return judge(); if (G.rate > 1) Game.say(`He’s crawling, so this plays at ${G.rate} times real speed.`); }; /* a crawl is sped up, and says so */
+  $('gnew').onclick = () => { if (G.state !== 'go' || G.early) deal(G.n); }; document.querySelectorAll('#gseg button').forEach(b => { b.onclick = () => deal(+b.dataset.v); });
+  /* sounds of its own: skis hissing and squeaking over packed snow, and a body landing in a snowbank */
+  if (Sfx.bank) {
+    const low = (o, R, hz, amp, n) => { let a = 0, b = 0, c = 0; const m = 1 - Math.exp(-TAU * hz[1] / R), l = 1 - Math.exp(-TAU * hz[0] / R); for (let i = 0; i < o.length; i++) { a += m * (n() - a); b += m * (a - b); c += l * (b - c); o[i] += (b - c) * amp(i / R) * Math.sqrt(R / (4 * hz[1])); } };
+    Sfx.bank.snow = { s: 4, top: 0.2, loop: 1, make(o, R, k, n) { const w = q => 0.5 + 0.5 * Math.sin(TAU * q); low(o, R, [90, 420], t => 0.75 + 0.3 * w(t * 0.75), n); low(o, R, [350, 1300], t => 0.16 + 0.26 * w(t * 0.5) * w(t * 1.25 + 0.3), n); for (let i = 0; i < 150; i++) { const at = Math.round(3.95 * R * Math.abs(n())), d = R * (0.004 + 0.012 * Math.abs(n())), f0 = 260 + 700 * Math.abs(n()), a = 0.07 + 0.2 * n() ** 2; for (let j = 0; j < d * 6 && at + j < o.length; j++) o[at + j] += a * Math.sin(Math.min(1, j / 40) * Math.PI / 2) * Math.exp(-j / d) * Math.sin(TAU * f0 * j / R) * (0.6 + 0.6 * n()); } } };
+    Sfx.bank.pow = { s: 0.9, top: 0.34, soft: 0.5, make(o, R, k, n) { let w = 0; for (let i = 0; i < o.length; i++) { const t = i / R; w += TAU * (58 + 70 * Math.exp(-t / 0.05)) / R; o[i] += 0.9 * Math.min(1, t / 0.004) * Math.exp(-t / 0.11) * Math.sin(w); } low(o, R, [80, 700], t => 1.1 * Math.min(1, t / 0.006) * Math.exp(-t / 0.13), n); low(o, R, [250, 1500], t => t < 0.12 ? 0 : 0.2 * Math.min(1, (t - 0.12) / 0.08) * Math.exp(-(t - 0.12) / 0.2), n); } };
+  }
+  Sfx.use('snow', 'pow', 'ding', 'sip');
+  Game.setup({ canvas: 'view', aria: 'Mr. Li on skis at the top of a snowy hill, with a coffee stand on the snow past the bottom and a free-body diagram of the forces on him.', leave() { G.r = null; Sfx.cut(); } });
+  return Object.assign(S, { G, plan, at, make, good, slips, count, deal, ready, play });
+})();
+const play = Ski.play;
+
+Kit.loop((dt, now) => {
+  if (Game.on) return play(dt, now);
+  const { x, W, H, nar } = Kit.fit($('view'), 0.62, 1, 600); Kit.back(x, W, H);
+  const th = val('ia') * D, m = val('im'), ms = val('is'), mk = val('ik');
+  $('iao').textContent = f(val('ia')) + '°'; $('imo').textContent = f(m) + ' kg'; $('iso').textContent = f(ms, 2); $('iko').textContent = f(mk, 2); $('pair').textContent = SURF[IN.k][2];
+  const Fg = m * g0, FN = Fg * Math.cos(th), Fp = Fg * Math.sin(th), Fmax = ms * FN, Lm = 5;
+  /* ramp: top at the left */
+  const base = nar ? H * 0.38 : H - 42, bs = nar ? 44 : 66, rw = Math.min(nar ? W * 0.86 : W * 0.55, (base - bs * 1.25 - (nar ? 6 : 26)) / Math.max(Math.tan(th), 0.01)), ox = W * 0.04, len = rw / Math.cos(th), top = { x: ox, y: base - len * Math.sin(th) }, bot = { x: ox + rw, y: base };
+  const s0 = bs * 0.62 + Math.sin(th) * 4, sEnd = Math.max(0.05, Lm - (s0 + bs * 0.6) / (len / Lm));
+  let a = 0, Ff, st;
+  if (IN.wait > 0) { IN.wait -= dt; if (IN.wait <= 0) IN.s = IN.v = 0; }
+  if (IN.v > 0.001 || Fp > Fmax + 1e-9) {
+    a = g0 * (Math.sin(th) - mk * Math.cos(th)); Ff = mk * FN; st = 'K';
+    if (IN.wait <= 0) { IN.v = Math.max(0, IN.v + a * dt); IN.s += IN.v * dt; if (mk && IN.v) Sfx.hold(mk < 0.1 ? 'glide' : mk < 0.55 ? 'drag' : 'rubber', Math.min(1, 0.3 + IN.v / 3) * (mk < 0.1 ? 0.5 : 0.65 + 0.35 * mk), 0.85 + IN.v / 25); { const z = IN.v * IN.v + 2 * a * (sEnd - IN.s); Sfx.soon('stop', 'knock', IN.s >= sEnd ? 0 : z < 0 ? 9 : Math.abs(a) < 1e-6 ? (sEnd - IN.s) / IN.v : (Math.sqrt(z) - IN.v) / a, { k: Math.sqrt(Math.max(0, z)) / 8 }); } if (IN.s >= sEnd) { IN.s = sEnd; IN.v = 0; IN.wait = 1.2; } }
+  } else { Ff = Fp; st = 'S'; }
+  line(x, [[0, base + 16], [nar ? W : W * 0.63, base + 16]], '#3a4964', 2);
+  ramp(x, top, bot, base, th, len, IN.k, !window.Lab || Lab.show('is') ? (ms + mk) / 2 * 9 : 4);
+  const along = IN.s / sEnd * (len - s0 - bs * 0.6) + s0; x.save(); x.translate(top.x + Math.cos(th) * along, top.y + Math.sin(th) * along); x.rotate(th); crate(x, bs, m, IN.k); x.restore();
+  if (th > 2 * D) { const r = Math.min(40, rw * 0.55); x.strokeStyle = C.TX; x.lineWidth = 1.6; x.beginPath(); x.arc(bot.x, bot.y, r, Math.PI, Math.PI + th); x.stroke(); if (th > 20 * D && rw > 84) txt(x, 'θ', bot.x - 56 * Math.cos(th / 2), bot.y - 56 * Math.sin(th / 2) + 2, { a: 'center', w: 700, s: 15 }); else { const a0 = bot.x + (th > 40 * D ? 16 : 10), b0 = bot.y - (th > 40 * D ? -4 : 9); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = '#0b1322'; x.font = '700 15px "Hanken Grotesk",system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.strokeText('θ', a0, b0); txt(x, 'θ', a0, b0, { w: 700, s: 15 }); } }
+  const say = st === 'S' ? (Fp < 0.05 ? 'At rest on a level ramp' : 'At rest: static friction holds it') : mk > 0 ? 'Sliding: kinetic friction' : 'Sliding with no friction';
+  txt(x, say, nar ? W - 14 : W * 0.62, nar ? 16 : 22, { a: 'right', s: 14, w: 700, c: st === 'S' ? C.GN : C.YE });
+  /* free-body diagram */
+  const P = nar ? { x: 8, y: H * 0.38 + 24, w: W - 16, h: H * 0.62 - 32 } : { x: W * 0.64, y: 40, w: W * 0.34, h: H - 60 }, bb = nar ? 42 : 54, q = Math.sqrt((m - 1) / 19), fx = P.x + P.w / 2, fy = P.y + P.h * (nar ? 0.48 : 0.5);
+  const sc = Math.min(P.h * 0.5 - bb * 0.62 - (nar ? 15 : 52), P.w * 0.42) / Fg * (nar ? mix(0.76, 1, q) : mix(0.58, 1, q)); /* a heavier crate draws longer arrows */
+  Kit.panel(x, P.x, P.y, P.w, P.h, 'Free-body diagram');
+  const u = [Math.cos(th), Math.sin(th)], n = [Math.sin(th), -Math.cos(th)];
+  const put = (vx, vy, col, dash) => { const l = Math.hypot(vx, vy); if (l < 4) return null; const o = bb * 0.62, a0 = fx + vx / l * o, b0 = fy + vy / l * o; x.save(); if (dash) x.setLineDash([4, 4]); arrow(x, a0, b0, a0 + vx, b0 + vy, col, 3); x.restore(); return [a0 + vx, b0 + vy]; };
+  if ($('icm').checked && th > 3 * D) {
+    const e1 = put(u[0] * Fp * sc, u[1] * Fp * sc, 'rgba(255,159,67,.75)', 1), e2 = put(-n[0] * FN * sc, -n[1] * FN * sc, 'rgba(255,159,67,.75)', 1);
+    if (e1) { if (th < 18 * D) txt(x, 'mg sin θ', e1[0] + 8, e1[1] + 3, { s: 12, c: '#ffc58a' }); else txt(x, 'mg sin θ', Math.min(P.x + P.w - 30, e1[0] + 6), e1[1] + 14, { a: 'center', s: 12, c: '#ffc58a' }); }
+    if (e2) txt(x, 'mg cos θ', e2[0] - (th < 14 * D ? 8 : 2), e2[1] + (th < 14 * D ? -4 : 12), { a: 'right', s: 12, c: '#ffc58a' });
+  }
+  const eg = put(0, Fg * sc, C.OR); sym(x, 'F', 'g', eg[0] + (th > 45 * D ? -9 : 9), eg[1] - 4, { c: C.OR, s: 15, a: th > 45 * D ? 'right' : 'left' });
+  const en = put(n[0] * FN * sc, n[1] * FN * sc, C.CY); sym(x, 'F', 'N', en[0] + 8, en[1] + 2, { c: C.CY, s: 15 });
+  const ef = put(-u[0] * Ff * sc, -u[1] * Ff * sc, C.RD); if (ef) sym(x, 'F', st, ef[0] - 8, ef[1] - (th > 40 * D ? 2 : 12), { c: C.RD, s: 15, a: 'right' });
+  x.save(); x.translate(fx, fy); x.rotate(th); x.fillStyle = '#1b2333'; x.fillRect(-bb / 2, -bb / 2, bb, bb); x.strokeStyle = C.TX; x.lineWidth = 2; x.strokeRect(-bb / 2, -bb / 2, bb, bb); txt(x, f(m) + ' kg', 0, 1, { a: 'center', w: 800, s: 12 }); x.restore();
+  Kit.tiles($('out'), [['F<sub>g</sub> = mg', f(Fg) + ' N'], ['F<sub>N</sub> = mg cos θ', f(FN) + ' N'], ['F<sub>g∥</sub> = mg sin θ', f(Fp) + ' N'], ['F<sub>S,max</sub> = μ<sub>S</sub>F<sub>N</sub>', f(Fmax) + ' N'],
+    ['Friction now', f(Ff) + ' N (F<sub>' + st + '</sub>)'], ['Acceleration', st === 'S' ? '0 m/s²' : f(Math.max(0, a), 2) + ' m/s² [down the ramp]'], ['Starts sliding above', f(Math.atan(ms) / D) + '°', 1]],
+    'It slides when mg sin θ > μ<sub>S</sub>F<sub>N</sub>. Then ΣF = mg sin θ − μ<sub>K</sub>F<sub>N</sub> = ma.');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'im', from: 3, to: 15, base: { is: 0.5, ik: 0.3, ia: 20 }, read: 'Starts sliding', name: 'the angle where it starts to slide', say: 'The crate gets heavier, from 3.0 kg to 15.0 kg.' },
+    { control: 'ia', from: 10, to: 25, base: { is: 0.6, ik: 0.4, im: 5 }, read: 'Friction now', name: 'the friction force on the crate', say: 'The ramp tilts from 10° to 25°, and the crate stays at rest.' },
+    { control: 'im', from: 3, to: 15, base: { is: 0.4, ik: 0.3, ia: 35 }, read: 'Acceleration', name: 'the acceleration of the sliding crate', say: 'The crate gets heavier, from 3.0 kg to 15.0 kg.' },
+  ],
+  mystery: { control: 'is', name: 'the coefficient of static friction μ<sub>S</sub>', min: 0.2, max: 0.9, also: { ik: v => Math.round(v * 60) / 100 }, lock: ['#surf'], base: { ia: 5 }, hide: ['FS,max', 'Starts sliding'], how: 'Tilt the ramp slowly until the crate slips. Use that angle to work it out.' },
+  real: { 'Acceleration': 0.03, 'Starts sliding': { abs: 0.5 } },
+  table: { skip: ['gs', 'gw'], first: [{ name: 'Surface', get: () => Lab.picked('#surf button') }], read: ['Fg', 'FN', 'Fg∥', 'FS,max', 'Friction now', 'Acceleration', 'Starts sliding'] },
+});
+</script>
+</body>
+</html>
