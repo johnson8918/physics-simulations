@@ -1,3 +1,10 @@
-<!doctype html><html><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Look</title><style>body{margin:0;display:flex;gap:16px;background:#999}iframe{border:0;height:844px;flex:none;background:#fff}</style></head><body><script>
-const q=new URLSearchParams(location.search);for(const w of (q.get('w')||'390').split(','))for(const p of q.getAll('phone')){const f=document.createElement('iframe');f.style.width=w+'px';f.src=p;f.allow='fullscreen';document.body.append(f)}
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta charset="utf-8"><title>Labels</title><style>body{margin:2px;font:11px monospace}pre{margin:0}iframe{border:1px solid #888}canvas{margin:2px}</style></head><body><pre id="o">wait</pre><div id="f"></div><script>
+/* the slider's words against the 3 digits note and the number box, every level, both pages, 390 and 360 px; then one flight with the twin */
+const o=document.getElementById('o'),slp=t=>new Promise(r=>setTimeout(r,t)),L=[];
+const load=(u,w)=>new Promise(r=>{const i=document.createElement('iframe');i.width=w;i.height=560;f.append(i);i.onload=()=>{i.contentWindow.addEventListener('error',e=>L.push('ERROR '+e.message));setTimeout(()=>r(i),2600)};i.src=u});
+const start=async i=>{const b=[...i.contentDocument.querySelectorAll('button')].find(b=>/^\s*Start\s*$/.test(b.textContent)&&b.offsetWidth);b&&b.click();await slp(700)};
+(async()=>{await Promise.all([['sph3u/distance-or-displacement',390],['sph3u/distance-or-displacement',360],['sph4u/displacement-around-a-corner',390],['sph4u/displacement-around-a-corner',360]].map(async([p,w])=>{const i=await load(p+'.html?z='+Date.now()+'#game',w),D=i.contentDocument;await start(i);
+for(const b of D.querySelectorAll('#gseg button')){b.click();await slp(350);const c=[...D.querySelectorAll('.ds>.ctl')].find(c=>c.offsetWidth&&!c.hidden);if(!c){L.push(p.slice(0,5)+w+' '+b.dataset.v+' no slider');continue}
+const l=c.querySelector('label'),g=D.createRange();g.selectNodeContents(l);const a=g.getBoundingClientRect(),y=c.querySelector('.ty').getBoundingClientRect(),h=c.querySelector('.ty-h'),hs=h&&i.contentWindow.getComputedStyle(h,'::after').content;L.push(p.slice(0,5)+' '+w+' level '+(+b.dataset.v+1)+': "'+l.textContent.trim()+'" '+a.width.toFixed(0)+' px, '+(y.left-a.right).toFixed(0)+' px to the box, lines '+Math.round(a.height/16)+', note '+hs);o.textContent=L.join('\n')}
+D.querySelectorAll('#gseg button')[0].click();i.contentWindow.scrollTo(0,300)}));o.textContent=L.join('\n')+'\nDONE'})()
 </script></body></html>
