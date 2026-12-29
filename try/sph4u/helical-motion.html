@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=95"></script>
-<script src="../assets/site.js?v=159"></script>
+<script src="../assets/site.js?v=160"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
@@ -186,6 +186,11 @@ window.__helix = { get plan() { return P; }, S, view, vsym }; /* for the checks 
 <script src="../assets/levels.js?v=13"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/onpic.js?v=1"></script>
+<script src="../assets/people.js?v=9"></script>
+<script src="../assets/ink.js?v=5"></script>
+<script src="../assets/walker.js?v=5"></script>
+<script src="../assets/polar.js?v=1"></script>
+<script src="../assets/aurora-end.js?v=1"></script>
 <script>
 /* Light the aurora: a charge spirals down Earth's field and has to pass through three patches of oxygen */
 {
@@ -264,12 +269,12 @@ function fresh() {
   K.lit = [0, 0, 0]; aim(); $('gnew').hidden = false;
 }
 function start(n) {
-  LV = n; $('gseg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n)); $('gnote').textContent = NOTES[n];
+  K.row = 0; LV = n; $('gseg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n)); $('gnote').textContent = NOTES[n];
   ['gvp', 'gvl'].forEach((id, i) => { const q = SET[n][i], e = $(id), c = e.closest('.ctl'); c.hidden = !q; if (!q) return; const l = c.querySelector('label span'); if (l.innerHTML !== q[0]) l.innerHTML = q[0]; e.min = q[1]; e.max = q[2]; e.step = q[3]; K.quiet = true; Game.set(id, q[4]); K.quiet = false; });
   K.way = 1; $('gway').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', !i)); fresh();
 }
-Sfx.use('ding', 'claps');
-function aim() { if (window.Over) Over.clear(); K.early = false; K.st = 'aim'; K.t = 0; K.lit = [0, 0, 0]; $('ggo').textContent = 'Launch'; Game.say(`Level ${LV + 1} of 5: ${ASK[LV](R)}`); }
+Sfx.use('ding', 'claps', 'tick', 'toggle', 'snowstep', 'sip', 'snap', 'clunk');
+function aim() { if (window.Over) Over.clear(); K.kind = null; K.early = false; K.st = 'aim'; K.t = 0; K.lit = [0, 0, 0]; $('ggo').textContent = 'Launch'; Game.say(`Level ${LV + 1} of 5: ${ASK[LV](R)}`); }
 function go() {
   if (K.st === 'fly' && !K.early) return; K.early = false; $('ggo').textContent = 'Launch'; if (K.st === 'done' && K.win) { start((LV + 1) % 5); return; }
   const [a, b] = raw(), J = judge(R, a, b, K.way); K.got = [a, b]; K.F = J.F; K.Fs = J.Fs; K.hits = J.hits; K.win = J.win; K.st = 'fly'; K.t = 0; K.lit = [0, 0, 0]; Game.say('');
@@ -286,19 +291,15 @@ function why(R, F) {
 }
 /* soon: it has gone past a patch without touching it, so Launch again comes back and the charge spirals on (Johnson, Dec 28). It counts then, and not again at the end */
 const passed = () => !K.win && K.st === 'fly' && !K.early && K.t > K.F.when(deepOf(R, K.hits.indexOf(null)) + TALL * R.p) + 0.2 * K.F.T;
-function over(soon) { if (K.early) { K.early = false; K.st = 'done'; K.t = 0; return; } if (soon) K.early = true; else { K.st = 'done'; K.t = 0; } Game.done(K.win); if (K.win) Sfx.play('claps', { gain: 0.7 }); Game.say(`Level ${LV + 1} of 5: ` + (K.win ? 'You lit the aurora!' : why(R, K.F)), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? LV < 4 ? 'Next level' : 'Play again' : 'Launch again'; $('gnew').hidden = K.win; if (K.win && LV === 4 && window.Over) Over.end({ won: true, after: 3 }); }
+function over(soon) { if (K.early) { K.early = false; K.st = 'done'; K.t = 0; return; } if (soon) K.early = true; else { K.st = 'done'; K.t = 0; } Game.done(K.win); if (K.win) Sfx.play('claps', { gain: 0.7 }); Game.say(`Level ${LV + 1} of 5: ` + (K.win ? 'You lit the aurora!' : why(R, K.F)), K.win ? 'win' : 'miss'); $('ggo').textContent = K.win ? LV < 4 ? 'Next level' : 'Play again' : 'Launch again'; $('gnew').hidden = K.win; K.row = K.win ? 0 : (K.row || 0) + 1; K.kind = K.win ? LV === 4 ? 'win' : null : K.row >= 3 ? 'lose' : null; /* the endings in aurora-end.js: level 5 won, or three misses in a row */
+  if (K.kind && window.Over) { const kind = K.kind, after = () => K.st === 'done' && (reduce || K.t > AuroraEnd.long[kind]); if (K.win) Over.end({ won: true, after }); else { K.row = 0; Over.end({ won: false, after, label: 'Try again', score: why(R, K.F).replace(/^Missed[:.] (.)/, (_, c) => c.toUpperCase()), again: aim }); } } }
 const moved = () => { if (K.quiet || !R) return; if (K.st === 'fly' || (K.st === 'done' && !K.win)) aim(); };
 $('ggo').onclick = go; $('gnew').onclick = fresh; for (const i of ['gvp', 'gvl']) $(i).addEventListener('input', moved); $('gseg').querySelectorAll('button').forEach((b, i) => { b.onclick = () => start(i); });
 Kit.seg($('gway'), v => { K.way = +v; moved(); }); $('view').closest('.stage').append($('gway')); const pick = OnPic('gway', 'view');
 
 /* ---------- the drawings ---------- */
 const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-/* a spruce with snow on it, h high, standing at (a, b) */
-function spruce(g, a, b, h, far) {
-  const c = far ? ['#1b3350', '#2b4a6b'] : ['#1d4a4a', '#143638'], sn = far ? '#5f7f9f' : '#e6f0f8', n = far ? 3 : 4; g.fillStyle = far ? '#16283f' : '#4a3328'; g.fillRect(a - h * 0.03, b - h * 0.12, h * 0.06, h * 0.12);
-  for (let i = 0; i < n; i++) { const y = b - h * 0.1 - i * h * 0.21, w = h * (0.27 - i * 0.052), top = y - h * 0.34, sk = h * 0.018; g.beginPath(); g.moveTo(a, top); g.quadraticCurveTo(a + w * 0.3, y - h * 0.12, a + w, y); g.quadraticCurveTo(a + w * 0.62, y - sk, a + w * 0.45, y + sk); g.quadraticCurveTo(a + w * 0.12, y - sk, a - w * 0.1, y + sk); g.quadraticCurveTo(a - w * 0.45, y - sk, a - w * 0.58, y + sk); g.quadraticCurveTo(a - w * 0.7, y - sk, a - w, y); g.quadraticCurveTo(a - w * 0.3, y - h * 0.12, a, top); g.closePath(); g.fillStyle = i % 2 ? c[1] : c[0]; g.fill(); if (!far) { g.strokeStyle = '#0c2028'; g.lineWidth = 1.2; g.stroke(); }
-    g.beginPath(); g.moveTo(a, top); g.quadraticCurveTo(a - w * 0.3, y - h * 0.12, a - w, y); g.quadraticCurveTo(a - w * 0.52, y - h * 0.075, a - w * 0.34, y - h * 0.05); g.quadraticCurveTo(a - w * 0.22, y - h * 0.12, a - w * 0.05, y - h * 0.1); g.quadraticCurveTo(a + w * 0.08, y - h * 0.18, a, top); g.fillStyle = sn; g.fill(); }
-}
+const { bear, cabin, spruce } = Polar; /* the bears, the cabin and the trees are in polar.js, for other pages too */
 /* the sky, painted once: flat bands and stars. No stars behind the words */
 function sky(g, W, H, G0, nar) {
   const r = rnd(29); g.fillStyle = '#0a1230'; g.fillRect(0, 0, W, H);
@@ -316,66 +317,6 @@ function land(g, W, H, G0, nar) {
   const S = H - G0, snow = a => G0 + S * (nar ? 0.42 : 0.4) - S * 0.12 * Math.sin(a / W * 5.2 + 0.5) - 2 * Math.sin(a / 37), q = [[0, H]]; for (let a = 0; a <= W + 6; a += 6) q.push([a, snow(a)]); q.push([W, H]); poly(q, '#dbe8f4'); g.strokeStyle = '#ffffff'; g.lineWidth = 2.4; g.beginPath(); q.slice(1, -1).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
   poly((() => { const z = [[0, H]]; for (let a = 0; a <= W + 6; a += 6) z.push([a, H - S * 0.2 + S * 0.08 * Math.sin(a / W * 7 + 2)]); z.push([W, H]); return z; })(), '#c3d6e9'); for (let i = 0; i < W / 26; i++) { const a = r() * W, b = mix(snow(a) + 10, H - 4, r()); g.strokeStyle = '#a9c1da'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + 7, b - 3, a + 14, b); g.stroke(); }
   return snow;
-}
-/* a log cabin, w wide, with its floor at (a, b) in the middle */
-function cabin(g, a, b, w) {
-  const h = w * 0.42, o = (c, l = 1.6) => { g.strokeStyle = c; g.lineWidth = l; g.stroke(); }; g.lineJoin = 'round';
-  g.fillStyle = '#6d4a4a'; g.beginPath(); g.rect(a + w * 0.2, b - h * 2.02, w * 0.12, h * 0.7); g.fill(); o('#241722'); g.fillStyle = '#f3f8fd'; g.beginPath(); g.roundRect(a + w * 0.18, b - h * 2.1, w * 0.16, h * 0.14, 3); g.fill(); o('#241722', 1.2);
-  g.fillStyle = '#8a5a3c'; g.beginPath(); g.rect(a - w * 0.42, b - h, w * 0.84, h); g.fill(); g.strokeStyle = '#5a3626'; g.lineWidth = 1.4; g.beginPath(); for (let i = 1; i < 5; i++) { g.moveTo(a - w * 0.42, b - h * i / 5); g.lineTo(a + w * 0.42, b - h * i / 5); } g.stroke(); g.beginPath(); g.rect(a - w * 0.42, b - h, w * 0.84, h); o('#241722');
-  g.beginPath(); g.moveTo(a - w * 0.55, b - h * 0.92); g.lineTo(a - w * 0.3, b - h * 1.72); g.lineTo(a + w * 0.3, b - h * 1.72); g.lineTo(a + w * 0.55, b - h * 0.92); g.quadraticCurveTo(a + w * 0.45, b - h * 0.78, a + w * 0.32, b - h * 0.9); g.quadraticCurveTo(a + w * 0.18, b - h * 0.74, a + w * 0.02, b - h * 0.9); g.quadraticCurveTo(a - w * 0.14, b - h * 0.76, a - w * 0.28, b - h * 0.9); g.quadraticCurveTo(a - w * 0.42, b - h * 0.76, a - w * 0.55, b - h * 0.92); g.closePath(); g.fillStyle = '#f3f8fd'; g.fill(); o('#241722');
-  for (const u of [-0.28, 0.14]) { g.fillStyle = '#ffd66b'; g.beginPath(); g.rect(a + u * w, b - h * 0.64, w * 0.16, h * 0.34); g.fill(); o('#241722'); g.beginPath(); g.moveTo(a + (u + 0.08) * w, b - h * 0.64); g.lineTo(a + (u + 0.08) * w, b - h * 0.3); g.moveTo(a + u * w, b - h * 0.47); g.lineTo(a + (u + 0.16) * w, b - h * 0.47); o('#7a4a2a', 1.3); }
-  g.fillStyle = '#5b2f2f'; g.beginPath(); g.rect(a - w * 0.07, b - h * 0.62, w * 0.14, h * 0.62); g.fill(); o('#241722'); disc(g, a + w * 0.04, b - h * 0.3, 1.5, '#ffd66b', null); g.fillStyle = '#eaf2fa'; g.beginPath(); g.moveTo(a - w * 0.5, b + 4); g.quadraticCurveTo(a - w * 0.3, b - h * 0.16, a - w * 0.09, b + 1); g.lineTo(a + w * 0.09, b + 1); g.quadraticCurveTo(a + w * 0.3, b - h * 0.18, a + w * 0.52, b + 4); g.closePath(); g.fill();
-}
-/* one bear's arm: from the shoulder s, bending at the elbow e, to the paw p. o.open: the near arm has no line at the shoulder, so it grows out of the body. o.pads: show the paw's pads */
-function arm(x, s, e, p, fill, edge, lw, o) {
-  const at = t => [0, 1].map(i => (1 - t) ** 2 * s[i] + 2 * t * (1 - t) * (2 * e[i] - (s[i] + p[i]) / 2) + t * t * p[i]), L = [], Q = [], N = 24, R = 7.2;
-  for (let i = 0; i <= N; i++) { const t = i / N, [a, b] = at(t), [c, d] = at(t + 0.01), n = Math.hypot(c - a, d - b) || 1, w = 8.6 - 2.8 * ease(t * 1.15), u = (d - b) / n * w, v = -(c - a) / n * w; L.push([a + u, b + v]); Q.push([a - u, b - v]); }
-  const pts = g => g.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)), paw = () => { x.beginPath(); x.arc(p[0], p[1], R, 0, TAU); };
-  /* the outline first, twice as wide, then the fill over its inner half, so the paw joins the wrist with no line between them */
-  x.strokeStyle = edge; x.lineWidth = lw * 2; paw(); x.stroke(); x.lineCap = 'butt'; for (const [g, c] of [[L, o.open ? o.open[0] : 0], [Q, o.open ? o.open[1] : 0]]) { x.beginPath(); pts(g.slice(c)); x.stroke(); } x.lineCap = 'round';
-  x.fillStyle = fill; x.beginPath(); pts([...L, ...Q.slice().reverse()]); x.closePath(); x.fill(); paw(); x.fill();
-  const [a, b] = at(0.86); x.save(); x.translate(...p); x.rotate(Math.atan2(p[1] - b, p[0] - a));
-  if (o.pads) { x.fillStyle = '#5b6b80'; x.beginPath(); x.ellipse(-0.8, 0, 2.5, 3.2, 0, 0, TAU); x.fill(); for (const k of [-0.95, -0.32, 0.32, 0.95]) { x.beginPath(); x.arc(4.4 * Math.cos(k), 4.6 * Math.sin(k), 1.1, 0, TAU); x.fill(); } }
-  else if (!o.tiny) { x.strokeStyle = edge; x.lineWidth = lw * 0.8; for (const k of [-0.38, 0.38]) { x.beginPath(); x.moveTo(R * 0.98 * Math.cos(k), R * 0.98 * Math.sin(k)); x.lineTo(R * 0.55 * Math.cos(k), R * 0.55 * Math.sin(k)); x.stroke(); } }
-  x.restore();
-}
-/* a polar bear sitting in the snow, facing right, 100 high with its seat at (a, b). m.joy: 0 calm to 1 cheering, m.sad: 0 to 1 let down, m.look: how far its head tips up, in radians, m.wave: -1 to 1, m.blink, m.head: size of the head */
-function bear(x, a, b, h, m) {
-  const F = '#f4f8fb', S = '#cfdeeb', E = INK, RD = '#d8434f', DR = '#a92c3b', k = h / 100, w = clamp(h * 0.024, 1, 2) / k, { joy, sad, wave } = m, z = (d, fl, st = E, l = w) => { const p = Game.path(d); if (fl) { x.fillStyle = fl; x.fill(p); } if (st) { x.strokeStyle = st; x.lineWidth = l; x.stroke(p); } }, go = (p, q, u) => [mix(p[0], q[0], u), mix(p[1], q[1], u)], up = wave * 2.6 * joy;
-  x.save(); x.translate(a, b); x.scale(k, k); x.lineJoin = x.lineCap = 'round';
-  /* the tail, then the far arm, behind the body */
-  z('M-29-10C-36-15-41-9-37-4C-34 0-28-1-26-6Z', F);
-  arm(x, [13, -40], go([12, -31], [27, -37 - up * 0.4], joy), go([10, -21], [39, -51 - up], joy), S, E, w, { pads: joy > 0.6, tiny: h < 40 });
-  z('M-28 2C-38-17-34-43-20-56C-11-64 9-65 16-55C25-42 27-20 24 2Z', F);
-  z('M-26.800 0.900C-35.500-18-32-41-20-53C-25-34-24-15-16 0.900Z', S, null);
-  /* the near leg and its foot */
-  z('M-15 2C-23-8-18-25-4-25.500C8-26 14-16 11-6L23-7.500C31-8.500 34 1 27.500 2Z', F); z('M22.500-3.500L24 0M26.500-4L28-0.500', null, E, w * 0.8);
-  /* the head turns on the neck, which goes down into the scarf */
-  x.save(); x.translate(1, -58); x.rotate(-m.look); x.scale(m.head, m.head); x.translate(-1, 58);
-  z('M3-86C0-99 14-102 15-91L13-84Z', S);
-  /* where the neck goes into the scarf, which stays put while the head turns */
-  const N = (p, q) => { const c = Math.cos(m.look), s = Math.sin(m.look), u = (p - 1) / m.head, v = (q + 58) / m.head; return [1 + u * c - v * s, -58 + u * s + v * c]; }, T = N(16, -52), K1 = N(-21, -51), K2 = N(4, -48), n1 = K1.map(v => v.toFixed(2)).join(' ');
-  const open = 0.5 * joy, C0 = [23, -67], r = (p, q) => { const c = Math.cos(open), s = Math.sin(open); return [C0[0] + (p - 23) * c - (q + 67) * s, C0[1] + (p - 23) * s + (q + 67) * c]; }, B = (...q) => x.bezierCurveTo(...r(q[0], q[1]), ...r(q[2], q[3]), ...r(q[4], q[5]));
-  /* inside the mouth, then the tongue */
-  if (open > 0.02) { x.beginPath(); x.moveTo(...C0); x.lineTo(40, -67); const q = r(38, -65.5), n = go([40, -67], q, 0.5); x.quadraticCurveTo(n[0] - 1.5, n[1], ...q); x.closePath(); x.fillStyle = '#7c2436'; x.fill(); x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.save(); x.beginPath(); x.moveTo(...C0); x.lineTo(39, -67); x.lineTo(...r(38, -64)); x.closePath(); x.clip(); x.translate(...C0); x.rotate(open); x.fillStyle = '#ef8d95'; x.beginPath(); x.ellipse(8.4, 0.9, 5, 2.4 * joy, 0, 0, TAU); x.fill(); x.restore(); }
-  /* the lower jaw swings from the corner of the mouth, and the throat follows it */
-  x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); { const p = r(27, -57.4), q = T; x.quadraticCurveTo(...p, ...q); } x.strokeStyle = E; x.lineWidth = w; x.stroke(); x.lineTo(...K2); x.lineTo(12, -70); x.closePath(); x.fillStyle = F; x.fill(); x.beginPath(); x.moveTo(...C0); B(29, -64.8, 36, -65, 40.5, -66.5); B(42.5, -62.8, 39, -60, 34, -59); x.quadraticCurveTo(...r(27, -57.4), ...T); x.stroke();
-  { const d = `M${n1}C-24-72-14-92 5-92C14-92 20-87.500 24-82C32-82 40-80.500 43.500-77C47-73 45-67.500 40-66.500C35-65.500 28-65 23-67`; z(d + `C19-64 16-60 ${K2.map(v => v.toFixed(2)).join(' ')}Z`, F, null); z(d, null); }
-  { const e = N(-9, -49), g = N(-19.5, -51); z(`M${g[0].toFixed(2)} ${g[1].toFixed(2)}C-22-71-16-85-6-89.500C-13-77-12-64 ${e[0].toFixed(2)} ${e[1].toFixed(2)}Z`, S, null); }
-  z('M-13-81C-21-91-10-100-2.500-89C-5-85-9-82-13-81Z', F, null); z('M-13-81C-21-91-10-100-2.500-89', null); z('M-12-84C-15-90-9-93.500-5.500-88.500C-7.500-86-9.500-84.500-12-84Z', '#e3a9ae', null);
-  z('M39.500-79.500C43-81 47.500-78 46-74.500C44-71.500 39.500-73 39-76Z', E, null); if (h > 60) z('M41-77.800C42-78.600 43.200-78.300 43.800-77.600', null, '#8fa3bd', w * 0.6);
-  /* the corner of the mouth, then the eye and brow */
-  if (sad > 0.5) z('M27-66.300C24-66.800 21-65 19.500-62', null, E, w); else z('M23.500-67C21.500-67.500 20.300-69 20-71', null, E, w * 0.9);
-  if (joy > 0.5) { x.fillStyle = 'rgba(240,130,140,.45)'; x.beginPath(); x.ellipse(13.5, -70.5, 4, 2.6, 0, 0, TAU); x.fill(); z('M12.500-77.500C14-82 19-82 20.500-77.500', null, E, w * 1.15); }
-  else if (m.blink) z('M13.500-78C15.500-76.500 18-76.500 20-78', null, E, w * 1.1); else { disc(x, 16.5, -78, 2.7, E, null); disc(x, 17.4, -79, 0.95, '#fff', null); }
-  if (sad > 0.5) z('M11.500-83C14-85.500 16.500-86.500 19.500-86', null, E, w * 0.9);
-  x.restore();
-  /* the scarf: one end hangs down the chest, the rest goes round the neck */
-  z('M11-49C14-44 17-39 18-31.500L9.500-29.500C9-36 6-42 3-47Z', RD); z('M17.300-35L9.300-32.800', null, '#f4f8fb', 2);
-  z('M-24.500-58C-12-48 8-47 20-56C22.500-54 22.500-49.500 20.500-47C8-38.500-14-39.500-26.500-50C-28-53-27-56.500-24.500-58Z', RD); z('M-20-51C-8-43.500 7-43 17-49', null, DR, w * 0.9);
-  /* the near arm, from the shoulder, in front of the scarf */
-  arm(x, [-6, -35.5 + 3 * joy], go([-0.5 - 1.5 * sad, -25], [9, -29 + up * 0.4], joy), go([10.5 - 1.5 * sad, -20 + 2 * sad], [23, -41 + up], joy), F, E, w, { open: joy > 0.4 ? [7, 2] : [9, 6], pads: joy > 0.6, tiny: h < 40 });
-  x.restore();
 }
 /* one curtain of the aurora: pointed rays along a wavy lower edge, in flat steps of colour. up: how far it has spread, 0 to 1 */
 const STEP = [[1, '#b04fc0', 0.16, '#3d6fc4', 0.14], [0.8, '#7c5ce0', 0.2, '#3a86c8', 0.16], [0.6, '#2c9fc4', 0.3, '#2ea6b0', 0.2], [0.42, '#2bd39a', 0.45, '#35c894', 0.28], [0.24, '#5cf08c', 0.65, '#5fe49a', 0.36], [0.08, '#caffb8', 0.8, '#a8f5b4', 0.5]];
@@ -396,21 +337,28 @@ function ball(x, a, b, r, ion) { disc(x, a, b, r + 1.4, '#0a101d', null); disc(x
 function draw(dt, now) {
   const { x, W, H } = simFit($('view'), 0.7, 1.05, 640), nar = W < 600, G0 = Math.round(H * (nar ? 0.81 : 0.775)), now2 = K.now = raw(), [vp, vl] = LV === 2 ? [now2[0] * 1e6 * Math.sin(now2[1] * RAD), now2[0] * 1e6 * Math.cos(now2[1] * RAD)] : LV === 3 ? [R.vp, R.vl] : [now2[0] * 1e6, now2[1] * 1e6], st = K.st;
   ['gvpo', 'gvlo'].forEach((id, i) => { const q = SET[LV][i]; if (q) $(id).textContent = f(now2[i], q[5]) + (q[6] === '°' ? '°' : ' ' + q[6]); });
-  let snow = null; Game.put(x, Game.sheet(x, 'sky', nar + '' + LV, W, H, g => sky(g, W, H, G0, nar)), 0, 0); const paint = Game.sheet(x, 'land', nar, W, H, g => { land.y = land(g, W, H, G0, nar); const a = W * (nar ? 0.8 : 0.79); spruce(g, a - (nar ? 58 : 92), land.y(a - 70) + 8, nar ? 48 : 78); spruce(g, a + (nar ? 40 : 74), land.y(a + 60) + 4, nar ? 42 : 66); cabin(g, a, land.y(a) + (nar ? 9 : 14), nar ? 56 : 88); spruce(g, W * 0.035, land.y(W * 0.035) + 8, nar ? 46 : 74); spruce(g, W * (nar ? 0.5 : 0.47), land.y(W * 0.47) + 5, nar ? 34 : 54); }); snow = land.y;
+  let snow = null; x.globalAlpha = 1; const E = st === 'done' && K.kind ? { kind: K.kind, u: reduce ? 60 : K.t + dt } : null; Game.put(x, Game.sheet(x, 'sky', nar + '' + LV, W, H, g => sky(g, W, H, G0, nar)), 0, 0); const ground = g => { land.y = land(g, W, H, G0, nar); const a = W * (nar ? 0.8 : 0.79); spruce(g, a - (nar ? 58 : 92), land.y(a - 70) + 6, nar ? 48 : 78); spruce(g, a + (nar ? 52 : 84), land.y(a + 60) + 2, nar ? 46 : 76); cabin(g, a, land.y(a) + (nar ? 5 : 7), nar ? 80 : 128); spruce(g, W * 0.035, land.y(W * 0.035) + 8, nar ? 46 : 74); spruce(g, W * (nar ? 0.5 : 0.47), land.y(W * 0.47) + 5, nar ? 34 : 54); }, paint = Game.sheet(x, 'land', nar, W, H, ground); snow = land.y;
+  const CW = nar ? 80 : 128, CA = W * (nar ? 0.8 : 0.79), CB = land.y(CA) + (nar ? 5 : 7), S = E && { W, H, G0, nar, snow, h: nar ? 50 : 78, a: W * 0.2, y: snow(W * 0.2) + (nar ? 20 : 34), cab: { a: CA, b: CB, w: CW }, tree: { a: W * (nar ? 0.5 : 0.47), b: snow(W * 0.47) + 5, h: nar ? 34 : 54 } }, cam = E && AuroraEnd.cam(E.kind, E.u, S); if (E && dt && !reduce) AuroraEnd.sounds(E.kind, E.u);
   /* time */
   if (st === 'fly') K.t += dt / [TURN, TURN, TURN, 1.8, 1][LV] * K.F.T; else K.t += dt; const fly = st === 'fly' ? K.t : st === 'done' ? K.end : 0; if (st !== 'aim') K.hits.forEach((h, k) => { if (h !== null && fly >= h) { if (!K.lit[k] && dt) Sfx.play('ding', { rate: [1, 1.122, 1.26][k] }); /* each patch rings softly as it lights, one step higher */ K.lit[k] += dt; } });
   /* the aurora goes behind the hills: one curtain for each patch that glows */
   const n = K.lit.map(v => ease(v / 1.6)), all = st === 'done' && K.win ? 1 : 0; K.glow = mix(K.glow, all, 1 - Math.exp(-dt * 1.6));
+  if (cam) { x.save(); if (E.kind === 'win') { for (let i = 0; i < 5; i++) { x.globalAlpha = (i ? 0.15 : 0.62) * ease(E.u / 2); x.fillStyle = i ? '#c4ffe0' : '#6ff0bf'; x.beginPath(); x.moveTo(W, H); x.lineTo(0, H); for (let a = 0; a <= W + 10; a += 10) x.lineTo(a, i ? (G0 - cam.rise) * i * 0.2 + 5 * Math.sin(a / 90 + i * 1.7) : 0); x.fill(); } x.globalAlpha = 1; } x.translate(0, -cam.rise); }
   if (n.some(v => v > 0)) { curtain(x, W, G0 * 0.6, G0 * 0.44, 0.4, now, n[0], 0); curtain(x, W, G0 * 0.76, G0 * 0.5, 2.1, now, n[1], 0); curtain(x, W, G0 * 0.9, G0 * (0.56 + 0.08 * K.glow), 4, now, n[2], 1); }
-  Game.put(x, paint, 0, 0); { const a = 0.08 * n[0] + 0.05 * n[1] + 0.07 * K.glow; if (a > 0.002) { x.save(); x.globalAlpha = a; x.fillStyle = '#4dff98'; x.fillRect(0, G0 + 5, W, H); x.restore(); } }
+  if (cam) { if (E.kind === 'win') { x.globalAlpha = 0.14 * ease(E.u / 2); x.fillStyle = '#c9ffd6'; x.fillRect(0, 0, W, H + cam.rise); } x.restore(); AuroraEnd.land(x, S, cam, ground); x.save(); cam.go(x); } else Game.put(x, paint, 0, 0);
+  { const a = 0.08 * n[0] + 0.05 * n[1] + 0.07 * K.glow; if (a > 0.002) { x.save(); x.globalAlpha = a; x.fillStyle = '#4dff98'; x.fillRect(0, G0 + 5, W, H); x.restore(); } }
   /* smoke from the cabin */
-  { const a = W * (nar ? 0.8 : 0.79) + (nar ? 56 : 88) * 0.26, b = snow(W * (nar ? 0.8 : 0.79)) + (nar ? 9 : 14) - (nar ? 56 : 88) * 0.9, k = nar ? 0.65 : 1; for (let i = 0; i < 4; i++) { const u = ((reduce ? 0.3 : now * 0.16) + i / 4) % 1; x.globalAlpha = 0.5 * Math.sin(u * Math.PI); disc(x, a + (10 * u + 5 * Math.sin(u * 5 + i)) * k, b - 34 * u * k, (3 + 6 * u) * k, '#c7d6e6', null); } x.globalAlpha = 1; }
+  { const a = CA + CW * 0.26, b = CB - CW * 0.9, k = nar ? 0.8 : 1.25; for (let i = 0; i < 4; i++) { const u = ((reduce ? 0.3 : now * 0.16) + i / 4) % 1; x.globalAlpha = 0.5 * Math.sin(u * Math.PI); disc(x, a + (10 * u + 5 * Math.sin(u * 5 + i)) * k, b - 34 * u * k, (3 + 6 * u) * k, '#c7d6e6', null); } x.globalAlpha = 1; }
   { /* the bears watch the charge, cheer for a win and droop after a miss */
     const M = K.mood, go = (n, v, q) => { M[n] = dt ? mix(M[n], v, 1 - Math.exp(-dt * q)) : M[n]; }, done = st === 'done', q = K.eye || [W * 0.3, 90], h = nar ? 50 : 78, a = W * 0.2, y = snow(a) + (nar ? 20 : 34), t = reduce ? 0 : now;
     go('joy', done && K.win ? 1 : 0, 7); go('sad', done && !K.win ? 1 : 0, 5);
+    const pose = E && [0, 1].map(i => AuroraEnd.pose(E.kind, E.u, i, { joy: M.joy, sad: M.sad, look: M['look' + i], wave: Math.sin(t * 9 + i * 1.3), blink: false, head: i ? 1.14 : 1 }, E.u, reduce)); if (E) { S.held = pose[1].held; AuroraEnd.back(x, E.kind, E.u, S, E.u); }
     for (const [u, r] of [[0, h * 0.42], [h * 0.92, h * 0.26]]) { x.fillStyle = 'rgba(90,120,160,.35)'; x.beginPath(); x.ellipse(a + u, y + 2 + (u ? 4 : 0), r, r * 0.17, 0, 0, TAU); x.fill(); }
-    [[0, 0, h, 1, 0], [h * 0.92, 4, h * 0.56, 1.14, 1]].forEach(([u, v, k, head, i]) => { const tip = clamp(Math.atan2(y - k * 0.75 - q[1], Math.max(20, q[0] - a - u)), 0.12, 0.5), n = 'look' + i; go(n, M.sad > 0.3 && done ? -0.25 : done && K.win ? 0.3 : tip, 6); bear(x, a + u, y + v - (reduce ? 0 : 2.2 * M.joy * Math.abs(Math.sin(t * 5 + i))) * k / 78, k, { joy: M.joy, sad: M.sad, look: M[n], wave: Math.sin(t * 9 + i * 1.3), blink: !reduce && (t + i * 1.7) % 4.3 < 0.13, head }); });
+    [[0, 0, h, 1, 0], [h * 0.92, 4, h * 0.56, 1.14, 1]].forEach(([u, v, k, head, i]) => { const tip = clamp(Math.atan2(y - k * 0.75 - q[1], Math.max(20, q[0] - a - u)), 0.12, 0.5), n = 'look' + i; go(n, M.sad > 0.3 && done ? -0.25 : done && K.win ? 0.3 : tip, 6); if (E) { const p = pose[i]; x.save(); x.translate(a + u, y + v); x.rotate(p.tilt || 0); bear(x, 0, -(p.hop || 0) * k / 100 - (reduce || p.near ? 0 : 2.2 * p.joy * Math.abs(Math.sin(t * 5 + i)) * k / 78), k, p); x.restore(); return; } bear(x, a + u, y + v - (reduce ? 0 : 2.2 * M.joy * Math.abs(Math.sin(t * 5 + i))) * k / 78, k, { joy: M.joy, sad: M.sad, look: M[n], wave: Math.sin(t * 9 + i * 1.3), blink: !reduce && (t + i * 1.7) % 4.3 < 0.13, head }); });
+    if (cam) { x.restore(); AuroraEnd.front(x, E.kind, E.u, S, cam, pose); }
   }
+  x.globalAlpha = 1; /* in an ending the flight and the numbers fade away before the camera moves */
+  if (E) { const v = 1 - ease((E.u - (K.win ? 0.35 : 0.8)) / 0.4); if (v <= 0) { pick(null); if (E.kind === 'win' && E.u < 4) Game.banner(x, W, nar); return; } x.globalAlpha = v; }
 
   /* ---------- the flight, drawn to one scale. A little to the left and down is [out] */
   const F = K.F, big = nar ? 13 : 15.5, top = (nar ? 94 : 96) + (LV === 1 ? nar ? 18 : 26 : 0), s = (G0 - (nar ? 36 : 40) - top) / ((R.k0 + 2) * R.p + TALL * R.p * 1.3), Ap = R.wide * s, infoW = nar ? 134 : 210, free = W - infoW - (nar ? 10 : 24), fun = nar ? 104 : 190, block = Ap + (nar ? 74 : 104);
