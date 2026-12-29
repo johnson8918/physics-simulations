@@ -4,7 +4,7 @@
    Props.bridge(c, X, Y, q, ground, part)  a covered bridge from the side. q: [from, to, deck, roof edge, ridge] in metres, X and Y: metres to pixels, ground(m): the pixel height of the grass. part 'back', then whatever flies through it, then 'front'
    Props.basin(X, Y, l, r, water, land)    the shape of a pond in a hill: from l to r, water: its level (metres), land(m): the pixel height of the grass at m. The next two and the beaver take it
    Props.hollow(c, basin)                  cuts the pond out of the ground that is drawn next. Props.pond(c, basin) then fills it
-   Props.beaver(x, a, b, h, o)             a beaver on its lodge. (a, b): the water under it, h: up to the tip of the stick it holds. o: { shore: the basin, mad, ball: true: it has your ball }
+   Props.beaver(x, a, b, h, o)             a beaver on its lodge. (a, b): the water under it, h: up to the tip of the stick it holds. o: { shore: the basin, mad, ball: true: it has your ball, up: 0 to 1, how far it holds it up, swing: -1 to 1, waves it }
    Props.splash(x, a, b, u, k)             a ball falling into water, u seconds ago
    Props.cart(x, a, b, h, drop, o)         a golf cart with a flat deck in front, facing right. (a, b): a point on the deck, h: the size of a person on it, drop: from the deck to the grass. o: { roll: pixels driven, tilt: the slope in radians, wow }. The gopher from the endings drives
    Props.ceiling(c, l, r, top, y, m)       a low gym ceiling whose underside is at y, m pixels to a metre
@@ -95,11 +95,11 @@ const Props = (() => {
     const k = h * 0.0098, y0 = b - h * 0.4 + 3 * k; x.save(); x.lineCap = x.lineJoin = 'round'; lodge(x, o.shore, a, b, h * 0.4, h * 0.44, k);
     /* the tail lies on the heap behind it */
     x.save(); x.translate(a - 9 * k, y0 + 3 * k); x.rotate(0.45); x.beginPath(); x.ellipse(-10 * k, 0, 11 * k, 5.4 * k, 0, 0, TAU); x.fillStyle = FUR[2]; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); x.beginPath(); for (const i of [-15, -11, -7]) { x.moveTo(i * k, -3.6 * k); x.lineTo((i + 3) * k, 3.6 * k); } x.strokeStyle = '#3d2413'; x.lineWidth = 0.9; x.stroke(); x.restore();
-    const tip = b - h, sx = a, low = y0 - 3 * k; x.save(); x.translate(a - 9.4 * k, y0 - 12 * k); x.scale(k, k); Ends.golf.gopher(x, k, o.mad ? 0.5 : 0.25, o.mad ? 1 : 0, FUR); x.restore();
+    const tip = b - h, sx = a, low = y0 - 3 * k, limb = (p, q, m) => { pen(x, [p, [...m, ...q]], INK, 4.4 * k + 2.6); pen(x, [p, [...m, ...q]], FUR[0], 4.4 * k); disc(x, ...q, 2.9 * k, FUR[2], INK, 1.3); }; if (o.ball && o.up != null) { /* the ball comes up from behind its back, and the arm stays behind it */ const u = o.up, w = (o.swing || 0) * u, q = [a - (mix(10, 26, u) + 4 * w) * k, y0 - (mix(10, 35, u) - Math.abs(w)) * k]; limb([a - 15 * k, y0 - 21 * k], q, [a - mix(18, 27, u) * k, y0 - mix(14, 20, u) * k]); disc(x, q[0], q[1] - 4.4 * k, Math.max(2.8, 3 * k), '#fff', INK, 1); } x.save(); x.translate(a - 9.4 * k, y0 - 12 * k); x.scale(k, k); Ends.golf.gopher(x, k, o.mad ? 0.5 : 0.25, o.mad ? 1 : 0, FUR); x.restore();
     /* the stick stands on the heap, straight up under the mark, with two leaves left on it. The near paw holds it */
     pen(x, [[sx, low + 6 * k], [sx, tip + 1]], INK, Math.max(3.4, 3.8 * k)); pen(x, [[sx, low + 6 * k], [sx, tip + 1]], '#c99a63', Math.max(1.8, 2.3 * k)); for (const [d, v] of [[1, 0.2], [-1, 0.34]]) { const y = mix(tip, low, v); x.beginPath(); x.ellipse(sx + d * 4.4 * k, y - 1.6 * k, 4 * k, 1.9 * k, -d * 0.5, 0, TAU); x.fillStyle = '#4c9a63'; x.fill(); x.strokeStyle = LEAF; x.lineWidth = 1; x.stroke(); }
-    const arm = (p, q, m) => { pen(x, [p, [...m, ...q]], INK, 4.4 * k + 2.6); pen(x, [p, [...m, ...q]], FUR[0], 4.4 * k); disc(x, ...q, 2.9 * k, FUR[2], INK, 1.3); }; arm([a - 2.4 * k, y0 - 22 * k], [sx, y0 - 25 * k], [a - 1 * k, y0 - 18 * k]);
-    if (o.ball) { arm([a - 16.6 * k, y0 - 22 * k], [a - 22 * k, y0 - 34 * k], [a - 23 * k, y0 - 22 * k]); disc(x, a - 22 * k, y0 - 38.4 * k, Math.max(2.8, 3 * k), '#fff', INK, 1); } x.restore();
+    const arm = limb; arm([a - 2.4 * k, y0 - 22 * k], [sx, y0 - 25 * k], [a - 1 * k, y0 - 18 * k]);
+    if (o.ball && o.up == null) { arm([a - 16.6 * k, y0 - 22 * k], [a - 22 * k, y0 - 34 * k], [a - 23 * k, y0 - 22 * k]); disc(x, a - 22 * k, y0 - 38.4 * k, Math.max(2.8, 3 * k), '#fff', INK, 1); } x.restore();
   }
   function splash(x, a, b, u, k) { if (u <= 0 || u > 1.1) return; x.save(); for (let i = 0; i < 9; i++) { const e = -Math.PI / 2 + (i - 4) * 0.22, v = 88 + 26 * sd(i + 2), px = a + Math.cos(e) * v * u * k, py = b + (Math.sin(e) * v * u + 130 * u * u) * k; if (py < b) disc(x, px, py, (2.6 - 1.2 * u) * k, '#cfeaf8', '#25658f', 0.9); } for (const d of [0, 0.22]) if (u > d) { x.strokeStyle = `rgba(233,246,253,${0.9 * (1 - (u - d) / 1.1)})`; x.lineWidth = 1.6; x.beginPath(); x.ellipse(a, b + 1, (6 + 44 * (u - d)) * k, (1.4 + 4 * (u - d)) * k, 0, 0, TAU); x.stroke(); } x.restore(); }
 
@@ -111,14 +111,16 @@ const Props = (() => {
     /* a clubs bag strapped on the back, the bench and the gopher at the wheel */
     Q([[-1.74, 0.02], [-1.77, 0.44], [-1.62, 0.44], [-1.6, 0.02]], '#2c3f8f'); for (const [i, u] of [[0, -1.73], [1, -1.685], [2, -1.645]]) { bar([[u, 0.44], [u - 0.012 * (1 - i), 0.6]], '#c3ccd9', 1.2); disc(x, ...P(u - 0.012 * (1 - i), 0.62), 0.024 * h, i === 1 ? RED : BODY, INK, 1.1); } L([[-1.755, 0.36], [-1.625, 0.36]], '#ffd15c', 1.4);
     Q([[-1.5, 0.12], [-1.55, 0.5, -1.48, 0.53], [-1.42, 0.53], [-1.4, 0.3], [-1.1, 0.29], [-1.08, 0.12]], '#6b4a30');
-    { const k = h * 0.0125; x.save(); x.translate(...P(-1.24, 0.22)); x.scale(k, k); Ends.golf.gopher(x, k, 0.9, o.wow ? -0.6 : 0); x.restore(); }
+    { const k = h * 0.0125; x.save(); x.translate(...P(-1.24, 0.22)); x.scale(k, k); Ends.golf.gopher(x, k, o.look ?? 0.9, o.wow ? -0.6 : 0); x.restore(); }
     /* the steering column and the wheel, seen nearly edge on, and a paw on it */
     bar([[-0.95, 0.2], [-1.03, 0.4]], '#59647a', 0.022 * h); bar([[-1.07, 0.36], [-0.985, 0.47]], '#39424f', 0.026 * h); L([[-1.15, 0.345], [-1.1, 0.3, -1.045, 0.4]], INK, 0.055 * h + 2.6); L([[-1.15, 0.345], [-1.1, 0.3, -1.045, 0.4]], '#b5773f', 0.055 * h); disc(x, ...P(-1.045, 0.405), 0.036 * h, '#8a5529', INK, 1.3);
     /* the body: a cream shell with a stripe, a dashboard, and the flat deck with a toe board */
     Q([[-1.8, 0.02], [-1.8, 0.1], [-1.72, 0.16, -1.6, 0.16], [-1.02, 0.16], [-0.99, 0.25], [-0.9, 0.28, -0.85, 0.2], [-0.82, 0.0], [0.24, 0.0], [0.24, -0.06], [-0.2, -0.075], [-1.76, -0.075]], BODY, 1.8); L([[-1.77, 0.045], [-0.87, 0.045]], RED, Math.max(1.6, 0.026 * h)); L([[-1.76, -0.045], [0.21, -0.035]], LOW, Math.max(1.6, 0.03 * h));
     L([[-0.8, 0.0], [0.22, 0.0]], '#3c8a55', Math.max(2, 0.03 * h)); L([[-0.78, 0.008], [0.21, 0.008]], '#7ccf90', 1.1); disc(x, ...P(0.225, -0.03), 0.026 * h, '#ffe09a', INK, 1.1);
     for (const u of [-1.42, -0.06]) { const cx = u * h, cy = drop - r * h; disc(x, cx, cy, r * h, '#1c232e', INK, 1.5); disc(x, cx, cy, r * h * 0.56, '#dfe6f0', INK, 1); for (let i = 0; i < 4; i++) { const t = (o.roll || 0) / (r * h) + i * TAU / 4; line(x, [[cx, cy], [cx + r * h * 0.5 * Math.cos(t), cy + r * h * 0.5 * Math.sin(t)]], '#59647a', 1.4); } disc(x, cx, cy, r * h * 0.14, '#59647a', null); }
+    if (o.lamp != null) { if (o.lamp) disc(x, ...P(-1.79, 0.06), 0.1 * h, 'rgba(255,240,190,.3)', null); disc(x, ...P(-1.79, 0.06), 0.032 * h, o.lamp ? '#fff3c4' : '#b9a56a', INK, 1.1); } /* the reversing lamp */
     bar([[-0.87, 0.2], [-0.84, 0.93]], BODY, 0.024 * h); bar([[-1.66, 0.14], [-1.63, 0.93]], BODY, 0.024 * h); Q([[-1.76, 0.92], [-1.74, 1.0, -1.6, 1.0], [-0.86, 1.0], [-0.74, 0.99, -0.73, 0.92]], '#2fa7a0', 1.8); L([[-1.72, 0.935], [-0.76, 0.935]], '#1f7f79', 1.8);
+    if (o.honk) for (const r of [0.1, 0.17, 0.24]) { x.strokeStyle = `rgba(255,224,154,${o.honk * (1.1 - 3 * r)})`; x.lineWidth = 2; x.beginPath(); x.arc(...P(-0.78, 0.42), r * h, -0.7, 0.5); x.stroke(); }
     x.restore();
   }
 
@@ -136,5 +138,5 @@ const Props = (() => {
     const A = [a, b], B = [a + v[0] * k, b - v[1] * k], E = [B[0] + u[0] * k, B[1] - u[1] * k]; arrow(x, ...A, ...E, C.YE, 3.2); arrow(x, ...A, ...B, '#fff', 2.8); arrow(x, ...B, ...E, C.GN, 2.8);
     txt(x, words[0], (A[0] + B[0]) / 2 - 9, (A[1] + B[1]) / 2 - 7, { a: 'right', s, w: 700, c: '#fff' }); txt(x, words[1], (B[0] + E[0]) / 2, Math.min(B[1], E[1]) - 13, { a: 'center', s, w: 700, c: C.GN }); txt(x, words[2], (A[0] + E[0]) / 2 + 12, (A[1] + E[1]) / 2 + 10, { a: 'left', s, w: 700, c: C.YE });
   }
-  return { maple, bridge, basin, hollow, pond, beaver, splash, cart, ceiling, mark, sum, MARK };
+  return { FUR, maple, bridge, basin, hollow, pond, beaver, splash, cart, ceiling, mark, sum, MARK };
 })();

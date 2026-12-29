@@ -49,11 +49,11 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sports-levels.js?v=1"></script>
 <script src="../assets/sound.js?v=26"></script>
-<script src="../assets/endings.js?v=3"></script>
-<script src="../assets/props.js?v=2"></script>
+<script src="../assets/endings.js?v=4"></script>
+<script src="../assets/props.js?v=3"></script>
 <script>
 {
-Sfx.use('release', 'bounce', 'rim', 'board', 'swish', 'buzzer', 'claps', 'cheer', 'endpfft', 'pad');
+Sfx.use('release', 'bounce', 'rim', 'board', 'swish', 'buzzer', 'claps', 'cheer', 'endpfft', 'pad', 'endstep', 'swing');
 const { $, C, D, TAU, f, clamp, mix, fit, txt, rr, line, arrow, sym, disc, tiles, unit, set, loop, LS, LR, LP } = Kit;
 const view = (a, b, m) => window.simFit ? simFit($('view'), a, b, m) : fit($('view'), a, b, m), g = 9.81;
 /* FIBA sizes in metres: the ring's top edge is 3.05 high, 0.45 across inside and 0.151 from the board; a size 7 ball is 0.76 around */
@@ -69,7 +69,8 @@ function person(x, px, py, o) {
   const h = o.h, P = p => [px + p[0] * h, py - p[1] * h], hip = o.hip || [0, 0.495], lean = o.lean || 0, sh = [hip[0] + lean, hip[1] + 0.285], hd = [sh[0] + 0.015 + lean * 0.35, sh[1] + 0.146], skin = o.skin || '#e0a878', hair = o.hair || '#1b1714', lw = 0.082 * h, aw = 0.06 * h, r = 0.09 * h;
   /* reach: the shoulder rises and comes forward as the arms go up */ const sr = [sh[0] + 0.02 * (o.reach || 0), sh[1] + 0.012 * (o.reach || 0)], arm = i => { const [e, w] = bend(sr, o.hands[i], 0.195, o.elbow ? o.elbow[i] : 1); const E = u => P([mix(e[0], w[0], u), mix(e[1], w[1], u)]); limb(x, [P(sr), P(e), P(w)], aw * (o.coat ? 1.14 : 1), o.coat ? o.shirt : skin); if (o.coat) limb(x, [E(0.66), E(0.78)], aw * 1.36, o.coat); else if (o.vest) { limb(x, [P(sr), P([mix(sr[0], e[0], 0.5), mix(sr[1], e[1], 0.5)])], aw * 1.16, skin); line(x, [P([mix(sr[0], e[0], 0.55), mix(sr[1], e[1], 0.55)]), P(e)], skin, aw); if (!i) limb(x, [E(0.7), E(0.8)], aw * 1.02, '#fff'); } else limb(x, [P(sr), P([sr[0] + (e[0] - sr[0]) * 0.55, sr[1] + (e[1] - sr[1]) * 0.55])], aw * 1.25, o.shirt); disc(x, ...P(w), 0.043 * h, skin, INK, 1.5); };
   const leg = i => { const q = o.feet[i], [k, a] = bend([hip[0] + (i ? 0.012 : -0.005), hip[1]], [q[0], q[1] + 0.035], 0.235, 1); limb(x, [P(hip), P(k), P(a)], lw * 0.82, o.legs || skin); limb(x, [P(hip), P([hip[0] + (k[0] - hip[0]) * 0.75, hip[1] + (k[1] - hip[1]) * 0.75])], lw * 1.12, o.shorts); const K = u => P([mix(k[0], a[0], u), mix(k[1], a[1], u)]), U = u => P([mix(hip[0], k[0], u), mix(hip[1], k[1], u)]); if (o.boots) limb(x, [K(0.3), K(1)], lw * 0.94, o.boots); if (o.vest) { limb(x, [K(0.62), K(1)], lw * 0.84, '#fff'); const hoopOn = (q, z, d, w0, c0, t0) => { const l = Math.hypot(z[0] - q[0], z[1] - q[1]) || 1, m = [mix(q[0], z[0], d), mix(q[1], z[1], d)], n = [-(z[1] - q[1]) / l * w0 / 2, (z[0] - q[0]) / l * w0 / 2]; x.strokeStyle = c0; x.lineWidth = t0; x.lineCap = 'butt'; x.beginPath(); x.moveTo(m[0] + n[0], m[1] + n[1]); x.lineTo(m[0] - n[0], m[1] - n[1]); x.stroke(); }; hoopOn(P(k), P(a), 0.68, lw * 0.82, o.shirt, 0.02 * h); hoopOn(P(hip), P(k), 0.8, lw * 1.06, '#fff', 0.02 * h); if (!i) line(x, [U(0.12), U(0.7)], '#fff', 0.02 * h); } const t = (q[2] || 0), c = Math.cos(t), s = Math.sin(t); limb(x, [P([a[0] - 0.012 * c, a[1] - 0.012 * s - 0.008]), P([a[0] + 0.075 * c, a[1] + 0.075 * s - 0.008])], 0.05 * h, o.shoes || '#f4f6fa'); if (o.vest) { const F = (u, v) => P([a[0] + u * c - v * s, a[1] + u * s + v * c - 0.008]); line(x, [F(-0.022, -0.02), F(0.082, -0.02)], '#8a97ab', 0.013 * h); line(x, [F(0.012, 0.02), F(0.03, -0.006)], o.shirt, 0.013 * h); line(x, [F(0.034, 0.012), F(0.05, 0.004)], '#8a97ab', 0.009 * h); } };
-  arm(1); leg(1); leg(0);
+  /* part, for someone on another's shoulders: rest (all but the near leg), leg (the near leg), noarm (all but the near arm), arm (the near arm) */ if (o.part === 'leg') return leg(0); if (o.part === 'arm') return arm(0);
+  arm(1); leg(1); if (o.part !== 'rest') leg(0);
   /* neck, then a slim body with rounded shoulders that leans with the back */
   limb(x, [P([sh[0], sh[1]]), P([hd[0] - 0.006, hd[1] - 0.05])], aw * 1.05, skin);
   const bl = Math.hypot(sh[0] - hip[0], sh[1] - hip[1]), ux = (sh[0] - hip[0]) / bl, uy = (sh[1] - hip[1]) / bl, B = (a, b) => P([hip[0] + ux * b + uy * a, hip[1] + uy * b - ux * a]), path = q => { x.beginPath(); q.forEach((p, i) => { const e = B(p[p.length - 2], p[p.length - 1]); if (!i) x.moveTo(...e); else if (p.length === 4) x.quadraticCurveTo(...B(p[0], p[1]), ...e); else x.lineTo(...e); }); };
@@ -90,7 +91,7 @@ function person(x, px, py, o) {
   if (r > 7) { const s = o.mood === 'sad' ? 0.1 : 0, w = o.mood === 'wow' ? -0.08 : 0; H([[0.4, -0.2 + s + w], [0.74, -0.24 - s + w]]); x.stroke(); }
   x.lineWidth = Math.max(1.1, r * 0.1); if (o.mood === 'sad') { H([[0.46, 0.7], [0.64, 0.5, 0.84, 0.62]]); x.stroke(); } else if (o.mood === 'wow') { x.beginPath(); x.ellipse(0.68 * r, 0.62 * r, r * 0.12, r * 0.17, 0, 0, TAU); x.fillStyle = INK; x.fill(); } else { H([[0.4, 0.52], [0.6, 0.78, 0.84, 0.56]]); x.stroke(); }
   x.restore();
-  arm(0);
+  if (o.part !== 'noarm') arm(0);
 }
 /* what this level adds, for the game only: guard, roof or u (sports-levels.js) */
 const SL = SportsLevels, RUN = 1.9; let LV = 1, TW0 = null; const twist = () => GameTab.on && TW0 || {};
@@ -190,13 +191,13 @@ function runner(r, t, dt) { const u = r.o.u, up = rise(jump(r.h)), T0 = runUp(u)
   else { if (!stopAt) { at = x0 + u * up; plant(); pace = u; stopAt = at + 0.16 * u; dr = 0; far1 = 0.3; still0 = false; } go(stopAt, dt, true); } }
 /* the game's round: the distance d and release height h it picked, the balls left, and how the round ended */
 const BALLS = 3, R = { d: 0, h: 0, left: BALLS, over: '' };
-let play = false, ended = 0, first = 0, kept = null;
+let winW = null, play = false, ended = 0, first = 0, kept = null;
 let shot = null, t = 0, live = false, told = false, clock = 0, zoom = 0, left = 0, score = { n: 0, made: 0, perfect: 0 }, found = [], past = [], joyT = 0;
 /* at: where the ball would be let go from the spot the player stands on; hop: a practice jump while the height slider moves */
 let at = 0, ready1 = true, waiting = false, hop = null;
 const set0 = () => ({ d: +$('bd').value, v: +$('bv').value, deg: +$('ba').value, h: +$('bh').value }), jump = h => Math.max(0, h - SET);
 const clear = () => { if (shot && live && !told && t > 0) tell(); Sfx.cut(); if (shot && told) past = past.concat(shot).slice(-3); shot = null; live = told = waiting = false; t = joyT = 0; };
-function tell() { told = true; if (!play) return; play = false; score.n++; R.left--; if (shot.made) { R.over = 'hit'; ended++; score.made++; if (R.left === BALLS - 1) first++; if (LV === 5 && window.Over) Over.end({ won: true, after: 3.4, again: () => level(1), score: `Baskets made: ${score.made} of ${score.n}` }); note(R.left === BALLS - 1 ? 'You made it with your first ball!' : `You made it on ball ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; note('That was your last ball. Try this spot again, or get new numbers.'); window.Over && Over.end({ won: false, after: Ends.after('hoops'), fresh: 'ns', score: `Baskets made: ${score.made} of ${score.n}` }); } else note(`Not in. ${stock(R.left)} left.`); if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
+function tell() { told = true; if (!play) return; play = false; score.n++; R.left--; if (shot.made) { R.over = 'hit'; ended++; score.made++; if (R.left === BALLS - 1) first++; if (LV === 5 && window.Over) Over.end({ won: true, after: () => winW && Ends.hoops.won(winW), again: () => level(1), score: `Baskets made: ${score.made} of ${score.n}` }); note(R.left === BALLS - 1 ? 'You made it with your first ball!' : `You made it on ball ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; note('That was your last ball. Try this spot again, or get new numbers.'); window.Over && Over.end({ won: false, after: Ends.after('hoops'), fresh: 'ns', score: `Baskets made: ${score.made} of ${score.n}` }); } else note(`Not in. ${stock(R.left)} left.`); if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
 $('go').onclick = () => { if (GameTab.on && R.over) return R.over === 'hit' ? level(LV % 5 + 1) : again(); clear(); waiting = true; };
 $('re').onclick = () => { Sfx.cut(); shot = null; live = told = waiting = false; t = joyT = 0; score = { n: 0, made: 0, perfect: 0 }; found = []; past = []; play = false; ended = first = 0; if (GameTab.on) again(); };
 /* the game picks the spot, always behind the line, and the release height. A round ends with a basket or when the balls run out */
@@ -316,6 +317,8 @@ loop(dt => {
 
   /* the last ball missed: once it has bounced, it springs a leak (endings.js) */
   const endU = Ends.time('hoops', GameTab.on && R.over === 'out' && told && shot && t >= Math.min(shot.end, Math.max(shot.floorT ? shot.floorT + 0.3 : 0, rise(jump(shot.h)) + ABSORB)), dt);
+  /* the last level is won: a dunk from the defender's shoulders, once the ball lies still */
+  const winU = Ends.time('hoopswin', GameTab.on && LV === 5 && R.over === 'hit' && told && shot && t >= Math.min(shot.end, shot.madeT + 1.7), dt); if (!winU) winW = null; let duo = null;
   /* gym: wall, windows, crowd and floor */
   /* one camera: everything keeps its place in metres. z is how far the picture is pulled back, 1 at the closest, and ox is where the closest picture's left edge has gone */
   const s1 = W / SPAN, z = s / s1, ox = mid + (left - LEFT) * s, wide1 = [-ox / z - 4, (W - ox) / z + 4], pulled = (c, draw) => { c.save(); c.translate(ox, floor * (1 - z)); c.scale(z, z); draw(); c.restore(); };
@@ -333,7 +336,7 @@ loop(dt => {
   /* stand, board and the back half of the ring */
   const ring = HY - TUBE, ry = 0.05 * s + 1.5, rw = (RI + TUBE) * s; 
   x.fillStyle = '#f4f7fb'; x.fillRect(X(FACE), Y(B1), Math.max(3, THICK * s), (B1 - B0) * s); x.strokeStyle = INK; x.lineWidth = 1.2; x.strokeRect(X(FACE), Y(B1), Math.max(3, THICK * s), (B1 - B0) * s); poly(x, [[X(FACE) - 1.5, Y(B0 + 0.12)], [X(FACE) - 1.5, Y(B0) + 2], [X(FACE + THICK) + 2.5, Y(B0) + 2], [X(FACE + THICK) + 2.5, Y(B0 + 0.12)]], '#2c3f8f', INK, 1.2); poly(x, [[X(FACE - 0.045), Y(HY + 0.05)], [X(FACE - 0.045), Y(HY - 0.13)], [X(FACE), Y(HY - 0.13)], [X(FACE), Y(HY + 0.05)]], '#c9492a', INK, 1.2);
-  const since = shot && shot.made ? t - shot.madeT : -1, sw = since > 0 && since < 0.9 ? Math.sin(since * 16) * Math.exp(-since * 4) : 0, cx = X(HX), top = Y(ring), nh = 0.43 * s * (1 - 0.25 * Math.max(0, sw)), nb = 0.135 * s * (1 + 0.3 * Math.abs(sw)), nx = sw * 0.1 * s;
+  const since = winU && winW ? Ends.hoops.net(winU, winW) : shot && shot.made ? t - shot.madeT : -1, sw = since > 0 && since < 0.9 ? Math.sin(since * 16) * Math.exp(-since * 4) : 0, cx = X(HX), top = Y(ring), nh = 0.43 * s * (1 - 0.25 * Math.max(0, sw)), nb = 0.135 * s * (1 + 0.3 * Math.abs(sw)), nx = sw * 0.1 * s;
   const net = front => { const n = 7, col = front ? 'rgba(255,255,255,.95)' : 'rgba(200,214,234,.55)', pt = (i, j) => { const u = i / n, k = Math.cos(Math.PI * (1 - u)), r = mix(rw, nb, Math.pow(j, 0.7)), z = Math.sin(Math.PI * u) * (front ? 1 : -1); return [cx + k * r + nx * j * j, top + z * ry * (1 - 0.55 * j) + nh * j]; }; for (let i = 0; i <= n; i++) for (const d of [-1, 1]) { const q = []; for (let j = 0; j <= 4; j++) { const e = i + d * j * 0.5; if (e < 0 || e > n) break; q.push(pt(e, j / 4)); } if (q.length > 1) line(x, q, col, front ? 1.4 : 1); } };
   const half = (a, b) => { x.strokeStyle = INK; x.lineCap = 'butt'; for (const [c, w] of [[INK, 0.045 * s + 3.4], ['#ff6a3d', 0.045 * s + 1.2]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.ellipse(cx, top, rw, ry, 0, a, b); x.stroke(); } };
   line(x, [[X(HX + RI), top], [X(FACE), top]], '#ff6a3d', 0.05 * s + 1.5); half(Math.PI, TAU); net(false);
@@ -357,19 +360,21 @@ loop(dt => {
   const reachy = acts && !legsFree ? 9 : Math.min(...legs.map((q, i) => { const a = Math.min(0.44, Math.abs(q[0] - (i ? 0.012 : -0.005))); return q[1] + 0.035 + Math.sqrt(0.464 * 0.464 - a * a); })), full = m.hip + (bounce ? 0.035 : 0) - 0.012 * clamp(v0, 0, 1), sink = Math.max(0, full - Math.max(0.4, Math.min(full, reachy))); sunk = acts && !legsFree || Kit.reduce ? 0 : sunk + clamp(sink - sunk, -0.6 * dt, 1.1 * dt); const hipY = full - sunk;
   /* the defender faces the player and jumps so that the hands are at their highest just as the ball gets there. [height, skin, hair, hair on top] */
   if (Q.guard) { const [gh, sk0, hr0, li] = LV === 1 ? [1.67, '#e8b98f', '#15181f', true] : LV === 2 || Q.u ? [2.1, '#c98d5e', '#2b1a10'] : [1.9, '#f0c9a0', '#6b4526'], td = shot ? Q.guard[0] / shot.vix : 0, gs = shot ? t - td : -9, Jg = Math.max(0.05, Q.guard[1] - BALL - 1.173 * gh), k = jumpShot(gs, Jg, true), upA = shot ? ease((gs + rise(Jg) + PUSH) / 0.22) * (1 - ease((gs - rise(Jg) - 0.05) / 0.3)) : 0, over = told && shot && gs > rise(Jg) + ABSORB, proud = over && shot.first === 'hands', low = over && shot.made, bob = shot || Kit.reduce ? 0 : 0.02 * Math.sin(clock * 5), y1 = k.y / gh, up1 = proud ? ease((gs - rise(Jg) - ABSORB) / 0.3) : 0, idle = [[0.25, 0.86 + bob], [0.19, 0.8 - bob]], top = [[0.13, 1.13], [0.05, 1.11]], glad1 = [[-0.14, 1.09], [0.15, 1.1]], hang = [[0.05, 0.44], [-0.06, 0.45]], gHands = idle.map((q, i) => lerp2(lerp2(lerp2(q, top[i], upA), low ? hang[i] : q, low ? ease((gs - rise(Jg) - ABSORB) / 0.3) : 0), glad1[i], up1)), px = X(HX - (shot ? shot.dist : p.d) + Q.guard[0] + 0.13 * gh), gHip = Math.min(k.hip, 0.52) - (shot ? 0 : 0.03 + bob);
+    const him = { shirt: '#3d6fe0', shorts: '#3d6fe0', skin: sk0, hair: hr0, li, vest: 1, shoes: li ? '#8a5530' : '#fff' }; if (winU) duo = { him, gh, gx: HX - shot.dist + Q.guard[0] + 0.13 * gh }; else {
     x.fillStyle = 'rgba(10,16,29,.42)'; x.beginPath(); x.ellipse(px, floor + 3, (0.2 - 0.06 * k.y) * gh * s, 3, 0, 0, TAU); x.fill();
-    x.save(); x.translate(px, 0); x.scale(-1, 1); person(x, 0, floor - k.y * s + 1, { h: gh * s, hands: gHands, reach: Math.max(upA, up1), elbow: up1 > 0.5 ? [1, -1] : [-1, -1], feet: [0, 1].map(i => k.air ? [HOME[i] / TALL + 0.02 - i * 0.03, 0.04, -0.6] : [HOME[i] / TALL * (shot ? 1 : 1.5), 0.045 * k.heel, -0.75 * k.heel]), hip: [0, gHip], lean: 0.02, shirt: '#3d6fe0', shorts: '#3d6fe0', skin: sk0, hair: hr0, li, vest: 1, shoes: li ? '#8a5530' : '#fff', mood: low ? 'sad' : upA > 0.6 ? 'wow' : 'glad', look: upA * 0.2 }); x.restore();
-    const ms = nar ? 13 : 14.5; Props.mark(x, X(HX - p.d + Q.guard[0]), Y(Q.guard[1]), Math.max(BALL * s, nar ? 8 : 9), shot || waiting ? [] : [f(Q.guard[1], 2) + ' m up', f(Q.guard[0], 2) + ' m from the ball'], 1, { s: ms, dy: -5 }); }
+    x.save(); x.translate(px, 0); x.scale(-1, 1); person(x, 0, floor - k.y * s + 1, { h: gh * s, hands: gHands, reach: Math.max(upA, up1), elbow: up1 > 0.5 ? [1, -1] : [-1, -1], feet: [0, 1].map(i => k.air ? [HOME[i] / TALL + 0.02 - i * 0.03, 0.04, -0.6] : [HOME[i] / TALL * (shot ? 1 : 1.5), 0.045 * k.heel, -0.75 * k.heel]), hip: [0, gHip], lean: 0.02, ...him, mood: low ? 'sad' : upA > 0.6 ? 'wow' : 'glad', look: upA * 0.2 }); x.restore();
+    const ms = nar ? 13 : 14.5; Props.mark(x, X(HX - p.d + Q.guard[0]), Y(Q.guard[1]), Math.max(BALL * s, nar ? 8 : 9), shot || waiting ? [] : [f(Q.guard[1], 2) + ' m up', f(Q.guard[0], 2) + ' m from the ball'], 1, { s: ms, dy: -5 }); } }
   if (Q.roof) { const y = Y(Q.roof + BALL), w = `the ball touches the ceiling at ${f(Q.roof, 2)} m`; if (!shot && !waiting) { const S = nar ? 13 : 14.5, a = W * (nar ? 0.56 : 0.5); line(x, [[a - Kit.width(x, w, S, 700) / 2, Y(Q.roof)], [a + Kit.width(x, w, S, 700) / 2, Y(Q.roof)]], Props.MARK, 1.6, [3, 3]); txt(x, w, a, Y(Q.roof) + 15, { a: 'center', s: S, w: 700, c: Props.MARK }); } }
   if (Q.u && !shot && !waiting) { const y = nar ? floor + 16 : floor - 0.985 * hp - 22, a = Math.max(12, X(fx) - 0.12 * hp); arrow(x, a, y, a + Q.u * (nar ? 15 : 21), y, C.GN, 3.2); txt(x, `${nar ? '' : 'runs at '}${f(Q.u, 1)} m/s`, a, y + (nar ? 16 : -17), { s: nar ? 13 : 15, w: 700, c: C.GN }); }
-  if (run && t > 0) Props.sum(x, nar ? W * 0.58 : 108, nar ? Y(1.98) : Y(p.h) - 40, nar ? 6 : 8, [shot.v * Math.cos(shot.deg * D), shot.viy], [shot.o.u, 0], ['the throw', 'his run', 'over the floor'], nar ? 13 : 14);
-  if (air) { x.fillStyle = 'rgba(10,16,29,.42)'; x.beginPath(); x.ellipse(X(fx + 0.02), floor + 3, (0.2 - 0.08 * lift) * hp, 3, 0, 0, TAU); x.fill(); }
-  person(x, X(fx), floor - lift * s + 1, { h: hp, hands, reach, elbow: [2 * feel - 1, -1], feet: legs, hip: [0, hipY], lean: 0.25 * (0.495 - m.hip) + (dirn > 0 ? 0.013 : 0.005) * v0 * dirn, shirt: '#e23d4d', shorts: '#e23d4d', skin: '#8a5636', vest: 1, shoes: '#fff', mood: endU && endU < Ends.hoops.LAND ? 'wow' : sad ? 'sad' : 'glad', look: endU ? endU < Ends.hoops.LAND ? 0.3 : 0 : shot && !told ? 0.15 : 0.1 });
+  if (run && t > 0 && !winU) Props.sum(x, nar ? W * 0.58 : 108, nar ? Y(1.98) : Y(p.h) - 40, nar ? 6 : 8, [shot.v * Math.cos(shot.deg * D), shot.viy], [shot.o.u, 0], ['the throw', 'his run', 'over the floor'], nar ? 13 : 14);
+  const you = { shirt: '#e23d4d', shorts: '#e23d4d', skin: '#8a5636', vest: 1, shoes: '#fff' }; if (duo) { winW = { ...duo, you, person, T: TALL, px: fx, HX, HY, r: BALL, s, X, Y, ball: winW ? winW.ball : pos(shot, t) }; duo = Ends.hoops.dunk(x, winU, winW); }
+  if (air && !duo) { x.fillStyle = 'rgba(10,16,29,.42)'; x.beginPath(); x.ellipse(X(fx + 0.02), floor + 3, (0.2 - 0.08 * lift) * hp, 3, 0, 0, TAU); x.fill(); }
+  if (!duo) person(x, X(fx), floor - lift * s + 1, { h: hp, hands, reach, elbow: [2 * feel - 1, -1], feet: legs, hip: [0, hipY], lean: 0.25 * (0.495 - m.hip) + (dirn > 0 ? 0.013 : 0.005) * v0 * dirn, ...you, mood: endU && endU < Ends.hoops.LAND ? 'wow' : sad ? 'sad' : 'glad', look: endU ? endU < Ends.hoops.LAND ? 0.3 : 0 : shot && !told ? 0.15 : 0.1 });
   const crown = [X(fx) + (0.25 * (0.495 - m.hip) + 0.012) * hp, floor - lift * s + 1 - (hipY + 0.285 + 0.146 + 0.09) * hp]; if (endU) Ends.hoops.hat(x, endU, ...crown, 0.09 * hp);
 
   /* the ball is drawn a little large on a small screen, but at its true size near the hoop */
-  const flying = shot && t > 0, b = flying ? pos(shot, t) : [fx + held[0], held[1] + m.y], near = clamp((Math.hypot(b[0] - HX, b[1] - HY) - 0.5) / 1.6, 0, 1), rb = mix(BALL * s, r1, near), q = [X(b[0]), Y(Math.max(b[1], rb / s))];
-  if (!endU) hoopBall(x, ...q, rb, -(flying ? Math.min(t, 6) : 0) * 6);
+  const flying = shot && t > 0, b = duo ? duo.ball : flying ? pos(shot, t) : [fx + held[0], held[1] + m.y], near = clamp((Math.hypot(b[0] - HX, b[1] - HY) - 0.5) / 1.6, 0, 1), rb = mix(BALL * s, r1, near), q = [X(b[0]), Y(Math.max(b[1], rb / s))];
+  if (!endU) hoopBall(x, ...q, rb, duo ? duo.spin : -(flying ? Math.min(t, 6) : 0) * 6);
   net(true); half(0, Math.PI);
   /* the leaking ball flies on our side of the hoop and the player */ if (endU) Ends.hoops.fly(x, endU, [clamp(q[0], 20, W - 20), q[1]], crown, [24, 74, W - 24, floor - 14], r1, r => hoopBall(x, 0, 0, r, 0));
 
@@ -379,7 +384,7 @@ loop(dt => {
   } else if (flying && $('bc').checked && t < shot.freeEnd) {
     velocity(x, q, rb, shot.vix, shot.v * Math.sin(shot.deg * D) - g * t, nar ? 4.8 : 6.5);
   }
-  if (joy && !Kit.reduce) { const u = t - shot.madeT; for (let i = 0; i < 70; i++) { const a = seed(i) * W, v0 = 70 + 90 * seed(i + 90), yy = -20 - 120 * seed(i + 33) + v0 * u * 1.5; if (yy > 40 && yy < floor) { x.save(); x.translate(a + 10 * Math.sin(u * 4 + i), yy); x.rotate(u * 5 + i); x.fillStyle = [C.YE, C.CY, C.GN, '#ff8fa0', '#fff'][i % 5]; x.fillRect(-3.5, -2, 7, 4); x.restore(); } } }
+  if ((joy || duo && since > 0) && !Kit.reduce) { const u = duo && since > 0 ? since : t - shot.madeT + winU; /* it keeps falling, and there is more of it after the dunk */ for (let i = 0; i < 70; i++) { const a = seed(i) * W, v0 = 70 + 90 * seed(i + 90), yy = -20 - 120 * seed(i + 33) + v0 * u * 1.5; if (yy > 40 && yy < floor) { x.save(); x.translate(a + 10 * Math.sin(u * 4 + i), yy); x.rotate(u * 5 + i); x.fillStyle = [C.YE, C.CY, C.GN, '#ff8fa0', '#fff'][i % 5]; x.fillRect(-3.5, -2, 7, 4); x.restore(); } } }
   /* the balls left in this round */
   if (GameTab.on) for (let i = 0; i < BALLS; i++) disc(x, W / 2 + (i - 1) * 22, 48, 7, i < R.left ? '#ee8a3c' : 'rgba(0,0,0,0)', i < R.left ? INK : 'rgba(230,236,245,.45)', 1.5);
   const word = told && shot ? (([s, c]) => [GameTab.on ? s.replace('Step back a little', 'Try more height') : s, c])(say(shot)) : [shot || waiting ? '' : GameTab.on ? new0() : 'Set the shot, then press Shoot', '#fff']; if (word[0]) txt(x, word[0], W / 2, 24, { a: 'center', s: Math.min(nar ? 15 : 19, 15 * (W - 16) / Kit.width(x, word[0], 15, 800)), w: 800, c: word[1] });

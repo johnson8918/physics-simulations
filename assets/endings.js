@@ -33,6 +33,12 @@ window.Ends = (() => {
     B.endcough = { s: 0.5, top: 0.34, soft: 0.6, make(o, R, k, n) { let a = 0, b = 0, w = 0; for (let i = 0; i < o.length; i++) { const t = i / R, g = Math.min(1, t / 0.012) * (Math.exp(-t / 0.05) + 0.5 * Math.exp(-(((t - 0.11) / 0.05) ** 2))) * Math.min(1, (0.5 - t) / 0.1); a += 0.13 * (n() - a); b += 0.3 * (a - b); w += TAU * (70 + 90 * Math.exp(-t / 0.05)) / R; o[i] = g * (2.6 * b + 0.45 * Math.sin(w)); } } };
     /* a small foot on a hard floor */
     B.endstep = { s: 0.07, top: 0.16, soft: 0.6, make(o, R, k, n) { let w = 0, a = 0; for (let i = 0; i < o.length; i++) { const t = i / R; w += TAU * (240 + 260 * Math.exp(-t / 0.006)) / R; a += 0.4 * (n() - a); o[i] = Math.min(1, t / 0.001) * Math.exp(-t / 0.012) * (0.8 * Math.sin(w) + 0.4 * a); } } };
+    /* the horn of a golf cart: two high notes at once */
+    B.endhorn = { s: 0.2, top: 0.2, soft: 0.6, make(o, R) { for (let i = 0; i < o.length; i++) { const t = i / R; for (const f of [523, 659]) for (let m = 1; m < 6; m++) o[i] += Math.min(1, t / 0.008, (0.2 - t) / 0.03) * Math.sin(TAU * f * m * t) / m ** 1.3; } } };
+    /* what a cart beeps while it backs up */
+    B.endbeep = { s: 0.24, top: 0.13, soft: 0.8, make(o, R) { for (let i = 0; i < o.length; i++) { const t = i / R; o[i] = Math.min(1, t / 0.006, (0.24 - t) / 0.02) * (Math.sin(TAU * 1180 * t) + 0.2 * Math.sin(TAU * 3540 * t)); } } };
+    /* its electric motor, from a standstill, whining higher as it goes faster, and leaving */
+    B.endcart = { s: 2.6, one: 1, top: 0.15, soft: 0.7, make(o, R, k, n) { let w = 0, a = 0; for (let i = 0; i < o.length; i++) { const t = i / R, u = t / 2.6; w += TAU * (70 + 190 * u) / R; a += 0.12 * (n() - a); o[i] = Math.min(1, t / 0.12) * (u < 0.6 ? 1 : ((1 - u) / 0.4) ** 1.5) * (Math.sin(w) + 0.5 * Math.sin(2 * w) + 0.3 * Math.sin(5 * w) + 0.7 * a); } } };
     /* a coil springing back and forth */
     B.endboing = { s: 0.9, top: 0.26, soft: 0.7, make(o, R) { let w = 0; for (let i = 0; i < o.length; i++) { const t = i / R, f = 210 + 170 * t + 70 * Math.sin(TAU * 11 * t) * Math.exp(-t / 0.4); w += TAU * f / R; o[i] = Math.min(1, t / 0.004) * Math.exp(-t / 0.24) * (Math.sin(w) + 0.45 * Math.sin(2 * w) + 0.25 * Math.sin(3 * w)); } } };
   }
@@ -60,17 +66,20 @@ window.Ends = (() => {
       shape(x, [[g - 1.8, -16.6], [g + 1.8, -16.6], [g + 1.7, -12.5], [g - 1.7, -12.5]], '#fff', w * 0.7); pen(x, [[g, -16.4], [g, -12.8]], '#9aa7ba', 0.6); pen(x, [[g - 4, -17.2], [g, -15.5, g + 4, -17.2]], INK, 1); oval(x, g, -20, 2, 1.45, INK, 0);
     }
     /* an arm from the shoulder on side s to a paw at (a, b). finger: a raised finger instead of a closed paw */
-    const arm = (x, k, s, a, b, finger) => { const S = [s * 7.6, -11], w = 1.7 / k, m = [mix(S[0], a, 0.5) + (finger ? s * 3.4 : 0), mix(S[1], b, 0.5) + 2.6]; pen(x, [S, [...m, a, b]], '#b5773f', 4.4, 2 * w); if (finger) pen(x, [[a, b - 1], [a + finger * 1.2, b - 6]], '#8a5529', 1.7, 2 * w); oval(x, a, b, 2.9, 2.7, '#8a5529', w); if (!finger) for (const d of [-1.1, 0.2, 1.5]) pen(x, [[a - 1.6, b + d], [a + 1.4, b + d]], '#5d3718', 0.6); };
+    const arm = (x, k, s, a, b, finger, [F, D] = ['#b5773f', '#8a5529']) => { const S = [s * 7.6, -11], w = 1.7 / k, m = [mix(S[0], a, 0.5) + (finger ? s * 3.4 : 0), mix(S[1], b, 0.5) + 2.6]; pen(x, [S, [...m, a, b]], F, 4.4, 2 * w); if (finger) pen(x, [[a, b - 1], [a + finger * 1.2, b - 6]], D, 1.7, 2 * w); oval(x, a, b, 2.9, 2.7, D, w); if (!finger) for (const d of [-1.1, 0.2, 1.5]) pen(x, [[a - 1.6, b + d], [a + 1.4, b + d]], '#5d3718', 0.6); };
     /* what stands in the burrow shows above the front edge of its opening */
     function hole(x, c, k) { x.save(); x.translate(c.x, c.y); x.rotate(-c.b); x.beginPath(); x.moveTo(-300, LIP * k); x.lineTo(-RX * k, LIP * k); x.ellipse(0, LIP * k, RX * k, RY * k, 0, Math.PI, 0, true); x.lineTo(300, LIP * k); x.lineTo(300, -600); x.lineTo(-300, -600); x.closePath(); x.clip(); x.rotate(c.b); }
     const body = (x, u, w, c, draw) => { const look = u < 1.0 ? 0 : u < NO ? -soft(at(u, 1.0, 1.15)) : u < LIFT ? -0.25 + 0.75 * Math.sin((u - NO) / (LIFT - NO) * TAU * 2) : u < DOWN ? 0.5 : 0; x.translate(0, w.k * (4 + 40 * (1 - out(u)) + 66 * sunk(u))); x.scale(w.k, w.k); draw(look); };
     function back(x, u, w) {
       if (u <= 0) return; sounds(u); const c = place(w), k = w.k, m = soft(at(u, 0.05, UP)), jig = u < UP ? Math.sin(u * 46) * 0.8 * m : 0, open = soft(at(u, UP - 0.03, UP + 0.05)); if (m < 0.12) return;
+      mound(x, c, k, m, jig, open);
+      if (u > UP && u < GONE) { hole(x, c, k); body(x, u, w, c, look => { gopher(x, k, look, soft(at(u, NO, NO + 0.15))); }); x.restore(); }
+      const s = spring(at(u, SIGN, SIGN + 0.4)); if (s > 0) sign(x, u, s, c, k);
+    }
+    function mound(x, c, k, m, jig, open) {
       x.save(); x.translate(c.x, c.y); x.rotate(-c.b); x.scale(k, k); shape(x, [[-15.5 * m, 1.6], [-13 * m, -3.6 * m + jig, -10.8 * m, LIP * m + jig], [-5 * m, (LIP - 3.4 * (1 - open)) * m - jig, 0, (LIP - 3.4 * (1 - open)) * m], [5 * m, (LIP - 3.4 * (1 - open)) * m + jig, 10.8 * m, LIP * m - jig], [13 * m, -3.6 * m - jig, 15.5 * m, 1.6], [0, 3, -15.5 * m, 1.6]], '#7a5433', 1.7 / k);
       if (open) { oval(x, 0, LIP, RX * open, RY * open, '#1d130c', 1.4 / k); x.save(); x.beginPath(); x.ellipse(0, LIP, RX * open, RY * open, 0, 0, TAU); x.clip(); oval(x, 0, LIP - 2.2, RX, RY * 0.9, '#4a321f', 0); x.restore(); }
       for (const [a, b] of [[-11.4, -1.4], [-6.4, 0.3], [-1.2, -0.7], [4.6, 0.5], [9.6, -1.2]]) oval(x, a * m, b * m, 1.15, 0.8, '#a97c50', 0); x.restore();
-      if (u > UP && u < GONE) { hole(x, c, k); body(x, u, w, c, look => { gopher(x, k, look, soft(at(u, NO, NO + 0.15))); }); x.restore(); }
-      const s = spring(at(u, SIGN, SIGN + 0.4)); if (s > 0) sign(x, u, s, c, k);
     }
     /* the sign comes up edge on, so that it fits through the opening, and then swings round to face us */
     function sign(x, u, s, c, k) {
@@ -85,7 +94,25 @@ window.Ends = (() => {
       if (u > UP && u < GONE) { hole(x, c, k); body(x, u, w, c, () => { const r = soft(at(u, GRAB, GRAB + 0.22)), q = way(u, w), g = u < DOWN ? [(w.px + q[0] - c.x) / k, (w.py - c.y + q[1]) / k - 19 + 0 * r] : [HOLD, 0], T = u < DOWN ? [g[0], Math.max(-20, g[1])] : [HOLD, -13], n = u > NO - 0.1 && u < LIFT ? soft(at(u, NO - 0.1, NO + 0.12)) * (1 - soft(at(u, LIFT - 0.15, LIFT))) : 0; if (n) arm(x, k, -1, mix(-3.4, -14, n), mix(-6, -15, n), n > 0.5 ? Math.sin((u - NO) * 15) || 0.01 : 0); else arm(x, k, -1, -3.4, -6); arm(x, k, 1, mix(3.4, T[0], r), mix(-6, T[1], r)); }); x.restore(); }
       for (let i = 0; i < 9 && u > UP && !Kit.reduce; i++) { const t = u - UP - 0.02 * i, a = -Math.PI / 2 + (i - 4) * 0.24, v0 = 62 + 9 * ((i * 5) % 4), b = -Math.sin(a) * v0 * t - 190 * t * t, d = Math.cos(a) * v0 * t; if (t > 0 && b > -8 && t < 0.75) oval(x, c.x + d, c.y - d * w.slope - 5 * k - b, 1.6 * k, 1.3 * k, i % 2 ? '#7a5433' : '#a97c50', 0.8); }
     }
-    return { back, carry, carried, front, furl, gopher, long: TURN + 0.8 }; /* gopher: also the driver and the beaver in props.js */
+    /* ---------------- the last level is won: the gopher honks, the golfer steps back and takes hold of the roof post, and the cart backs off the course with its beeper going, while a beaver waves the ball ---------------- */
+    const HONK = [0.15, 0.4], STEP = 0.55, HELD = 1.35, BACK = 1.75, OFF = BACK + 2.6, RISE = 1.2, WIN = OFF + 0.5;
+    /* what the page needs of it. q: the golfer's steps (0 to 1), ft: where his feet are, in his heights, hold and up: his hand on the post, his club in the air, go: how far the cart has gone (1 is off the picture), lean: his body keeps going when the cart pulls away */
+    function ride(u, tilt) {
+      if (Kit.reduce) u = BACK; else for (const [i, t] of HONK.entries()) E.soon('honk' + i, 'endhorn', t - u); if (!Kit.reduce) { for (let i = 0; i < 5; i++) E.soon('beep' + i, 'endbeep', BACK - 0.3 + 0.5 * i - u, { gain: 1 - 0.13 * i }); E.soon('off', 'endcart', BACK - u); for (const [i, t] of [0.36, 0.72].entries()) E.soon('foot' + i, 'endstep', STEP + t * (HELD - STEP) - u, { k: 0.4 }); }
+      const S = 0.4 + 0.74 * Math.sin(tilt), z = at(u, STEP, HELD), F = [[0, 0.36], [0.3, 0.72], [0.64, 1]], a = [soft(at(z, ...F[0])) + soft(at(z, ...F[2])), soft(at(z, ...F[1])) * 2].map(v => -S / 2 * v), up = (f) => 0.045 * Math.sin(Math.PI * at(z, ...f)), mid = (a[0] + a[1]) / 2, v = u - BACK, d = clamp(v / (OFF - BACK), 0, 1);
+      return { q: mid, ft: [[a[0] - mid, up(F[0]) + up(F[2])], [a[1] - mid, up(F[1])]], hold: soft(at(u, HELD - 0.45, HELD + 0.05)), up: soft(at(u, STEP - 0.1, STEP + 0.4)), wave: v > 0 ? Math.sin(v * 7) * Math.min(1, v) : 0, go: d * d, lean: v > 0 && !Kit.reduce ? 0.12 * Math.sin(Math.min(1, v / 0.3) * Math.PI / 2) * Math.exp(-1.3 * v) + 0.03 * Math.min(1, v / 0.3) : 0, look: mix(0.9, -0.9, soft(at(u, HELD, HELD + 0.3))), lamp: u > BACK - 0.3 && (u - BACK + 0.3) % 0.5 < 0.24 ? 1 : 0, honk: Kit.reduce ? 0 : Math.max(...HONK.map(t => u > t && u < t + 0.2 ? Math.sin((u - t) / 0.2 * Math.PI) : 0)), ball: soft(at(u, RISE + 0.2, RISE + 0.6)), swing: u > RISE + 0.6 && !Kit.reduce ? Math.sin((u - RISE - 0.6) * 6.5) : 0 };
+    }
+    /* where no beaver lives beside the path, one comes up beside the hole and picks the ball out of the cup. FUR: its colours, a, b: where the ball lies, ball(x, y) draws it */
+    function fetch(x, u, w, FUR, a, b, ball) {
+      const c = place(w), k = w.k, T0 = RISE - UP, v = Kit.reduce ? 9 : u - T0, m = soft(at(v, 0.05, UP)), open = soft(at(v, UP - 0.03, UP + 0.05)), jig = v < UP ? Math.sin(v * 46) * 0.8 * m : 0, IN = UP + 0.55, UPW = IN + 0.35, WAVE = UPW + 0.45; if (!Kit.reduce) { for (const [i, t] of [0.1, 0.36, 0.58].entries()) E.soon('dig' + i, 'turf', t - v, { k: 0.3 + 0.15 * i, rate: 0.7 }); E.soon('pop', 'endpop', UP + 0.03 - v); E.soon('take', 'knock', UPW - 0.1 - v, { k: 0.3, rate: 2.4 }); }
+      if (m > 0.12) mound(x, c, k, m, jig, open); let at0 = [a, b];
+      if (v > UP) { const rise = 40 * (1 - spring(at(v, UP, UP + 0.6))), L = (p, q) => [(p - c.x) / k, (q - c.y) / k - 4 - rise], cup = L(a - 0.4 * k, b), side = soft(at(v, IN - 0.3, IN)), got = soft(at(v, IN, UPW)), top = soft(at(v, UPW, WAVE)), sw = v > WAVE ? Math.sin((v - WAVE) * 6.5) : 0, over = L(a - 1.5 * k, w.py - 7 * k), wave = [12.4 + 3.4 * sw, -32 - Math.abs(sw)]; let p = [mix(3.4, over[0], side), mix(-6, over[1], side)]; const dip = soft(at(v, IN, IN + 0.17)) * (1 - soft(at(v, IN + 0.17, UPW))); p = [mix(p[0], cup[0], dip), mix(p[1], cup[1] - 2, dip)]; p = [mix(p[0], wave[0], top), mix(p[1], wave[1], top)];
+        hole(x, c, k); x.translate(0, k * (4 + rise)); x.scale(k, k); gopher(x, k, v < IN - 0.3 ? 0 : v < UPW ? 0.8 : -0.75 * top, 0, FUR); arm(x, k, -1, -3.4, -6, 0, [FUR[0], FUR[2]]); x.restore();
+        x.save(); x.translate(c.x, c.y + k * (4 + rise)); x.scale(k, k); if (v > UP + 0.3) arm(x, k, 1, ...p, 0, [FUR[0], FUR[2]]); x.restore(); if (v > IN + 0.17) { const h = [c.x + p[0] * k, c.y + (4 + rise + p[1]) * k]; at0 = [mix(a, h[0] + 1.2 * k, soft(at(v, IN + 0.17, IN + 0.27))), mix(b, h[1] - 3.8 * k, soft(at(v, IN + 0.17, IN + 0.27)))]; }
+        for (let i = 0; i < 9 && !Kit.reduce; i++) { const t = v - UP - 0.02 * i, a = -Math.PI / 2 + (i - 4) * 0.24, v0 = 62 + 9 * ((i * 5) % 4), b = -Math.sin(a) * v0 * t - 190 * t * t, d = Math.cos(a) * v0 * t; if (t > 0 && b > -8 && t < 0.75) oval(x, c.x + d, c.y - d * w.slope - 5 * k - b, 1.6 * k, 1.3 * k, i % 2 ? '#7a5433' : '#a97c50', 0.8); } }
+      ball(...at0);
+    }
+    return { back, carry, carried, front, furl, gopher, ride, fetch, win: WIN, long: TURN + 0.8 }; /* gopher: also the driver and the beaver in props.js */
   })();
 
   /* ================ Three-pointers: the ball springs a leak, whistles about the gym and comes down on the player's head as a flat hat ================ */
@@ -111,7 +138,50 @@ window.Ends = (() => {
       pen(x, [[-R * 0.5, -w * 0.9], [-R * 0.82, -w * 0.1, -R * 0.62, w * 0.6]], INK, l); pen(x, [[R * 0.12, -w * 0.5], [R * 0.02, -w * 0.1, R * 0.06, w * 0.3]], INK, l); pen(x, [[R * 0.6, -w * 0.7], [R * 0.86, -w * 0.1, R * 0.72, w * 0.5]], INK, l); pen(x, [[-R * 1.1, w * 0.14], [-R * 0.4, -w * 0.3, R * 0.1, -w * 0.1], [R * 0.6, -w * 0.28, R * 1.1, 0]], INK, l); pen(x, [[R * 0.14, -w * 0.46], [R * 0.02, -w * 0.4, -R * 0.06, -w * 0.46]], '#a85518', l); x.restore();
       x.restore(); for (let i = 0; i < 3; i++) puff(x, px + w * (1.4 + 0.5 * i), py - w * 0.3 * i, w * 0.5, at(t, 0.05 + 0.12 * i, 0.6 + 0.12 * i)); return true;
     }
-    return { fly, hat, way, LAND, long: LAND + 0.8 };
+    /* ---------------- the last level is won: the ball comes back, the tall defender ducks in behind the player, stands up with the player on his shoulders, runs to the hoop and leaps, and the player dunks ----------------
+       All places are metres in the page's court, all bodies fractions of their own height. w: { px, gx: where the two stand, T, gh: how tall they are, HX, HY: the middle of the hoop, r: the ball's radius, ball: where it lies } */
+    const PASS = 0.15, DUCK = 0.45, BEHIND = 1.35, CATCH = 1.4, JUMP = 1.75, SEAT = 2.2, UPR = 2.8, G = 9.81, HOME = [-0.075, 0.055], arc = (u, a, b, h) => 4 * h * at(u, a, b) * (1 - at(u, a, b));
+    const lerp = (a, b, q) => a.map((v, i) => mix(v, b[i], q));
+    /* where everything is at the time u */
+    function plan(w) {
+      const { T, gh, HX, HY, px } = w, back = 0.19, up = 0.1, xs = HX - 0.62, xe = xs + back - 0.03 * T, ys = HY + 0.3 - 0.36, J = Math.max(0.3, ys - 0.285 * T - up - 0.78 * gh), rise = Math.sqrt(2 * J / G), far = Math.max(1, xe - 0.5 - px), v = 3.6, RUN = UPR + 0.05, TAKE = RUN + far / v + 0.45, SLAM = TAKE + rise, DOWN = SLAM + rise;
+      return { back, up, xe, J, rise, far, v, RUN, TAKE, SLAM, DOWN, END: DOWN + 1.7 };
+    }
+    /* feet while walking a way of d metres so far, in steps of L / 2. They stand still on the floor and swing through the air. g: 0 standing, 1 walking */
+    const feet = (d, L, h, g, high = 0.12) => [0, 1].map(i => { const c = d / L + i / 2, n = Math.floor(c), f = c - n, sw = at(f, 0.5, 1), p = L * (n - i / 2 + 0.25 + soft(sw)) - d; return [mix(HOME[i], p / h, g), high / h * Math.sin(Math.PI * sw) * g, (sw ? mix(-0.6, 0.2, soft(sw * 1.15)) * Math.min(1, 4 * (1 - sw)) : -0.35 * at(f, 0.3, 0.5)) * g]; });
+    function dunk(x, u, w) {
+      const { T, gh, HX, HY, px, gx, r, s, X, Y } = w, K = plan(w), over = Kit.reduce; if (over) u = K.END + 0.2; const { RUN, TAKE, SLAM, DOWN, J } = K;
+      /* the defender: where he stands, how deep he crouches and which way he looks (-1: at the player, 1: at the hoop). He turns while he is down behind the player */
+      const walk = soft(at(u, DUCK, BEHIND)), turn = at(u, BEHIND, BEHIND + 0.2), side = mix(-1, 1, soft(turn)), tr = u - RUN, D1 = u < RUN ? 0 : K.far * Math.min(1, Math.max(0, tr < 0.4 ? K.v * tr * tr / 0.8 : K.v * (tr - 0.2)) / K.far), gather = soft(at(u, TAKE - 0.24, TAKE - 0.04)) * (1 - soft(at(u, TAKE - 0.04, TAKE + 0.03))), land = soft(at(u, DOWN, DOWN + 0.12)) * (1 - soft(at(u, DOWN + 0.12, DOWN + 0.5))), leap = Math.sin(at(u, TAKE - 0.1, SLAM) * Math.PI / 2);
+      let dx = mix(gx, px, walk); if (u >= RUN) dx = px + D1 + (K.xe - px - K.far) * leap; const dy = u > TAKE && u < DOWN ? J - G * (u - SLAM) ** 2 / 2 : 0, deep = 0.27, joy = over ? 0 : u > DOWN + 0.6 ? Math.abs(Math.sin((u - DOWN - 0.6) * 5.5)) * 0.03 * at(u, DOWN + 0.6, DOWN + 0.9) : 0;
+      let hip = mix(0.495, deep, soft(at(u, DUCK, DUCK + 0.5))); if (u > SEAT) { const q = at(u, SEAT, UPR); hip = mix(deep, 0.495, soft(q)) - 0.035 * Math.sin(Math.PI * at(u, SEAT, SEAT + 0.25)); } hip -= 0.13 * gather + 0.12 * land + joy; if (dy) hip = mix(hip, 0.53, Math.min(1, dy * 6)); const run = u > RUN && u < TAKE - 0.1 ? Math.min(1, tr / 0.25) * (1 - soft(at(u, TAKE - 0.3, TAKE - 0.12))) : 0; hip -= 0.02 * run; const duck = clamp((0.495 - hip) / 0.225, 0, 1);
+      const gfeet = u < BEHIND ? feet(Math.abs(dx - gx), 0.9, gh, Math.min(1, 6 * at(u, DUCK, BEHIND) * (1 - at(u, DUCK, BEHIND)) * 2), 0.08) : u < TAKE - 0.1 && run ? feet(D1, 1.7, gh, run, 0.16) : dy ? [[-0.07, 0.05, -0.7], [0.03, 0.045, -0.6]] : HOME.map(q => [q, 0, 0]), lean = 0.02 + 0.06 * duck * (u < SEAT + 0.3 ? 1 : 0.4) * Math.abs(side) + 0.03 * run, wob = u > SEAT && u < RUN && !over ? 0.02 * Math.sin((u - SEAT) * 22) * (1 - at(u, SEAT, RUN)) : 0;
+      const gs = [dx + side * (lean + wob) * gh, dy + (hip + 0.285) * gh]; /* his shoulders */
+      /* the player: hips on the floor, in the hop, or on the shoulders */
+      const seat = [gs[0] - K.back, gs[1] + K.up], dip = soft(at(u, JUMP - 0.26, JUMP - 0.1)) * (1 - soft(at(u, JUMP - 0.08, JUMP))), stand = [px, (0.495 - 0.09 * dip) * T], hop = at(u, JUMP, SEAT), H = u < JUMP ? stand : u < SEAT ? [mix(px, seat[0], soft(hop)), mix(0.495 * T, seat[1], hop) + arc(u, JUMP, SEAT, 0.33)] : seat, on = u >= JUMP + 0.2;
+      const cy = u < JUMP ? 0.495 - 0.09 * dip : 0.495, py = H[1] - cy * T, tuck = soft(at(u, JUMP + 0.02, JUMP + 0.22)), sway = run ? 0.012 * Math.sin(D1 / 1.7 * TAU * 2) : 0, plean = 0.01 + 0.03 * tuck + 0.02 * run + sway;
+      const pf = HOME.map((q, i) => [mix(q, 0.165 + 0.012 * i, tuck), mix(0, cy - 0.275, tuck) + (u > JUMP && u < JUMP + 0.12 ? 0.03 : 0), mix(u > JUMP ? -0.7 : 0, -0.15, tuck)]), rel = (a, b) => [(a - H[0]) / T, (b - py) / T], sh = [H[0] + plean * T, H[1] + 0.285 * T];
+      /* the ball: it bounces back, is caught, held over the head, slammed through the hoop, and drops */
+      const at0 = [px + 0.36, 1.26], hold = soft(at(u, JUMP - 0.12, SEAT - 0.08)), carry = [sh[0] + 0.16, sh[1] + 0.64], cocked = [sh[0] - 0.02, sh[1] + 0.68], cock = soft(at(u, TAKE - 0.1, SLAM - 0.2)), slam = soft(at(u, SLAM - 0.2, SLAM - 0.02)), rim = [HX, HY + 0.24], f = u - SLAM; let b, spin = 0;
+      const P1 = PASS + 0.42 * (CATCH - PASS), P2 = PASS + 0.8 * (CATCH - PASS), m = q => mix(w.ball[0], at0[0], at(q, PASS, CATCH));
+      if (u < CATCH) { const q = u < P1 ? [PASS, P1, w.ball[1], r, 1.2] : u < P2 ? [P1, P2, r, r, 0.95] : [P2, CATCH + 0.12, r, r, 1.2], z = at(u, q[0], q[1]); b = [m(u), mix(q[2], q[3], z) + arc(u, q[0], q[1], q[4])]; if (u >= P2) b[1] = mix(b[1], at0[1], soft(at(u, P2 + 0.12, CATCH))); spin = (b[0] - at0[0]) / r * 0.5; }
+      else if (f < 0) { const rest = [H[0] + 0.36, H[1] + 1.26 - 0.495 * T]; b = lerp(lerp(lerp(rest, carry, hold), cocked, cock), rim, slam); }
+      else { const v0 = 3.2, h0 = rim[1] - r, tf = (Math.sqrt(v0 * v0 + 2 * G * h0) - v0) / G; let q = f, y; if (q < tf) y = h0 - v0 * q - G * q * q / 2; else { let v = 5.2; q -= tf; y = 0; for (let i = 0; i < 9 && q > 2 * v / G; i++) { q -= 2 * v / G; v *= 0.62; } y = v > 0.2 ? v * q - G * q * q / 2 : 0; } b = [HX + 0.42 * at(f, tf, tf + 1.6), Math.max(r, y + r)]; spin = 0; }
+      const cheer = soft(at(u, SLAM + 0.1, SLAM + 0.5)), pump = over ? 0 : 0.03 * Math.sin((u - DOWN) * 11) * cheer, glad = [[-0.13, 0.495 + 0.6 + pump], [0.15, 0.495 + 0.61 - pump]], hoist = clamp(hold, 0, 1), grip = [[-0.09, -0.07], [0.03, -0.13]].map((q, i) => { const low = [[-0.1, -0.07], [-0.02, -0.13]][i]; return rel(b[0] + mix(low[0], q[0], hoist), b[1] + mix(low[1], q[1], hoist)); });
+      const start = [[-0.14, 1.09], [0.15, 1.1]], ready = [[0.17, 0.62], [0.2, 0.68]]; let hands = f >= 0 ? null : u < CATCH ? start.map((q, i) => lerp(q, lerp(ready[i], grip[i], soft(at(u, CATCH - 0.12, CATCH))), soft(at(u, 0.4, 1.1)))) : grip; if (f >= 0) hands = [[-0.09, -0.07], [0.03, -0.13]].map((q, i) => lerp(rel(rim[0] + q[0] - 0.1 * at(f, 0, 0.2), rim[1] + q[1] - 0.05 + 0.02 * at(f, 0, 0.2)), glad[i], cheer));
+      /* the sounds, each with what is seen */
+      if (!over) { E.soon('b1', 'bounce', P1 - u, { k: 0.45 }); E.soon('b2', 'bounce', P2 - u, { k: 0.35 }); E.soon('catch', 'pad', CATCH - u, { k: 0.2, rate: 1.4 }); E.soon('sit', 'pad', SEAT - u, { k: 0.4, rate: 0.75 }); for (let i = 0; i < 3; i++) E.soon('duck' + i, 'endstep', DUCK + 0.2 + 0.24 * i - u, { k: 0.4, rate: 0.8 }); for (let i = 1; i / 2 * 1.7 / 2 < K.far; i++) { const d = i * 0.85, t = d < K.v * 0.2 ? Math.sqrt(0.8 * d / K.v) : d / K.v + 0.2; if (d < K.far) E.soon('run' + i, 'endstep', RUN + t - u, { k: 0.7, rate: 0.6 }); } E.soon('leap', 'swing', TAKE + 0.05 - u, { k: 0.4 }); E.soon('slam', 'rim', SLAM - u, { k: 0.8 }); E.soon('net', 'swish', SLAM + 0.05 - u); E.soon('roar', 'cheer', SLAM + 0.15 - u, { k: 1 }); E.soon('hands', 'claps', SLAM + 0.3 - u); E.soon('land', 'pad', DOWN - u, { k: 0.7, rate: 0.6 }); E.soon('b3', 'bounce', SLAM + 0.54 - u, { k: 0.6 }); E.soon('b4', 'bounce', SLAM + 1.6 - u, { k: 0.35 }); }
+      for (const [a, z, hh] of on ? [[dx, dy, gh]] : [[dx, 0, gh], [H[0], Math.max(0, py), T]]) { x.fillStyle = 'rgba(10,16,29,.42)'; x.beginPath(); x.ellipse(X(a), Y(0) + 3, Math.max(0.05, 0.2 - 0.08 * z) * hh * s, 3, 0, 0, TAU); x.fill(); }
+      /* his hands: hanging, tucked in while he ducks, then round the player's shins */
+      const shin = [H[0] + 0.205 * T, H[1] - 0.14 * T], held = i => [(shin[0] + 0.02 * i - dx) / gh, (shin[1] - dy + 0.02 * i) / gh], hang = [[0.05, 0.44], [-0.06, 0.45]], tucked = [[0.14, hip + 0.1], [0.1, hip + 0.06]], gh2 = hang.map((q, i) => lerp(lerp(q, tucked[i], soft(at(u, DUCK, DUCK + 0.4))), held(i), soft(at(u, SEAT - 0.06, SEAT + 0.14))));
+      const him = part => { x.save(); x.translate(X(dx), 0); x.scale(side || 0.01, 1); w.person(x, 0, Y(dy) + 1, { ...w.him, part, h: gh * s, hands: gh2, elbow: [-1, -1], feet: gfeet, hip: [0, hip], lean: lean + wob * side, mood: u < DUCK ? 'sad' : 'glad', look: u > SEAT ? 0.18 * (1 - 0.6 * cheer) : 0 }); x.restore(); };
+      const you = part => w.person(x, X(H[0]), Y(py) + 1, { ...w.you, part, h: T * s, hands, reach: f < 0 ? hoist * 0.9 : 0.6, elbow: [f >= 0 ? 1 : u > SLAM - 0.2 ? 2 * slam - 1 : u < CATCH ? 1 - 2 * soft(at(u, 0.4, 0.9)) : -1, u > SLAM - 0.2 && f < 0.7 ? 2 * slam - 1 - 2 * cheer : -1], feet: pf, hip: [0, cy], lean: plean, mood: u > TAKE && u < SLAM + 0.15 ? 'wow' : 'glad', look: u < CATCH ? 0 : 0.15 * (1 - cheer) });
+      if (!on) { him(); you(); } else { you('rest'); him('noarm'); you('leg'); him('arm'); }
+      return { ball: b, spin, since: f > 0 ? f : -1 };
+    }
+    const won = w => { const u = E.clocks.hoopswin || 0; return u > 0 && u > plan(w).END; };
+    const net = (u, w) => Kit.reduce ? -1 : u - plan(w).SLAM;
+    return { fly, hat, way, dunk, won, net, LAND, long: LAND + 0.8 };
   })();
 
   /* ================ Guitar strings: the string snaps, coils up in the air and lands as a moustache ================ */
