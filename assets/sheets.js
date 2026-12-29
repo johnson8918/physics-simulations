@@ -39,23 +39,26 @@ const SHEETS = {
 /* a phone: with two buttons, the word gets a line and the two share the next one */
 @media(max-width:560px),(max-width:960px) and (max-height:500px) and (orientation:landscape){.inv .is-2,.inv .is-2 .is-l{flex:1 0 100%}.inv .is-2 a{flex:1 1 auto;min-height:42px;padding:0 8px}.inv .is-2 a::after{inset:-1px 0}}
 /* some browser extensions add a mark of their own beside a link to a PDF: it looked like an empty button */
-.inv .is-h a:not(.is-i):not(.is-w),.vw a.is-p+a:not(.ws-b){display:none!important}
+.inv .is-h a:not(.is-i):not(.is-w):not(.is-k),.vw a.is-p+a:not(.ws-b){display:none!important}
 /* over the picture. The bar gives up words before it gives up a button: here "Investigation lab" turns into "Lab" */
 .vw a.is-p .is-s{display:none}.vw.b3 a.is-p.is-p .is-n,.vw.b4 a.is-p.is-p .is-n{display:none}.vw.b3 a.is-p.is-p .is-s,.vw.b4 a.is-p.is-p .is-s{display:inline}html.full .vw a.is-p.is-p{display:none!important}
 ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not(.is-p){display:none}' : ''}
+.inv .is-kn{flex:1 0 100%;margin-top:-2px;color:var(--mute);font:400 12px/1.3 ${FONT}}.inv .is-g .is-kn a.is-k,.inv .is-g .is-kn a.is-k:hover{all:unset;display:inline;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.inv .is-g .is-kn a.is-k::after,.inv .is-g .is-kn a.is-k::before{content:none!important}.inv .is-g .is-kn a.is-k:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media print{.inv .is-g{display:none}}`; document.head.append(css);
     const link = (cls, url, what, words) => { const a = document.createElement('a'); a.className = cls; a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.title = `Open the ${what.toLowerCase()} of this simulation, ready to print`; a.setAttribute('aria-label', what + ', printable, opens in a new tab'); a.innerHTML = words; return a; };
     /* the word Printables and its buttons. The worksheet's way back leads to the tab it was opened from */
+    /* a small note under the buttons: the answer keys are in a private folder that teachers can ask to open */
+    const keyNote = () => { const p = document.createElement('span'); p.className = 'is-kn'; p.innerHTML = `Teachers: <a class="is-k" href="https://drive.google.com/drive/folders/1txcFBNn3Q_jcXoY2S_gX0ZELxTqfPAIi" target="_blank" rel="noopener" title="A private Google Drive folder. Ask Mr. Li for access.">answer keys</a> (request access)`; return p; };
     const printables = play => {
       const set = document.createElement('div'); set.className = inv && ws ? 'is-g is-2' : 'is-g'; set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Printables');
       set.innerHTML = `<span class="is-l" aria-hidden="true">${SHEETS.print}Printables</span>`;
       if (sides && !play) { /* the simulation has the lab and the worksheet of the side that is open */
         const C = at[1].toUpperCase(), both = [link('is-i', '#', 'Investigation lab', ''), link('is-w', '#', 'Worksheet', '')]; set.className = 'is-g is-2'; set.append(...both);
         const word = () => { const q = side(); both[0].href = SHEETS.pdf(SHEETS.investigations[q[0]].sheet); both[1].href = SHEETS.worksheet(q[0], C, false); both.forEach((a, i) => { const t = ['Lab: ', 'Worksheet: '][i] + q[1]; a.textContent = t; a.setAttribute('aria-label', (i ? '' : 'Investigation ') + t[0].toLowerCase() + t.slice(1) + ', printable, opens in a new tab'); }); };
-        word(); addEventListener('part', word); return set;
+        word(); addEventListener('part', word); set.append(keyNote()); return set;
       }
       if (inv) set.append(link('is-i', SHEETS.pdf(inv.sheet), 'Investigation lab', 'Investigation lab'));
-      if (ws) set.append(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase(), play), 'Worksheet', 'Worksheet')); return set;
+      if (ws) set.append(link('is-w', SHEETS.worksheet(name, at[1].toUpperCase(), play), 'Worksheet', 'Worksheet')); set.append(keyNote()); return set;
     };
     const heading = (h, play) => { const row = document.createElement('div'); row.className = 'is-h'; row.append(h); if (inv || ws) row.append(printables(play)); return row; };
     const box = head && head.parentElement; let how = null, pill = null;
