@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=137"></script>
+<script src="../assets/site.js?v=138"></script>
 <section class="sim" id="p-muons">
   <div class="left">
     <div class="stage"><canvas id="c2"></canvas></div>
@@ -60,6 +60,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
 <script src="../assets/game.js?v=9"></script>
+<script src="../assets/endings.js?v=1"></script>
 
 <script>
 {
@@ -168,7 +169,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
-<script src="../assets/muon-game.js?v=4"></script>
+<script src="../assets/muon-game.js?v=5"></script>
 <script src="../assets/lab.js?v=4"></script>
 <script>
 Lab.setup({

@@ -129,7 +129,9 @@ const Guitar = (() => {
     pony: [['M-8.8 2.4Q-11.4 -3 -9.8 -8Q-7.6 -13.6 0 -13.6Q7.6 -13.6 9.8 -8Q11.4 -3 8.8 2.4Q8.6 -3.6 5.4 -6.6Q0 -4.2 -5 -6.4Q-8.4 -3.4 -8.8 2.4Z', 1], ['M-7 -7Q-4.6 -11 0 -11.2M3 -8.4Q5.6 -9.8 7 -7', 0, 1.1]],
   };
   /* a face from the front, r its size. mood: smile, play (singing along), sour, glad */
+  const SEEN = {}; /* where Mr. Li's head and strings were drawn last, for endings.js */
   function head(x, cx, cy, r, c, mood, tilt = 0) {
+    if (c.li) SEEN.head = [cx, cy, r, tilt];
     const z = r / 10, e = clamp(r * 0.13, 1.3, 2.4) / z; x.save(); x.translate(cx, cy); x.rotate(tilt); x.scale(z, z); const E = l => art(x, l, 1);
     if (c.hair === 'pony') { E([['M7 -9Q15.6 -13 17.6 -4Q19 3 14.6 8Q15 1.4 11.6 -1.4Q8.6 -3.4 7 -9Z', c.hue, INK, e]]); }
     for (const s of [-1, 1]) { oval(x, s * 9.1, 1, 2, 2.7); x.fillStyle = c.skin; x.fill(); ink(x, e); }
@@ -174,6 +176,7 @@ const Guitar = (() => {
     };
     /* fretting arm: the elbow hangs a little out from the side, below the neck, and the forearm comes up behind the neck to the hand */
     const fu = mix(0.62, 0.9, o.fret ?? 0.6), fh = G(fu, 0.05), FE = B(15, -52); arm(sr, FE, fh, [8.4, 7.4, 7, 5.6]); hand(x, ...G(fu, 0.035), 3.9 * k, c.skin, e);
+    if (c.li) SEEN.strings = G;
     x.save(); x.translate(...O); x.rotate(t); o.tool(x, S, e); x.restore();
     for (let i = 0; i < 4; i++) { const a = G(fu - 0.055 + 0.036 * i, 0.045), b = G(fu - 0.05 + 0.034 * i, -0.012); x.lineCap = 'round'; x.beginPath(); x.moveTo(...a); x.lineTo(...b); ink(x, 2.1 * k + e * 0.8); x.beginPath(); x.moveTo(...a); x.lineTo(...b); ink(x, 2.1 * k, c.skin); }
     /* strumming hand */
@@ -240,5 +243,5 @@ const Guitar = (() => {
   }
   /* musical notes that float up; sour ones droop */
   function notes(x, px, py, t, k, sour, n = 5) { for (let i = 0; i < n; i++) { const u = (t * 0.45 + i / n) % 1, q = rand(i + 3), a = px + (i - n / 2) * 12 * k + Math.sin(u * 7 + i) * 9 * k, b = py - u * 50 * k; x.save(); x.translate(a, b); x.rotate(sour ? 0.5 * Math.sin(i * 3 + t * 9) : 0.16 * Math.sin(t * 3 + i)); x.globalAlpha = Math.min(1, u * 6, (1 - u) * 3); const c = sour ? '#ff8f7d' : HUES[i % 4], z = k * (0.8 + 0.4 * q()); x.lineCap = 'butt'; x.beginPath(); x.moveTo(5 * z, 0); x.lineTo(5 * z, -21 * z); if (i % 2) { x.lineTo(17 * z, -24 * z); x.lineTo(17 * z, -3 * z); } ink(x, 2.6 * z + 3); oval(x, 0, 0, 6 * z + 1.5, 4.5 * z + 1.5, -0.3); x.fillStyle = INK; x.fill(); if (i % 2) { oval(x, 12 * z, -3 * z, 6 * z + 1.5, 4.5 * z + 1.5, -0.3); x.fill(); } x.beginPath(); x.moveTo(5 * z, 0); x.lineTo(5 * z, -21 * z); if (i % 2) { x.lineTo(17 * z, -24 * z); x.lineTo(17 * z, -3 * z); } ink(x, 2.6 * z, c); oval(x, 0, 0, 6 * z, 4.5 * z, -0.3); x.fillStyle = c; x.fill(); if (i % 2) { oval(x, 12 * z, -3 * z, 6 * z, 4.5 * z, -0.3); x.fill(); } x.restore(); } }
-  return { INK, FRET, still, pegs, string, shimmer, post, half, headLen, box, rim, formula, sci, card, room, chalkboard, clampPost, winch, ruler, player, bass, drums, hall, lamps, amp, crowd, tuner, notes, LOOK, wid, HUES };
+  return { INK, FRET, still, pegs, string, shimmer, post, half, headLen, box, rim, formula, sci, card, room, chalkboard, clampPost, winch, ruler, player, li: SEEN, bass, drums, hall, lamps, amp, crowd, tuner, notes, LOOK, wid, HUES };
 })();

@@ -225,7 +225,7 @@ if (typeof Sfx !== 'undefined' && Sfx.bank) {
   B.count = { s: 0.05, top: 0.22, soft: 0.6, make(o, S, k, n) { for (let i = 0; i < o.length; i++) { const t = i / S; o[i] += Math.exp(-t / 0.0022) * (0.75 * Math.sin(TAU * 2300 * t) + 0.35 * n()) + 0.25 * Math.exp(-t / 0.006) * Math.sin(TAU * 950 * t); } } };
   B.alarm = { s: 0.75, top: 0.2, soft: 0.8, make(o, S) { for (let i = 0; i < o.length; i++) { const t = i / S, u = (t * 16) % 1 / 16, g = Math.min(1, (0.72 - t) / 0.1); if (t < 0.72) o[i] += g * Math.exp(-u / 0.03) * Math.min(1, u / 0.0008) * (Math.sin(TAU * 2093 * t) + 0.6 * Math.sin(TAU * 2794 * t) + 0.25 * Math.sin(TAU * 5230 * t)); } } };
   B.bump = { s: 0.3, top: 0.36, soft: 0.6, make(o, S, k, n) { let w = 0; for (let i = 0; i < o.length; i++) { const t = i / S; w += TAU * (120 + 160 * Math.exp(-t / 0.03)) / S; o[i] += Math.exp(-t / 0.05) * Math.min(1, t / 0.002) * Math.sin(w) + 0.2 * n() * Math.exp(-t / 0.008); } } };
-  Sfx.use('count', 'alarm', 'bump');
+  Sfx.use('count', 'alarm', 'bump', 'endpop', 'endboing');
 }
 
 /* ---- rounds ---- */
@@ -308,6 +308,10 @@ function reading(G, y, part, end) {
   const g = a + w * 0.5 ** J.m.n; x.fillStyle = INK; x.fillRect(g - 2.4, mid - h / 2 - 3.4, 4.8, h + 6.8); x.fillStyle = '#ffe04a'; x.fillRect(g - 1.2, mid - h / 2 - 2.4, 2.4, h + 4.8); txt(x, end || '?', r - 9, mid + 0.5, { a: 'right', s, w: 800, c: end ? '#fff' : '#ffe04a' });
 }
 
+/* the last miss: how Mr. Li takes it, and the goat, which stands on his hair. In front of everything from its first hop */
+function hopping(o, u, d) { const G = Ends.goat; G.sounds(u, d); if (u > G.HOP) o.mood = u < G.time(d) + 0.6 ? 'wow' : 'sad'; o.dip = G.dip(u, d); if (u > G.LAND) { o.L = [-0.5, 1.12]; o.R = [0.5, 1.12]; } }
+function rider(x, u, d, from, to, k, sq) { const q = Ends.goat.place(u, d, from, to, 60 * k); x.save(); x.translate(q.x, q.y); x.rotate(q.turn); x.scale(1 + 0.08 * q.crouch, 1 - 0.16 * q.crouch); A.goat(x, 0, 0, k, sq, u > Ends.goat.time(d) + 0.5); x.restore(); }
+
 /* ---- Earth's view: the mountain stands still and the muons race down ---- */
 function earthView(G, dt) {
   const { x, W, H, nar, T, z, t, l, r, dh, k, man, rx, cx } = G, m = J.m, foot = H - (nar ? 19 : 24), y0 = T + (nar ? 60 : 76 * z), yb = foot - dh - 9 * z, Y = d => y0 + d / R.MAX * (yb - y0), st = J.st;
@@ -318,13 +322,15 @@ function earthView(G, dt) {
   x.fillStyle = '#c9d6ea'; for (let i = 0; i <= 8; i++) { x.fillRect(l - 15, Y(i) - 0.8, i % 2 ? 5 : 8, 1.6); if (!(i % 2) || !nar) txt(x, i + ' km', l - 19, Y(i), { a: 'right', s: nar ? 12 : 13.5, w: 600, c: '#d5e2f5' }); } x.fillRect(l - 15, Y(0), 1.6, Y(8) - Y(0));
   x.save(); x.setLineDash([5, 5]); x.strokeStyle = 'rgba(255,224,74,.75)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(l - 6, y0); x.lineTo(r + 4, y0); x.stroke(); x.restore();
   /* the lift glides to the place that was set */
-  const want = m.k === 'place' ? clamp(+$('gd').value, 0.5, 8) : m.d; J.shown += (want - J.shown) * (reduce ? 1 : 1 - Math.exp(-dt * 11)); if (Math.abs(want - J.shown) < 0.004 || st === 'run') J.shown = want; const y = Y(J.shown);
+  const want = m.k === 'place' ? clamp(+$('gd').value, 0.5, 8) : m.d; J.shown += (want - J.shown) * (reduce ? 1 : 1 - Math.exp(-dt * 11)); if (Math.abs(want - J.shown) < 0.004 || st === 'run') J.shown = want;
+  /* the third miss: the goat jumps onto Mr. Li's head and the platform goes down with both (endings.js) */
+  const endU = Ends.time('goat', st === 'out', dt), deep = Math.max(0, Y(R.MAX) - Y(J.shown)), y = Y(J.shown) + Ends.goat.drop(endU, deep);
   const p = st === 'run' ? clamp(J.t / J.fall, 0, 1.3) : st === 'aim' ? 0 : 9; let got = 0, lit = 0; const share = J.r ? R.trip(m.k === 'place' ? J.ans.d : m.d, m.k === 'speed' ? J.ans.b : m.b).Ts / R.HALF : 1, live = [], pops = [];
   if (st === 'run') for (const q of dots) { const u = p - q.late, from = y0 - 7 + 12 * q.y, a = l + 6 + q.x * (r - l - 12), till = Math.min(1, q.life / share); if (u >= 1 && till >= 1) { got++; lit = Math.max(lit, 1 - (u - 1) * 9); } else if (u < till) live.push([a, from + Math.max(0, u) * (y - from), u > 0]); else if (till < 1 && (u - till) * J.fall < 0.32) pops.push([a, from + till * (y - from), (u - till) * J.fall / 0.32]); }
   if (st === 'run' && got > J.hits) { if (typeof Sfx !== 'undefined' && J.t - J.click > 0.045) { Sfx.play('count', { k: 0.4 + 0.3 * Math.random(), rate: 0.94 + 0.12 * Math.random() }); J.click = J.t; } J.hits = got; }
-  const gx = cx + (W - cx) * 0.47, gy = Y(5.16), gk = 0.72 * z, bub = J.st === 'won' ? JOKE[m.n] : st === 'lost' || st === 'out' ? J.r.how > 0 ? `Too many! I only ordered ${WORD[m.n]}.` : 'Where did everybody go?' : '';
+  const gx = cx + (W - cx) * 0.47, gy = Y(5.16), gk = 0.72 * z, bub = endU > Ends.goat.HOP - 0.1 ? '' : J.st === 'won' ? JOKE[m.n] : st === 'lost' || st === 'out' ? J.r.how > 0 ? `Too many! I only ordered ${WORD[m.n]}.` : 'Where did everybody go?' : '';
   const s = nar ? 12.5 : 14.5, rows = bub ? wrap(bub, Math.min(W - man - 0.32 * k - 40, nar ? 118 : 170), s) : [], bw = rows.length ? Math.max(...rows.map(q => width(x, q, s, 700))) + 20 : 0, bh = rows.length * (s + 4) + 13, fl = y + dh, mouth = fl - 1.44 * k, bl = clamp(man + 0.46 * k, 6, W - bw - 6), bt = clamp(mouth - bh * 0.55, T + 6, H - bh - 6);
-  if (!bub || bl > gx + 20 * gk || bl + bw < gx - 32 * gk || bt > gy + 4 || bt + bh < gy - 48 * gk) A.goat(x, gx, gy, gk, 1, st === 'won');
+  if (!endU && (!bub || bl > gx + 20 * gk || bl + bw < gx - 32 * gk || bt > gy + 4 || bt + bh < gy - 48 * gk)) A.goat(x, gx, gy, gk, 1, st === 'won');
   if (st === 'aim') { for (let i = 0; i < 70; i++) { const u = (i * 0.618034) % 1, v = (i * 0.4142) % 1; A.muon(x, l + 6 + u * (r - l - 12), y0 - 7 + 12 * v + (reduce ? 0 : 1.3 * Math.sin(G.t * 3 + i)), nar ? 2.3 : 2.8); } }
   for (const [a, b, u] of pops) { x.strokeStyle = `rgba(255,196,228,${(1 - u).toFixed(2)})`; x.lineWidth = 1.4; x.beginPath(); x.arc(a, b, 2.5 + 7 * u, 0, TAU); x.stroke(); }
   x.strokeStyle = 'rgba(255,124,196,.55)'; x.lineWidth = nar ? 2 : 2.4; x.lineCap = 'round'; x.beginPath(); for (const [a, b, on] of live) if (on) { x.moveTo(a, Math.max(y0 - 8, b - 13 * z)); x.lineTo(a, b); } x.stroke(); for (const [a, b] of live) A.muon(x, a, b, nar ? 2.3 : 2.8);
@@ -332,8 +338,8 @@ function earthView(G, dt) {
   /* the speed, beside the balloon */
   const v = m.k === 'speed' ? +$('gv').value : m.b, ax = l + (r - l) * 0.27 + 27 * z; arrow(x, ax, y0 - 34 * z, y0 - 34 * z + (nar ? 24 : 30) * clamp(v, 0.5, 1)); lab(x, 'v = ' + cc(v), ax + 11, y0 - 24 * z, { a: 'left', s: nar ? 13 : 15.5, c: '#5ff0a0' });
   Drag.lit(x, 'gd', x => A.lift(x, { l, r, rx, y, h: dh, sq: 1, foot, lit }, z)); Drag.show(x, m.k === 'place' ? [{ own: true, key: 'gd', x: (l + r) / 2, y: Y(want), box: [l, y - (nar ? 12 : 16), r - l, dh + (nar ? 12 : 16)], at: [l + (r - l) * 0.78, y + dh / 2], how: 'ns', gap: 16, off: st !== 'aim' && st !== 'lost', set: { gd: (a, b) => (b - y0) / (Y(1) - Y(0)) } }] : []); reading(G, y, st === 'run' ? got / MANY : J.count && J.r ? J.count : 0, st === 'run' ? got ? Math.round(100 * got / MANY) + '%' : '' : J.r && st !== 'aim' ? pct(J.count) : '');
-  const by = Math.min(fl + 9 * z + (nar ? 11 : 14), H - 9), bx = l + (r - l) * 0.42; lab(x, 'd = ' + km(want), bx, by, { s: nar ? 13 : 15.5, c: '#ffe04a' });
-  const o = pose(st); if (st === 'aim' && Math.abs(want - J.shown) > 0.03) o.dip = 0.03; if (st === 'won' && !reduce) o.dip = 0.015 + 0.015 * Math.sin(t * 9); A.man(x, man, fl, k, o); if (rows.length) A.bubble(x, rows, bl, bt, man + 0.24 * k, mouth, s, W);
+  const by = Math.min(fl + 9 * z + (nar ? 11 : 14), H - 9), bx = l + (r - l) * 0.42; if (endU <= Ends.goat.LAND) lab(x, 'd = ' + km(want), bx, by, { s: nar ? 13 : 15.5, c: '#ffe04a' });
+  const o = pose(st); if (st === 'aim' && Math.abs(want - J.shown) > 0.03) o.dip = 0.03; if (st === 'won' && !reduce) o.dip = 0.015 + 0.015 * Math.sin(t * 9); if (endU) hopping(o, endU, deep); A.man(x, man, fl, k, o); if (endU) rider(x, endU, deep, [gx, gy], [man, fl - (1.695 - (o.dip || 0)) * k], gk, 1); if (rows.length) A.bubble(x, rows, bl, bt, man + 0.24 * k, mouth, s, W);
   tag(G, 'Earth’s view'); if (st === 'aim' && by < H - 26) txt(x, `Each dot is ${EACH} muons`, 9, H - (nar ? 9 : 11), { s: nar ? 12 : 13, w: 600, c: '#cfe3d6' });
 }
 
@@ -344,9 +350,9 @@ function muonView(G, dt) {
   A.sky(x, W, H, T, H + 30, 0);
   /* far clouds pass while it moves */ if (go > 0 && go < 1 && !reduce) for (let i = 0; i < 4; i++) { const q = ((i * 0.27 + 1 - go * 2.1) % 1 + 1) % 1; A.cloud(x, l + (r - l) * [0.1, 0.8, 0.45, 0.95][i], T + q * (H - T), 0.5 * z, '#2f4d7c', '#2a4570'); }
   if (u) {
-    const gap = u.gap, sq = gap / m.d, Y = d => y0 + (d / m.d - go) * gap * one, foot = Y(R.MAX) + (dh + 9 * z) * sq, y = Y(m.d), fl = y + dh * sq;
-    A.mount(x, Y, sq, cx, W, z, foot + 3); if (foot < H + 60) A.ground(x, W, H, foot, z, sq, cx); A.rail(x, Y, rx, z, foot + 2); A.goat(x, cx + (W - cx) * 0.47, Y(5.16), 0.72 * z, sq, st === 'won');
-    A.lift(x, { l, r, rx, y, h: dh, sq, foot, lit: go >= 1 ? 1 : 0 }, z); const o = pose(st); A.man(x, man, fl, k, o, sq); G.mouth = [man + 0.24 * k, fl - 1.44 * k * sq];
+    const gap = u.gap, sq = gap / m.d, Y = d => y0 + (d / m.d - go) * gap * one, foot = Y(R.MAX) + (dh + 9 * z) * sq, endU = Ends.time('goat', st === 'out', dt), deep = clamp(Math.min(Y(R.MAX), H - (dh + 12 * z) * sq) - Y(m.d), 0, H), y = Y(m.d) + Ends.goat.drop(endU, deep), fl = y + dh * sq, gx = cx + (W - cx) * 0.47;
+    A.mount(x, Y, sq, cx, W, z, foot + 3); if (foot < H + 60) A.ground(x, W, H, foot, z, sq, cx); A.rail(x, Y, rx, z, foot + 2); if (!endU) A.goat(x, gx, Y(5.16), 0.72 * z, sq, st === 'won');
+    A.lift(x, { l, r, rx, y, h: dh, sq, foot, lit: go >= 1 ? 1 : 0 }, z); const o = pose(st); if (endU) hopping(o, endU, deep); A.man(x, man, fl, k, o, sq); if (endU) G.rider = () => rider(x, endU, deep, [gx, Y(5.16)], [man, fl - (1.695 - (o.dip || 0)) * k * sq], 0.72 * z, sq); G.mouth = [man + 0.24 * k, fl - 1.44 * k * sq];
   }
   if (clear < 1) { /* before the ride nobody knows how far it is */
     x.save(); x.globalAlpha = 1 - clear; const c0 = y0 + (nar ? 34 : 42) + clear * 40; for (const [dy, c, q] of [[0, '#47679a', 0], [15, '#3b588a', 1.7], [44, '#314b79', 3.1]]) { x.fillStyle = c; x.beginPath(); x.moveTo(0, H); x.lineTo(0, c0 + dy); const n = Math.round(W / (58 * z)); for (let i = 0; i < n; i++) x.arc((i + 0.5) * W / n, c0 + dy + 4 * Math.sin(i * 2.3 + q), W / n * 0.56, Math.PI, 0); x.lineTo(W, H); x.fill(); }
@@ -363,7 +369,8 @@ function muonView(G, dt) {
   for (const [i, n, q] of [[0, 'Tape', km(L)], [1, 'Alarm', us($('ga').value)]]) { const b = cb + ch * (i ? 0.7 : 0.31); txt(x, n, c1, b, { s: s1, w: 600, c: '#b9c9e2' }); txt(x, q, ca + cw - 10, b, { a: 'right', s: s1 + 0.5, w: 800, c: m.k === 'squeeze' && !i ? '#f4f7fb' : '#ffe04a' }); }
   const v = m.k === 'squeeze' ? +$('gv').value : m.b; arrow(x, 16, H - 10, H - 34); lab(x, 'v = ' + cc(v), 27, H - 21, { a: 'left', s: nar ? 13 : 15.5, c: '#5ff0a0' });
   if (typeof Sfx !== 'undefined' && st === 'run') { const D = 1.7 + J.fly; if (u.alarm) Sfx.soon('bell', 'alarm', D - J.t, { k: 0.8 }); else if (a < u.arrive) Sfx.soon('bell', 'alarm', 1.7 + J.fly * a / u.arrive - J.t, { k: 0.8 }); if (!u.alarm && a > u.arrive) Sfx.soon('hit', 'bump', D - J.t, { k: 0.8 }); }
-  if (st !== 'aim' && st !== 'run') { const s = nar ? 12.5 : 14.5, q = st === 'won' ? 'Do I look short to you?' : u.alarmWay > 0 && !u.alarm ? 'Beep beep! Coming through!' : 'Close. In physics, not close enough.', rows = wrap(q, nar ? 112 : 170, s), [mx, my] = G.mouth; A.bubble(x, rows, mx + 0.2 * k, Math.max(cb + ch + 8, my - 14), mx, my, s, W); }
+  if (G.rider) G.rider();
+  if (st !== 'aim' && st !== 'run' && !(Ends.clocks.goat > Ends.goat.HOP - 0.1)) { const s = nar ? 12.5 : 14.5, q = st === 'won' ? 'Do I look short to you?' : u.alarmWay > 0 && !u.alarm ? 'Beep beep! Coming through!' : 'Close. In physics, not close enough.', rows = wrap(q, nar ? 112 : 170, s), [mx, my] = G.mouth; A.bubble(x, rows, mx + 0.2 * k, Math.max(cb + ch + 8, my - 14), mx, my, s, W); }
   tag(G, 'The muon’s view');
 }
 Game.setup({ canvas: 'c2', aria: 'Mount Li with a detector on a lift, a weather balloon at the top, and muons that race down and decay. In some rounds the view is the muon’s: it stands still while a squeezed mountain rushes up.', draw, leave() { if (J.st === 'run') aim(); } });

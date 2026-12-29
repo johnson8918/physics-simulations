@@ -22,7 +22,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=137"></script>
+<script src="../assets/site.js?v=138"></script>
 <section class="sim" id="p-orbits">
   <div class="left">
     <div class="stage"><canvas id="c3" role="img" aria-label="Earth from space with one satellite or three launched sideways above it, their paths, and bars for their energies."></canvas></div>
@@ -48,7 +48,7 @@
     <div class="seg" id="gseg" role="group" aria-label="Leg"><button data-v="0" aria-label="Leg 1, leave Earth">1</button><button data-v="1" aria-label="Leg 2, around Venus">2</button><button data-v="2" aria-label="Leg 3, past Earth again">3</button><button data-v="3" aria-label="Leg 4, brake at Mars">4</button><button data-v="4" aria-label="Leg 5, deliver the coffee">5</button></div>
     <div class="ctl"><label for="gh"><span>Closest altitude <i>h</i></span> <output id="gho"></output></label><input type="range" id="gh" autocomplete="off" min="500" max="15000" step="100" value="500" data-unit="km"></div>
     <div class="ctl"><label for="ga"><span id="gal">Speed after the boost <i>v</i></span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="7" max="14" step="0.02" value="7" data-unit="km/s"></div>
-    <div class="seg" id="gside" data-pic role="group" aria-label="Which side of Earth to pass" hidden><button data-v="back" aria-pressed="false">Behind Earth</button><button data-v="front" aria-pressed="false">In front of Earth</button></div>
+    <div class="seg" id="gside" data-pic="no" role="group" aria-label="Which side of Earth to pass" hidden><button data-v="back" aria-pressed="false">Behind Earth</button><button data-v="front" aria-pressed="false">In front of Earth</button></div>
     <div class="ctl"><label for="gd"><span>Speed to lose Δ<i>v</i></span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0.1" max="6" step="0.02" value="0.1" data-unit="km/s"></div>
     <div class="row"><button class="btn acc" id="ggo">Boost!</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
@@ -78,7 +78,8 @@
 <script src="../assets/space.js?v=1"></script>
 <script src="../assets/people.js?v=5"></script>
 <script src="../assets/ink.js?v=5"></script>
-<script src="../assets/slingshot.js?v=7"></script>
+<script src="../assets/onpic.js?v=1"></script>
+<script src="../assets/slingshot.js?v=8"></script>
 <script>
 {
 const $=id=>document.getElementById(id);

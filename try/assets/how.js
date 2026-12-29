@@ -28,7 +28,7 @@ SHEETS.HOW = {
   'loudspeaker': ['Choose which way the current goes at the top of the coil.', 'Work out the current or the turns and set it.', 'Press <b>Play it</b>. Within 5% of the push that the song needs counts.'],
   'motion-graphs': ['Choose the <b>Graph to match</b> and drag Mr. Li to where he should start.', 'Press <b>Start</b> and hold him.', 'After the countdown, drag him so that his line stays inside the band.'],
   'muon-race': ['Work out what the round asks for and set it. In the muon’s view, that is the <b>Tape</b> and the <b>Alarm</b>.', 'Press <b>Release</b>. Within 1 percentage point of the goal counts.'],
-  'orbits-and-energy': ['Read what the probe has to do on this leg.', 'Work out the speed or the altitude and set it.', 'Press the yellow button. Reach the gate, or stay in the lane.'],
+  'orbits-and-energy': ['Read what the probe has to do on this leg.', 'Work out the speed or the altitude and set it. In level 3, tap a side of Earth in the picture, too.', 'Press the yellow button. Reach the gate, or stay in the lane.'],
   'photoelectric-effect': ['Read which metal it is and what the lock needs.', 'Set the <b>Wavelength</b> and the <b>Brightness</b>.', 'Press <b>Switch on</b>. The needle has to land in the green zone.'],
   'projectile-motion': ['Read the distances to the enemy commander.', 'Set the <b>Launch speed</b> and <b>Launch angle</b>, then press <b>Fire</b>.', 'You get three cannonballs. Hitting the commander or the horse counts.'],
   'ramp-and-friction': ['Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping anywhere in the yellow zone in front of the coffee booth counts.'],

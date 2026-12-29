@@ -93,13 +93,15 @@ const Slingshot = (() => {
   /* ---------- the controls: which ones this leg uses */
   const USE = [['ga'], ['gh'], ['ga', 'gside'], ['gd'], ['gh', 'gd']], AL = ['Speed after the boost <i>v</i>', '', 'Speed from Earth <i>u</i>'], RANGE = [[7, 14, 0.02, 7], null, [1, 8, 0.05, 2]];
   const input = () => ({ a: +$('ga').value, h: +$('gh').value, d: +$('gd').value, side: G.side });
+  /* the two sides of Earth stand on the picture (onpic.js): a small Earth on its way to the right, and the probe's way down on one side of it. Both alike */
+  const WAY = d => `<svg viewBox="0 0 34 34" aria-hidden="true"><g transform="translate(${17 - d * 5} 17)"><circle r="9" fill="#2f8fe0" stroke="#0b1020" stroke-width="1.600"/><path d="M-6-3q2.500-4.500 7.500-2.500-.500 4.500-3.500 5t-4-2.500zM1 3.500q4.500-2.500 5.500 0-1.500 4-4.500 4z" fill="#4fbf67"/></g><path d="M${17 + d * 12} 3V25" stroke="#0b1020" stroke-width="5" stroke-linecap="round"/><path d="M${17 + d * 12} 3V25" stroke="#ffb46a" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="1.500 4.500"/><path d="M${17 + d * 12 - 4.500} 24.500h9L${17 + d * 12} 32z" fill="#ffb46a" stroke="#0b1020" stroke-width="1.300" stroke-linejoin="round"/></svg>`; let pick = () => {};
   function side(v) { G.side = v; $('gside').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); }
   function ready() { Object.assign(G, { st: 'set', ph: '', t: 0, end: 0, trail: [], F: null, won: false, turned: 0, burn: 0, fin: 0 }); mood('wait'); Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = ['Boost!', 'Send it', 'Send it', 'Send it', 'Send it'][G.n]; Game.say(`Leg ${G.n + 1} of 5: ${HEAD[G.n]}`); }
   const mood = m => { if (G.mood !== m) { G.mood = m; G.mt = 0; } };
   function start(n) {
     const old = G.r; G.st = 'set'; G.trail = []; G.n = n; G.r = Sling.deal(n, Game.rnd, old); G.past = null; G.sc = 0; G.orb = 0; const r = G.r;
     document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
-    for (const id of ['ga', 'gh', 'gd', 'gside']) { const e = $(id), c = id === 'gside' ? e : e.closest('.ctl'); c.hidden = !USE[n].includes(id); }
+    for (const id of ['ga', 'gh', 'gd', 'gside']) { const e = $(id), c = e.closest('.ctl'); if (c) c.hidden = !USE[n].includes(id); }
     if (RANGE[n]) { const [lo, hi, st, v] = RANGE[n], e = $('ga'); e.min = lo; e.max = hi; e.step = st; $('gal').innerHTML = AL[n]; Game.set('ga', v); }
     Game.set('gh', 500); Game.set('gd', 0.1); side(''); set($('gnote'), NOTE[n](r)); tiles(); ready();
   }
@@ -115,7 +117,7 @@ const Slingshot = (() => {
   }
   function go() {
     if (G.st === 'fly') return; if (G.st === 'over') { if (G.won) return start((G.n + 1) % 5); if (G.trail.length > 2) G.past = G.trail; return ready(); }
-    if (G.n === 2 && !G.side) return Game.no('Pick a side first: behind Earth or in front of it.', 'Pick a side');
+    if (G.n === 2 && !G.side) return Game.no('Pick a side on the picture first: behind Earth or in front of it.', 'Pick a side');
     const F = G.F = Sling.fly(G.r, input()), P = Sling.PLANET[G.n]; G.st = 'fly'; G.t = 0; G.trail = []; G.burn = 0; $('ggo').disabled = true; Game.say(''); mood('watch'); G.geo = plan(F);
     if (G.n === 0) { /* it goes on round to the place of the boost: quicker on the way, and at the speed of the flight when it gets there */
       const w0 = TAU / 9, w1 = TAU / 5; let d = (G.geo.w - G.orb) % TAU; if (d < 0) d += TAU; if (d < 0.4) d += TAU; G.ph = 'wait'; G.way = { a: G.orb, d, w0, w1, T: d / mix((w0 + w1) / 2, TAU / 2.4, d / TAU / 1.1), t: 0 }; G.burn = -G.way.T; }
@@ -148,6 +150,14 @@ const Slingshot = (() => {
   const LEAD = 0.22, flame = () => clamp(Math.min((G.burn + LEAD) * 7, (0.75 - G.burn) * 4), 0, 1);
   /* where the picture shows it: at first it still slides from the place where it was parked onto its path */
   const at = () => { const k = G.ph === 'in' && G.off ? 1 - soft(G.it / 1.4) : 0; return k ? [G.p[0] + G.off[0] * k, G.p[1] + G.off[1] * k] : G.p; };
+  /* the picture shows that this try is lost: Try again comes up at once, and the flight goes on behind it (Johnson, Dec 28). It counts and says the same as at the end of the flight, once.
+     Legs 1 and 2: it is farther out than the gate, and beside it. Leg 3: it flies away to the left, or it is past the gate or clearly goes by beside it. Legs 4 and 5: it is clearly outside or inside the lane, or the clock has run past the lap that he needs. An orbit that leaves the lane only a little is seen half a lap later, and a fall when it hits the ground */
+  function lost() {
+    const r = G.r, F = G.F, d = Math.hypot(...G.p); if (F.k === 'win' || G.ph !== 'out') return false; const [px, py] = S(G.p), q = G.gate;
+    if (G.n < 2) return !!q && /slow|fast|close|wide/.test(F.k) && d * G.sc > Math.hypot(q[0] - q[3] * Math.cos(q[2]) - cx, q[1] - q[3] * Math.sin(q[2]) - cy) + 6;
+    if (G.n === 2) return F.k === 'front' ? G.v[0] < 0 && px < cx - Math.max(1.3 * Sling.EARTH.R * G.sc, 34) : (() => { /* past the gate, or halfway there and on a line that goes by outside its posts */ if (!q) return false; const X = q[0] - q[3]; return px > X + 6 || px > (cx + X) / 2 && G.v[0] > 0 && Math.abs(py - G.v[1] / G.v[0] * (X - px) - q[1]) > (G.view.nar ? 17 : 24) + 14; })();
+    if (F.k === 'gone' || F.k === 'high') return d > F.c.q * 1.16; if (F.k === 'low') return d < F.c.q * 0.86; return F.k === 'late' && F.T * G.t / 6 > r.T * 1.03;
+  }
   function run(dt) {
     const r = G.r, P = Sling.PLANET[r.n], GM = P.GM, F = G.F, g = G.geo, far = Math.hypot(G.view.W, G.view.H) / G.sc; if (G.ph !== 'out') G.t += dt;
     const adv = h => { const n = 60; for (let i = 0; i < n; i++) { Sling.step(G, GM, h / n); const d = Math.hypot(...G.p); if (d < P.R) { G.p = G.p.map(v => v * P.R / d); return 'hit'; } } return ''; };
@@ -163,7 +173,7 @@ const Slingshot = (() => {
       if (G.st === 'over' && G.n < 3 && Math.hypot(...G.p) > 1.6 * far) return;
       if (G.burn < 5) { G.burn += dt; dt *= mix(G.m0, 1, soft(G.burn / 0.8)); } G.t += dt; const hit = adv(dt * G.rate); if (!G.lap || G.lap < TAU * 1.01) mark(); const d = Math.hypot(...G.p), vr = G.p[0] * G.v[0] + G.p[1] * G.v[1];
       if (hit) { G.ph = 'hit'; G.end = 0; Sfx.play('thud', { k: 0.4, gain: 0.7 }); return finish(); }
-      if (G.st !== 'fly') return; const [px, py] = S(G.p), gone = px < -30 || px > G.view.W + 30 || py < -30 || py > G.view.H + 30 || goalAt && F.k === 'win' && (px - goalAt[0]) * Math.cos(goalAt[2]) + (py - goalAt[1]) * Math.sin(goalAt[2]) > 0;
+      if (G.st !== 'fly') return; if (lost()) return finish(); const [px, py] = S(G.p), gone = px < -30 || px > G.view.W + 30 || py < -30 || py > G.view.H + 30 || goalAt && F.k === 'win' && (px - goalAt[0]) * Math.cos(goalAt[2]) + (py - goalAt[1]) * Math.sin(goalAt[2]) > 0;
       if (G.n === 0) { if (F.k === 'fall' || F.k === 'back') { if (vr < 0 && G.t > (F.k === 'fall' ? 1.1 : 0.4) || G.t > 7) finish(); } else if (gone) { G.tail = (G.tail || 0) + dt; if (G.tail > 0.9) { G.tail = 0; finish(); } } }
       else if (G.n < 3) { if (gone || G.t > 6) finish(); }
       else { const a = ((Math.atan2(G.p[1], G.p[0]) - g.w) * g.s + 2 * TAU) % TAU; if (F.k === 'gone') { if (gone) finish(); } else if (F.k === 'win' || F.k === 'late' || F.k === 'early') { G.lap = Math.max(G.lap || 0, a); if (G.t > 5.95) { G.lap = 0; finish(); } } else if (a >= Math.PI && F.k !== 'crash' || G.t > 9) finish(); }
@@ -282,7 +292,9 @@ const Slingshot = (() => {
   function draw(dt, time) {
     const { x, W, H, nar } = fit($('c3'), 0.7, 1, 640), t = reduce ? 0 : time, n = G.n, r = G.r, P = Sling.PLANET[n], I = input(), A = Sling.answer(r); G.view = { W, H, nar }; G.mt += dt;
     $('gao').textContent = f(I.a, 2) + ' km/s'; $('gho').textContent = km(I.h) + ' km'; $('gdo').textContent = f(I.d, 2) + ' km/s';
-    goalAt = null; Deep.sky(x, W, H, t, {}); if (n === 2) wind(x, W, H, t);
+    G.gate = goalAt; goalAt = null; Deep.sky(x, W, H, t, {}); if (n === 2) wind(x, W, H, t);
+    /* the buttons for the two sides: under Earth, to its left and to its right. On a phone below the gate as well */
+    const spots = n === 2 ? (() => { const low = W < 760, a = nar ? W < 350 ? W - 92 : Math.min(W * 0.648, W - (W < 440 ? 126 : 222)) : low ? Math.max(325, Math.min(W * 0.6, W - 262)) : Math.min(W * 0.6, W - 345), z = nar ? 3 : 7, y = low ? H * 0.81 : H * 0.36 + W * 0.075 + 60; return [[a - z, y, -1], [a + z, y, 1]]; })() : null; pick(spots && G.st === 'set' ? spots : null, W < 760);
     /* where the planet stands and how large it is */
     const lane = n === 3 ? P.R + r.h : n === 4 ? P.R + I.h : 0, wide = n > 2 && G.st !== 'set' && G.ph !== 'in' && G.F.other < Infinity ? Math.min(2.4 * lane, Math.max(lane, G.F.other)) : lane; let R;
     if (n === 0) { cx = W * 0.4; cy = H * 0.55; R = W * (nar ? 0.098 : 0.104); } else if (n === 1) { cx = W * 0.5; cy = H * 0.41; R = Math.min(W * 0.098, H * 0.145); }
@@ -308,13 +320,13 @@ const Slingshot = (() => {
     if (n === 2) {
       /* Earth's own velocity, and the way to Mars */
       const q0 = 0.41421356 * P.GM / A.a ** 2, c = Sling.conic(P.GM, q0, Sling.vfar(P.GM, q0, A.a)), X = W - (nar ? 58 : 84), w0 = Math.PI / 2 + c.out, h = nar ? 17 : 24; let lo = 0.2, hi = c.out * 0.995; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2, d = Sling.state(c, m, w0, 1).p; cx + d[0] * G.sc < X ? lo = m : hi = m; } const b = 2.41421 * q0 * G.sc, y = Math.min(cy - Sling.state(c, lo, w0, 1).p[1] * G.sc, H - (nar ? 26 : 34)), op = G.st === 'over' ? G.won : undefined; goalAt = [X + (nar ? 30 : 46), y, 0, nar ? 30 : 46]; globe(x, 'Mars', goalAt[0], y, nar ? 11 : 16); gate(x, X, y, 0, h, G.won ? '#b8ffd6' : GN, 0, op); lab('To Mars', X + (nar ? 16 : 6), y - h - (nar ? 28 : 32), { c: '#fff' }); lab(`${kms(r.need)} km/s`, X + (nar ? 16 : 6), y - h - (nar ? 13 : 14), { c: '#b8ffd6' });
-      if (sets) for (const [s, w] of [['back', -1], ['front', 1]]) { const on = G.side === s, X2 = cx + w * b * 0.86, Y = cy; if (!G.side) { x.setLineDash([4, 6]); line(x, [[X2, nar ? 94 : 112], [X2, Math.max(70, cy - 25)]], on ? '#ffc78a' : '#8f9bd0', 2.4, 'butt'); x.setLineDash([]); poly(x, [[X2, cy - 11], [X2 - 7, cy - 25], [X2 + 7, cy - 25]], on ? '#ffc78a' : '#8f9bd0', '#070b1c', 1.4); if (!G.side) lab('?', X2 + 14 * w, cy - 33, { c: '#c6d0f0', s: fs + 4 }); } }
+      if (sets && !G.side && !nar) for (const d of [-1, 1]) { /* the two ways round Earth, down to the two buttons */ const e = R + 96; x.setLineDash([2, 8]); line(x, [[cx + d * 20, 122], [cx + d * e * 0.75, 126, cx + d * e, cy - 26], [cx + d * (e + 12), cy + 34, spots[0][0] + 7 + d * 100, spots[0][1] - 30]], '#ffb46a', 2.6); x.setLineDash([]); }
     }
     if (n > 2) {
       const q = lane * G.sc, won = G.won; if (n === 3 || G.won) { x.lineWidth = 2 * Sling.LANE * q; x.strokeStyle = won ? '#2fae68' : '#1f5f4c'; x.beginPath(); x.arc(cx, cy, q, 0, TAU); x.stroke(); for (const z of [1 - Sling.LANE, 1 + Sling.LANE]) oval(x, cx, cy, q * z, q * z, null, won ? '#b8ffd6' : GN, nar ? 1.6 : 2.2); } else { x.setLineDash([5, 6]); oval(x, cx, cy, q, q, null, 'rgba(226,232,255,.6)', 1.6); x.setLineDash([]); }
     }
     globe(x, P.n, cx, cy, R);
-    if (n === 2) { const l = nar ? 34 : 76, y = cy; Ink.arrow(x, cx + R + 5, y, cx + R + 5 + l, y, CY, nar ? 4 : 5.4, '#070b1c'); const L = G.side === 'front'; lab('29.8 km/s [right]', L ? cx + R * 0.15 : G.side ? cx - R * 0.15 : cx, G.side ? cy - R - (nar ? 14 : 18) : cy + Math.max(R, 9) + (nar ? 14 : 18), { a: L ? 'right' : G.side ? 'left' : 'center', c: '#bfe3ff' }); }
+    if (n === 2) { const l = nar ? 34 : 76, y = cy; Ink.arrow(x, cx + R + 5, y, cx + R + 5 + l, y, CY, nar ? 4 : 5.4, '#070b1c'); const low = W < 350 && G.side && G.st === 'set', top = G.side && !low /* on the smallest phone there is no room for it above Earth beside u */, L = top && G.side === 'front'; lab('29.8 km/s [right]', L ? cx + R * 0.15 : top ? cx - R * 0.15 : low ? cx + 20 : cx, top ? cy - R - (nar ? 14 : 18) : cy + Math.max(R, 9) + (nar ? 14 : 18), { a: L || low ? 'right' : top ? 'left' : 'center', c: '#bfe3ff' }); }
     if (n > 2) { /* his base on the ground, and the burn */ const a = 52 * Deg, z = nar ? 0.5 : 0.8; x.save(); x.translate(cx + R * Math.cos(a), cy - R * Math.sin(a)); x.rotate(Math.PI / 2 - a); x.scale(z, z); poly(x, [[-11, 2], [-11, -10, 0, -10], [11, -10, 11, 2]], '#eef3fa', '#0b1020', 2); box(x, -3, -5, 6, 7, 1, '#ffd60a', '#0b1020', 1.2); line(x, [[14, 2], [14, -16]], '#eef3fa', 1.8); poly(x, [[14, -16], [24, -13], [14, -10]], '#e5384f', null); x.restore();
       if (mark > 0) { x.save(); x.globalAlpha = mark; const q = [cx, cy + lane * G.sc], l = I.d * (nar ? 17 : 27); oval(x, ...q, 4.5, 4.5, OR, '#070b1c', 1.6); if (l > 8) { Ink.arrow(x, q[0] - 9, q[1], q[0] - 9 - l, q[1], RD, nar ? 4 : 5, '#070b1c'); } lab('Engine on', q[0] + 12, q[1] + (nar ? 14 : 19), { a: 'left', c: '#ffc78a' }); if (n === 4) lab(`${km(I.h)} km up`, Math.min(cx + lane * G.sc * 0.72 + 10, W - 8 - width(x, `${km(I.h)} km up`, fs, 700)), cy - lane * G.sc * 0.72 - 6, { a: 'left', c: '#fff' }); else lab(`${km(r.h)} km up`, cx + lane * G.sc * 0.75 + (nar ? 8 : 14), cy - lane * G.sc * 0.75 - 4, { a: 'left', c: '#b8ffd6' }); x.restore(); } }
     /* the path, the probe and its two arrows */
@@ -330,7 +342,7 @@ const Slingshot = (() => {
     } else if (G.p) {
       sv = Math.hypot(...G.v); alt = Math.hypot(...G.p) - P.R; if (G.ph === 'out' && G.burn < 0.6 && n !== 1 && n !== 2) sv = mix(G.v0, sv, soft(G.burn / 0.6)); sp = S(at()); let a = Math.atan2(-G.v[1], G.v[0]); if (G.ph === 'in' && G.park) { let d = (G.park[2] - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; a += d * (1 - soft(G.it / 1.2)); } const fl = flame(), back = n > 2 ? G.ph === 'in' ? G.turned : 1 - soft((G.burn - 0.7) / 0.8) : 0; G.seen = [...sp, a + Math.PI * back];
       if (G.ph === 'hit') Deep.boom(x, ...sp, Math.atan2(sp[1] - cy, sp[0] - cx), nar ? 12 : 18, G.end); else if (there < 1 && sp[0] > -60 && sp[0] < W + 60 && sp[1] > -60 && sp[1] < H + 60) {
-        if (G.st === 'fly' && there < 0) { x.save(); x.globalAlpha = (n > 2 ? 1 - fl : 1) * (G.ph === 'in' ? soft((G.it - 0.1) / 0.5) : 1); const u = [Math.cos(a), Math.sin(a)], e = nar ? 21 : 33, l = 8 + sv * (nar ? 3 : 5), rr2 = Math.hypot(...G.p), d = [-G.p[0] / rr2, G.p[1] / rr2], lg = 8 + (nar ? 34 : 52) * (P.R / rr2) ** 2 * (P.GM / P.R ** 2) / 9.81e-3; Ink.arrow(x, sp[0] + u[0] * e, sp[1] + u[1] * e, sp[0] + u[0] * (e + l), sp[1] + u[1] * (e + l), GN, nar ? 3.4 : 4.4, '#070b1c'); if (lg > 11) Ink.arrow(x, sp[0] + d[0] * (e + 3), sp[1] + d[1] * (e + 3), sp[0] + d[0] * (e + 3 + lg), sp[1] + d[1] * (e + 3 + lg), OR, nar ? 3.4 : 4.4, '#070b1c'); x.restore(); }
+        if ((G.st === 'fly' || !G.won && n < 3) && there < 0) { x.save(); x.globalAlpha = (n > 2 ? 1 - fl : 1) * (G.ph === 'in' ? soft((G.it - 0.1) / 0.5) : 1); const u = [Math.cos(a), Math.sin(a)], e = nar ? 21 : 33, l = 8 + sv * (nar ? 3 : 5), rr2 = Math.hypot(...G.p), d = [-G.p[0] / rr2, G.p[1] / rr2], lg = 8 + (nar ? 34 : 52) * (P.R / rr2) ** 2 * (P.GM / P.R ** 2) / 9.81e-3; Ink.arrow(x, sp[0] + u[0] * e, sp[1] + u[1] * e, sp[0] + u[0] * (e + l), sp[1] + u[1] * (e + l), GN, nar ? 3.4 : 4.4, '#070b1c'); if (lg > 11) Ink.arrow(x, sp[0] + d[0] * (e + 3), sp[1] + d[1] * (e + 3), sp[0] + d[0] * (e + 3 + lg), sp[1] + d[1] * (e + 3 + lg), OR, nar ? 3.4 : 4.4, '#070b1c'); x.restore(); }
         cup(x, ...sp, a + Math.PI * back, k * (there > 0 ? 1 - 0.85 * there : 1), t, n !== 1 && n !== 2 ? fl : 0); }
       if (G.won && G.end < 1.6 && !reduce && n > 2) for (let i = 0; i < 12; i++) { const q = i * TAU / 12 + 0.2, z = (nar ? 26 : 40) + (nar ? 46 : 80) * (1 - (1 - G.end / 1.6) ** 2) * (i % 2 ? 1 : 0.7); Deep.spark(x, sp[0] + z * Math.cos(q), sp[1] + z * Math.sin(q), (nar ? 6 : 9) * (1 - G.end / 1.6), i % 3 ? '#ffe04a' : '#b8ffd6'); }
     }
@@ -338,7 +350,7 @@ const Slingshot = (() => {
     /* speed and altitude, at the lower right */
     { const Y = H - (nar ? 16 : 22), g2 = nar ? 17 : 21, o = { a: 'right', s: nar ? 13 : 16.5, c: '#fff' }; let s = sv;
       if (n === 0 && G.st !== 'set' && G.F.far >= 0 && G.F.k !== 'fall' && sp && (sp[0] > W + 20 || sp[1] < -20 || there > 1)) { const u = G.st === 'over' ? 1 : clamp((G.tail || 0) / 0.8, 0, 1); lab(`Very far from Earth: ${f(mix(sv, G.F.far, soft(u)), 1)} km/s`, W - 12, Y, { ...o, c: u === 1 ? G.won ? '#b8ffd6' : '#ffb3a7' : '#fff' }); }
-      else if (n === 2) { if (G.st !== 'set' && G.p) lab(`${G.st === 'over' ? 'Very far away, from Earth' : 'Measured from Earth'}: ${f(G.st === 'over' ? mix(sv, I0(), soft(G.end / 0.5)) : sv, 1)} km/s`, W - 12, nar ? H - 12 : H - 14, { ...o, s: nar ? 12.5 : 15 }); }
+      else if (n === 2) { const away = G.st === 'over' && (G.won || !sp || sp[0] < -30 || sp[0] > W + 30 || sp[1] > H + 30); if (G.st !== 'set' && G.p) lab(`${away ? 'Very far away, from Earth' : 'Measured from Earth'}: ${f(away ? I0() : sv, 1)} km/s`, W - 12, nar ? H - 12 : H - 14, { ...o, s: nar ? 12.5 : 15 }); }
       else if (G.st !== 'set' || n === 0) { lab(`Speed: ${f(s, 2)} km/s`, W - 12, Y - g2, o); lab(`Altitude: ${km(Math.max(0, alt))} km`, W - 12, Y, o); if (n === 4 && G.st !== 'set' && /win|late|early/.test(G.F.k) && (G.ph === 'out' || G.st === 'over')) lab(`Lap: ${f(G.F.T * Math.min(1, G.st === 'over' ? 1 : G.t / 6), 1)} h`, W - 12, Y - 2 * g2, { ...o, c: G.won ? '#b8ffd6' : '#fff' }); } }
     /* Mr. Li on the screen. For the last delivery his window grows */
     { const big = G.mood === 'final' ? soft(G.mt / 0.7) * (1 - soft((G.mt - 8.5) / 0.7)) : 0, w0 = nar ? 104 : 184, w = mix(w0, Math.min(W * 0.62, (H - 90) / 0.74), big), a = mix(12, (W - w) / 2, big), b = mix(H - w0 * 0.7 - 12, (H - w * 0.7) / 2 + 14, big); call(x, a, b, w, time); if (big > 0.9 && G.mt > 4.8) Ink.say(x, 'Right. The helmet.', a + w * 0.62, b + w * 0.36, W, H, { side: 1, s: nar ? 13 : 16, top: 60, gap: 10 }); }
@@ -358,7 +370,7 @@ const Slingshot = (() => {
   function setup() {
     $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('gside').querySelectorAll('button').forEach(b => { b.onclick = () => { if (G.st === 'fly') return; if (G.st === 'over' && !G.won) { G.past = G.trail; ready(); } side(b.dataset.v); }; });
     $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; for (const id of ['ga', 'gh', 'gd']) $(id).addEventListener('input', () => { if (G.st === 'over' && !G.won) { if (G.trail.length > 2) G.past = G.trail; ready(); } });
-    start(0); Game.setup({ canvas: 'c3', aria: 'A planet in space, a probe shaped like a coffee cup, the gate or lane it has to reach, and Mr. Li on a video call from Mars.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
+    pick = OnPic('gside', 'c3', { back: WAY(-1), front: WAY(1) }); start(0); Game.setup({ canvas: 'c3', aria: 'A planet in space, a probe shaped like a coffee cup, the gate or lane it has to reach, and Mr. Li on a video call from Mars.', draw, leave() { pick(null); Sfx.cut(); if (G.st !== 'set') ready(); } });
   }
   return { G, setup, start, go, ready, draw, input, call, arms, L1, L2, side };
 })();

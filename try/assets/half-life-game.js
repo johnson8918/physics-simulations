@@ -248,7 +248,7 @@ const MuseumArt = typeof Kit === 'undefined' ? null : (() => {
 if (MuseumArt) {
 const { $, TAU, clamp, mix, txt, width, rr, line, reduce } = Kit, R = MuseumRounds, A = MuseumArt, INK = A.INK, GOLD = '#ffd60a', PAPER = '#fffaf0', GREY = '#5a6475';
 const J = { n: 0, st: 'aim', t: 0, set: [], at: [], on: [], sel: 0, stamp: -1, bad: 0, start: 0, drag: null, r: null, since: 0, mug: 0, tours: 0 }; let last = [], geo = null, clock = 0, quietKey = 0;
-const sfx = typeof Sfx !== 'undefined' && Sfx.bank ? Sfx : null; if (sfx) sfx.use('tick', 'smack', 'tink', 'clunk', 'whump'); const play = (n, o) => { if (sfx) sfx.play(n, o); };
+const sfx = typeof Sfx !== 'undefined' && Sfx.bank ? Sfx : null; if (sfx) sfx.use('tick', 'smack', 'tink', 'clunk', 'whump', 'endpop', 'endstep'); const play = (n, o) => { if (sfx) sfx.play(n, o); };
 const num = v => { const q = Math.abs(v) < 100 && v % 1 ? (+v).toFixed(1) : String(Math.round(v)); return q.length > 4 && !/\./.test(q) ? q.replace(/\B(?=(\d{3})+$)/g, '\u00a0') : q; };
 const round = () => R.ROUNDS[J.n], years = v => num(v) + '\u00a0' + round().unit, label = f => f.say || `${num(f.from)} to ${num(f.to)} ${round().unit}`;
 const FR = { 1: 'All', 2: '½', 4: '¼', 8: '⅛', 16: '1/16', 32: '1/32' }, WORD = { 1: 'all of it', 2: '1 of every 2', 4: '1 of every 4', 8: '1 of every 8', 16: '1 of every 16', 32: '1 of every 32' };
@@ -351,10 +351,10 @@ function cases(G) {
     const f = J.set[i], on = J.sel === i && J.st !== 'run', base = nar ? 9 : 26, open = J.st === 'won' && f.fake, shake = open && !reduce ? Math.sin(clock * 22) * Math.max(0, 1 - (clock - J.since0) / 0.9) * 2 : 0;
     A.box(x, a, b, w, h, 7, '#6d4526', INK, 2); A.box(x, a + 5, b + 5, w - 10, h - base - 7, 4, open ? '#ffe9b0' : on ? '#fff3cf' : '#d9e6e4', INK, 1.4); if (on) { rr(x, a - 2.5, b - 2.5, w + 5, h + 5, 9); x.strokeStyle = GOLD; x.lineWidth = 3; x.stroke(); }
     const cx = a + w / 2, cy = b + 5 + (h - base - 7) / 2 + 2, z = Math.min(w - 20, h - base - 20), taken = J.drag && J.drag.go && J.drag.i === i;
-    x.fillStyle = 'rgba(20,29,43,.13)'; x.beginPath(); x.ellipse(cx, cy + z * 0.47, z * 0.44, z * 0.06, 0, 0, TAU); x.fill(); if (taken) x.globalAlpha = 0.28; A.find(x, f.art, cx + shake, cy - (open ? 3 : 0), z); x.globalAlpha = 1;
+    x.fillStyle = Ends.museum.out(G.end, i) ? 'rgba(0,0,0,0)' : 'rgba(20,29,43,.13)'; x.beginPath(); x.ellipse(cx, cy + z * 0.47, z * 0.44, z * 0.06, 0, 0, TAU); x.fill(); if (taken) x.globalAlpha = 0.28; if (!Ends.museum.out(G.end, i)) A.find(x, f.art, cx + shake, cy - (open ? 3 : 0), z); else { G.walk[i] = [{ a: cx, y: b + h - base - 4, z, cy: cy, step: w }, q => { A.find(x, f.art, 0, 0, q); if (J.stamp === i) inked(x, 0, q * 0.12, (nar ? 15 : 21) * q / z); }]; if (!Ends.museum.free(G.end, i)) Ends.museum.inside(x, G.end, i, ...G.walk[i]); else if (!i) Ends.museum.note(x, G.end, cx, cy, nar ? 12 : 14.5); } x.globalAlpha = 1;
     if (!nar) T(x, f.s, cx, b + h - base / 2 - 0.5, s, 700, '#fff3df', 'center');
     badge(x, a + (nar ? 12 : 15), b + (nar ? 12 : 15), nar ? 9.5 : 11.5, i + 1, on ? GOLD : INK, on ? INK : '#fff', on ? INK : '#fff');
-    if (J.stamp === i) inked(x, cx, cy + z * 0.12, nar ? 15 : 21, reduce ? 1 : 1 + 0.7 * Math.max(0, 1 - (clock - (J.hit || -9)) / 0.16));
+    if (J.stamp === i && !Ends.museum.out(G.end, i)) inked(x, cx, cy + z * 0.12, nar ? 15 : 21, reduce ? 1 : 1 + 0.7 * Math.max(0, 1 - (clock - (J.hit || -9)) / 0.16));
     if (done && J.on[i]) tick(x, a + w - (nar ? 11 : 15), b + (nar ? 11 : 15), nar ? 8.5 : 11, J.r.ok[i]);
   });
   /* Mr. Li's own mug, under glass */
@@ -419,9 +419,9 @@ function timeline(G) {
 }
 
 function guide(G) {
-  const { x, W, nar, low, t, ty } = G, [lx, ly, k] = G.li, st = J.st, mood = st === 'won' ? 'panic' : st === 'run' ? J.n ? 'worry' : 'uneasy' : st === 'lost' || st === 'out' ? J.r.off ? 'wow' : 'glee' : ['proud', 'uneasy', 'worry', 'worry'][J.n], o = { mood, waist: nar }; if (nar && mood === 'wow') { o.L = [-0.35, 1.12]; o.R = [0.35, 1.12]; } const shaky = !reduce && (mood === 'panic' || mood === 'worry' && J.n === 3) ? Math.sin(t * 34) * 0.7 : 0; if (st === 'aim' && !reduce && !J.n) o.dip = 0.004 + 0.004 * Math.sin(t * 1.6); if (st === 'won' && !reduce) o.dip = 0.01 + 0.01 * Math.sin(t * 11);
+  const { x, W, nar, low, t, ty } = G, [lx, ly, k] = G.li, st = J.st, mood = st === 'won' || G.end > Ends.museum.HEY ? 'panic' : st === 'run' ? J.n ? 'worry' : 'uneasy' : st === 'lost' || st === 'out' ? J.r.off ? 'wow' : 'glee' : ['proud', 'uneasy', 'worry', 'worry'][J.n], o = { mood, waist: nar }; if (nar && mood === 'wow') { o.L = [-0.35, 1.12]; o.R = [0.35, 1.12]; } const shaky = !reduce && (mood === 'panic' || mood === 'worry' && J.n === 3) ? Math.sin(t * 34) * 0.7 : 0; if (st === 'aim' && !reduce && !J.n) o.dip = 0.004 + 0.004 * Math.sin(t * 1.6); if (st === 'won' && !reduce) o.dip = 0.01 + 0.01 * Math.sin(t * 11);
   if (!G.side) { x.save(); if (nar) { x.beginPath(); x.rect(0, 0, W, ty - 1); x.clip(); } A.man(x, lx + shaky, ly, k, o, t); x.restore(); }
-  const s = nar || low ? 13 : 15, say = J.mug ? 'My mug, from last Tuesday. It was never alive, so carbon-14 can’t date it.' : J.li, head = ly - 1.7 * k; if (nar && (st === 'aim' || st === 'run') && !J.mug) return; if (G.side && !J.mug) return; if (!nar && st === 'run') return;
+  const s = nar || low ? 13 : 15, say = J.mug ? 'My mug, from last Tuesday. It was never alive, so carbon-14 can’t date it.' : G.end > Ends.museum.HEY ? 'Hey! Where are you all going?' : J.li, head = ly - 1.7 * k; if (nar && (st === 'aim' || st === 'run') && !J.mug) return; if (G.side && !J.mug) return; if (!nar && st === 'run') return;
   if (nar) { const [a, b, w] = G.card, rows = wrap(x, say, w - 70, s, 700), h = rows.length * (s + 4.5) + 14; A.bubble(x, rows, W, b + 6 + h, lx - 10, Math.max(b + 6 + h + 7, head - 4), s, W); }
   else { const rows = wrap(x, say, G.colw - 34, s, 700); A.bubble(x, rows, W - G.colw + 8, head - 14 - (mood === 'panic' ? 0.06 * k : 0), lx - 6, head - 3 - (mood === 'panic' ? 0.03 * k : 0), s, W); }
 }
@@ -434,8 +434,13 @@ function draw(dt, t) {
   if (nar) { const free = ty - cy - 68, k = clamp(free / 0.92, 96, 128); G.li = [W - m - 57, ty + 0.79 * k, k]; G.liw = 108; } else { const k = Math.min((ty - 8 - hd - (low ? 80 : 82)) / 1.72, (colw - 30) / 1.06); G.li = [aw + colw / 2 + 2, ty - 8, k]; }
   G.bub = 0; if (nar && J.st === 'won') { const rows = wrap(x, J.li, G.card[2] - 70, 13, 700); G.bub = rows.length * 17.5 + 20; }
   geo = { ...G, pins: [null, null, null, null] };
+  /* the third miss: the finds grow legs and leave (endings.js) */
+  G.end = Ends.time('museum', J.st === 'out', dt); G.walk = []; if (G.end) Ends.museum.sounds(G.end);
   hall(G); cases(G); if (nar && J.mug) { const c = G.card; A.box(x, ...c, 8, PAPER, INK, 2); } else if (nar && J.st !== 'aim' && J.st !== 'won' && J.st !== 'run') { A.box(x, ...G.card, 8, PAPER, INK, 2); const rows = wrap(x, J.r.off ? 'Green flags are right. Red flags stand in the wrong place.' : 'Every flag is right, so the fake is another find.', G.card[2] - 124, 13, 600), l = G.card[1] + 74; rows.forEach((q, i) => T(x, q, m + 10, l + i * 18, 13, 600)); } else card(G);
-  timeline(G); guide(G);
+  timeline(G);
+  /* they walk in front of the frames and the mug's glass, first the one behind, and then on the floor behind Mr. Li and his words. Beside a graph they go behind its card */
+  if (G.end) { x.save(); x.beginPath(); x.rect(0, hd, G.side ? geo.gauge[0] : W, H - hd); x.clip(); G.walk.forEach(([c, find], i) => Ends.museum.walk(x, G.end, i, { ...c, W, end: G.mug[0] + G.mug[2] + 4, floor: nar || G.side ? 0 : ty - 15 }, find)); x.restore(); }
+  guide(G);
   const d = J.drag; if (d && d.go) { const z = nar ? 54 : 76, down = d.y > ty - 30, X = G.x0 + J.at[d.i] / round().max * (G.x1 - G.x0); if (down) { const q = years(J.at[d.i]), s = low ? 12.5 : nar ? 14 : 15, w = width(x, q, s, 800) + 18, h = low ? 17 : nar ? 19.5 : 21.5, l = clamp(X - w / 2, 9, W - w - 9); A.box(x, l, ty + 6, w, h, 6, INK, 0); T(x, q, l + w / 2, ty + 6.5 + h / 2, s, 800, GOLD, 'center'); } else A.find(x, J.set[d.i].art, d.x, d.y, z); }
   x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, hd); Game.banner(x, W, nar, hd);
   /* in round 2 the counter clicks for the find that was just chosen, sped up */

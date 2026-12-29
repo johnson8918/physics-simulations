@@ -105,7 +105,7 @@
       steps: ['Read what the next ride will do.', 'Set <b>Your guess</b>. The pink line moves with it.', 'Press <b>Ride</b>. Within 20 N counts as right.'] },
     'roller-coaster': { t: 'Theme Park Designer', c: '#ffa26b', e: 'loop', goal: 'Design five rides that clear everything, stop at the mark and stay on budget.',
       steps: ['Read the numbers for the ride.', 'Set the <b>Starting height</b>. From level 2 on, set the <b>Braking force</b> too.', 'Press <b>Test the ride</b>. Stop within 1.5 m of the mark and it opens.'] },
-    'sound-waves': { t: 'Find the Goose', c: '#8fc7e8', e: P('M23 60Q30 44 25 31Q20 17 32 14Q44 13 44 23Q43 30 36 31Q36 46 41 60Z', '#1d222b') + P('M43 19l15 5-15 4z', '#3a404c') + P('M31 21q6-2 6 4-1 6-7 5-3-5 1-9z', '#fff', 0) + O(38.500, 19.500, 1.800, '#fff', 0) + L('M15 20q-5 8 0 16M8 15q-8 13 0 26', '#ffe04a', 3), goal: 'A goose stole the answer key and hid in the dark. Find it with an echo, in five places, to get all five pages back.',
+    'sound-waves': { t: 'Find the Goose', c: '#8fc7e8', e: P('M23 60Q30 44 25 31Q20 17 32 14Q44 13 44 23Q43 30 36 31Q36 46 41 60Z', '#1d222b') + P('M43 19l15 5-15 4z', '#3a404c') + P('M31 21q6-2 6 4-1 6-7 5-3-5 1-9z', '#fff', 0) + O(38.500, 19.500, 1.800, '#fff', 0) + L('M15 20q-5 8 0 16M8 15q-8 13 0 26', '#ffe04a', 3), goal: 'A goose stole Mr. Li’s car keys and hid in the dark. Find it with an echo, in five places, to get them back.',
       steps: ['Press <b>Clap</b> and read the time of the echo on the screen.', 'Work out how far away the goose is, and type the distance in.', 'Press <b>Send Mr. Li</b>. His net reaches 1.0 m each way. You get three tries before the goose moves.'] },
     'tug-of-war': { t: 'Into the Gravy', c: '#ffb35c', e: 'poutine', goal: 'Beat Mr. Li’s team in four levels. The loser gets a poutine bath.',
       steps: ['Read both team cards.', 'Each round gives you one thing to choose. Type it in or use the slider.', 'Press <b>Heave!</b> and hold on to your socks.'] },
@@ -151,7 +151,7 @@
     'charges-in-a-magnetic-field': { when: 'jar', t: 'Catch the Ion', c: '#ffa9b4', e: 'ion', goal: 'An ion in disguise is on the run. Land it in the yellow jar.',
       steps: ['Read the card about the ion.', 'Set the <b>Field strength</b>, then pick <b>' + V('B') + ' into page</b> or <b>' + V('B') + ' out of page</b>.', 'Press <b>Launch ion</b>.', 'Too easy? Try <b>Mystery mass</b>.'] },
     'orbits-and-energy': { t: 'Slingshot to Mars', c: '#7cc8ff', e: 'sling', goal: 'Mr. Li is on Mars, and he forgot his coffee. Fly it to him in five legs.',
-      steps: ['Read what the probe has to do on this leg.', 'Work out the speed or the altitude, and set it.', 'Press the yellow button. Reach the gate, or stay in the lane.'] },
+      steps: ['Read what the probe has to do on this leg.', 'Work out the speed or the altitude, and set it. In level 3, tap a side of Earth in the picture, too.', 'Press the yellow button. Reach the gate, or stay in the lane.'] },
     'photoelectric-effect': { t: 'Open Sesame', c: '#ffd35c', e: 'door', goal: 'Open Mr. Li’s door using nothing but light.',
       steps: ['Read which metal is on the plate and what the lock needs.', 'Set the <b>Wavelength</b> and the <b>Brightness</b>.', 'Press <b>Switch on</b>. The needle has to land in the green zone.'] },
     'ramp-and-friction': [

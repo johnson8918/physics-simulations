@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=137"></script>
+<script src="../assets/site.js?v=138"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -64,11 +64,12 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=25"></script>
 <script src="../assets/game.js?v=9"></script>
+<script src="../assets/endings.js?v=1"></script>
 <script src="../assets/bank.js?v=13"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script>
 {
-Sfx.use('car', 'tires', 'gravel', 'bang', 'crunch', 'clunk', 'whump', 'ding');
+Sfx.use('car', 'tires', 'gravel', 'bang', 'crunch', 'clunk', 'whump', 'ding', 'endpop', 'endstep');
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, disc, arrow, sym, tiles, unit, set, refill, loop, LS, LR, LP } = Kit;
 const g = 9.81, VM = 90;
 let s = 0, w = 0, off = 0, lap = 1.1; /* s: place across the road, -1 at the inner edge to 1 at the outer; off: which edge the car left by */
@@ -218,7 +219,7 @@ function setOff() { J.st = 'drive'; J.q.off = J.v0; Game.say('Off you go!'); }
 const EVENTS = {
   crash(q) { const { side, k, i } = q.hit; if (!J.res[i]) { J.res[i] = side * 2; J.went[i] = q.v; } Game.say((side > 0 ? 'Into the rail! ' : 'Off the road! ') + (q.lost > 1 ? 'The pizza is ruined' : 'Half the pizza is gone'), 'miss'); if (side < 0) { Sfx.play('whump', { k, gain: 0.5 + 0.5 * k }); if (!J.lv) Sfx.play('gravel', { k: q.v / 60 }); } else if (k < 0.35) Sfx.play('clunk', { k, gain: 0.7 }); else { Sfx.play('bang', { k, gain: 0.5 + 0.5 * k }); Sfx.play('crunch', { k, gain: 0.6 * k }); } },
   home(q) { done(J.limit - q.clock, q.lost > 1); } };
-function done(left, mess) { J.st = 'end'; J.won = left >= 0 && !mess; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : mess ? 'Two crashes: the pizza is ruined' : left < -40 ? 'The pizza froze solid on the way' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); show(); $('ggo').focus({ preventScroll: true }); }
+function done(left, mess) { J.st = 'end'; J.mess = mess; J.won = left >= 0 && !mess; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : mess ? 'Two crashes: the pizza is ruined' : left < -40 ? 'The pizza froze solid on the way' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); show(); $('ggo').focus({ preventScroll: true }); }
 
 /* ---- the lever, beside the road: up for gas, down for brake. It springs back to the middle, where the car keeps its speed. The road leaves its place free */
 const gas = document.createElement('div'); gas.className = 'gas'; gas.hidden = true; gas.tabIndex = 0; gas.setAttribute('role', 'slider'); gas.setAttribute('aria-label', 'Gas and brake'); gas.setAttribute('aria-orientation', 'vertical'); gas.setAttribute('aria-valuemin', -100); gas.setAttribute('aria-valuemax', 100);
@@ -370,7 +371,10 @@ function draw(dt) {
     { /* where the car is across the road, for the marks of its tires */ const p = Bank.pose(Bc), z = J.base + q.d * PX, d = go * ((p.c[0] - Bc.x0) * Math.cos(ac) + (floor - p.c[1]) * Math.sin(ac) - L / 2), half = 37 * CS, F = 176 * CS; Bank.roll(J.marks, z, d, F, half, 8.5 * CS);
       const wet = Rd.o.wet && q.v > 0.5 && J.st !== 'plan'; /* back left, back right, front left, front right: each wheel splashes only while it is in the water itself */ for (const j of [0, 1, 2, 3]) { const X = d + (j % 2 ? half : -half), at = wet && Bank.under(Rd.o, X, z + (j > 1 ? F : 0), 1, L) ? clamp(0.15 + q.v / 28, 0, 1) : 0; J.spray[j] += clamp(at - J.spray[j], -dt / 0.28, dt / 0.07); } }
     Bank.trip(x, { ...B0, path, run: J.base + q.d * PX - BACK, zc: BACK, marks: J.marks, cx: mx(cx), vx: mx(vx), top: strip / Z, turn: J.turn, /* in a right curve the road ahead bends away before it would run under the lever */ lim: mix(1.25, clamp(Math.atan((side.left - 12 - mx(vx)) / 470), 0.3, 1.25), there), veil: [side.left, 0, there], houses: [[(J.end + DOCK - q.d) * PX + (nar ? 560 : 300) + BACK, J.st === 'end' ? J.won ? 1 : -1 : 0]], signs: J.c.map((c, i) => [(J.A[i] - EASE / 2 - 45 - q.d) * PX + BACK, c.dir, i + 1]) }); Bank.weather(x, B0);
-    x.save(); if (flip) { x.translate(w, 0); x.scale(-1, 1); } Bank.cut(x, B0); x.translate(vx + go * Bank.trip.X * kc, vy); x.scale(kc, kc); x.translate(-vx, -vy - L / 2 * (Math.abs(Math.sin(ac)) - Math.sin(ac))); Bank.car(x, Bc); Bank.crash(x, Bc); x.restore(); x.restore();
+    x.save(); if (flip) { x.translate(w, 0); x.scale(-1, 1); } Bank.cut(x, B0); x.translate(vx + go * Bank.trip.X * kc, vy); x.scale(kc, kc); x.translate(-vx, -vy - L / 2 * (Math.abs(Math.sin(ac)) - Math.sin(ac))); Bank.car(x, Bc); Bank.crash(x, Bc);
+    /* two crashes: raccoons take the pizza out of the trunk (endings.js), all on our side of the car. Q: a point in the car's own units, u across, n up and z away from us */
+    const endU = Ends.time('pizza', J.st === 'end' && !J.won && J.mess && q.v < 0.3 && !flip, dt); if (endU) { const p = Bank.pose(Bc).c; Ends.pizza.draw(x, endU, { cs: CS, left: ((vx - vx / kc) - p[0]) / CS, right: ((vx + (w - vx) / kc) - p[0]) / CS, Q: (u, n, z) => { const k = D1 / (D1 + z * CS); return [vx + (p[0] + u * CS - vx) * k, vy + (p[1] - n * CS - vy) * k, k]; } }); }
+    x.restore(); x.restore();
     if (J.fade) { x.globalAlpha = Math.min(1, J.fade * 1.4); x.fillStyle = '#0b1322'; x.fillRect(0, 0, Sw, H); x.globalAlpha = 1; }
   }
   /* on the drive: the next curve, the time left, the way there and the speed */

@@ -44,7 +44,7 @@
     'ramp-and-friction': { gs: () => /set\)/.test(words('gso')) ? 'This one is set for this round.' : '', gw: () => /set\)/.test(words('gwo')) ? 'This one is set for this round.' : '' },
     'flight-in-wind': { '*': cities },
   };
-  const MARK = { 'double-slit': '#gs', 'loudspeaker': '#gway', 'wire-to-electromagnet': '#gpick .seg', 'two-point-sources': '#gl', 'faraday-ring': '#ga', 'half-life': '#gst', 'circuits': () => [...D.querySelectorAll('#gw .seg')].filter(s => s.querySelector('[data-v=O][aria-pressed=true]')) };
+  const MARK = { 'orbits-and-energy': '#gside', 'double-slit': '#gs', 'loudspeaker': '#gway', 'wire-to-electromagnet': '#gpick .seg', 'two-point-sources': '#gl', 'faraday-ring': '#ga', 'half-life': '#gst', 'circuits': () => [...D.querySelectorAll('#gw .seg')].filter(s => s.querySelector('[data-v=O][aria-pressed=true]')) };
   const busy = () => D.querySelector('#pal button:disabled') ? 'Wait until this change is over.' : '', riding = () => $('pz') && !$('pz').disabled ? 'The elevator is moving. Wait until it stops, or press Reset.' : '';
 
   const css = D.createElement('style');
