@@ -1,12 +1,12 @@
 <!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta name="robots" content="noindex"><meta charset="utf-8"><title>Turn look</title><style>body{margin:2px;font:11px monospace}iframe{border:1px solid #888}canvas{margin:0 2px 2px 0;border:1px solid #bbb}pre{margin:0;white-space:pre-wrap}.w{height:200px;overflow:hidden}</style></head><body><pre id="o">wait</pre><div id="s"></div><iframe id="i"></iframe><script>
 /* film strips from the page's own canvas. u=page, set=v1:2,t1:3 , tm=3.6,3.8.. slider times in this order | play=from:to:step seconds of the page's own clock while playing | game=level: starts it, sets the right number, drives, from:to:step real seconds ; crop=x,y,w,h in parts of the canvas, cw= width of each picture */
-const q=new URLSearchParams(location.search),i=document.getElementById('i'),o=document.getElementById('o'),L=[],err=[],slp=t=>new Promise(r=>setTimeout(r,t)),w=+(q.get('w')||1366);i.width=w;i.height=820;
+const q=new URLSearchParams(location.search),i=document.getElementById('i'),o=document.getElementById('o'),L=[],err=[],slp=t=>new Promise(r=>setTimeout(r,t)),w=+(q.get('w')||1366);i.width=w;i.height=820;i.style.height='820px';
 const C=(q.get('crop')||'0,0,1,1').split(',').map(Number),cw=+(q.get('cw')||200);
 i.src=(q.get('live')?'../':'')+q.get('u')+(q.get('u').includes('?')?'&':'?')+'q='+(q.get('z')||1)+(q.get('game')?'#game':'');
 i.onload=async()=>{const W=i.contentWindow,D=i.contentDocument,raf=()=>new Promise(r=>W.requestAnimationFrame(()=>W.requestAnimationFrame(r)));W.addEventListener('error',e=>err.push(e.message));await slp(1500);
 const g=()=>[...D.querySelectorAll('.stage canvas')].find(c=>c.offsetWidth),shot=l=>{const c=g(),k=document.createElement('canvas'),sw=C[2]*c.width,sh=C[3]*c.height;k.width=cw*1.5;k.height=cw*1.5*sh/sw;k.style.width=cw+'px';const x=k.getContext('2d');x.drawImage(c,C[0]*c.width,C[1]*c.height,sw,sh,0,0,k.width,k.height);x.font='bold 18px sans-serif';x.fillStyle='#ffd60a';x.strokeStyle='#000';x.lineWidth=4;x.strokeText(l,4,18);x.fillText(l,4,18);document.getElementById('s').append(k)};
 const put=(id,v)=>{const e=D.getElementById(id);e.value=v;e.dispatchEvent(new W.Event('input',{bubbles:true}))},btn=t=>[...D.querySelectorAll('button')].find(b=>b.offsetWidth&&t.test(b.textContent.trim()));
-W.scrollTo(0,D.querySelector('.stage').offsetTop);
+if(!q.get('game')){btn(/^Simulation$/)?.click();await slp(900)}W.scrollTo(0,D.querySelector('.stage').offsetTop);
 (q.get('set')||'').split(',').filter(Boolean).forEach(s=>put(...s.split(':')));await raf();
 if(q.get('tm'))for(const t of q.get('tm').split(',')){put('tm',t);await raf();await slp(60);shot(D.getElementById('tm').value)}
 const R=(q.get('play')||'').split(':').map(Number);
