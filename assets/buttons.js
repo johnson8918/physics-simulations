@@ -129,6 +129,9 @@ html.solo:not(.wide,.full) .panel h1{font-size:19px}html.solo:not(.wide,.full) .
   if (cells.length) {
     const look = new MutationObserver(() => { given(); if (on) { size(); hang(); } }); for (const e of cells) { look.observe(e, { attributes: true, attributeFilter: ['hidden'] }); const o = e.querySelector('output'); if (o) look.observe(o, { childList: true, characterData: true, subtree: true }); }
     if (window.ResizeObserver) new ResizeObserver(() => { if (on) size(); }).observe(strip);
+    /* the small note "3 digits" gives way where the slider's name needs that room. Screen readers still get it */
+    let due = 0; const note = () => { due = 0; for (const c of sets.children) { const h = c.querySelector(':scope>.ty-h'), l = c.querySelector(':scope>label'); if (!h || !l || !c.offsetWidth) continue; const r = document.createRange(); r.selectNodeContents(l); const end = Math.max(...[...r.getClientRects()].map(q => q.width ? q.right : 0)), v = end > h.getBoundingClientRect().left - 5 ? 'hidden' : ''; if (h.style.visibility !== v) h.style.visibility = v; } }, soon = () => { due = due || requestAnimationFrame(note); };
+    new MutationObserver(soon).observe(sets, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] }); addEventListener('resize', soon); if (document.fonts) document.fonts.ready.then(soon); if (window.ResizeObserver) new ResizeObserver(soon).observe(sets);
     /* typed.js moves the page so that a box in the panel isn't behind the picture. Here the box is on the picture, right under the scene, and the phone itself brings it above the keypad */
     sets.addEventListener('focus', e => { if (!e.target.matches('.ty input')) return; e.stopPropagation(); setTimeout(() => { if (document.activeElement === e.target && !e.target.readOnly) e.target.select(); }); }, true);
   }
