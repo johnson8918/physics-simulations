@@ -61,7 +61,7 @@
     return { bx, by, bw, bh, A: route([[l, cb], [l, Y(-1.7)], [tl, Y(-1.7)], [tl, tb]]), B: route([[tr, tb], [tr, Y(-1.7)], [r, Y(-1.7)], [r, cb]]) }; };
   Potd.add({
     id: 'sph3u-13-magnet-still', course: 'SPH3U', ch: 13, diff: 3, title: 'A magnet held still in a coil',
-    q: 'The magnet is held still inside the coil. What does the meter read?', lede: 'A bar magnet sits inside a coil joined to a sensitive current meter.',
+    q: 'While the magnet is held still, what does the meter read?', lede: 'A bar magnet sits inside a coil joined to a sensitive current meter.',
     picks: [{ a: 'Z', label: 'Zero' }, { a: 'S', label: 'A steady current' }, { a: 'G', label: 'A growing current' }], right: 'Z',
     ok: 'Right! It reads zero.', no: 'Not quite. It reads zero.',
     mis: 'Only a changing field makes a current.', why: 'A still magnet gives the coil a steady field, so nothing is induced. The needle moves only while the magnet moves in or out.',

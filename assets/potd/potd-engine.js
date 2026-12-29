@@ -158,8 +158,8 @@ window.Potd = (() => {
       <div class="side">
         <span class="tag">${X ? 'Extra puzzle' : 'Puzzle of the day'} · ${esc(P.course)}</span>
         ${diffLine(P.diff)}
-        <h2>${rich(P.q)}</h2>
         ${P.lede ? `<p class="lede">${rich(P.lede)}</p>` : ''}
+        <h2>${rich(P.q)}</h2>
         <div class="picks" role="group" aria-label="Your prediction">${P.picks.map(q => `<button class="pick" data-a="${esc(q.a)}">${q.dot ? `<i style="background:${q.dot}"></i>` : q.n ? `<b class="n">${esc(q.n)}</b>` : ''}${rich(q.label)}</button>`).join('')}</div>
         <div class="res" hidden aria-live="polite"><p class="verdict"></p><p class="mis">${rich(P.mis)}</p>${P.why ? `<p class="why">${rich(P.why)}</p>` : ''}</div>
         <div class="foot">${X ? (o.back ? '<button class="pz-back">Back to today’s puzzle</button>' : '') : '<span class="star"></span>'}<span class="pz-btns"><button class="again" hidden>Watch again</button>${o.more ? '<button class="pz-more" hidden>Try another one</button>' : ''}</span></div>

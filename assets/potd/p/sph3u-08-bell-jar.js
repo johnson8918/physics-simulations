@@ -27,7 +27,7 @@
     for (const q of [-0.22, 0.22]) AR.disc(c, bx + q * w, b - 13, 4 * k, '#566a88', '#c3cfe2', 1.1); };
   Potd.add({
     id: 'sph3u-08-bell-jar', course: 'SPH3U', ch: 8, diff: 1, title: 'A bell in a vacuum',
-    q: 'The air is pumped out of the jar. Can you hear the bell?', lede: 'An electric bell rings inside a glass jar while a pump starts taking out the air.',
+    q: 'Once the air is gone, can you hear the bell?', lede: 'An electric bell rings inside a glass jar while a pump starts taking out the air.',
     picks: [{ a: 'A', label: 'Just as loud' }, { a: 'B', label: 'Quieter' }, { a: 'C', label: 'Can’t hear it' }], right: 'C',
     ok: 'Right! You can’t hear it.', no: 'Not quite. You can’t hear it.',
     mis: 'Sound needs particles to travel through.', why: 'Sound is passed along by particles bumping into each other. With no air, the bell still shakes, but nothing carries the sound.',

@@ -22,7 +22,7 @@
   const rope = (c, E, f) => AR.rope(c, px => E.Y(f((px - E.X(0)) / E.k)), E.X(0), E.X(E.xr) + 6);
   Potd.add({
     id: 'sph3u-08-shake-faster', course: 'SPH3U', ch: 8, diff: 4, title: 'Shaking a rope faster',
-    q: 'You shake the rope faster. What happens to the wave speed?', lede: 'Two identical ropes are shaken, the top one at 1 Hz and the bottom one at 2 Hz, starting together.',
+    q: 'How does the wave speed on the faster rope compare?', lede: 'Two identical ropes are shaken, the top one at 1 Hz and the bottom one at 2 Hz, starting together.',
     picks: [{ a: 'A', label: 'Faster' }, { a: 'B', label: 'Slower' }, { a: 'C', label: 'The same' }], right: 'C',
     ok: 'Right! The speed is the same; the wavelength gets shorter.', no: 'Not quite. The speed is the same; the wavelength gets shorter.',
     mis: 'Shaking faster makes waves shorter, not quicker.', why: 'The rope sets the speed. Twice the frequency packs twice as many waves into the same distance, so λ is halved.',

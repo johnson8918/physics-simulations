@@ -7,7 +7,7 @@
   const lay = E => { const { W, H, nar } = E; return { py: (nar ? 0.16 : 0.15) * H, L: (nar ? 0.58 : 0.6) * H, px: [0.36 * W, 0.64 * W], rb: nar ? [8, 13] : [10, 16] }; };
   Potd.add({
     id: 'sph3u-08-heavier-bob', course: 'SPH3U', ch: 8, diff: 3, title: 'A heavier pendulum bob',
-    q: 'A heavier bob on the same string. What happens to the period?', lede: 'Two pendulums on equal strings, one with a 50 g bob and one with a 500 g bob, are let go together.',
+    q: 'How does the heavier bob’s period compare?', lede: 'Two pendulums on equal strings, one with a 50 g bob and one with a 500 g bob, are let go together.',
     picks: [{ a: 'A', label: 'Shorter' }, { a: 'B', label: 'The same' }, { a: 'C', label: 'Longer' }], right: 'B',
     ok: 'Right! The period stays the same.', no: 'Not quite. The period stays the same.',
     mis: 'Mass doesn’t change a pendulum’s period.', why: 'Gravity pulls ten times harder on the heavy bob, but it has ten times the mass to move, so both swing in step.',

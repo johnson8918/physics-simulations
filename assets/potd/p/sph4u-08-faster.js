@@ -33,7 +33,7 @@
   const at = (P, t) => { const a = -Math.PI / 2 + K.TAU * t / TL; return [P.x + P.r * Math.cos(a), P.y + P.r + P.r * Math.sin(a), a]; };
   Potd.add({
     id: 'sph4u-08-faster', course: 'SPH4U', ch: 8, diff: 3, title: 'A faster charge in the same field',
-    q: 'B moves twice as fast as A. How does B’s circle compare?', lede: 'Two protons move right into the same magnetic field, which points into the page.',
+    q: 'How does B’s circle compare?', lede: 'Two protons, A and B, move right into the same magnetic field, which points into the page. B moves twice as fast.',
     picks: [{ a: 'S', label: 'The same' }, { a: 'B', label: 'Bigger' }, { a: 'M', label: 'Smaller' }], right: 'B',
     ok: 'Right! Its circle is twice as big.', no: 'Not quite. Its circle is twice as big.',
     mis: 'A faster charge turns in a bigger circle.', why: 'The radius is r = mv/qB, so twice the speed gives twice the radius. Both still take the same time for one lap.',

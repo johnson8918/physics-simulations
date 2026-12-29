@@ -7,7 +7,7 @@
 .potd .side{display:grid;gap:10px;padding:6px 10px 6px 0;align-content:center}
 .potd .tag{color:#1769aa;font-weight:700;font-size:14px;line-height:1.2}
 .potd h2{margin:0;font-size:24px;line-height:1.2;font-weight:750;text-wrap:balance}
-.potd .lede{margin:0;color:var(--mute,#5a6475);font-size:16px;line-height:1.45;text-wrap:pretty}
+.potd .lede{margin:0;color:var(--ink,#0f1520);opacity:.82;font-size:16px;line-height:1.45;text-wrap:pretty}
 .potd .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
 .potd .pick{min-height:48px;border:1.5px solid var(--line,#dde2ea);border-radius:12px;background:var(--bg,#f3f5f8);color:inherit;cursor:pointer;font:700 15px/1.15 "Hanken Grotesk",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 8px;transition:border-color .2s,background .2s,opacity .2s}
 .potd .pick:hover:not(:disabled){border-color:#9aa5b6}

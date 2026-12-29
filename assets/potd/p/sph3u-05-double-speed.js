@@ -12,7 +12,7 @@
   const slab = (c, l, t, w, h, col, v) => { const A = PotdArt; c.fillStyle = col; c.fillRect(l, t, w, h); c.fillStyle = A.shade(col, -0.25); if (v) c.fillRect(l + w * 0.64, t, w * 0.36, h); else c.fillRect(l, t + h * 0.6, w, h * 0.4); c.fillStyle = A.shade(col, 0.3); if (v) c.fillRect(l + 2, t, Math.max(1.5, w * 0.12), h); else c.fillRect(l, t + 1.5, w, Math.max(1.5, h * 0.14)); c.strokeStyle = '#0a101d'; c.lineWidth = 1.2; c.strokeRect(l, t, w, h); };
   Potd.add({
     id: 'sph3u-05-double-speed', course: 'SPH3U', ch: 5, diff: 2, title: 'Twice the speed',
-    q: 'The blue car goes twice as fast. Its kinetic energy?', lede: 'Two identical cars hit the brakes at the same line, with the same braking force.',
+    q: 'How does the blue car’s kinetic energy compare?', lede: 'Two identical cars hit the brakes at the same line, with the same braking force. The blue car goes twice as fast.',
     picks: [{ a: '2', label: 'Twice as much' }, { a: '4', label: 'Four times' }, { a: '1', label: 'The same' }], right: '4',
     ok: 'Right! Twice the speed gives four times the Ek.', no: 'Not quite. Twice the speed gives four times the Ek.',
     mis: 'Ek grows with the square of the speed.', why: 'Ek = ½mv², so doubling v gives four times the Ek. The same brakes need four times the distance to take it away.',

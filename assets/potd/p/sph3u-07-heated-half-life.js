@@ -26,7 +26,7 @@
     c.beginPath(); c.ellipse(x, top - 1, lx, ly, 0, Math.PI * 1.08, Math.PI * 1.92); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.3; c.stroke(); };
   Potd.add({
     id: 'sph3u-07-heated-half-life', course: 'SPH3U', ch: 7, diff: 3, title: 'Heating a radioactive sample',
-    q: 'Heat the sample in a flame. What happens to its half-life?', lede: 'Two identical radioactive samples start with 40 nuclei each. One sits in a Bunsen flame.',
+    q: 'What happens to the heated sample’s half-life?', lede: 'Two identical radioactive samples start with 40 nuclei each. One sits in a Bunsen flame.',
     picks: [{ a: 'A', label: 'Shorter' }, { a: 'B', label: 'Unchanged' }, { a: 'C', label: 'Longer' }], right: 'B',
     ok: 'Right! The half-life is unchanged.', no: 'Not quite. The half-life is unchanged.',
     mis: 'Heat doesn’t change how fast nuclei decay.', why: 'Heat speeds up whole atoms, but decay happens deep inside the nucleus, so both samples halve every 2.6 min.',

@@ -32,7 +32,7 @@
     for (let i = 1, run = 0, next = 6; i < q.length - 2; i++) { run += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); if (run < next) continue; next += w * 1.05; const [x, yy] = q[i], [tx, ty] = T[i], nx = ty, ny = -tx; c.moveTo(x - h * tx + h * nx, yy - h * ty + h * ny); c.lineTo(x + h * tx - h * nx, yy + h * ty - h * ny); } c.stroke(); };
   Potd.add({
     id: 'sph3u-08-heavier-rope', course: 'SPH3U', ch: 8, diff: 5, title: 'A wave onto a heavier rope',
-    q: 'The wave passes onto a heavier rope. What stays the same?', lede: 'A light rope is tied to a heavier rope, and a driver sends a wave along from the left.',
+    q: 'As the wave passes onto the heavier rope, what stays the same?', lede: 'A light rope is tied to a heavier rope, and a driver sends a wave along from the left.',
     picks: [{ a: 'A', label: 'Frequency' }, { a: 'B', label: 'Wavelength' }, { a: 'C', label: 'Speed' }], right: 'A',
     ok: 'Right! The frequency stays the same.', no: 'Not quite. The frequency stays the same.',
     mis: 'A new medium changes speed and λ, not frequency.', why: 'Each bit of rope is shaken by the bit before it, so the heavy rope moves up and down just as often. It is slower, so λ is shorter.',

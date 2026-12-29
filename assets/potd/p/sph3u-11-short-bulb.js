@@ -58,7 +58,7 @@
     return { P, rb, jL, jR, b1, b2, B: route([[X(-3.1), t], [X(-3.1), yb], [X(-0.1), yb], [X(-0.1), t]]), seg: route([P.at(jL), P.at(jR)]), gaps: [[H0 / 2 - cellH(E), H0 / 2 + cellH(E)], [b2 - rb, b2 + rb]] }; };
   Potd.add({
     id: 'sph3u-11-short-bulb', course: 'SPH3U', ch: 11, diff: 5, title: 'A wire across one bulb',
-    q: 'A wire is connected across bulb 1. Which bulbs light?', lede: 'Two bulbs are lit in series, and a plain wire is about to join the two sides of bulb 1.',
+    q: 'Once the wire joins across bulb 1, which bulbs light?', lede: 'Two bulbs are lit in series, and a plain wire is about to join the two sides of bulb 1.',
     picks: [{ a: 'T', label: 'Both stay lit' }, { a: '2', label: 'Only bulb 2' }, { a: 'N', label: 'Neither' }], right: '2',
     ok: 'Right! Only bulb 2 lights, and it gets brighter.', no: 'Not quite. Only bulb 2 lights, and it gets brighter.',
     mis: 'A wire across a bulb takes all its current.', why: 'The wire has almost no resistance, so bulb 1 gets no voltage and goes out. Bulb 2 now gets all 6.0 V.',

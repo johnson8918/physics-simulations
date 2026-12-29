@@ -16,7 +16,7 @@
 <body>
 <script>window.INTRO = { t: 'Double Yellow', c: '#8fd0ff', e: 'light', goal: 'Get Mr. Li from the café to school before the bell. Every level takes two steps.', steps: ['Read what you know, and <b>tap the equation</b> that fits each step.', 'Work out the answer, then type it in or use the slider.', 'Press the button and watch. A goose has plans for his lunch.'] };</script>
 <script src="../catalogue.js?v=90"></script>
-<script src="../assets/site.js?v=142"></script>
+<script src="../assets/site.js?v=143"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A school hallway from above. Mr. Li walks along it, turns a corner and walks on. Under the map are a graph of distance and the size of his displacement, and a graph of average speed and the size of his average velocity."></canvas></div>
@@ -74,8 +74,8 @@
 <script src="../assets/goose.js?v=2"></script>
 <script src="../assets/walker.js?v=2"></script>
 <script src="../assets/street.js?v=3"></script>
-<script src="../assets/yellow-light.js?v=4"></script>
-<script src="../assets/double-yellow.js?v=1"></script>
+<script src="../assets/yellow-light.js?v=5"></script>
+<script src="../assets/double-yellow.js?v=2"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, back, txt, rr, line, arrow, sym, disc, axes, tiles, unit, set, refill, loop, reduce, LR, LS } = Kit, D = Math.PI / 180, TAU = Math.PI * 2, M = 12, INK = '#14202e';
@@ -95,11 +95,12 @@ function vector(x, p, q, col, w) {
 }
 /* Mr. Li from above, k pixels to a metre of his own size. a: which way his shoulders point, hd his head and ft his feet. w: how far he has walked, or null when he stands */
 function top(x, px, py, k, a, w, hd = a, ft = a) {
-  const e = Math.max(1.1, k * 0.03), s = w === null ? 0 : Math.sin(w / 0.62 * Math.PI), oval = (u, v, p, q, c, g = 0) => { x.beginPath(); x.ellipse(u * k, v * k, p * k, q * k, g, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); };
+  const e = Math.max(1.1, k * 0.03), s = w === null ? 0 : Math.sin(w / 0.62 * Math.PI), oval = (u, v, p, q, c, g = 0, lw = e) => { x.beginPath(); x.ellipse(u * k, v * k, p * k, q * k, g, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(); };
   x.save(); x.translate(px, py); x.fillStyle = 'rgba(10,25,40,.3)'; x.beginPath(); x.ellipse(k * 0.05, k * 0.07, k * 0.3, k * 0.32, 0, 0, TAU); x.fill(); x.rotate(-ft);
   for (const i of [1, -1]) oval(0.05 + 0.22 * s * i, 0.12 * i, 0.15, 0.062, '#8a4f28'); /* shoes */ x.rotate(ft - a);
-  for (const i of [1, -1]) { const q = -s * i; oval(0.1 * q + (i > 0 ? 0.14 : 0), 0.25 * i, 0.13, 0.066, '#3e495a'); oval(0.1 * q + 0.13 + (i > 0 ? 0.14 : 0), 0.24 * i, 0.05, 0.05, '#f0bd93'); }
-  oval(0.33, 0.2, 0.066, 0.066, '#fff'); oval(0.33, 0.2, 0.045, 0.045, '#7b4a28'); /* his coffee */
+  for (const i of [1, -1]) { const q = -s * i; oval(0.1 * q + (i > 0 ? 0.14 : 0), 0.25 * i, 0.13, 0.066, '#3e495a'); const U = 0.1 * q + 0.13 + (i > 0 ? 0.14 : 0); oval(U, 0.24 * i, 0.05, 0.05, '#f0bd93');
+    /* his coffee is in this hand, so it goes where the hand goes: the cup in front of the palm, held between a thumb and a finger */
+    if (i > 0) { const C = U + 0.09, l = e * 0.75; oval(C, 0.235, 0.088, 0.088, '#fff', 0, l); oval(C, 0.235, 0.054, 0.054, '#7b4a28', 0, l * 0.6); oval(U + 0.035, 0.162, 0.05, 0.024, '#f0bd93', -0.15, l * 0.8); oval(U + 0.035, 0.31, 0.05, 0.024, '#f0bd93', 0.15, l * 0.8); } }
   oval(0, 0, 0.15, 0.27, '#4a5568'); x.rotate(a - hd); oval(0.045, 0, 0.13, 0.125, '#f0bd93'); oval(0, 0, 0.15, 0.142, '#1a1f28'); x.strokeStyle = '#55617a'; x.lineWidth = e; for (const v of [-0.05, 0.02]) { x.beginPath(); x.moveTo(-0.08 * k, v * k); x.quadraticCurveTo(0, (v - 0.03) * k, 0.08 * k, v * k); x.stroke(); }
   x.restore();
 }

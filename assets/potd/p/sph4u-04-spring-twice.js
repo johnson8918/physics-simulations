@@ -10,7 +10,7 @@
   const flab = (c, E, s, sub, x, y, o = {}) => { const fs = E.nar ? 13 : 15, ss = 12; c.font = `700 ${fs}px "Hanken Grotesk",system-ui`; const w1 = c.measureText(s).width; c.font = `700 ${ss}px "Hanken Grotesk",system-ui`; const w = w1 + 1 + c.measureText(sub).width, x0 = o.a === 'center' ? x - w / 2 : x; K.txt(c, E, s, x0, y, { s: fs, c: o.c }); K.txt(c, E, sub, x0 + w1 + 1, y + fs * 0.32, { s: ss, c: o.c }); };
   Potd.add({
     id: 'sph4u-04-spring-twice', course: 'SPH4U', ch: 4, diff: 2, title: 'A spring stretched twice as far',
-    q: 'Spring B is stretched twice as far as A. Its stored energy is...', lede: 'Two identical springs are pulled out from the wall. A is stretched 10 cm and B is stretched 20 cm.',
+    q: 'How does B’s stored energy compare with A’s?', lede: 'Two identical springs are pulled out from the wall. A is stretched 10 cm and B is stretched 20 cm.',
     picks: [{ a: '4', label: 'Four times' }, { a: '2', label: 'Twice as much' }, { a: '1', label: 'The same' }], right: '4',
     ok: 'Right! It stores four times as much.', no: 'Not quite. It stores four times as much.',
     mis: 'Twice the stretch stores four times the energy.', why: 'The pull grows as you stretch, so the second 10 cm takes a bigger force. E = ½kx² goes as the stretch squared.',
