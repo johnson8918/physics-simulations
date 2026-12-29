@@ -25,7 +25,7 @@ html.full #hear{width:auto;flex:none}
 </head>
 <body>
 <script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=137"></script>
+<script src="../assets/site.js?v=138"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A guitar with six strings. A plucked string blurs, and a table gives each string’s tension, wave speed and frequency."></canvas></div>
@@ -73,10 +73,11 @@ html.full #hear{width:auto;flex:none}
 </section>
 <footer><div class="forS"><p>A real string moves only a millimetre or so, far too fast to follow, so at real speed it looks like a narrow blur. Slow motion enlarges the movement so that the wave can be seen. A very hard pluck also stretches a real string a little, so its note starts slightly sharp. That is left out here. Linear densities are from D’Addario’s tables for a light acoustic set.</p></div><div class="forG" hidden><p>Each string vibrates in its fundamental mode. In tune means within 15 hundredths of a semitone. Every show uses a different set of strings.</p></div></footer>
 <script src="../assets/kit.js?v=5"></script>
-<script src="../assets/sound.js?v=25"></script>
+<script src="../assets/sound.js?v=26"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/strings.js?v=1"></script>
-<script src="../assets/guitar.js?v=8"></script>
+<script src="../assets/guitar.js?v=9"></script>
+<script src="../assets/endings.js?v=1"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, txt, tiles, unit, set, seg, loop, LS, LR } = Kit, Gt = Guitar, INK = Gt.INK;
@@ -332,7 +333,8 @@ function draw(dt) {
   const { x, W, H, nar } = fit($('view'), 0.6, 0.86, 600), u = nar ? 1 : Math.min(W / 816, H / 490), strip = nar ? 30 : 36, cards = nar ? 98 : 124 * u, front = H - cards - (nar ? 32 : 58 * u), back = front - (nar ? 34 : 58 * u), L = { W, H, strip, front, back, nar, sx: W / 2, sy: strip + (nar ? 16 : 24), u }, q = J.q, sign = !nar || front - strip > 165; J.t += dt; J.idle = 0; S.show();
   if (J.st === 'hear') { const g = Math.min(1, J.t / 0.12), w = Math.exp(-J.t * 4.2) * Math.cos(J.t * 15); J.c = J.out * (g - 0.35 * w) + (1 - g) * -400 + w * 16; if (J.t > (J.won ? 1 : 1.15)) verdict(); }
   if (J.st === 'end' || J.st === 'gig') J.c = J.won || J.st === 'gig' ? 0.12 * J.out : J.out;
-  const ouch = J.st === 'end' && !J.won && J.t < 3.6, gigT = J.st === 'gig' ? (J.t - LEAD) / BEAT : -1, play = gigT >= 0 && gigT < 16.05, joy = J.st === 'gig' ? 1 : 0, glad = J.st === 'end' && J.won || joy, mood = ouch ? 'sour' : glad ? 'glad' : 'smile';
+  const endU = Ends.time('guitar', J.st === 'end' && !J.won && J.tries >= 3, dt); /* the third miss: the string snaps (endings.js) */ if (endU) Ends.guitar.sounds(endU);
+  const ouch = J.st === 'end' && !J.won && J.t < (endU ? Ends.guitar.LAND : 3.6), gigT = J.st === 'gig' ? (J.t - LEAD) / BEAT : -1, play = gigT >= 0 && gigT < 16.05, joy = J.st === 'gig' ? 1 : 0, glad = J.st === 'end' && J.won || joy, mood = ouch ? 'sour' : glad ? 'glad' : 'smile';
   if (J.st === 'gig' && !J.end2 && J.t > LEAD + 16.4 * BEAT) { J.end2 = 1; Sfx.play('cheer', { k: 1 }); Game.say('The crowd goes wild!', 'win'); } if (J.st !== 'gig') J.end2 = 0;
   x.drawImage(Game.sheet(x, 'hall', [L.sy].join(), W, H, g => Gt.hall(g, L, sign && NAMED)), 0, 0, W, H);
   Gt.lamps(x, L, joy ? 1 : ouch ? 0.25 : 0.7, J.t, joy && !Kit.reduce ? 1 : 0);
@@ -344,10 +346,11 @@ function draw(dt) {
   Gt.drums(x, W * (nar ? 0.525 : 0.515), back + (nar ? 10 : 15 * u), nar ? kP * 0.84 : 1.6 * u, mood, play ? [1 - near([1, 3], 0.4), 1 - near([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], 0.25), near([0, 2, 2.5, 4], 0.2)] : joy ? [1, 1, 0] : [0.12, 0.05, 0], play ? 0.07 * Math.sin(gigT * Math.PI) : 0);
   /* a plucked string on the stage only blurs a little, and fades with the note */
   const sinceHit = play ? Math.min(...HITS.map(([a]) => ((gigT % 4) - a + 4) % 4)) * BEAT : 9, buzz = i => play ? Math.exp(-sinceHit * 1.1) : J.st === 'gig' && gigT >= 16 ? Math.exp(-(gigT - 16) * BEAT * 0.8) : J.st === 'hear' ? (i === J.i ? Math.exp(-J.t * 0.9) : 0) : J.st === 'end' && !J.won ? Math.exp(-(J.t - 1.15) * 0.9) : J.st === 'end' && i === J.i ? Math.exp(-J.t * 0.9) : 0;
-  const mini = (g, s, e) => { const o = { S: s, V: 0.25 * s, sp: 0.0135 * s, hole: 0.078 * s, lw: e * 0.8, detail: 0, head: 0.24 * s, bridge: 0.03 * s }; Gt.still(g, o); Gt.pegs(g, o, null, null, e * 0.7); for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-o.bridge, (i - 2.5) * o.sp); g.lineTo(s, (i - 2.5) * o.sp * 0.68); g.strokeStyle = '#fdf6e6'; g.lineWidth = Math.max(0.6, 0.0035 * s); g.stroke(); const z = buzz(i); if (z > 0.05) Gt.shimmer(g, 0, s, (i - 2.5) * o.sp, (i - 2.5) * o.sp * 0.68, Math.max(0.7, 0.0065 * s) * z, '#fdf6e6'); } };
-  Gt.player(x, W * (nar ? 0.215 : 0.262), feet, kP, Gt.LOOK.li, { mood, strum: st, fret: play ? [0.55, 0.3, 0.7, 0.3][Math.floor(gigT / 4) % 4] : 0.62, bob: hop, tap: play ? Math.max(0, Math.sin(gigT * TAU)) : 0, nod: play ? 0.09 * Math.sin(gigT * Math.PI) : 0, tool: mini });
+  const mini = (g, s, e) => { const o = { S: s, V: 0.25 * s, sp: 0.0135 * s, hole: 0.078 * s, lw: e * 0.8, detail: 0, head: 0.24 * s, bridge: 0.03 * s }; Gt.still(g, o); Gt.pegs(g, o, null, null, e * 0.7); for (let i = 0; i < 6; i++) { if (Ends.guitar.cut(endU) && i === J.i) continue; g.beginPath(); g.moveTo(-o.bridge, (i - 2.5) * o.sp); g.lineTo(s, (i - 2.5) * o.sp * 0.68); g.strokeStyle = '#fdf6e6'; g.lineWidth = Math.max(0.6, 0.0035 * s); g.stroke(); const z = buzz(i); if (z > 0.05) Gt.shimmer(g, 0, s, (i - 2.5) * o.sp, (i - 2.5) * o.sp * 0.68, Math.max(0.7, 0.0065 * s) * z, '#fdf6e6'); } };
+  Gt.player(x, W * (nar ? 0.215 : 0.262), feet, kP, Gt.LOOK.li, { mood: endU ? Ends.guitar.mood(endU) : mood, strum: st, fret: play ? [0.55, 0.3, 0.7, 0.3][Math.floor(gigT / 4) % 4] : 0.62, bob: hop, tap: play ? Math.max(0, Math.sin(gigT * TAU)) : 0, nod: play ? 0.09 * Math.sin(gigT * Math.PI) : 0, tool: mini });
   Gt.player(x, W * (nar ? 0.77 : 0.738), feet, kP * 0.98, Gt.LOOK.bass, { mood, strum: play ? Math.sin(gigT * TAU) * 0.35 : 0.1, fret: play ? [0.75, 0.55, 0.66, 0.55][Math.floor(gigT / 4) % 4] : 0.66, bob: play ? -Math.abs(Math.cos(gigT * Math.PI)) * 1.5 : 0, tap: play ? Math.max(0, -Math.sin(gigT * TAU)) : 0, nod: play ? -0.09 * Math.sin(gigT * Math.PI) : 0, tool: (g, s, e) => { Gt.bass(g, s, e, '#3d7bd9'); if (play) Gt.shimmer(g, -0.04 * s, s, -0.027 * s, -0.021 * s, Math.max(0.8, 0.008 * s) * Math.exp(-(((gigT % 1) + 1) % 1) * 0.7), '#f2f5f8'); } });
-  if (ouch || play || J.st === 'gig') Gt.notes(x, W * (nar ? 0.215 : 0.262) + 47 * kP, feet - 63 * kP, J.t, nar ? 0.62 : 0.95 * u, ouch, nar ? 4 : 5);
+  if (endU) { const { strings: P, head: h } = Gt.li; Ends.guitar.wire(x, endU, [P(0, (J.i - 2.5) * 0.0135), P(1, (J.i - 2.5) * 0.009)], h, h[2]); }
+  if (ouch && !(endU > Ends.guitar.SNAP) || play || J.st === 'gig') Gt.notes(x, W * (nar ? 0.215 : 0.262) + 47 * kP, feet - 63 * kP, J.t, nar ? 0.62 : 0.95 * u, ouch, nar ? 4 : 5);
   Gt.crowd(x, L, J.t, joy, ouch);
   Game.banner(x, W, nar, strip);
   /* the card and the tuner */
@@ -367,7 +370,7 @@ function draw(dt) {
 }
 /* the start screen or the instructions have stopped the picture: the music stops too */
 setInterval(() => { if (Game.on && ++J.idle === 2) Strings.cut(); }, 400);
-Sfx.use('cheer');
+Sfx.use('cheer'); Ends.use('endtwang', 'endboing');
 gig(0); Game.setup({ canvas: 'view', aria: 'Mr. Li’s band on a stage. A card gives one string’s length, linear density and target note, and a tuner shows whether the last pluck was flat or sharp.', draw, leave() { Strings.cut(); Sfx.cut(); if (J.st === 'hear') rest(); if (J.st === 'gig') gig((J.show + 1) % 3); } });
 $('gview').addEventListener('click', () => Strings.cut());
 choose(0); S.sw[0].go(0);

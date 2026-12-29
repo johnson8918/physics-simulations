@@ -94,7 +94,7 @@ function newJet(n) {
 
 /* ====================================================================== shared look */
 const G = { mine: false, blank: false }, num = e => Kit.minus(+(+e.value).toFixed(3)); /* mine: the student has set the box or the slider in this round, so the notes show it */
-for (const id of ['gm', 'gt']) $(id).addEventListener('input', () => { G.mine = true; });
+for (const id of ['gm', 'gt']) $(id).addEventListener('input', () => { G.mine = true; if (J.st === 'play' && J.told && !J.won) calm(); });
 const layout = (W, H, nar) => { const strip = nar ? 28 : 36, foot = nar ? 122 : 112; return { W, H, nar, y0: strip, y1: H - foot, foot, strip }; };
 /* the notes under the picture: [label, symbol, subscript, words, colour] in columns */
 function notes(x, L, list, left = 0) {
@@ -109,6 +109,44 @@ const seeded = n => () => (n = (n * 16807) % 2147483647) / 2147483647;
 const puff = (g, a, b, z, c, d) => { g.save(); g.translate(a, b); g.scale(z, z); g.fillStyle = c; g.fill(Game.path('M-46 12Q-60 10 -56 -2Q-50 -14 -36 -10Q-30 -28 -8 -26Q8 -34 22 -18Q42 -22 46 -4Q62 0 54 12Z')); g.fillStyle = d; g.fill(Game.path('M-46 12Q-58 10 -56 2Q-30 8 -8 3Q24 9 55 3Q60 8 54 12Z')); g.restore(); };
 const spruce = (g, a, b, h, c, trunk) => { flat(g, trunk, a - h * 0.035, b - h * 0.16, h * 0.07, h * 0.16); g.fillStyle = c; g.strokeStyle = dark(c, 0.84); g.lineWidth = 1; for (const [u, w, q] of [[0.1, 0.27, 0.42], [0.32, 0.215, 0.36], [0.54, 0.155, 0.46]]) { g.beginPath(); g.moveTo(a, b - h * (u + q)); g.quadraticCurveTo(a + h * w * 0.4, b - h * (u + q * 0.35), a + h * w, b - h * u); g.quadraticCurveTo(a, b - h * (u - 0.05), a - h * w, b - h * u); g.quadraticCurveTo(a - h * w * 0.4, b - h * (u + q * 0.35), a, b - h * (u + q)); g.fill(); g.stroke(); } };
 const round = (g, a, b, h, c, trunk) => { g.strokeStyle = trunk; g.lineCap = 'round'; g.lineWidth = h * 0.075; g.beginPath(); g.moveTo(a, b); g.lineTo(a, b - h * 0.5); g.moveTo(a, b - h * 0.34); g.lineTo(a + h * 0.13, b - h * 0.52); g.stroke(); g.fillStyle = c; g.beginPath(); for (const [u, v, r] of [[-0.2, 0.55, 0.19], [0.2, 0.55, 0.19], [-0.1, 0.76, 0.2], [0.12, 0.74, 0.21], [0, 0.6, 0.22]]) { g.moveTo(a + u * h + r * h, b - v * h); g.arc(a + u * h, b - v * h, r * h, 0, TAU); } g.fill(); g.strokeStyle = dark(c, 0.84); g.lineWidth = Math.max(1, h * 0.022); g.beginPath(); for (const [u, v] of [[-0.18, 0.56], [0.08, 0.7], [0.18, 0.52], [-0.06, 0.82]]) { g.moveTo(a + (u - 0.07) * h, b - v * h); g.quadraticCurveTo(a + u * h, b - (v - 0.05) * h, a + (u + 0.07) * h, b - v * h); } g.stroke(); };
+/* ====================================================================== the sounds */
+/* No sound from the jet can reach him before its cone does. So there is nothing to hear as it passes overhead, then a double boom at the very moment the cone's edge
+   gets to him, and only then the roar of the jet, already far past him and falling in pitch. They come from sound.js, and its button turns them on.
+   sonic: the boom. An abrupt jump of the air pressure at the jet's nose and another at its tail, then the echo off the hills. Deep, with overtones up to about 600 Hz so that a phone can play it
+   mug: the mug dancing on the table, one tap each time that it lands in the picture. lid: the lid going on */
+const FX = typeof Sfx !== 'undefined' && Sfx.bank ? Sfx : null, HOP = Math.PI / 26;
+if (FX) {
+  const note = (o, R, at, f, f1, g, up, d, a) => { let w = 0; for (let i = Math.round(at * R), n = 0; i < o.length && n < 8 * d * R; i++, n++) { const t = n / R; w += TAU * (f1 + (f - f1) * Math.exp(-t / g)) / R; o[i] += a * Math.sin(w) * (t < up ? Math.sin(t / up * Math.PI / 2) : Math.exp(-(t - up) / d)); } };
+  /* noise under hi hertz, which glides to hi1, and over about lo */
+  const air = (o, R, at, lo, hi, hi1, g, up, d, a, rnd) => { let p = 0, q = 0, l = 0; const m0 = 1 - Math.exp(-TAU * lo / R); for (let i = Math.round(at * R), n = 0; i < o.length && n < 8 * d * R; i++, n++) { const t = n / R, h = hi1 + (hi - hi1) * Math.exp(-t / g), m = 1 - Math.exp(-TAU * h / R); p += m * (rnd() - p); q += m * (p - q); l += m0 * (q - l); o[i] += a * Math.sqrt(R / (4 * h)) * (q - l) * (t < up ? Math.sin(t / up * Math.PI / 2) : Math.exp(-(t - up) / d)); } };
+  Object.assign(FX.bank, {
+    sonic: { s: 2.3, top: 0.44, one: 1, soft: 1, make(o, R, k, rnd) {
+      for (const [at, a, z] of [[0, 1, 1], [0.17, 0.95, 1.08]]) { note(o, R, at, 138 * z, 58, 0.06, 0.004, 0.085, 1.05 * a); note(o, R, at, 300 * z, 150, 0.05, 0.003, 0.07, 0.9 * a); note(o, R, at, 540 * z, 290, 0.045, 0.003, 0.05, 0.62 * a); air(o, R, at, 150, 1700, 480, 0.05, 0.003, 0.055, 1.5 * a, rnd); }
+      for (let i = 0; i < o.length; i++) o[i] = Math.tanh(1.5 * o[i]);
+      air(o, R, 0.2, 80, 520, 320, 0.4, 0.12, 0.4, 0.34, rnd); air(o, R, 0.72, 90, 420, 260, 0.3, 0.09, 0.3, 0.17, rnd); } },
+    mug: { s: 0.8, top: 0.17, one: 1, soft: 1, make(o, R, k, rnd) { for (let n = 1; n < 6; n++) { const at = n * HOP, a = Math.exp(-3.2 * at) * (1 + 0.25 * rnd()), z = 1 + 0.03 * rnd(); for (const [f, d, b] of [[540, 0.014, 0.8], [1240, 0.017, 0.7], [2480, 0.012, 0.4], [3950, 0.007, 0.16]]) note(o, R, at, f * z, f * z, 1, 0.0006, d, a * b); air(o, R, at, 500, 2600, 2600, 1, 0.0005, 0.006, 0.7 * a, rnd); } } },
+    lid: { s: 0.16, top: 0.16, one: 1, soft: 1, make(o, R, k, rnd) { for (const [f, d, b] of [[390, 0.016, 0.9], [820, 0.013, 0.7], [1730, 0.008, 0.35]]) note(o, R, 0, f, f, 1, 0.0008, d, b); air(o, R, 0, 400, 2400, 2400, 1, 0.0006, 0.007, 0.8, rnd); } },
+  });
+  FX.use('sonic', 'jet', 'mug', 'lid', 'splat', 'ding', 'bark');
+}
+/* called for every frame of the flight. now: seconds of the flight, rate: how much faster it is shown, since: seconds that are seen after the boom */
+function sounds(r, now, since, rate) {
+  if (!FX) return; const lidOn = J.lid === null ? 9 : (J.lid - (J.hold || HOLD) - now) / rate;
+  if (r.n === 1 && J.lid !== null) FX.soon('alarm', 'ding', lidOn - 0.1, { gain: 0.6 }); /* the lid alarm */
+  if (J.lid !== null) FX.soon('lid', 'lid', lidOn);
+  FX.soon('sonic', 'sonic', -since); if (!reduce) FX.soon('mug', 'mug', -since, { gain: J.won ? 0.6 : 1, rate: 1 });
+  /* the coffee comes down on the table when its drops do */
+  if (!J.won) { FX.soon('spill', 'splat', 0.4 - since, { k: 0.8 }); FX.soon('drips', 'splat', 0.5 - since, { k: 0.3, rate: 1.3, gain: 0.6 }); }
+  if (since > 0) { /* what he hears now left the jet at t, on its way out: the later of the two moments that fit. Its pitch is changed by 1 / |1 - M cos a| */
+    const v = r.v, c = r.sv, T = now - r.d / v, M = v / c, t = (c * c * T - Math.sqrt(r.h * r.h * (c * c - v * v) + v * v * c * c * T * T)) / (c * c - v * v), R = Math.hypot(r.h, v * t), f1 = 1 / Math.abs(1 + M * v * t / R);
+    J.roar = { pitch: f1, level: Math.min(1, ease(since / 0.4) * 1.4 * (r.h / R) * Math.exp(-((since / 2) ** 1.5))) }; FX.hold('jet', J.roar.level, clamp(1.35 * f1, 0.5, 1.8));
+  }
+}
+/* a dog hears the boom when the cone's edge gets to where it stands, u seconds ago, and is startled: a jump, then two barks. Its mouth moves with the recording */
+const BARK = 0.13, YAPS = [[0, 0.21], [0.37, 0.2]];
+const jumps = u => u > 0 && u < 0.3 && !reduce ? Math.sin(u / 0.3 * Math.PI) : 0, mouth = u => YAPS.reduce((m, [a, d]) => { const t = (u - BARK - a) / d; return t > 0 && t < 1 ? Math.max(m, Math.min(1, 5 * t, 2.2 * (1 - t))) : m; }, 0);
+const barks = (id, u) => { if (FX && J.st !== 'think') FX.soon(id, 'bark', BARK - u); };
+/* ---- end of the sounds */
 /* ====================================================================== Save the coffee */
 const J = { n: 0, st: 'think', t: 0, miss: 0, right: 0 };
 const JNOTE = ['', 'The lid alarm needs one number: the jet’s Mach number. With the right one, it rings just as the boom arrives.', 'How long after the jet is right overhead does the boom reach Mr. Li? He can hold the lid down for one second, so be within 0.5 s.', 'Same question, but now you get the Mach number and not the angle.', 'No sketch this time. It’s cold up there, so check the speed of sound.', 'The clock starts when the jet is over the school. Mr. Li is farther along its path.'];
@@ -121,11 +159,15 @@ function cover(u) {
   if (r.n === 1) { const M = r.v / r.sv, time = m => m > 1 ? r.h / (r.v * Math.tan(Math.asin(1 / m))) : null; J.lid = time(u); J.won = Math.abs(u - M) <= 0.021; J.hold = J.won ? HOLD : Math.min(HOLD, Math.abs((J.lid || 0) - r.tb) * 0.8); if (J.won) J.lid = r.tb;
     J.word = J.won ? `Mach ${f(M, 2)}. Not a drop spilled!` : u <= 1 ? 'Below Mach 1 there’s no cone, so the alarm never rang.' : J.lid < r.tb ? 'The alarm rang too early. He took the lid off again.' : 'The boom got there before the alarm.'; J.hint = u <= 1 ? 'Which speed goes on top?' : 'M compares the jet’s speed with the speed of sound.';
   } else { J.lid = u; J.won = Math.abs(u - r.tb) <= HOLD + 1e-9; const down = r.h / r.sv, plain = r.x / r.v;
-    J.word = J.won ? `Boom at ${f(r.tb)} s. Not a drop spilled!` : u < r.tb ? 'Too early. The lid was off again when the boom came.' : 'Too late. The boom got there before the lid.';
+    J.word = J.won ? `Boom at ${f(r.tb)} s. Not a drop spilled!` : u < r.tb ? 'Too early. He took the lid off again before the boom.' : 'Too late. The boom got there before the lid.';
     J.hint = u < 0.3 ? 'With the jet right overhead, its cone is still behind it.' : r.n === 5 && Math.abs(u - plain) < 0.4 ? 'That’s the time from right over Mr. Li. The clock starts at the school.' : r.n < 5 && Math.abs(u - down) < 0.3 ? 'That’s how long sound takes to fall straight down. The boom rides the edge of the cone.' : J.miss < 1 ? '' : r.n === 5 ? 'How far has the jet flown, from the school, when the cone reaches him?' : r.n === 4 ? 'Speed of sound first, then M, then θ. Then use the right triangle under the jet.' : 'In the triangle, find how far the jet has flown past him. Then use its speed.'; }
   if (!J.won) J.miss++; else if (!J.miss) J.right++; J.st = 'play'; J.t = 0; J.told = false; J.boom = 0; Game.say('Here it comes…'); $('ggo').disabled = true; clearOut();
 }
-function landed() { J.told = true; Game.say(J.word, J.won ? 'win' : 'miss'); Game.done(J.won); if (J.won) { $('ggo').disabled = false; $('ggo').textContent = J.n < 5 ? 'Next level' : 'New set of jets'; workedJet(); if (J.n === 5) $('gnote').textContent = `All five jets are gone. You saved the coffee ${J.right} times out of 5 on the first try.`; } else tell(J.hint); }
+function landed() { J.told = true; Game.say(J.word, J.won ? 'win' : 'miss'); Game.done(J.won); if (J.won) { $('ggo').disabled = false; $('ggo').textContent = J.n < 5 ? 'Next level' : 'New set of jets'; workedJet(); if (J.n === 5) $('gnote').textContent = `All five jets are gone. You saved the coffee ${J.right} times out of 5 on the first try.`; } else { tell(J.hint); $('ggo').disabled = false; $('ggo').textContent = 'Try again'; } }
+/* the picture shows that the coffee is lost: he has let go of the lid before the boom, or the boom is there and the lid isn't. Try again comes up at once, and the rest plays on behind it (Johnson, Dec 28) */
+const spilled = (r, now, since, rate) => since >= 0.15 || J.lid !== null && J.lid + J.hold < r.tb && now > J.lid + J.hold + 0.2 * rate;
+/* back to the question, by Try again, by a new answer, or by itself at the end */
+const calm = () => { J.st = 'think'; J.calm = performance.now(); if (typeof FX !== 'undefined' && FX) FX.cut(); $('ggo').disabled = false; $('ggo').textContent = J.n === 1 ? 'Set the alarm' : 'Cover it'; };
 function workedJet() {
   const r = J.r, a = [], M = f(r.mach, 2), th = f(r.theta / D); if (r.T !== undefined) a.push(`v<sub>sound</sub> = 331.4 + 0.606(${f(r.T, 0)}) = ${f(r.sv)} m/s`, `v = ${r.vk} ÷ 3.6 = ${f(r.v)} m/s`); const sv = r.T === undefined ? '343' : f(r.sv), v = f(r.v, r.v % 1 ? 1 : 0);
   if (r.n === 1 || r.n > 3) a.push(`M = v / v<sub>sound</sub> = ${v} / ${sv} = ${M}`); if (r.n > 2) a.push(`sin θ = 1 / M, so θ = ${th}°`); if (r.n === 3) a.push(`v = ${M}(343) = ${v} m/s`);
@@ -144,7 +186,22 @@ function townScene(g, L, yG, r, xs, xl) {
   for (let a = 0; a < W; a += (8 + 9 * R()) * q) (R() < 0.5 ? round : spruce)(g, a, yG + 1, (17 + 9 * R()) * q, R() < 0.5 ? '#5f9d84' : '#6aa78a', '#6b6a58'); flat(g, '#5a9c6d', 0, yG, W, y1 - yG + 1); flat(g, '#4f8f63', 0, yG + (y1 - yG) * 0.62, W, y1 - yG);
   if (xs !== null) { const w = 74 * q, h = 25 * q, a = xs - w / 2, b = yG + 3; flat(g, '#b9705a', a, b - h, w, h); flat(g, '#9c5c49', a, b - h, w, 3 * q); flat(g, '#c98469', xs - 10 * q, b - h * 1.35, 20 * q, h * 1.35); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) flat(g, '#d6ebf3', xs + s * (15 + 9.5 * i) * q - 3 * q, b - h * 0.66, 6 * q, h * 0.36); flat(g, '#4c5b70', xs - 4 * q, b - 11 * q, 8 * q, 11 * q); g.strokeStyle = '#5d6b7d'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xs + 42 * q, b); g.lineTo(xs + 42 * q, b - 42 * q); g.stroke(); flat(g, '#d64550', xs + 42 * q, b - 42 * q, 15 * q, 9 * q); flat(g, '#fff', xs + 46 * q, b - 42 * q, 7 * q, 9 * q); }
 }
-const cat = (x, px, py, k, up) => { at(x, px, py - up * 11, k, () => art(x, [[up > 0.05 ? 'M.3 -.3Q.55 -.55 .45 -.95' : 'M.28 -.1Q.6 -.05 .55 -.4', 0, INK, 0.16], [up > 0.05 ? 'M.3 -.3Q.55 -.55 .45 -.95' : 'M.28 -.1Q.6 -.05 .55 -.4', 0, '#e89a4a', 0.09], ['M-.25 0Q-.35 -.55 0 -.6Q.38 -.55 .34 0Z', '#e89a4a', INK], ['M-.36 -.62L-.4 -1.02L-.2 -.88L.02 -.88L.2 -1.02L.18 -.62Q.12 -.44 -.1 -.44Q-.32 -.44 -.36 -.62Z', '#e89a4a', INK], ['M-.22 -.7L-.21 -.7M.02 -.7L.03 -.7', 0, INK, up > 0.05 ? 0.14 : 0.08]], k)); };
+/* the dogs. 1 is about half a person, feet at y = 0, looking right (way = 1) or left (-1). up: how high it jumps, open: how wide its mouth is */
+const DOG = '#c98746', DOG2 = '#a9672f', EARS = '#6d4226', CREAM = '#f6e6cb';
+const dog = (x, px, py, k, way, up, open) => {
+  const o = open, s = up > 0.03 || o > 0.03; x.save(); x.translate(px, py - up * k * 0.34); x.scale(way * k, k); const d = list => art(x, list, k);
+  d([[s ? 'M-.62 -.78Q-.86 -.98 -.8 -1.34' : 'M-.62 -.74Q-.95 -.8 -.98 -1.14', 0, INK, 0.27], [s ? 'M-.62 -.78Q-.86 -.98 -.8 -1.34' : 'M-.62 -.74Q-.95 -.8 -.98 -1.14', 0, DOG, 0.15]]); /* tail */
+  const leg = (a, b, c) => [`M${a} -.5L${a + b} -.06L${a + b + 0.17} -.06L${a + b + 0.17} 0L${a + b - 0.07} 0Z`, c, INK, 0.07], g = up * 0.16;
+  d([leg(-0.42, -g, DOG2), leg(0.24, g, DOG2)]); /* the two far legs */
+  d([['M-.68 -.62Q-.7 -.88 -.42 -.88L.2 -.9Q.5 -.96 .56 -.66Q.56 -.34 .3 -.34Q-.1 -.42 -.34 -.36Q-.66 -.32 -.68 -.62Z', DOG, INK], ['M.5 -.8Q.56 -.4 .3 -.37Q.2 -.5 .3 -.72Z', CREAM]]); /* body and chest */
+  d([leg(-0.6, -g, DOG), leg(0.08, g, DOG)]);
+  /* the head tips up with each bark */
+  x.translate(0.4, -0.88); x.rotate(-0.34 * o); d([['M-.14 .16L.2 .2L.24 -.2L-.1 -.3Z', DOG]]);
+  if (o > 0.03) { x.save(); x.translate(0.34, -0.1); x.rotate(0.62 * o); d([['M-.06 -.04L.36 -.02Q.42 .1 .3 .12L-.02 .13Z', CREAM, INK]]); x.restore(); d([[`M.3 -.14L.66 -.12L${0.34 + 0.34 * Math.cos(0.62 * o)} ${-0.1 + 0.34 * Math.sin(0.62 * o)}L.34 .02Z`, '#8e2f3b', INK, 0.05], [`M.4 ${(-0.07 + 0.05 * o).toFixed(3)}L.58 ${(-0.09 + 0.17 * o).toFixed(3)}`, 0, '#f28a94', 0.08]]); }
+  d([['M-.18 -.2Q-.2 -.56 .14 -.57Q.34 -.56 .4 -.36L.7 -.31Q.8 -.28 .78 -.17Q.76 -.09 .64 -.08L.28 -.04Q-.12 .08 -.18 -.2Z', DOG, INK], ['M.42 -.33L.7 -.29Q.77 -.26 .75 -.17Q.73 -.11 .63 -.1L.38 -.08Q.3 -.2 .42 -.33Z', CREAM], ['M.69 -.33Q.84 -.34 .82 -.22Q.74 -.16 .67 -.24Z', INK]]);
+  d([[s ? 'M-.06 -.5Q-.34 -.72 -.42 -.5Q-.42 -.26 -.24 -.2Q-.06 -.26 -.02 -.44Z' : 'M-.06 -.52Q-.26 -.54 -.28 -.24Q-.28 .06 -.12 .06Q.04 0 .02 -.46Z', EARS, INK], s ? ['M.23 -.36L.24 -.36', 0, INK, 0.16] : ['M.23 -.34L.24 -.34', 0, INK, 0.12], ['M-.14 .14Q.02 .24 .22 .12', 0, INK, 0.2], ['M-.14 .14Q.02 .24 .22 .12', 0, '#e2404f', 0.11]]); x.restore();
+};
+/* ---- end of the dogs */
 /* tiny Mr. Li at his table, so that everyone can see where he sits */
 const cafe = (x, px, py, k, jump) => { person(x, px - 0.1 * k, py - jump * 5, k, { li: true, arms: [16, -10, 30, 30], hair: jump > 0.05 ? 'up' : 'dry', mood: jump > 0.05 ? 'wow' : 'calm' }); at(x, px + 0.72 * k, py, k, () => art(x, [['M-.4 -.76L.4 -.76L.4 -.68L-.4 -.68Z', '#c98242', INK], ['M0 -.68L0 -.04M-.22 -.02L.22 -.02', 0, INK, 0.09], ['M-.09 -.98L.1 -.98L.08 -.77L-.07 -.77Z', '#fff', INK]], k)); };
 
@@ -152,7 +209,8 @@ function drawCoffee(dt, x, L) {
   const { W, H, nar, y0, y1 } = L, r = J.r, gh = nar ? 20 : 30, yG = y1 - gh, x00 = r.d ? (nar ? 0.12 : 0.13) * W : (nar ? 0.2 : 0.24) * W, s = Math.min((yG - y0 - (nar ? 30 : 42)) / r.h, (W - x00 - (nar ? 26 : 44)) / (r.d + r.x)), hp = r.h * s, yJ = yG - hp, kp = nar ? 17 : 25, xl = x00 + r.d * s, xs = r.d ? x00 : null; J.t += dt;
   /* the flight: t is the time since the jet was over the start, sped up so that the boom comes about four seconds later */
   const rate = Math.max(1, r.tb / 3.7), t0 = -(xs === null ? xl : xs) / s / r.v - 0.2 * rate, playing = J.st !== 'think', now = playing ? t0 + J.t * rate : 0, px = (xs === null ? xl : xs) + r.v * now * s, tanT = Math.tan(r.theta), since = playing ? (now - r.tb) / rate : -1;
-  J.since = playing ? since : undefined; if (playing && since >= 0.7 && !J.told) landed(); if (J.st === 'play' && since > (J.won ? 1.2 : 3.8)) { if (J.won) J.st = 'won'; else { J.st = 'think'; $('ggo').disabled = false; } }
+  J.since = playing ? since : undefined; if (playing && !J.told && (J.won ? since >= 0.7 : spilled(r, now, since, rate))) landed(); if (J.st === 'play' && since > (J.won ? 1.2 : 3.8)) { if (J.won) J.st = 'won'; else calm(); }
+  if (playing) sounds(r, now, since, rate);
   x.save(); x.beginPath(); x.rect(0, y0, W, y1 - y0); x.clip(); Game.put(x, Game.sheet(x, 'town', [r.n, xs === null ? 0 : xs.toFixed(1), xl.toFixed(1)].join(), W, H, g => townScene(g, L, yG, r, xs, xl)), 0, 0);
   const hits = a => { const u = playing ? (px - hp / tanT - a) / s / r.v / rate : -1; return u > 0 && u < 0.5 && !reduce ? Math.sin(u / 0.5 * Math.PI) : 0; };
   if (playing) {
@@ -160,7 +218,8 @@ function drawCoffee(dt, x, L) {
     x.save(); x.beginPath(); x.rect(0, y0, W, yG - y0); x.clip(); x.lineWidth = nar ? 1.3 : 1.7; const P = 30 / s / r.v * (nar ? 0.8 : 1); for (let i = Math.floor(now / P), n = 0; n < 60; i--, n++) { const R = r.sv * (now - i * P) * s, a = clamp(0.8 - R / (W * 0.75), 0, 1); if (a < 0.03) break; x.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; x.beginPath(); x.arc((xs === null ? xl : xs) + r.v * i * P * s, yJ, R, 0, TAU); x.stroke(); }
     for (const [c, w] of [[INK, nar ? 5 : 6], ['#ff5a6a', nar ? 2.4 : 3]]) { x.strokeStyle = c; x.lineWidth = w; x.lineJoin = 'round'; x.beginPath(); x.moveTo(px - 2 * hp / tanT, yJ + 2 * hp); x.lineTo(px, yJ); x.lineTo(px - 2 * hp / tanT, yJ - 2 * hp); x.stroke(); } x.restore();
   }
-  const cats = (xl - (nar ? 50 : 92)); cat(x, xs === null || cats > xs + (nar ? 32 : 54) ? cats : xl + (nar ? 76 : 150), yG + gh * 0.5, nar ? 12 : 17, hits(xs === null || cats > xs + (nar ? 32 : 54) ? cats : xl + (nar ? 76 : 150))); cat(x, W * 0.9, yG + gh * 0.6, nar ? 12 : 17, hits(W * 0.9));
+  /* two dogs, on both sides of him where there is room: the cone's edge gets to each at its own moment */
+  const dl = xl - (nar ? 50 : 92), dr = xl + (nar ? 76 : 150); J.dogs = (xs === null || dl > xs + (nar ? 46 : 74) ? [dl, dr] : [dr, W * 0.9]).map((a, i) => { const u = playing ? (px - hp / tanT - a) / s / r.v / rate : -9; if (playing) barks('dog' + i, u); dog(x, a, yG + gh * (i ? 0.62 : 0.52), nar ? 15 : 21, a < xl ? 1 : -1, jumps(u), mouth(u)); return u; });
   cafe(x, xl, yG + gh * 0.55, kp, hits(xl));
   const z = nar ? 13 : 16, lab = (t, a, b, o = {}) => Game.label(x, t, a, b, { s: z, ...o }), dash = (a, b, c, d, col = '#fff') => { x.save(); x.setLineDash([6, 5]); x.lineWidth = 4; x.strokeStyle = 'rgba(20,32,46,.55)'; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.lineWidth = 2; x.strokeStyle = col; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.restore(); };
   const top = yG + gh * 0.55 - 1.95 * kp;
@@ -171,7 +230,7 @@ function drawCoffee(dt, x, L) {
       const R = nar ? 52 : 80; x.lineWidth = 2.5; x.strokeStyle = '#ffd60a'; x.beginPath(); x.arc(jx, yJ, R, Math.PI - r.theta, Math.PI); x.stroke(); const am = Math.PI - r.theta / 2; lab('θ', jx + (R - 16) * Math.cos(am), yJ - (R - 16) * -Math.sin(am), { c: '#ffe04a', s: z + 1 }); lab('x', (xl + jx) / 2 - 10, yJ - (nar ? 13 : 17)); }
     if (r.n > 1) lab('h', xl - (nar ? 11 : 14), (yJ + top) / 2 + (xs !== null ? 8 : 0)); if (xs !== null) { dash(xs + 4, yJ + (nar ? 20 : 28), xl - 4, yJ + (nar ? 20 : 28)); lab('d', (xs + xl) / 2, yJ + (nar ? 33 : 44)); }
     jet(x, jx + (nar ? 10 : 16), yJ, nar ? 8 : 12); lab(sketch ? 'The moment the boom arrives' : r.d ? 't = 0, over the school' : r.n === 1 ? 'Right overhead: no boom yet' : 't = 0, right overhead', sketch ? Math.min(jx, W - (nar ? 104 : 130)) : (r.d ? xl + (nar ? 82 : 104) : jx + (nar ? 118 : 150)), sketch ? y1 - (nar ? 64 : 92) : yJ + (nar ? 0 : 0), { s: nar ? 12 : 14 });
-  } else { jet(x, px, yJ, nar ? 8 : 12); const qx = xl + 1.5 * kp, qy = top + 0.35 * kp; if (px > 0 && px - (qy - 10 - yJ) / tanT < qx - 6) lab(px > xl ? 'Past him, still quiet' : 'Still quiet', qx, qy, { a: 'left', s: nar ? 12 : 14 }); if (since >= 0 && since < 1.1) lab('BOOM!', clamp(xl, 50, W - 60), top - (nar ? 14 : 20), { s: nar ? 20 : 28, c: '#ffe04a' }); }
+  } else { jet(x, px, yJ, nar ? 8 : 12); const qx = xl + 1.5 * kp, qy = top - 0.15 * kp; if (px > 0 && px - (qy - 10 - yJ) / tanT < qx - 6) lab(px > xl ? 'Past him, still quiet' : 'Still quiet', qx, qy, { a: 'left', s: nar ? 12 : 14 }); if (since >= 0 && since < 1.1) lab('BOOM!', clamp(xl, 50, W - 60), top - (nar ? 14 : 20), { s: nar ? 20 : 28, c: '#ffe04a' }); }
   x.restore();
   close2(x, L, r, now, since, playing, rate); notes(x, L, jetItems(r), nar ? 132 : 250);
 }
@@ -200,13 +259,13 @@ const put = h => { $('gout').innerHTML = h; $('gout').hidden = !h; }, clearOut =
 window.INTRO = { t: 'Save the Coffee', c: '#ffb35c', goal: 'Cover Mr. Li’s coffee just as the sonic boom arrives.',
   e: '<path d="M2 12L44 6 14 34z" fill="#ff5a6a" stroke="#0f1520" stroke-width="2.200"/><path d="M58 5L38 2l5 5-4 5z" fill="#fff" stroke="#0f1520" stroke-width="2.200"/><path d="M45 38h4a6 6 0 0 1 0 12h-4" fill="none" stroke="#0f1520" stroke-width="3"/><path d="M20 34h26v14a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8z" fill="#fff" stroke="#0f1520" stroke-width="2.400"/><path d="M17 28q16-7 32 0v6H17z" fill="#d64550" stroke="#0f1520" stroke-width="2.400"/><path d="M27 43h.01M38 43h.01M29 48q3.500 3 7 0" stroke="#0f1520" stroke-width="2.600" fill="none"/>',
   steps: ['Read the numbers under the picture.', 'Work out the jet’s Mach number, or the time the boom takes to reach him. Then type it in or use the slider.', 'Press <b>Set the alarm</b> or <b>Cover it</b>. He can only hold the lid down for one second.'] };
-$('ggo').onclick = () => { if (J.st === 'won' || J.won && J.told) { J.won = false; return jetRound(); } if (J.st === 'play') return; cover(+$(J.n === 1 ? 'gm' : 'gt').value); };
+$('ggo').onclick = () => { if (J.st === 'won' || J.won && J.told) { J.won = false; return jetRound(); } if (J.st === 'play') { if (J.told) calm(); return; } if (performance.now() - J.calm < 500) return; /* a press that was meant for Try again */ cover(+$(J.n === 1 ? 'gm' : 'gt').value); };
 $('gre').onclick = () => { if (J.st === 'won') { J.t = 0; J.st = 'play'; J.told = true; } };
-$('gnew').onclick = () => { if (J.st === 'play') return; J.n--; jetRound(); };
+$('gnew').onclick = () => { if (J.st === 'play' && !J.told) return; J.n--; jetRound(); };
 /* an empty box at the start of each round, so that nobody hands in the last answer again */
 const wipe = () => { if (!G.blank || !window.Typed || !document.querySelector('.ty-on')) return; G.blank = false; Typed.boxes.forEach(b => { b.e.value = ''; b.tell(''); }); };
 jetRound();
-Game.setup({ canvas: 'c6', aria: 'The game. A supersonic jet flies over Mr. Li, who is having coffee. The numbers are listed under the picture and the question is beside it.', leave() { if (J.st === 'play') { J.st = 'think'; $('ggo').disabled = false; } },
+Game.setup({ canvas: 'c6', aria: 'The game. A supersonic jet flies over Mr. Li, who is having coffee. The numbers are listed under the picture and the question is beside it.', leave() { if (FX) FX.cut(); if (J.st === 'play') { calm(); J.calm = 0; } },
   draw(dt) { const { x, W, H, nar } = Kit.fit($('c6'), 0.62, 1, 600), L = layout(W, H, nar); wipe(); $('gre').hidden = J.st !== 'won'; drawCoffee(dt, x, L); Game.banner(x, W, nar, L.strip); } });
 window.CoffeeGame = { J, G, newJet, HOLD };
 }

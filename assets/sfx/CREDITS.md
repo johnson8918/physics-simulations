@@ -34,6 +34,7 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | bite.mp3, blades.mp3 | Skates on Ice.wav, freesound 593623 | Rehanjo | CC0 |
 | scuff.mp3 | Wood Floor Rubber Shoe Slide 1_9, freesound 504008 | Joao_Janz | CC0 |
 | swish.mp3 | Basketball Swish, freesound 716930 | vhschool2019 | CC0 |
+| bark.mp3 | Toupie1.mp3, freesound 203128 | Pierre Grandjean | CC0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 

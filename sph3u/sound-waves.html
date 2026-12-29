@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=137"></script>
+<script src="../assets/site.js?v=138"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
@@ -40,7 +40,7 @@
     <div class="row"><button class="btn acc" id="gcl">Clap</button></div>
     <div class="ctl"><label for="gd">Distance d from Mr.&nbsp;Li to the goose <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="1" max="200" step="0.1" value="10" data-unit="m"></div>
     <div class="row"><button class="btn acc" id="ggo" disabled>Send Mr.&nbsp;Li</button><button class="btn" id="gnew">New hunt</button></div>
-    <p id="score">Pages back: 0 of 5</p>
+    <p id="score">Catches: 0 of 5</p>
     <div id="gout"></div>
     </div>
     <div class="forS">
@@ -58,7 +58,7 @@
 <footer><div class="forG" hidden><p>Distances along the ground are to scale. People, lockers and the goose are drawn larger. Uses <span class="nb">v = 331.4 + 0.606T</span>. The echo from a real goose would be too faint to hear.</p></div><div class="forS"><p>Slowed down 600 times, with the wiggles drawn far larger than life. Air at 20 °C, so <span class="nb">v = 331.4 + 0.606T = 343.5 m/s</span>.</p></div></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
-<script src="../assets/sound.js?v=25"></script>
+<script src="../assets/sound.js?v=26"></script>
 <script>
 {
 Sfx.use('pure');
@@ -111,9 +111,11 @@ loop((dt, T) => {
 </script>
 <script src="../assets/levels.js?v=2"></script>
 <script src="../assets/game.js?v=9"></script>
+<script src="../assets/goose.js?v=2"></script>
+<script src="../assets/goose-car.js?v=1"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
-/* The game: Mr. Li claps in the dark, and the time of the echo tells how far away the goose with the answer key is */
+/* The game: Mr. Li claps in the dark, and the time of the echo tells how far away the goose with his car keys is. The scenes, the goose and the keys are in assets/goose.js */
 {
 const { $, C, D, TAU, f, clamp, mix, fit, txt, width, disc, tiles, unit, set } = Kit;
 /* ---------- the physics: distance in metres, time in seconds. The sound goes out at v, and each echo is back after 2d/v */
@@ -143,7 +145,6 @@ const trace = (x, q) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 
 function form(x, q, col, e, edge = INK) { trace(x, q); x.closePath(); x.lineJoin = 'round'; if (col) { x.fillStyle = col; x.fill(); } if (e) { x.strokeStyle = edge; x.lineWidth = e; x.stroke(); } }
 const pen = (x, q, col, w) => { trace(x, q); x.strokeStyle = col; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.stroke(); };
 const box = (x, l, t, w, h, col, e, edge) => form(x, [[l, t], [l + w, t], [l + w, t + h], [l, t + h]], col, e, edge);
-const seeded = n => { let s = n * 7919 + 13; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
 /* ---- Mr. Li from the side, facing right. His head is 10 units in radius */
 const FACE = 'M-6.2 6.2Q-9.8 2 -9 -3Q-7 -10 1 -10Q7.7 -9.8 8.5 -4.2Q8.8 -2.4 8.4 -1Q9.3 .6 10.5 2Q11.3 3.3 9.9 3.75Q9.1 3.85 8.95 4.25Q8.85 4.75 9.45 5.1Q9.95 5.55 9.05 6.05Q9.8 6.55 9.2 7.2Q8.5 7.65 8.8 8.3Q8.95 10 6.4 10.4Q3.2 10.85 0 9.65Q-3.8 8.2 -6.2 6.2Z';
@@ -203,7 +204,7 @@ function man(x, px, py, k, q) {
 }
 /* the landing net, one stiff straight piece: pole and hoop on one line. g: where the upper hand holds it, a: which way it points (on the screen, in radians), slide: how far the
    hands have moved up the pole. part 0: all that is behind something in the net, 1: all that is in front of it, 2: only the pole below that hand. up: how high the bag stands over what is in it, 0 when it hangs empty */
-const HOOP = 0.44, SHAFT = 0.75, BUTT = 0.3; /* half the length of the hoop; the pole above and below that hand */
+const HOOP = 0.38, SHAFT = 0.75, BUTT = 0.3; /* half the length of the hoop; the pole above and below that hand */
 function net(x, g, a, k, part, up = 0, slide = 0, lag = 0) {
   const e = clamp(k * 0.02, 1.1, 2.4), c = Math.cos(a), s = Math.sin(a), at = t => [g[0] + c * t * k, g[1] + s * t * k], n0 = SHAFT - slide, m = at(n0 + HOOP), A = at(n0), B = at(n0 + 2 * HOOP), w = 0.036 * k, thin = 0.075 * k;
   const rim = front => { const lo = c < 0 !== front; for (const [col, l] of [[INK, w + 1.7 * e], [front ? '#e3e9ef' : '#c4ced8', w]]) { x.beginPath(); x.ellipse(...m, HOOP * k, thin, a, lo ? 0 : Math.PI, lo ? Math.PI : TAU); x.strokeStyle = col; x.lineWidth = l; x.lineCap = 'butt'; x.stroke(); } };
@@ -217,27 +218,6 @@ function net(x, g, a, k, part, up = 0, slide = 0, lag = 0) {
 }
 function mesh(x, l, t, w, h, k) { const s = Math.max(7, 0.12 * k); x.beginPath(); for (let i = -h; i < w + h; i += s) { x.moveTo(l + i, t); x.lineTo(l + i + h, t + h); x.moveTo(l + i, t); x.lineTo(l + i - h, t + h); } x.strokeStyle = 'rgba(244,250,252,.72)'; x.lineWidth = Math.max(0.8, 0.012 * k); x.stroke(); }
 
-/* ---- the Canada goose, facing left, its feet at (a, b). o: { look: head turned up, open: beak open 0 to 1, flap: wings up 0 to 1, page: has the page in its beak, rise: legs straight, chest and head up, 0 to 1, t } */
-function goose(x, a, b, k, o = {}) {
-  const e = clamp(k * 0.017, 1.1, 2.4), M = v => v * k, F = (q, c, w = e) => form(x, q.map(p => p.map(M)), c, w), f = o.flap || 0, h = 0.075 * (o.rise || 0); x.save(); x.translate(a, b); x.scale(o.right ? 1 : -1, 1);
-  for (const s of [-0.03, 0.09]) { pen(x, [[M(s), M(-0.2 - h)], [M(s + 0.01), M(-0.02)]], INK, M(0.03) + 1.4 * e); pen(x, [[M(s), M(-0.2 - h)], [M(s + 0.01), M(-0.02)]], '#4a4038', M(0.03)); F([[s - 0.02, 0], [s + 0.02, -0.035], [s + 0.11, 0]], '#4a4038', e * 0.8); }
-  x.translate(0, M(-0.3 - h)); x.rotate(-0.17 * (o.rise || 0)); x.translate(0, M(0.3)); /* the whole body goes up on its legs, and the chest tips up */
-  F([[-0.36, -0.36], [-0.3, -0.42], [-0.16, -0.44], [0.02, -0.53, 0.17, -0.46], [0.27, -0.38, 0.22, -0.26], [0.12, -0.13, -0.04, -0.15], [-0.22, -0.17, -0.36, -0.36]], '#a98a68'); F([[0.2, -0.43], [0.27, -0.36, 0.22, -0.26], [0.13, -0.14, 0, -0.16], [0.13, -0.24, 0.2, -0.43]], '#e8d9c0', 0); F([[-0.36, -0.36], [-0.24, -0.27, -0.12, -0.2], [-0.22, -0.2, -0.36, -0.36]], '#fff', 0);
-  { x.save(); x.translate(M(0.1), M(-0.4)); x.rotate(f * 1.15); x.translate(M(-0.1), M(0.4)); F([[-0.33 - 0.06 * f, -0.375], [-0.1, -0.46, 0.1, -0.4], [0.08, -0.24, -0.1, -0.27], [-0.24, -0.29, -0.33 - 0.06 * f, -0.375]], '#7d6247', e * 0.8); for (const j of [0, 0.045, 0.09]) pen(x, [[M(-0.2 + j), M(-0.355 + j * 0.5)], [M(-0.08 + j), M(-0.3 + j * 0.2), M(0.03 + j * 0.3), M(-0.33 + j * 0.4)]], '#a98a68', e * 0.8); x.restore(); }
-  const n = Math.sin((o.t || 0) * 1.3) * 0.006, hx = 0.25 + n, hy = o.low ? -0.62 : -0.8; for (const [c, w] of [[INK, 0.085 * k + 2 * e], ['#1d222b', 0.085 * k]]) pen(x, [[M(0.17), M(-0.4)], [M(0.3), M(-0.56), M(hx), M(hy)]], c, w);
-  x.translate(M(hx), M(hy)); x.rotate(-(o.look || 0)); x.rotate(0.17 * (o.rise || 0)); beak(x, k, e, o); x.restore();
-}
-/* its head, facing right, at (0, 0), in metres times k */
-function beak(x, k, e, o) {
-  const F = (q, c, w = e) => form(x, q.map(p => p.map(v => v * k)), c, w), g = 0.3 * (o.open || 0), P = (a, b, t) => [a * Math.cos(t) - b * Math.sin(t), a * Math.sin(t) + b * Math.cos(t)];
-  if (o.page) { x.save(); x.translate(0.13 * k, 0.012 * k); x.rotate(0.5); page(x, 0, 0, k); x.restore(); }
-  if (g) F([[0.03, 0.0], [0.15, -0.02 + 0.05 * o.open], [0.05, 0.03]], '#c4544e', 0);
-  F([[0.05, -0.002], P(0.165, 0.012, g), P(0.05, 0.034, g * 0.6)], '#2b2f38', e * 0.8); F([[0.05, -0.037], P(0.172, 0.0, -g * 0.7), [0.05, 0.004]], '#2b2f38', e * 0.8);
-  F([[-0.065, 0.02], [-0.075, -0.07, 0.01, -0.07], [0.07, -0.065, 0.068, 0], [0.06, 0.05, 0, 0.052], [-0.05, 0.055, -0.065, 0.02]], '#1d222b'); F([[-0.05, -0.01], [-0.01, -0.03, 0.02, 0.0], [0.015, 0.04, -0.02, 0.05], [-0.05, 0.04, -0.05, -0.01]], '#fff', 0);
-  const s = Math.max(1.2, 0.013 * k); disc(x, 0.028 * k, -0.022 * k, s, '#fff', null); disc(x, 0.031 * k, -0.021 * k, s * 0.6, '#000', null);
-}
-/* one page of the answer key, held at its top */
-function page(x, a, b, k, big = 1) { const w = 0.22 * k * big, h = 0.29 * k * big, e = clamp(k * 0.016, 1, 2); box(x, a - w / 2, b - 0.03 * k, w, h, '#fffdf4', e); for (let i = 0; i < 4; i++) { const y = b - 0.03 * k + h * (0.3 + 0.17 * i); pen(x, [[a - w * 0.18, y], [a + w * (0.34 - 0.1 * (i % 2)), y]], '#9aa7b6', Math.max(1, 0.014 * k)); pen(x, [[a - w * 0.38, y - h * 0.02], [a - w * 0.32, y + h * 0.035], [a - w * 0.24, y - h * 0.06]], '#e5384f', Math.max(1, 0.014 * k)); } pen(x, [[a - w * 0.3, b - 0.03 * k + h * 0.14], [a + w * 0.3, b - 0.03 * k + h * 0.14]], INK, Math.max(1.2, 0.022 * k)); }
 /* ---- what else can end up in the net, each standing at (a, b) and as tall as DECOY says */
 const DECOY = { hall: 0.95, field: 0.98, rink: 0.8 };
 function decoy(x, at, a, b, k) {
@@ -246,58 +226,8 @@ function decoy(x, at, a, b, k) {
   else if (at === 'field') { for (const [y, r] of [[-0.2, 0.23], [-0.52, 0.165], [-0.78, 0.115]]) disc(x, a, b + y * k, r * k, '#f7fbfd', INK, e); for (const s of [-0.045, 0.03]) disc(x, a + s * k, b - 0.8 * k, Math.max(1.3, 0.014 * k), INK, null); form(x, Q([[-0.01, -0.775], [-0.15, -0.75], [-0.01, -0.74]]), '#ff8a3c', e * 0.7); pen(x, Q([[-0.14, -0.56], [-0.32, -0.68], [-0.36, -0.64]]), '#6b4526', Math.max(1.6, 0.022 * k)); pen(x, Q([[0.14, -0.56], [0.32, -0.7], [0.38, -0.68]]), '#6b4526', Math.max(1.6, 0.022 * k)); pen(x, Q([[-0.12, -0.665], [0, -0.63, 0.12, -0.665]]), '#e5384f', 0.05 * k); }
   else { /* a pylon in a toque */ form(x, Q([[-0.2, -0.05], [0.2, -0.05], [0.22, 0], [-0.22, 0]]), '#e2692a', e); form(x, Q([[-0.135, -0.05], [-0.045, -0.56], [0.045, -0.56], [0.135, -0.05]]), '#ff7f35', e); form(x, Q([[-0.105, -0.22], [-0.077, -0.38], [0.077, -0.38], [0.105, -0.22]]), '#fff', e * 0.6); form(x, Q([[-0.115, -0.5], [-0.11, -0.68, 0, -0.68], [0.11, -0.68, 0.115, -0.5]]), '#d8433b', e); form(x, Q([[-0.125, -0.54], [0.125, -0.54], [0.125, -0.47], [-0.125, -0.47]]), '#fff4e2', e * 0.8); disc(x, a, b - 0.7 * k, 0.04 * k, '#fff4e2', INK, e * 0.8); }
 }
-/* ---------- the three places, each painted once and kept. Distances along the ground are to scale (X); heights go by the size of the people (k) */
-const CALM = { hall: { wall: '#a9c3c5', low: '#8fafb4', lock: ['#5f8ea6', '#6797ae'], line: '#456f86', floor: '#cdc6b6', tile: '#bcb4a2', ceil: '#dbe5e4', beam: '#c3d1d1' }, hot: { wall: '#d6c3a6', low: '#c4ab8b', lock: ['#a4786a', '#ad8172'], line: '#7d564b', floor: '#d3c8b4', tile: '#c1b59f', ceil: '#ece4d5', beam: '#d8ccb8' } };
-function hallway(g, V, r) {
-  const { W, X, k, top, fy, base } = V, C1 = CALM[r.hot ? 'hot' : 'hall'], e = clamp(k * 0.016, 1, 2), Y = m => fy - m * k, wy = Y(0) - 0.04 * k, ct = Math.max(top, Y(3.02)), end = X(r.L);
-  g.fillStyle = C1.wall; g.fillRect(0, top, W, wy - top); g.fillStyle = C1.ceil; g.fillRect(0, top, W, Math.max(0, Y(2.92) - top)); g.fillStyle = C1.beam; g.fillRect(0, Y(2.92), W, 0.05 * k); g.fillStyle = C1.low; g.fillRect(0, Y(0.16), W, 0.16 * k); 
-  /* banks of lockers with a classroom door, a fountain or a notice board between them */
-  const lw = clamp(0.2 * k, 9, 17), n = 7, gap = 0.98 * k, lt = Y(1.92), lh = Y(0.1) - lt; let a = V.nar ? 4 : 10, i = 0;
-  while (a < end - lw * 2) {
-    const m = Math.min(n, Math.floor((end - 4 - a) / lw)); if (m < 2) break; box(g, a, lt, m * lw, lh, C1.lock[0], 0); for (let j = 0; j < m; j++) { const l = a + j * lw; if (j % 2) box(g, l, lt, lw, lh, C1.lock[1], 0); pen(g, [[l, lt], [l, lt + lh]], C1.line, 1); for (const s of [0.07, 0.1, 0.13]) pen(g, [[l + lw * 0.28, lt + lh * s], [l + lw * 0.72, lt + lh * s]], C1.line, 1); box(g, l + lw * 0.68, lt + lh * 0.46, Math.max(2, lw * 0.14), lh * 0.075, '#dfe7ea', 0); } box(g, a, lt, m * lw, lh, 0, e, C1.line); box(g, a - 1, Y(0.1), m * lw + 2, 0.06 * k, C1.line, 0);
-    a += m * lw; if (a + gap > end - 6) break; const c = a + gap / 2, w = gap * 0.66, what = i++ % 3;
-    if (what === 0) { box(g, c - w / 2, Y(2.05), w, 2.01 * k, '#b98a5e', e, '#7a5636'); box(g, c + w * 0.02, Y(1.82), w * 0.32, 0.62 * k, '#dfeef2', e * 0.8, '#7a5636'); disc(g, c - w * 0.34, Y(0.98), Math.max(1.6, 0.03 * k), '#e8c36a', '#7a5636', 1); box(g, c - 0.13 * k, Y(2.3), 0.26 * k, 0.13 * k, '#f6f2e4', 1, '#7a5636'); pen(g, [[c - 0.07 * k, Y(2.235)], [c + 0.07 * k, Y(2.235)]], '#7a5636', Math.max(1, 0.03 * k)); }
-    else if (what === 1) { box(g, c - w * 0.6, Y(1.9), w * 1.2, 0.72 * k, '#c79a6b', e, '#7a5636'); [[-0.46, 1.82, 0.3, '#fff8e6'], [-0.08, 1.78, 0.22, '#ffd35c'], [0.2, 1.84, 0.26, '#cfe9d8'], [-0.36, 1.46, 0.24, '#f6b9a8'], [0.02, 1.5, 0.36, '#dff0f7']].forEach(([u, y, z, col]) => box(g, c + u * w, Y(y), z * w * 1.02, 0.25 * k, col, 0)); }
-    else { box(g, c - 0.19 * k, Y(1.02), 0.38 * k, 0.4 * k, '#dfe7ea', e, '#6d8590'); box(g, c - 0.23 * k, Y(1.08), 0.46 * k, 0.08 * k, '#f4f8f9', e, '#6d8590'); pen(g, [[c - 0.1 * k, Y(1.08)], [c - 0.1 * k, Y(1.15), c - 0.02 * k, Y(1.14)]], '#6d8590', Math.max(1.5, 0.03 * k)); disc(g, c, Y(1.86), 0.16 * k, '#fbfdfd', '#51636d', e); pen(g, [[c, Y(1.86)], [c, Y(1.96)]], '#51636d', 1.6); pen(g, [[c, Y(1.86)], [c + 0.07 * k, Y(1.83)]], '#51636d', 1.6); }
-    a += gap;
-  }
-  /* the floor, its tiles, and the wall at each end seen from the side */
-  g.fillStyle = C1.floor; g.fillRect(0, wy, W, base - wy); g.strokeStyle = C1.tile; g.lineWidth = 1; g.beginPath(); for (let m = 0; m <= 200; m += 5) { const u = X(m) , mid = W / 2; g.moveTo(mid + (u - mid) * 0.985, wy); g.lineTo(u, base); } g.moveTo(0, wy + (base - wy) * 0.42); g.lineTo(W, wy + (base - wy) * 0.42); g.stroke(); box(g, 0, wy - 0.07 * k, W, 0.07 * k, C1.line, 0);
-  /* outside, past the far end */
-  const w = Math.max(6, 0.1 * k); g.save(); g.beginPath(); g.rect(end, top, W - end, base - top); g.clip(); night(g, V, 5); g.fillStyle = '#d7e6f0'; g.fillRect(end, wy, W - end, base - wy); g.restore();
-  /* the end wall over the doors, and the doors: shut, or swung open to the outside */
-  box(g, end, top, w, Y(2.12) - top, '#8b9aa0', e, '#4a5a64'); if (r.shut) { box(g, end, Y(2.12), w, 2.12 * k + 0.1 * k, '#b4483d', e, '#6d2620'); box(g, end - w * 0.45, Y(1.06), w * 0.5, 0.12 * k, '#dfe7ea', e * 0.8, '#4a5a64'); } else { const dw = Math.min(W - end - w - 3, 0.62 * k); if (dw > 6) { form(g, [[end + w, Y(2.12)], [end + w + dw, Y(2.02)], [end + w + dw, Y(-0.06)], [end + w, Y(0)]], '#b4483d', e, '#6d2620'); form(g, [[end + w + dw * 0.3, Y(1.78)], [end + w + dw * 0.72, Y(1.74)], [end + w + dw * 0.72, Y(1.2)], [end + w + dw * 0.3, Y(1.2)]], '#9fc3d6', e * 0.7, '#6d2620'); } }
-  { const s = 0.3 * k; box(g, end - s * 1.7, Y(2.6), s * 1.5, s * 0.72, '#2f9c66', e * 0.8, '#1e6b46'); const cx = end - s * 1.25, cy = Y(2.6) + s * 0.36; disc(g, cx, cy - s * 0.17, s * 0.075, '#fff', null); pen(g, [[cx - s * 0.02, cy - s * 0.06], [cx - s * 0.07, cy + s * 0.08], [cx + s * 0.06, cy + s * 0.24]], '#fff', Math.max(1, s * 0.08)); pen(g, [[cx - s * 0.07, cy + s * 0.08], [cx - s * 0.2, cy + s * 0.2]], '#fff', Math.max(1, s * 0.08)); pen(g, [[cx + s * 0.3, cy], [cx + s * 0.72, cy]], '#fff', Math.max(1, s * 0.09)); pen(g, [[cx + s * 0.55, cy - s * 0.13], [cx + s * 0.72, cy], [cx + s * 0.55, cy + s * 0.13]], '#fff', Math.max(1, s * 0.09)); }
-  if (r.p === 0) { const lx = X(0) - (V.nar ? 30 : 44); if (lx > 1) box(g, lx - w, top, w, wy - top, '#8b9aa0', e, '#4a5a64'); g.fillStyle = '#26323f'; if (lx - w > 0) g.fillRect(0, top, lx - w, base - top); }
-}
-/* the lamps of the hallway: lit near him, off elsewhere */
-function lamps(x, V, lit) { const { X, k, top, fy } = V, y = fy - 2.93 * k, h = Math.max(4, 0.07 * k), w = 5.2 * V.kx; if (y < top + 2) return; for (let m = 5; m < V.end - 3; m += 10) { const on = lit(X(m)); box(x, X(m) - w / 2, y, w, h, on > 0.5 ? '#fff3c4' : '#54626e', 1.2, on > 0.5 ? '#c9a94e' : '#39444e'); } }
-/* a winter night: sky in flat bands, a moon, stars and a far line of trees */
-function night(g, V, seed) {
-  const { W, k, top, fy } = V, R = seeded(seed), hor = fy - 0.55 * k, bands = ['#1b2c4e', '#21355a', '#294066', '#334c72']; bands.forEach((c, i) => { g.fillStyle = c; const h = (hor - top) / 4; g.fillRect(0, top + i * h, W, h + 1); });
-  g.fillStyle = '#dfe9f5'; for (let i = 0; i < 46; i++) { const s = R() < 0.2 ? 1.5 : 0.9; g.beginPath(); g.arc(W * R(), top + (hor - top) * 0.62 * R(), s, 0, TAU); g.fill(); } disc(g, W * 0.8, top + (hor - top) * 0.24, 0.17 * k, '#f3ead0', null); disc(g, W * 0.8 + 0.07 * k, top + (hor - top) * 0.24 - 0.04 * k, 0.15 * k, '#1f3256', null);
-}
-const pine = (g, a, b, h, c) => { for (const [u, w] of [[0, 0.32], [0.26, 0.26], [0.52, 0.18]]) form(g, [[a - w * h, b - u * h], [a, b - (u + 0.48) * h], [a + w * h, b - u * h]], c, 0); };
-const snowy = (g, V, c, edge, h, seed, bot) => { const { W, k } = V, R = seeded(seed), q = [[-4, bot]]; let a = -4; q.push([a, h - 0.05 * k]); while (a < W + 4) { const s = k * (0.5 + 0.5 * R()); q.push([a + s / 2, h - k * (0.1 + 0.1 * R()), a + s, h - 0.03 * k * R()]); a += s; } q.push([a, bot]); form(g, q, c, 0); trace(g, q.slice(1, -1)); g.strokeStyle = edge; g.lineWidth = clamp(k * 0.018, 1.2, 2.2); g.stroke(); };
-function outdoors(g, V, r) {
-  const { W, X, k, top, fy, base } = V, e = clamp(k * 0.018, 1.1, 2.2), Y = m => fy - m * k, hor = Y(0.55), R = seeded(9), rink = r.at === 'rink'; night(g, V, 3);
-  for (let i = 0; i < W / (0.36 * k); i++) pine(g, i * 0.38 * k + R() * 8, hor + 3, k * (0.55 + 0.42 * R()), i % 3 ? '#223b52' : '#1d3349');
-  /* the school, a few windows lit */
-  { const a = rink ? W * 0.05 : W * 0.4, w = 2.7 * k, h = 0.86 * k; box(g, a, hor - h, w, h + 4, '#39506f', e, '#1a2b44'); box(g, a + w * 0.36, hor - h * 1.32, w * 0.27, h * 0.34, '#425a7a', e, '#1a2b44'); box(g, a - 3, hor - h - 3, w + 6, 6, '#e8f1f8', 0); for (let i = 0; i < 9; i++) for (const j of [0, 1]) box(g, a + w * (0.045 + i * 0.106), hor - h * (0.82 - 0.42 * j), w * 0.06, h * 0.22, (i * 5 + j * 3) % 7 < 2 ? '#ffdf8a' : '#22354f', 0); }
-  g.fillStyle = '#b9cfe2'; g.fillRect(0, hor, W, base - hor);
-  if (rink) {
-    /* the ice and its lines, where they are on a real rink; the far boards; the boards at each end from the side */
-    const a = X(0), b = X(r.L), by = Y(0.06), bh = 0.68 * k; g.fillStyle = '#dcecf5'; g.fillRect(a, by, b - a, base - by); const mark = (m, c, w) => { const u = X(m), mid = W / 2; form(g, [[mid + (u - mid) * 0.985 - w / 2, by], [mid + (u - mid) * 0.985 + w / 2, by], [u + w / 2, base], [u - w / 2, base]], c, 0); }; mark(3.4, '#e39a9a', 2); mark(r.L - 3.4, '#e39a9a', 2); mark(22.9, '#8fb0dc', V.nar ? 3 : 5); mark(r.L - 22.9, '#8fb0dc', V.nar ? 3 : 5); mark(r.L / 2, '#e39a9a', V.nar ? 3 : 5);
-    box(g, a, by - bh, b - a, bh, '#eef4f8', 0); box(g, a, by - 0.1 * k, b - a, 0.1 * k, '#f0cf62', 0); for (let m = 1; m < 12; m++) pen(g, [[a + (b - a) * m / 12, by - bh], [a + (b - a) * m / 12, by - 0.1 * k]], '#c4d3de', 1); [[0.09, '#e5a08f'], [0.3, '#93c0dc'], [0.52, '#e8c878'], [0.76, '#9ccab0']].forEach(([u, c]) => box(g, a + (b - a) * u, by - bh * 0.78, (b - a) * 0.13, bh * 0.42, c, 0)); box(g, a, by - bh - 0.05 * k, b - a, 0.06 * k, '#5f87ae', e * 0.8, '#2c4a68');
-    for (const [u, s] of [[a, -1], [b, 1]]) { const w = Math.max(6, 0.1 * k), l = s < 0 ? u - w : u; box(g, l, Y(1.02), w, 1.02 * k + 0.12 * k, '#f4f8fa', e, '#2c4a68'); box(g, l, Y(0.08), w, 0.2 * k, '#f0cf62', e * 0.7, '#2c4a68'); box(g, l + w * 0.3, Y(1.72), w * 0.4, 0.7 * k, 'rgba(200,230,245,.55)', e * 0.7, '#7fa3bb'); }
-  } else {
-    /* a football field under snow: yard lines showing through, the uprights, and a bank of ploughed snow along the back */
-    snowy(g, V, '#e4eff7', '#93aec6', Y(0.62), 4, Y(0.02)); g.fillStyle = '#d5e4ef'; g.fillRect(0, Y(0.08), W, base - Y(0.08)); g.strokeStyle = '#c0d3e2'; g.lineWidth = 2; g.beginPath(); for (let m = 0; m <= 130; m += 10) { const u = X(m), mid = W / 2; g.moveTo(mid + (u - mid) * 0.985, Y(0.08)); g.lineTo(u, base); } g.stroke();
-    { const u = X(101), h = 2.1 * k; for (const [c, w] of [[INK, 0.05 * k + 2 * e * 0.7], ['#f0c23c', 0.05 * k]]) { pen(g, [[u, Y(0.04)], [u, Y(0.8)]], c, w); pen(g, [[u - 0.3 * k, Y(0.8) - h * 0.5], [u - 0.3 * k, Y(0.8)], [u + 0.3 * k, Y(0.8)], [u + 0.3 * k, Y(0.8) - h * 0.5]], c, w); } }
-  }
-}
 /* ---------- the rounds ---------- */
-const SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.497; /* REACH: from his feet to the middle of the net, in his own metres */
+const CAR = 2.8 /* the ending of a whole hunt starts this long after the fifth catch */, LAST = 0.9 /* the ending starts this long after the last miss */, SLOW = 10, LEAD = 0.34, TRIES = 3, REACH = 1.417, LOW = -30.2; /* REACH: from his feet to the middle of the net, in his own metres. LOW: how far the pole slopes down when the net is on the floor, in degrees */
 const K = { n: 0, st: 'aim', t: 0, u: 0, now: 0, tries: TRIES, back: 0, heard: false, fade: 0, all: 0, goal: 0, snow: false, him: 0, face: 1, walked: 0, end: '' }; let r = null, E = [];
 /* st: 'aim' waiting, 'clap' at real speed, 'slow' the same slowed down, 'walk', 'net' the net comes down, 'miss', 'win', 'home' on his way back */
 const WHERE = { hall: ['hallway', 'doors'], field: ['field', ''], rink: ['rink', 'boards'] }, THING = { hall: 'a mop', field: 'a snowman', rink: 'a pylon' };
@@ -306,15 +236,16 @@ function place(n) { K.n = n; r = hide(n); E = echoes(r); K.st = 'aim'; K.t = 0; 
 function hunt() { K.back = 0; place(0); }
 function clap() { if (K.st !== 'aim') return; K.st = 'clap'; K.t = -LEAD; Sfx.ready(LEAD); Game.say('Clap!'); }
 function send() {
-  if (K.st === 'win') return K.n === 4 ? hunt() : place(K.n + 1); if (K.st !== 'aim' || !K.heard) return;
+  if (K.st === 'win') return K.n === 4 ? hunt() : place(K.n + 1); if (over()) return again(false); if (K.st !== 'aim' || !K.heard) return;
   K.goal = +$('gd').value; K.st = 'walk'; K.u = 0; K.walked = 0; K.face = 1; K.snow = false; const far = r.L - r.p - 1; K.end = K.goal > far ? r.shut ? 'bump' : r.at === 'field' && K.goal < 107 ? 'net' : 'off' : 'net'; Game.say(`Mr. Li is going ${f(K.goal, K.goal % 1 && K.goal * 10 % 1 ? 2 : 1)} m`);
 }
+const over = () => K.st === 'miss' && !K.tries, again = snow => { const d = r.d; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; }; /* three misses: the goose moves */
 const left = () => K.tries === 1 ? '1 try left' : `${K.tries} tries left`;
 function verdict() {
-  K.t = 0; const hit = K.end === 'net' && Math.abs(K.goal - r.d) <= NET + 1e-9; if (hit) { K.st = 'win'; K.back++; Sfx.play('honk', { k: 0.8 }); Game.done(true); score(); Game.say(K.n === 4 ? 'The answer key is back. The goose had corrected two answers' : `Got it! Page ${K.n + 1} of 5 is back`, 'win'); return; }
+  K.t = 0; const hit = K.end === 'net' && Math.abs(K.goal - r.d) <= NET + 1e-9; if (hit) { K.st = 'win'; K.back++; Sfx.play('honk', { k: 0.8 }); Game.done(true); score(); Game.say(K.n === 4 ? 'Got it! Mr. Li has his car keys back' : 'Got it! But it flies off with the keys', 'win'); return; }
   K.st = 'miss'; K.tries--; const w = WHERE[r.at], what = K.end === 'bump' ? `Mr. Li walked into the ${w[1]}.` : K.end === 'off' ? r.at === 'hall' ? 'Mr. Li is out in the parking lot.' : 'Mr. Li walked right off the field.' : `No goose, only ${THING[r.at]}.`; Game.say(`${what} ${K.tries ? left() : 'The goose has moved'}`, 'miss'); if (K.end === 'bump') Sfx.play('thud', { k: 0.5 });
 }
-const score = () => set($('score'), `Pages back: ${K.back} of 5`);
+const score = () => set($('score'), `Catches: ${K.back} of 5`);
 function move(dt, V) {
   K.now += dt; K.fade = Math.max(0, K.fade - dt * 2.6); K.all += clamp((K.st === 'win' ? 1 : 0) - K.all, -dt * 2, dt * 2);
   if (K.st === 'clap') {
@@ -323,30 +254,31 @@ function move(dt, V) {
   } else if (K.st === 'slow') { K.t += dt / SLOW; if (K.t >= r.tm) { K.st = 'aim'; K.heard = true; ask(); } }
   else if (K.st === 'walk') { const far = V.stop(K), go = far - V.home, T = clamp(Math.abs(go) / (V.k * 2), 0.5, 3.6); K.u = Math.min(1, K.u + dt / T); K.him = go / V.kx * K.u; K.walked = Math.abs(go) * K.u / V.k; if (K.u >= 1) { if (K.end === 'net') { K.st = 'net'; K.t = 0; } else verdict(); } }
   else if (K.st === 'net') { K.t += dt; if (K.t >= 0.36) verdict(); }
-  else if (K.st === 'miss') { const was = K.t; K.t += dt; if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (K.t > 2.9) { K.st = 'home'; K.u = 1; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
-  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else { const snow = K.snow, d = r.d; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; } } }
-  else if (K.st === 'win') K.t += dt;
+  else if (K.st === 'miss') { const was = K.t; K.t += dt; if (K.tries) { if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (was < 2.1 && K.t >= 2.1) Sfx.play('jingle', { k: 0.5 }); } else { for (const [s, q] of [['honk', GooseArt.HONKS[0]], ['jingle', GooseArt.RING[0]], ['honk', GooseArt.HONKS[2]], ['jingle', GooseArt.RING[1]]]) { const a = LAST + q[0]; if (was < a && K.t >= a) Sfx.play(s, { k: s === 'honk' ? 1 : 0.8 }); } } if (K.t > (K.tries ? 2.9 : LAST + GooseArt.END)) { K.st = 'home'; K.u = 1; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
+  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else again(K.snow); } }
+  else if (K.st === 'win') { const was = K.t; K.t += dt; if (K.n === 4) for (const [s, a, q] of GooseCar.SOUNDS) if (was < CAR + a && K.t >= CAR + a) Sfx.play(s, { k: q }); }
 }
 /* ---------- the picture ---------- */
 function view(W, H, nar) {
-  const top = nar ? 38 : 38, rec = nar ? Math.min(126, H * 0.32) : clamp(H * 0.27, 128, 158), strip = nar ? 19 : 23, base = H - rec - strip, deep = r.know ? nar ? 40 : 52 : nar ? 24 : 36, fy = base - deep, k = Math.min((fy - top) / 3.02, nar ? 62 : 98), rink = r.at === 'rink', ml = rink ? nar ? 12 : 20 : nar ? 40 : 66, mr = rink ? ml : nar ? 30 : 54, range = rink ? 61 : r.at === 'hall' ? 92 : 106, kx = (W - ml - mr) / range, X = m => ml + m * kx, home = X(r.p);
+  const top = nar ? 38 : 38, rec = nar ? Math.min(126, H * 0.32) : clamp(H * 0.27, 128, 158), strip = nar ? 19 : 23, base = H - rec - strip, deep = r.know ? nar ? 40 : 52 : nar ? 24 : 36, fy = base - deep, k = Math.min((fy - top) / 3.02, nar ? 62 : 98), rink = r.at === 'rink', ml = rink ? nar ? 12 : 20 : nar ? 40 : 66, mr = rink ? ml : r.at === 'hall' ? nar ? 40 : 84 : nar ? 30 : 54, range = rink ? 61 : r.at === 'hall' ? 92 : 106, kx = (W - ml - mr) / range, X = m => ml + m * kx, home = X(r.p);
   return { W, H, nar, top, rec, strip, base, fy, k, kx, X, home, end: r.L, stop: K => K.end === 'bump' ? X(r.L) - 0.41 * k : K.end === 'off' ? W + 0.9 * k : Math.max(home - 0.35 * k, X(r.p + K.goal) - REACH * k) };
 }
 function draw(dt, now) {
   if (K.st === 'clap' && K.last !== undefined) dt = clamp(now - K.last, dt, 0.25); K.last = now; /* the echoes stay on time even where the picture is drawn slowly */
   const { x, W, H, nar } = fit($('view'), 0.72, 1, 640), V = view(W, H, nar); move(dt, V); const { X, k, kx, top, base, fy, home } = V, st = K.st, him = home + K.him * kx, win = st === 'win';
   x.save(); x.beginPath(); x.rect(0, top, W, base - top); x.clip();
-  Game.put(x, Game.sheet(x, 'place', [K.n, r.at, r.L, r.p, r.shut].join(), W, H, g => { g.save(); g.beginPath(); g.rect(0, top, W, base - top); g.clip(); (r.at === 'hall' ? hallway : outdoors)(g, V, r); g.restore(); }), 0, 0);
-  const IN = 0.75 * k, OUT = (r.at === 'hall' ? 1.75 : 1.6) * k; if (r.at === 'hall') lamps(x, V, m => Math.max(K.all, Math.abs(m - him) < OUT * 0.8 ? 1 : 0));
-  { const a = (r.at === 'hall' ? 0.74 : 0.5) * (1 - K.all), g = x.createLinearGradient(him - OUT, 0, him + OUT, 0), c = q => `rgba(9,17,36,${(a * q).toFixed(3)})`, s = (OUT - IN) / OUT / 2; for (const [p, q] of [[0, 1], [s, 0], [1 - s, 0], [1, 1]]) g.addColorStop(p, c(q)); x.fillStyle = g; x.fillRect(0, top, W, base - top); }
+  const scene = Game.sheet(x, 'place', [K.n, r.at, r.L, r.p, r.shut].join(), W, H, g => { g.save(); g.beginPath(); g.rect(0, top, W, base - top); g.clip(); r.at === 'hall' ? GooseArt.hallway(g, V, r, K.n) : GooseArt.outdoors(g, V, r); g.restore(); }); Game.put(x, scene, 0, 0);
+  const IN = 0.75 * k, OUT = (r.at === 'hall' ? 1.75 : 1.6) * k; if (r.at === 'hall') GooseArt.lamps(x, V, r, m => Math.max(K.all, Math.abs(m - him) < OUT * 0.8 ? 1 : 0));
+  const dark = () => { const a = (r.at === 'hall' ? 0.74 : 0.5) * (1 - K.all), g = x.createLinearGradient(him - OUT, 0, him + OUT, 0), c = q => `rgba(9,17,36,${(a * q).toFixed(3)})`, s = (OUT - IN) / OUT / 2; for (const [p, q] of [[0, 1], [s, 0], [1 - s, 0], [1, 1]]) g.addColorStop(p, c(q)); x.fillStyle = g; x.fillRect(0, top, W, base - top); }; dark(); if (r.at === 'hall') GooseArt.lit(x, V, r);
   if (st === 'aim' && K.heard || st === 'walk') Drag.lit(x, 'gd', x => aimAt(x, V));
   { const a = V.X(r.p + +$('gd').value); Drag.show(x, [{ own: true, key: 'gd', x: a, y: V.fy, box: [a - 0.2 * V.k, V.fy - 0.06 * V.k, 0.4 * V.k, 0.12 * V.k], how: 'ew', gap: 0.2 * V.k + 6, off: st !== 'aim' || !K.heard || a > V.W - 0.2 * V.k, set: { gd: p => (Math.min(p, V.W - 0.21 * V.k) - V.X(r.p)) / (V.X(1) - V.X(0)) } }]); } /* the ring stays in the picture; the slider and the box go farther */
   if (K.st !== 'win') floorMark(x, home, fy, k); if (r.know) spans(x, V);
   const tx = X(r.p + K.goal), netting = st === 'net' || (win || st === 'miss') && K.end === 'net', e = clamp(k * 0.02, 1.1, 2.4), shade = (a, w) => { x.fillStyle = 'rgba(16,28,46,.28)'; x.beginPath(); x.ellipse(a, fy + 1, w * k, 0.05 * k, 0, 0, TAU); x.fill(); };
-  /* the net is one straight piece from start to finish. u: 0 over his shoulder, 1 down on the floor */
-  const u = st === 'net' ? soft(K.t / 0.3) : netting ? 1 : 0, short = netting ? clamp((REACH * k - (tx - him)) / k, 0, 0.62) * u : 0, down = netting && st !== 'net', hold = { g: [mix(0.22, 0.44, u), mix(1.12, 0.78, u) + 0.1 * Math.sin(Math.PI * u)], a: mix(120, -27.4, u) * D }, G = [him + hold.g[0] * k, fy - hold.g[1] * k], cx = down ? him + (REACH - short) * k : tx;
+  /* the net is one straight piece from start to finish. u: 0 over his shoulder, 1 down on the floor. duck: 1 when he holds it low to get through the doorway */
+  const door = V.X(r.L), duck = r.at === 'hall' && !r.shut && (st === 'walk' || st === 'home' || st === 'miss') ? soft((him - door) / k + 2.3) : 0;
+  const u = st === 'net' ? soft(K.t / 0.3) : netting ? 1 : 0, short = netting ? clamp((REACH * k - (tx - him)) / k, 0, 0.62) * u : 0, down = netting && st !== 'net', hold = { g: [mix(0.22, 0.44, u), mix(1.12 + 0.02 * duck, 0.78, u) + 0.1 * Math.sin(Math.PI * u)], a: mix(120 + 42 * duck, LOW, u) * D }, G = [him + hold.g[0] * k, fy - hold.g[1] * k], cx = down ? him + (REACH - short) * k : tx;
   /* what is in the net */
-  if (down) { shade(cx, 0.44); net(x, G, -hold.a, k, 0, 0.8, short); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; goose(x, cx + 0.02 * k + j, fy, k * 0.96, { t: K.now, low: 1, open: g ? 0.9 : 0, look: 0.12, flap: 0.12 * Math.max(0, 1 - K.t) }); } else decoy(x, r.at, cx, fy, k); }
+  if (down) { shade(cx, 0.44); net(x, G, -hold.a, k, 0, 0.8, short); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; GooseArt.goose(x, cx - 0.06 * k + j, fy, k * 0.92, { t: Kit.reduce ? 0 : K.now, low: 1, open: K.n === 4 && K.t > 0.4 && g ? 0.8 : 0, look: 0.06, mood: 'cross', keys: K.n < 4 || K.t < 0.4 ? 'beak' : 0, shake: Kit.reduce ? 0 : 0.5 * Math.max(0, 1 - K.t * 0.6) }); } else decoy(x, r.at, cx, fy, k); }
   /* Mr. Li */
   shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'slow'; if (idle) stand(x, him - 0.42 * k, fy, k);
   const q = { mood: 'smile' }, tw = K.st === 'clap' ? K.t : 9; if (st === 'clap') { q.clap = tw < 0 ? soft(1 - Math.abs(tw / LEAD + 0.36) / 0.64 > 0 && tw < -LEAD * 0.36 ? 0 : (tw + LEAD * 0.36) / (LEAD * 0.36)) : 1; if (tw < -LEAD * 0.36) q.clap = 0; q.mood = tw > 0.1 ? 'hush' : 'smile'; if (tw > 0.5) q.clap = null; } else if (st === 'slow') { q.clap = K.t < 0 ? soft(1 + K.t / 0.034) : K.t < 0.07 ? 1 : null; q.mood = 'hush'; }
@@ -354,17 +286,18 @@ function draw(dt, now) {
   /* over his shoulder it lies behind him, for the swing it comes round to the front. When he walks home the picture of him is turned round, net and all */
   const carry = q.hold && !u; if (carry) q.pole = () => net(x, G, -hold.a, k, 2); else if (q.hold) q.pole = () => net(x, G, -hold.a, k, 1, down ? 0.8 : 0, short, down ? 0 : -0.12 * Math.sin(Math.PI * u));
   x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } if (carry) net(x, G, -hold.a, k, 1); man(x, him, fy, k, q); x.restore();
+  /* once he is through the doorway, the wall on our side of it hides him */ if (r.at === 'hall' && !r.shut && him > door - 1.9 * k) { x.save(); GooseArt.nearSide(x, V, r); x.clip(); Game.put(x, scene, 0, 0); dark(); x.restore(); }
   if (win) { trip(x, V, soft(K.t / 0.7)); }
   if (st === 'miss' && K.end === 'bump' && K.t < 1.3) stars(x, him + 0.16 * k, fy - 1.72 * k, k);
   waves(x, V, IN, OUT);
-  if (st === 'miss' && K.t > 0.55) tease(x, V, him, K.end === 'net' ? cx + 0.55 * k : him + 0.3 * k);
+  if (st === 'miss' && !K.tries) { if (K.t > LAST) GooseArt.finale(x, W, top, base, K.t - LAST, Kit.reduce); } else if (st === 'miss' && K.t > 0.55) { tease(x, V, him, K.end === 'net' ? cx + 0.55 * k : him + 0.3 * k); if (r.know) spans(x, V); /* the lengths stay readable over its feet */ }
   if (K.fade > 0) { x.fillStyle = `rgba(7,12,24,${soft(K.fade).toFixed(3)})`; x.fillRect(0, top, W, base - top); } x.restore();
-  ruler(x, V); recorder(x, V); pages(x, V, win ? K.t > 1.25 ? K.back : K.back - 1 : K.back); if (win && K.t < 1.25) { const u = clamp((K.t - 0.35) / 0.9, 0, 1), [sx, sy] = slot(V, K.back - 1), s = soft(u); page(x, mix(tx - 0.24 * k, sx, s), mix(fy - 0.62 * k, sy, s) - 0.6 * k * Math.sin(Math.PI * u), mix(k * 1.1, (nar ? 12 : 17) / 0.22, s)); } Game.banner(x, W, nar, top); panel();
+  ruler(x, V); if (win && K.n === 4 && K.t > CAR) GooseCar.win(x, W, top, base + V.strip, K.t - CAR, Kit.reduce, { man, head }); recorder(x, V); catches(x, V, win ? K.t > 1.35 ? K.back : K.back - 1 : K.back); if (win && K.t > 0.4 && K.t < 1.35) { const u = clamp((K.t - 0.4) / 0.95, 0, 1), i = K.back - 1, [sx, sy] = slot(V, i), s = soft(u); prize(x, i, mix(tx + 0.1 * k, sx, s), mix(fy - 0.5 * k, sy, s) - 0.75 * k * Math.sin(Math.PI * u), mix(0.36 * k, nar ? 18 : 23, s), 0, (1 - s) * 1.1 * Math.sin(u * 9)); } Game.banner(x, W, nar, top); panel();
 }
-/* on a miss the goose itself pops up close to us, on the side with more room, and honks at him: up on its legs, chest out, wings half open */
+/* on a miss the goose itself pops up close to us, on the side with more room, and honks at him: up on its legs, chest out, his keys on its longest feather */
 function tease(x, V, him, to) {
-  const { W, base, nar, k, top } = V, t = K.t, up = soft((t - 0.55) / 0.3) * soft((2.85 - t) / 0.25), hk = (a, b) => soft((t - a) / 0.1) * soft((b - t) / 0.14), o = Math.max(hk(0.9, 1.32), hk(1.48, 1.92)), z = Math.min(nar ? 150 : 215, (base - top) * 0.72), L = him - 0.6 * k, right = W - to > L, w = 0.44 * z, a = right ? clamp(to + (W - to) * 0.5, Math.min(to + w, W - w), W - w) : clamp(L * 0.5, w, Math.max(w, L - w)), b = base - 0.03 * z + (1 - up) * 1.02 * z;
-  goose(x, a, b, z, { right: !right, open: o, rise: o, look: 0.1 + 0.2 * o, flap: 0.5 * o, t: 0 }); if (o > 0.5) { const s = nar ? 25 : 38, h = width(x, 'HONK!', s, 900) / 2 + 6; Game.label(x, 'HONK!', clamp(a + (right ? -1 : 1) * 0.2 * z, h, W - h), b - 0.98 * z - s * 0.62, { s, w: 900, c: '#ffe04a' }); }
+  const { W, base, nar, k, top } = V, still = Kit.reduce, t = still ? 1.15 : K.t, up = still ? 1 : soft((t - 0.55) / 0.3) * soft((2.85 - t) / 0.25), hk = (a, b) => soft((t - a) / 0.1) * soft((b - t) / 0.14), o = Math.max(hk(0.9, 1.32), hk(1.48, 1.92)), z = Math.min(nar ? 172 : 262, (base - top) * 0.86), L = him - 0.6 * k, right = W - to > L, w = 0.45 * z, a = right ? clamp(to + (W - to) * 0.5, Math.min(to + w, W - w), W - w) : clamp(L * 0.5, w, Math.max(w, L - w)), b = base - 0.03 * z + (1 - up) * 1.1 * z;
+  GooseArt.goose(x, a, b, z, { left: right, open: o, rise: 0.25 + 0.75 * o, look: 0.05 + 0.16 * o, wing: 1, keys: 'wing', mood: 'smug', rim: 1, shake: still ? 0 : clamp((t - 0.8) * 4, 0, 1) * clamp((2.7 - t) * 3, 0, 1) * 0.5, t: still ? 0 : t }); if (o > 0.5) { const s = nar ? 25 : 38, h = width(x, 'HONK!', s, 900) / 2 + 6, d = right ? -1 : 1; Game.label(x, 'HONK!', clamp(a + d * 0.3 * z, h, W - h), Math.max(top + s * 0.62, b - 0.86 * z - s * 0.5), { s, w: 900, c: '#ffe04a' }); }
 }
 /* a cross of tape on the floor where he claps */
 function floorMark(x, a, b, k) { x.save(); x.translate(a, b + 0.07 * k); x.scale(1, 0.4); const s = 0.09 * k; for (const q of [-1, 1]) pen(x, [[-s, -s * q], [s, s * q]], '#ffe04a', Math.max(2, 0.05 * k)); x.restore(); }
@@ -373,9 +306,10 @@ function aimAt(x, V) { const { X, fy, k, W } = V, a = X(r.p + (K.st === 'walk' ?
 /* the net on its own, leaning beside him while he claps */
 function stand(x, a, b, k) { net(x, [a, b - (BUTT + 0.03) * k], -94 * D, k, 1); }
 function stars(x, a, b, k) { for (let i = 0; i < 4; i++) { const t = K.t * 5 + i * TAU / 4, u = a + Math.cos(t) * 0.24 * k, v = b + Math.sin(t) * 0.06 * k, s = 0.055 * k; x.beginPath(); for (let j = 0; j < 10; j++) { const z = j % 2 ? s * 0.45 : s, w = j * Math.PI / 5 - Math.PI / 2; x.lineTo(u + z * Math.cos(w), v + z * Math.sin(w)); } x.closePath(); x.fillStyle = '#ffe04a'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); } }
-/* the pages won back, in the corner */
-const slot = (V, i) => [V.W * (V.nar ? 0.45 : 0.5) + (i - 2) * (V.nar ? 16 : 24), V.H - V.rec + (V.nar ? 5.5 : 6.5)];
-function pages(x, V, n) { const w = V.nar ? 12 : 17, z = w / 0.22; for (let i = 0; i < 5; i++) { const [a, b] = slot(V, i); if (i < n) page(x, a, b, z); else { Kit.rr(x, a - w / 2, b - 0.03 * z, w, 0.29 * z, 2); x.strokeStyle = '#6d7f9b'; x.lineWidth = 1.2; x.stroke(); } } }
+/* what each catch leaves behind, in the corner: a feather, and at the last place the car keys */
+const slot = (V, i) => [V.W * (V.nar ? 0.45 : 0.5) + (i - 2) * (V.nar ? 16 : 24), V.H - V.rec + (V.nar ? 21 : 25)];
+const prize = (x, i, a, b, h, t = 0, turn = 0) => i < 4 ? GooseArt.feather(x, a, b, h, 0.16 + turn) : GooseArt.keys(x, a + 0.05 * h, b - h, h * 0.78, t);
+function catches(x, V, n) { const h = V.nar ? 18 : 23; for (let i = 0; i < 5; i++) { const [a, b] = slot(V, i); x.save(); if (i >= n) { x.globalAlpha = 0.24; } prize(x, i, a, b, h); x.restore(); } }
 /* a measured length with a bar at each end and its words in the middle, on the floor */
 function measure(x, a, b, y, words, s, c = '#fff') { const w = width(x, words, s, 800) / 2 + 6, m = (a + b) / 2, tight = b - a < 2 * w + 14; for (const [col, l] of [[INK, 4.6], [c, 2]]) { x.strokeStyle = col; x.lineWidth = l; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, y - 5); x.lineTo(a, y + 5); x.moveTo(b, y - 5); x.lineTo(b, y + 5); if (tight) { x.moveTo(a, y); x.lineTo(b, y); } else { x.moveTo(a, y); x.lineTo(m - w, y); x.moveTo(m + w, y); x.lineTo(b, y); } x.stroke(); } Game.label(x, words, tight ? b + 8 : m, y + 0.5, { a: tight ? 'left' : 'center', s, c }); }
 function spans(x, V) { const { X, fy, base, nar } = V, s = nar ? 12.5 : 14.5, y2 = base - (nar ? 9 : 12), y1 = y2 - (nar ? 16 : 20); measure(x, X(0) + 1, X(r.L) - 1, y2, f(r.L, 1) + ' m', s); if (r.p) measure(x, X(0) + 1, X(r.p), y1, f(r.p, 1) + ' m', s); void fy; }
@@ -416,15 +350,15 @@ function recorder(x, V) {
 /* a small thermometer; popped: the glass broken at the top. Returns where the words can start */
 function therm(x, a, b, h, popped) { const w = h * 0.3, col = '#e5384f'; Kit.rr(x, a - w / 2, b - h * 0.55, w, h * 0.8, w / 2); x.fillStyle = '#f4f7fb'; x.fill(); disc(x, a, b + h * 0.32, h * 0.24, col, '#f4f7fb', 1.6); const u = popped ? 1 : clamp((r.T + 30) / 80, 0.1, 0.9); x.fillStyle = col; x.fillRect(a - w * 0.2, b + h * 0.2 - h * 0.62 * u, w * 0.4, h * 0.62 * u + 2); if (popped) for (const [p, q] of [[-0.5, -0.72], [0, -0.86], [0.5, -0.72]]) disc(x, a + p * h * 0.6, b + q * h, h * 0.07, col, null); return a + h * 0.24 + 8; }
 const NOTE = [
-  'A goose has stolen the answer key to Friday’s test, and it’s hiding somewhere in the dark hallway. The far doors are open, so only the goose sends an echo back.',
-  'It wriggled out of the net and flew to the football field. All Mr.&nbsp;Li has out here is a thermometer.',
+  'A goose has stolen Mr.&nbsp;Li’s car keys, and it’s hiding somewhere in the dark hallway. The far doors are open, so only the goose sends an echo back.',
+  'It wriggled out of the net and flew to the football field, keys and all. All Mr.&nbsp;Li has out here is a thermometer.',
   'Back inside, the heat is off. The far doors are shut now, so they send an echo too.',
   'The outdoor rink has boards at both ends, and Mr.&nbsp;Li stands between them. The goose is somewhere to his right.',
-  'The heat is stuck on, and the thermometer has popped. The hallway was measured, though, and the far doors are shut.',
+  'The last place. The heat is stuck on, and the thermometer has popped. The hallway was measured, though, and the far doors are shut.',
 ];
 function panel() {
   const now = [K.n, K.st, K.heard, K.tries, r.d, K.back].join(); if (K.ui === now) return; K.ui = now; const aim = K.st === 'aim', win = K.st === 'win';
-  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.')); set($('gcl'), K.heard ? 'Clap again' : 'Clap'); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next level' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win); $('ggo').classList.toggle('acc', K.heard); $('gnew').hidden = win && K.n === 4 || !K.n && !K.heard; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
+  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.')); set($('gcl'), K.heard ? 'Clap again' : 'Clap'); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next level' : over() ? 'Try again' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win || over()); $('ggo').classList.toggle('acc', K.heard || over()); $('gnew').hidden = win && K.n === 4 || !K.n && !K.heard; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
   const nm = ['Echo', 'Second echo', 'Third echo'], q = [r.say === 'v' ? ['Speed of sound v', unit(f(r.v, 0), 'm/s')] : ['Air temperature T', r.say === '?' ? '?' : unit(f(r.T, 0), '°C')]]; if (r.know) q.push([r.at === 'rink' ? 'Length of the rink' : 'Length of the hallway', unit(f(r.L, 1), 'm')]); if (r.p) q.push(['Left boards to Mr.&nbsp;Li', unit(f(r.p, 1), 'm')]);
   E.forEach((c, i) => q.push([E.length > 1 && !i ? 'First echo' : nm[i], K.heard ? unit(f(c.t, 3), 's') : '–'])); q.push(['Tries left', String(K.tries)]); tiles($('gout'), q);
 }
@@ -434,7 +368,9 @@ function panel() {
   Sfx.bank.handclap = { s: 0.3, top: 0.34, soft: 0.5, make(o, R, k, n) { for (const [t, a] of [[0, 0.5], [0.006, 1], [0.031, 0.16], [0.052, 0.09], [0.083, 0.05]]) burst(o, R, t, a, n, 5200, 0.0065); } };
   Sfx.bank.clapback = { s: 0.3, top: 0.2, soft: 0.8, make(o, R, k, n) { for (const [t, a] of [[0, 0.6], [0.007, 1], [0.03, 0.3], [0.055, 0.16]]) burst(o, R, t, a, n, 2300, 0.011); } };
   Sfx.bank.honk = { s: 0.95, top: 0.24, soft: 0.7, make(o, R, k, n) { const F = [[640, 260, 0.2], [1180, 200, 1], [2300, 380, 1.5]].map(([h, b, a]) => { const g = Math.exp(-Math.PI * b / R); return { c: 2 * g * Math.cos(TAU * h / R), g: g * g, a: a * (1 - g), y1: 0, y2: 0 }; }); for (const [at, a] of [[0, 1], [0.48, 0.85]]) { let w = 0; for (let i = Math.round(at * R), t = 0; t < 0.42 && i < o.length; i++, t += 1 / R) { const hi = t > 0.085, u = hi ? (t - 0.085) / 0.27 : t / 0.085, fr = (hi ? 545 - 75 * u * u : 330 + 40 * u) * (1 + 0.012 * n()), e = hi ? Math.min(1, u * 14 + 0.45) * Math.max(0, 1 - Math.max(0, u - 0.62) / 0.38) : 0.62 * Math.min(1, t / 0.014); w = (w + fr / R) % 1; const s = ((w < 0.28 ? 1 - w / 0.28 * 0.4 : -0.31) + 0.1 * n()) * e; let y = 0; for (const q of F) { const v = s + q.c * q.y1 - q.g * q.y2; q.y2 = q.y1; q.y1 = v; y += q.a * v; } o[i] += a * y; } } } };
-  Sfx.use('handclap', 'clapback', 'honk', 'thud');
+  /* keys on a ring: a few light taps of steel, each dying away quickly */
+  Sfx.bank.jingle = { s: 0.8, top: 0.1, soft: 0.7, make(o, R, k, n) { for (const [at, h, a] of [[0, 1, 0.8], [0.055, 1.13, 0.5], [0.13, 0.94, 1], [0.21, 1.21, 0.6], [0.3, 1.04, 0.9], [0.36, 0.9, 0.4], [0.47, 1.17, 0.7], [0.56, 1, 0.4]]) for (const [f, d, b] of [[3150, 0.03, 1], [4720, 0.022, 0.7], [6900, 0.014, 0.5]]) { const w = TAU * f * h / R; for (let i = 0, j = Math.round(at * R); i < 0.16 * R && j < o.length; i++, j++) { const t = i / R; o[j] += a * b * Math.min(1, t / 0.0004) * Math.exp(-t / d) * Math.sin(w * i) + (t < 0.002 ? 0.25 * a * n() : 0); } } } };
+  Sfx.use('handclap', 'clapback', 'honk', 'thud', 'jingle');
 }
 $('gcl').onclick = clap; $('ggo').onclick = send; $('gnew').onclick = hunt; $('gd').oninput = () => { $('gdo').textContent = f($('gd').value, 1) + ' m'; };
 $('view').addEventListener('click', () => { if (Game.on && K.st === 'aim' && !K.heard) clap(); });

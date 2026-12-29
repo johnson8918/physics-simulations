@@ -182,7 +182,7 @@ const SpeakerArt = typeof Kit === 'undefined' ? null : (() => {
     /* the far side of the cone, then its cut edge */
     x.fillStyle = L.far; x.beginPath(); x.moveTo(X(104 + d), oy - 21 * s); x.quadraticCurveTo(X(122 + d), oy - 42 * s, X(143 + d), oy - 80 * s); x.lineTo(X(143 + d), oy + 80 * s); x.quadraticCurveTo(X(122 + d), oy + 42 * s, X(104 + d), oy + 21 * s); x.closePath(); x.fill();
     const line = (fn, w, c) => { for (const [ww, cc] of [[w + 2 * e, INK], [w, c]]) { x.strokeStyle = cc; x.lineWidth = ww; x.lineCap = 'round'; x.beginPath(); fn(); x.stroke(); } };
-    line(() => { x.moveTo(X(104 + d), oy - 21 * s); x.quadraticCurveTo(X(121 + d), oy, X(104 + d), oy + 21 * s); }, 2.2 * s, L.cone);
+    if (!o.nocap) line(() => { x.moveTo(X(104 + d), oy - 21 * s); x.quadraticCurveTo(X(121 + d), oy, X(104 + d), oy + 21 * s); }, 2.2 * s, L.cone);
     for (const q of [-1, 1]) {
       const Y = b => oy - q * b * s;
       line(() => { x.moveTo(X(143 + d), Y(80)); x.quadraticCurveTo(X(156 + d * 0.7), Y(88), X(145), Y(91)); }, 2.4 * s, '#39455c');
@@ -292,7 +292,7 @@ if (typeof Sfx !== 'undefined' && Sfx.bank && typeof document !== 'undefined') {
   B.blown = { s: 12 * BEAT + 0.3, top: 0.2, soft: 0, one: 1, make(o, R, v, n) { for (let b = 0; b < 12; b++) { drum(o, R, b * BEAT, 0.8, b % 4 === 3 ? 62 : 48); for (let i = Math.round(b * BEAT * R), j = 0; i < o.length && j < 0.24 * R; i++, j++) { const t = j / R, u = (t * (b % 2 ? 61 : 52)) % 1; o[i] += 0.5 * Math.exp(-t / 0.09) * (u < 0.24 ? Math.sin(u / 0.24 * TAU * 3) * (1 - u / 0.24) : 0) + 0.03 * n() * Math.exp(-t / 0.05); } } } };
   B.kick = { s: 0.4, top: 0.26, soft: 0, one: 1, make(o, R) { drum(o, R, 0, 1); } };
   B.fizz = { s: 1.1, top: 0.1, soft: 0, one: 1, make(o, R, v, n) { let a = 0; for (let i = 0; i < o.length; i++) { const t = i / R; a += 0.35 * (n() - a); o[i] += a * Math.sin(Math.min(1, t / 0.2) * Math.PI / 2) * Math.exp(-t / 0.45); } } };
-  Sfx.use(...NAMES, 'blown', 'kick', 'fizz', 'pure', 'thud', 'toggle');
+  Sfx.use(...NAMES, 'blown', 'kick', 'fizz', 'pure', 'thud', 'toggle', 'endpop', 'endboing', 'endpfft');
 }
 
 /* ---------- both tabs ---------- */
@@ -430,6 +430,8 @@ function draw(dt, now) {
   if (st === 'run') { const was = J.t; J.t += dt; if (SAFE) { Sfx.soon('kick', 'kick', T1 - J.t, { gain: r.what === 'jam' ? 0.3 : clamp(r.u, 0.15, 1) }); if (!J.stop) { const wrong = r.what === 'loud', u = r.what === 'won' ? 1 : clamp(r.u * r.u, 0.05, 0.6); Sfx.soon('song', wrong ? 'blown' : 'tune' + m.k, T2 - J.t, { gain: wrong ? 1 : u }); if (r.what === 'hot') Sfx.soon('fizz', 'fizz', T2 + 0.7 - J.t, {}); } } if (was < T2 && J.t >= T2 && !J.stop) Game.say(r.what === 'won' ? 'Now the current keeps reversing' : 'Now the current keeps reversing...'); if (J.t >= J.long) end(); }
   const hd = nar ? 42 : 40, rows = GIVEN(m), gs = (nar ? 24 : 27) * rows.length + 5, T = hd + gs, G = plan(W, H, T, nar, 1), t = J.t;
   const s = st === 'run' ? signal(t) : 0, cur = s * J.way, strong = r ? clamp(r.what === 'way' || r.what === 'jam' ? 1 : r.u, 0.12, 2.2) : 1, reach = r && r.what === 'jam' ? 0 : r ? 8 * (strong < 1 ? strong : 1 + 0.6 * Math.min(1, strong - 1)) : 0, d = r ? s * r.out * reach : 0; past.add(st === 'run' ? t : (J.after = (J.after || 0) + dt, J.long + J.after), d); if (st === 'run') J.after = 0; J.go += dt * cur * 0.9 * (J.kind === 'e' ? -1 : 1);
+  /* the third miss: the cone's cap pops out on a spring (endings.js) */
+  const endU = Ends.time('ears', st === 'out' && J.bad >= 3, dt), popped = endU >= Ends.ears.POP;
   /* the room */
   A.room(x, W, H, T, G.floor, nar ? 0 : W - 60 * G.z, 100 * G.z);
   const lam = clamp((G.man - G.end) * 0.55, 54, 104), speed = lam * J.f, hear = Math.min(1.25, (G.man - 0.2 * G.k - G.end) / speed), tn = st === 'run' ? t : J.long + (J.after || 0), px = 0.066 * lam / 8;
@@ -446,13 +448,16 @@ function draw(dt, now) {
   /* the speaker. Before the run, the marks show the way that was chosen */
   const set = st === 'run' ? cur : J.way * (st === 'aim' ? 0.75 : 0.35), [top, bottom] = J.way ? marks(J.kind, st === 'run' ? cur : J.way) : [[['I', '', 1], [' ?']], [['I', '', 1], [' ?']]], ff = r && st === 'run' ? s * r.out * 23 * Math.min(1.55, strong) : 0;
   if (r && r.what === 'hot') J.smoke = st === 'run' ? clamp((t - T2 - 0.4) / 1.2, 0, 1) : 1;
-  A.speaker(x, G.ox, G.axis, G.s, { look: A.LOOK[m.k], style: m.k, pole: m.pole, cur: st === 'aim' && !J.way ? 0 : set, kind: J.kind, turns: m.k === 'way' ? 6 : N / 16, d, push: ff + (r && r.what === 'jam' && st === 'run' ? 1.4 * Math.sin(now * 50) * s : 0), phase: J.go, top, bottom, names: 1, ws: G.ws, hot: J.smoke, t: now });
+  A.speaker(x, G.ox, G.axis, G.s, { look: A.LOOK[m.k], style: m.k, pole: m.pole, cur: st === 'aim' && !J.way ? 0 : set, kind: J.kind, turns: m.k === 'way' ? 6 : N / 16, nocap: popped, d: d + Ends.ears.shake(endU), push: ff + (r && r.what === 'jam' && st === 'run' ? 1.4 * Math.sin(now * 50) * s : 0), phase: J.go, top, bottom, names: 1, ws: G.ws, hot: J.smoke, t: now });
   /* Mr. Li */
   const w = r ? r.what : '', heard = st === 'run' ? clamp((t - T2 - hear) / 0.3, 0, 1) : 1, bt = TAU * J.f / 2 * (t - T2); let pose = POSE.idle(reduce ? 0 : now);
   if (st !== 'aim' && r) { if (w === 'way' || w === 'jam') { const q = st === 'run' ? clamp((t - T1 - 0.1) / 0.3, 0, 1) * clamp((2.4 - t) / 0.4, 0, 1) : 0; pose = w === 'way' && q > 0.1 ? POSE.sucked(now, q) : POSE.puzzled(); } else if (heard > 0) pose = w === 'won' ? st === 'run' ? POSE.dance(reduce ? 0 : bt) : { ...POSE.dance(reduce ? 1.2 : now * 4.2), mood: 'glee' } : w === 'loud' ? POSE.loud(st === 'run' ? t : 0, st === 'run' ? heard : 0.5) : w === 'quiet' ? POSE.quiet() : POSE.puzzled(); }
+  if (endU > 0.3) { const g = Ends.ears.wind(endU); pose = { ...POSE.idle(0), mood: endU > Ends.ears.RUDE ? 'huh' : 'wow', L: deg(24, 8), R: deg(24, 8), tilt: 0.1 * g, sway: 0.02 * g, wind: 1.1 * g }; }
+  /* the spring runs along the axis, in front of the far side of the cone and behind Mr. Li */
+  if (popped) { const q = 21 * G.s, nose = G.man - 0.17 * G.k; Ends.ears.jack(x, endU, G.ox + 104 * G.s, nose - 1.75 * q, G.axis, q, G.s, nose, A.LOOK[m.k].cone); }
   const pp = J.pose = glide(pose, dt); A.man(x, G.man, G.floor + 3, G.k, { ...pp, t: reduce ? 0 : st === 'run' ? now : now * 0.12 });
   if (w === 'won' && heard > 0 && st === 'run' && !reduce) for (let i = 0; i < 3; i++) { const u = (now * 0.42 + i / 3) % 1; x.globalAlpha = Math.min(1, 4 * u, 3 * (1 - u)); A.note(x, G.man + (i % 2 ? 1 : -1) * (0.5 * G.k + 6 * Math.sin(now * 3 + i)) * (nar ? 0.86 : 1), G.floor - (0.75 + 0.8 * u) * G.k, nar ? 0.8 : 1, ['#ffe04a', '#8fd0ff', '#ff9fb0'][i], i === 1); x.globalAlpha = 1; }
-  if (st !== 'aim' && st !== 'run' && w) { const q = w === 'won' ? SAY.won[m.k] : SAY[w], z = nar ? 12.5 : 14.5, rs = wrap(x, q, nar ? 132 : 210, z), h = rs.length * (z + 4) + 12, y = nar ? Math.max(sy + 15, G.floor - 1.8 * G.k - h) : G.floor - 1.35 * G.k - h * 0.5; if (nar) A.bubble(x, rs, W - 160, y, G.man + pp.sway * G.k - 4, Math.max(y + h + 5, G.floor - 1.74 * G.k), z, W); else { const l = G.man + (w === 'won' ? 0.62 : w === 'loud' ? 0.78 : 0.55) * G.k; A.bubble(x, rs, l, sy + 26 + 18 * G.z, G.man + 0.2 * G.k, G.floor - 1.52 * G.k, z, W); } }
+  if (st !== 'aim' && st !== 'run' && w && !(popped && endU < Ends.ears.RUDE)) { const q = w === 'won' ? SAY.won[m.k] : popped ? 'Rude.' : SAY[w], z = nar ? 12.5 : 14.5, rs = wrap(x, q, nar ? 132 : 210, z), h = rs.length * (z + 4) + 12, y = nar ? Math.max(sy + 15, G.floor - 1.8 * G.k - h) : G.floor - 1.35 * G.k - h * 0.5; if (nar) A.bubble(x, rs, W - 160, y, G.man + pp.sway * G.k - 4, Math.max(y + h + 5, G.floor - 1.74 * G.k), z, W); else { const l = G.man + (w === 'won' ? 0.62 : w === 'loud' ? 0.78 : 0.55) * G.k; A.bubble(x, rs, l, sy + 26 + 18 * G.z, G.man + 0.2 * G.k, G.floor - 1.52 * G.k, z, W); } }
   /* the numbers of this round, under the task */
   x.fillStyle = '#15233f'; x.fillRect(0, hd, W, gs); rows.forEach((row, i) => { const z = nar ? 13 : 15.5, ws = row.map(q => A.words(x, q, 0, 0, { s: z, dry: 1 })), sum = ws.reduce((p, q) => p + q), gap = Math.min(nar ? 24 : 48, (W - 14 - sum) / Math.max(1, row.length - 1)); let a = (W - sum - gap * (row.length - 1)) / 2; row.forEach((q, j) => { A.words(x, q, a, hd + 2.5 + (i + 0.5) * (gs - 5) / rows.length + 1, { s: z, c: q[0][0] === 'F' || i ? '#ffe04a' : '#d5e2f5' }); a += ws[j] + gap; }); });
   Game.banner(x, W, nar, hd);
