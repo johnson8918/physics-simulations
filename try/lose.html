@@ -13,6 +13,7 @@ const aim={golf:(x,i)=>{set(x,'sv',7+i);set(x,'sa',62)},three:(x,i)=>{set(x,'bv'
 function step(x){if(!x.ok||x.done)return;const b=x.D.getElementById(GO),u=clocks(x),now=Date.now(),T=x.W.GameTest;x.max=Math.max(x.max,u);
  if(k==='goose'){const K=T.K,s=K.st;if(s!==x.s){x.log+=' '+s+(s==='miss'||s==='win'?'('+((x.D.getElementById('gm')||{}).textContent||x.W.eval('Game').text)+')':'');x.s=s;x.at=now}
   if(s==='aim'&&!K.heard){if(now-x.at>1500){T.clap();x.at=now}}else if(s==='aim'&&now-x.at>1500&&x.n<OFF.length){set(x,'gd',(T.r.d+OFF[x.n++]).toFixed(1));b.click();x.at=now}
+  if(ST&&(s==='miss'&&(!K.tries||q.get('each'))||s==='win')){x.h=x.hs===s+K.tries+K.n?x.h:(x.hs=s+K.tries+K.n,x.hi=0,now);const v=ST[x.hi||0];if(v!==undefined){if(K.t<v)x.h=now;else{K.t=v;if(now-x.h>HO){x.hi=(x.hi||0)+1;x.h=now;x.at=now}}}}
   if(s==='miss'&&!K.tries&&q.get('press')&&K.t>+q.get('press')&&!x.p){x.lbl=b.textContent+(b.disabled?' off':' on');b.click();x.p=' pressed "'+x.lbl+'" at '+K.t.toFixed(1);setTimeout(()=>x.p+=' then '+K.st+' '+K.tries+' tries',900)}
   if(s==='win'&&now-x.at>+(q.get('wait')||4)*1000&&x.n<OFF.length){b.click();x.at=now}return}
  if(k==='pizza'){const J=T.J,Q=J.q;if(!x.j&&!x.pr){x.pr=1;T.press()}if(J.st==='drive'){if(!x.j){x.j=1;Q.d=J.end-(+(q.get('back')||60));Q.i=4;Q.v=14;Q.lost=2}T.lever(Math.max(-1,Math.min(1,(14-Q.v)*.5)))}x.log=J.st+' d '+Math.round(Q.d)+'/'+Math.round(J.end)}

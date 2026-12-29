@@ -171,6 +171,8 @@ const Sfx = (() => {
       slap(o, R, 0.75, 0.007, 1500); hiss(o, R, { lo: 90, hi: 330, up: 0.0012, d: 0.02, a: 2.4 }, n); hiss(o, R, { lo: 200, hi: 700, up: 0.0008, d: 0.013, a: 1.2 }, n);
       notes(o, R, [[118, 0.02, 0.5], [173, 0.017, 0.4], [246, 0.013, 0.28]], n); } },
     /* nothing but net. A recording: a ball dropping through a basketball net */
+    /* a dog startled into two barks */
+    bark: { s: 0.86, hit: 0.002, top: 0.3, soft: 0.6, file: 1, one: 1, make(o, R, k) { take(o, 'bark'); } },
     swish: { s: 0.27, hit: 0.002, top: 0.26, soft: 0.65, file: 1, one: 1, make(o, R, k) { take(o, 'swish'); } },
     /* the crowd when a shot goes in: some fifty voices, each with its own pitch, start and length, shaped by the mouth into aah, yeah and woo, with a few whistles */
     cheer: { s: 3.4, one: 1, top: 0.2, soft: 0.45, make(o, R, k, n) {
