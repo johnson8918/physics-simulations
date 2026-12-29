@@ -390,7 +390,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     { const s = document.createElement('script'); s.src = root + 'assets/over.js?v=3'; document.head.append(s); } /* the Game over screen, after a game's ending */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=8'; s.async = false; /* buttons.js first, then simbar.js */ document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=7'; document.head.append(s); } /* the hand that shows the first steps in a game */
-    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=27'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
+    { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=28'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
     { const s = document.createElement('script'); s.src = root + 'assets/countdown.js?v=3'; document.head.append(s); } /* the big 3, 2, 1, Go! */
   };
 
