@@ -205,7 +205,7 @@ const FIVE = {
     game: 'Read the first round aloud, and decide which clock moves along with the muons. Pairs work out where the detector has to go, and you press **Release** with the most common answer. Ask where it would have to go without relativity.' },
   'sph4u/twin-trip': {
     sim: 'Take a vote on which twin will be older when they meet again. Pick a star and a speed, let pairs work out both ages on paper, and press **Launch**. Then change only the speed, and ask what will happen to the gap.',
-    game: 'Give groups three minutes to find the missing number, and write all the answers on the board before you press **Launch**. Then ask which one can widen the age gap without limit: a faster ship or a star that is farther away.' },
+    game: 'Each of the five levels changes the trip: there and back, a stop at the star, the distance measured from the ship, a faster trip home, and both twins flying. Give groups three minutes to find the missing number, and write all the answers on the board before you press **Launch**. After a common mistake, the game shows a small picture hint. Ask the class to say what it means before anyone tries again.' },
   'sph4u/length-contraction': {
     sim: 'Ask what looks shorter from Earth: the ship’s length, its height or both. Raise **Ship speed** slowly from 0, and the class calls out when the ship is half as long. Then everyone works out that speed on paper and compares.' },
   'sph4u/momentum-and-energy': {

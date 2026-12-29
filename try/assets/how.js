@@ -47,7 +47,7 @@ SHEETS.HOW = {
   'terminal-speed': ['Set the <b>body area</b> that he needs and press <b>Jump!</b>', 'Answer the question on the way down.', 'Set the parachute and press <b>Open the parachute</b>. Land softly, but not too slowly.'],
   'three-point-shot': ['Read the distance, the height where you let go, and the marks for the hands or the ceiling.', 'Set the <b>Launch speed</b> and <b>Launch angle</b>, then press <b>Shoot</b>. On a running shot, both are measured from the player.', 'You get three balls for each of the five levels.'],
   'tug-of-war': ['Read both team cards and set the one thing that you can choose.', 'Press <b>Heave!</b> Beat Mr. Li’s team in all four levels.'],
-  'twin-trip': ['Work out what the mission asks for and set it.', 'Press <b>Launch</b>. Come home the right number of years younger. Half a year off still counts.'],
+  'twin-trip': ['Read what this level gives you, and work out the distance or the speed.', 'Type it in or use the slider.', 'Press <b>Launch</b>. Be home on time for the birthday party. Half a year off still counts.'],
   'two-point-sources': ['Pick a <b>Level</b> and read what it gives you.', 'Set the slider and tap the line that the duck follows, on the water.', 'Press <b>Paddle</b>. Within 40 cm of P is home.'],
   'wire-to-electromagnet': ['Work out the current or the number of turns that gives the field the load needs. In levels 3 to 5, tap your choice in the yard, too.', 'Press <b>Lift</b>, then <b>Turn the current off</b> above the trailer.', 'Load all five to win.'],
   'circuit-builder quiz': ['Tap your answer on the picture. A part with a yellow ring can also be dragged into place.', 'Then watch what happens and read why.', 'Five questions make a round, and nothing is saved.'],
