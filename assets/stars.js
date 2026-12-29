@@ -56,6 +56,7 @@ window.Stars = (() => {
     'double-slit': { n: 5, noun: 'level' },
     'motion-graphs': { n: 3, noun: 'kind of graph', many: 'kinds of graph', word: 'Match', names: ['Position', 'Velocity', 'Acceleration'], at: () => pressed(['Position', 'Velocity', 'Acceleration']), best: [/matched (\d+)%/, 'best match ', '%'] },
     'banked-curve': { n: 3, noun: 'road', word: 'Deliver on', names: ['Wet road', 'Snow', 'Black ice'], at: () => pressed(['Wet road', 'Snow', 'Black ice']), best: [/with (\d+) s to spare/, 'best time left ', ' s'] },
+    'twin-trip': { n: 5, noun: 'level', at: () => [...$('gseg').children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'projectile-motion': { n: 5, noun: 'level', at: () => [...$('gseg').children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 }, 'golf-on-a-slope': SPORT, 'three-point-shot': SPORT,
     'loudspeaker': { lives: 3, act: 'Get a song right', ball: 'try', balls: 'tries', once: /The cone pushes out/ }, 'muon-race': { lives: 3, act: 'Win a round', ball: 'try', balls: 'tries' },
     'hammer-throw': { n: 5, noun: 'level', tries: 2 },
@@ -104,7 +105,7 @@ window.Stars = (() => {
     'helical-motion': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'orbits-and-energy': ['Fly one leg right', 'Fly all 5 legs right', 'Fly all 5 legs right, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'refraction': ['Open one lock', 'Open all 5 locks', 'Open all 5 locks, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'twin-trip': ['Get one trip right', 'Get 3 trips right', 'Get 5 trips right'],
+    'twin-trip': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'two-point-sources': ['Beat one level', 'Beat all 5 levels', 'Beat all 5 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
   };
   for (const k in SAY) (RULES[k] = RULES[k] || {}).say = SAY[k];

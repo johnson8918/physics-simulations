@@ -51,7 +51,7 @@ window.Over = (() => {
   const star = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.800l3 6.700 7.300.8-5.400 4.900 1.500 7.200L12 17.700l-6.400 3.700 1.500-7.200L1.700 9.300 9 8.500z" fill="${on ? '#ffd60a' : '#e6e1d2'}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg>`;
   const words = () => {
     const L = window.Levels, s = o.score !== undefined ? o.score : ($('score') || {}).textContent || '', n = L && L.level, all = L && L.count(), out = [];
-    if (n && !o.won) out.push(`You reached level ${n} of ${all}.`); else if (n && n === all) out.push(`Level ${n} of ${all} done.`); if (s) out.push(s.trim().replace(/([^.!])$/, '$1.')); return out.map(q => q.replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/: (\d)/g, ':\u00a0$1')).join(' ');
+    if (n && !o.won) out.push(`You reached level ${n} of ${all}.`); else if (n && n === all) out.push(`Level ${n} of ${all} done.`); if (s) out.push(s.trim().replace(/([^.!?])$/, '$1.')); return out.map(q => q.replace(/(\d) of (\d)/g, '$1\u00a0of\u00a0$2').replace(/: (\d)/g, ':\u00a0$1')).join(' ');
   };
   function show() {
     st = 'up'; inert(panel, false); const S = window.Stars, page = location.pathname.split('/').pop().replace(/\.html$/, ''), has = S && S.HAS && S.HAS.game.includes(page), more = o.fresh && $(o.fresh), text = words();

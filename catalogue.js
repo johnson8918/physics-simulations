@@ -367,7 +367,7 @@ const SIMULATIONS = [
   { course: 'SPH4U', chapters: [11], sections: ['11.2', '11.3a'], title: "The twin paradox", play: "The Younger Twin",
     page: 'sph4u/twin-trip.html',
     about: "Send one twin to a star and back, and compare their ages when they meet again.",
-    game: "Pick a star so that you come home exactly 30 years younger than your twin." },
+    game: "Fly to a star and make it home for the birthday party on time, by your clock or by your twin’s." },
   { course: 'SPH4U', chapters: [11], sections: ['11.3a'], title: "Length contraction",
     page: 'sph4u/length-contraction.html',
     about: "Measure a passing spaceship at different speeds." },
