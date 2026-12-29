@@ -56,7 +56,7 @@ const SIMULATIONS = [
   { course: 'SPH3U', chapters: [1], sections: ['1.1', '1.2', '1.5'], title: "Distance or displacement?", play: "Yellow Light",
     page: 'sph3u/distance-or-displacement.html',
     about: "Walk down the school hallway and back, and compare distance with displacement and speed with velocity.",
-    game: "Get Mr. Li to school before the bell with his coffee on the roof. Every light needs one of the five equations." },
+    game: "Get Mr. Li to school before the bell. A lost coffee, a goose with his lunch, traffic lights that need the five equations, and a moose." },
   { course: 'SPH3U', chapters: [1], sections: ['1.3b', '1.4'], title: "Motion graphs", play: "Match the Graph",
     page: 'sph3u/motion-graphs.html',
     about: "Set a car’s velocity and acceleration, and watch its three graphs draw together.",

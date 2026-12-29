@@ -4,6 +4,9 @@
    Animals.moose(c, e, o)      a moose in striped pajamas and a nightcap, from the side, looking to the right. Its nose is near x = 0.
                                o.stand: it stands on the floor (72 high with its antlers), with a far arm that reaches out to the right (o.reach, 0 to 1) and a carrot in its near hoof (o.bite: 0 to 1, up to its mouth).
                                Without it, it sits up in bed: its upper half, with the mattress at y = -12, no arms. o.look: true when it looks at us, o.chew: a number that runs on while it eats
+   Animals.wildMoose(c, a, b, s, o)  the moose outdoors, on four legs, from the side: its feet at (a, b), s pixels to a unit (100: the height of its back), looking to the right, or left with o.left. No scaling before it.
+                               o.walk: how far it has walked, in units: hooves on the ground stay put. o.t: seconds, it nods and flicks an ear. From its middle: 78 to the nose, 62 to the tail
+   Animals.mooseHead(c, e, o)  only its head and antlers, in the same units, (0, 0) where the neck joins, looking to the right. o.smug: eyes half shut, o.bell: the skin under its chin, o.t
    Animals.raccoon(c, e, o)    a raccoon that sits and holds a sandwich, from the front, on a surface at y = -26. o.look: -1 to 1, its eyes go to that side
    Animals.limb(c, S, E, W, w, col, e, o)  an arm from the shoulder S over the elbow E to the wrist W ([x, y] each), with a round elbow. w: [half width at the shoulder, the elbow, the wrist].
                                The outline is open at the shoulder, so the arm grows out of the body it is drawn on. o.open: where the outline starts, 0 to 1 along the arm; o.stripes: a colour, for stripes along a sleeve
@@ -11,7 +14,7 @@
    Animals.sleeve(c, S, E, W, turn, e, o)  the moose's pajama sleeve with its cuff and the ankle of its hoof, which points along turn. o.far: the darker, far arm. Animals.toe(c, W, turn, side, e) then draws one half of the hoof: 1 the near half, -1 the far one; what it holds goes in between, HOLD from the wrist
    Others: the goose is in goose.js, the beaver in props.js. The owl and the beaver in the bath are still in lights.js */
 window.Animals = (() => {
-  const { TAU, mix } = Kit, { poly, line, oval, INK, seq } = Ink;
+  const { TAU, mix, clamp } = Kit, { poly, line, oval, INK, seq } = Ink;
   const dist = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), HOLD = 8.6;
   function elbow(S, W, a, b, side = 1) { const d = Math.min(dist(S, W), a + b - 0.1), u = (W[0] - S[0]) / d, v = (W[1] - S[1]) / d, m = (a * a - b * b + d * d) / 2 / d, h = Math.sqrt(Math.max(0, a * a - m * m)) * side; return [S[0] + u * m - v * h, S[1] + v * m + u * h]; }
   function limb(c, S, E, W, w, col, e, o = {}) {
@@ -57,5 +60,46 @@ window.Animals = (() => {
     for (const s of [-1, 1]) { Q([[-5.500 + s * 1.300, -48.500], [-5.500 + s * 4.500, -53, -5.500 + s * 9.500, -49], [-5.500 + s * 11.500, -45], [-5.500 + s * 5, -43, -5.500 + s * 1.300, -48.500]], D, null); O(-5.500 + s * 4.500, -47.500, 1.900, 2.100, '#fff', null); O(-5.500 + s * 4.500 + 0.9 * lk, -47.300, 0.9, 1.100, '#0b0e14', null); } O(-5.500, -42.300, 4, 2.700, LT, null); O(-5.500, -44, 1.500, 1.100, '#14181f', null); T([[-7.500, -41.500], [-5.500, -40.300, -3.500, -41.500]], '#14181f', 0.8);
     /* the sandwich and two paws */ Q([[-14, -33.500], [-13, -38, -5.500, -38], [2, -38, 3, -33.500]], '#d99a4e'); T([[-14.500, -33], [-11, -31.500, -8, -33], [-5, -31.500, -2, -33], [1, -31.500, 3.500, -33]], '#4fa35a', 2); Ink.box(c, -13.5, -32, 16, 2.8, 1.2, '#d99a4e', INK, e); /* the paws hold it from both sides, with three fingers in front */ for (const s of [-1, 1]) { const u = -5.5 + s * 7.6; O(u, -31.9, 2.5, 2.3, D, INK, e * 0.8); for (const v of [-1.3, 0, 1.3]) O(u - s * 1.7, -31.9 + v, 1.5, 0.75, D, INK, e * 0.45); O(u + s * 0.4, -31.9, 1.7, 1.7, D, null); }
   }
-  return { moose, raccoon, limb, elbow, sleeve, toe, HOLD };
+  /* ---------- the moose outdoors. Units: 100 to the height of its back, its feet at y = 0, facing right */
+  const FUR = '#8a6045', FURD = '#5f3f2c', FURM = '#744d38', FURL = '#b08a68', ANT = '#dcb983', ANTD = '#b08a52', HOOF = '#2f2620';
+  /* a leg that grows out of the body: round dots along a curve through its joints. J: [x, y, half width] from the shoulder down. pale: the joint from where the fur is lighter, from: where its outline begins */
+  function leg(c, J, col, low, e, pale, from) {
+    const P = [], n = 14, g = i => J[clamp(i, 0, J.length - 1)]; for (let i = 0; i < J.length - 1; i++) { const [a, b, d, f] = [g(i - 1), g(i), g(i + 1), g(i + 2)], len = dist(b, d); for (let j = 0; j < n; j++) { const u = j / n, u2 = u * u, u3 = u2 * u, T = 0.42, m = (p, q, r) => (r - p) * T, h = q => (2 * u3 - 3 * u2 + 1) * b[q] + (u3 - 2 * u2 + u) * m(a[q], b[q], d[q]) + (3 * u2 - 2 * u3) * d[q] + (u3 - u2) * m(b[q], d[q], f[q]); P.push([h(0), h(1), h(2), i + u]); } } P.push([...J[J.length - 1], J.length - 1]);
+    const dots = (d, from) => { c.beginPath(); for (const p of P) if (p[3] >= from) { c.moveTo(p[0] + p[2] + d, p[1]); c.arc(p[0], p[1], Math.max(0.1, p[2] + d), 0, TAU); } }; dots(e / 2, from); c.fillStyle = INK; c.fill(); dots(-e / 2, 0); c.fillStyle = col; c.fill();
+    c.save(); dots(-e / 2, 0); c.clip(); dots(-e / 2, pale); c.fillStyle = low; c.fill(); c.restore();
+  }
+  /* a split hoof, its ankle at (a, b), turned by r. Two toes, and a dewclaw behind */
+  function hoof(c, a, b, r, e, far) { c.save(); c.translate(a, b); c.rotate(r); const k = far ? '#241c17' : HOOF; oval(c, -3.2, 1.6, 1.3, 1.7, k, INK, e * 0.5); poly(c, [[2.2, 1.8], [5.6, 4, 7.4, 8.5], [1.6, 8.5], [0.4, 5, 0.2, 2]], k, INK, e * 0.7); poly(c, [[-3, 2.2], [1.4, 2], [3.6, 4.6, 4.6, 8.5], [-3.9, 8.5]], k, INK, e * 0.7); c.restore(); }
+  function rack(c, e, far) { const A = far ? ANTD : ANT, D = far ? '#8f6d3e' : ANTD;
+    poly(c, [[-1.5, -9], [-4, -15, -12, -16], [-22, -17, -29, -25], [-25.5, -26.5, -22, -25.5], [-26, -32, -27, -38], [-21.5, -36, -17.5, -31.5], [-17.5, -39, -14, -44.5], [-10, -39.5, -8.5, -33], [-5, -39, -0.5, -41.5], [1, -35, -1, -28.5], [4, -31, 8.5, -31], [7.5, -25, 1.5, -20.5], [1.5, -18, 2.5, -16.5], [8, -20.5, 14, -20], [12.5, -17, 13, -14.5], [8, -13, 4.5, -8.5]], A, INK, e);
+    for (const q of [[[-0.5, -13], [-5, -20, -16, -23]], [[-7, -20], [-13, -28, -14.5, -36]], [[-3.5, -19], [-4.5, -27, -3, -34]]]) line(c, q, D, e * 0.75); }
+  /* its head. (0, 0): where the neck joins, the nose at x = 47. o.smug: eyes half shut, o.bell: the skin under the chin is drawn too, o.t: seconds */
+  function mooseHead(c, e, o = {}) {
+    const thin = e * 0.75, tw = o.t ? Math.pow(Math.max(0, Math.sin(o.t * 1.3)), 24) * Math.sin(o.t * 30) * 0.16 : 0;
+    c.save(); c.translate(7, -0.5); c.scale(-0.9, 0.94); rack(c, e, true); c.restore();
+    /* the far ear */ poly(c, [[-1, -8], [-4, -17, -10, -19], [-11, -12, -7, -7]], FURD, INK, thin);
+    if (o.bell) poly(c, [[9, 9], [11, 18, 9, 27], [13.5, 24, 16, 27], [19, 19, 19.5, 11]], FURD, INK, thin);
+    /* the lower jaw, the long face and the lip that hangs over */ poly(c, [[16, 9], [26, 15, 35, 13], [38.5, 17, 34, 19.5], [24, 20, 13, 11]], FURM, INK, thin);
+    const F = [[-9, 3], [-10, -8, -1, -11.5], [8, -14, 16, -8.5], [25, -4.5, 34, -5.5], [44, -6, 47.5, 3], [50, 12, 45, 17.5], [40, 21.5, 36.5, 16], [31, 13.5, 24, 13], [13, 13.5, 5, 11]]; poly(c, F, FUR); c.save(); c.beginPath(); seq(c, F, true); c.clip();
+    poly(c, [[33, -9], [28.5, 2, 33.5, 20], [54, 24], [54, -10]], FURL, null); poly(c, [[-12, 8], [6, 7, 27, 9.5], [30, 16], [-12, 16]], FURM, null); c.restore(); line(c, [[-3, -11.7], ...F.slice(2, -1), [12, 12.4, 5, 9]], INK, e);
+    poly(c, [[41.5, 0], [45, 0.5, 45, 4], [42, 5.5, 40.5, 3], [40, 1, 41.5, 0]], FURD, null); line(c, [[44.5, 13.5], [38, 13.5, 30.5, 9.5]], FURD, e * 0.8);
+    oval(c, 13, -2.4, 3.4, 3.6, '#fff', INK, thin); oval(c, 13.9, -2.1, 1.8, 2, '#0b0e14', null); oval(c, 14.5, -3, 0.6, 0.6, '#fff', null); if (o.smug) poly(c, [[9.2, -2], [9, -7, 13, -7], [17, -7, 16.8, -2]], FURM, INK, thin); line(c, [[8.4, -7.6], [13, -10, 17.4, -6.6]], FURD, e);
+    /* the near ear, and in front of it the near antler */ c.save(); c.translate(-4, -5); c.rotate(tw); poly(c, [[1, -2], [-6, -8.500, -16, -6.500], [-13, 2, -1, 3]], FUR, INK, thin); poly(c, [[-2, -1], [-7, -5.500, -13, -5], [-10, -0.4, -2.6, 0.8]], '#d3a58c', null); c.restore(); rack(c, e);
+  }
+  /* it stands or walks. walk: how far it has gone, in its own units: a hoof on the ground stays where it is */
+  function wildMoose(c, a, b, s, o = {}) {
+    const e = clamp(2.1 / s, 1, 2.4) * clamp(s * 1.35, 0.62, 1), w = Math.max(0, o.walk || 0), on = Math.min(1, w / 14), C = 36, t = o.t || 0, sink = 1.6 * on + 0.7 * on * Math.cos(w / C * 2 * TAU), nod = Math.sin(t * 1.5) * 0.02 + 0.03 * on * Math.sin(w / C * 2 * TAU);
+    c.save(); c.translate(a, b); c.scale(o.left ? -s : s, s); c.lineJoin = 'round'; oval(c, 0, 0.5, 52, 3.6, 'rgba(16,28,46,.3)', null);
+    /* where a foot is: on the ground for six tenths of a stride, then up and forward */ const foot = (x, ph) => { const u = ((w / C + ph) % 1 + 1) % 1, d = 0.62; return u < d ? [x + on * C * (d / 2 - u), 0, 0] : (v => [x + on * C * d * (v * v * (3 - 2 * v) - 0.5) + 0, -on * 7 * Math.sin(Math.PI * v), on * 0.55 * Math.sin(Math.PI * v)])((u - d) / (1 - d)); };
+    const front = (x, ph, far) => { const [fx, fy, r] = foot(x + 1, ph), S = [x - 5, -80 + sink], E = [x - 2.5, -53 + sink], A = [fx, fy - 8.6], K = elbow(E, A, 24.4, 21.4, -1); hoof(c, ...A, r, e, far); leg(c, [[...S, 11], [...E, 6.9], [K[0] - 0.4, K[1] - 9, 4.3], [...K, 4.5], [mix(K[0], A[0], 0.45), mix(K[1], A[1], 0.45), 2.9], [A[0], A[1] + 0.8, 3.4]], far ? FURD : FUR, far ? '#6d5240' : '#a5836a', e, 2.7, 0.85); };
+    const hind = (x, ph, far) => { const [fx, fy, r] = foot(x - 3, ph), H = [x + 1.2, -78 + sink], T = [x + 5.5, -58 + sink], A = [fx, fy - 8.6], K = elbow(T, A, 27, 27.4, 1); hoof(c, ...A, r, e, far); leg(c, [[...H, 13.5], [...T, 10.8], [mix(T[0], K[0], 0.66), mix(T[1], K[1], 0.66), 5], [K[0] - 0.4, K[1] - 0.6, 4.3], [mix(K[0], A[0], 0.45), mix(K[1], A[1], 0.45), 3], [A[0], A[1] + 0.8, 3.5]], far ? FURD : FUR, far ? '#6d5240' : '#a5836a', e, 2.8, 0.42); };
+    front(25, 0.5, true); hind(-31, 0.25, true);
+    c.save(); c.translate(0, sink); poly(c, [[-55, -88], [-62, -86, -62, -76], [-58, -72, -55, -78]], FURD, INK, e);
+    const B = [[-57, -82], [-56, -95, -42, -96.500], [-26, -97, -14, -106], [-1, -117, 12, -112], [22, -108, 33, -112], [46, -106], [44, -88, 36, -80], [33, -66, 25, -57], [17, -49.500, 6, -49], [-12, -48.500, -27, -56], [-38, -63, -46, -66], [-57, -70, -57, -82]]; poly(c, B, FUR); c.save(); c.beginPath(); seq(c, B, true); c.clip();
+    /* flat shade under the belly and the neck, a lighter back */ poly(c, [[-60, -66], [-40, -66, -26, -61], [-8, -55, 12, -57], [24, -62, 33, -82], [40, -86], [40, -44], [-60, -44]], FURM, null); poly(c, [[-52, -99], [-30, -99, -15, -109], [0, -121, 14, -114], [10, -106, 0, -106], [-14, -100, -26, -93], [-40, -91, -52, -92]], '#9c7053', null); c.restore(); line(c, [B[0], ...B.slice(1, 5)], INK, e); line(c, B.slice(5).map((p, i) => i ? p : p.slice(-2)), INK, e); c.restore();
+    hind(-43, 0.75); front(15, 0);
+    /* the shoulder blade, one soft line */ c.save(); c.translate(0, sink); line(c, [[2, -88], [-2, -74, 3, -62]], FURM, e * 1.1); c.restore();
+    c.save(); c.translate(37, -101 + sink); c.rotate(0.2 + nod); mooseHead(c, e, { ...o, bell: true }); c.restore(); c.restore();
+  }
+  return { moose, wildMoose, mooseHead, raccoon, limb, elbow, sleeve, toe, HOLD };
 })();

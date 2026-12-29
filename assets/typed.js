@@ -39,7 +39,7 @@
     'collisions-2d': { go: 'go', tabs: 'both', tail: true, box: { va: 'm/s' } },
     'banked-curve': { box: { gv: 'm/s' } },
     'airbag-crash': { box: { gt: 'ms' } },
-    'distance-or-displacement': { fine: ['ga', 'gd'], box: { ga: 'm/s²', gd: 'm' } },
+    'distance-or-displacement': { fine: ['ga', 'gd', 'gt', 'gs', 'gv'], box: { ga: 'm/s²', gd: 'm', gt: 's', gs: 'm/s', gv: 'm/s' } },
     'displacement-around-a-corner': { fine: ['gs'], box: { gs: t => /^\s*Time/.test(t) ? 's' : /Δ/.test(t) ? 'm' : /\|a\|/.test(t) ? 'm/s²' : 'm/s', gh: '°' } },
     'hammer-throw': { fine: ['gT', 'gv'], box: { gth: '°', gT: 's', gv: 'm/s' } },
     'bungee-jump': { fine: ['gl', 'gk'], box: { gl: 'm', gk: 'N/m' } },
