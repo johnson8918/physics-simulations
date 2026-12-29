@@ -85,8 +85,8 @@ const RinkNight = (() => {
   /* Try again before the round has come to its end: the try counts, and its hint stays up */
   function again() { finish(); ready(true); }
   function finish() {
-    const J = G.J, won = G.won = J.k === 'win'; G.st = 'over'; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New season' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 3.4 }); const wet = G.n < 2 && J.k === 'low' && J.end.ice < 0.999 || G.n === 2 && J.k === 'high' && J.end.ice < 0.999 || G.n === 4 && J.k === 'high';
-    if (won) { Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); if (G.n !== 3) Sfx.play('horn', { gain: 0.5 }); } else if (wet) Sfx.play('splash', { gain: 0.8 }); else if (G.n === 3) Sfx.play('spray', { gain: 0.6 }); else Sfx.play('honk', { k: 0.8 });
+    const J = G.J, won = G.won = J.k === 'win'; G.st = 'over'; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New season' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 7.2 }); const wet = G.n < 2 && J.k === 'low' && J.end.ice < 0.999 || G.n === 2 && J.k === 'high' && J.end.ice < 0.999 || G.n === 4 && J.k === 'high';
+    if (won) { Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); if (G.n < 3) Sfx.play('horn', { gain: 0.5 }); } else if (wet) Sfx.play('splash', { gain: 0.8 }); else if (G.n === 3) Sfx.play('spray', { gain: 0.6 }); else Sfx.play('honk', { k: 0.8 });
     const a = Rink.R3(G.a), sl = !won && Rink.slips(G.r).find(([, v]) => Math.abs(Rink.R3(v) / a - 1) < 0.005); Game.say((won ? YES[G.n] : missed(J)) + (sl ? ' ' + HINT[sl[0]] : ''), won ? 'win' : 'miss');
   }
   function run(dt) { if (G.st === 'set') return; G.t += dt; if (G.st !== 'fly') return; G.u = clamp(G.t / RUN[G.n], 0, 1); if (!G.early && lost(G.J, G.r)) { G.early = true; $('ggo').textContent = 'Try again'; $('ggo').disabled = false; } if (G.n === 3) { const e = Rink.at(G.r, G.a, G.u); if (e.T > 60) Sfx.hold(e.T > 99.9 ? 'boil' : 'simmer', 0.6, 1); } if (G.n === 4 && G.u < 0.36) Sfx.hold('motor', 0.35, 0.8); if (G.t > RUN[G.n] + 0.25) finish(); }
@@ -195,6 +195,8 @@ const RinkNight = (() => {
     x.translate(hx * z, hy * z); x.rotate(-0.12 * honk); if (honk > 0.3) { F([[0.05, -0.04], [0.18, -0.045], [0.05, 0]], '#2b2f38', e * 0.8); F([[0.05, 0.005], [0.15, 0.045], [0.04, 0.035]], '#2b2f38', e * 0.8); } else F([[0.05, -0.035], [0.17, 0.004], [0.05, 0.03]], '#2b2f38', e * 0.8); F([[-0.065, 0.02], [-0.075, -0.07, 0.01, -0.07], [0.07, -0.065, 0.068, 0], [0.06, 0.05, 0, 0.052], [-0.05, 0.055, -0.065, 0.02]], '#1d222b'); F([[-0.05, -0.01], [-0.01, -0.03, 0.02, 0], [0.015, 0.04, -0.02, 0.05], [-0.05, 0.04, -0.05, -0.01]], '#fff', 0); oval(x, 0.028 * z, -0.022 * z, Math.max(1.2, 0.014 * z), Math.max(1.2, 0.014 * z), '#fff', null); oval(x, 0.031 * z, -0.022 * z, Math.max(0.7, 0.008 * z), Math.max(0.7, 0.008 * z), '#000', null);
     if (o.toque) { F([[-0.07, -0.035], [-0.075, -0.15, 0.005, -0.15], [0.075, -0.145, 0.07, -0.04]], o.toque); F([[-0.08, -0.055], [0.08, -0.06], [0.08, -0.025], [-0.08, -0.02]], '#fff', e * 0.8); oval(x, 0.005 * z, -0.165 * z, 0.026 * z, 0.026 * z, '#fff', INK, e * 0.8); } x.restore();
   }
+  /* the blues' toque for the goose of goose.js. The middle of its head is at (0, 0), z: pixels to one of its units */
+  function goosehat(x, z, e) { const M = q => q.map(p => p.map(v => v * z)); poly(x, M([[-4.6, -1.6], [-5.2, -9.4, 0.2, -9.6], [5, -9.4, 4.8, -2.4]]), BLUE, INK, e * 0.9); poly(x, M([[-5.6, -2.4], [0, -4.6, 5.4, -3.4], [5.6, -1.2], [0, -2.2, -5.2, 0.2]]), '#fff', INK, e * 0.8); oval(x, 0, -10.2 * z, 2 * z, 1.9 * z, '#fff', INK, e * 0.8); }
   /* Mr. Li in a toque and a scarf. He holds the hose, a mug, or nothing */
   const ARM = { hose: { near: [[-0.005, 0.6], [0.125, 0.565]], far: [[0.07, 0.6], [0.235, 0.605]] }, wheel: { near: [[0.03, 0.605], [0.175, 0.64]], far: [[0.06, 0.61], [0.205, 0.66]] }, mug: { near: [[0.03, 0.605], [0.165, 0.65]], far: [[0.035, 0.6], [0.075, 0.485]] }, win: { near: [[0.03, 0.605], [0.17, 0.655]], far: [[0.112, 0.852], [0.15, 1.02]] }, miss: { near: [[0.03, 0.605], [0.165, 0.63]], far: [[0.158, 0.862], [0.085, 1.0]] } };
   function man(x, a, b, h, d, pose, m, q, held, o = {}) {
@@ -263,6 +265,7 @@ const RinkNight = (() => {
     function ending(y) {
       const g0 = y - 1; /* the top of the ice, which lies lower when the ice is thin */
       const wet = J.k !== 'win' && (n < 2 ? J.k === 'low' : n === 2 ? J.k === 'high' : J.k === 'high'), soak = wet && (n === 4 || J.end.ice < 0.999), late = n < 2 && J.k === 'high'; man(x, x0 - (nar ? 20 : 42), S - 5, h, 1, 'mug', G.won ? 'win' : 'miss', q);
+      if (G.won && n === 4) return thief(g0);
       if (G.won) { /* from back to front: the far side of the net, the players, the puck, the near side of the net, the goose */
         const a = W - (nar ? 36 : 60), D = clamp(q / 1.5, 0, 1), A = mix(x0 + h * 0.95, W * (nar ? 0.46 : 0.5), soft(D)), Bx = mix(x0 + h * 0.28, W * (nar ? 0.3 : 0.3), soft(D)), glide = reduce ? 0 : 0.02 * Math.sin(t * 2.1), shot = clamp((q - 1.5) / 0.5, 0, 1), hit = q > 1.4 && q < 1.85; goal(x, g0);
         player(x, Bx, g0, h, 1, BLUE, { bend: 0.14 * (1 - D) + 0.05 + glide, tilt: 0.05 - glide, lean: 0.05 * (1 - D), hair: HAIR[1] }); player(x, A, g0, h, 1, RED, { bend: 0.15 * (1 - D) + 0.06 - glide, tilt: hit ? 0.1 : 0.02 + glide, lean: 0.05 * (1 - D), hair: HAIR[0], low: hit ? [0.5, 0.1] : [0.46, 0.02] });
@@ -275,6 +278,30 @@ const RinkNight = (() => {
         if (fell) faller(x, u, g0, h, D, SHIRT[i], HAIR[i], k, deep, wob); else /* startled, on his feet: both arms come up in front of him */ player(x, u, g0 + (soak ? 0.03 * h : 0), h, D, SHIRT[i], { hair: HAIR[i], mood: 'wow', bend: 0.03 + wob, tilt: 0.06 - wob, near: [[0.105, 0.66], [0.212, 0.735 + wob * 0.6]], far: [[0.118, 0.668], [0.2, 0.795 - wob * 0.6]], free: true });
         if (soak) { hole(x, u, g0, h, fell ? deep : 0.03 * h, true, q, fell, D); if (!reduce) splash(x, u, g0, h, q, i * 101 + 7, big, 1); } }
       goose(x, W - (nar ? 26 : 50), S - L.bd, h * 0.58, -1, q < 1.6 ? Math.abs(Math.sin(q * 6)) : 0, t, { scarf: YE }); if (q < 1.8) Ink.say(x, 'HONK!', W - (nar ? 40 : 76), S - L.bd - h * 0.5, W, H, { s: nar ? 12 : 15, gap: 9, side: -1 });
+    }
+    /* the last game is won: the goose by the net runs out, takes the puck from the stick, and slides into the net with it. It plays for the blues.
+       From back to front: the far side of the net, the players, the puck, the goose, the near side of the net */
+    function thief(g0) {
+      const u = reduce ? 60 : q, a = W - (nar ? 36 : 60), k = 0.9 * h, z = 0.0172 * k, at = (p, r) => clamp((u - p) / (r - p), 0, 1), D = at(0, 1.5), A = mix(x0 + h * 0.95, W * (nar ? 0.42 : 0.46), soft(D)), Bx = mix(x0 + h * 0.28, W * (nar ? 0.275 : 0.27), soft(D)), glide = reduce ? 0 : 0.02 * Math.sin(t * 2.1);
+      const RUN = [0.95, 1.7], TAKE = 1.82, TURN = 2.3, OFF = [2.75, 3.35], FREE = 3.75, SCORE = 4.02, STOP = 4.55, UP = 4.95, beak = 38 * z, home = a - 0.42 * h, P0 = A + h * 0.6, take = P0 + beak - 1, belly = mix(take, home, 0.36), end = a - 0.4 * h;
+      /* the red light on its pole, behind the net */ { const m = nar ? 0.66 : 1, l = [W - (nar ? 13 : 20), S - (nar ? 54 : 85) - 16 * m], on = u > SCORE && (reduce || Math.sin((u - SCORE) * 14) > -0.2); box(x, l[0] - 2 * m, l[1], 4 * m, S - L.bd - l[1] + 2, 0, '#46536e', INK, e * 0.8); if (on) oval(x, l[0], l[1] - 7 * m, 21 * m, 21 * m, 'rgba(255,70,60,.3)', null); poly(x, [[l[0] - 7 * m, l[1]], [l[0] - 7 * m, l[1] - 15 * m, l[0], l[1] - 15 * m], [l[0] + 7 * m, l[1] - 15 * m, l[0] + 7 * m, l[1]]], on ? '#ff5a4a' : '#8a2a28', INK, e * 0.8); box(x, l[0] - 9 * m, l[1] - 1, 18 * m, 5 * m, 1, '#8d97a8', INK, e * 0.8); }
+      goal(x, g0); const cheer = u > SCORE + 0.1, hop = v => reduce || !cheer ? 0 : 0.05 * h * Math.abs(Math.sin((u - SCORE) * 6 + v)) * clamp(1.6 - (u - SCORE) * 0.7, 0, 1);
+      player(x, Bx, g0 - hop(0), h, 1, BLUE, { bend: 0.14 * (1 - D) + 0.05 + glide, tilt: 0.05 - glide, lean: 0.05 * (1 - D), hair: HAIR[1], mood: u > TAKE && u < SCORE ? 'wow' : 'smile' }); player(x, A, g0, h, 1, RED, { bend: 0.15 * (1 - D) + 0.06 - glide - 0.05 * at(TAKE, TAKE + 0.3), tilt: 0.02 + glide - 0.1 * at(TAKE, TAKE + 0.3), lean: 0.05 * (1 - D), hair: HAIR[0], mood: u > TAKE ? 'wow' : 'smile' });
+      /* where the goose is, which way it faces, and how */
+      let X = home, left = true, run = 0, slide = 0, open = 0, wing = 0, rise = 0, neck = [0, 0]; const dip = [15.5, 31];
+      if (u < RUN[1]) { const v = soft(at(...RUN)); X = mix(home, take, v); run = v ? (home - X) / z / 7 : 0; if (v >= 1) run = 0; neck = dip.map(w => w * soft(at(1.45, RUN[1] + 0.08))); }
+      else if (u < TURN) { X = take; neck = dip.map(w => w * (1 - soft(at(TAKE + 0.05, TURN - 0.05)))); if (u < RUN[1] + 0.08) neck = dip.map(w => w * soft(at(1.45, RUN[1] + 0.08))); }
+      else if (u < OFF[1]) { left = false; const v = at(...OFF); X = mix(take, belly, v * v); run = v ? (X - take) / z / 7 + 0.01 : 0; neck = [5 * v, 5 * v]; }
+      else if (u < STOP) { left = false; const v = at(OFF[1], STOP); X = mix(belly, end, 1 - (1 - v) ** 1.9); slide = soft(at(OFF[1], OFF[1] + 0.16)); neck = [mix(5, 11, slide), mix(5, 19, slide)]; }
+      else { left = u > UP - 0.1; X = end; slide = 1 - soft(at(STOP, UP - 0.12)); neck = [11 * slide, 19 * slide]; rise = soft(at(UP - 0.1, UP + 0.25)) * 0.8; wing = soft(at(UP, UP + 0.3)); open = u < UP + 1.7 && u > UP + 0.1 ? Math.abs(Math.sin((u - UP - 0.1) * 5.6)) : reduce ? 0 : 0; }
+      /* the puck: on the stick, in the beak, then on its own to the back of the net */
+      const puck = (p, y, s = 1) => oval(x, p, y, (nar ? 3.4 : 5) * s, (nar ? 1.8 : 2.6) * s, '#14181f', '#fff', 1), held = u >= TAKE && u < FREE, bill = held ? (c, zz, e2) => { box(c, 7.2 * zz, -0.9 * zz, 6.6 * zz, 2.8 * zz, 1.1 * zz, '#14181f', '#fff', 1); } : null;
+      if (u < TAKE) puck(P0, g0 - (nar ? 2 : 3)); else if (u >= FREE) { const p0 = mix(belly, end, 1 - (1 - (FREE - OFF[1]) / (STOP - OFF[1])) ** 1.9) + 35 * z, back = a + (nar ? 24 : 40); puck(mix(p0, back, at(FREE, SCORE)) - (nar ? 5 : 9) * soft(at(SCORE, SCORE + 0.4)), g0 - (nar ? 2 : 3) - 16 * z * (1 - at(FREE, FREE + 0.13) ** 2)); }
+      GooseArt.goose(x, X, g0, k, { left, t: reduce ? 0 : t, run, slide, open, wing, rise, neck, bill, look: 0.1 * open - 0.36 * clamp((neck[1] - 19) / 12, 0, 1), scarf: YE, wear: goosehat });
+      goal(x, g0, true);
+      if (u > SCORE && u < 60) label(x, 'GOAL!', mix(x0, W, nar ? 0.52 : 0.62), S - L.bd - (nar ? 16 : 24), { s: (nar ? 19 : 28) * (reduce ? 1 : 1 + 0.25 * Math.exp(-(u - SCORE) * 5)), c: YE }); else if (u >= 60) label(x, 'GOAL!', mix(x0, W, nar ? 0.52 : 0.62), S - L.bd - (nar ? 16 : 24), { s: nar ? 19 : 28, c: YE });
+      if (L.dt && !reduce) for (const [T, s, o] of [[TAKE, 'snap', { gain: 0.7 }], [SCORE, 'horn', { gain: 0.5 }], [SCORE, 'claps', { gain: 0.5 }], [UP + 0.12, 'honk', { gain: 0.9 }]]) if (u >= T && u - L.dt < T) Sfx.play(s, o);
+      if (L.dt && !reduce && u > OFF[1] && u < STOP) Sfx.hold('glide', 0.6 * (1 - at(OFF[1], STOP)), 1);
     }
     /* a stick that lies on the ice beside a player */ function P2(u, D, b) { return [[u + D * h * 0.24, b - 4], [u + D * h * 0.82, b - 3]]; }
     /* round 5: hot water from the machine on the cold ice */
@@ -314,13 +341,13 @@ const RinkNight = (() => {
   }
 
   function draw(dt, t) {
-    const { x, W, H, nar } = fit($('view'), 0.7, 1.08, 560), strip = nar ? 30 : 42; G.mt += dt; layout(W, H, nar, strip); L.t = t; run(dt); if (G.n === 3) stand(x, t); else rink(x, t);
+    const { x, W, H, nar } = fit($('view'), 0.7, 1.08, 560), strip = nar ? 30 : 42; G.mt += dt; layout(W, H, nar, strip); L.t = t; L.dt = dt; run(dt); if (G.n === 3) stand(x, t); else rink(x, t);
     /* a little snow */ for (let i = 0; i < (nar ? 16 : 34); i++) { const v = (rand(i) + (reduce ? 0 : t * (0.05 + 0.04 * rand(i + 9)))) % 1, a = (rand(i + 60) * W + 12 * Math.sin(t * 0.6 + i)) % W, y = mix(strip, L.S, v), B = L.B; if (a > B.x - 4 && a < B.x + B.w + 4 && y > B.y - 4 && y < B.y + B.h + 4) continue; oval(x, a, y, 1.1 + 1.1 * rand(i + 3), 1.1 + 1.1 * rand(i + 3), 'rgba(255,255,255,.85)', null); } Game.banner(x, W, nar, strip);
   }
   function setup() {
     $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; $('ga').addEventListener('input', () => { if (G.st === 'fly' && G.early) again(); else if (G.st === 'over' && !G.won) ready(); });
     /* the goose's honk, from Find the Goose */ if (!Sfx.bank.honk) Sfx.bank.honk = { s: 0.95, top: 0.24, soft: 0.7, make(o, R, k, n) { const F = [[640, 260, 0.2], [1180, 200, 1], [2300, 380, 1.5]].map(([h, b, a]) => { const g = Math.exp(-Math.PI * b / R); return { c: 2 * g * Math.cos(TAU * h / R), g: g * g, a: a * (1 - g), y1: 0, y2: 0 }; }); for (const [at, a] of [[0, 1], [0.48, 0.85]]) { let w = 0; for (let i = Math.round(at * R), t = 0; t < 0.42 && i < o.length; i++, t += 1 / R) { const hi = t > 0.085, u = hi ? (t - 0.085) / 0.27 : t / 0.085, fr = (hi ? 545 - 75 * u * u : 330 + 40 * u) * (1 + 0.012 * n()), e = hi ? Math.min(1, u * 14 + 0.45) * Math.max(0, 1 - Math.max(0, u - 0.62) / 0.38) : 0.62 * Math.min(1, t / 0.014); w = (w + fr / R) % 1; const s = ((w < 0.28 ? 1 - w / 0.28 * 0.4 : -0.31) + 0.1 * n()) * e; let y = 0; for (const q of F) { const v = s + q.c * q.y1 - q.g * q.y2; q.y2 = q.y1; q.y1 = v; y += q.a * v; } o[i] += a * y; } } } };
-    Sfx.use('toggle', 'slosh', 'splash', 'spray', 'claps', 'horn', 'honk', 'motor', 'simmer', 'boil'); start(0); Game.setup({ canvas: 'view', aria: 'An outdoor hockey rink on a winter night, cut open so that the water and the ice show from the side. A scoreboard draws the temperature against time. Mr. Li stands beside the rink with a hose.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
+    Sfx.use('toggle', 'slosh', 'splash', 'spray', 'claps', 'horn', 'honk', 'motor', 'simmer', 'boil', 'snap', 'glide'); start(0); Game.setup({ canvas: 'view', aria: 'An outdoor hockey rink on a winter night, cut open so that the water and the ice show from the side. A scoreboard draws the temperature against time. Mr. Li stands beside the rink with a hose.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
   }
   return { G, setup, start, go, ready, draw };
 })();

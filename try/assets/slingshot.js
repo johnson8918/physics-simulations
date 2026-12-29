@@ -83,7 +83,7 @@ const Slingshot = (() => {
     r => `Earth moves around the Sun at ${unit('29.8', 'km/s')} [right]. The probe comes down across Earth’s path, and Earth’s gravity turns it by 90°. To reach Mars it must leave at ${unit(kms(r.need), 'km/s')}, measured from the Sun. How fast should it come in, measured from Earth, and on which side should it pass?`,
     r => `The probe falls toward Mars. It was moving at ${unit(kms(r.u), 'km/s')} when it was very far away. At its closest point, ${unit(km(r.h), 'km')} up, the engine fires and slows it down. How much speed must it lose to stay in the green lane?`,
     r => `The lander can only drop the coffee if one lap around Mars takes ${unit(f(r.T, 1), 'h')}. The probe was moving at ${unit(kms(r.u), 'km/s')} when it was very far away. Choose how high its closest point is, and how much speed the engine takes away there.`];
-  const YES = [F => `Off to Venus, with ${f(F.far, 1)} km/s to spare!`, () => 'Perfect bend! Next stop, Earth. Again.', F => `Free speed! ${f(F.far, 1)} km/s, and hardly any fuel used.`, () => 'In orbit around Mars! Mr. Li can almost smell it.', () => 'Special delivery! He forgot about his helmet.'];
+  const YES = [F => `Off to Venus, with ${f(F.far, 1)} km/s to spare!`, () => 'Perfect bend! Next stop, Earth. Again.', F => `Free speed! ${f(F.far, 1)} km/s, and hardly any fuel used.`, () => 'In orbit around Mars! Mr. Li can almost smell it.', () => 'Special delivery! No lid can hold it now.'];
   const HINT = { escape: 'Escape speed leaves nothing over.', add: 'Do speeds add up, or energies?', surface: 'Did you count the altitude in r?', centre: 'Is that from the centre or from the ground?', half: 'Check the ½ in ½mv².', rest: 'It was already moving far away.', diff: 'Square each speed first.', nofall: 'It speeds up as it falls toward Mars.', whole: 'It shouldn’t stop, only slow down.', esc: 'That leaves it at escape speed.', tospeed: 'Is that the speed to lose, or to keep?', circle: 'That only keeps it in orbit.', pyth: 'At the end, both velocities point the same way.' };
   const NO = {
     fall: () => 'Too slow! It can’t even stay in orbit.', back: () => 'Too slow! Earth pulled it back.', close: () => 'Too close! Venus bent the path too much.', wide: () => 'Too high! Venus bent the path too little.', front: F => `Only ${f(F.far, 1)} km/s! Earth stole speed instead.`,
@@ -135,7 +135,7 @@ const Slingshot = (() => {
   }
   function finish() {
     if (G.st !== 'fly') return; const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New trip' : 'Next level' : 'Try again';
-    if (won) Sfx.play('claps', { gain: 0.7 }); mood(won ? G.n === 4 ? 'final' : 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 9.4 });
+    if (won) Sfx.play('claps', { gain: 0.7 }); mood(won ? G.n === 4 ? 'final' : 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 9.6 });
     const I = Sling.R3all(input()), slip = !won && Sling.slips(G.r).find(([, s]) => ['a', 'h', 'd'].every(k => s[k] === undefined || !USE[G.n].includes('g' + k) || Math.abs(s[k] / I[k] - 1) < 0.006) && (!s.side || s.side === G.side)); let t = won ? YES[G.n](F) : missed(F);
     if (slip && HINT[slip[0]]) t += ' ' + HINT[slip[0]]; Game.say(t, won ? 'win' : 'miss');
   }
@@ -223,40 +223,43 @@ const Slingshot = (() => {
 
   /* the video call from Mars, 200 by 140 units, drawn w wide with its corner at (a, b) */
   function call(x, a, b, w, t) {
-    const k = w / 200, m = G.mood, q = G.mt, hel = m === 'final';
+    const k = w / 200, m = G.mood, q = m === 'final' && reduce ? 60 : G.mt, end = m === 'final';
     x.save(); x.translate(a, b); x.scale(k, k); box(x, -5, -5, 210, 150, 13, '#1b2440', '#070b1c', 2.4); x.save(); box(x, 0, 0, 200, 140, 8, '#d5dee9', null); x.clip();
     /* the wall of the base: panels, a round window with Mars outside, a shelf */
     x.fillStyle = '#c3cfdd'; x.fillRect(0, 96, 200, 44); line(x, [[0, 96], [200, 96]], '#9fb0c5', 2); for (const v of [44, 156]) line(x, [[v, 0], [v, 96]], '#b7c5d6', 1.6);
-    oval(x, 30, 44, 25, 25, '#8d9db5', INK, 2); x.save(); x.beginPath(); x.arc(30, 44, 19, 0, TAU); x.fillStyle = '#f0b38a'; x.fill(); x.clip(); poly(x, [[8, 50], [18, 38, 28, 47], [38, 40, 52, 49], [52, 70], [8, 70]], '#d2683c', null); poly(x, [[8, 57], [24, 50, 34, 57], [44, 60, 52, 56], [52, 70], [8, 70]], '#a94a2a', null); oval(x, 38, 35, 3.4, 3.4, '#fff3d2', null); x.restore(); x.beginPath(); x.arc(30, 44, 19, 0, TAU); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke();
+    oval(x, 30, 44, 25, 25, '#8d9db5', INK, 2); x.save(); x.beginPath(); x.arc(30, 44, 19, 0, TAU); x.fillStyle = '#f0b38a'; x.fill(); x.clip(); if (end) orbitView(x, q); else { poly(x, [[8, 50], [18, 38, 28, 47], [38, 40, 52, 49], [52, 70], [8, 70]], '#d2683c', null); poly(x, [[8, 57], [24, 50, 34, 57], [44, 60, 52, 56], [52, 70], [8, 70]], '#a94a2a', null); oval(x, 38, 35, 3.4, 3.4, '#fff3d2', null); } x.restore(); x.beginPath(); x.arc(30, 44, 19, 0, TAU); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke();
     /* a poster: the way the coffee goes */
     box(x, 160, 20, 30, 40, 2, '#fff8e6', INK, 1.6); line(x, [[166, 52], [170, 34, 180, 40], [186, 44, 184, 28]], '#d9693a', 1.8); oval(x, 166, 52, 2.6, 2.6, '#2f79d3', null); oval(x, 184, 28, 2.6, 2.6, '#d2683c', null); line(x, [[164, 26], [174, 26]], '#8a94a6', 1.6);
-    if (hel) hatch(x, q);
     person(x, 100, t, m, q);
     /* the desk */
-    if (!hel) { box(x, -6, 122, 212, 26, 3, '#6d7f99', INK, 2); line(x, [[4, 127], [196, 127]], '#93a5bf', 1.6); }
+    if (!end) { box(x, -6, 122, 212, 26, 3, '#6d7f99', INK, 2); line(x, [[4, 127], [196, 127]], '#93a5bf', 1.6); }
     x.restore(); box(x, 0, 0, 200, 140, 8, null, '#0b1020', 2.2);
     /* its caption */
-    if (w > 130) { box(x, 5, 117, 88, 18, 5, '#0f1830', null); oval(x, 14, 126, 3.6, 3.6, Math.sin(t * 4) > -0.4 ? '#ff5a6a' : '#7c2f3c', null); txt(x, 'Mr. Li, Mars', 22, 126.8, { s: 11.5, w: 700, c: '#fff' }); }
+    if (w > 130) { box(x, 5, 117, end ? 104 : 88, 18, 5, '#0f1830', null); oval(x, 14, 126, 3.6, 3.6, Math.sin(t * 4) > -0.4 ? '#ff5a6a' : '#7c2f3c', null); txt(x, end ? 'Mr. Li, in orbit' : 'Mr. Li, Mars', 22, 126.8, { s: 11.5, w: 700, c: '#fff' }); }
     x.restore();
   }
-  /* the hatch in the ceiling where the coffee comes in */
-  function hatch(x, q) { const o = soft((q - 0.5) / 0.4); x.fillStyle = '#5b6b84'; x.fillRect(74, 0, 52, 5); box(x, 74 - 26 * o, 0, 26, 7, 1, '#8d9db5', INK, 1.5); box(x, 100 + 26 * o, 0, 26, 7, 1, '#8d9db5', INK, 1.5); }
-  const takeout = (x, a, b, turn, s = 1) => { x.save(); x.translate(a, b); x.rotate(turn); x.scale(s, s); poly(x, [[-9, -12], [9, -12], [6.6, 14], [-6.6, 14]], '#fdf8ee', INK, 1.7); poly(x, [[-8.3, -5], [8.3, -5], [7.1, 8], [-7.1, 8]], '#b8793f', INK, 1.2); box(x, -10.5, -16, 21, 4.6, 1.5, '#3c2a20', INK, 1.5); box(x, -8, -19, 16, 3.4, 1.4, '#3c2a20', INK, 1.3); x.restore(); };
+  /* the round window once he is in orbit himself: Mars turns by below, and the stars stand still */
+  function orbitView(x, q) { x.fillStyle = '#0d1430'; x.fillRect(8, 20, 46, 50); for (const [u, v, r] of [[18, 32, 0.9], [27, 28, 0.7], [36, 31, 1], [44, 37, 0.7], [22, 38, 0.6]]) oval(x, u, v, r, r, '#dfe8fb', null); const a = Math.min(q, 12) * 0.035; x.save(); x.translate(30, 92); oval(x, 0, 0, 47, 47, '#f3b48c', null); oval(x, 0, 0, 45.5, 45.5, '#d9713f', null); x.rotate(-a); for (const [g, d, u, v] of [[-1.9, 38, 9, 3], [-1.45, 41, 7, 2], [-1.62, 33, 12, 3], [-1.1, 39, 8, 2.6], [-0.8, 36, 7, 3]]) { x.save(); x.rotate(g + Math.PI / 2); oval(x, 0, -d, u, v, '#b9542c', null); x.restore(); } x.restore(); }
   /* where his hands are: [left of the picture, right of the picture], from the middle of his chest. A third and fourth number are the elbow, where the forearm points at us and looks short */
   const SH = [[-18.500, 82.500], [18.500, 82.500]], pose = P => P.map((h, i) => ({ H: [h[0], h[1]], bent: h.length > 2, E: h.length > 2 ? [h[2], h[3]] : Arms.elbow(SH[i], h, 26, 25, i ? 1 : -1)[0] }));
-  const POSE = Object.fromEntries(Object.entries({ rest: [[-29, 131], [29, 131]], wait: [[-29, 131], [28.500, 92, 41, 101]], tip: [[-29, 131], [47, 72]], watch: [[-29, 131], [28.500, 94, 41, 102.500]], win: [[-42, 47], [48, 49]], down: [[-29, 131], [45, 114, 41, 98]], miss: [[-21, 50], [21, 50]], hold: [[-10.500, 103], [10.500, 98]], sip: [[-11.500, 95], [11.500, 90]] }).map(([k, P]) => [k, pose(P)]));
+  const POSE = Object.fromEntries(Object.entries({ rest: [[-29, 131], [29, 131]], wait: [[-29, 131], [28.500, 92, 41, 101]], tip: [[-29, 131], [47, 72]], watch: [[-29, 131], [28.500, 94, 41, 102.500]], win: [[-42, 47], [48, 49]], down: [[-29, 131], [45, 114, 41, 98]], miss: [[-21, 50], [21, 50]], float: [[-41, 94], [41, 93]], reach: [[-41, 94], [47, 88]], hold: [[-10.500, 103], [10.500, 98]], lid: [[-10.500, 103], [9.500, 80]], pull: [[-10.500, 103], [40, 62]] }).map(([k, P]) => [k, pose(P)]));
+  /* the last delivery. He is in orbit too, so nothing falls: what is let go keeps its speed and its direction, and the coffee follows the lid out of the cup and draws itself into balls.
+     CATCH: he has the cup. LID: his fingers are on the lid, PULL: it is off, GO: he lets it go. FIRST and NEXT: coffee starts to come out, and the moment when that ball breaks free */
+  const CATCH = 1.8, LID = 2.75, PULL = 3.05, GO = 4.05, FIRST = [3.1, 4.2], NEXT = [4.35, 5.35], GULP = 4.85, HIT = 6.3, KEYS = [[1.1, 'float'], [CATCH - 0.15, 'reach'], [CATCH + 0.05, 'reach'], [2.3, 'hold'], [2.45, 'hold'], [LID - 0.03, 'lid'], [PULL, 'lid'], [PULL + 0.3, 'pull'], [GO + 0.15, 'pull'], [GO + 0.8, 'hold']];
+  /* here his elbows always hang: of the two places where the elbow can be, the lower one */
+  const LOW = {}, low = (A, j) => (LOW[A] = LOW[A] || POSE[A].map((p, i) => { const S = SH[i], d = [p.H[0] - S[0], p.H[1] - S[1]], l = Math.min(50, Math.hypot(...d)), m = (26 * 26 - 25 * 25 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, 26 * 26 - m * m)), u = [d[0] / l, d[1] / l]; return [1, -1].map(z => [S[0] + u[0] * m - u[1] * h * z, S[1] + u[1] * m + u[0] * h * z]).sort((a, b) => b[1] - a[1])[0]; }))[j];
   function hands(m, q, t) {
     const mx = (a, b, k) => a.map((v, i) => mix(v, b[i], k)), at = (A, B, k, out = 0) => A.map((p, i) => { /* out: a hand on its way up goes round the outside */ const H = mx(p.H, B[i].H, k), bent = p.bent || B[i].bent; H[0] += (i ? 1 : -1) * out * Math.sin(Math.PI * k); return { H, bent, E: bent ? mx(p.E, B[i].E, k) : Arms.elbow(SH[i], H, 26, 25, i ? 1 : -1)[0] }; });
     if (m === 'wait') { const c = q % 6.5; return at(POSE.wait, POSE.tip, soft((c - 2.4) / 0.5) * (1 - soft((c - 5) / 0.5))); }
-    if (m === 'final') return at(at(POSE.rest, POSE.hold, soft((q - 1.4) / 0.4)), POSE.sip, soft((q - 2.9) / 0.3) * (1 - soft((q - 4) / 0.5)));
+    if (m === 'final') { let i = 0; while (i < KEYS.length && KEYS[i][0] <= q) i++; if (!i || i === KEYS.length) { const A = KEYS[Math.max(0, i - 1)][1]; return POSE[A].map((p, j) => ({ H: [...p.H], E: low(A, j) })); } const [a, A] = KEYS[i - 1], [b, B] = KEYS[i], k = soft((q - a) / (b - a)); return POSE[A].map((p, j) => ({ H: mx(p.H, POSE[B][j].H, k), E: mx(low(A, j), low(B, j), k) })); }
     if (m === 'miss') return q < 0.34 ? at(POSE.watch, POSE.down, soft(q / 0.3)) : at(POSE.down, POSE.miss, soft((q - 0.38) / 0.35), 14);
     const P = at(m === 'watch' ? POSE.wait : POSE.watch, POSE[m] || POSE.watch, soft(q / 0.35), m === 'win' ? 10 : 0); if (m === 'win') { const b = 3.5 * Math.sin(q * 9) * soft(q / 0.35); for (const o of P) { o.H[1] += b; o.E[1] += b * 0.5; } } return P;
   }
   const L1 = 26, L2 = 25;
   const arms = (m, q, t) => hands(m, q, t).map((o, i) => ({ S: SH[i], E: o.E, H: o.H, s: i ? 1 : -1 }));
   function person(x, X, t, m, q) {
-    const A = arms(m, q, t), hel = m === 'final', bob = reduce ? 0 : Math.sin(t * 1.7) * 0.7, W = '#f3f6fb', G2 = '#c6d0e0';
-    x.save(); x.translate(X, bob); const c = m === 'wait' ? q % 6.5 : 0, tip = m === 'wait' ? soft((c - 2.9) / 0.4) * (1 - soft((c - 4.7) / 0.4)) : 0;
+    const A = arms(m, q, t), end = m === 'final', bob = reduce ? 0 : end ? 0 : Math.sin(t * 1.7) * 0.7, W = '#f3f6fb', G2 = '#c6d0e0';
+    x.save(); if (end && !reduce) { /* he drifts a little, about his middle */ x.translate(X + 1.6 * Math.sin(q * 0.9), 100 + 1.5 * Math.sin(q * 0.7)); x.rotate(0.03 * Math.sin(q * 0.8)); x.translate(0, -100); } else x.translate(X, bob); const c = m === 'wait' ? q % 6.5 : 0, tip = m === 'wait' ? soft((c - 2.9) / 0.4) * (1 - soft((c - 4.7) / 0.4)) : 0;
     /* a slim suit: the sleeve runs into the shoulder with no edge between them, a grey ring at the wrist */
     /* fist: what his hand closes round (see Arms.grip); with none, an open hand */
     const R = 14.500, RED = '#e5384f', arm = (o, fist) => { const l = Math.hypot(o.H[0] - o.E[0], o.H[1] - o.E[1]) || 1, u = [(o.H[0] - o.E[0]) / l, (o.H[1] - o.E[1]) / l], n = [-u[1], u[0]], at = z => [o.H[0] - u[0] * z, o.H[1] - u[1] * z], ce = fist ? 7.500 : 5.500, end = Math.min(ce + 1, l * 0.8), c = at(ce);
@@ -267,25 +270,30 @@ const Slingshot = (() => {
     const front = m !== 'win' && m !== 'miss';
     /* suit, neck ring, pack straps, belt */
     poly(x, [[-9, 74], [-19, 74.5, -23.5, 82], [-23.5, 98, -20, 118], [-21, 150], [21, 150], [20, 118], [23.5, 98, 23.5, 82], [19, 74.5, 9, 74]], W, INK, 1.7); poly(x, [[14, 79], [21, 84, 21.5, 92], [20.5, 106, 18.3, 119], [19, 148], [13.5, 148], [14.5, 112, 14, 79]], G2, null); for (const d of [-1, 1]) line(x, [[d * 10.5, 77], [d * 12, 100, d * 12, 119]], '#5e6a83', 2.8); poly(x, [[-20.4, 118], [20.4, 118], [20.8, 123.500], [-20.8, 123.500]], '#5e6a83', INK, 1.3); box(x, -4, 117.500, 8, 6.500, 1.200, '#d5dbe6', INK, 1.1); box(x, -8, 95, 16, 10.5, 2.4, '#5e6a83', INK, 1.3); for (const [u, k] of [[-4.2, '#ff5a6a'], [0, '#ffd23f'], [4.2, '#3ddc84']]) oval(x, u, 100.2, 1.5, 1.5, k, null);
-    if (!hel) { People.limb(x, [[0, 76], [0, 66]], 13.5, 13.5, People.SKIN, INK, 1.4); box(x, -12, 72.5, 24, 6.5, 3.2, '#7f8ba3', INK, 1.5); }
-    const look = m === 'miss' ? 2 : 0; if (hel && q >= 3.9) People.turn(Ink.dark(x), 0, 51, 19, 1, { li: true, smile: -0.75 }); else People.head(Ink.dark(x), 0, 51 + look, 19, 0, { li: true, mood: m === 'miss' || hel && q > 3.2 ? 'wow' : m === 'watch' || tip > 0.5 ? 'flat' : 'smile' });
-    if (hel) { /* the helmet he forgot about */ box(x, -15, 72, 30, 8, 3.6, '#7f8ba3', INK, 1.6); oval(x, 0, 46, 33.5, 32.5, 'rgba(190,225,255,.2)', INK, 2.2); x.beginPath(); x.ellipse(0, 46, 31.3, 30.3, 0, 0, TAU); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 1.5; x.stroke(); line(x, [[-25.5, 35], [-21, 24.500, -11, 19.500]], '#fff', 3); for (const d of [-1, 1]) oval(x, d * 33.5, 47, 3.4, 7, '#7f8ba3', INK, 1.5); }
+    { People.limb(x, [[0, 76], [0, 66]], 13.5, 13.5, People.SKIN, INK, 1.4); box(x, -12, 72.5, 24, 6.5, 3.2, '#7f8ba3', INK, 1.5); }
+    const look = m === 'miss' ? 2 : 0; People.head(Ink.dark(x), 0, 51 + look, 19, 0, { li: true, air: end, mood: end ? q > 3.3 && q < GULP + 0.08 || q > HIT - 0.45 && q < HIT + 0.9 ? 'wow' : 'smile' : m === 'miss' ? 'wow' : m === 'watch' || tip > 0.5 ? 'flat' : 'smile' });
     const cup = turn => ({ d: -1, turn, draw: Arms.mug(RED, { line: INK, top: '#f6d5d8' }) });
     if (!front) { if (m === 'win') { arm(A[0]); arm(A[1], cup(0.05 * Math.sin(q * 9))); } else if (q < 0.34) { arm(A[0]); arm(A[1], cup(0)); } else { /* he has put the mug down on the desk, and his hand lets go */ const k = R / 19 * 1.2; x.save(); x.translate(...POSE.down[1].H); x.scale(-k, k); Arms.mug(RED, { line: INK, top: '#f6d5d8' })(x, 1.500 / k); x.restore(); A.forEach(o => arm(o)); } x.restore(); return; }
     /* what he holds goes behind his fingers */
-    if (hel) { const [l, r] = [A[0].H, A[1].H], come = clamp((q - 0.8) / 0.95, 0, 1), px = (l[0] + r[0]) / 2, up = soft((q - 2.9) / 0.3) * (1 - soft((q - 4) / 0.5)), py = (l[1] + r[1]) / 2 - 1 - 4 * up + 6 * soft((q - 4) / 0.5), y = q < 1.75 ? mix(-22, py, come) : py, tl = q < 1.75 ? 0.16 * Math.sin(q * 5) : 0.5 * up;
-      if (q < 2.05) { const fa = 1 - soft((q - 1.75) / 0.3), pw = 25; x.save(); x.globalAlpha = fa; for (const d of [-1, -0.34, 0.34, 1]) line(x, [[d * pw, y - 42], [0, y - 17]], INK, 1.1); poly(x, [[-pw, y - 42], [-pw, y - 68, 0, y - 69], [pw, y - 68, pw, y - 42], [pw * 0.66, y - 48, pw * 0.34, y - 42], [0, y - 48, -pw * 0.34, y - 42], [-pw * 0.66, y - 48, -pw, y - 42]], '#e5384f', INK, 1.7); poly(x, [[-pw * 0.34, y - 42], [-pw * 0.4, y - 64, 0, y - 69], [pw * 0.4, y - 64, pw * 0.34, y - 42], [0, y - 48, -pw * 0.34, y - 42]], '#fff', INK, 1.4); x.restore(); }
-      takeout(x, px, y, tl, 1.05); /* open hands until the cup lands, then his fingers close round it from both sides */
-      if (q < 1.68) A.forEach(o => arm(o)); else { arm(A[1], { d: -1, len: 6.800, turn: -tl }); arm(A[0], { d: 1, len: 6.800, turn: tl }); }
-      /* bonk: the lid hits the outside of the glass, and the coffee splashes over it and runs down */
-      if (q > 3.2) { const b = q - 3.2, g = soft(b / 0.12), d = soft((b - 0.2) / 2.2), C = '#7a4526', E2 = '#3a1d0d'; x.save(); x.translate(25, 63); x.scale(0.92 * g, 0.92 * g);
-        poly(x, [[-17, 2], [-22, -4, -14, -6], [-17, -14, -8, -10], [-6, -20, 1, -12], [8, -19, 9, -9], [18, -10, 13, -2], [17, 5, 8, 6], [4, 11, -2, 7], [-10, 11, -17, 2]], C, E2, 1.5); for (const [u, v, k] of [[-24, -9, 1.9], [-15, -18, 1.5], [6, -22, 2.1], [17, -14, 1.6]]) oval(x, u, v, k, k, C, E2, 1); line(x, [[-10, -5], [-6, -9, 0, -8]], '#c08a5c', 2); x.restore();
-        for (const [u, v, l, w] of [[14, 66, 12, 3.8], [22, 68, 25, 4.6], [31, 66, 17, 4]]) { const e = v + l * d; line(x, [[u, v], [u, e]], E2, w + 2.2); line(x, [[u, v], [u, e]], C, w); oval(x, u, e, w * 0.75, w * 0.95, C, E2, 1); } line(x, [[18, 65], [32, 64]], C, 6);
-        /* drops fly off, away from the helmet */
-        if (b < 0.7) for (let i = 0; i < 9; i++) { const a = -2.9 + i * 0.33, z = 14 + 62 * b, u = 25 + z * Math.cos(a), v = 63 + z * Math.sin(a) * 0.8 + 60 * b * b; oval(x, u, v, 2.4, 2.9, C, E2, 1); }
-        if (b < 0.95) { const k = soft(b / 0.1), a = 62, y = 30; x.save(); x.translate(a, y); x.scale(k, k); x.rotate(0.12); poly(x, Array.from({ length: 18 }, (_, i) => { const g2 = i * TAU / 18, z = i % 2 ? 17 : 26; return [z * 1.35 * Math.cos(g2), z * Math.sin(g2)]; }), '#ffd60a', INK, 1.8); txt(x, 'BONK!', 0, 1, { a: 'center', s: 13.5, w: 800, c: INK }); x.restore(); } }
+    if (end) { const [l, r] = [A[0].H, A[1].H], S = 1.05, both = soft((q - 2.05) / 0.25), alone = q >= 2.4; /* the cup comes straight in from the right at one speed, turning at one rate, until his right hand has it. Then it goes with his hands */
+      const c1 = [r[0] - 10.5, r[1] + 1.5], c2 = [l[0] + 10.5, l[1] - 3.5], c = q < CATCH ? [c1[0] + (CATCH - q) * 78, c1[1] + (CATCH - q) * 9] : alone ? c2 : [mix(c1[0], c2[0], both), mix(c1[1], c2[1], both)], turn = q < CATCH ? -0.9 * (CATCH - q) : 0, open = q >= PULL, mouth = [c2[0], c2[1] - 12.3 * S];
+      if (q > 0.3) Coffee.takeout(x, c[0], c[1], turn, S, { open, full: q < NEXT[1] }); /* the lid: between his fingers, then on its own, slowly turning */ const off = q < GO ? [r[0] + 1, r[1] - 3.4] : [41, 58.6], free = q - GO, lp = q < GO ? off : [off[0] + 5.5 * free, off[1] - 4.2 * free], lt = q < GO ? 0.5 * soft((q - PULL) / 0.3) : 0.5 + 0.8 * free;
+      if (open) Coffee.lid(x, lp[0], lp[1], lt, S);
+      if (q >= CATCH - 0.03 && q < 2.45) arm(A[1], { d: -1, len: 6.8 }); else if (q >= LID - 0.03 && q < GO) arm(A[1], { d: -1, len: 3.4 }); else if (q >= GO + 0.78) arm(A[1], { d: -1, len: 6.8 }); else arm(A[1]);
+      if (q < 2.27) arm(A[0]); else arm(A[0], { d: 1, len: 6.8 });
+      if (q > PULL) floats(x, q, mouth);
     } else { arm(A[0]); arm(A[1], cup(0)); }
     x.restore();
+  }
+
+  /* the coffee in the air. Free of the cup, each ball keeps going in a straight line at its own speed */
+  function floats(x, q, M) {
+    const go = (from, p, v) => { const s = q - from; return [p[0] + v[0] * s, p[1] + v[1] * s]; }, w = 16, y1 = s => M[1] - 2 - 15.5 * s;
+    /* small drops that the lid took along, then two that break off with each ball */
+    for (const [T, a, b, u, v, r] of [[PULL + 0.12, 7, 0, 13, -9, 1.7], [PULL + 0.18, 12, -5, 9, -14, 1.2], [PULL + 0.2, 4, -2, 17, -3, 1.4], [FIRST[1], -2, -5, -9.5, -3.5, 2.6], [FIRST[1], 2, -8, 10, -2, 2], [NEXT[1], 2, -6, 7.5, -1.5, 2.8], [NEXT[1], -2, -9, -7, -5, 1.9]]) if (q > T) { const [e, f2] = go(T, [M[0] + a, M[1] + b], [u, v]); r > 1.8 ? Coffee.blob(x, e, f2, r, q, { seed: a, amp: 0.16 * Math.exp(-(q - T) * 0.5) }) : Coffee.drop(x, e, f2, r); }
+    const ball = ([t0, t1], r, till, v, seed) => { if (q < t0 || q >= till) return; const s = q - t0, c = [M[0], M[1] - 1 - v * s], z = r * Math.min(1, 0.35 + s / (t1 - t0)); if (q < t1) Coffee.tongue(x, M[0], M[1], w, c, z, q); else Coffee.blob(x, c[0], c[1], r * (1 - 0.8 * soft((q - till + 0.2) / 0.2)), q, { seed, amp: 0.2 * Math.exp(-(q - t1) * 0.6) }); };
+    /* the first one goes into his mouth, the second one finds his glasses */
+    ball(FIRST, 5.4, GULP, 15.5, 0); if (q < HIT) ball(NEXT, 8.6, HIT + 0.2, 18.5, 2); else { const k = clamp((q - HIT) / 0.35, 0, 1); Coffee.splat(x, mix(M[0], -7, soft(k)), mix(M[1] - 1 - 18.5 * (HIT - NEXT[0]), 50, soft(k)), 11.5, k); }
   }
 
   /* ---------- the picture */
@@ -353,7 +361,8 @@ const Slingshot = (() => {
       else if (n === 2) { const away = G.st === 'over' && (G.won || !sp || sp[0] < -30 || sp[0] > W + 30 || sp[1] > H + 30); if (G.st !== 'set' && G.p) lab(`${away ? 'Very far away, from Earth' : 'Measured from Earth'}: ${f(away ? I0() : sv, 1)} km/s`, W - 12, nar ? H - 12 : H - 14, { ...o, s: nar ? 12.5 : 15 }); }
       else if (G.st !== 'set' || n === 0) { lab(`Speed: ${f(s, 2)} km/s`, W - 12, Y - g2, o); lab(`Altitude: ${km(Math.max(0, alt))} km`, W - 12, Y, o); if (n === 4 && G.st !== 'set' && /win|late|early/.test(G.F.k) && (G.ph === 'out' || G.st === 'over')) lab(`Lap: ${f(G.F.T * Math.min(1, G.st === 'over' ? 1 : G.t / 6), 1)} h`, W - 12, Y - 2 * g2, { ...o, c: G.won ? '#b8ffd6' : '#fff' }); } }
     /* Mr. Li on the screen. For the last delivery his window grows */
-    { const big = G.mood === 'final' ? soft(G.mt / 0.7) * (1 - soft((G.mt - 8.5) / 0.7)) : 0, w0 = nar ? 104 : 184, w = mix(w0, Math.min(W * 0.62, (H - 90) / 0.74), big), a = mix(12, (W - w) / 2, big), b = mix(H - w0 * 0.7 - 12, (H - w * 0.7) / 2 + 14, big); call(x, a, b, w, time); if (big > 0.9 && G.mt > 4.8) Ink.say(x, 'Right. The helmet.', a + w * 0.62, b + w * 0.36, W, H, { side: 1, s: nar ? 13 : 16, top: 60, gap: 10 }); }
+    { const last = G.mood === 'final', q = reduce ? 60 : G.mt, big = last ? soft(q / 0.7) : 0, w0 = nar ? 104 : 184, w = mix(w0, Math.min(W * 0.62, (H - 90) / 0.74), big), a = mix(12, (W - w) / 2, big), b = mix(H - w0 * 0.7 - 12, (H - w * 0.7) / 2 - (nar ? 6 : 8), big); call(x, a, b, w, time); if (last && q > HIT + 0.9) Ink.say(x, 'My coffee is in orbit too.', a + w * 0.585, b + w * 0.29, W, H, { side: 1, s: nar ? 13 : 16, top: 60, gap: 10 });
+      if (last && dt && !reduce) for (const [T, s, o] of [[CATCH, 'pad', { gain: 0.6 }], [PULL, 'pad', { k: 1, gain: 0.8 }], [GULP - 0.2, 'sip', { gain: 0.8 }], [HIT, 'splat', { gain: 0.7 }]]) if (q >= T && q - dt < T) Sfx.play(s, o); }
     Game.banner(x, W, nar);
   }
   const I0 = () => G.F.c.far2 > 0 ? Math.sqrt(G.F.c.far2) : 0;
@@ -370,7 +379,7 @@ const Slingshot = (() => {
   function setup() {
     $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('gside').querySelectorAll('button').forEach(b => { b.onclick = () => { if (G.st === 'fly') return; if (G.st === 'over' && !G.won) { G.past = G.trail; ready(); } side(b.dataset.v); }; });
     $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; for (const id of ['ga', 'gh', 'gd']) $(id).addEventListener('input', () => { if (G.st === 'over' && !G.won) { if (G.trail.length > 2) G.past = G.trail; ready(); } });
-    pick = OnPic('gside', 'c3', { back: WAY(-1), front: WAY(1) }); start(0); Game.setup({ canvas: 'c3', aria: 'A planet in space, a probe shaped like a coffee cup, the gate or lane it has to reach, and Mr. Li on a video call from Mars.', draw, leave() { pick(null); Sfx.cut(); if (G.st !== 'set') ready(); } });
+    pick = OnPic('gside', 'c3', { back: WAY(-1), front: WAY(1) }); Sfx.use('pad', 'sip', 'splat'); start(0); Game.setup({ canvas: 'c3', aria: 'A planet in space, a probe shaped like a coffee cup, the gate or lane it has to reach, and Mr. Li on a video call from Mars.', draw, leave() { pick(null); Sfx.cut(); if (G.st !== 'set') ready(); } });
   }
   return { G, setup, start, go, ready, draw, input, call, arms, L1, L2, side };
 })();

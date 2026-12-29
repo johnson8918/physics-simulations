@@ -1,6 +1,8 @@
 /* Streets to drive along, seen from the side: the same shops, houses, hills and road as in Mr. Li vs. the Wall (airbag.js), for any page. Load after kit.js and game.js.
    Street.street(x, W, top, gy, H, k, n, move)   the whole view, painted once and kept. gy: where the wheels stand, H: the lowest edge, k: how large (pixels to a centimetre of the street), move: how far the car has gone, in cm (0: it stands still)
                                                  n: 0 a shopping street, 1 a road past the woods, 2 houses, 3 the shopping street with the poutine truck
+   Street.street(..., bare, o)                   the same street, followed by the view. o.pan: how many pixels the view has moved on, 0: nothing changes. o.fade: 0 to 1, how much of the far city has turned into hills
+                                                 o.tail { at, w, key, paint(c, b, u, h) }: from at (pixels from the left edge, before the view moves) the street ends and paint draws what comes then, once, w wide. b: the ground, u: the scale of the houses. Street.edge says where a house ends
    Street.cup(x, a, b, k, tilt, full)            a take-out coffee cup standing on (a, b), k pixels to a centimetre
    Street.tree, shop, house, lamp, cloud, pine   the pieces */
 const Street = (() => {
@@ -107,20 +109,23 @@ const Street = (() => {
       for (let i = 0; i < W; i += 40 * u) R(c, i + 6 * u, b - 19 * u, 4 * u, 19 * u, '#8b98a9', E1, 1); R(c, -4, b - 23 * u, W + 8, 9 * u, '#cfd7e0', E1, 1.4); c.strokeStyle = '#9aa7b6'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, b - 18.5 * u); c.lineTo(W, b - 18.5 * u); c.stroke(); }
     else { const m = Math.max(1, Math.round(W / (150 * u))), w = W / m; for (let i = 0; i < m; i++) lot(c, i * w, b - 2 * u, w, i, u); }
   }
-  function street(x, W, top, gy, H, k, n, move, bare) { /* bare: the highway without its signs */
-    const S = SKY[n], u = k / 1.75, h = gy - top, W2 = W * 1.6; S.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, top + h * i / S.length, W, h / S.length + 1); });
+  /* the first place from px on where one house or shop ends and the next begins */
+  function edge(W, k, n, move, from) { const u = k / 1.75, W2 = W * 1.6, m = Math.max(1, Math.round(W2 / ((n === 2 ? 150 : 112) * u))), w = W2 / m, d = ((move * k * 0.55 % W2) + W2) % W2; let j = Math.ceil((from + d) / w); while (n === 3 && ((j % m) + m) % m % 3 === 2) j++; return j * w - d + (n === 2 ? 5.5 * u : 0); }
+  function street(x, W, top, gy, H, k, n, move, bare, o = {}) { /* bare: the highway without its signs */
+    const pan = o.pan || 0, fade = n === 2 || n === 1 ? 0 : o.fade || 0, T = o.tail, S = SKY[n], u = k / 1.75, h = gy - top, W2 = W * 1.6, paintSky = Q => Q.forEach((q, i) => { x.fillStyle = q; x.fillRect(0, top + h * i / Q.length, W, h / Q.length + 1); }); paintSky(S); if (fade) { x.save(); x.globalAlpha *= fade; paintSky(SKY[2]); x.restore(); }
     const layer = (name, tall, y, paint, off) => { const s = Game.sheet(x, name, [n, W, k.toFixed(3), bare ? 1 : 0].join(), W2, tall, paint), d = ((off % W2) + W2) % W2; x.drawImage(s, -d, y, W2, tall); if (d > W2 - W) x.drawImage(s, W2 - d, y, W2, tall); };
-    layer('stsky', 60, top, c => { for (const [i, j, s] of [[0.3, 24, 0.62], [0.52, 34, 0.5], [0.72, 22, 0.68], [0.92, 36, 0.52]]) cloud(c, W2 * i, j, s * clamp(u, 0.6, 1.1)); }, move * k * 0.04);
-    layer('stfar', h, top, c => far(c, W2, h - 6 * u, u, n), move * k * 0.16);
+    layer('stsky', 60, top, c => { for (const [i, j, s] of [[0.3, 24, 0.62], [0.52, 34, 0.5], [0.72, 22, 0.68], [0.92, 36, 0.52]]) cloud(c, W2 * i, j, s * clamp(u, 0.6, 1.1)); }, move * k * 0.04 + pan * 0.07);
+    const df = move * k * 0.16 + pan * 0.29; if (fade < 1) { x.save(); x.globalAlpha *= 1 - fade; layer('stfar', h, top, c => far(c, W2, h - 6 * u, u, n), df); x.restore(); } if (fade) { x.save(); x.globalAlpha *= fade; layer('stfar2', h, top, c => far(c, W2, h - 6 * u, u, 2), df); x.restore(); }
     const b = 15 * k; x.fillStyle = ['#c9c6bd', '#9cc28a', '#a3c78f', '#cbc2b3'][n]; x.fillRect(0, gy - b, W, b + 2); /* sidewalk or grass */
-    layer('stnear', h, top, c => near(c, W2, h - b + 3 * u, u, n, bare), move * k * 0.55);
+    const cut = T ? T.at - pan : W; if (cut < W) { x.fillStyle = '#a3c78f'; x.fillRect(Math.max(0, cut), gy - b, W, b + 2); } x.save(); if (cut < W) { x.beginPath(); x.rect(0, top - 2, Math.max(0, cut), h + 4); x.clip(); } if (cut > 0) layer('stnear', h, top, c => near(c, W2, h - b + 3 * u, u, n, bare), move * k * 0.55 + pan); x.restore();
+    if (cut < W) x.drawImage(Game.sheet(x, 'sttail', [T.key, n, W, k.toFixed(3)].join(), T.w, h, c => T.paint(c, h - b + 3 * u, u, h)), cut, top, T.w, h);
     x.fillStyle = ['#6d7480', '#666d78', '#747a84', '#6c6f78'][n]; x.fillRect(0, gy - 0.6 * k, W, H - gy + k);
     /* the edge of the road: a curb in slabs, or gravel along the highway, and a little wear in the pavement beside it */
-    const eh = Math.ceil(7.4 * k); x.drawImage(Game.sheet(x, 'stedge', [n, W, k.toFixed(3)].join(), W, eh, c => { const y = 2.8 * k; c.fillStyle = ['#a8a59c', '#7fa86f', '#86ad75', '#a89f90'][n]; c.fillRect(0, 0, W, y);
+    const eh = Math.ceil(7.4 * k), ep = ((pan % W) + W) % W; for (const q of ep ? [-ep, W - ep] : [0]) x.drawImage(Game.sheet(x, 'stedge', [n, W, k.toFixed(3)].join(), W, eh, c => { const y = 2.8 * k; c.fillStyle = ['#a8a59c', '#7fa86f', '#86ad75', '#a89f90'][n]; c.fillRect(0, 0, W, y);
       if (n === 1) { c.fillStyle = '#a9a391'; c.fillRect(0, 1.3 * k, W, y - 1.3 * k); for (let i = 0; i < W; i += 5 * k) { c.fillStyle = rand(i) > 0.5 ? '#8f8a7a' : '#c0baa8'; c.fillRect(i + 3 * k * rand(i + 1), (1.5 + 0.9 * rand(i + 2)) * k, Math.max(1, 0.5 * k), Math.max(1, 0.4 * k)); } for (let i = 0; i < W; i += 7 * k) { const a = i + 4 * k * rand(i); c.strokeStyle = '#6b9560'; c.lineWidth = Math.max(0.8, 0.35 * k); c.beginPath(); c.moveTo(a - 0.7 * k, 0.3 * k); c.lineTo(a, 1.5 * k); c.lineTo(a + 0.6 * k, 0.1 * k); c.stroke(); } }
       else { c.fillStyle = '#d3d0c8'; c.fillRect(0, y - 1.7 * k, W, 0.8 * k); c.fillStyle = '#b3b0a7'; c.fillRect(0, y - 0.9 * k, W, 0.9 * k); c.fillStyle = '#8e8c85'; for (let i = 14 * k; i < W; i += 30 * k) c.fillRect(i, y - 1.7 * k, Math.max(0.8, 0.3 * k), 1.7 * k); }
-      c.fillStyle = 'rgba(30,36,46,.16)'; c.fillRect(0, y, W, 1.1 * k); for (let i = 0; i < W; i += 6 * k) { c.fillStyle = rand(i + 4) > 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(20,26,36,.13)'; c.fillRect(i + 5 * k * rand(i + 5), y + (1.4 + 2.6 * rand(i + 6)) * k, Math.max(1, 0.7 * k), Math.max(1, 0.4 * k)); } }), 0, gy - 3.4 * k, W, eh); line(x, [[0, gy - 0.6 * k], [W, gy - 0.6 * k]], '#4d545f', 1.6);
+      c.fillStyle = 'rgba(30,36,46,.16)'; c.fillRect(0, y, W, 1.1 * k); for (let i = 0; i < W; i += 6 * k) { c.fillStyle = rand(i + 4) > 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(20,26,36,.13)'; c.fillRect(i + 5 * k * rand(i + 5), y + (1.4 + 2.6 * rand(i + 6)) * k, Math.max(1, 0.7 * k), Math.max(1, 0.4 * k)); } }), q, gy - 3.4 * k, W, eh); line(x, [[0, gy - 0.6 * k], [W, gy - 0.6 * k]], '#4d545f', 1.6);
   }
   function cup(x, a, b, k, tilt, full = 1) { x.save(); x.translate(a, b); x.rotate(tilt); x.scale(k, k); const P = (d, q, w) => { const p = Game.path(d); if (q) { x.fillStyle = q; x.fill(p); } x.strokeStyle = INK; x.lineWidth = w; x.lineJoin = x.lineCap = 'round'; x.stroke(p); }; P('M-3.6 0L-4.600-10.500H4.600L3.600 0Z', '#fff', 1.1); P('M-4.200-7.600H4.200L3.800-3H-3.800Z', '#b0713e', 0.8); if (full) P('M-5.200-13H5.200V-10.200H-5.200Z', '#7b4a28', 1); x.restore(); }
-  return { street, cup, tree, shop, house, lamp, cloud, pine, truck };
+  return { street, edge, cup, tree, shop, house, lamp, cloud, pine, truck };
 })();

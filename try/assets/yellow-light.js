@@ -82,11 +82,18 @@ const YellowLight = (() => {
   /* the farthest he gets: past the line he stamps on the brake, and in front of the moose sooner */
   const LIMIT = r => r.L + (r.n === 6 ? 3.2 : r.n === 1 ? 99 : Math.min(7, G.room || 7));
 
+  /* where a miss ends (detours.js): too short, geese overtake him. Too far, a car wash. Much too far, Quebec. Nothing: he stays in the picture, and the coffee comes down the windshield. A level of the other book says what it is with kind: 'stop', 'late' or 'none' */
+  const KIND = ['none', 'speed', 'stop', 'late', 'stop', 'stop', 'none'], kindOf = () => own().kind || (BOOK.levels ? 'none' : KIND[G.n]);
+  function detour(m) { const q = kindOf(); if (q === 'none' || G.won) return ''; if (m < 0) return 'geese'; if (q === 'late') return ''; if (q === 'speed') return m < 5 ? 'wash' : 'quebec'; return G.film.hard ? m < 20 ? 'wash' : 'quebec' : ''; }
+  const gapWords = m => own().gap ? own().gap(m) : G.n === 1 ? `${f(Math.abs(m), 1)} m/s too ${m > 0 ? 'fast' : 'slow'}` : G.n === 5 ? `${f(Math.abs(m), 1)} m too ${m > 0 ? 'late' : 'early'}` : `${f(Math.abs(m), 1)} m ${m > 0 ? 'past the line' : G.n === 3 ? 'from the line' : 'short of the line'}`;
+  /* what the picture needs of the detour: moves the street, and tells where the car is */
+  function follow(W, V, foot, top, h, street) { if (G.st !== 'over' || !G.gag) return null; const s = where(G.film, G.film.T), e = V.px(s.x); return Detour.view(G.gag, G.end, { ...street, W, k: V.k, nose: e, v: Math.min(s.v * V.m, W * 0.5), gy: V.gy, foot, low: top + h, key: [G.n, W, e.toFixed(1), G.gag].join() }); }
+
   /* ---------- the words */
   const YES = ['Got it! Right back on the roof it goes.', 'Smooth! Exactly the speed he wanted.', 'Perfect stop! The coffee didn’t even wobble.', 'Green, just in time! He didn’t even have to stop.', 'Right on the line!', 'Exactly at the limit, right at the sign.', 'He stopped in time. The moose says thanks.'];
   function verdict() {
     const r = G.r, v = G.val, m = miss(r, v), s = Math.abs(m), slip = slips(r).find(([z]) => Math.abs(z / v - 1) < 0.012), D = f(s, 1) + ' m', hint = w => ' ' + (slip ? slip[1] : w);
-    G.won = wins(r, v); G.st = 'over'; G.end = 0; Game.done(G.won);
+    G.won = wins(r, v); G.st = 'over'; G.end = 0; G.gag = typeof Detour !== 'undefined' ? detour(m) : ''; Game.done(G.won);
     /* the last level is won: the bell, time to read the whole trip, then the You did it! screen, which gives the trip in one line */
     if (G.won && G.n === LV.length - 1 && window.Over) { const q = BOOK.sum ? BOOK.sum() : (q => `Distance ${f(q.d, 0)} m, displacement ${f(q.S, 0)} m [forwards]`)(trip()); Over.end({ won: true, after: 12, score: q }); }
     const p = own(), no = p.no ? { [G.n]: () => p.no(r, v, m, D, hint) } : [() => v > r.far ? `He turned around at ${r.far} m, so he can’t be past that.` : 'No coffee here.' + hint(`He drove ${r.d} m in total. How much of that was the drive back?`), () => (m > 0 ? `Too fast! He got up to ${f(r.vi + v * r.T)} m/s.` : `Too slow! He only got up to ${f(r.vi + v * r.T)} m/s.`) + hint(''), () => (m > 0 ? `He braked too late. At that rate he’d stop ${D} past the line.` : `He braked too early and stopped ${D} short.`) + hint(''), () => (m > 0 ? 'Too early! The light is still red.' : `The light is green, but he’s still ${D} away.`) + hint(''), () => (m > 0 ? `Not enough! At that rate he’d stop ${D} past the line.` : `Too hard! He stopped ${D} short.`) + hint(''), () => (m > 0 ? `He was still too fast at the sign.` : `He was slow enough ${D} too early.`) + hint(''), () => (m > 0 ? 'Too gentle! The moose wants a word with him.' : `Too hard! He stopped ${D} early, and the moose got curious.`) + hint('')];
@@ -107,11 +114,12 @@ const YellowLight = (() => {
     G.bad = [k, 1.2]; Game.no(out === step.find ? `That one has no ${NAME[out].replace('the ', '')} in it, and that’s what you’re looking for.` : r.n === 6 && out !== 't' && !BOOK.levels ? 'The time you have is his reaction. Nobody knows how long he brakes.' : `That one needs ${NAME[need]}. It isn’t given, and it isn’t what you’re looking for.`);
   }
   /* every ending plays to its end before Try again or Next level shows (Mr. Li, Dec 28) */
-  const playing = () => G.st === 'over' && G.end < (G.won ? G.n === 6 ? 6 : G.n ? 1.3 : 2.1 : own().over || (G.n === 6 ? 2.2 : G.n ? 3.1 : 0.6));
+  const playing = () => G.st === 'over' && G.end < (G.won ? G.n === 6 ? 6 : G.n ? 1.3 : 2.1 : /* a miss: every try is free, so Try again comes as soon as the miss is clear, and a press ends the joke (Dec 29) */ own().over || (G.n === 6 ? 1.4 : G.n ? 0.9 : 0.6));
   function go() {
     if (G.st === 'drive' || playing()) return; if (G.st === 'over') return G.won ? start((G.n + 1) % 7) : G.n || own().over ? ready() : start(0) /* the cup on the road showed him the place, so the next try has new numbers */; if (G.st === 'pick') return Game.no('First tap the equation that fits.');
     const r = G.r; G.val = val(); G.st = 'drive'; G.t = 0; G.film = r.n || own().plan ? plan(r, G.val) : { T: 4.3 };
     if (r.n && !own().plan) { /* where he ends, and when: a stop past the limit, or a red light */ const p = G.film, lim = r.n === 3 && miss(r, G.val) > tol(r) ? r.L - 0.2 : LIMIT(r); if (r.n !== 1 && where(p, p.T).x > lim) { let lo = 0, hi = p.T; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; where(p, m).x > lim ? hi = m : lo = m; } p.T = hi; p.hard = 1; } }
+    if (r.n === 1 && !own().plan) { /* much too fast: the drive ends where he leaves the picture. From there the view follows him */ const p = G.film, lim = r.L + (G.room || 7); if (where(p, p.T).x > lim) { let lo = 0, hi = p.T; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; where(p, m).x > lim ? hi = m : lo = m; } p.T = hi; } }
     Game.say(own().going || ['Off to the parking lot, and back again...', 'Gently on the gas...', 'Here he goes...', 'Foot off the gas...', 'On the brake...', 'He can’t see his speed...', 'Moose!'][G.n]);
   }
 
@@ -124,7 +132,7 @@ const YellowLight = (() => {
   const WF = flip([[1.27, 0.95], [1.5, 1.36, 1.74, 1.49], [2.0, 1.565, 2.56, 1.57], [2.56, 0.95]]), WR = flip([[2.68, 0.95], [2.68, 1.57], [3.02, 1.55, 3.18, 1.46], [3.42, 1.26, 3.62, 0.95]]);
   const SHELL = flip([[0.05, 0.3], [-0.02, 0.36, 0.0, 0.52], [0.0, 0.74, 0.16, 0.8], [0.6, 0.93, 1.1, 0.97], [1.38, 1.44, 1.72, 1.58], [2.3, 1.72, 3.12, 1.61], [3.52, 1.48, 3.84, 1.0], [4.12, 0.96, 4.18, 0.78], [4.24, 0.56, 4.2, 0.3], [3.74, 0.24], [3.74, 0.6, 3.36, 0.72], [2.98, 0.6, 2.98, 0.24], [1.24, 0.24], [1.24, 0.6, 0.86, 0.72], [0.48, 0.6, 0.48, 0.24]]);
   const NOSE = 4.23, LEN = 4.32, RED = '#cf4d3f', LOW = '#a63a30', EDGE = '#7a2620', ROOF = [1.86, 1.645];
-  /* o: { turn: how far the wheels have rolled, in metres, brake, mood, look, moose: 0 to 1, cup: draws what is on the roof, left: true when it drives to the left } */
+  /* o: { open: the windows are down, inside: draws in the car, in front of him, foam: a cap of it on his head, turn: how far the wheels have rolled, in metres, brake, mood, look, moose: 0 to 1, cup: draws what is on the roof, left: true when it drives to the left } */
   function car(x, nose, gy, k, o = {}) {
     const e = clamp(0.017 * k, 1.1, 2.6), X = u => (u - NOSE) * k, Y = v => -v * k, Q = q => q.map(p => p.map((v, i) => i % 2 ? Y(v) : X(v))), Fm = (q, c, w = e, ed = INK) => form(x, Q(q), c, w, ed), P = (q, c, w) => pen(x, Q(q), c, w * k);
     x.save(); x.translate(nose, gy); if (o.left) { x.translate(-LEN * k * 0, 0); x.scale(-1, 1); }
@@ -133,7 +141,7 @@ const YellowLight = (() => {
     Fm(flip([[0.5, 0.2], [3.75, 0.2], [3.75, 0.5], [0.5, 0.5]]), '#141c28', 0); for (const u of [0.86, 3.36]) disc(x, X(4.18 - u), Y(0.34), 0.392 * k, '#141c28');
     /* inside: the far doors and their windows, the driver on the far side, then the passenger seat on ours */
     x.save(); x.beginPath(); for (const w of [WF, WR]) { trace(x, Q(w)); x.closePath(); } x.clip();
-    const lift = q => q.map(p => p.map((v, i) => i % 2 ? v < 1 ? v + 0.075 : v - 0.04 : v)); Fm([[0.3, 0.8], [0.3, 1.7], [3.1, 1.7], [3.1, 0.8]], 'rgba(196,226,240,.75)', 0); x.beginPath(); trace(x, Q([[0.3, 0.8], [0.3, 1.7], [3.1, 1.7], [3.1, 0.8]])); x.closePath(); for (const w of [WF, WR]) { trace(x, Q(lift(w))); x.closePath(); } x.fillStyle = '#8d97a6'; x.fill('evenodd'); for (const w of [WF, WR]) Fm(lift(w), null, e * 0.8, '#5c6676');
+    const lift = q => q.map(p => p.map((v, i) => i % 2 ? v < 1 ? v + 0.075 : v - 0.04 : v)); if (!o.open) Fm([[0.3, 0.8], [0.3, 1.7], [3.1, 1.7], [3.1, 0.8]], 'rgba(196,226,240,.75)', 0); x.beginPath(); trace(x, Q([[0.3, 0.8], [0.3, 1.7], [3.1, 1.7], [3.1, 0.8]])); x.closePath(); for (const w of [WF, WR]) { trace(x, Q(lift(w))); x.closePath(); } x.fillStyle = '#8d97a6'; x.fill('evenodd'); for (const w of [WF, WR]) Fm(lift(w), null, e * 0.8, '#5c6676');
     Fm([[1.6, 0.85], [1.6, 1.18], [1.66, 1.22, 1.74, 1.21], [1.8, 1.17], [1.86, 0.85]], '#4d5a6d', e * 0.8); /* the driver's seat */
     P([[2.84, 0.86], [2.68, 1.06]], INK, 0.075); P([[2.84, 0.86], [2.68, 1.06]], '#2b3442', 0.045); /* the column of the steering wheel */
     if (!o.empty) { const hx = 2.03, d = 1.335 + (o.bob || 0), S = '#f0bd93', T = '#4a5568', sl = '#434d5e', b = v => v + d - 1.335, body = [[hx + 0.15, 0.8], [hx + 0.13, b(1.08)], [hx + 0.11, b(1.16), hx + 0.045, b(1.183)], [hx - 0.08, b(1.19)], [hx - 0.17, b(1.175), hx - 0.187, b(1.08)], [hx - 0.21, 0.8]], hand = [2.63, 1.15];
@@ -141,14 +149,14 @@ const YellowLight = (() => {
       /* the wheel, seen from its side, and his near hand on its rim */
       x.save(); x.translate(X(2.67), Y(1.12)); x.rotate(-0.32); for (const [c, w] of [[INK, 0.034 * k + 2 * e], ['#39434f', 0.034 * k]]) { x.beginPath(); x.ellipse(0, 0, 0.04 * k, 0.17 * k, 0, 0, TAU); x.strokeStyle = c; x.lineWidth = w; x.stroke(); } x.restore();
       const arm = [[hx - 0.085, b(1.075)], [hx + 0.22, 0.95], [hand[0] - 0.05, hand[1] - 0.03]]; P(arm, INK, 0.118 + 2 * e / k); P(arm, sl, 0.118); disc(x, X(hand[0]), Y(hand[1]), 0.052 * k, S, INK, e * 0.8);
-      Walker.head(x, X(hx - 0.005), Y(d), 0.122 * k, o.look || 0, o.mood); }
+      Walker.head(x, X(hx - 0.005), Y(d), 0.122 * k, o.look || 0, o.mood, o.foam); }
     /* the empty seat on our side stands farther back, so it hides only the back of him */
     if (!o.moose) { Fm([[1.42, 0.85], [1.4, 1.14], [1.46, 1.19, 1.56, 1.18], [1.62, 1.14], [1.68, 0.85]], '#66768c', e * 0.8); Fm([[1.42, 1.21], [1.4, 1.38], [1.48, 1.42, 1.55, 1.38], [1.555, 1.21]], '#7788a0', e * 0.8); P([[1.48, 1.17], [1.48, 1.23]], '#aeb9c6', 0.02); }
-    else mooseIn(x, X, Y, k, e, o.moose);
+    else mooseIn(x, X, Y, k, e, o.moose); if (o.inside) o.inside(x, X, Y, k, e);
     x.restore(); }
     /* the shell with its windows cut out, then glass, doors, lights and wheels */
     x.beginPath(); for (const s of [SHELL, WF, WR]) { trace(x, Q(s)); x.closePath(); } x.fillStyle = RED; x.fill('evenodd'); x.save(); x.beginPath(); trace(x, Q(SHELL)); x.closePath(); x.clip(); Fm(flip([[-0.1, 0.1], [-0.1, 0.46], [4.3, 0.46], [4.3, 0.1]]), LOW, 0); P(flip([[0.12, 0.79], [1.2, 0.93, 4.1, 0.86]]), '#e88a7c', 0.022); x.restore(); Fm(SHELL, null, e * 1.15);
-    for (const w of [WF, WR]) { x.save(); x.beginPath(); trace(x, Q(w)); x.closePath(); x.clip(); if (w === WR || !o.moose) { const a = w === WF ? 2.72 : 1.3; for (const [u, l] of [[0, 0.07], [-0.13, 0.03]]) P([[a + u, 0.85], [a + u - 0.5, 1.7]], 'rgba(255,255,255,.3)', l); } x.restore(); Fm(w, null, e * 1.1); }
+    for (const w of [WF, WR]) { x.save(); x.beginPath(); trace(x, Q(w)); x.closePath(); x.clip(); if (!o.open && (w === WR || !o.moose)) { const a = w === WF ? 2.72 : 1.3; for (const [u, l] of [[0, 0.07], [-0.13, 0.03]]) P([[a + u, 0.85], [a + u - 0.5, 1.7]], 'rgba(255,255,255,.3)', l); } x.restore(); Fm(w, null, e * 1.1); }
     for (const q of [[[1.25, 0.95], [1.21, 0.7, 1.3, 0.34], [2.6, 0.34], [2.62, 0.94]], [[2.62, 0.94], [2.6, 0.34], [2.92, 0.34], [3.0, 0.62, 3.3, 0.76], [3.68, 0.95]]]) pen(x, Q(flip(q)), EDGE, e * 0.9); for (const u of [2.34, 3.18]) { P(flip([[u, 0.83], [u + 0.17, 0.835]]), INK, 0.05); P(flip([[u, 0.83], [u + 0.17, 0.835]]), '#cfd9e4', 0.026); }
     Fm(flip([[1.36, 1.0], [1.12, 1.01], [1.09, 1.06, 1.1, 1.13], [1.14, 1.17, 1.24, 1.15], [1.35, 1.12]]), RED, e); Fm(flip([[0.03, 0.62], [0.05, 0.76], [0.4, 0.81], [0.33, 0.63]]), '#fff1c4', e * 0.9); if (o.brake) { x.fillStyle = 'rgba(255,60,60,.4)'; x.beginPath(); x.arc(X(0.07), Y(0.76), 0.2 * k, 0, TAU); x.fill(); } Fm(flip([[4.1, 0.66], [4.19, 0.66], [4.13, 0.86], [4.0, 0.86]]), o.brake ? '#ff3b3b' : '#8f1f24', e * 0.9);
     Fm(flip([[-0.05, 0.3], [-0.05, 0.42], [0.46, 0.44], [0.47, 0.28]]), '#c4cdd8', e * 0.9); Fm(flip([[3.76, 0.28], [3.77, 0.44], [4.27, 0.42], [4.27, 0.3]]), '#c4cdd8', e * 0.9); P(flip([[1.3, 0.27], [2.92, 0.27]]), '#8b4038', 0.03);
@@ -256,20 +264,21 @@ const YellowLight = (() => {
   /* ---------- the scene */
   const STREET = [[2, 0], [0, 0], [3, 0], [0, 0.5], [3, 0.42], [2, 0.3], [1, 0]];
   function view(W, top, h, nar) { const r = G.r, road = Math.round(h * (nar ? 0.2 : 0.19)), gy = top + h - Math.round(road * 0.62), k = Math.min(W * (nar ? 0.265 : 0.23) / 4.2, h * 0.4 / 1.9), c = LEN * k, x0 = c + (nar ? 5 : 12), right = nar ? [0, 40, 40, 40, 40, 40, 86][G.n] : [0, 90, 84, 84, 84, 84, 180][G.n], m = (W - x0 - right) / r.L; return { road, gy, k, m, px: q => x0 + q * m }; }
-  function backdrop(x, W, top, h, V) { const [n, sh] = STREET[G.n], ks = h / 128; Street.street(x, W, top, V.gy - V.road * 0.42, top + h, ks, n, sh * W / ks / 0.55); }
+  const streetOf = (W, h) => { const [n, sh] = STREET[G.n], ks = h / 128; return { ks, n, move: sh * W / ks / 0.55 }; };
+  function backdrop(x, W, top, h, V, J) { const { ks, n, move } = streetOf(W, h); Street.street(x, W, top, V.gy - V.road * 0.42, top + h, ks, n, move, false, J ? J.street : undefined); }
   function scene(x, W, top, h, nar, now) {
     const r = G.r, V = view(W, top, h, nar), { gy, k, px } = V, live = G.st === 'drive' || G.st === 'over', over = G.st === 'over', v = live ? G.val : val(), p = r.n ? G.film && live ? G.film : plan(r, Math.max(v, 0.01)) : null, s = nar ? 13 : 16;
     G.room = (W - 10 - px(r.L)) / V.m; /* the road left past the line, in metres */
     x.save(); x.beginPath(); x.rect(0, top, W, h); x.clip();
     /* after a miss the picture moves in on his windshield, or on the seat beside him; in level 1 on him and his cup */
-    const lost = over && !G.won && r.n > 0, found = over && G.won && r.n === 0, Z = lost ? soft(at(G.end, 0.7, 1.5)) : found ? soft(at(G.end, 0.6, 1.4)) : 0; if (Z) { const cx = found ? road1(W, k, nar)(r.c) - 0.3 * k : px(where(p, G.film.T).x) - 1.75 * k, cy = gy - 1.12 * k, z = mix(1, r.n === 6 ? 1.7 : 1.95, Z), tx = clamp(mix(cx, W * 0.5, Z), W - z * (W - cx), z * cx), ty = clamp(mix(cy, top + h * (r.n === 6 ? 0.74 : found ? 0.5 : 0.6), Z), top + h - z * (top + h - cy), top + z * (cy - top)); x.translate(tx, ty); x.scale(z, z); x.translate(-cx, -cy); }
-    backdrop(x, W, top, h, V); const foot = gy - V.road * 0.42 - 3; /* where signs and poles stand: on the curb */
+    const lost = over && !G.won && r.n > 0 && !G.gag, found = over && G.won && r.n === 0, Z = lost ? soft(at(G.end, 0.7, 1.5)) : found ? soft(at(G.end, 0.6, 1.4)) : 0; if (Z) { const cx = found ? road1(W, k, nar)(r.c) - 0.3 * k : px(where(p, G.film.T).x) - 1.75 * k, cy = gy - 1.12 * k, z = mix(1, r.n === 6 ? 1.7 : 1.95, Z), tx = clamp(mix(cx, W * 0.5, Z), W - z * (W - cx), z * cx), ty = clamp(mix(cy, top + h * (r.n === 6 ? 0.74 : found ? 0.5 : 0.6), Z), top + h - z * (top + h - cy), top + z * (cy - top)); x.translate(tx, ty); x.scale(z, z); x.translate(-cx, -cy); }
+    const foot = gy - V.road * 0.42 - 3, /* where signs and poles stand: on the curb */ J = follow(W, V, foot, top, h, streetOf(W, h)); if (J) Detour.lens(x, J, W, top, h); backdrop(x, W, top, h, V, J); if (J) x.translate(-J.now, 0);
     if (r.n === 0) { coffee(x, W, top, h, nar, V, now); x.restore(); return; }
     const t = live ? over ? G.film.T : G.t : 0, w = where(p, t), dist = w.x - p.x0, eT = r.n === 1 || r.n === 3 || r.n === 5 ? 0 : 1, stopped = over && eT, Lx = px(r.L);
     /* the line he should be on */
     const wide = Math.max(5, 0.6 * V.m); if (r.n === 2 || r.n === 3 || r.n === 4) { x.fillStyle = '#f7fafc'; x.fillRect(Lx - wide / 2, gy - V.road * 0.34, wide, top + h - gy + V.road * 0.34); }
     if (r.n === 6) { x.save(); x.setLineDash([7, 5]); x.strokeStyle = '#ffe04a'; x.lineWidth = 3; x.beginPath(); x.moveTo(Lx, gy - V.road * 0.34); x.lineTo(Lx, top + h); x.stroke(); x.restore(); }
-    if (r.n === 1) { light(x, px(0.6 * r.vi) - 0.1 * k, foot, k * 0.92, 'g'); radar(x, px(0.6 * r.vi + (r.vi + r.vf) / 2 * r.T) - 0.2 * k, foot, k * 0.95, live ? f(w.v) : '--', over ? G.won : null); }
+    if (r.n === 1) { light(x, px(0.6 * r.vi) - 0.1 * k, foot, k * 0.92, 'g'); radar(x, px(0.6 * r.vi + (r.vi + r.vf) / 2 * r.T) - 0.2 * k, foot, k * 0.95, live ? f(over ? r.vi + v * r.T : w.v) : '--', over ? G.won : null); }
     if (r.n === 2) { const b = p.S[0][0], q = !live ? 'g' : t < b + r.T * 0.55 ? 'y' : 'r'; light(x, Lx + 0.36 * k, foot, k * 0.95, live ? q : 'y'); }
     if (r.n === 3) { const left = live ? Math.max(0, r.T - t) : r.T, gr = live && r.T - t < 0.02; light(x, Lx + 0.4 * k, foot, k * 0.92, gr ? 'g' : 'r', gr ? 'GO' : f(left)); }
     if (r.n === 4) light(x, Lx + 0.36 * k, foot, k * 0.95, over && G.won && G.end > 0.9 ? 'g' : 'r');
@@ -280,12 +289,13 @@ const YellowLight = (() => {
     const asks = r.ask === 'd', num = asks ? f(v, v % 1 && Math.abs(v * 10 % 1) > 1e-6 ? 2 : 1) + ' m' : ''; if (r.n === 2 || r.n === 5) cone(x, px(r.L - v), foot, k * 0.8);
     const yd = top + h - (nar ? 11 : 15); if (!Z) { if (asks) span(x, r.n === 3 ? px(r.L - v) : px(r.L - v), Lx, yd, s, [['Δd', '', 1], ' = ' + num], '#ffd60a', W); else if (r.d) span(x, px(r.L - r.d), Lx, yd, s, [['Δd', '', 1], ' = ' + f(r.d) + ' m'], '#fff', W); }
     /* the car. Its wheels roll as far as it goes */
+    if (J) { Detour.back(x, J, now); const o = Detour.car(J, now); car(x, J.nose, gy, k, { ...o, turn: o.turn === undefined ? dist * V.m / k : (J.nose - px(w.x) + dist * V.m) / k, cup: (...q) => cupOn(...q) }); Detour.front(x, J, now); x.restore(); Detour.gap(x, gapWords(miss(r, v)), nar, top); return; }
     const hard = lost ? clamp(1 - G.end * 2, 0, 1) : 0, braking = (w.a < 0 && G.st === 'drive') || stopped || lost, bob = G.st === 'drive' && !reduce ? 0.006 * Math.sin(now * 26) : 0, cup = q => lost && r.n !== 6 ? spill(...q, G.end) : lost && inn ? 0 : cupOn(...q);
     car(x, px(w.x), gy, k, { turn: dist * V.m / k, brake: braking, bob, moose: inn, mood: lost ? r.n === 6 ? 'hush' : G.end < 1.3 ? 'wow' : 'ouch' : over ? 'glee' : G.st === 'drive' && r.n === 6 ? 'wow' : '', cup: (...q) => { cup(q); if (inn) mooseTop(q[0], q[1], q[2], q[3], q[4], inn); } });
     /* his velocity and acceleration, as arrows over the car */
     if (!over) { const cx = px(w.x) - 2.1 * k, y = gy - 2.42 * k, len = u => clamp(u * (nar ? 4 : 6.4), 0, W); const V0 = r.n === 5 ? 0 : w.v; if (V0 > 0.05) arrow(x, cx - len(V0) / 2, y, cx + len(V0) / 2, y, '#22b8f0', ['v', '', 1], s, W); if (r.ask === 'a' && (G.st !== 'drive' || w.a)) { const z = clamp(v * (nar ? 11 : 18), 8, W), q = r.n === 1 ? 1 : -1, y2 = y - (nar ? 17 : 23); arrow(x, cx - q * z / 2, y2, cx + q * z / 2, y2, '#ff9f43', ['a', '', 1], s, W); } }
     x.restore();
-    if (live && Z < 0.2) { const q = [`t = ${f(Math.max(0, r.n === 1 ? Math.max(0, t - 0.6) : r.n === 2 || r.n === 5 ? Math.max(0, t - p.S[0][0]) : t), 2)} s`, r.n === 5 && !G.won ? 'v = ?' : `v = ${f(over && eT ? 0 : w.v)} m/s`], y = top + (nar ? 14 : 19); q.forEach((z, i) => say(x, z, nar ? 8 : 14, y + i * (nar ? 17 : 22), nar ? 13 : 16.5, '#fff', 'left')); }
+    if (lost && r.n !== 6 && r.n !== 3) Detour.gap(x, gapWords(miss(r, v)), nar, top); else if (live && Z < 0.2) { const q = [`t = ${f(Math.max(0, r.n === 1 ? Math.max(0, t - 0.6) : r.n === 2 || r.n === 5 ? Math.max(0, t - p.S[0][0]) : t), 2)} s`, r.n === 5 && !G.won ? 'v = ?' : `v = ${f(over && eT ? 0 : w.v)} m/s`], y = top + (nar ? 14 : 19); q.forEach((z, i) => say(x, z, nar ? 8 : 14, y + i * (nar ? 17 : 22), nar ? 13 : 16.5, '#fff', 'left')); }
   }
   function arrow(x, a0, y, a1, y1, c, lab, s, W) { const q = Math.sign(a1 - a0), L = Math.abs(a1 - a0), h = Math.min(13, L * 0.55), P = z => { x.beginPath(); x.moveTo(a0, y - 2.6 - z); x.lineTo(a1 - q * h, y - 2.6 - z); x.lineTo(a1 - q * h, y - 7 - z); x.lineTo(a1 + q * z * 1.6, y); x.lineTo(a1 - q * h, y + 7 + z); x.lineTo(a1 - q * h, y + 2.6 + z); x.lineTo(a0, y + 2.6 + z); x.closePath(); }; x.lineJoin = 'round'; P(0); x.strokeStyle = INK; x.lineWidth = 3.4; x.stroke(); x.fillStyle = c; x.fill(); const w = sym(x, lab, 0, 0, s, c, false), l = q > 0 ? a1 + 9 : a1 - 9 - w; if (l > 2 && l + w < W - 2) lined(x, [lab], l, y + 1, s, c); }
 
@@ -449,7 +459,7 @@ const YellowLight = (() => {
   function sounds() {
     const r = G.r; if (own().sounds) return own().sounds(r, G); if (G.st === 'drive') { const v = r.n ? where(G.film, G.t).v : 9; if (v > 0.3) Sfx.hold('car', 0.3 + 0.3 * Math.min(1, v / 14), 0.75 + Math.min(1, v / 20) * 0.7); if (r.n === 0 && G.t < lands(r) + 0.05) Sfx.soon('off', 'tink', lands(r) - G.t, { k: 0.4, rate: 1.4 }); if (r.n === 6 && r.vi && G.val > 0 && G.t > r.tr && G.t < G.film.T - 0.2) Sfx.hold('brakes', 0.35, 0.9); }
     if (G.st !== 'over') return; const e = G.end; if (G.won) { Sfx.soon('ok', 'ding', 0.02 - e, { k: 0.7 }); if (G.n === 6) { Sfx.soon('bell', 'schoolbell', 4.7 - e, { k: 0.9 }); Sfx.soon('sip', 'sip', 5.9 - e, { k: 0.7 }); } return; }
-    if (r.n === 0) return; if (r.n === 6) { Sfx.soon('door', 'thud', 1.2 - e, { k: 0.5 }); return; } if (e < 0.35) Sfx.hold('brakes', 0.5, 1); Sfx.soon('roof', 'splat', 1.05 - e, { k: 0.8 }); Sfx.soon('cup', 'tink', 1.5 - e, { k: 0.5, rate: 1.4 });
+    if (G.gag) return Detour.sounds(G.gag, e); if (r.n === 0) return; if (r.n === 6) { Sfx.soon('door', 'thud', 1.2 - e, { k: 0.5 }); return; } if (e < 0.35) Sfx.hold('brakes', 0.5, 1); Sfx.soon('roof', 'splat', 1.05 - e, { k: 0.8 }); Sfx.soon('cup', 'tink', 1.5 - e, { k: 0.5, rate: 1.4 });
   }
   if (typeof Sfx !== 'undefined' && Sfx.bank) { /* a school's electric bell: a small hammer on a steel dome, 22 times a second */
     Sfx.bank.schoolbell = { s: 1.7, one: 1, top: 0.2, soft: 0.8, make(o, R) { const P = [[1180, 1, 0.16], [2310, 0.55, 0.1], [3420, 0.4, 0.07], [5150, 0.2, 0.04]]; for (let h = 0; h < 1.25; h += 1 / 22) { const a0 = Math.round(h * R); for (const [q, a, d] of P) for (let i = 0; i < d * 5 * R && a0 + i < o.length; i++) { const t = i / R; o[a0 + i] += 0.3 * a * Math.min(1, t / 0.0006) * Math.exp(-t / d) * Math.sin(TAU * q * t); } } } }; }
@@ -460,6 +470,6 @@ const YellowLight = (() => {
     for (const i of ['ga', 'gd', 'gt']) if ($(i)) $(i).addEventListener('input', () => { if (G.r && G.st === 'over' && !G.won) ready(); }); $('ggo').onclick = go; $('gnew').onclick = () => { Sfx.cut(); start(G.n); }; document.querySelectorAll('#gseg button').forEach(b => { b.onclick = () => start(+b.dataset.v); });
     start(0); Game.setup({ canvas: 'view', aria: BOOK.aria || 'Mr. Li drives to school with a cup of coffee on the roof of his car. Under the street are the values he knows, and the five equations or a graph of velocity against time.', draw, leave() { Sfx.cut(); place(false); if (G.st === 'drive' || G.st === 'over') ready(); } });
   }
-  return { G, setup, deal, slips, wins, miss, plan, where, start, go, pick, ready, draw, get LV() { return LV; }, EQ,
+  return { G, follow, gapWords, setup, deal, slips, wins, miss, plan, where, start, go, pick, ready, draw, get LV() { return LV; }, EQ,
     art: { say, disc, car, carTurn, cupOn, spill, light, zone, cone, span, arrow, box, form, pen, lined, eqn, sym, panel, at, soft, INK, YE, NOSE, LEN, ROOF, a_, vf, vi, dt, dd, t2 } };
 })();
