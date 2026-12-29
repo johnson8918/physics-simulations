@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Distance or displacement? · SPH3U</title>
+<meta name="description" content="Walk down the school hallway and back, and compare distance with displacement and speed with velocity.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}.legs{display:grid;gap:10px}.leg2{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;border:0;margin:0;padding:0}.leg2 legend{padding:0;font-weight:800;font-size:15px}.leg2 legend small{font-weight:600;font-size:14px;color:var(--mute)}@media(max-width:380px){.leg2{gap:2px 10px}}</style>
+</head>
+<body>
+<script>window.INTRO = { t: 'Yellow Light', c: '#8fd0ff', e: 'light', goal: 'Get Mr. Li to school before the bell, with his coffee still on the roof.', steps: ['Read what you know, and <b>tap the equation</b> that fits.', 'Work out the missing number, then type it in or use the slider.', 'Press <b>Drive</b>. His front bumper has to stop right on the line.'] };</script>
+<script src="../catalogue.js?v=90"></script>
+<script src="../assets/site.js?v=142"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li walks along a school hallway and back. Under him are the path he has walked and his displacement arrow, then a graph of distance and displacement and a graph of speed and velocity."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>His coffee falls off the roof on the way to school. Will the odometer show how far from home he finds it?</span></p>
+      <p><b>Try</b> <span>At each light, list what you know and what you want. Which quantity is missing?</span></p>
+      <p><b>Explain</b> <span>How can you see each equation on the velocity–time graph? What do the slope and the area stand for?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>Mr. Li walks to the photocopier and back to where he started. Which is zero: his distance, his displacement, both or neither?</span></p>
+      <p><b>Try</b> <span>Change the walk back until he ends exactly where he started. Then make him walk past the start.</span></p>
+      <p><b>Explain</b> <span>Can the distance ever go down? Can the displacement? When are the average speed and the average velocity the same size?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Distance or displacement?</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">Mr. Li drives to school with his coffee on the roof. Read what you know, tap the equation that fits, and work out the number that’s missing. Forwards is the positive direction.</p>
+    <div class="seg" id="gseg" role="group" aria-label="Level"><button data-v="0" aria-label="Level 1, the lost coffee">1</button><button data-v="1" aria-label="Level 2, a green light">2</button><button data-v="2" aria-label="Level 3, a yellow light">3</button><button data-v="3" aria-label="Level 4, a light that turns green">4</button><button data-v="4" aria-label="Level 5, a red light">5</button><button data-v="5" aria-label="Level 6, a school zone">6</button><button data-v="6" aria-label="Level 7, a moose">7</button></div>
+    <div class="ctl" id="gdc"><label for="gd"><span id="gdn">Displacement</span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0" max="500" step="5" value="0"></div>
+    <div class="ctl" id="gac" hidden><label for="ga"><span id="gan">Acceleration</span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.5" max="8" step="0.05" value="0.5"></div>
+    <div class="row"><button class="btn acc" id="ggo" style="flex:1">Drive</button><button class="btn" id="gnew" style="flex:1">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    </div>
+    <div class="forS">
+    <p class="note">Mr. Li walks forwards, turns around and walks back, at a steady speed each way. Set the two walks and the rest between them. Forwards is the positive direction.</p>
+    <div class="legs">
+      <fieldset class="leg2"><legend>First walk <small>[forwards]</small></legend>
+        <div class="ctl"><label for="v1">Speed <output id="v1o"></output></label><input type="range" id="v1" min="0.5" max="2" step="0.1" value="2" aria-label="Speed of the first walk"></div>
+        <div class="ctl"><label for="t1">Time <output id="t1o"></output></label><input type="range" id="t1" min="1" max="6" step="0.5" value="5" aria-label="Time of the first walk"></div>
+      </fieldset>
+      <div class="ctl"><label for="tr">Rest <output id="tro"></output></label><input type="range" id="tr" min="0" max="3" step="0.5" value="1" aria-label="Rest between the walks"></div>
+      <fieldset class="leg2"><legend>Walk back <small>[backwards]</small></legend>
+        <div class="ctl"><label for="v2">Speed <output id="v2o"></output></label><input type="range" id="v2" min="0.5" max="2" step="0.1" value="1.5" aria-label="Speed of the walk back"></div>
+        <div class="ctl"><label for="t2">Time <output id="t2o"></output></label><input type="range" id="t2" min="1" max="6" step="0.5" value="4" aria-label="Time of the walk back"></div>
+      </fieldset>
+    </div>
+    <div class="ctl"><label for="tm"><span>Time since the start</span> <output id="tmo"></output></label><input type="range" id="tm" min="0" max="10" step="0.05" value="0"></div>
+    <div class="row"><button class="btn acc" id="go">Pause</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><p>He is drawn larger than life, and his position is the middle of his body. He changes speed in an instant here, as the straight lines on the graphs show. A real person needs a moment to start, stop and turn around.<span class="forG" hidden> In the game, the road is to scale, and the car, the lights and the moose are drawn larger than life. The front bumper marks his position. The lost coffee drive is sped up. His acceleration is steady, and the road to school is straight. Never drive with your coffee on the roof.</span></p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/levels.js?v=4"></script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/scooter.js?v=7"></script>
+<script src="../assets/walker.js?v=2"></script>
+<script src="../assets/street.js?v=2"></script>
+<script src="../assets/yellow-light.js?v=4"></script>
+<script>
+{
+const { $, C, f, clamp, fit, back, txt, rr, line, arrow, sym, disc, axes, tiles, unit, set, refill, loop, reduce, LR, LS } = Kit, N = 12;
+let t = reduce ? 1e9 : 0, on = !reduce;
+/* a symbol whose arrow stands over the letter only, not over the Δ in front of it */
+const qty = (x, k, vec, a, y, o) => { if (k[0] !== 'Δ') return sym(x, k, '', a, y, { ...o, vec }); const w = Kit.width(x, 'Δ', o.s, 700); if (o.a === 'right') { const z = sym(x, k.slice(1), '', a, y, { ...o, vec }); txt(x, 'Δ', a - z, y, { a: 'right', s: o.s, w: 700, c: o.c }); return z + w; } txt(x, 'Δ', a, y, { s: o.s, w: 700, c: o.c }); return w + sym(x, k.slice(1), '', a + w, y, { ...o, vec }); };
+/* the walk: v1 for t1 seconds, a rest, then v2 the other way for t2 seconds */
+const walk = () => { const [a, b, r, c, e] = ['v1', 't1', 'tr', 'v2', 't2'].map(i => +$(i).value), A = b, B = b + r, T = B + e; return { a, b, r, c, e, A, B, T, far: a * b, end: a * b - c * e, d: q => a * Math.min(q, A) + c * Math.max(0, q - B), x: q => a * Math.min(q, A) - c * Math.max(0, q - B), v: q => q < A ? a : q < B ? 0 : -c }; };
+const dir = v => Math.abs(v) < 0.005 ? '' : v > 0 ? '[forwards]' : '[backwards]', vec = (v, u, n = 1) => unit(f(Math.abs(v), n), u) + `<span class="dir">${dir(v) || '&nbsp;'}</span>`;
+for (const i of ['v1', 't1', 'tr', 'v2', 't2']) $(i).addEventListener('input', () => { t = 0; on = true; });
+$('go').onclick = () => { if (t >= walk().T) t = 0; on = !on; }; $('re').onclick = () => { t = 0; on = false; }; $('tm').oninput = () => { t = +$('tm').value; on = false; };
+window.PageState = () => { const a = [t, on]; return () => { [t, on] = a; }; };
+YellowLight.setup();
+loop((dt, now) => {
+  if (Game.on) return Game.draw(now * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.72, 1, 590), w = walk(); if (on) t += dt; if (t >= w.T) { t = w.T; on = false; }
+  $('tm').max = w.T; $('tm').value = t; refill(); set($('go'), on ? 'Pause' : t >= w.T ? 'Replay' : 'Play');
+  for (const [i, u, n] of [['v1', 'm/s', 1], ['t1', 's', 1], ['tr', 's', 1], ['v2', 'm/s', 1], ['t2', 's', 1]]) $(i + 'o').textContent = f(+$(i).value, n) + ' ' + u; $('tmo').textContent = f(t) + ' s';
+  const d = w.d(t), p = w.x(t), v = w.v(t), back2 = t > w.B + 1e-9;
+  back(x, W, H, false);
+
+  /* the hallway */
+  const hh = nar ? Math.min(146, Math.round(H * 0.34)) : Math.round(H * 0.39), floor = hh - (nar ? 10 : 14), u = (hh - (nar ? 16 : 22)) / 2.35, m = nar ? 26 : 34, ppm = (W / 2 - m) / N, px = q => W / 2 + q * ppm;
+  Game.put(x, Game.sheet(x, 'hall', nar, W, hh, g => Scooter.hall(g, W, 0, floor, hh, u, nar)), 0, 0);
+  { const a = px(0); x.fillStyle = '#f7fafc'; x.fillRect(a - 2.5, floor + 1, 5, hh - floor - 1); } /* the start line on the floor */
+  { const a = px(p), gy = floor + (hh - floor) * 0.55, z = ppm / u, turn = reduce ? null : Walker.aboutAt(t, w.A, w.B, d * z, w.far * z);
+    x.fillStyle = 'rgba(30,55,70,.35)'; x.beginPath(); x.ellipse(a, gy + 1, 0.24 * u, 0.035 * u, 0, 0, Math.PI * 2); x.fill();
+    if (turn) Walker.about(x, a, gy, u, turn); else { x.save(); x.translate(a, 0); x.scale(t > (w.A + w.B) / 2 ? -1 : 1, 1); Walker.man(x, 0, gy, u, { walk: v && t > 0 && t < w.T ? d * z : null }); x.restore(); } }
+
+  /* under it: the path he has walked, his displacement, and a ruler */
+  const y1 = hh + (nar ? 17 : 23), gap = nar ? 7 : 9, y2 = y1 + (nar ? 31 : 40), yr = y2 + (nar ? 17 : 22), fs = nar ? 13.5 : 16.5, lo = Math.min(0, p), hi = back2 || t > w.A ? w.far : p, L = px(lo), R = px(hi), right = W - R > L;
+  for (const [a, b] of [[0, 1], [-N, 0], [N, 0]]) if (!b && a) line(x, [[px(a), yr - 4], [px(a), yr + 4]], '#8a9ab5', 1.5); line(x, [[px(-N), yr], [px(N), yr]], '#8a9ab5', 1.5);
+  for (let q = -N; q <= N; q += nar ? 4 : 2) { line(x, [[px(q), yr - (q % 4 ? 3 : 5)], [px(q), yr]], '#8a9ab5', 1.5); if (q % 4 === 0) txt(x, q === 0 ? '0' : f(q, 0) + (q === N ? ' m' : ''), px(q), yr + (nar ? 10 : 12), { a: 'center', s: nar ? 11.5 : 13, c: C.TM }); }
+  line(x, [[px(0), y1 - 8], [px(0), yr]], 'rgba(233,238,246,.35)', 1.3, [3, 4]);
+  { const Y = C.YE, a = [[px(0), y1 - gap / 2]]; if (d > 0.01) { a.push([px(Math.min(p, w.far)), y1 - gap / 2]); if (back2) { a[1] = [px(w.far), y1 - gap / 2]; x.save(); x.strokeStyle = Y; x.lineWidth = 3.4; x.lineJoin = x.lineCap = 'round'; x.beginPath(); x.moveTo(...a[0]); x.lineTo(...a[1]); x.arc(a[1][0], y1, gap / 2, -Math.PI / 2, Math.PI / 2); x.lineTo(px(p), y1 + gap / 2); x.stroke(); x.restore(); } else line(x, a, Y, 3.4); } disc(x, px(0), y1 - gap / 2, 3.6, Y, null); disc(x, px(p), y1 + (back2 ? gap / 2 : -gap / 2), 4.4, Y, '#fff', 1.4); }
+  if (Math.abs(p) * ppm > 3) arrow(x, px(0), y2, px(p), y2, C.CY, 4.5); else disc(x, px(0), y2, 4.4, C.CY, '#fff', 1.4);
+  { const side = right ? 1 : -1, at = right ? Math.max(R, px(0)) + 16 : Math.min(L, px(0)) - 16, room = right ? W - at - 6 : at - 6;
+    const put = (y, s, tail, vec2, col) => { let z = fs; const wide = q => Kit.width(x, s + tail, q, 700) + 4; while (z > 11 && wide(z) > room) z -= 0.5; qty(x, s, vec2, at, y, { a: side > 0 ? 'left' : 'right', s: z, c: col, tail }); };
+    if (LS('Distance')) put(y1, 'd', ' = ' + LR('Distance', d, 0.1).toFixed(1) + ' m', false, C.YE); if (LS('Displacement')) put(y2, 'Δd', ' = ' + f(Math.abs(LR('Displacement', p, 0.1))) + ' m ' + dir(p), true, C.CY); }
+
+  /* two graphs on the same time axis */
+  const top = yr + (nar ? 23 : 28), gh = H - top - (nar ? 20 : 46), gw = (W - (nar ? 34 + 34 + 12 : 52 + 56 + 30)) / 2, g0 = nar ? 34 : 52, Tm = w.T <= 8 ? 8 : w.T <= 12 ? 12 : 16, sm = nar ? 11 : 12.5, dm = Math.max(w.d(w.T), 4), stp = Kit.step(dm - Math.min(0, w.end), nar ? 4 : 5), y0 = Math.floor(Math.min(0, w.end) / stp - 1e-9) * stp, yM = Math.ceil(dm / stp - 1e-9) * stp;
+  const graph = (gx, title, y0, y1, yt, dig, scal, vect, jump) => {
+    const g = axes(x, { x: gx, y: top + (nar ? 18 : 22), w: gw, h: gh - (nar ? 18 : 22), x0: 0, x1: Tm, y0, y1, xt: nar ? Tm / 4 : 2, yt, s: sm, fx: q => nar && q === Tm ? '' : f(q, 0), fy: q => q ? f(q, dig) : '0' }), pts = (fn, z) => { const o = []; for (const [a, b] of [[0, w.A], [w.A, w.B], [w.B, w.T]]) if (z > a && b > a) o.push([[a, fn(a + 1e-6)], [Math.min(z, b), fn(Math.min(z, b) - 1e-6)]]); return o; };
+    const draw = (fn, z, col, lw, dash) => { const q = pts(fn, z); q.forEach((s, i) => { if (i) line(x, [[g.px(s[0][0]), g.py(q[i - 1][1][1])], [g.px(s[0][0]), g.py(s[0][1])]], col, jump ? 1.6 : lw, jump ? [3, 4] : dash); line(x, s.map(r => [g.px(r[0]), g.py(r[1])]), col, lw, dash); }); };
+    x.save(); x.globalAlpha = 0.28; draw(scal, w.T, C.YE, 2); draw(vect, w.T, C.CY, 2); x.restore();
+    draw(scal, t, C.YE, nar ? 6 : 7); draw(vect, t, C.CY, nar ? 2.8 : 3.2);
+    if (t > 0 && t < w.T) line(x, [[g.px(t), g.py(y1)], [g.px(t), g.py(y0)]], 'rgba(233,238,246,.45)', 1.2, [4, 4]);
+    const q = Math.max(1e-6, t - 1e-6); disc(x, g.px(t), g.py(scal(q)), nar ? 5.4 : 6.4, C.YE, '#fff', 1.6); disc(x, g.px(t), g.py(vect(q)), nar ? 3.6 : 4.2, C.CY, '#fff', 1.4);
+    let a = gx + 2; const ty = top + (nar ? 4 : 5), s = nar ? 13.5 : 16; for (const [k, vv, col, after] of title) { a += qty(x, k, vv, a, ty, { s, c: col }); a += txt(x, after, a, ty, { s: s - 1.5, c: col === C.TM ? C.TM : col, w: 700 }); }
+    txt(x, 't (s)', gx + gw + (nar ? 8 : 0), top + gh + (nar ? 12 : 32), { a: 'right', s: nar ? 11.5 : 13, c: C.TM });
+  };
+  const wide = !nar; graph(g0, [['d', false, C.YE, wide ? ' distance   ' : '   '], ['Δd', true, C.CY, wide ? ' displacement (m)' : '  (m)']], y0, yM, stp, 0, w.d, w.x);
+  graph(W - gw - (nar ? 12 : 30), [['v', false, C.YE, wide ? ' speed   ' : '   '], ['v', true, C.CY, wide ? ' velocity (m/s)' : '  (m/s)']], -2.5, 2.5, 1, 0, q => Math.abs(w.v(q)), w.v, 1);
+
+  const now2 = t > 0 && t < w.T ? v : 0, T = Math.max(t, 1e-9);
+  tiles($('out'), [['Distance <span class="v2">d</span>', unit(f(d), 'm') + '<span class="dir">&nbsp;</span>'], ['Displacement Δ<span class="v">d</span>', vec(p, 'm')], ['Speed now', unit(f(Math.abs(now2)), 'm/s') + '<span class="dir">&nbsp;</span>'], ['Velocity now', vec(now2, 'm/s')], ['Average speed', t ? unit(f(d / T, 2), 'm/s') + '<span class="dir">&nbsp;</span>' : '—<span class="dir">&nbsp;</span>'], ['Average velocity', t ? vec(p / T, 'm/s', 2) : '—<span class="dir">&nbsp;</span>']]);
+});
+}
+</script>
+</body>
+</html>
