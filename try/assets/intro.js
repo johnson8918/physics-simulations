@@ -147,7 +147,7 @@
     'helical-motion': { t: 'Light the Aurora', c: '#7df0b0', e: 'bear', goal: 'Send a charge from the Sun through all three patches of oxygen. The bears are waiting.',
       steps: ['Read the two distances on the picture.', 'Set the speed <b>across</b> the field and the speed <b>along</b> it.', 'Press <b>Launch</b> and enjoy the show.'] },
     'charges-in-a-magnetic-field': { when: 'jar', t: 'Catch the Ion', c: '#ffa9b4', e: 'ion', goal: 'An ion in disguise is on the run. Land it in the yellow jar.',
-      steps: ['Read the card about the ion.', 'Set the <b>Field strength</b>, then pick <b>' + V('B') + ' into page</b> or <b>' + V('B') + ' out of page</b>.', 'Press <b>Launch ion</b>.', 'Too easy? Try <b>Mystery mass</b>.'] },
+      steps: ['Read the card about the ion.', 'Set the <b>Field strength</b>, then tap <b>into page</b> or <b>out of page</b> under the chamber.', 'Press <b>Launch ion</b>.', 'Too easy? Try <b>Mystery mass</b>.'] },
     'orbits-and-energy': { t: 'Slingshot to Mars', c: '#7cc8ff', e: 'sling', goal: 'Mr. Li is on Mars, and he forgot his coffee. Fly it to him in five legs.',
       steps: ['Read what the probe has to do on this leg.', 'Work out the speed or the altitude, and set it. In level 3, tap a side of Earth in the picture, too.', 'Press the yellow button. Reach the gate, or stay in the lane.'] },
     'photoelectric-effect': { t: 'Open Sesame', c: '#ffd35c', e: 'door', goal: 'Open Mr. Li’s door using nothing but light.',
@@ -164,7 +164,7 @@
     'twin-trip': { t: 'The Younger Twin', c: '#9fb8ff', e: 'rocket', goal: 'Fly to a star and come home the right number of years younger than your twin.',
       steps: ['Read your mission. Each one gives you something different to choose.', 'Work it out, then type it in or use the slider.', 'Press <b>Launch</b>. Half a year off still counts.'] },
     'two-point-sources': { t: 'Duck Crossing', c: '#7fe0b0', e: 'duck', goal: 'Two frogs are making waves. Get the duck home to the dock along calm water.',
-      steps: ['Set the <b>Wavelength</b> of the frogs’ waves.', 'Pick the nodal line that the duck follows.', 'Press <b>Paddle</b>. Within 40 cm of P is home, and anywhere else is a bath.'] },
+      steps: ['Set the <b>Wavelength</b> of the frogs’ waves.', 'Tap the nodal line that the duck follows, on the water.', 'Press <b>Paddle</b>. Within 40 cm of P is home, and anywhere else is a bath.'] },
     'flight-in-wind': { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.',
       steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Work out the direction to point the plane.', 'Set it, then fly.'] },
   };

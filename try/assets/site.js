@@ -385,7 +385,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     if ((location.hash === '#game' || location.hash !== '#simulation' && kept()) && bg.getAttribute('aria-pressed') !== 'true') bg.click();
     /* the page's name goes with the open tab */
     const see = () => { inGame = bg.getAttribute('aria-pressed') === 'true'; nameAll(); }; new MutationObserver(see).observe(bg, { attributes: true, attributeFilter: ['aria-pressed'] }); see();
-    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=29'; document.head.append(s); } /* the start screen and the How to play button */
+    { const s = document.createElement('script'); s.src = root + 'assets/intro.js?v=30'; document.head.append(s); } /* the start screen and the How to play button */
     { const s = document.createElement('script'); s.src = root + 'assets/buttons.js?v=7'; document.head.append(s); } /* the game's buttons on the picture */
     { const s = document.createElement('script'); s.src = root + 'assets/pointer.js?v=7'; document.head.append(s); } /* the hand that shows the first steps in a game */
     { const s = document.createElement('script'); s.src = root + 'assets/typed.js?v=20'; document.head.append(s); } /* number boxes beside the sliders in the games that need a precise answer */
@@ -420,7 +420,7 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     end.innerHTML = (mine[i - 1] ? `<a href="${link(mine[i - 1])}">← <span${named(mine[i - 1])}>${esc(nameOf(mine[i - 1]))}</span></a>` : '') + (mine[i + 1] ? `<a class="next" href="${link(mine[i + 1])}"><span${named(mine[i + 1])}>${esc(nameOf(mine[i + 1]))}</span> →</a>` : '');
     if (end.innerHTML) document.body.append(end);
     { const s = document.createElement('script'); s.src = root + 'assets/report.js?v=1'; document.head.append(s); } /* Report a problem or share an idea */
-    { const s = document.createElement('script'); s.src = root + 'assets/blocked.js?v=2'; document.head.append(s); } /* a red flash, a buzz and plain words when something can't go ahead */
+    { const s = document.createElement('script'); s.src = root + 'assets/blocked.js?v=3'; document.head.append(s); } /* a red flash, a buzz and plain words when something can't go ahead */
   });
 })();
 
