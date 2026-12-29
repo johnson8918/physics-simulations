@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electric field lines · SPH4U</title>
+<meta name="description" content="Drag charges around and probe the field, or place charges on a rink to steer a charged puck into the net.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>
+#eTwo{display:grid;gap:inherit}#eTwo[hidden]{display:none}
+.more summary{cursor:pointer;font-weight:650;font-size:15px;color:var(--mute);padding:8px 0;min-height:28px}
+.more[open] summary{margin-bottom:6px}.more .note{margin:8px 0}
+</style>
+</head>
+<body>
+<script src="../catalogue.js?v=90"></script>
+<script src="../assets/site.js?v=142"></script>
+<section class="sim" id="p-efield">
+  <div class="left">
+    <div class="stage"><canvas id="c4" role="img" aria-label="Electric field lines around point charges that can be dragged, with a probe that reads the field and the potential."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Before each shot, point to where the net force on the puck will aim. Is that the way the puck will go?</span></p>
+      <p><b>Try</b> <span>Shoot, watch the two arrows on the puck, then move one charge at a time. Compare level 2 with level 3.</span></p>
+      <p><b>Explain</b> <span>When does the puck follow the field arrows, and when does it cross them? What happens to the force when a charge is twice as far away?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>One charge is +2 µC and the other is −1 µC. If 8 field lines end on the −1, how many should leave the +2?</span></p>
+      <p><b>Try</b> <span>Slide the left charge to +2 µC and count the lines on each charge. Don’t miss the ones they share! Then hunt with the probe for the spot where the field is zero.</span></p>
+      <p><b>Explain</b> <span>Where do the lines that aren’t shared go? Why can’t two field lines ever cross? Turn on the equipotential lines: at what angle do they meet the field lines?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Electric field lines</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label id="hrl">Rink</label><div class="seg" id="hrk" role="group" aria-labelledby="hrl"></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Let go of the puck</button><button class="btn" id="gclr">Clear the ice</button></div>
+    <div class="ctl"><label id="hql">Charge to move</label><div class="seg" id="hq" role="group" aria-labelledby="hql"></div></div>
+    <div class="ctl"><label for="hx">From the left boards <output id="hxo"></output></label><input type="range" id="hx" autocomplete="off" min="0.07" max="1.73" step="0.01" value="0.9"></div>
+    <div class="ctl"><label for="hy">From the bottom boards <output id="hyo"></output></label><input type="range" id="hy" autocomplete="off" min="0.07" max="0.99" step="0.01" value="0.53"></div>
+    <label class="sw"><span>Show the field <span class="v">ε</span></span> <input type="checkbox" id="hf" autocomplete="off" checked></label>
+    <p id="hscore" style="font-weight:700;font-size:15px"></p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Drag the charges. Tap an empty spot to move the probe. The area is 1.0&nbsp;m wide.</p>
+    <div class="seg" role="group" aria-label="Charges"><button id="eD" aria-pressed="true">Dipole</button><button id="eL" aria-pressed="false">Like charges</button><button id="eF" aria-pressed="false">Plates</button></div>
+    <div id="eTwo">
+      <div class="ctl"><label for="eA"><span id="eAn">Left charge</span> <output id="eAo"></output></label><input type="range" id="eA" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
+      <div class="ctl"><label for="eB"><span id="eBn">Right charge</span> <output id="eBo"></output></label><input type="range" id="eB" autocomplete="off" min="-3" max="3" step="1" value="-1"></div>
+    </div>
+    <label class="sw">Show the line count <input type="checkbox" id="eN8" autocomplete="off"></label>
+    <label class="sw">Show equipotential lines <input type="checkbox" id="eV"></label>
+    <details class="more" id="eM"><summary>Add more charges</summary>
+      <div class="row"><button class="btn" id="eP">Add +</button><button class="btn" id="eN">Add −</button><button class="btn" id="eC">Clear</button></div>
+      <p class="note" id="eQn">Tap a charge to change its size.</p>
+      <div class="ctl" id="eQc" hidden><label for="eQ">Size of the ringed charge <output id="eQo"></output></label><input type="range" id="eQ" autocomplete="off" min="-3" max="3" step="1" value="1"></div>
+    </details>
+    <div id="r4"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Top view of frictionless ice, <span class="nb">1.80 m</span> by <span class="nb">1.06 m</span>, in real time. The only force is the electric force from each fixed charge, with <span class="nb">k = 8.99 × 10⁹ N·m²/C²</span>. A shot ends at the first thing the puck touches, or after <span class="nb">10 s</span>.</p></div><div class="forS"><p>Uses k = 8.99 × 10⁹ N·m²/C². The picture is a flat slice through the charges’ real, 3D field. Every line shown is a true field line, and each charge gets lines in proportion to its size. The field also reaches past the outermost line.</p></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2,D=Math.PI/180;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a',RD='#ff4d5e',GN='#3ddc84',OR='#ff9f43',PU='#c084fc';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function ball(x,px,py,r,fill,stroke){x.fillStyle=fill;x.beginPath();x.arc(px,py,r,0,TAU);x.fill();x.strokeStyle=stroke||'rgba(255,255,255,.85)';x.lineWidth=2;x.stroke();}
+/* vector label: letter with an arrow over it, optional subscript */
+function vtx(x,t,sub,px,py,o){o=o||{};const s=o.s||16;x.font=(o.w||700)+' '+s+'px '+FONT;const w1=x.measureText(t).width;x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;const w2=sub?x.measureText(sub).width+1:0;
+  let a=o.a==='center'?px-(w1+w2)/2:o.a==='right'?px-w1-w2:px;const col=o.c||TX;
+  x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.font=(o.w||700)+' '+s+'px '+FONT;x.fillText(t,a,py);
+  if(sub){x.font=(o.w||700)+' '+Math.round(s*0.7)+'px '+FONT;x.fillText(sub,a+w1+1,py+s*0.32);}
+  const ay=py-s*0.62;x.strokeStyle=col;x.lineWidth=1.6;x.beginPath();x.moveTo(a+1,ay);x.lineTo(a+w1-1,ay);x.stroke();
+  x.beginPath();x.moveTo(a+w1+1,ay);x.lineTo(a+w1-4,ay-3);x.lineTo(a+w1-4,ay+3);x.closePath();x.fill();return w1+w2;}
+function arrow(x,x0,y0,x1,y1,col,w,head){const L=Math.hypot(x1-x0,y1-y0);if(L<2)return;const g=Math.atan2(y1-y0,x1-x0),h=head||Math.min(13,L*0.45);
+  x.strokeStyle=col;x.fillStyle=col;x.lineWidth=w||3;x.lineCap='round';x.beginPath();x.moveTo(x0,y0);x.lineTo(x1-h*0.7*Math.cos(g),y1-h*0.7*Math.sin(g));x.stroke();
+  x.beginPath();x.moveTo(x1,y1);x.lineTo(x1-h*Math.cos(g-0.42),y1-h*Math.sin(g-0.42));x.lineTo(x1-h*Math.cos(g+0.42),y1-h*Math.sin(g+0.42));x.closePath();x.fill();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t){const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(const s of STARS){x.fillStyle='rgba(220,230,255,'+(0.45+0.4*Math.sin(t/700+s.p))+')';x.beginPath();x.arc(s.x*W,s.y*H,s.r,0,TAU);x.fill();}}
+function lab(x,W,H){const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e1626');g.addColorStop(1,'#070b13');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;for(let i=0;i<W;i+=40){x.beginPath();x.moveTo(i,0);x.lineTo(i,H);x.stroke();}for(let j=0;j<H;j+=40){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke();}}
+function tiles(el,arr,formula){const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+const fills=[];document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+function seg(ids,cb){ids.forEach(id=>{$(id).onclick=()=>{ids.forEach(j=>$(j).setAttribute('aria-pressed',j===id?'true':'false'));cb(id);};});}
+function dirS(deg,L){deg=((deg%360)+360)%360;const r=Math.round(deg);if(r%90===0)return '['+L[(r/90)%4]+']';const q=Math.floor(deg/90),a=deg-q*90;return '['+L[q]+Math.round(a)+L[(q+1)%4]+']';}
+function dir8(deg){return dirS(deg,['E','N','W','S']);}
+function canvasPoint(c,e){const r=c.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+
+/* =========================== Ch 7 electric field =========================== */
+const KC=8.99e9,QC=1e-6; /* sizes are in whole microcoulombs */
+/* ---- field lines with counts in proportion to the charges
+   Each charge gets N lines per unit of charge. Lines are followed out from every charge to see which directions join which charges and
+   which run far away; the lines are then shared out so that every charge has exactly its number, and spread evenly inside each group.
+   Every line drawn is a true field line of the point charges (1/r²) in the plane of the page. A line that joins two charges is one line. */
+const FL=(()=>{
+  let Q=[],q0=0,mid=[0,0],size=1,Rf=1,deep=6;
+  const field=(px,py,o)=>{let ex=0,ey=0,dm=1e9,who=null;for(const c of Q){const dx=px-c.x,dy=py-c.y,r2=dx*dx+dy*dy,r=Math.sqrt(r2);if(r<dm){dm=r;who=c;}const f=c.s/(r2*r+1e-30);ex+=f*dx;ey+=f*dy;}const m=Math.hypot(ex,ey)||1e-30;o[0]=ex/m;o[1]=ey/m;o[2]=dm;o[3]=who;return o;};
+  const A=[0,0,0,null],B=[0,0,0,null],R0=0.0015;
+  /* follow the field from charge c, leaving it at angle a. pts: keep the points, close together inside the picture */
+  function trace(c,a,pts,Hm){const sg=Math.sign(c.s);let px=c.x+R0*Math.cos(a),py=c.y+R0*Math.sin(a);if(pts)pts.push([c.x,c.y],[px,py]);
+    for(let k=0;k<3000;k++){field(px,py,A);const d=A[2];
+      if(A[3]!==c&&A[3].s*sg<0&&d<R0*1.5){if(pts)pts.push([A[3].x,A[3].y]);return {to:A[3],b:Math.atan2(py-A[3].y,px-A[3].x)};}
+      const rx=px-mid[0],ry=py-mid[1],r=Math.hypot(rx,ry);if(r>Rf&&q0*sg>0&&(A[0]*rx+A[1]*ry)*sg>0.9*r||r>4000)return {to:null,b:Math.atan2(ry,rx)};
+      const out=px<-0.1||px>1.1||py<-0.1||py>Hm+0.1;let h=d*(pts?0.14:0.2);if(pts&&!out)h=Math.min(h,Q.length>6?0.014:0.009);else if(!out)h=Math.min(h,0.05);else h=Math.min(h,Math.max(0.03,r*0.1));
+      const e=A[0],f=A[1];let g=sg*h;field(px+g/2*e,py+g/2*f,B);for(let z=0;z<9&&e*B[0]+f*B[1]<(pts?0.9992:0.98);z++){g/=2;field(px+g/2*e,py+g/2*f,B);}/* shorter steps on sharp turns, as beside a spot with no field */let sx=e,sy=f;sx+=2*B[0];sy+=2*B[1];field(px+g/2*B[0],py+g/2*B[1],B);sx+=2*B[0];sy+=2*B[1];field(px+g*B[0],py+g*B[1],B);sx+=B[0];sy+=B[1];
+      const m=Math.hypot(sx,sy)||1;px+=g*sx/m;py+=g*sy/m;if(pts)pts.push([px,py]);}
+    return {to:null,b:0};}
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  /* the directions around charge c, in groups that end at the same place: [{to, p:[[angle, arrival angle]...]}] */
+  function groups(c,n,Hm){
+    /* start opposite to the push of the other charges: no group is ever split there by chance */
+    let ex=0,ey=0;for(const d of Q)if(d!==c){const dx=c.x-d.x,dy=c.y-d.y,r3=Math.hypot(dx,dy)**3;ex+=d.s*dx/r3;ey+=d.s*dy/r3;}
+    const a0=Math.hypot(ex,ey)>1e-9?Math.atan2(-ey*Math.sign(c.s),-ex*Math.sign(c.s)):0,ray=a=>{const t=trace(c,a,null,Hm);return {a,to:t.to,b:t.b};};
+    const S=[];for(let i=0;i<n;i++)S.push(ray(a0+TAU*(i+0.5)/n));const T=[];
+    const split=(u,v,k)=>{const jump=u.to!==v.to||u.to&&Math.abs(wrap(u.b-v.b))>0.6;if(!jump||k<=0){return;}const m=ray((u.a+v.a)/2);split(u,m,k-1);T.push(m);split(m,v,k-1);};
+    for(let i=0;i<n;i++){T.push(S[i]);if(i<n-1)split(S[i],S[i+1],deep);}
+    const last={...S[0],a:S[0].a+TAU};split(S[n-1],last,deep);
+    /* does a group run through the starting direction? then join its two ends */
+    const G=[];for(const r of T){const g=G[G.length-1];if(g&&g.to===r.to)g.p.push([r.a,r.b]);else G.push({to:r.to,p:[[r.a,r.b]]});}
+    if(G.length>1&&G[0].to===G[G.length-1].to){const z=G.pop();G[0].p=[...z.p.map(([a,b])=>[a-TAU,b]),...G[0].p];}else if(G.length===1)G[0].full=true;
+    /* each group reaches halfway to its neighbour */
+    G.forEach((g,i)=>{if(g.full){g.lo=a0;g.hi=a0+TAU;return;}const nx=G[(i+1)%G.length],hi=g.p[g.p.length-1][0];let b=nx.p[0][0];while(b<hi)b+=TAU;g.hi=(hi+b)/2;const pv=G[(i+G.length-1)%G.length];let e=pv.p[pv.p.length-1][0];while(e>g.p[0][0])e-=TAU;g.lo=(g.p[0][0]+e)/2;});
+    return G;}
+  /* share out the lines: supply from each + (and from far away), demand at each -, as close as possible to what the directions suggest */
+  function share(arcs,need){
+    const n=need.length,m=arcs.map(()=>0),left=need.slice(),cost=(a,k)=>((k+1-a.want)**2-(k-a.want)**2)/(a.want+0.6);
+    for(;;){const D=Array(n).fill(1e9),P=Array(n).fill(null);for(let i=0;i<n;i++)if(left[i]>0&&arcs.some(a=>a.i===i))D[i]=0;
+      for(let k=0,ch=true;ch&&k<n+2;k++){ch=false;arcs.forEach((a,z)=>{const u=cost(a,m[z]);if(D[a.i]+u<D[a.j]-1e-9){D[a.j]=D[a.i]+u;P[a.j]=[z,1];ch=true;}if(m[z]>0){const w=-cost(a,m[z]-1);if(D[a.j]+w<D[a.i]-1e-9){D[a.i]=D[a.j]+w;P[a.i]=[z,-1];ch=true;}}});}
+      let t=-1;for(let j=0;j<n;j++)if(left[j]>0&&P[j]&&arcs.some(a=>a.j===j)&&(t<0||D[j]<D[t]))t=j;if(t<0)break;
+      let s=t,g=0;const path=[];while(P[s]&&g++<n+2){const [z,d]=P[s];path.push([z,d]);s=d>0?arcs[z].i:arcs[z].j;if(D[s]===0&&left[s]>0&&!P[s])break;}
+      if(P[s]||!(left[s]>0))break;path.forEach(([z,d])=>m[z]+=d);left[s]--;left[t]--;}
+    return {m,left};}
+  /* two equal and opposite charges: every line is a closed loop from one to the other. A line keeps cos θ1 − cos θ2 = c all the way
+     (θ from the axis at each charge), with c from 0 (out to infinity) to 2 (straight across). Pick the outermost loop that fits in the picture, then space the others evenly in c */
+  function dipole(N,Hm){const c=Q[0].s>0?Q[0]:Q[1],d=c===Q[0]?Q[1]:Q[0],ax=Math.atan2(d.y-c.y,d.x-c.x),half=N*Math.abs(c.s)/2,at=(k,sd)=>{const pts=[],t=trace(c,ax+sd*Math.acos(Math.max(-1,Math.min(1,k-1))),pts,Hm);pts.sg=1;pts.from=c;pts.end=t.to;pts.plan=d;return pts;};
+    const fits=k=>[1,-1].every(sd=>at(k,sd).every(p=>p[0]>0.018&&p[0]<0.982&&p[1]>0.018&&p[1]<Hm-0.018));let a=0.34,b=0.6;if(fits(a))b=a;else for(let i=0;i<8;i++){const m=(a+b)/2;if(fits(m))b=m;else a=m;}
+    const st=(2-b)/(half-0.5),L=[];for(let i=0;i<half;i++)for(const sd of [1,-1])L.push(at(b+i*st,sd));return L;}
+  function make(all,N,Hm,quick){/* quick: fewer looks around while many charges are being dragged */
+    Q=all.filter(c=>c.s);const out={lines:[],ends:new Map(all.map(c=>[c,0])),miss:0,shared:0};if(!Q.length)return out;
+    q0=Q.reduce((a,c)=>a+c.s,0);const abs=Q.reduce((a,c)=>a+Math.abs(c.s),0);mid=[0,0];for(const c of Q){const w=q0?c.s/q0:1/Q.length;mid[0]+=w*c.x;mid[1]+=w*c.y;}
+    size=Math.max(0.05,...Q.map(c=>Math.hypot(c.x-mid[0],c.y-mid[1])));Rf=Math.max(2.5,size*4*Math.sqrt(q0?abs/Math.abs(q0):1));
+    if(Q.length===2&&!q0){out.lines=dipole(N,Hm);out.shared=out.lines.length;for(const c of Q)out.ends.set(c,out.lines.length);return out;}
+    /* on one straight line the picture has a mirror line, so lines go in pairs */
+    const f=Q[0],e=Q.reduce((a,c)=>Math.hypot(c.x-f.x,c.y-f.y)>Math.hypot(a.x-f.x,a.y-f.y)?c:a,f),el=Math.hypot(e.x-f.x,e.y-f.y)||1,flat=Q.every(c=>Math.abs((c.x-f.x)*(e.y-f.y)-(c.y-f.y)*(e.x-f.x))/el<1e-3),two=flat?2:1,n0=Q.length>6?quick?12:18:48;deep=quick&&Q.length>6?3:6;
+    const GR=Q.map(c=>groups(c,n0,Hm)),far=Q.length,id=new Map(Q.map((c,i)=>[c,i])),pair=new Map();
+    GR.forEach((G,i)=>{for(const g of G){const j=g.to?id.get(g.to):far,a=Q[i].s>0?i:j,b=Q[i].s>0?j:i,key=a+'>'+b;let p=pair.get(key);if(!p)pair.set(key,p={i:a,j:b,at:{},w:{}});(p.at[i]=p.at[i]||[]).push(g);p.w[i]=(p.w[i]||0)+g.hi-g.lo;}});
+    const arcs=[...pair.values()].filter(a=>a.i===far?q0<0:a.j!==far||q0>0);for(const a of arcs){let s=0,k=0;for(const i of [a.i,a.j])if(i!==far){s+=N/two*Math.abs(Q[i].s)*(a.w[i]||0)/TAU;k++;}a.want=s/k;}
+    const need=Q.map(c=>N/two*Math.abs(c.s));need.push(N/two*Math.abs(q0));const {m,left}=share(arcs,need);out.miss=two*left.slice(0,far).reduce((a,b)=>a+b,0);
+    arcs.forEach((a,z)=>{const M=m[z]*two;if(!M)return;const i=[a.i,a.j].filter(k=>k!==far&&a.at[k]).sort((p,q)=>a.w[q]-a.w[p]||Math.abs(Q[p].s)-Math.abs(Q[q].s))[0],j=i===a.i?a.j:a.i,c=Q[i];
+      /* a running measure along each group: half from the angles at this end, half from the angles at the other end, or far away */
+      let at=a.at[i];if(a.w[i]>5.6&&j!==far&&Q.length>6){const g=at.reduce((p,q)=>q.hi-q.lo>p.hi-p.lo?q:p);at=[{...g,hi:g.lo+TAU}];}
+      const L=at.map(g=>{const p=[[g.lo,null],...g.p,[g.hi,null]],u=[0],v=[0];for(let k=1;k<p.length;k++){u.push(u[k-1]+p[k][0]-p[k-1][0]);const d=p[k][1]===null||p[k-1][1]===null?null:Math.abs(wrap(p[k][1]-p[k-1][1]));v.push(v[k-1]+(d===null||d>1.2?0:d));}return {p,u,v,lo:g.lo,hi:g.hi,full:g.full};});
+      const U=L.reduce((s,g)=>s+g.u[g.u.length-1],0),V=j===far&&Q.length<2?0:L.reduce((s,g)=>s+g.v[g.v.length-1],0);for(const g of L){g.w=g.u.map((x,k)=>V>0.3?x/U/2+g.v[k]/V/2:x/U);g.t=g.w[g.w.length-1];}
+      const goal=j===far?null:Q[j],cnt=L.map(g=>Math.floor(M*g.t+1e-6));let r=M-cnt.reduce((s,k)=>s+k,0);L.map((g,k)=>[M*g.t-cnt[k],k]).sort((p,q)=>q[0]-p[0]||p[1]-q[1]).slice(0,r).forEach(([,k])=>cnt[k]++);
+      L.forEach((g,k)=>{/* in a crowd, a charge whose lines all go to one partner sends one straight at it */let ph=0.5;if(g.hi-g.lo>5.6&&goal&&Q.length>6){let z=Math.atan2(goal.y-c.y,goal.x-c.x);while(z<g.lo)z+=TAU;while(z>g.hi)z-=TAU;let h=1;while(h<g.p.length-1&&g.p[h][0]<z)h++;ph=(g.w[h-1]+(z-g.p[h-1][0])/((g.p[h][0]-g.p[h-1][0])||1)*(g.w[h]-g.w[h-1]))/g.t*cnt[k]%1;}
+      for(let y=0;y<cnt[k];y++){let pts,t;
+        /* a start right beside the edge of a group can slip to the wrong side: move it a little toward the middle */
+        for(let e=0;e<16;e++){const y0=y+ph,w=g.t*(e<4?y0+(cnt[k]/2-y0)*0.12*e/cnt[k]:cnt[k]*(((e-3)*0.618+y0/cnt[k])%1))/cnt[k];let h=1;while(h<g.w.length-1&&g.w[h]<w)h++;const b=g.w[h]-g.w[h-1],an=g.p[h-1][0]+(b>1e-12?(w-g.w[h-1])/b:0.5)*(g.p[h][0]-g.p[h-1][0]);pts=[];t=trace(c,an,pts,Hm);if(t.to===goal)break;}
+        
+        pts.sg=Math.sign(c.s);pts.from=c;pts.end=t.to;pts.plan=goal;out.lines.push(pts);out.ends.set(c,out.ends.get(c)+1);if(t.to){out.ends.set(t.to,out.ends.get(t.to)+1);out.shared++;}}});});
+    return out;}
+  return {make};})();
+const EF={q:[],probe:{x:0.5,y:0.3},dirty:true,lines:[],eq:[],drag:-1,H:0,sel:null};
+function efPreset(n){const h=EF.H||0.6,d=Math.min(0.077,(h/2-0.02)/3.92);/* close enough together that a dipole's loops fit, and that +2 and −1 have their spot of zero field in view */
+  if(n==='D')EF.q=[{x:0.5-d,y:h/2,s:1},{x:0.5+d,y:h/2,s:-1}];if(n==='L')EF.q=[{x:0.3,y:h/2,s:1},{x:0.7,y:h/2,s:1}];
+  if(n==='F'){EF.q=[];for(let i=0;i<9;i++){EF.q.push({x:0.14+i*0.09,y:h*0.25,s:1});EF.q.push({x:0.14+i*0.09,y:h*0.75,s:-1});}}
+  EF.probe=n==='F'?{x:0.5,y:h*0.45}:n==='D'?{x:0.5,y:h*0.24}:{x:0.5,y:h*0.45};pick(null);tabs(n);EF.dirty=true;}
+const tabs=n=>[['eD','D'],['eL','L'],['eF','F']].forEach(([id,k])=>$(id).setAttribute('aria-pressed',k===n?'true':'false'));
+/* two charges have a slider each; with more, the ringed one has a slider */
+const two=()=>EF.q.length===2;
+function pick(c){EF.sel=c&&!two()&&$('eM').open?c:null;$('eTwo').hidden=!two();$('eQc').hidden=!EF.sel;$('eQn').hidden=two()||!!EF.sel||!EF.q.length;if(two()){$('eA').value=EF.q[0].s;$('eB').value=EF.q[1].s;}if(EF.sel)$('eQ').value=EF.sel.s;refill();}
+$('eQ').addEventListener('input',()=>{if(EF.sel){EF.sel.s=+$('eQ').value;EF.dirty=true;}});
+['eA','eB'].forEach((id,i)=>$(id).addEventListener('input',()=>{if(two()){EF.q[i].s=+$(id).value;EF.dirty=true;}}));
+const sgn=v=>v>0?'+'+v:v<0?'−'+-v:'0';
+$('eD').onclick=()=>efPreset('D');$('eL').onclick=()=>efPreset('L');$('eF').onclick=()=>efPreset('F');$('eC').onclick=()=>{EF.q=[];pick(null);tabs();EF.dirty=true;};
+window.PageState=()=>{const q=EF.q.map(c=>({...c})),p={...EF.probe},s=EF.q.indexOf(EF.sel),t=['D','L','F'].find(k=>$('e'+k).getAttribute('aria-pressed')==='true');return ()=>{EF.q=q.map(c=>({...c}));EF.probe={...p};pick(EF.q[s]||null);tabs(t);EF.dirty=true;};};
+const gap=(x,y,me)=>EF.q.reduce((m,d)=>d===me?m:Math.min(m,Math.hypot(d.x-x,d.y-y)),9);
+/* a new charge goes to the emptiest of a few spots near the middle */
+const efAdd=s=>{if(EF.q.length>=20){if (window.Nope) Nope.no(s>0?'eP':'eN','There is only room for 20 charges. Press Clear to start over.');return;}const h=EF.H||0.6;let b=null;for(let i=0;i<14;i++){const c={x:0.2+Math.random()*0.6,y:h*(0.2+Math.random()*0.6),s};c.d=gap(c.x,c.y);if(!b||c.d>b.d)b=c;if(i>4&&b.d>0.16)break;}EF.q.push(b);pick(b);tabs();EF.dirty=true;};
+$('eP').onclick=()=>efAdd(1);$('eN').onclick=()=>efAdd(-1);$('eV').addEventListener('change',()=>{EF.dirty=true;});
+/* the count for each charge, or for each size when there are many */
+function efCount(){const e=EF.F.ends,few=EF.q.length<=4,seen=new Set(),T=[];for(const c of EF.q){if(!few&&seen.has(c.s))continue;seen.add(c.s);T.push(['Lines on '+(few?'the ':'each ')+sgn(c.s)+' µC',e.get(c)]);}
+  if(EF.F.shared)T.push([EF.q.length===2?'Shared by both':'Joining two charges',EF.F.shared]);return T;}
+function efE(px,py){let ex=0,ey=0;for(const c of EF.q){const dx=px-c.x,dy=py-c.y,r2=dx*dx+dy*dy+1e-6,r=Math.sqrt(r2),f=KC*QC*c.s/r2;ex+=f*dx/r;ey+=f*dy/r;}return [ex,ey];}
+function efV(px,py){let v=0;for(const c of EF.q){v+=KC*QC*c.s/(Math.hypot(px-c.x,py-c.y)+1e-4);}return v;}
+(function(){const cv=$('c4');
+  const at=e=>{const p=canvasPoint(cv,e),s=cv.clientWidth;return {x:p.x/s,y:p.y/s};};
+  const near=(e,px)=>{const p=at(e);let best=-1,bd=px/cv.clientWidth;EF.q.forEach((c,i)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;best=i;}});return best;};
+  /* a finger on a charge drags it; anywhere else a swipe scrolls the page and a tap moves the probe */
+  window.dragOn&&dragOn(cv,e=>near(e,30)>=0);
+  cv.addEventListener('pointerdown',e=>{const i=near(e,e.pointerType==='touch'?30:24);if(i>=0){EF.drag=i;pick(EF.q[i]);EF.moved=true;cv.setPointerCapture(e.pointerId);}else EF.moved=false;});
+  cv.addEventListener('click',e=>{if(!EF.moved)EF.probe=at(e);});
+  cv.addEventListener('pointermove',e=>{if(EF.drag<0)return;const p=at(e),q=EF.q[EF.drag];const X=Math.min(0.98,Math.max(0.02,p.x)),Y=Math.min(EF.H-0.02,Math.max(0.02,p.y)),W=cv.clientWidth,min=d=>(efR(q.s)+efR(d.s)+5)/W;let a=X,b=Y;for(let n=0;n<3;n++)for(const d of EF.q)if(d!==q){const u=a-d.x,v=b-d.y,r=Math.hypot(u,v),m=min(d);if(r<m){const z=r>1e-6?m/r:0;a=z?d.x+u*z:d.x+m;b=z?d.y+v*z:d.y;}}/* charges can touch but not overlap */
+    if(a<0.01||a>0.99||b<0.01||b>EF.H-0.01||EF.q.some(d=>d!==q&&Math.hypot(a-d.x,b-d.y)<min(d)*0.98))return;q.x=a;q.y=b;EF.dirty=true;});
+  for(const k of ['pointerup','pointercancel'])cv.addEventListener(k,()=>{if(EF.drag>=0)EF.dirty=true;EF.drag=-1;});})();
+window.DRAGS=()=>EF.q.length&&EF.drag<0?[{id:'charge',x:EF.q[0].x,y:EF.q[0].y,W:1,how:'all',gap:efR(EF.q[0].s)+5,near:EF.q.map(c=>[c.x,c.y])}]:[]; /* what can be dragged, for the hand in pointer.js */
+const efStep=()=>EF.q.length>6?5e4:2e4,efN=()=>EF.q.length>6?6:8; /* lines for each microcoulomb */
+function efCompute(Wm,Hm){EF.eq=[];const F=EF.F=FL.make(EF.q,efN(),Hm,EF.drag>=0);EF.lines=F.lines;
+  if($('eV').checked&&EF.q.length){const n=120,mm=Math.round(n*Hm/Wm),g=[];for(let j=0;j<=mm;j++){g.push([]);for(let i=0;i<=n;i++)g[j].push(efV(i/n*Wm,j/mm*Hm));}
+    const dV=efStep(),levels=[0];for(let i=1;i<=9;i++)levels.push(i*dV,-i*dV); /* equal steps of potential */
+    const cw=Wm/n,ch=Hm/mm;
+    for(const L of levels){if(L===0&&!(EF.q.some(c=>c.s>0)&&EF.q.some(c=>c.s<0)))continue;
+      for(let j=0;j<mm;j++)for(let i=0;i<n;i++){const v=[g[j][i],g[j][i+1],g[j+1][i+1],g[j+1][i]],P=[[i*cw,j*ch],[(i+1)*cw,j*ch],[(i+1)*cw,(j+1)*ch],[i*cw,(j+1)*ch]];
+        const cut=[];for(let e=0;e<4;e++){const a=v[e]-L,b=v[(e+1)%4]-L;if((a<0)!==(b<0)){const t=a/(a-b),p=P[e],q=P[(e+1)%4];cut.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);}}
+        if(cut.length===2)EF.eq.push(cut);if(cut.length===4){EF.eq.push([cut[0],cut[1]]);EF.eq.push([cut[2],cut[3]]);}}}}
+  EF.dirty=false;}
+const efR=v=>EF.q.length>6?10:12+2.2*(Math.abs(v)-1||0);
+let efInit=false;
+function drawEfield(){
+  const {x,W,H}=fit($('c4'),0.66,1.1,640);lab(x,W,H);const sc=W,Hm=H/W;
+  if(!(Math.abs(EF.H-Hm)<1e-6)){const s=EF.H?(Hm-EF.H)/2:0,y=v=>Math.min(Hm-0.03,Math.max(0.03,v+s));EF.q.forEach(c=>{c.y=y(c.y);});if(EF.probe)EF.probe.y=EF.H?EF.probe.y*Hm/EF.H:y(EF.probe.y);EF.H=Hm;EF.dirty=true;}/* keeps the charges centred when the phone is turned */
+  if(!efInit){efInit=true;efPreset('D');}
+  if(EF.dirty)efCompute(1,Hm);
+  if($('eV').checked){x.strokeStyle='rgba(255,214,10,.45)';x.lineWidth=1.2;x.beginPath();for(const [a,b] of EF.eq){x.moveTo(a[0]*sc,a[1]*sc);x.lineTo(b[0]*sc,b[1]*sc);}x.stroke();}
+  x.strokeStyle='rgba(120,210,255,.8)';x.lineWidth=1.6;
+  const heads=[];/* arrows that would sit on top of each other are left out */
+  for(const L of EF.lines){x.beginPath();L.forEach(([a,b],i)=>i?x.lineTo(a*sc,b*sc):x.moveTo(a*sc,b*sc));x.stroke();
+    /* one arrow halfway along every stretch that shows */
+    let run=[],len=0;const cut=()=>{if(len>0.1){const [a,b]=run.find(r=>r[2]>=len*0.5),g=Math.atan2(b[1]-a[1],b[0]-a[0])+(L.sg>0?0:Math.PI),cx=b[0]*sc,cy=b[1]*sc,crowd=heads.some(h=>Math.hypot(h[0]-cx,h[1]-cy)<11);if(!crowd){heads.push([cx,cy]);x.fillStyle='rgba(120,210,255,.95)';x.beginPath();
+        x.moveTo(cx+7*Math.cos(g),cy+7*Math.sin(g));x.lineTo(cx+7*Math.cos(g+2.5),cy+7*Math.sin(g+2.5));x.lineTo(cx+7*Math.cos(g-2.5),cy+7*Math.sin(g-2.5));x.fill();}}run=[];len=0;};
+    for(let i=1;i<L.length;i++){const p=L[i],o=L[i-1];if(p[0]<0.01||p[0]>0.99||p[1]<0.01||p[1]>Hm-0.01)cut();else{len+=Math.hypot(p[0]-o[0],p[1]-o[1]);run.push([o,p,len]);}}cut();}
+  for(const c of EF.q){const px=c.x*sc,py=c.y*sc,r=efR(c.s);ball(x,px,py,r,c.s>0?'#e5484d':c.s?'#3b82f6':'#5b6880');if(c===EF.sel){x.strokeStyle='#ffd60a';x.lineWidth=2;x.beginPath();x.arc(px,py,r+4.5,0,TAU);x.stroke();}
+    txt(x,sgn(c.s),px,py+0.5,{a:'center',s:EF.q.length>6?11:13+Math.abs(c.s),w:800,c:'#fff'});}
+  /* probe */
+  const pr=EF.probe,[ex,ey]=efE(pr.x,pr.y),Em=Math.hypot(ex,ey),V=efV(pr.x,pr.y),P={x:pr.x*sc,y:pr.y*sc};
+  if(EF.q.length&&Em>0){const L=Math.max(18,Math.min(70,W*0.1,14*Math.log10(Em/100)));arrow(x,P.x,P.y,P.x+ex/Em*L,P.y+ey/Em*L,YE,3);
+    const at=s=>[P.x+ex/Em*L*0.6+s*ey/Em*16,P.y+ey/Em*L*0.6-s*ex/Em*17+3];let s=ex>=0?1:-1;const near=([a,b])=>a<16||a>W-16||b<30||b>H-14;const room=([a,b])=>{let m=1e9;for(const l of EF.lines)for(const q of l)m=Math.min(m,Math.hypot(q[0]*sc-a,q[1]*sc-b+3));return m;};if(near(at(s))&&!near(at(-s))||!near(at(-s))&&room(at(s))<13&&room(at(-s))>room(at(s))+3)s=-s;/* the other side of the arrow near an edge */const [la,lb]=at(s);vtx(x,'ε','',Math.max(16,Math.min(W-16,la)),Math.max(30,Math.min(H-14,lb)),{a:'center',c:YE});}
+  x.strokeStyle=YE;x.lineWidth=2;x.beginPath();x.arc(P.x,P.y,6,0,TAU);x.stroke();
+  const mc=c=>sgn(c.s)+(c.s?'.0 µC':' µC');$('eQo').textContent=EF.sel?mc(EF.sel):'';
+  if(two()){const [a,b]=EF.q,l=a.x<=b.x;$('eAo').textContent=mc(a);$('eBo').textContent=mc(b);const A=l?'Left charge':'Right charge',B=l?'Right charge':'Left charge';if($('eAn').textContent!==A){$('eAn').textContent=A;$('eBn').textContent=B;}}
+  const dirTxt=Em?dirS(Math.atan2(-ey,ex)/D,['R','U','L','D']):'';
+  tiles($('r4'),[['Field at the probe',EF.q.length?sci(Em,2)+' N/C':'—'],['Direction',EF.q.length?dirTxt:'—'],['Potential at the probe',EF.q.length?(Math.abs(V)<1?'0 V':sci(V,2)+' V'):'—'],...($('eN8').checked&&EF.F&&EF.q.length?efCount():[])],
+    '<span class="v">ε</span> = kq / r² from each charge, added as vectors. Field lines leave + and end on −.'+($('eV').checked&&EF.q.length?' They are drawn every '+efStep()/1000+' kV.':''));
+}
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(window.Game&&Game.on)Game.draw(t);else drawEfield(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/levels.js?v=4"></script>
+<script src="../assets/game.js?v=9"></script>
+<script>
+/* Electric field hockey: put fixed charges on the ice so that their field steers a charged puck into the net */
+{
+/* the motion: the only force is the electric force from each fixed charge, F = kq1q2/r², on frictionless ice */
+const KC = 8.99e9, UC = 1e-6, MP = 0.17, RP = 0.05, RQ = 0.06, HW = 0.028, LX = 1.8, LY = 1.06, RC = 0.14, DT = 1 / 2400, TMAX = 10, GW = 0.34, GD = 0.13, RG = 0.075;
+const acc = (Q, qp, x, y) => { let ax = 0, ay = 0; for (const c of Q) { const dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy, k = KC * qp * UC * c.q * UC / (MP * r2 * Math.sqrt(r2)); ax += k * dx; ay += k * dy; } return [ax, ay]; };
+/* how far inside the boards a point is; the corners of the rink are round */
+const inside = (x, y) => { const u = Math.min(x, LX - x), v = Math.min(y, LY - y); return u < RC && v < RC ? RC - Math.hypot(RC - u, RC - v) : Math.min(u, v); };
+const near = (px, py, [a, b, c, d]) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((px - a) * u + (py - b) * v) / (u * u + v * v || 1))); return Math.hypot(px - a - t * u, py - b - t * v); };
+/* a net: [x, y] is the middle of the goal line, [ux, uy] points out of the mouth */
+const frame = g => { const vx = -g.uy, vy = g.ux, P = (a, b) => [g.x + g.ux * a + vx * b, g.y + g.uy * a + vy * b], h = GW / 2, A = P(0, -h), B = P(-GD, -h), C = P(-GD, h), D = P(0, h); return [[...A, ...B], [...B, ...C], [...C, ...D]]; };
+/* one shot, worked out before it is shown. Returns the path (every 1/120 s) and how it ended */
+function shoot(L, Q, all) {
+  const P = [], N = frame(L.goal), F = [...Q, ...(L.bolt || [])]; let { x, y } = L.puck, vx = L.v ? L.v[0] : 0, vy = L.v ? L.v[1] : 0, n = 0, end = '', hit = null, [ax, ay] = acc(F, L.puck.q, x, y);
+  if (!F.length && !L.v) return { P: [[x, y, 0, 0, 0, 0]], end: 'still', t: 0 };
+  for (; ; n++) {
+    if (n % 20 === 0) P.push([x, y, vx, vy, ax, ay]);
+    const g = L.goal, dx = x - g.x, dy = y - g.y, out = dx * g.ux + dy * g.uy, side = Math.abs(-dx * g.uy + dy * g.ux);
+    if (out < -RP && out > -GD && side < GW / 2) end = 'goal';
+    else { hit = F.find(c => Math.hypot(x - c.x, y - c.y) < RP + RQ); if (hit) end = 'charge'; else if (N.some(s => near(x, y, s) < RP + 0.008)) { if (!(out < 0 && side < GW / 2)) end = 'net'; else if (side > GW / 2 - RP - 0.008) end = 'post'; } if (!end && (L.goalie && Math.hypot(x - L.goalie.x, y - L.goalie.y) < RP + RG)) end = 'goalie'; if (!end) { hit = (L.walls || []).find(w => near(x, y, w) < RP + HW); if (hit) end = 'wall'; else if (inside(x, y) < RP) end = 'boards'; } }
+    if (!end && n * DT >= TMAX) end = 'time'; if (end) break;
+    x += vx * DT + ax * DT * DT / 2; y += vy * DT + ay * DT * DT / 2; const [bx, by] = acc(F, L.puck.q, x, y); vx += (ax + bx) * DT / 2; vy += (ay + by) * DT / 2; ax = bx; ay = by;
+  }
+  P.push([x, y, vx, vy, ax, ay]); return { P, end, hit, t: n * DT };
+}
+/* may a charge sit here? */
+function free(L, x, y, others) {
+  if (inside(x, y) < RQ + 0.01) return false; if (Math.hypot(x - L.puck.x, y - L.puck.y) < 0.17) return false;
+  const g = L.goal, dx = x - g.x, dy = y - g.y, out = dx * g.ux + dy * g.uy, side = Math.abs(-dx * g.uy + dy * g.ux); if (out > -GD - RQ - 0.015 && out <= 0 && side < GW / 2 + RQ + 0.015) return false; if (out > 0 && Math.hypot(dx, dy) < 0.24 + RQ) return false;
+  if ((L.walls || []).some(w => near(x, y, w) < RQ + HW + 0.008)) return false; if (L.goalie && Math.hypot(x - L.goalie.x, y - L.goalie.y) < RG + RQ + 0.02) return false;
+  return [...others, ...(L.bolt || [])].every(c => Math.hypot(x - c.x, y - c.y) >= 2 * RQ + 0.01);
+}
+const { $, C, TAU, f, clamp, mix, txt, width, line, arrow, disc, sym, tiles, unit, refill } = Kit, INK = '#14202e', YE = '#ffd23f', GN = '#46e08b', RED = '#e5484d', BLU = '#2f7bea', FLD = '#6f5bd6', FONT = '"Hanken Grotesk",system-ui,sans-serif';
+/* a puck on the post: two short steel notes */
+if (Sfx.bank) { Sfx.bank.post = { s: 0.5, top: 0.3, soft: 0.4, make(o, R, k, n) { for (const [h, d, a] of [[1720, 0.09, 1], [2890, 0.06, 0.7], [4310, 0.035, 0.45]]) for (let i = 0; i < o.length; i++) { const t = i / R; o[i] += a * Math.min(1, t / 0.0008) * Math.exp(-t / d) * Math.sin(TAU * h * t); } } }; }
+Sfx.use('clack', 'glide', 'knock', 'post', 'pad', 'buzzer');
+
+/* ---------- the rinks ----------
+   Metres from the top left of the ice. puck.q and give are in microcoulombs. v: the pass, in m/s. bolt: charges that can't be moved. Each one can come up mirrored */
+const WEST = { ux: -1, uy: 0 }, EAST = { ux: 1, uy: 0 }, DOWN = { ux: 0, uy: 1 };
+const RINKS = [
+  { name: 'Face-off', say: 'The puck starts at rest. Place the charge, then let go.', puck: { x: 0.52, y: 0.7, q: 1 }, goal: { x: 1.42, y: 0.38, ...WEST }, give: [2] },
+  { name: 'Bend the pass', say: 'The puck is already moving. Bend the pass into the net.', puck: { x: 0.18, y: 0.82, q: 1 }, v: [0.7, 0], goal: { x: 1.15, y: 0.25, ...DOWN }, give: [2] },
+  { name: 'Negative puck', say: 'Same rink, same charge, but this puck is negative.', puck: { x: 0.18, y: 0.82, q: -1 }, v: [0.7, 0], goal: { x: 1.15, y: 0.25, ...DOWN }, give: [2] },
+  { name: 'Mr. Li in net', say: 'Mr. Li guards the middle. Get the puck in beside him.', puck: { x: 0.18, y: 0.82, q: 1 }, v: [0.7, 0], goal: { x: 1.0, y: 0.25, ...DOWN }, goalie: { x: 1.0, y: 0.41 }, give: [2, -2] },
+  { name: 'Wraparound', say: 'The net faces away from you. Bring the puck around it.', puck: { x: 0.18, y: 0.28, q: 1 }, v: [0.8, 0], goal: { x: 0.85, y: 0.72, ...EAST }, walls: [[0.47, 0.56, 0.47, 0.88]], give: [2, -2] },
+  { name: 'Slalom', say: 'A wall blocks the way, and the puck is negative.', puck: { x: 0.25, y: 0.25, q: -1 }, v: [0.6, 0], goal: { x: 1.5, y: 0.65, ...WEST }, walls: [[0.9, 0, 0.9, 0.35]], give: [2, -2] },
+  { name: 'Around the boards', say: 'The puck starts at rest, right behind a wall.', puck: { x: 0.36, y: 0.66, q: 1 }, goal: { x: 1.32, y: 0.48, ...WEST }, walls: [[0.86, 0.56, 0.86, 0.8]], give: [2, -2] },
+  { name: 'Overtime', say: 'A wall, a goalie and a charge bolted to the ice. Good luck!', puck: { x: 0.18, y: 0.48, q: -1 }, v: [0.7, 0], goal: { x: 1.28, y: 0.25, ...DOWN }, goalie: { x: 1.28, y: 0.41 }, walls: [[0.86, 0, 0.86, 0.3]], bolt: [{ x: 0.9, y: 0.88, q: 2 }], give: [2, -2] },
+];
+const mirror = L => ({ ...L, puck: { ...L.puck, x: LX - L.puck.x }, v: L.v && [-L.v[0], L.v[1]], goal: { ...L.goal, x: LX - L.goal.x, ux: -L.goal.ux }, goalie: L.goalie && { ...L.goalie, x: LX - L.goalie.x }, walls: L.walls && L.walls.map(([a, b, c, d]) => [LX - a, b, LX - c, d]), bolt: L.bolt && L.bolt.map(c => ({ ...c, x: LX - c.x })) });
+const K = { st: 'aim', i: 0, Q: [], sel: 0, t: 0, S: null, last: null, won: RINKS.map(() => false), shots: 0, held: null }; let L = null, V = null;
+const sg = q => (q > 0 ? '+' : '−') + Math.abs(q), onIce = () => K.Q.filter(c => c.on), others = c => K.Q.filter(d => d !== c && d.on), rest = () => !L.v;
+
+function rink(i, flip = Game.random() < 0.5) { K.i = i; L = flip ? mirror(RINKS[i]) : RINKS[i]; K.flip = flip; K.Q = L.give.map(q => ({ q, on: false, x: 0, y: 0 })); K.sel = 0; K.last = null; K.held = null; Object.assign(G, READY); PAL.at = null; for (const k in GV) GV[k] = 0; buttons(); aim(); }
+const title = () => `Rink ${K.i + 1}: ${L.name}`;
+function aim() { K.st = 'aim'; K.t = 0; K.S = null; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = rest() ? 'Let go of the puck' : 'Pass the puck'; $('gclr').disabled = false; $('gclr').textContent = 'Clear the ice'; $('gnote').textContent = L.say; Game.say(title()); sync(); score(); }
+function score() { const n = K.won.filter(Boolean).length; $('hscore').textContent = `Levels won: ${n} of ${RINKS.length}. Shots: ${K.shots}`; [...$('hrk').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === K.i); b.classList.toggle('won', K.won[i]); b.setAttribute('aria-label', `Level ${i + 1}, ${Levels.how(i + 1)}: ${RINKS[i].name}${K.won[i] ? ', won' : ''}`); }); }
+function buttons() {
+  $('hq').innerHTML = K.Q.map((c, i) => `<button data-i="${i}" aria-pressed="${i === 0}">${sg(c.q)}&nbsp;µC</button>`).join('');
+  [...$('hq').children].forEach((b, i) => { b.onclick = () => { K.sel = i; sync(); }; });
+}
+$('hrk').innerHTML = RINKS.map((r, i) => `<button title="${r.name}">${i + 1}</button>`).join(''); [...$('hrk').children].forEach((b, i) => { b.onclick = () => { rink(i); if (!i && !K.won.some(Boolean)) HINT.on = true; }; });
+{ const s = document.createElement('style'); s.textContent = '#hrk{gap:3px}#hrk button{padding:0}#hrk button.won::after{content:"★";color:#d99a00;font-size:12px;margin-left:1px}'; document.head.append(s); }
+/* the sliders show where the ringed charge is */
+function sync() { const c = K.Q[K.sel]; [...$('hq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === K.sel)); if (c.on) { $('hx').value = c.x; $('hy').value = LY - c.y; } $('hxo').textContent = c.on ? f(c.x, 2) + ' m' : 'on the bench'; $('hyo').textContent = c.on ? f(LY - c.y, 2) + ' m' : 'on the bench'; refill(); }
+/* the closest open spot to (x, y) */
+function spare(c, x, y) { const O = others(c); if (free(L, x, y, O)) return [x, y]; for (let r = 0.01; r < 0.7; r += 0.01) { let b = null; for (let i = 0; i < 48; i++) { const u = x + r * Math.cos(i / 48 * TAU), v = y + r * Math.sin(i / 48 * TAU); if (free(L, u, v, O)) { b = [u, v]; break; } } if (b) return b; } return null; }
+function put(c, x, y) { const p = spare(c, clamp(x, 0.07, LX - 0.07), clamp(y, 0.07, LY - 0.07)); if (p) { [c.x, c.y] = p.map(v => Math.round(v * 200) / 200); c.on = true; } }
+const again = () => { if (K.st === 'done' && !K.win) aim(); };
+for (const id of ['hx', 'hy']) $(id).addEventListener('input', () => { if (K.st === 'fly' || K.st === 'done' && K.win) { sync(); return; } const nx = +$('hx').value, ny = LY - $('hy').value; again(); const c = K.Q[K.sel]; put(c, nx, ny); $('hx').value = c.x; $('hy').value = LY - c.y; refill(); learnt(); $('hxo').textContent = f(c.x, 2) + ' m'; $('hyo').textContent = f(LY - c.y, 2) + ' m'; });
+for (const id of ['hx', 'hy']) $(id).addEventListener('change', sync);
+$('gclr').onclick = () => { if (K.st === 'fly') return; if (K.st === 'done' && K.win) { rink(K.i); return; } K.Q.forEach(c => { c.on = false; }); K.last = null; aim(); };
+
+$('ggo').onclick = () => {
+  if (K.st === 'fly') return; if (K.st === 'done' && K.win) { const n = K.won.indexOf(false, K.i), m = n < 0 ? K.won.indexOf(false) : n; rink(m < 0 ? (K.i + 1) % RINKS.length : m); return; }
+  const shot = () => {
+  aim(); const Q = onIce().map(c => ({ ...c })); if (rest() && !Q.length) { Game.no('No charges, no push. The puck just sits there'); return; }
+  K.S = shoot(L, Q); K.win = K.S.end === 'goal'; K.st = 'fly'; if (!rest()) Sfx.play('clack', { k: 0.6 }); K.t = -Sfx.wait() - (rest() ? 0 : 0.12); K.shots++; $('ggo').disabled = $('gclr').disabled = true; score(); Game.say(title());
+  };
+  shot();
+};
+/* how near the middle of the puck came to the mouth of the net */
+const miss = () => { const g = L.goal, h = GW / 2, m = [g.x + g.uy * h, g.y - g.ux * h, g.x - g.uy * h, g.y + g.ux * h]; return Math.min(...K.S.P.map(p => near(p[0], p[1], m))); };
+const WINS = ['Goal! Right on target', 'Goal! What a bend', 'Goal! The crowd goes wild', 'Goal! Mr. Li never saw it', 'Goal! All the way around', 'Goal! Clean past the wall', 'Goal! From a standing start', 'Goal in overtime!'];
+function verdict() {
+  const S = K.S, d = `Closest to the net: ${f(miss(), 2)} m`; if (S.end === 'goal') return K.won.every(Boolean) ? 'All eight rinks! You win the cup' : WINS[K.i];
+  if (S.end === 'boards') return `Into the boards. ${d}`; if (S.end === 'wall') return 'Thunk! Into the wall'; if (S.end === 'post') return 'Ping! Off the post'; if (S.end === 'net') return 'Into the outside of the net'; if (S.end === 'goalie') return 'Blocked! Mr. Li makes the save';
+  if (S.end === 'time') return '10 s are up, and no goal'; return S.hit.q * L.puck.q < 0 ? `It stuck to the ${sg(S.hit.q)} µC charge` : `It ran into the ${sg(S.hit.q)} µC charge`;
+}
+function over() { K.st = 'done'; K.end = K.t; K.t0 = K.t; if (K.win) K.won[K.i] = true; else K.last = K.S.P; $('ggo').disabled = $('gclr').disabled = false; $('ggo').textContent = K.win ? (K.won.every(Boolean) ? 'Play on' : 'Next level') : 'Shoot again'; $('gclr').textContent = K.win ? 'Play it again' : 'Clear the ice'; Game.say(verdict(), K.win ? 'win' : 'miss'); score(); }
+
+/* ---------- moving a charge by hand ---------- */
+const cv = $('c4'), spot = c => c.on ? [V.X(c.x), V.Y(c.y)] : V.slot(K.Q.indexOf(c));
+const pickAt = e => { if (!Game.on || !V || K.st === 'fly' || K.st === 'done' && K.win) return null; const [a, b] = Kit.at(cv, e), k = (cv.W || V.W) / cv.getBoundingClientRect().width; let best = null, low = Math.max(38 * k, RQ * V.s + 6); for (const c of K.Q) { const [u, v] = spot(c), d = Math.hypot(u - a, v - b); if (d < low) { low = d; best = c; } } return best; };
+/* in the game these take the pointer first, so that the simulation's own charges, which are out of sight, stay where they are. A finger that isn't on a charge scrolls the page */
+const mine = (n, fn, o = {}) => cv.parentElement.addEventListener(n, e => { if (!Game.on || e.target !== cv) return; e.stopPropagation(); fn(e); }, { capture: true, ...o });
+mine('touchstart', e => { if (e.touches.length === 1 && pickAt(e.touches[0])) e.preventDefault(); }, { passive: false }); mine('click', () => {});
+mine('pointerdown', e => { const c = pickAt(e); if (!c) return; again(); const [a, b] = Kit.at(cv, e), [u, v] = spot(c); learnt(); K.sel = K.Q.indexOf(c); K.held = { c, was: c.on ? [c.x, c.y] : null, dx: u - a, dy: v - b, a: u, b: v }; cv.setPointerCapture(e.pointerId); sync(); });
+mine('pointermove', e => { const h = K.held; if (!h) { cv.style.cursor = pickAt(e) ? 'grab' : ''; return; } cv.style.cursor = 'grabbing'; const [a, b] = Kit.at(cv, e); h.a = clamp(a + h.dx, 8, V.W - 8); h.b = clamp(b + h.dy, 8, V.H - 8); const x = V.U(h.a), y = V.T(h.b); h.ice = h.b < V.y1 + V.bt; h.ok = h.ice && free(L, x, y, others(h.c)); if (h.ok) { h.c.x = Math.round(x * 200) / 200; h.c.y = Math.round(y * 200) / 200; h.c.on = true; } else h.c.on = false; sync(); });
+const drop = () => { const h = K.held; if (!h) return; K.held = null; cv.style.cursor = ''; if (h.ice === undefined) { if (h.was) { h.c.on = true; } } else if (h.ice) put(h.c, V.U(h.a), V.T(h.b)); else h.c.on = false; sync(); };
+for (const n of ['pointerup', 'pointercancel']) mine(n, drop);
+
+/* ---------- the first round: how to drag ----------
+   A hand takes a ghost of a charge off the bench and carries it along an arrow to an open spot on the ice, over and over, until the student takes hold of one (or moves a slider). It is there in the
+   first round every time the page is opened, and again on coming back to the game with no rink won; How to play brings it back too. Nothing is remembered on the device. The spot is never one that scores from there */
+const HINT = { on: true, t: 0, n: 0, up: false, key: '', way: null };
+const learnt = () => { if (!HINT.on) return; HINT.on = false; };
+/* the way from a point a, b on the picture: straight up off the bench, then over the ice past everything that stands there */
+function way(c, a, b) {
+  const { X, Y, s, br } = V, g = L.goal, r = RQ * s, box = [K.tag, PAL.box].filter(Boolean), round = [[X(L.puck.x), Y(L.puck.y), 0.09 * s], ...K.Q.filter(q => q.on && q !== c).concat(L.bolt || []).map(q => [X(q.x), Y(q.y), 0.08 * s])];
+  { const w = GW / 2 + 0.03, u = [g.x - g.ux * (GD + 0.02) - Math.abs(g.uy) * w, g.x + g.ux * 0.02 + Math.abs(g.uy) * w], v = [g.y - g.uy * (GD + 0.02) - Math.abs(g.ux) * w - NH * KZ / KY, g.y + g.uy * 0.02 + Math.abs(g.ux) * w]; box.push([X(Math.min(...u)), Y(v[0]), X(Math.max(...u)), Y(v[1])]); } if (L.goalie) box.push([X(L.goalie.x) - 0.11 * s, Y(L.goalie.y) - 0.28 * s, X(L.goalie.x) + 0.11 * s, Y(L.goalie.y) + 0.06 * s]); for (const [p, q, , d] of L.walls || []) box.push([X(p - HW), Y(q) - 0.06 * s, X(p + HW), Y(d + HW)]);
+  const all = []; for (const x of [0.6, 0.75, 0.9, 1.05, 1.2, 0.3, 1.35, 1.5]) for (const y of [0.8, 0.65, 0.5, 0.35, 0.9, 0.2]) for (const [up, ahead, over] of [[0.55, 0.5, 0.04], [0.2, 0.6, -0.1]]) {
+    if (!free(L, x, y, others(c))) continue; const e = [X(x), Y(y)], P = []; let k = Math.abs(Math.hypot(e[0] - a, e[1] - b) / s - 0.75) + (up < 0.5 ? 1 : 0);
+    for (let i = 0; i <= 40; i++) { const t = i / 40, u = 1 - t, m = up * (b - e[1]), p = [u * u * u * a + 3 * u * u * t * a + 3 * u * t * t * mix(a, e[0], ahead) + t * t * t * e[0], u * u * u * b + 3 * u * u * t * (b - m) + 3 * u * t * t * (e[1] - over * s) + t * t * t * e[1]]; P.push(p); for (const q of round) k += Math.max(0, q[2] + r + 3 - Math.hypot(p[0] - q[0], (p[1] - q[1]) / KY)); for (const q of box) if (p[0] > q[0] - r - 2 && p[0] < q[2] + r + 2 && p[1] > q[1] - r * KY - 2 && p[1] < q[3] + r * KY + 2) k += 9; }
+    all.push({ k, P, x, y });
+  }
+  /* the clearest one that wouldn't score, and doesn't pass over a place that would */
+  const goal = (x, y) => shoot(L, [...others(c), { q: c.q, x, y }]).end === 'goal'; all.sort((p, q) => p.k - q.k);
+  return all.find(({ P, x, y }) => ![[0, 0], [0.07, 0], [-0.07, 0], [0, 0.07], [0, -0.07]].some(([u, v]) => goal(x + u, y + v)) && !P.some((p, i) => i % 2 === 0 && p[1] < V.y1 && goal(V.U(p[0]), V.T(p[1])))) || null;
+}
+/* a pointing hand: (0, 0) is the tip of its finger, and it comes in from the lower left */
+const HAND = 'M-4.200 4Q-4.200 -1 0 -1Q4.200 -1 4.200 4L4.200 17Q5.200 14.400 8 14.900Q11 15.500 11 19Q12.400 16.900 15 17.600Q17.600 18.400 17.600 21.600Q19 20.200 21 21.200Q23.200 22.400 23.200 25.400L23 33Q22.600 44 13 44L6 44Q0 44 -4 38L-11.400 27.600Q-13.200 24.200 -10.400 22.600Q-7.600 21.400 -5.600 24L-4.200 26Z', FOLDS = 'M4.200 17V25.500M11 19V26M17.600 21.600V27.500';
+function hint(x, dt) {
+  const st = cv.closest('.stage'), up = !!st && st.classList.contains('gi-on'); if (up && !HINT.up) HINT.n++; if (!up && HINT.up) { HINT.t = 0; if (HINT.n > 1) HINT.on = true; } HINT.up = up;
+  if (!HINT.on || K.st !== 'aim' || K.held) return; const c = K.Q.find(q => !q.on) || K.Q[0], still = Kit.reduce, T = 3.4, t = still ? 2.2 : (HINT.t += up ? 0 : dt) % T;
+  const { s, nar, br } = V, [a, b] = spot(c), key = [K.i, K.flip, K.Q.indexOf(c), V.W, V.H, ...K.Q.map(q => q.on && [q.x, q.y])].join(); if (HINT.key !== key) { HINT.key = key; HINT.way = way(c, a, b); } if (!HINT.way || up || HINT.t < 0) return;
+  const { P } = HINT.way, e = P[40], r = RQ * s, w = nar ? 4 : 5.5, far = P.findIndex(p => Math.hypot(p[0] - e[0], (p[1] - e[1]) / KY) < r + w * 2.2 + 4), from = P.findIndex(p => Math.hypot(p[0] - a, (p[1] - b) / KY) > (c.on ? r : br) + 7), q = from >= 0 && far - from > 2 ? P.slice(from, far) : P.slice(-4), z = q[q.length - 1], y = q[q.length - 3] || q[0], l = Math.hypot(z[0] - y[0], z[1] - y[1]) || 1, u = (z[0] - y[0]) / l, v = (z[1] - y[1]) / l, D = (m, n) => [z[0] + u * m - v * n, z[1] + v * m + u * n], tip = [D(0, -w * 1.5), D(w * 2.2, 0), D(0, w * 1.5)], OR = '#ff8f26';
+  x.save(); x.setLineDash([6, 5]); flat(x, ...e, r + 3, null, INK, 3.6); flat(x, ...e, r + 3, null, OR, 2); x.restore(); line(x, q, INK, w + 3.4, []); poly(x, tip, INK, INK, 3.4); line(x, q, OR, w, []); poly(x, tip, OR, null);
+  /* 0 to 0.5 s the hand comes and presses, to 0.7 it lifts, to 2.1 it glides, to 2.4 it lets go, then it fades */
+  const go = clamp((t - 0.7) / 1.4, 0, 1), m = go * go * (3 - 2 * go) * 40, i = Math.min(39, Math.floor(m)), h = [mix(P[i][0], P[i + 1][0], m - i), mix(P[i][1], P[i + 1][1], m - i)], lift = clamp((t - 0.5) / 0.2, 0, 1) * (1 - clamp((t - 2.1) / 0.15, 0, 1)) * 5, see = still ? 1 : Math.min(1, t / 0.25) * (1 - clamp((t - 2.75) / 0.3, 0, 1)), off = still ? 0 : (1 - clamp(t / 0.4, 0, 1)) * 10 + clamp((t - 2.3) / 0.3, 0, 1) * 7, k = nar ? 0.68 : 0.95;
+  if (t > 0.45) { x.save(); x.globalAlpha = 0.85 * (still ? 1 : see); charge(x, h[0], h[1] - lift, c.q, { r: mix(c.on ? r : br, r, go) }); x.restore(); }
+  x.save(); x.globalAlpha = see; x.translate(h[0] - off - r * 0.3, h[1] - lift + off * 0.6 + r * 0.22); x.rotate(1); x.scale(-k, k); x.lineJoin = x.lineCap = 'round'; const p = Game.path(HAND); x.fillStyle = SK[0]; x.fill(p); x.strokeStyle = INK; x.lineWidth = 2 / k; x.stroke(p); x.lineWidth = 1.5 / k; x.stroke(Game.path(FOLDS)); x.restore();
+}
+
+/* ---------- drawing ----------
+   The rink is seen from in front and a little above, as on television. A metre along the ice is s wide and KY * s deep on the picture, and a metre up is KZ * s: one view for the ice, the boards, the nets and Mr. Li */
+const KY = 0.82, KZ = 0.57;
+/* a circle that lies flat on the ice */
+const flat = (x, a, b, r, fill, edge, lw) => oval(x, a, b, r, r * KY, fill, edge, lw);
+/* the outline of the rink, d wider all round and up higher at the far side */
+const outline = (x, d = 0, up = 0, down = 0) => { const { x0, x1, y0, y1, s } = V, a = x0 - d, b = x1 + d, c = y0 - up - d, e = y1 + down + d, r = RC * s + d, q = RC * s * KY + d; x.beginPath(); x.moveTo(a + r, c); x.lineTo(b - r, c); x.ellipse(b - r, c + q, r, q, 0, -Math.PI / 2, 0); x.lineTo(b, e - q); x.ellipse(b - r, e - q, r, q, 0, 0, Math.PI / 2); x.lineTo(a + r, e); x.ellipse(a + r, e - q, r, q, 0, Math.PI / 2, Math.PI); x.lineTo(a, c + q); x.ellipse(a + r, c + q, r, q, 0, Math.PI, Math.PI * 1.5); x.closePath(); };
+const paint = (x, fill, edge, lw) => { if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const box = (x, a, b, w, h, r, fill, edge = INK, lw = 1.6) => { x.beginPath(); x.roundRect(a, b, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const poly = (x, q, fill, edge = INK, lw = 1.6) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.lineJoin = 'round'; x.stroke(); } };
+const oval = (x, a, b, u, v, fill, edge, lw = 1.6, turn = 0) => { x.beginPath(); x.ellipse(a, b, u, v, turn, 0, TAU); if (fill) { x.fillStyle = fill; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const both = (x, q, c, w, e = 3) => { line(x, q, INK, w + e, []); line(x, q, c, w, []); };
+const rand = n => { let s = n * 7919 + 13; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+/* a fat arrow with a dark edge */
+function fat(x, a, b, c, d, col, w) { const l = Math.hypot(c - a, d - b); if (l < 5) return; const h = Math.min(w * 2.9, l * 0.62), u = (c - a) / l, v = (d - b) / l, P = (p, q) => [a + u * p - v * q, b + v * p + u * q]; poly(x, [P(0, -w / 2), P(l - h, -w / 2), P(l - h, -w * 1.25), P(l, 0), P(l - h, w * 1.25), P(l - h, w / 2), P(0, w / 2)], null, INK, 3.6); poly(x, [P(0, -w / 2), P(l - h, -w / 2), P(l - h, -w * 1.25), P(l, 0), P(l - h, w * 1.25), P(l - h, w / 2), P(0, w / 2)], col, null); }
+/* a vector's letter with a dark edge */
+function vec(x, t, sub, px, py, s, c, tail = '') { const z = Math.round(s * 0.72), w1 = width(x, t, s, 700), w = w1 + (sub ? width(x, sub, z, 700) + 1.5 : 0) + (tail ? width(x, tail, s, 700) : 0), a = px - w / 2; x.save(); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = 5; x.textAlign = 'left'; x.textBaseline = 'middle'; width(x, t, s, 700); x.strokeText(t, a, py); line(x, [[a, py - s * 0.62], [a + w1, py - s * 0.62]], INK, 7, []); x.strokeStyle = INK; x.lineWidth = 5; let b = a + w1; if (sub) { width(x, sub, z, 700); x.strokeText(sub, b + 1.5, py + s * 0.3); b += width(x, sub, z, 700) + 1.5; } if (tail) { width(x, tail, s, 700); x.strokeText(tail, b, py); } x.restore(); sym(x, t, sub, a, py, { s, c, tail }); return w; }
+
+/* ---- people: a head 10 units in radius, looking at you ---- */
+const EYE = '#1a2230';
+const HAIR = {
+  li: [['M-9.4 1Q-12.6 -4 -10.4 -9.6Q-6 -16 2 -15Q11.6 -14.6 11 -5.4L9.4 1L8.6 -3.4L6 -6.4L3.4 -3.6L.6 -7L-2.6 -3.6L-5.4 -6.6L-8.4 -3.4Z', '#1b1e28', 1], ['M-7.6 -8Q-4 -12.4 .6 -12.2M2.6 -9.4Q5.6 -12 8.4 -9.6', 0, '#56617a', 1.3]],
+  short: [['M-9.4 0Q-12 -6 -8.6 -10.6Q-2 -15.6 6 -12.8Q11.4 -10 9.6 0L8.2 -4.6Q2 -5 -1 -8.4Q-4 -4.6 -8.4 -4.4Z', 1, 1]],
+  curly: [['M-9 1Q-13.6 0 -12.4 -4.6Q-14.4 -8.6 -10.4 -10.4Q-9.6 -15 -4.8 -14Q-1 -17.4 2.8 -14.4Q7.6 -16 9.4 -11.6Q13.8 -10.4 12.2 -5.6Q14 -.6 9 1L8 -4Q5.6 -6.6 3 -5Q0 -7.4 -3 -5Q-6 -6.6 -8 -4Z', 1, 1]],
+  part: [['M-9.4 1Q-12.4 -5 -9 -10.4Q-4 -15.4 4 -13.6Q11.8 -11.4 9.6 1L8.4 -3Q6.4 -7.6 -2.4 -8.4Q-4 -4.4 -8.4 -3Z', 1, 1]],
+  bun: [['M-4.4 -12.4Q-5.6 -19.4 0 -19.4Q5.6 -19.4 4.4 -12.4Z', 1, 1], ['M-9.4 0Q-11 -13 0 -13.4Q11 -13 9.4 0L8 -4Q5 -8.6 0 -8.6Q-5 -8.6 -8 -4Z', 1, 1]],
+  bald: [['M-9.6 1Q-11 -2 -9.4 -5.4L-8 -2ZM9.6 1Q11 -2 9.4 -5.4L8 -2Z', 1, 1]],
+};
+const tint = (list, c) => list.map(([d, a, e, w]) => [d, a === 1 ? c : a, e === 1 ? INK : e, w]);
+const kept = {}; const hairOf = (k, c) => kept[k + c] || (kept[k + c] = tint(HAIR[k], c));
+/* o: skin, hair, hue, tuque, band, li. mood: 'calm', 'cheer', 'oh', 'glad'. look: [-1..1, -1..1] */
+function head(x, px, py, k, o, mood, look = [0, 0], turn = 0) {
+  x.save(); x.translate(px, py); x.rotate(turn); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; const lw = Math.max(1.1, 1.15 / k), P = d => Game.path(d), go = (d, c, e = INK, w = lw) => { if (c) { x.fillStyle = c; x.fill(P(d)); } if (e) { x.strokeStyle = e; x.lineWidth = w; x.stroke(P(d)); } };
+  if (o.long) go('M-9 -6Q-14 2 -12 13L12 13Q14 2 9 -6Z', o.hue);
+  if (o.scarf) go('M-11.6 14Q-13.6 -2 -11 -8Q-6 -14.6 0 -14.6Q6 -14.6 11 -8Q13.6 -2 11.6 14Z', o.scarf); else for (const q of [-1, 1]) oval(x, q * 9.4, 0.6, 2, 2.8, o.skin, INK, lw);
+  go(o.scarf ? 'M-7.6 -1Q-7.6 9.6 0 10Q7.6 9.6 7.6 -1Q7.4 -8.6 0 -8.8Q-7.4 -8.6 -7.6 -1Z' : 'M-9 -3Q-9.4 9.8 0 10.6Q9.4 9.8 9 -3Q8.6 -11 0 -11Q-8.6 -11 -9 -3Z', o.skin);
+  if (!o.scarf) { if (o.tuque) { go('M-9.6 -4Q-10.6 -15.4 0 -15.6Q10.6 -15.4 9.6 -4Z', o.tuque); go('M-10.6 -7.6L10.6 -7.6L10.4 -3.4L-10.4 -3.4Z', o.band || '#fff'); oval(x, 0, -17, 3, 3, o.band || '#fff', INK, lw); } else for (const [d, c, e, w] of hairOf(o.hair, o.hue)) go(d, c, e, e === INK ? lw : w); }
+  if (o.beard) { go('M-8.8 1.4Q-8.6 11.6 0 12Q8.6 11.6 8.8 1.4Q6 4.4 0 3.8Q-6 4.4 -8.8 1.4Z', o.beard); }
+  const [lx, ly] = [look[0] * 0.9, look[1] * 0.7];
+  if (o.li) { for (const q of [-1, 1]) { x.beginPath(); x.roundRect(q * 4.4 - 3.5, -3.1, 7, 5.6, 1.1); x.fillStyle = '#f7fafd'; x.fill(); x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.5, 1.4 / k); x.stroke(); line(x, [[q * 7.9, -1.2], [q * 9.2, -1.4]], '#0b0e14', Math.max(1.2, 1.2 / k), []); } line(x, [[-0.9, -1], [0.9, -1]], '#0b0e14', Math.max(1.5, 1.3 / k), []); }
+  const up = mood === 'oh' ? 1 : 0; for (const q of [-1, 1]) { disc(x, q * (o.li ? 4.4 : 3.7) + lx, -0.4 + ly, (o.li ? 1.15 : 1.25) + up * 0.2, EYE, null); if (k > 0.8 && !o.tuque) line(x, [[q * 2.5, -4.7 - up * 1.1], [q * 5.7, (mood === 'oh' ? -5 : -4.9) - up * 0.9]], o.li ? '#1b1e28' : o.scarf ? '#4a3226' : o.hue, 1.1, []); }
+  if (mood === 'cheer') { go('M-3.6 4.2Q0 4.9 3.6 4.2Q3.4 8.6 0 8.6Q-3.4 8.6 -3.6 4.2Z', '#7c1f2b', INK, Math.max(0.9, 0.9 / k)); } else if (mood === 'oh') oval(x, 0, 6.4, 1.8, 2.2, '#5b1822', INK, Math.max(0.9, 0.9 / k)); else go(mood === 'glad' ? 'M-3.4 4.8Q0 8.6 3.4 4.8' : mood === 'sad' ? 'M-3 7Q0 4.4 3 7' : 'M-2.6 5.6Q0 7 2.6 5.6', null, INK, Math.max(1.1, 1.1 / k));
+  x.restore();
+}
+/* an outlined arm: points and widths */
+function limb(x, p, w, c, lw = 1.5) { for (const [col, g] of [[INK, lw * 2], [c, 0]]) { x.strokeStyle = col; x.lineCap = x.lineJoin = 'round'; x.lineWidth = w + g; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); } }
+const SK = ['#f3c49c', '#c98a5c', '#8d5a3a', '#e2a877', '#5f3b28'];
+const FANS = [
+  { skin: SK[0], tuque: '#e5484d', top: '#e5484d' }, { skin: SK[2], hair: 'curly', hue: '#231712', top: '#f7a81b' }, { skin: SK[3], hair: 'part', hue: '#3a2418', long: 1, top: '#2f9e8f' }, { skin: SK[1], scarf: '#7d5bd0', top: '#7d5bd0' }, { skin: SK[0], hair: 'short', hue: '#c9772e', top: '#4a90d9' },
+  { skin: SK[4], hair: 'bun', hue: '#17100d', top: '#f2622e' }, { skin: SK[0], hair: 'bald', hue: '#aeb6c0', beard: '#c3cad3', top: '#5a8f4e' }, { skin: SK[1], tuque: '#2f7bea', top: '#2f7bea', band: '#ffd23f' }, { skin: SK[3], hair: 'short', hue: '#1d1a1a', top: '#c94f8a' }, { skin: SK[2], hair: 'part', hue: '#1d1310', long: 1, top: '#ffd23f' },
+];
+const LI = { skin: SK[0], hair: 'li', hue: '#1b1e28', li: 1 };
+/* someone behind the boards, cut off at (px, base). k: size, r = 10k */
+function fan(x, px, base, k, o, mood, look, ph, up) {
+  const y = base - 21 * k - (up ? Math.abs(Math.sin(ph)) * 3.4 * k : 0), S = (a, b) => [px + a * k, y + b * k], lw = Math.max(1.1, 1.2 * k);
+  if (up) for (const q of [-1, 1]) { const w = Math.sin(ph + q) * 1.6; limb(x, [S(q * 11, 17), S(q * 18, 7), S(q * (16 + w), -8)], 6 * k, o.top, lw); disc(x, ...S(q * (16 + w), -11), 3.7 * k, o.skin, INK, lw); }
+  poly(x, [S(-14, 34), S(-14, 19), [...S(-13.6, 11.6), ...S(-5, 10.6)], S(5, 10.6), [...S(13.6, 11.6), ...S(14, 19)], S(14, 34)], o.top, INK, lw); if (o.tie !== undefined || !o.scarf) poly(x, [S(-4.4, 10.6), S(0, 14.6), S(4.4, 10.6)], o.skin, INK, lw * 0.8);
+  if (o.sash) line(x, [S(-9, 12), S(-9, 34)], o.sash, 3 * k, []); head(x, ...S(0, 0), k, o, mood, look);
+}
+
+/* ---- the arena, all that stands still ---- */
+function arena(g) {
+  const { W, H, X, Y, s, x0, x1, y0, y1, hb, bt, strip, nar } = V, rc = RC * s, top = y0 - hb - bt; g.fillStyle = '#22375f'; g.fillRect(0, 0, W, H);
+  /* the stands: steps, with dim fans at the back */
+  const kk = nar ? 0.62 : 0.95, r = rand(5), row = 27 * kk; const low = Math.max(0, Math.floor((y1 - 24 - top) / row)); for (let b = top - row * 0.9 + low * row, j = low; b > strip - 10; b -= row, j++) { g.fillStyle = j % 2 ? '#1f3258' : '#284070'; g.fillRect(0, b - row, W, row); line(g, [[0, b], [W, b]], '#182746', 2, []); }
+  for (let j = Math.ceil((top - strip) / row); j >= 1 - low; j--) { const b = top - row * (j - 0.1) + row; for (let a = (j % 2 ? 0 : 17 * kk); a < W + 20; a += 34 * kk) if (r() < 0.86 && (j > 0 || a < x0 - 22 * kk || a > x1 + 22 * kk)) { const c = ['#3b5689', '#43609a', '#355081', '#4a659b'][Math.floor(r() * 4)], u = a + (r() - 0.5) * 5, y = b - 20 * kk; g.fillStyle = c; g.beginPath(); g.arc(u, y, 8.4 * kk, 0, TAU); g.fill(); g.beginPath(); g.ellipse(u, y + 21 * kk, 12.5 * kk, 12 * kk, 0, Math.PI, 0); g.fill(); if (r() < 0.3) { g.fillStyle = '#5a76ad'; g.beginPath(); g.arc(u, y - 2 * kk, 8.4 * kk, Math.PI, 0); g.fill(); g.beginPath(); g.arc(u, y - 11 * kk, 2.4 * kk, 0, TAU); g.fill(); } } }
+  /* the floor under the bench */
+  g.fillStyle = '#31456b'; g.fillRect(0, y1 - 20, W, H); g.strokeStyle = '#2a3c5f'; g.lineWidth = 2; for (let a = -H; a < W; a += 26) { g.beginPath(); g.moveTo(a, H); g.lineTo(a + H, 0); g.save(); g.beginPath(); g.rect(0, y1 + 2, W, H); g.clip(); g.beginPath(); g.moveTo(a, H); g.lineTo(a + 90, H - 90); g.stroke(); g.restore(); }
+}
+/* the ice and the boards round it: the far boards show their inside, the near ones are cut low so that they hide no ice */
+function ice(g) {
+  const { X, Y, s, x0, x1, y0, y1, hb, bt, nf, nar } = V, top = y0 - hb;
+  outline(g, bt, hb, nf); paint(g, '#eef3f8', INK, 2); g.save(); g.clip(); g.fillStyle = '#ffd23f'; g.fillRect(x0 - bt, y1 + bt + nf - Math.max(3, nf * 0.4), x1 - x0 + 2 * bt, nf); g.restore();
+  outline(g, bt, hb); paint(g, '#e5484d', INK, 1.8);
+  outline(g, 0, hb); paint(g, '#f7fafd', INK, 1.8); g.save(); g.clip(); g.strokeStyle = '#c3cfdd'; g.lineWidth = 1.6; for (const m of nar ? [0.225, 0.45, 0.675, 0.9, 1.125, 1.35, 1.575] : [0.15, 0.75, 1.05, 1.65]) { const a = X(m); g.beginPath(); g.moveTo(a, top); g.lineTo(a, y0); g.stroke(); }
+  outline(g, 0, Math.max(3, hb * 0.2)); paint(g, '#ffd23f', INK, 1.3); g.restore();
+  if (hb > 22) for (const [t, a] of [['NEWTON’S SKATES', 0.59], ['LI’S POUTINE', 1.21]]) txt(g, t, X(a), top + hb * 0.42, { a: 'center', s: 14, w: 800, c: a < 1 ? '#2b5fb8' : '#c2353c' });
+  g.save(); outline(g); g.fillStyle = '#e3f1f8'; g.fill(); g.clip();
+  /* paint under the ice, pale so that the charges stand out */
+  line(g, [[X(0.9), y0], [X(0.9), y1]], '#f6c9c9', 0.022 * s, []); for (const a of [0.6, 1.2]) line(g, [[X(a), y0], [X(a), y1]], '#c6dbf6', 0.018 * s, []); flat(g, X(0.9), Y(0.53), 0.15 * s, '#e3f1f8', '#c6dbf6', 0.01 * s); flat(g, X(0.9), Y(0.53), 0.014 * s, '#c6dbf6', null);
+  for (const a of [0.3, 1.5]) for (const b of [0.26, 0.8]) { flat(g, X(a), Y(b), 0.12 * s, null, '#f6d3d3', 0.008 * s); flat(g, X(a), Y(b), 0.016 * s, '#f6d3d3', null); }
+  /* a few skate marks */
+  const r = rand(11); g.lineCap = 'round'; for (let i = 0; i < 16; i++) { const a = X(r() * 1.8), b = Y(r() * 1.06), l = (0.05 + 0.09 * r()) * s, q = r() * TAU, u = l * Math.cos(q), v = l * Math.sin(q) * KY; g.strokeStyle = '#d6e8f1'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + u * 0.6, b + v * 0.6 - l * 0.2, a + u, b + v); g.stroke(); }
+  g.restore(); outline(g); paint(g, null, INK, 1.6);
+}
+/* the crease in front of the net, painted on the ice */
+function crease(x) { const { X, Y, s } = V, g = L.goal, a = Math.atan2(g.uy, g.ux); x.beginPath(); x.ellipse(X(g.x), Y(g.y), 0.21 * s, 0.21 * s * KY, 0, a - Math.PI / 2, a + Math.PI / 2); x.closePath(); x.fillStyle = '#a9d4f5'; x.fill(); x.strokeStyle = '#d8575c'; x.lineWidth = 0.009 * s; x.stroke(); const h = 0.23, u = -g.uy, v = g.ux; line(x, [[X(g.x - u * h), Y(g.y - v * h)], [X(g.x + u * h), Y(g.y + v * h)]], '#d8575c', 0.014 * s, []); }
+const mesh = (x, q, n, m, c = '#7f93ab') => { const [A, B, D, E] = q, at = (u, v) => [mix(mix(A[0], B[0], u), mix(E[0], D[0], u), v), mix(mix(A[1], B[1], u), mix(E[1], D[1], u), v)]; x.strokeStyle = c; x.lineWidth = 1; x.beginPath(); for (let i = 1; i < n; i++) { const a = at(i / n, 0), b = at(i / n, 1); x.moveTo(...a); x.lineTo(...b); } for (let i = 1; i < m; i++) { const a = at(0, i / m), b = at(1, i / m); x.moveTo(...a); x.lineTo(...b); } x.stroke(); };
+/* the net, 0.22 m high, standing on its goal line. back: what the puck is drawn over; front: what is drawn over the puck. Whatever side it faces, its mouth is open */
+const NH = 0.22;
+function net(x, front, hit) {
+  const { X, Y, s } = V, g = L.goal, w = GW / 2, bump = hit || 0, P = (a, b, z = 0) => [X(g.x + g.ux * a - g.uy * b) - bump * g.ux, Y(g.y + g.uy * a + g.ux * b) - z * KZ * s], pipe = Math.max(3.2, 0.014 * s), thin = pipe * 0.6, bar = '#e5383f', D = GD * 0.6, GR = '#c7d2de';
+  const A = P(0, -w), B = P(0, w), Ab = P(-GD, -w), Bb = P(-GD, w), At = P(0, -w, NH), Bt = P(0, w, NH), Ak = P(-D, -w, NH), Bk = P(-D, w, NH);
+  /* the three standing sides, each with the way it faces: toward us when that is down the picture */
+  const sides = [[[Ab, Bb, Bk, Ak], -g.uy, 9, 5], [[A, Ab, Ak, At], -g.ux, 4, 5], [[B, Bb, Bk, Bt], g.ux, 4, 5]], face = ([q, , n, m], o) => { x.save(); x.globalAlpha = o; poly(x, q, '#f6fafd', null); x.restore(); mesh(x, q, n, m, o > 0.5 ? '#9db3c6' : '#7f93ab'); };
+  if (!front) { poly(x, [A, Ab, Bb, B], '#cfe2ee', null); for (const q of sides) if (q[1] <= 0) face(q, 0.75); if (g.uy > 0) mesh(x, [At, Bt, B, A], 12, 6, '#a9bfd0'); both(x, [A, Ab, Bb, B], GR, thin, 2.4); for (const [a, b] of [[Ab, Ak], [Bb, Bk]]) both(x, [a, b], GR, thin, 2.2); if (g.uy <= 0) both(x, g.uy ? [A, At, Bt, B] : g.ux > 0 ? [A, At] : [B, Bt], bar, pipe, 3); return; }
+  for (const q of sides) if (q[1] > 0) face(q, 0.4); face([[At, Bt, Bk, Ak], 1, 9, 3], 0.4); both(x, [At, Ak, Bk, Bt], GR, thin, 2.4);
+  if (g.uy < 0) for (const [a, b] of [[Ab, Ak], [Bb, Bk]]) both(x, [a, b], GR, thin, 2.2); if (g.ux) both(x, g.ux > 0 ? [B, Bb, Bk] : [A, Ab, Ak], GR, thin, 2.2);
+  if (g.uy > 0) both(x, [A, At, Bt, B], bar, pipe, 3); else if (g.ux) both(x, g.ux > 0 ? [At, Bt, B] : [Bt, At, A], bar, pipe, 3);
+}
+/* a piece of boards standing on the ice, from the far end b to the near end d */
+function wall(x, [a, b, , d], shake = 0) {
+  const { X, Y, s } = V, w = HW * s, v = w * KY, z = 0.09 * KZ * s, m = X(a) + shake, y0 = Y(b), y1 = Y(d), pill = (c, e, g = 0) => { x.beginPath(); x.ellipse(m, c, w + g, v + g, 0, Math.PI, TAU); x.lineTo(m + w + g, e); x.ellipse(m, e, w + g, v + g, 0, 0, Math.PI); x.closePath(); };
+  x.save(); outline(x, 0, V.hb - 2); x.clip(); pill(y0 + 2, y1 + 3, 3); paint(x, 'rgba(20,40,70,.18)'); pill(y0 - z, y1); paint(x, '#ffd23f', INK, 2); x.save(); x.clip(); pill(y0 - z, y1 - z * 0.3); paint(x, '#dfe7f0', INK, 1.2); x.restore(); pill(y0 - z, y1 - z); paint(x, '#f7fafd', INK, 1.8); line(x, [[m, y0 - z], [m, y1 - z]], '#2f6fd0', w * 0.8, []); x.restore();
+}
+/* a fixed charge. bolt: it is held down by a steel plate */
+function charge(x, a, b, q, o = {}) {
+  const r = o.r || RQ * V.s, h = Math.max(3, r * 0.2), c = q > 0 ? RED : BLU; if (o.lift) { flat(x, a, b + 4, r, 'rgba(20,40,70,.25)', null); b -= 5; }
+  if (o.bolt) { const k = r * 1.16, m = k * KY; box(x, a - k, b - m + 1, 2 * k, 2 * m + 2, r * 0.3, '#8b9bb0', INK, 2); box(x, a - k, b - m - 2, 2 * k, 2 * m, r * 0.3, '#c3cedb', INK, 1.6); for (const u of [-1, 1]) for (const v of [-1, 1]) flat(x, a + u * k * 0.78, b - 2 + v * m * 0.76, Math.max(1.8, r * 0.12), '#5d6d84', INK, 1); b -= 2; }
+  const m = r * (o.bolt ? 0.9 : 1); x.beginPath(); x.ellipse(a, b - h, m, m * KY, 0, Math.PI, TAU); x.lineTo(a + m, b); x.ellipse(a, b, m, m * KY, 0, 0, Math.PI); x.closePath(); paint(x, o.bad ? '#76849a' : q > 0 ? '#b8323a' : '#235db8', INK, 2); flat(x, a, b - h, m, o.bad ? '#9aa7b8' : c, INK, 1.6);
+  const t = Math.max(12.5, r * 0.86); x.font = `800 ${t}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(sg(q), a, b - h + 1);
+  if (o.ring) { x.save(); x.setLineDash([5, 4]); x.beginPath(); x.ellipse(a, b - h / 2, r + 6, r * KY + h / 2 + 6, 0, 0, TAU); x.strokeStyle = INK; x.lineWidth = 4.4; x.stroke(); x.strokeStyle = YE; x.lineWidth = 2.6; x.stroke(); x.restore(); }
+}
+function puck(x, a, b, q, r = RP * V.s) { const h = Math.max(2.5, r * 0.24); flat(x, a + 1, b + h * 0.8, r, 'rgba(20,40,70,.24)', null); x.beginPath(); x.ellipse(a, b - h, r, r * KY, 0, Math.PI, TAU); x.lineTo(a + r, b); x.ellipse(a, b, r, r * KY, 0, 0, Math.PI); x.closePath(); paint(x, '#0d1117', INK, 1.4); flat(x, a, b - h, r, '#2a313d', '#0d1117', 1.6); flat(x, a, b - h, r * 0.7, q > 0 ? RED : BLU, '#fff', Math.max(1.2, r * 0.09)); const k = r * 0.36, w = Math.max(2, r * 0.17); line(x, [[a - k, b - h], [a + k, b - h]], '#fff', w, []); if (q > 0) line(x, [[a, b - h - k * 0.9], [a, b - h + k * 0.9]], '#fff', w, []); }
+/* ---- Mr. Li in net. About 110 units tall, GK metres to a unit, y down. (0, 0) is on the ice between his skates. Flat colours, and one darker tone where a part turns away.
+   A pose: ox, oy where he stands, from the middle of his patch of ice; hx, hy the hips; kl, kr each knee, from 0 standing to 1 on the ice; fw leaning toward us; lean to one side;
+   bx, by the blocker's hand; gx, gy his glove hand, gr the way its fingers like to point (0 up, 90 out to the side); lx, ly the way both gloves face, toward the puck; ex, ey the heel of the blade and tb the way it points on the ice; nx, ny, nr the head. He glides from pose to pose */
+const GK = 0.0027, READY = { ox: 0, oy: 8, hx: 0, hy: 0, kl: 0, kr: 0, fw: 0, lean: 0, bx: -25, by: -45, gx: 32, gy: -57, gr: 45, lx: 0, ly: 0.5, ex: -8, ey: -3, tb: 0, nx: 0, ny: 0, nr: 0 };
+const G = { ...READY }, GV = {}; for (const i in READY) GV[i] = 0;
+/* where and when this shot comes closest to him. c: the point at the edge of his patch of ice, which is where the puck is stopped if it touches; the shot itself is worked out before this, and nothing here changes it */
+function plan(S) {
+  if (S.plan !== undefined) return S.plan; const g = L.goalie, save = S.end === 'goalie'; let d = 9, i = 0; S.P.forEach((p, j) => { const r = Math.hypot(p[0] - g.x, p[1] - g.y); if (r < d) { d = r; i = j; } }); if (!save && d > 0.3) return S.plan = null;
+  const [a, b] = S.P[i], c = [(a - g.x) / d * RG / GK, (b - g.y) / d * RG / GK * KY]; if (!save) c[1] = Math.max(-9, c[1]); return S.plan = { save, c, t: Math.min(i / 120, S.t), wide: Math.abs(a - g.x) / d > 0.72 };
+}
+/* st: 'ready', 'shot', 'save' (before and after the puck gets there), 'reach' (he goes for it, and it gets by), 'beaten'. since: seconds after the puck is closest */
+/* at: where the puck is, from the middle of his patch of ice */
+function stance(dt, now, st, side, p, since, at) {
+  G.dt = dt; const T = { ...READY }, b = Math.sin(now * 1.7), c = Math.sin(now * 1.7 + 0.9), u = now % 5.2, set = o => Object.assign(T, o);
+  if (st === 'ready' || st === 'shot') { const q = st === 'shot' ? 1 : 0; T.hx = 1.7 * b + side * 2.4 * q; T.hy = 0.7 * Math.abs(c) + 2.5 * q; T.lean = 1.1 * c + side * 3 * q; T.nx = side * 1.4 * q; T.bx += 0.9 * b + T.hx * 0.5; T.by += 0.8 * c + T.hy * 0.6; T.gx += 1.1 * c + T.hx * 0.5; T.gy += 1.6 * b + T.hy * 0.6; T.gr += 5 * c; if (!q && u < 0.5) { const z = Math.max(0, Math.sin(u / 0.25 * Math.PI)) * 3; T.ey -= z; } }
+  if (st === 'save' && !p.wide) { /* down on both knees, pads out to the sides, and the glove closes on the puck */
+    const ox = p.c[0] * 0.4, r = p.c[0] - ox, on = since > -0.06, low = since > 1.5; set({ ox, oy: p.c[1] - 0.5, hx: r * 0.35, hy: 23, kl: 1, kr: 1, lean: r * 0.25, fw: low ? 5 : on ? 8 : 3, nx: r * 0.1, ny: on && !low ? 1.5 : 0, nr: low ? 0.06 : 0, bx: -28 + r * 0.3, by: -23, gx: on ? Math.max(r + 5, -5) : 22, gy: on ? -16 : -23, gr: on ? 75 : 60, ex: -9 + r * 0.3, ey: -2.6, tb: 0 });
+  }
+  if ((st === 'save' && p.wide) || st === 'reach') { /* one knee down, leaning over, and the stick put out so that its blade is across the way of the puck */
+    const q = p.c[0] < 0 ? -1 : 1, ox = -q * 8, oy = 9, l = Math.hypot(p.c[0], p.c[1] / KY), m = p.c[0] / l, n = p.c[1] / KY / l, z = m > 0 ? 1 : -1, u = -n * z + 0.3 * m, v = m * z + 0.3 * n, w = 8.75 / Math.hypot(u, v), a = p.c[0] - ox - m * 5, e = p.c[1] - oy - n * 5 - 1;
+    set({ ox, oy, hx: q * 5, hy: 16, kl: q < 0 ? 0.35 : 1, kr: q > 0 ? 0.35 : 1, lean: q * 13, fw: 4, nx: q * 3, nr: q * 0.08, bx: q > 0 ? 6 : -15, by: q > 0 ? -27 : -28, gx: q > 0 ? 32 : 25, gy: q > 0 ? -49 : -46, gr: q > 0 ? 45 : 60, ex: a - u * w, ey: e - v * w * KY, tb: Math.atan2(v, u) });
+    if (st === 'save' && since > 0.7) set({ hx: q > 0 ? 0 : -5, lean: q > 0 ? -5 : -7, nr: 0, gx: q > 0 ? 33 : 28, gy: -74 + (since < 2 ? 4 * Math.sin(since * 12) : 0), gr: 10 });
+  }
+  if (st === 'beaten') { const q = since > 1.4 && since < 2.6 ? Math.sin((since - 1.4) / 1.2 * Math.PI) : 0; set({ ox: 0, oy: 9, hy: 23, kl: 1, kr: 1, fw: 6 - 3 * q, ny: 5 - 4 * q, nr: side * 0.1, bx: -24 - 3 * q, by: -15 - 7 * q, gx: 23 + 5 * q, gy: -14 - 9 * q, gr: 80 - 20 * q, ex: -4, ey: -3, tb: 0 }); }
+  /* the open side of the glove follows the puck, wherever it goes */
+  { const u = at[0] - T.ox - T.gx, v = at[1] - T.oy - T.gy, l = Math.hypot(u, v); T.lx = 0.7 * u / (l + 6); T.ly = 0.7 * v / (l + 6); }
+  /* each part speeds up and slows down smoothly on its way to the new pose */
+  if (Kit.reduce) { Object.assign(G, T); return; } const w = st === 'ready' ? 9 : 17, h = dt / 4; for (let n = 0; n < 4; n++) for (const i in T) { GV[i] += (w * w * (T[i] - G[i]) - 2 * w * GV[i]) * h; G[i] += GV[i] * h; }
+}
+/* the shape of parts that run into each other: one dark edge round them all, then their colours */
+const tube = (x, p, w, g) => { x.beginPath(); p.forEach(([a, b], i) => { const r = w[i] / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i < p.length - 1) { const [c, d] = p[i + 1], l = Math.hypot(c - a, d - b) || 1, u = -(d - b) / l, v = (c - a) / l, q = w[i + 1] / 2 + g; x.moveTo(a + u * r, b + v * r); x.lineTo(a - u * r, b - v * r); x.lineTo(c - u * q, d - v * q); x.lineTo(c + u * q, d + v * q); x.closePath(); } }); x.fill('nonzero'); };
+/* an elbow for a shoulder and a hand: it points outward, and the arm looks shorter for a moment where it points at us */
+function elbow(S, H, a, side, out = 0.9, low = 0.44) { const dx = H[0] - S[0], dy = H[1] - S[1], l = Math.min(Math.hypot(dx, dy), 2 * a - 0.2) || 1, h = Math.sqrt(a * a - l * l / 4), ux = dx / l, uy = dy / l, dot = side * out * ux + low * uy, px = side * out - dot * ux, py = low - dot * uy, m = Math.hypot(px, py) || 1, z = Math.min(1, m * 2.2); return [S[0] + dx / 2 + px / m * h * z, S[1] + dy / 2 + py / m * h * z]; }
+const PAD = 'M-6.4 1.4Q-7.9 -7 -6.9 -14.5Q-8.2 -21 -7.7 -27.5Q-7.2 -35.4 0 -35.8Q7.2 -35.4 7.7 -27.5Q8.2 -21 6.9 -14.5Q7.9 -7 6.4 1.4Q5 3.6 0 3.6Q-5 3.6 -6.4 1.4Z';
+/* ---- his gloves, as solid shapes that can face any way. A shape is drawn flat, fingers up, seen from its open side; (0, 0) is the wrist. turned() turns it by `roll` in the picture, tips it so that it faces along l (its length, 0 to 0.8, says how far),
+   and gives each point its place: d is how far the point stands out toward the open side ---- */
+const flatten = q => { const o = []; let a = q[0]; for (const p of [...q.slice(1), q[0]]) { if (p.length === 2) o.push(p); else for (let i = 1; i <= 6; i++) { const t = i / 6, u = 1 - t; o.push([u * u * a[0] + 2 * u * t * p[0] + t * t * p[2], u * u * a[1] + 2 * u * t * p[1] + t * t * p[3]]); } a = p.slice(-2); } return o; };
+/* the catching glove, on his left hand: fingers on the right, thumb on the left, on the side of his head when the fingers point up, and the web between them. RIM: its front edge; CUP: the open pocket */
+const RIM = flatten([[-5, 2.5], [-9.6, 0, -13, -5], [-16.6, -10.4, -13.4, -14.2], [-10.8, -16.6, -7.6, -14.8], [-4.4, -20.2, 1.4, -20.2], [6, -24, 10.6, -21], [15.6, -17, 14, -9], [12.4, -0.6, 5.5, 2.5]]), CUP = flatten([[-5.4, -3], [-10, -6, -9.6, -11], [-7.6, -13, -5.6, -14.6], [-3.4, -18, 1.4, -17.6], [8, -18.6, 9.2, -13], [9.6, -5, 3, -2.6], [-1.6, -1.4, -5.4, -3]]);
+const BOARD = flatten([[-6.6, -9], [-6.2, -11.2, -3.4, -11.2], [3.6, -10.8], [5.8, -10.4, 5.6, -8], [5, 0, 5.8, 8], [5.8, 10.4, 3.2, 10.6], [-3.8, 11], [-6.4, 10.8, -6.8, 8.6], [-7.6, 0, -6.6, -9]]);
+function turned(at, roll, l) { const c = Math.cos(roll), n = Math.sin(roll), m = Math.min(0.8, Math.hypot(...l)) || 1e-6, u = l[0] / (Math.hypot(...l) || 1), v = l[1] / (Math.hypot(...l) || 1), z = 1 - Math.sqrt(1 - m * m); return ([a, b], d = 0) => { const p = a * c - b * n, q = a * n + b * c, w = (p * u + q * v) * z; return [at[0] + p - u * w + u * m * d, at[1] + q - v * w + v * m * d]; }; }
+const shape = (x, q) => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
+/* a thick shape: slices from its back (smaller by `small`) to its front, one dark edge round them all */
+function thick(x, T, Q, mid, back, front, small, side, lw) { for (const g of [1, 0]) for (let i = 0; i <= 6; i++) { const t = i / 6, k = mix(small, 1, Math.sqrt(t)), d = mix(back, front, t); shape(x, Q.map(([a, b]) => T([mid[0] + (a - mid[0]) * k, mid[1] + (b - mid[1]) * k], d))); if (g) { x.strokeStyle = INK; x.lineWidth = 2 * lw; x.stroke(); } else { x.fillStyle = side; x.fill(); } } }
+const gloveX = () => V.X(L.goalie.x) + (G.ox + G.at.glove.mid[0]) * GK * V.s, gloveY = () => V.Y(L.goalie.y) + (G.oy + G.at.glove.mid[1]) * GK * V.s;
+function goalie(x, px, py, k, mood, look) {
+  const P = d => Game.path(d), lw = Math.max(1.25, 1.55 * k) / k, OR = '#ff8f26', OD = '#e4741a', WH = '#fbfcfe', WD = '#dbe4ee', BL = '#2f6fd0', BD = '#245aae', NV = '#33466b', ND = '#283857', fill = (d, c) => { x.fillStyle = c; x.fill(P(d)); }, edge = (d, w = lw) => { x.strokeStyle = INK; x.lineWidth = w; x.stroke(P(d)); };
+  x.save(); x.translate(px, py); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; oval(x, 0, 0.5, 26, 4.8, 'rgba(20,40,70,.26)', null);
+  /* the hips, the knees and the skates */
+  const hip = [G.hx, -46 + G.hy], legs = [-1, 1].map(q => { const z = q < 0 ? G.kl : G.kr, up = 1 - z, f = [q * (15 + 11 * z), -8 + 1.2 * z], n = [q * mix(11, 3.4, z) + G.hx * 0.6 * up, mix(-32 + G.hy * 0.45, -9.5, z)]; return { q, f, n, z, turn: Math.atan2(n[0] - f[0], f[1] - n[1]) }; }); if (G.kl > G.kr) legs.reverse();
+  for (const { q, f, z } of legs) { x.save(); x.translate(...f); x.scale(q, 1); x.rotate(-1.15 * z); x.translate(-4 * z, 8 - 5 * z); x.scale(1 - 0.2 * z, 1 - 0.1 * z); poly(x, [[-5.6, -2.6], [9.4, -2.6], [11.4, -1, 9.8, 0.9], [-4.6, 0.9]], '#d3dde7', INK, lw * 0.75); poly(x, [[-6.4, -2.8], [-6.8, -10], [4, -10.6], [6.4, -7.6, 10, -7.2], [12.6, -6, 11.2, -2.8]], '#9a5f35', INK, lw); x.restore(); }
+  for (const g of [lw, 0]) { x.fillStyle = g ? INK : NV; for (const { q, n } of legs) tube(x, [[hip[0] + q * 6.4, hip[1]], [n[0], n[1] + 2]], [17, 14], g); }
+  line(x, [[hip[0], hip[1] + 6.5], [hip[0], hip[1] + 1]], ND, lw, []);
+  for (const { q, f, n, turn } of legs) { const l = Math.hypot(n[0] - f[0], n[1] - f[1]) / 27.6; x.save(); x.translate(...f); x.rotate(turn); x.scale(q, l); fill(PAD, WH); x.save(); x.clip(P(PAD)); x.fillStyle = WD; x.beginPath(); x.moveTo(3.9, -36); x.quadraticCurveTo(5.4, -16, 3.6, 4); x.lineTo(9, 4); x.lineTo(9, -36); x.fill();
+    x.strokeStyle = BL; x.lineWidth = 4.6; x.beginPath(); x.moveTo(-9, -24.4); x.quadraticCurveTo(0, -20.8, 9, -24.4); x.stroke(); x.lineWidth = 3.4; x.beginPath(); x.moveTo(-9, -6); x.quadraticCurveTo(0, -3, 9, -6); x.stroke(); x.restore();
+    line(x, [[-2.6, -18.2], [-2.9, -9]], '#b9c6d6', lw * 0.8, []); line(x, [[1.7, -18], [1.8, -8.8]], '#b9c6d6', lw * 0.8, []); x.strokeStyle = '#b9c6d6'; x.lineWidth = lw * 0.8; x.beginPath(); x.moveTo(-5.4, -29.2); x.quadraticCurveTo(0, -26.6, 5.4, -29.2); x.stroke(); edge(PAD); x.restore(); }
+  /* the upper body leans from the hips */
+  const a = G.lean * Math.PI / 180, R = (u, v) => [hip[0] + u * Math.cos(a) - v * Math.sin(a), hip[1] + u * Math.sin(a) + v * Math.cos(a)], drop = G.ny * 0.45 + G.fw, sh = q => R(q * 13, -19.6 + drop), arm = 14.2, held = (S, H) => { const l = Math.hypot(H[0] - S[0], H[1] - S[1]), m = Math.min(1, (2 * arm - 0.4) / l); return [S[0] + (H[0] - S[0]) * m, S[1] + (H[1] - S[1]) * m]; }, HB = held(sh(-1), [G.bx, G.by]), HG = held(sh(1), [G.gx, G.gy]), EB = elbow(sh(-1), HB, arm, -1), EG = elbow(sh(1), HG, arm, 1, 0.5, 0.87);
+  const body = g => { const q = (u, v) => R(u + Math.sign(u) * g, v + (v > -10 ? g : -g)), t = [q(-12.6, 0), [...q(-15.8, -7), ...q(-15.6, -15)], [...q(-15.8, -29 + drop), ...q(-5.6, -31 + drop)], q(5.6, -31 + drop), [...q(15.8, -29 + drop), ...q(15.6, -15)], [...q(15.8, -7), ...q(12.6, 0)], [...q(0, 3.6), ...q(-12.6, 0)]]; x.beginPath(); t.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
+  G.at = { S: [sh(-1), sh(1)], E: [EB, EG], H: [HB, HG] };
+  /* the stick: its shaft runs behind the arm, from the hand to the heel of the blade */
+  const heel = [G.ex, G.ey], toe = [G.ex + 17.5 * Math.cos(G.tb), G.ey + 17.5 * KY * Math.sin(G.tb)], sl = Math.hypot(heel[0] - HB[0], heel[1] - HB[1]) || 1, sx = (heel[0] - HB[0]) / sl, sy = (heel[1] - HB[1]) / sl, on = m => [HB[0] + sx * m, HB[1] + sy * m]; G.at.heel = heel; G.at.toe = toe; { const t = on(-19), e = on(4); x.fillStyle = INK; tube(x, [t, e], [3, 3], lw); x.fillStyle = '#d9a864'; tube(x, [t, e], [3, 3], 0); x.fillStyle = '#fff'; tube(x, [t, on(-15.5)], [3.4, 3.4], 0); }
+  for (const g of [lw, 0]) { x.fillStyle = g ? INK : OR; tube(x, [sh(-1), EB, HB], [13.6, 11.8, 9], g); tube(x, [sh(1), EG, HG], [13.6, 11.8, 9], g); body(g); x.fill(); }
+  /* cuffs, a hem and one darker tone at the sides */
+  x.save(); body(0); x.clip(); x.fillStyle = OD; x.beginPath(); for (const q of [-1, 1]) { x.moveTo(...R(q * 18, -15)); x.quadraticCurveTo(...R(q * 11.4, -8), ...R(q * 10.4, 6)); x.lineTo(...R(q * 22, 6)); x.closePath(); } x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 3.6; x.beginPath(); x.moveTo(...R(-20, -4.4)); x.quadraticCurveTo(...R(0, -0.4), ...R(20, -4.4)); x.stroke(); x.restore();
+  for (const [E, H] of [[EB, HB], [EG, HG]]) { const m = [mix(E[0], H[0], 0.5), mix(E[1], H[1], 0.5)], l = Math.hypot(H[0] - E[0], H[1] - E[1]) || 1, u = (H[0] - E[0]) / l, v = (H[1] - E[1]) / l, w = 5.2; line(x, [[m[0] - v * w, m[1] + u * w], [m[0] + v * w, m[1] - u * w]], '#fff', 2.6, []); }
+  for (const q of [-1, 1]) { const u = q < 0 ? EB : EG, v = q < 0 ? HB : HG; if (v[1] > sh(q)[1] + 8) { x.beginPath(); x.moveTo(...R(q * 12.4, -18 + drop)); x.quadraticCurveTo(...R(q * 14.2, -13 + drop * 0.6), ...R(q * 13.6, -6.4)); x.strokeStyle = '#a94c0b'; x.lineWidth = lw * 1.05; x.stroke(); } }
+  poly(x, [R(-7.2, -30.4 + drop), [...R(0, -23 + drop), ...R(7.2, -30.4 + drop)]], '#fff', INK, lw * 0.8); poly(x, [R(-4.6, -31.4 + drop), [...R(0, -26 + drop), ...R(4.6, -31.4 + drop)]], SK[1], null);
+  { x.save(); x.translate(...R(0, -14.8 + Math.max(0, G.ny) * 0.55 + G.fw * 0.62)); x.rotate(a); x.font = `800 13.5px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('LI', 0, 0); x.restore(); }
+  /* the paddle and the blade, in one piece */
+  { const p0 = on(8), p1 = on(sl - 0.6), w = [6, 6.2], m = z => [mix(heel[0], toe[0], z), mix(heel[1], toe[1], z)]; x.fillStyle = INK; tube(x, [p0, p1], [5.6, 6.2], lw); tube(x, [heel, toe], w, lw); x.fillStyle = '#edc288'; tube(x, [p0, p1], [5.6, 6.2], 0); tube(x, [heel, toe], w, 0); line(x, [m(0.38), m(0.86)], '#f8fafc', 6, []); if (sl > 30) line(x, [on(17), on(27)], '#c98f4a', lw * 0.8, []); }
+  /* the blocker: fingers round the stick, and the board on the back of the hand, turned a little toward the puck */
+  { const r = clamp(Math.atan2(EB[0] - HB[0], Math.max(2, HB[1] - EB[1])), -0.9, 0.9) * 0.55 - 0.16 + a * 0.5, T = turned(HB, r, [G.lx * 0.75, G.ly * 0.45]), all = (q, d) => q.map(p => T(p, d)); G.at.blocker = r;
+    x.save(); x.translate(...HB); x.rotate(r); box(x, 1.6, -4.4, 7, 9.6, 3.4, BD, INK, lw); line(x, [[4.6, -1], [8, -1]], INK, lw * 0.7, []); line(x, [[4.6, 2], [8, 2]], INK, lw * 0.7, []); x.restore();
+    thick(x, T, BOARD, [0, 0], 0, 4.2, 0.96, '#b9c8da', lw); shape(x, all(BOARD, 4.2)); x.fillStyle = WH; x.fill(); x.save(); x.clip(); for (const m of [-6.6, 3.6]) { shape(x, all([[-10, m], [10, m], [10, m + 3.8], [-10, m + 3.8]], 4.2)); x.fillStyle = BL; x.fill(); } x.restore(); shape(x, all(BOARD, 4.2)); x.strokeStyle = INK; x.lineWidth = lw * 0.8; x.stroke(); }
+  /* the catching glove: its open pocket faces the puck. The wrist lets the hand bend up to 55 degrees from the forearm, and within that the fingers point where the pose likes them: up or out to the side, so that the thumb is on top or on the side of his head */
+  { const D1 = Math.PI / 180; let fa = Math.atan2(HG[0] - EG[0], EG[1] - HG[1]) / D1; if (fa < -90) fa += 360; const to = clamp(G.gr, fa - 55, fa + 55), most = G.roll === undefined || Kit.reduce ? 360 : 700 * (G.dt || 0), r = G.roll = to + ((G.roll ?? to) - to) - clamp((G.roll ?? to) - to, -most, most), c = (fa + r) / 2 * D1, T = turned(HG, r * D1, [G.lx, G.ly]), all = (q, d) => q.map(p => T(p, d)), F = 3.4; G.at.glove = { fa, r, mid: T([0, -9], F) };
+    x.save(); x.translate(...HG); x.rotate(c); poly(x, [[-5.4, -2], [-7.4, 6.4], [0, 8.8, 7.4, 6.4], [5.4, -2]], WH, INK, lw); line(x, [[-6.2, 2.4], [6.2, 2.4]], BL, 2.2, []); x.restore();
+    thick(x, T, RIM, [0, -8], -5, F, 0.72, BL, lw); shape(x, all(RIM, F)); x.fillStyle = WH; x.fill(); x.strokeStyle = INK; x.lineWidth = lw * 0.7; x.stroke();
+    /* the pocket: dark inside, with its floor a little lighter, and the web with its laces at the top */
+    shape(x, all(CUP, F)); x.fillStyle = '#14264a'; x.fill(); x.save(); x.clip(); shape(x, all(CUP.map(([p, q]) => [p * 0.74, -9 + (q + 9) * 0.72]), -4)); x.fillStyle = '#28457e'; x.fill(); x.restore();
+    { const W = [[-11, -11], [-7, -14.4], [-3.4, -19], [2.4, -18.4], [2.6, -13.4], [-3.4, -9], [-9.8, -8.4]]; x.save(); shape(x, all(CUP, F)); x.clip(); shape(x, all(W, F)); x.fillStyle = '#8fbdf5'; x.fill(); x.strokeStyle = INK; x.lineWidth = lw * 0.6; x.stroke(); x.beginPath(); if (k > 0.8) for (const m of [0.36, 0.68]) { x.moveTo(...T([mix(-11, 2.4, m) - 1.5, mix(-11, -18.4, m) - 2.5], F)); x.lineTo(...T([mix(-9.8, 2.6, m) + 1, mix(-8.4, -13.4, m) + 2], F)); } x.moveTo(...T([-11, -9.6], F)); x.quadraticCurveTo(...T([-3.4, -11.6], F), ...T([3, -16.4], F)); x.stroke(); x.restore(); }
+    shape(x, all(CUP, F)); x.strokeStyle = INK; x.lineWidth = lw * 0.6; x.stroke(); if (k > 0.8) for (const [p, q] of [[[6, -17.4], [6.8, -21.6]], [[9.8, -14], [13.6, -15.4]], [[9.6, -8.4], [13, -7.8]]]) line(x, [T(p, F), T(q, F)], INK, lw * 0.7, []); }
+  const hd = R(0, -38.5), hp = [px + (hd[0] + G.nx) * k, py + (hd[1] + G.ny + drop) * k]; x.restore(); masked(x, ...hp, k * 1.1, mood, look, G.nr + a * 0.35);
+}
+/* his head, with the mask pushed up so that the glasses and the hair show: the cage points at the roof */
+const SHELL = 'M-10.2 -9.6Q-13.2 -17.8 -8.4 -22Q-5 -24.6 0 -24.6Q5 -24.6 8.4 -22Q13.2 -17.8 10.2 -9.6Q5.4 -12.8 0 -12.8Q-5.4 -12.8 -10.2 -9.6Z', CAGE = 'M-6.2 -14Q-7.8 -21.4 -3.6 -22.4Q0 -23.2 3.6 -22.4Q7.8 -21.4 6.2 -14Q0 -16 -6.2 -14Z';
+function masked(x, px, py, k, mood, look, turn) {
+  head(x, px, py, k, LI, mood, look, turn); x.save(); x.translate(px, py); x.rotate(turn); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; const lw = Math.max(1.2, 1.35 * k) / k, p = Game.path(SHELL), c = Game.path(CAGE), bar = Math.max(0.9, 0.95 * k) / k;
+  x.fillStyle = '#fbfcfe'; x.fill(p); x.save(); x.clip(p); x.fillStyle = '#2f6fd0'; for (const q of [-1, 1]) { x.beginPath(); x.moveTo(q * 6.8, -26); x.quadraticCurveTo(q * 9.6, -17, q * 7.4, -8); x.lineTo(q * 14, -8); x.lineTo(q * 14, -26); x.fill(); } x.restore();
+  x.fillStyle = '#26365a'; x.fill(c); x.save(); x.clip(c); x.strokeStyle = '#e3eaf2'; x.lineWidth = bar; x.beginPath(); for (const m of [-3.1, 0, 3.1]) { x.moveTo(m * 0.8, -24); x.quadraticCurveTo(m * 1.35, -19, m * 1.05, -13); } if (k > 0.95) { x.moveTo(-8, -18.8); x.quadraticCurveTo(0, -20.4, 8, -18.8); } x.stroke(); x.restore(); x.strokeStyle = INK; x.lineWidth = lw * 0.75; x.stroke(c); x.lineWidth = lw; x.stroke(p); x.restore();
+}
+/* ---- the skater who makes the pass, about 105 units tall, PK metres to a unit. They stand behind the puck, on the far side of it, so that all of them and all of the stick are in the picture wherever the puck starts.
+   Where a charge lies in that spot they step to the other one. d: the way the pass goes */
+const PK = 0.0026, SPOTS = [[0.09, -0.135], [-0.02, -0.155]], PAL = { at: null, box: null, see: 0 };
+const palBox = (x, y) => [V.X(x - 0.075), V.Y(y) - 0.285 * V.s, V.X(x + 0.075), V.Y(y) + 0.015 * V.s];
+/* the skater's box on the picture while they stand there, with the stick */
+function pal(dt) {
+  PAL.see = !L.v || K.st === 'done' ? 0 : K.st === 'aim' ? 1 : clamp((0.8 - K.t) / 0.35, 0, 1); if (!PAL.see) { PAL.at = PAL.box = null; return; }
+  const d = Math.sign(L.v[0]), r = (RQ + 0.012) * V.s, go = SPOTS.map(([a, b]) => [L.puck.x + d * a, L.puck.y + b]), clear = ([a, b]) => { const q = palBox(a, b); return ![...K.Q.filter(c => c.on), ...(L.bolt || [])].some(c => { const u = V.X(c.x), v = V.Y(c.y); return u > q[0] - r && u < q[2] + r && v > q[1] - r * KY && v < q[3] + r * KY; }); }, to = K.st === 'aim' ? go.find(clear) || go[0] : PAL.at || go[0];
+  if (!PAL.at || Kit.reduce) PAL.at = to; else { const m = 1 - Math.exp(-dt * 9); PAL.at = PAL.at.map((v, i) => mix(v, to[i], m)); }
+  const q = palBox(...PAL.at); PAL.box = [q[0], q[1], q[2], q[3]];
+}
+function skater(x, look, now) {
+  /* on their way out they fade as one picture, so that nothing shows through */
+  if (PAL.see < 1) { const m = x.getTransform(), z = m.a, [l, t, r, b] = PAL.box, g = PAL.cv || (PAL.cv = document.createElement('canvas')), u = l - 0.22 * V.s, w = t - 0.06 * V.s, see = PAL.see; g.width = Math.ceil((r - l + 0.44 * V.s) * z); g.height = Math.ceil((b - t + 0.28 * V.s) * z); const c = g.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, g.width, g.height); c.setTransform(z, 0, 0, z, -u * z, -w * z); PAL.see = 1; skater(c, look, now); PAL.see = see; x.save(); x.globalAlpha = see; x.setTransform(1, 0, 0, 1, m.e, m.f); x.drawImage(g, u * z, w * z); x.restore(); return; }
+  const { X, Y, s } = V, d = Math.sign(L.v[0]), k = PK * s, [fx, fy] = PAL.at, v = Math.abs(L.v[0]), t = K.st === 'aim' ? -9 : K.t;
+  /* the blade rests against the puck, draws back, meets the puck as it starts to move, goes along with it for 0.09 s and swings through */
+  const off = t < 0 ? -0.05 * Math.sin(clamp((t + 0.12) / 0.12, 0, 1) * Math.PI) : t < 0.09 ? v * t : v * 0.09 + 0.075 * (1 - Math.exp(-(t - 0.09) / 0.07)), up = clamp((t - 0.09) / 0.16, 0, 1) * 13;
+  x.save(); x.translate(X(fx), Y(fy)); x.scale(k * d, k); x.lineJoin = x.lineCap = 'round'; const lw = Math.max(1.25, 1.55 * k) / k, U = (a, b) => [(a - fx) * d / PK, (b - fy) * KY / PK], TE = '#17998a', NV = '#2b3b5e', YW = '#ffd23f';
+  const mid = U(L.puck.x + d * (off - RP - 0.008), L.puck.y + 0.004), A = 1.28, heel = [mid[0] - 8.5 * Math.cos(A), mid[1] - 8.5 * Math.sin(A) - up], toe = [mid[0] + 8.5 * Math.cos(A), mid[1] + 8.5 * Math.sin(A) - up * 1.25], sway = K.st === 'aim' ? Math.sin(now * 1.8) : 0, sw = off / PK;
+  oval(x, 0, 0.5, 24, 5, 'rgba(20,40,70,.26)', null);
+  /* legs: skates, socks and padded pants */
+  const hip = [1 + sw * 0.1, -41 + 0.6 * sway], legs = [-1, 1].map(q => ({ q, f: [q * 13.5, q > 0 ? -10 : -8], n: [q * 11.5 + hip[0] * 0.5, -25] }));
+  for (const { q, f } of legs) { x.save(); x.translate(f[0], f[1] + 8); x.scale(q, 1); poly(x, [[-5.2, -2.6], [8.6, -2.6], [10.4, -1, 9, 0.9], [-4.2, 0.9]], '#d3dde7', INK, lw * 0.75); poly(x, [[-5.6, -2.8], [-5.8, -9.4], [3.6, -10], [6, -7.4, 9.2, -7], [11.4, -5.8, 10.2, -2.8]], '#39445a', INK, lw); x.restore(); }
+  for (const g of [lw, 0]) for (const { f, n } of legs) { x.fillStyle = g ? INK : TE; tube(x, [n, [f[0], f[1] - 1]], [11.5, 9], g); }
+  for (const { f, n } of legs) { const m = [mix(n[0], f[0], 0.52), mix(n[1], f[1], 0.52)]; line(x, [[m[0] - 5, m[1]], [m[0] + 5, m[1]]], YW, 3, []); }
+  for (const g of [lw, 0]) { x.fillStyle = g ? INK : NV; for (const { q, n } of legs) tube(x, [[hip[0] + q * 6, hip[1] + 1], [n[0], n[1] - 1]], [16, 14], g); }
+  line(x, [[hip[0], hip[1] + 9], [hip[0], hip[1] + 4]], '#1f2c49', lw, []);
+  /* the upper body leans over the stick */
+  const reach = clamp((heel[0] + 58) / 60, 0, 1), a = (-13 + 9 * reach + sw * 0.12) * Math.PI / 180, R = (u, w) => [hip[0] + u * Math.cos(a) - w * Math.sin(a), hip[1] + u * Math.sin(a) + w * Math.cos(a)], sh = q => R(q * 12, -20), arm = 14, held = (S, H) => { const l = Math.hypot(H[0] - S[0], H[1] - S[1]), m = Math.min(1, (2 * arm - 0.4) / l); return [S[0] + (H[0] - S[0]) * m, S[1] + (H[1] - S[1]) * m]; };
+  const top = [hip[0] - 2 + 4 * reach + sw * 0.1, hip[1] - 6 + sway * 0.5], sl = Math.hypot(heel[0] - top[0], heel[1] - top[1]), ux = (heel[0] - top[0]) / sl, uy = (heel[1] - top[1]) / sl, on = m => [top[0] + ux * m, top[1] + uy * m], far = [23, 21, 19, 17, 15, 13, 11].find(m => { const h = on(m), S = sh(-1); return Math.hypot(h[0] - S[0], h[1] - S[1]) < 2 * arm - 0.5; }) || 11, low = held(sh(-1), on(far)), EL = elbow(sh(-1), low, arm, -1), ET = elbow(sh(1), top, arm, 1), body = g => { const q = (u, w) => R(u + Math.sign(u) * g, w + (w > -10 ? g : -g)), z = [q(-11.4, 1), [...q(-14, -7), ...q(-14, -15)], [...q(-14, -28), ...q(-5, -30)], q(5, -30), [...q(14, -28), ...q(14, -15)], [...q(14, -7), ...q(11.4, 1)], [...q(0, 4), ...q(-11.4, 1)]]; x.beginPath(); z.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
+  PAL.held = [Math.abs((low[0] - top[0]) * uy - (low[1] - top[1]) * ux), sl]; PAL.arm = [EL, low, ET, top]; PAL.stick = [on(-6), heel, toe].map(([p, q]) => [X(fx) + p * k * d, Y(fy) + q * k]);
+  const arms = [[sh(-1), EL, low], [sh(1), ET, top]]; for (const g of [lw, 0]) { x.fillStyle = g ? INK : TE; for (const p of arms) tube(x, p, [12.6, 11, 8.4], g); body(g); x.fill(); }
+  x.save(); body(0); x.clip(); line(x, [R(-18, -4), R(18, -4)], YW, 3.4, []); line(x, [R(-18, -8.6), R(18, -8.6)], '#fff', 2, []); x.restore();
+  /* the sleeves lie over the front of the sweater, joined to it at the shoulder */
+  for (const [p, q] of [[arms[0], -1], [arms[1], 1]]) { x.fillStyle = INK; tube(x, p, [12.6, 11, 8.4], lw * 0.9); x.fillStyle = TE; tube(x, p, [12.6, 11, 8.4], 0); x.save(); body(0); x.clip(); tube(x, [R(q * 9.6, -21), R(q * 6, -22.5)], [12, 10], 0); x.restore(); }
+  poly(x, [R(-5.4, -30.4), [...R(0, -24.6), ...R(5.4, -30.4)]], '#fff', INK, lw * 0.8);
+  /* the stick in one piece: white tape on the butt end, a wooden shaft and a blade with black tape */
+  x.fillStyle = INK; tube(x, [on(-6), heel], [4.4, 4.4], lw); tube(x, [heel, toe], [6.4, 6], lw); x.fillStyle = '#e0a458'; tube(x, [on(-6), heel], [4.4, 4.4], 0); x.fillStyle = '#f3d3a0'; tube(x, [heel, toe], [6.4, 6], 0); x.fillStyle = '#fff'; tube(x, [on(-6.4), on(-1)], [5.2, 4.6], 0);
+  for (const m of [0.3, 0.56, 0.82]) { const c = [mix(heel[0], toe[0], m), mix(heel[1], toe[1], m)], u = Math.cos(A), w = Math.sin(A); line(x, [[c[0] - w * 2.9, c[1] + u * 2.9], [c[0] + w * 2.9, c[1] - u * 2.9]], '#1b2433', 2.3, []); }
+  /* two gloves closed round the shaft */
+  for (const H of [top, low]) { x.save(); x.translate(...H); x.rotate(Math.atan2(uy, ux) - Math.PI / 2); box(x, -6, -5.6, 12, 11.2, 4.2, NV, INK, lw); x.fillStyle = YW; x.fillRect(-4.6, -4.8, 9.2, 2.2); for (const m of [-0.2, 2.6]) line(x, [[-4.8, m], [1.6, m]], '#8fa3c8', lw * 0.75, []); x.restore(); }
+  const hd = R(0, -36.5); x.restore(); x.save(); const hx = X(fx) + hd[0] * k * d, hy = Y(fy) + hd[1] * k; head(x, hx, hy, k, { skin: SK[1], hair: 'short', hue: '#2a1a12' }, t > 0.1 ? 'glad' : 'calm', look, a * d * 0.4);
+  x.translate(hx, hy); x.rotate(a * d * 0.4); x.scale(k, k); x.lineJoin = x.lineCap = 'round'; for (const q of [-1, 1]) line(x, [[q * 9.4, -3], [q * 7.4, 8]], INK, lw * 0.9, []); const hp = Game.path('M-11 -2.6Q-12.4 -16 0 -16.4Q12.4 -16 11 -2.6L8.4 -2.8Q7.800 -7 0 -7.400Q-7.800 -7 -8.400 -2.800Z'); x.fillStyle = TE; x.fill(hp); line(x, [[0, -15.6], [0, -8.4]], YW, 3, []); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(hp); x.restore();
+}
+/* the cup, 60 units tall */
+function cup(x, px, py, k) { x.save(); x.translate(px, py); x.scale(k, k); const P = (q, c) => poly(x, q, c, INK, 1.7 / Math.max(k, 0.8)); oval(x, 0, 1, 20, 4, 'rgba(20,40,70,.25)', null); for (const q of [-1, 1]) { x.beginPath(); x.ellipse(q * 13, -47, 7, 8, 0, 0, TAU); x.strokeStyle = INK; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#e9b949'; x.lineWidth = 3; x.stroke(); } P([[-15, 0], [-15, -14], [15, -14], [15, 0]], '#d5dee8'); P([[-12, -14], [-12, -24], [12, -24], [12, -14]], '#e9eff5'); P([[-4, -24], [-3, -31], [3, -31], [4, -24]], '#e9b949'); P([[-14, -58], [-14, -34, 0, -31], [14, -34, 14, -58]], '#ffd23f'); oval(x, 0, -58, 14, 3.6, '#fff0b8', INK, 1.5); line(x, [[-9, -52], [-8, -43]], '#fff6d6', 2.4, []); line(x, [[-11, -7], [11, -7]], '#8b9bb0', 1.6, []); x.restore(); }
+
+/* where the drawing goes */
+function layout(W, H) {
+  const nar = W < 600, strip = nar ? 28 : 36, tray = nar ? 46 : 68, bt = nar ? 5 : 8, pad = nar ? 7 : 14, seats = nar ? 34 : 56, s = Math.min((W - 2 * pad - 2 * bt) / LX, (H - strip - tray - seats - 2 * bt - 4) / (LY * KY + 0.115)), hb = 0.085 * s, nf = 0.03 * s, y1 = H - tray - bt - nf - 2, y0 = y1 - LY * KY * s, x0 = (W - LX * s) / 2, x1 = x0 + LX * s, br = Math.min(RQ * s, nar ? 13 : 22), by = H - tray / 2;
+  return { W, H, nar, strip, tray, bt, s, hb, nf, y0, y1, x0, x1, X: m => x0 + m * s, Y: m => y0 + m * KY * s, U: p => (p - x0) / s, T: p => (p - y0) / (KY * s), br, slot: i => [x0 + br + 13 + i * (2 * br + (nar ? 15 : 22)), by - 0.5], by };
+}
+const COLS = ['#ffd23f', '#ff7a6b', '#7fd3ff', '#46e08b', '#fff'];
+function draw(dt, now) {
+  const { x, W, H } = simFit(cv, 0.78, 0.9, 640); V = layout(W, H); const { X, Y, s, nar, strip, x0, x1, y0, y1, hb, bt, by } = V, fly = K.st === 'fly', done = K.st === 'done', key = [s, y0, x0].map(v => v.toFixed(2)).join();
+  if (K.st !== 'aim') K.t += dt; const S = K.S; if (fly && K.t >= S.t) { K.t = S.t; }
+  const gone = S ? clamp(K.t, 0, S.t) : 0, at = S ? Math.min(S.P.length - 1, gone * 120) : 0, i0 = Math.floor(at), A = S ? S.P[i0] : null, B = S ? S.P[Math.min(i0 + 1, S.P.length - 1)] : null, u = at - i0, now6 = S ? A.map((v, i) => mix(v, B[i], u)) : [L.puck.x, L.puck.y, 0, 0, 0, 0], [px, py, vx, vy, ax, ay] = now6;
+  if (fly) { if (S.end !== 'time') Sfx.soon('end', S.end === 'goal' ? 'buzzer' : S.end === 'goalie' ? 'pad' : S.end === 'post' || S.end === 'net' ? 'post' : S.end === 'charge' ? 'clack' : 'knock', S.t - K.t, { k: 0.7 }); const v = Math.hypot(vx, vy); if (K.t > 0 && v > 0.03) Sfx.hold('glide', clamp(v * 0.5, 0.05, 0.6), clamp(0.8 + v * 0.25, 0.8, 1.2)); if (K.t >= S.t) over(); }
+  if (fly && K.st === 'fly' && window.TimeBar) { const z = TMAX - Math.max(0, K.t); TimeBar(z, TMAX, { end: true }); }
+  const after = done || K.st === 'done' ? K.t - K.t0 : 0, won = K.st === 'done' && K.win, lost = K.st === 'done' && !K.win, kick = lost ? Math.exp(-after * 9) * Math.sin(after * 60) * 3 : 0;
+  Game.put(x, Game.sheet(x, 'arena', key, W, H, arena), 0, 0);
+  /* the front row, behind the glass */
+  const base = y0 - hb - bt + 1, k = nar ? 0.72 : 1.14, gap = 40 * k, span = x1 - x0 - 1.3 * RC * s, n = 2 * Math.floor(span / gap / 2) + 1, mid = (n - 1) / 2, at0 = i => (x0 + x1) / 2 + (i - mid) * span / n, eye = q => { const a = X(px) - q, b = Y(py) - base, r = Math.hypot(a, b) || 1; return [a / r, b / r]; };
+  for (let i = 0; i < n; i++) { const a = at0(i); /* nobody right behind the skater's head */ if (PAL.see === 1 && PAL.box && PAL.box[1] < base && Math.abs(a - (PAL.box[0] + PAL.box[2]) / 2) < 20 * k) continue; if (i === mid && !L.goalie) { fan(x, a, base, k * 1.08, { ...LI, top: '#ff8a1f', tie: 1 }, won ? 'cheer' : lost ? 'oh' : 'calm', eye(a), now * 7, won); continue; } const o = FANS[(i * 3 + K.i) % FANS.length]; fan(x, a, base, k, o, won ? 'cheer' : lost && i % 3 ? 'oh' : i % 4 ? 'calm' : 'glad', eye(a), now * (6 + i % 3) + i, won); }
+  /* panes of glass in front of them */
+  x.fillStyle = 'rgba(190,225,250,.07)'; x.fillRect(at0(-0.5), base - 34 * k, span, 34 * k); for (let i = 0; i <= n; i += 3) line(x, [[at0(i - 0.5), base], [at0(i - 0.5), base - 34 * k]], 'rgba(225,240,252,.75)', 1.8, []);
+  Game.put(x, Game.sheet(x, 'ice', key, W, H, ice), 0, 0);
+  /* the goal lamp on the boards */
+  { const a = at0(mid + 3.5), b = y0 - hb - bt + 1, r = nar ? 6 : 9, on = won && after < 4 && (Kit.reduce || Math.floor(after * 5) % 2 === 0); if (on) { x.fillStyle = 'rgba(255,90,90,.35)'; x.beginPath(); x.arc(a, b, r * 2.6, 0, TAU); x.fill(); } box(x, a - r * 1.1, b - 1, r * 2.2, r * 0.75, 1.5, '#5d6d84', INK, 1.3); x.beginPath(); x.arc(a, b, r, Math.PI, 0); x.closePath(); x.fillStyle = on ? '#ff5b5b' : '#a92e35'; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); line(x, [[a - r * 0.45, b - r * 0.35], [a - r * 0.1, b - r * 0.65]], on ? '#ffe3e3' : '#d9686c', 1.6, []); }
+
+  crease(x); if (rest()) { flat(x, X(L.puck.x), Y(L.puck.y), 0.085 * s, null, '#d8575c', 0.009 * s); flat(x, X(L.puck.x), Y(L.puck.y), 0.02 * s, '#d8575c', null); }
+  const Q = K.Q.filter(c => c.on), all = [...Q, ...(L.bolt || [])], held = K.held;
+  /* where charges can't go, while one is in hand */
+  if (held && held.ice) { x.save(); outline(x); x.clip(); x.setLineDash([6, 5]); flat(x, X(L.puck.x), Y(L.puck.y), (0.17 - RQ) * s, null, 'rgba(216,60,66,.75)', 2); x.restore(); }
+  pal(dt);
+  /* the field */
+  if ($('hf').checked && all.length) {
+    const g = L.goal, keep = [[X(L.puck.x), Y(L.puck.y), 0.09 * s], ...all.map(c => [X(c.x), Y(c.y), 0.105 * s])], bx = []; if (L.goalie) bx.push([X(L.goalie.x) - 0.12 * s, Y(L.goalie.y) - 0.3 * s, X(L.goalie.x) + 0.145 * s, Y(L.goalie.y) + 0.07 * s]); { const w = GW / 2 + 0.05, a = [g.x - g.ux * (GD + 0.04) - Math.abs(g.uy) * w, g.x + g.ux * 0.04 + Math.abs(g.uy) * w], b = [g.y - g.uy * (GD + 0.04) - Math.abs(g.ux) * w - 0.1, g.y + g.uy * 0.03 + Math.abs(g.ux) * w]; bx.push([X(Math.min(...a)), Y(b[0]) - 0.04 * s, X(Math.max(...a)), Y(b[1])]); } if (K.tag && K.st === 'aim') bx.push(K.tag); if (PAL.box) bx.push(PAL.box);
+    for (let i = 0; i < 15; i++) for (let j = 0; j < 9; j++) { const a = 0.06 + 0.12 * i, b = 0.05 + 0.12 * j, U = X(a), T = Y(b); if (inside(a, b) < 0.03 || keep.some(q => Math.hypot(U - q[0], T - q[1]) < q[2]) || bx.some(q => U > q[0] && U < q[2] && T > q[1] && T < q[3]) || (L.walls || []).some(w => near(a, b, w) < 0.075 || near(a, b + 0.045, w) < 0.06)) continue;
+      let ex = 0, ey = 0; for (const c of all) { const dx = a - c.x, dy = b - c.y, r = Math.hypot(dx, dy), z = KC * UC * c.q / r ** 3; ex += z * dx; ey += z * dy; } const E = Math.hypot(ex, ey); if (E < 500) continue; const z = clamp(Math.log10(E / 4000) / 1.9, 0, 1), l = mix(nar ? 0.045 : 0.028, 0.092, z) * s, wx = ex / E * l / 2, wy = ey / E * l / 2 * KY; x.globalAlpha = mix(0.4, 0.95, z); arrow(x, U - wx, T - wy, U + wx, T + wy, FLD, mix(1.3, nar ? 2.2 : 3, z)); } x.globalAlpha = 1;
+  }
+  /* the last try, then this one */
+  const trail = (P, n, faint) => { if (n < 1) return; const q = []; for (let i = 0; i <= n; i += 3) q.push([X(P[i][0]), Y(P[i][1])]); const e = P[Math.min(P.length - 1, n)]; q.push([X(e[0]), Y(e[1])]); if (faint) { line(x, q, '#8296b0', 2.2, [3, 6]); return; } line(x, q, '#fff', 6, []); line(x, q, '#2a3a55', 2.8, []); for (let i = 24; i <= n; i += 24) disc(x, X(P[i][0]), Y(P[i][1]), nar ? 2.6 : 3.4, '#fff', '#2a3a55', 1.5); };
+  if (K.last && K.st === 'aim') trail(K.last, K.last.length - 1, true); if (S) trail(S.P, i0, false);
+  /* a star where the puck was stopped, beside its sign and not over it */
+  const burst = () => {
+    if (S.end === 'time' || after > (S.end === 'goalie' ? 0.3 : 1.1)) return; const g = Math.min(1, after / 0.12), r = (nar ? 11 : 17) * g, v = Math.hypot(vx, vy) || 1; let e = [px + vx / v, py + vy / v];
+    if (S.end === 'charge') e = [S.hit.x, S.hit.y]; else if (S.end === 'goalie') e = [L.goalie.x, L.goalie.y]; else if (S.end === 'wall') { const [a, b, c, d] = S.hit, m = clamp(((px - a) * (c - a) + (py - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), 0, 1); e = [a + m * (c - a), b + m * (d - b)]; } else if (S.end === 'boards') { const c = [clamp(px, RC, LX - RC), clamp(py, RC, LY - RC)]; e = [px < RP + 0.004 ? -1 : px > LX - RP - 0.004 ? 9 : py < RP + 0.004 || py > LY - RP - 0.004 ? px : px + (px - c[0]), py < RP + 0.004 ? -1 : py > LY - RP - 0.004 ? 9 : px < RP + 0.004 || px > LX - RP - 0.004 ? py : py + (py - c[1])]; }
+    const l = Math.hypot(e[0] - px, e[1] - py) || 1, at = [px + (e[0] - px) / l * (RP + 0.012), py + (e[1] - py) / l * (RP + 0.012)], q = []; for (let i = 0; i < 16; i++) { const z = i % 2 ? r * 0.45 : r, m = i / 16 * TAU; q.push([X(at[0]) + z * Math.cos(m), Y(at[1]) + z * Math.sin(m)]); }
+    x.save(); if (S.end === 'boards') { outline(x); x.clip(); } poly(x, q, '#ffd23f', INK, 1.6); x.restore();
+  }; if (lost && S.end === 'boards') burst();
+  /* things standing on the ice, from the far side to the near side */
+  const jobs = [], endAt = S ? S.P[S.P.length - 1] : null; const inNet = won || (S && fly && ((px - L.goal.x) * L.goal.ux + (py - L.goal.y) * L.goal.uy) < 0.02);
+  /* a puck that goes past behind the net is drawn before it, so that the net stands in front of the puck and a miss doesn't look like a goal */
+  const byNet = !won && !!S && (L.goal.uy > 0 ? py < L.goal.y - GD && Math.abs(px - L.goal.x) < GW / 2 + 0.09 : L.goal.ux && py < L.goal.y - GW / 2 && (px - L.goal.x) * L.goal.ux < 0.09 && (px - L.goal.x) * L.goal.ux > -GD - 0.09); if (byNet) puck(x, X(px), Y(py), L.puck.q);
+  net(x, false, 0); for (const w of L.walls || []) jobs.push([Math.max(w[1], w[3]) - (w[0] === w[2] ? 0.02 : 0), () => wall(x, w, lost && S.end === 'wall' && S.hit === w ? kick : 0)]);
+  for (const c of L.bolt || []) jobs.push([c.y - 0.5, () => charge(x, X(c.x), Y(c.y), c.q, { bolt: 1 })]);
+  for (const c of Q) if (!held || held.c !== c) jobs.push([c.y - 0.5, () => charge(x, X(c.x), Y(c.y), c.q, { ring: K.st === 'aim' && c === K.Q[K.sel] })]);
+  if (L.goalie) {
+    /* what the moment asks of him: a goal, a save, a near miss, a shot on its way, or waiting. He starts to move 0.42 s before the puck gets there */
+    const gx = X(L.goalie.x), gy = Y(L.goalie.y), p = S && (fly || done || K.st === 'done') && S.end !== 'still' ? plan(S) : null, clock = S ? K.t : 0, since = p ? clock - p.t : 0, go = p && since > -0.42;
+    const st = won && since > 0.45 ? 'beaten' : go && p.save ? 'save' : go && since < 0.45 ? 'reach' : fly && K.t > 0 ? 'shot' : 'ready', side = p && go ? Math.sign(p.c[0]) || 1 : fly ? clamp((px - L.goalie.x) / 0.35, -1, 1) : 0; stance(dt, now, st, side, p, st === 'beaten' ? since - 0.45 : since, [(X(px) - gx) / (GK * s), (Y(py) - gy) / (GK * s)]);
+    const hx = gx + G.ox * GK * s, hy = gy + (G.oy - 60) * GK * s, d = Math.hypot(X(px) - hx, Y(py) - hy) || 1, m = st === 'beaten' ? 'sad' : st === 'reach' || st === 'save' && since < 0.3 ? 'oh' : st === 'save' ? 'glad' : 'calm', eyes = st === 'beaten' ? [0, since < 2 ? 1 : 0] : st === 'save' && since > 1.5 ? [0, 0] : [clamp((X(px) - hx) / d, -1, 1), clamp((Y(py) - hy) / d, -1, 1)];
+    jobs.push([L.goalie.y + 0.02, () => goalie(x, gx + G.ox * GK * s, gy + G.oy * GK * s, GK * s, m, eyes)]);
+  }
+  /* first of all, so that no charge is ever hidden behind the skater */
+  if (PAL.see) { const hx = X(PAL.at[0]), hy = Y(PAL.at[1]) - 0.2 * s, l = Math.hypot(X(px) - hx, Y(py) - hy) || 1; jobs.push([-2, () => skater(x, [(X(px) - hx) / l, (Y(py) - hy) / l], now)]); }
+  { const deep = won ? Math.min(1, after / 0.12) : 0, a = X(px - L.goal.ux * deep * 0.025), b = Y(py - L.goal.uy * deep * 0.025); if (!byNet) jobs.push([py, () => puck(x, a, b, L.puck.q)]); }
+  jobs.push([inNet || !L.goal.uy ? L.goal.y + (L.goal.uy ? 0.01 : GW / 2) : L.goal.y - 0.04, () => net(x, true, won ? Math.max(0, 1 - after * 4) * 3 : 0)]);
+  jobs.sort((a, b) => a[0] - b[0]).forEach(j => j[1]());
+  /* arrows on the puck: the electric force and the velocity */
+  if (fly && K.t > 0) {
+    const F = MP * Math.hypot(ax, ay), v = Math.hypot(vx, vy), a = X(px), b = Y(py) - RP * s * 0.24, T = nar ? 14 : 17, taken = [];
+    /* the arrows stop short of a charge, and their letters keep clear of whatever stands on the ice */
+    const rounds = [...all.map(c => [X(c.x), Y(c.y), RQ * s + 3]), ...(L.goalie ? [[X(L.goalie.x), Y(L.goalie.y) - 0.04 * s, 0.09 * s], [X(L.goalie.x), Y(L.goalie.y) - 0.18 * s, 0.08 * s], ...(G.at && G.at.glove ? [[gloveX(), gloveY(), 0.045 * s]] : [])] : []), ...(PAL.see > 0.3 ? [[X(PAL.at[0]), Y(PAL.at[1]) - 0.05 * s, 0.07 * s], [X(PAL.at[0]), Y(PAL.at[1]) - 0.19 * s, 0.08 * s]] : [])], reach = (dx, dy) => { let m = 1e9; for (const [cx, cy, q] of rounds) { const u = (cx - a) * dx + (cy - b) * dy, w = Math.abs((cx - a) * dy - (cy - b) * dx); if (u > 0 && w < q + 3) m = Math.min(m, u - Math.sqrt(Math.max(0, q * q - w * w)) - 3); } return m; };
+    const bad = (p, q, R) => (p < x0 + 13 || p > x1 - 13 || q < y0 + T || q > y1 - T * 0.8 ? 5 : 0) + rounds.filter(z => Math.hypot(p - z[0], q - z[1]) < z[2] + R).length * 2 + (L.walls || []).filter(w => near(V.U(p), V.T(q), w) * s < HW * s + R || near(V.U(p), V.T(q) + 0.03, w) * s < HW * s + R).length * 2 + taken.filter(z => Math.hypot(p - z[0], q - z[1]) < z[2] + R).length * 2;
+    /* dx, dy: a direction on the ice, 1 m long. On the picture it is a little shorter where it points up or down */
+    const go = (ux, uy, l, c, t, sub) => { const z = Math.hypot(ux, uy * KY), dx = ux / z, dy = uy * KY / z, r = (RP + 0.006) * s * z; l *= z; const far = Math.min(r + l, reach(dx, dy)), e = [a + dx * far, b + dy * far]; if (far - r > 7) fat(x, a + dx * r, b + dy * r, ...e, c, nar ? 4 : 5.5); const R = T * 0.72, g = Math.max(far, r + 8), P = (m, n) => [a + dx * m - dy * n, b + dy * m + dx * n]; let q = null, low = 1e9; for (const p of [P(g + R + 5, 0), P(g * 0.75, R + 9), P(g * 0.75, -R - 9), P(r + 2, R + 10), P(r + 2, -R - 10), P(-r - R - 4, 0), P(0, r + R + 4), P(0, -r - R - 4), P(-r, r + R), P(-r, -r - R), P(g + R + 24, 0)]) { const k = bad(...p, R); if (k < low) { low = k; q = p; if (!k) break; } } if (low < 2) { vec(x, t, sub, ...q, T, c); taken.push([...q, R + 3]); } for (let i = 0; i < 5; i++) taken.push([a + dx * far * i / 4, b + dy * far * i / 4, 5]); };
+    if (v > 0.03) go(vx / v, vy / v, (0.03 + 0.13 * v) * s, GN, 'v', ''); if (F > 0.0015) go(ax * MP / F, ay * MP / F, (0.04 + 0.24 * Math.sqrt(F)) * s, YE, 'F', 'E');
+  }
+  K.tag = null; if (K.st === 'aim' && L.v) { const d = Math.sign(L.v[0]), a = X(L.puck.x) + d * (RP + 0.006) * s, l = (0.03 + 0.13 * Math.abs(L.v[0])) * s, b = Y(L.puck.y) - RP * s * 0.24, T = nar ? 13.5 : 16, t = ` = ${f(Math.abs(L.v[0]), 2)} m/s`; fat(x, a, b, a + d * l, b, GN, nar ? 4 : 5.5); const w = width(x, 'v' + t, T, 700), hits = (p, q) => all.some(z => Math.abs(X(z.x) - p) < w / 2 + RQ * s + 5 && Math.abs(Y(z.y) - q) < RQ * s + T * 0.9 + 3) || PAL.box && p + w / 2 > PAL.box[0] && p - w / 2 < PAL.box[2] && q - T * 1.1 < PAL.box[3] && q + T * 0.6 > PAL.box[1] || (L.walls || []).some(z => { const g = X(z[0]); return Math.abs(g - p) < w / 2 + HW * s + 4 && q > Y(Math.min(z[1], z[3])) - 12 - 0.05 * s && q < Y(Math.max(z[1], z[3])) + 14; }), m = d > 0 ? Math.max(a + l / 2, x0 + w / 2 + 12) : Math.min(a - l / 2, x1 - w / 2 - 12), [c, e] = [[a + d * (l + 7 + w / 2), b], [m, b - RP * s - T * 0.8], [m, b + RP * s + T * 1.4]].find(z => !hits(...z)) || [null]; if (c !== null) vec(x, 'v', '', c, e, T, GN, t); K.tag = c === null ? null : [Math.min(a, c - w / 2) - 14, Math.min(b, e) - T - 8, Math.max(a, c + w / 2) + 14, Math.max(b, e) + T + 2]; }
+  /* where it ended */
+  if (lost && S.end !== 'boards') burst();
+  if (won) { if (K.won.every(Boolean)) cup(x, X(0.9), Y(0.72), Math.min(1, after / 0.4) * (nar ? 1.05 : 1.9)); if (!Kit.reduce && after < 4) { const r = rand(K.shots + 3), g = L.goal; for (let i = 0; i < (nar ? 46 : 80); i++) { const a = r() * W, b = strip - 20 - r() * 160 + after * (90 + 90 * r()) * (H / 500) + after * after * 14, c = COLS[i % 5], w = 3 + 4 * r(), h = 5 + 5 * r(), q = after * (3 + 5 * r()) + i; if (b < strip || b > H) continue; x.save(); x.translate(a + Math.sin(after * 3 + i) * 9, b); x.rotate(q); x.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(q * 1.4))); x.fillStyle = c; x.fillRect(-w / 2, -h / 2, w, h); x.strokeStyle = 'rgba(20,32,46,.55)'; x.lineWidth = 0.8; x.strokeRect(-w / 2, -h / 2, w, h); x.restore(); } } }
+  /* the bench with the charges that wait, and the puck's own numbers */
+  { const h = V.tray - (nar ? 7 : 10), b = H - V.tray + (nar ? 3 : 5), slots = K.Q.map((c, i) => V.slot(i)), r = V.br, e = slots[slots.length - 1][0] + r + 12; box(x, x0, b + 3, x1 - x0, h, 6, '#1b2946', null); box(x, x0, b, x1 - x0, h, 6, '#c98a4b', INK, 1.8); line(x, [[x0 + 5, b + h * 0.36], [x1 - 5, b + h * 0.36]], '#b3763a', 1.6, []); line(x, [[x0 + 5, b + h * 0.7], [x1 - 5, b + h * 0.7]], '#b3763a', 1.6, []);
+    for (const q of slots) { disc(x, ...q, r + 1, '#a5692f', '#7a4a1f', 1.5); } K.Q.forEach((c, i) => { if (!c.on && !(held && held.c === c)) charge(x, ...slots[i], c.q, { r, ring: K.st === 'aim' && i === K.sel }); });
+    const T = nar ? 13 : 15, t = `q = ${L.puck.q > 0 ? '+' : '−'}1 µC`, t2 = 'm = 0.17 kg', w = Math.max(width(x, t, T, 800), width(x, t2, T, 800)), pw = w + 2 * RP * s + 26, a = x1 - pw - 7; box(x, a, b + 4, pw, h - 8, 5, '#fff4dc', INK, 1.5); puck(x, a + RP * s + 9, by + RP * s * 0.1, L.puck.q); txt(x, t, a + 2 * RP * s + 17, by - T * 0.56, { s: T, w: 800, c: INK }); txt(x, t2, a + 2 * RP * s + 17, by + T * 0.56, { s: T, w: 800, c: INK });
+    if (K.st === 'aim' && !held && !Q.length) { const z = nar ? 13 : 15, l = e + (nar ? 2 : 4), free = a - 8 - l, m = [`Drag the charge${K.Q.length > 1 ? 's' : ''} onto the ice (in µC)`, 'Drag onto the ice', 'Drag me out'].find(t => width(x, t, z, 800) < free); if (m) txt(x, m, l, by, { s: z, w: 800, c: '#2b1a08' }); } }
+  if (held) charge(x, held.ok ? X(held.c.x) : held.a, held.ok ? Y(held.c.y) : held.b, held.c.q, { lift: 1, bad: held.ice && !held.ok, ring: held.ok });
+  hint(x, dt); Game.banner(x, W, nar, strip);
+  const c = K.Q[K.sel], out = [['Puck', `${sg(L.puck.q)}.0 µC, ${unit('0.17', 'kg')}`], ['Ringed charge', `${sg(c.q)}.0 µC`], ['Ringed charge to puck, at the start', c.on ? 'r = ' + unit(f(Math.hypot(c.x - L.puck.x, c.y - L.puck.y), 2), 'm') : 'on the bench', 1]];
+  if (S && K.st === 'done') { out.push(['Time', unit(f(S.t, 2), 's')], ['Final speed', unit(f(Math.hypot(endAt[2], endAt[3]), 2), 'm/s')]); }
+  tiles($('gout'), out, '<span class="v">F</span><sub>E</sub> = q<span class="v">ε</span>, and ε = kq / r² from each charge, added as vectors.');
+}
+rink(0); Game.setup({ canvas: 'c4', aria: 'An ice rink seen from above, with a charged puck, a net and fixed charges that can be dragged onto the ice. The line at the top says how each shot ended.', draw, leave() { if (K.st === 'fly') aim(); drop(); if (!K.won.some(Boolean)) HINT.on = true; cv.style.cursor = ''; Sfx.cut(); } });
+window.GameTest = { K, HINT, PAL, G, RINKS, rink, shoot, free, put, sync, get L() { return L; }, get V() { return V; }, verdict };
+}
+</script>
+</body>
+</html>
