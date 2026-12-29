@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bungee jump · SPH4U</title>
+<meta name="description" content="Mr. Li jumps off a bridge over the Rideau River. Choose the cord, and follow gravitational, kinetic and elastic energy all the way down.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>.panel:not(.gm) .sfx-top .sfx{display:flex}.nudge{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}.nudge .btn{min-height:40px;padding:0;font-size:20px;line-height:1}html.full.bare .panel>.forG>.ctl{min-width:250px}</style>
+</head>
+<body>
+<script src="../catalogue.js?v=85"></script>
+<script src="../assets/site.js?v=136"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform high above the water, with a close-up of him and bars for each kind of energy."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Mr.&nbsp;Li’s toes should just touch the water. How far has the cord stretched at that moment?</span></p>
+      <p><b>Try</b> <span>Write ∑E<sub>(i)</sub> = ∑E<sub>(f)</sub> + W<sub>f</sub> for the platform and the lowest point. Solve for the cord before he jumps.</span></p>
+      <p><b>Explain</b> <span>Which kinds of energy does he have at the lowest point? Why can’t you find the stretch from F<sub>g</sub> = kx there?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>Where is Mr.&nbsp;Li fastest: just before the cord gets tight, or some time after?</span></p>
+      <p><b>Try</b> <span>Jump in slow motion and pause at the fastest point. Compare the two force arrows there, and again at the lowest point.</span></p>
+      <p><b>Explain</b> <span>He stops for a moment at the lowest point. Are the forces on him balanced there? Where has his gravitational potential energy gone?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Bungee jump</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl" id="k1"><label for="gl">Length of the cord&nbsp;L <output id="glo"></output></label><div class="nudge"><button class="btn" type="button" data-for="gl" data-by="-1" aria-label="Shorter by 0.1 m">−</button><input type="range" id="gl" autocomplete="off" min="5" max="35" step="0.1" value="5"><button class="btn" type="button" data-for="gl" data-by="1" aria-label="Longer by 0.1 m">+</button></div></div>
+    <div class="ctl" id="k2" hidden><label for="gk">Spring constant&nbsp;k <output id="gko"></output></label><div class="nudge"><button class="btn" type="button" data-for="gk" data-by="-1" aria-label="Less stiff by 1 N/m">−</button><input type="range" id="gk" autocomplete="off" min="50" max="400" step="1" value="50"><button class="btn" type="button" data-for="gk" data-by="1" aria-label="Stiffer by 1 N/m">+</button></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Jump!</button><button class="btn" id="gnew">New set of jumps</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">The cord is tied level with Mr. Li’s harness. It pulls only once he has fallen farther than its natural length L. Here x is how far it is stretched past L.</p>
+    <div class="ctl"><label for="ll">Length of the cord&nbsp;L <output id="llo"></output></label><input type="range" id="ll" autocomplete="off" min="5" max="30" step="0.5" value="12"></div>
+    <div class="ctl"><label for="kk">Spring constant&nbsp;k <output id="kko"></output></label><input type="range" id="kk" autocomplete="off" min="50" max="400" step="5" value="100"></div>
+    <div class="ctl"><label for="mm">Mass of Mr. Li and his lab reports&nbsp;m <output id="mmo"></output></label><input type="range" id="mm" autocomplete="off" min="60" max="100" step="1" value="70"></div>
+    <div class="ctl"><label for="hh">Platform to water&nbsp;h <output id="hho"></output></label><input type="range" id="hh" autocomplete="off" min="20" max="40" step="1" value="36"></div>
+    <div class="ctl"><label for="ff"><span>Average air resistance F<sub>air</sub></span> <output id="ffo"></output></label><input type="range" id="ff" autocomplete="off" min="0" max="200" step="10" value="0"></div>
+    <div class="row"><button class="btn acc" id="go">Jump!</button><button class="btn" id="re">Reset</button></div>
+    <label class="sw">Slow motion <input type="checkbox" id="sl"></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<footer><p>Uses g = 9.81 m/s². The cord has no mass and obeys Hooke’s law. In the picture of the whole jump, Mr. Li is drawn larger than the heights around him.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=25"></script>
+<script src="../assets/levels.js?v=1"></script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/bungee.js?v=9"></script>
+<script>
+{
+const { $, C, f, clamp, mix, fit, txt, rr, panel, tiles, unit, set, loop, LS, LR, LP, reduce } = Kit, B = Bungee, G = 9.81, { rnd } = Game;
+const M0 = 60, TOE = 0.3; /* his own mass without the pack; how close to the calm water line counts */
+
+/* ---- the physics. j: { m, k, L, h, F (average air resistance), vi (upward start) }, d: how far his shoes are below the platform, v: down is positive.
+   The cord pulls only when d > L. Air resistance is one steady force against the motion ---- */
+const body = j => ({ ...j, d: 0, v: -(j.vi || 0), path: 0, t: 0, low: 0, top: 0, down: false, hit: null, done: false });
+const pull = (q, d = q.d) => q.k * Math.max(0, d - q.L);
+/* the lowest point if there were no river */
+const lowest = j => { const w = j.m * G - j.F, K = 0.5 * j.m * (j.vi || 0) ** 2, a = w * j.L + K; return j.L + (w + Math.sqrt(w * w + 2 * j.k * a)) / j.k; };
+/* one step of dt seconds in small pieces. wet: the river pushes back too, for the splash and what follows. rub: extra damping (N per m/s) while he settles */
+function move(q, dt, o = {}) {
+  const n = Math.max(1, Math.ceil(dt / (o.wet ? 0.00025 : 0.0005))), u = dt / n, acc = (d, v) => { let a = G - pull(q, d) / q.m - (o.rub || 0) * v / q.m; if (o.wet) { const s = clamp(d - q.h, 0, 1.7); a -= G * Math.min(1.5, s / 1.22) + (70 * s / 1.7 * Math.abs(v) + 160 * s / 1.7) * v / q.m; } return a; };
+  for (let i = 0; i < n; i++) {
+    const rest = acc(q.d, q.v), stuck = Math.abs(q.v) < 1e-9 && Math.abs(rest) * q.m <= q.F; if (stuck && q.F) { q.v = 0; q.done = true; q.t += u; continue; }
+    const dir = q.v ? Math.sign(q.v) : Math.sign(rest), fr = q.F / q.m * dir, a1 = rest - fr, d2 = q.d + q.v * u + a1 * u * u / 2, v2 = q.v + (a1 + acc(d2, q.v + a1 * u) - fr) / 2 * u;
+    if (!o.free && q.v > 0 && v2 <= 0) { /* the lowest point of a swing, found inside this piece */ const z = q.v / (q.v - v2 || 1) * u, dl = q.d + q.v * z / 2; q.path += Math.abs(dl - q.d); q.d = dl; q.v = 0; q.t += z; if (!q.down) { q.down = true; q.low = dl; q.tl = q.t; if (o.stop) return dt - (i * u + z); } continue; }
+    if (o.water && q.d < q.h && d2 >= q.h && !q.hit) { const z = (Math.sqrt(q.v * q.v + 2 * a1 * (q.h - q.d)) - q.v) / a1, e = (q.h - q.d); q.path += e; q.v += a1 * z; q.d = q.h; q.t += z; q.hit = { v: q.v, t: q.t, x: Math.max(0, q.h - q.L), path: q.path }; return dt - (i * u + z); }
+    if (q.v * v2 < 0) { q.path += Math.abs(d2 - q.d); q.d = d2; q.v = q.F ? 0 : v2; } else { q.path += Math.abs(d2 - q.d); q.d = d2; q.v = v2; } q.t += u; q.top = Math.min(q.top, q.d);
+  }
+  return 0;
+}
+const energy = q => { const x = Math.max(0, q.d - q.L); return { g: q.m * G * (q.h - q.d), k: 0.5 * q.m * q.v * q.v, e: 0.5 * q.k * x * x, w: q.F * q.path, x }; };
+
+/* ---- the picture, shared by the simulation and the game ---- */
+let clock = 0;
+function layout(x, W, H, nar, h, hop, big) {
+  const strip = nar ? 28 : 36, pw = nar ? Math.round(W * 0.45) : Math.round(clamp(W * 0.375, 270, 470)), m = nar ? 6 : 12, right = W - pw - m, km = nar ? 25 : clamp(H * 0.072, 30, 46), pier = nar ? 34 : 56, x0 = pier + (right - pier) * (nar ? 0.56 : 0.55), yw = H - clamp(H * 0.17, 52, 104), y0 = strip + (nar ? 8 : 12) + 1.76 * km + (hop || 0), s = (yw - y0) / (big || h);
+  return { W, H, nar, strip, pw, m, right, km, pier, x0, yw, s, yd: yw - h * s, k: km };
+}
+/* st: { q (the body), th (cord's thickness), load, umb, broken, tramp, pose, mood, hair, wet, fish, glad, since (seconds since the water was touched), z (size of the splash), lift (height of a wave under his toes, m), forces, marks } */
+function person(x, px, py, k, st) { B.man(x, px, py, k, st.pose, { mood: st.mood, hair: st.hair, wet: st.wet, fish: st.fish && riding(st), face: st.face, load: st.load, umb: st.umb, broken: st.broken }); }
+/* a perch lives where he lands. Far too deep, and the splash scares it into a leap: out of the river at FISH.a seconds after he hits the water, in a real arc, onto his head as he comes up, FISH.b seconds after the hit at the latest. x, y: where it swims, in metres from him and below the surface */
+const FISH = { a: 0.12, b: 0.8, x: 0.52, y: 0.42 };
+/* when and where it lands (b: seconds after the hit, d: how deep his shoes are then): as soon as his head is well clear of the water. The same motion, worked out ahead */
+const landing = q => { const c = { ...q }; let i = 0; while (i++ < FISH.b * 120) { move(c, 1 / 120, { wet: true, free: true, rub: 60 }); if (i > 60 && c.h - c.d > 0.25) break; } return { b: Math.min(i, FISH.b * 120) / 120, d: c.d }; };
+/* its leap: where it is u seconds after it starts, in pixels right of him and above the water */
+function arc(st, k, sy) { const l = st.leap, h = st.q.h, g = G * k, T = l.b - FISH.a, X0 = FISH.x * k, Y0 = -FISH.y * k, X1 = B.PERCH[0] * 0.0175 * k, H = (h - l.d) * (l.d < h ? sy : k) + (1.495 + 0.088 - B.PERCH[1] * 0.0175) * k, v = (H - Y0) / T + g * T / 2; return { T, v, g, x: u => mix(X0, X1, u / T), y: u => Y0 + v * u - g * u * u / 2 }; }
+/* on his head: a squash and a wobble, then a few flaps now and again, but it holds still while he spits */
+function riding(st) { const u = st.since - st.leap.b, w = reduce ? 0 : 1, n = u % 3.4, quiet = st.spit >= 0 && st.spit < 3 ? 0.12 : 1, amp = quiet * Math.max(Math.exp(-1.6 * u), 0.8 * sm(clamp(n / 0.2, 0, 1)) * sm(clamp((0.9 - n) / 0.3, 0, 1))); return { turn: w * (0.3 * Math.exp(-3.2 * u) * Math.sin(15 * u) + 0.1 * amp * Math.sin(clock * 13)), sq: w * 0.34 * Math.exp(-6 * u) * Math.cos(17 * u), wag: w * amp * Math.sin(clock * 13 + 0.8) }; }
+/* the fish in the water and in the air. sy: pixels to a metre for how high he is; over: in front of the river (or behind its surface) */
+function perch(x, st, a, k, sy, yw, top, over, W) {
+  if (st.fish) return; const w = reduce ? 0 : 1;
+  if (!st.leap || st.since < FISH.a) { if (!over) B.swim(x, a + FISH.x * k + w * 0.05 * k * Math.sin(clock * 1.3), yw + FISH.y * k + w * 0.03 * k * Math.sin(clock * 1.9), k, { wag: w * 0.5 * Math.sin(clock * 7) }); return; }
+  const A = arc(st, k, sy), { T, v, g } = A, X = u => a + A.x(u), Y = u => yw - A.y(u), t = st.since - FISH.a, up = clamp(t / T, 0, 1);
+  const go = () => { B.swim(x, X(t), Y(t), k, { turn: 1.15 * (1 - up) ** 0.8 - 0.25 * Math.sin(up * Math.PI) * up, wag: w * Math.sin(clock * 26) });
+    /* drops shaken off on the way */
+    if (over) for (let i = 0; i < 5; i++) { const q = 0.1 + i * 0.09, u = t - q; if (u < 0 || u > 0.5) continue; B.drop(x, X(q) + (0.12 + 0.25 * u + 0.05 * (i % 2)) * k, Y(q) - (0.45 * (v - g * q) * u - g * u * u / 2) + 0.03 * k, (0.012 + 0.006 * (i % 3)) * k, 0.3, 3 * u, Math.max(0.8, k * 0.007)); } };
+  if (over) B.above(x, a - W, a + W, -9999, yw, top, go); else go();
+}
+const surface = (px, k, st, calm = 1) => a => B.wave(a - px, reduce ? 0 : clock, k) * calm + (st.since >= 0 ? B.ripple(a - px, st.since, st.z, k) : 0) - (st.lift || 0) * k * Math.exp(-(((a - px) / k) ** 2) / 0.12);
+function bridge(x, L, st) {
+  const { W, H, nar, x0, yd, yw, km, s, right, strip } = L, q = st.q, e = q.d, deep = Math.max(0, e - q.h), y = yd + Math.min(e, q.h) * s + deep * km, sag = st.sag || 0;
+  x.drawImage(Game.sheet(x, 'bungee', [yd.toFixed(1), st.big ? 1 : 0].join(), W, H, g => B.scenery(g, L)), 0, 0, W, H);
+  B.deck(x, x0, yd, km, 0, W, clock, st.glad, right); B.staff(x, L, s, q.h); const top = surface(x0, km, st);
+  B.river(x, L.pier, W, yw, H, km, clock, top, 0); B.weeds(x, L.pier + 6, W, H, km, reduce ? 0 : clock);
+  if (yw + 0.75 * km < H - 10) for (const [u, v, c, w] of [[0.1, 0.42, '#f2a33c', 0.21], [0.46, 0.72, '#7fc2d8', -0.17]]) { const span = right - L.pier - 1.1 * km, a = L.pier + 0.5 * km + span * (0.5 - 0.5 * Math.cos((reduce ? u : clock * Math.abs(w) * 0.6 + u * 6))), back = Math.sin((clock * Math.abs(w) * 0.6 + u * 6)) > 0; B.fishy(x, a, yw + (H - yw) * v, km * 1.35, c, back ? -1 : 1, reduce ? 0 : 0.04 * Math.sin(clock * 9 + u * 9)); }
+  B.frame(x, x0, yd, km); B.platform(x, x0, yd, km, st.tramp); if (st.tramp) B.trampoline(x, x0, yd, km, sag);
+  { const w = B.thick(q.k) * (nar ? 0.72 : 0.85); B.cord(x, x0, yd - B.HARN * km, y + sag * km - (B.HARN + (st.pose.up || 0)) * km, q.L * s, q.L, w, 0.3 * km); }
+  perch(x, st, x0, km, s, yw, top, 0, W); person(x, x0, y + sag * km, km, st); if (deep > 0.3) B.bubbles(x, x0, y - 0.6 * km, km, clock, yw);
+  const gx = Math.min(right - 0.75 * km, x0 + 2.6 * km); B.goose(x, gx, yw + top(gx) + 0.01 * km, km, st.shock || 0, st.shock > 0.4);
+  if (st.since >= 0) B.above(x, 0, W, 0, yw, top, () => B.splash(x, x0, yw, km, st.since, st.z)); B.river(x, L.pier, W, yw, H, km, clock, top, 1); perch(x, st, x0, km, s, yw, top, 1, W); if (st.wet && q.d < q.h - 0.2) B.drips(x, x0, y, km, st.since, yw, st.pose); spat(x, st, x0, km, d => yd + Math.min(d, q.h) * s + Math.max(0, d - q.h) * km, q.d > q.h ? km : s, yw, top);
+  /* the pier stands in front of the river */
+  x.fillStyle = B.INK; x.fillRect(L.pier - 1, yw - 6, 2, H - yw + 6);
+}
+/* the drone camera beside him: one scale for everything */
+function closeup(x, a, b, w, h, st, nar, title) {
+  const q = st.q, hd = nar ? 22 : 30, y1 = b + hd, vh = h - hd, k = Math.min(vh / (st.umb ? 3 : 2.62), w / 1.75), cx = a + w * (st.forces ? 0.5 : 0.48), fly = st.leap && !st.fish && st.since > FISH.a ? arc(st, 1, 1).y(st.since - FISH.a) : 0, d0 = Math.min(q.d, q.h + 0.35), dc = d0 - Math.max(0, fly + 0.22 - vh * (st.umb ? 0.88 : 0.8) / k - (q.h - d0)) + (st.sag || 0) * 0.4, base = y1 + vh * (st.umb ? 0.88 : 0.8), Y = d => base + (d - dc) * k, py = Y(q.d + (st.sag || 0)), yw = Y(q.h);
+  x.save(); rr(x, a, b, w, h, nar ? 10 : 14); x.fillStyle = '#101b2c'; x.fill(); x.clip(); x.beginPath(); x.rect(a, y1, w, vh); x.clip();
+  /* far away, the bank rises slowly into view as he drops */
+  const far = Y(q.h) > y1 + vh + 60 ? 0 : 1, by = Math.min(yw, base + vh * 0.16 + (q.h - q.d) * k * 0.07), u = k * 0.3;
+  x.drawImage(Game.sheet(x, 'closesky' + (st.big ? 1 : 0), 'a', w, vh, g => { B.sky(g, w, 0, vh); }), a, y1, w, vh); { const up = clamp(q.d / q.h, 0, 1); x.save(); x.translate(a, y1); B.cloud(x, w * 0.16, vh * (0.62 - 0.5 * up), k / 130); B.cloud(x, w * 0.88, vh * (0.4 - 0.55 * up), k / 160); x.restore(); }
+  { const sh = u * 7; if (by - sh < y1 + vh) x.drawImage(Game.sheet(x, 'closebank' + (st.big ? 1 : 0), 'a', w, sh, g => { B.bank(g, w, sh - 1, u, 8); }), a, by - sh, w, sh); if (by < y1 + vh) { x.fillStyle = '#5fb3cc'; x.fillRect(a, by - 1, w, y1 + vh - by + 1); } }
+  /* speed lines */
+  const v = Math.abs(q.v); if (v > 3 && !reduce) { x.lineCap = 'round'; for (let i = 0; i < 11; i++) { const px = a + w * (((i * 61) % 97) / 97), l = v * 0.05 * k * (0.6 + ((i * 29) % 10) / 14), z = vh + l * 2, yy = y1 + ((((i * 0.37 * z - q.d * k * 1.0) % z) + z) % z) - l; if (Math.abs(px - cx) < 0.34 * k) continue; x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = i % 3 ? 2 : 3; x.beginPath(); x.moveTo(px, yy); x.lineTo(px, yy + l); x.stroke(); } }
+  const yd = Y(0); if (yd > y1 - 2.2 * k) { B.deck(x, cx, yd, k, a, a + w, clock, st.glad); B.frame(x, cx, yd, k); B.platform(x, cx, yd, k, st.tramp); if (st.tramp) B.trampoline(x, cx, yd, k, st.sag || 0); }
+  const top = surface(cx, k, st), seen = yw < y1 + vh + 0.4 * k; if (seen) B.river(x, a, a + w, yw, y1 + vh + 2, k, clock, top, 0);
+  B.cord(x, cx, yd - B.HARN * k, py - (B.HARN + (st.pose.up || 0)) * k, q.L * k, q.L, B.thick(q.k) * (nar ? 1.05 : 1.5), 0.15 * k);
+  if (seen) perch(x, st, cx, k, k, yw, top, 0, w); person(x, cx, py, k, st);
+  if (seen) { if (q.d > q.h + 0.5) B.bubbles(x, cx, py - 0.5 * k, k, clock, yw); const gx = a + w - 0.42 * k; B.goose(x, gx, yw + top(gx) + 0.02 * k, k * 0.8, st.shock || 0, st.shock > 0.4); if (st.since >= 0) B.above(x, a, a + w, y1, yw, top, () => B.splash(x, cx, yw, k, st.since, st.z)); B.river(x, a, a + w, yw, y1 + vh + 2, k, clock, top, 1); }
+  if (st.since >= 0) perch(x, st, cx, k, k, yw, top, 1, w); if (st.wet && q.d < q.h - 0.2) B.drips(x, cx, py, k, st.since, seen ? yw : 1e9, st.pose); spat(x, st, cx, k, Y, k, yw, top);
+  /* the two forces on him, to one scale */
+  if (st.forces) { const sc = vh * 0.24 / (q.m * G * 2.2), Fx = pull(q), Fg = q.m * G, z = nar ? 14 : 18, lw = nar ? 4.5 : 6, yh = py - 0.98 * k, o = Math.min(0.92 * k, w / 2 - (nar ? 13 : 20)); const y2 = Math.min(yh + Fg * sc, y1 + vh - 5); B.arrow(x, cx - o, yh, y2, B.FG, lw); B.vec(x, 'F', 'g', cx - o, yh - (nar ? 11 : 15), B.FG, z); if (Fx > 1) { const y3 = Math.max(y1 + (nar ? 4 : 6), yh - Fx * sc); B.arrow(x, cx + o, yh, y3, B.FX, lw); B.vec(x, 'F', 'x', cx + o, yh + (nar ? 15 : 20), B.FX, z); } }
+  x.restore();
+  x.beginPath(); x.arc(a + (nar ? 13 : 18), b + hd / 2, nar ? 4 : 5, 0, 7); x.fillStyle = '#ff4d4d'; x.fill(); txt(x, title, a + (nar ? 23 : 31), b + hd / 2 + 1, { s: nar ? 13 : 15, w: 800 }); if (st.right) txt(x, st.right, a + w - (nar ? 9 : 14), b + hd / 2 + 1, { a: 'right', s: nar ? 13 : 15, w: 800, c: C.CY });
+  rr(x, a, b, w, h, nar ? 10 : 14); x.strokeStyle = B.INK; x.lineWidth = 3; x.stroke();
+}
+/* a dark card with a title */
+function card(x, a, b, w, h, nar) { rr(x, a, b, w, h, nar ? 10 : 14); x.fillStyle = '#101b2c'; x.fill(); x.strokeStyle = B.INK; x.lineWidth = 3; x.stroke(); }
+const sm = u => u * u * (3 - 2 * u);
+/* out of the river with his mouth full. o: the simulation or the game, u: seconds that passed. He waits until the cord stops throwing him about, takes PUFF seconds to fill his cheeks and lift his chin, then spits */
+const PUFF = 0.6;
+function spitting(o, q, u) {
+  if (o.spit < 0) { if (o.since > 1.9 && (o.since > 3.4 || Math.abs(q.v) < 2.2 && Math.abs(pull(q) / q.m - G) < 7)) { o.spit = 0; o.log = []; } return; }
+  o.spit += u; if (o.spit < PUFF + 3.5) o.log.push({ t: o.spit - PUFF, d: q.d, v: q.v });
+}
+const spat = (x, st, a, k, Y, sy, yw, top) => { if (st.spit > PUFF && st.spit < PUFF + 6) B.jet(x, a, k, st.log, st.spit - PUFF, B.lips(st.neck, st.jaw), B.lips(st.neck, st.jaw, 1), Y, sy, yw, top); };
+/* his face through all that, by t: seconds since he started to spit (before 0: getting ready) */
+function mouthful(st, p) {
+  const t = st.spit < 0 ? -PUFF : st.spit - PUFF, on = (a, b) => sm(clamp((t - a) / (b - a), 0, 1)), J = B.JET, tip = on(-PUFF, -0.12) * (1 - on(J + 0.75, J + 1.15)), turn = on(-PUFF, -0.2) * (1 - on(J + 1, J + 1.5)), air = on(J + 0.9, J + 1.2) * (1 - on(J + 1.6, J + 2.1));
+  st.face = { c: st.since < 0.5 ? 0 : (0.62 + 0.38 * on(-PUFF, -0.15)) * (1 - on(0.05, J * 0.95)) * clamp((st.since - 0.5) / 0.3, 0, 1), turn, tip, run: on(J * 0.7, J * 0.95) * (1 - on(J + 0.7, J + 1)) };
+  /* the water leaves from where his lips are when he spits hardest, so what is already in the air never moves with his head */
+  st.jaw = { turn: 1, tip: 1 }; st.neck = { nod: p.nod + 9, up: p.up }; st.mood = st.since < 0.5 ? 'wow' : t < -0.06 ? 'full' : t < J * 0.95 ? 'spit' : t < J + 0.95 ? 'dribble' : t < J + 2 ? 'breath' : 'sad';
+  return { ...p, nod: p.nod + 9 * tip, sL: p.sL + 5 * air, sR: p.sR + 5 * air, eL: p.eL + 4 * air, eR: p.eR + 4 * air };
+}
+/* what he looks like at this moment. how: 'up' (waiting), 'fly', 'dip', 'dry', 'soak'; t: seconds in that state */
+function looks(st, how, t, x) {
+  const q = st.q, P = B.POSE, w = reduce ? 0 : 1; let p, mood = 'wow', hair = 'dry';
+  const grip = (q, u) => st.umb ? { ...q, sR: mix(q.sR, u[0], u[2] ?? 1), eR: mix(q.eR, u[1], u[2] ?? 1) } : q; /* the hand that holds the umbrella */
+  if (how === 'up') { const r = st.ready || 0, s = w * Math.sin(clock * 17) * (1 - r); p = grip(B.blend(P.scared, P.crouch, r), [32, 112]); mood = 'scared'; p = { ...p, sL: p.sL + s * 1.2, sR: p.sR - s * 1.2, aLx: p.aLx + s * 0.003, aRx: p.aRx + s * 0.003 }; }
+  else { const u = how === 'fly' ? sm(clamp(t / 0.36, 0, 1)) : 1, tight = sm(clamp(x / 3, 0, 1)), a = w * Math.sin(clock * 12), b = w * Math.sin(clock * 12 + 2.2); let F = { ...P.fall, sL: P.fall.sL + 11 * a, eL: P.fall.eL + 12 * b, sR: P.fall.sR + 11 * b, eR: P.fall.eR - 12 * a, aLx: P.fall.aLx + a * 0.05, aRx: P.fall.aRx - b * 0.05, aLy: P.fall.aLy + b * 0.035, aRy: P.fall.aRy + a * 0.035 };
+    p = grip(B.blend(F, P.long, tight), [68, 88]); if (u < 1) p = B.blend(grip(B.blend(P.scared, P.crouch, st.ready || 0), [32, 112]), p, u); hair = q.v > 4 ? 'up' : 'dry'; mood = tight > 0.4 && q.v > 0 ? 'squeeze' : 'wow';
+    if (how !== 'fly') { const e = sm(clamp(t / 0.55, 0, 1)); if (how === 'dip') { p = B.blend(p, grip({ ...P.cheer, sL: P.cheer.sL + 7 * a, sR: P.cheer.sR + 7 * b }, [78, 82]), e); mood = 'glee'; } else if (how === 'dry') { p = B.blend(p, grip(P.limp, [40, 104]), e); mood = t < 0.4 ? 'wow' : 'sad'; } else { p = B.blend(p, grip(P.soak, [46, 100]), e); mood = t < 0.5 ? 'wow' : 'sad'; hair = 'wet'; } } }
+  if (how === 'soak' && st.log) p = mouthful(st, p), mood = st.mood; st.pose = p; st.mood = mood; st.hair = hair; return st;
+}
+
+/* ---- the calm pictures of the simulation: a dark sky, a plain deck on two piers and dark water. He is the same man as in the game on a calm day, in quieter colours, with a hairline of light round him so that his dark outline shows ---- */
+const Calm = (() => {
+  const LINE = '#dfe8f5', TAU = Math.PI * 2, STEEL = '#33476a', DECK = '#5d7396', DEEP = '#0d2238'; let pad = null;
+  const night = (g, W, H, low) => { const s = g.createLinearGradient(0, 0, 0, low); s.addColorStop(0, '#0f192c'); s.addColorStop(1, '#1f3a60'); g.fillStyle = s; g.fillRect(0, 0, W, H); };
+  /* two low ridges with a line of far trees */
+  const ridge = (a, u, k) => 0.55 + 0.3 * Math.sin(a / u / 2.4 + k) + 0.15 * Math.sin(a / u + 2 * k), sd = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+  const far = (g, W, y, u) => { for (const [amp, col, k, z] of [[2.5, '#22395c', 0.4, 0.34], [1.35, '#182b45', 5.1, 0.38]]) { const top = a => y - amp * u * ridge(a, u, k); g.fillStyle = col; g.beginPath(); g.moveTo(-4, y); for (let a = -4; a < W + 8; a += 6) g.lineTo(a, top(a)); g.lineTo(W + 8, y); g.closePath(); g.fill(); for (let a = 0, i = 0; a < W + 6; i++) { const h = z * u * (0.6 + 0.8 * sd(i + 60 * k)); g.beginPath(); g.moveTo(a, top(a) - h); g.lineTo(a + h * 0.3, top(a) + 3); g.lineTo(a - h * 0.3, top(a) + 3); g.closePath(); g.fill(); a += h * (0.36 + 0.24 * sd(i + 31)); } } };
+  function water(x, a, b, yw, bot, k, top, part) {
+    const line = () => { for (let q = a; q < b + 6; q += 5) x[q === a ? 'moveTo' : 'lineTo'](Math.min(q, b), yw + top(Math.min(q, b))); };
+    x.beginPath(); line(); if (part) { x.strokeStyle = '#7fc4e6'; x.lineWidth = clamp(k * 0.035, 1.8, 3.2); x.lineJoin = 'round'; x.stroke(); } x.lineTo(b, bot); x.lineTo(a, bot); x.closePath();
+    if (part) x.fillStyle = 'rgba(24,78,118,.42)'; else { const s = x.createLinearGradient(0, yw, 0, Math.max(bot, yw + 40)); s.addColorStop(0, '#1b567f'); s.addColorStop(1, DEEP); x.fillStyle = s; } x.fill();
+  }
+  /* the slab with its railing, open for room metres on each side of the platform */
+  function deck(x, px, y, k, a, b, room = 1.15) {
+    const w = clamp(k * 0.02, 1.2, 2.6); x.fillStyle = DECK; x.fillRect(a, y, b - a, 0.2 * k); x.fillStyle = STEEL; x.fillRect(a, y + 0.2 * k, b - a, 0.42 * k); x.fillStyle = LINE; x.fillRect(a, y - w / 2, b - a, w);
+    x.strokeStyle = '#8fa5c6'; x.lineCap = 'butt'; for (const s of [-1, 1]) { const o = px + s * room * k, e = s < 0 ? a : b; if (s * (e - o) <= 0) continue; x.beginPath(); for (let q = o; s * (e - q) > 0; q += s * 0.9 * k) { x.moveTo(q, y); x.lineTo(q, y - k); } x.lineWidth = Math.max(1.2, 0.035 * k); x.stroke(); x.beginPath(); for (const u of [1, 0.55]) { x.moveTo(o - s * 0.017 * k, y - u * k); x.lineTo(e, y - u * k); } x.lineWidth = Math.max(1.6, 0.05 * k); x.stroke(); }
+  }
+  /* the frame behind him, with the ring that the cord is tied to, level with his harness, and the board he stands on */
+  function stand(x, px, y, k) {
+    const e = clamp(k * 0.018, 1, 2.4), t = -(B.HARN + 0.045); x.save(); x.translate(px, y); x.lineJoin = x.lineCap = 'round'; const L = (p, c, w) => { x.beginPath(); p.forEach(([a, b], i) => x[i % 2 ? 'lineTo' : 'moveTo'](a * k, b * k)); x.strokeStyle = c; x.lineWidth = w; x.stroke(); };
+    for (const [p, w] of [[[[-0.46, 0], [-0.42, t], [0.46, 0], [0.42, t]], 0.06], [[[-0.47, t], [0.47, t]], 0.09]]) { L(p, LINE, w * k + 2 * e); L(p, STEEL, w * k); }
+    x.beginPath(); x.arc(0, -(B.HARN - 0.02) * k, 0.06 * k, 0, TAU); x.strokeStyle = LINE; x.lineWidth = Math.max(1.6, 0.035 * k); x.stroke();
+    x.beginPath(); x.rect(-0.86 * k, 0, 1.72 * k, 0.16 * k); x.fillStyle = '#c98d4c'; x.fill(); x.strokeStyle = LINE; x.lineWidth = e; x.stroke(); x.restore();
+  }
+  /* how he stands, falls, hangs from the tight cord and floats. The arms and legs only turn, so they never change length */
+  const stance = (up, aLx, aLy, aRx, aRy, sL, eL, sR, eR, toe) => ({ lean: 0, up, aLx, aLy, aRx, aRy, sL, eL, sR, eR, kn: 1, toe, nod: 0 }), STAND = stance(0.018, -0.115, 0.09, 0.115, 0.09, 17, -9, 17, -9, 0), FALL = stance(0.03, -0.2, 0.235, 0.16, 0.18, 52, 50, 47, 54, 1), LONG = stance(0.085, -0.085, 0.165, 0.085, 0.165, 40, -12, 40, -12, 1), FLOAT = stance(0.085, -0.1, 0.165, 0.1, 0.175, 28, -12, 28, -12, 1);
+  function pose(how, t, x, v, umb) {
+    const go = how === 'soak' ? 1 : sm(clamp(t / 0.36, 0, 1)), sway = reduce ? 0 : 3 * Math.sin(clock * 4.2) * clamp(Math.abs(v) / 8, 0, 1), grip = (p, s, e) => umb ? { ...p, sR: s, eR: e } : p; let p = grip(STAND, 34, 112);
+    if (how !== 'up') { const f = { ...FALL, sL: FALL.sL + sway, sR: FALL.sR - sway }; p = B.blend(p, B.blend(grip(f, 56, 98), grip(LONG, 56, 96), sm(clamp(x / 3, 0, 1))), go); if (how === 'soak') p = B.blend(p, grip(FLOAT, 48, 102), sm(clamp(t / 0.55, 0, 1))); } p.toe = p.toe > 0.4 ? 1 : 0; return p;
+  }
+  /* his face, one of the game's: nervous while he waits, a shout as he falls, gritted teeth while the cord stops him, a grin on the way up. Near the top and the bottom of a bounce he keeps the last one, so it never flickers. t: seconds in this state, x: the stretch of the cord */
+  let feel = 'scared', still = -1;
+  function face(how, t, x, v) {
+    if (how === 'up') { still = -1; return feel = 'scared'; } if (how === 'soak') return feel = t < 0.5 ? 'wow' : 'sad';
+    if (Math.abs(v) > 1.5) { still = -1; return feel = v < 0 ? 'glee' : x > 1.3 ? 'squeeze' : 'wow'; }
+    if (still < 0 || t < still) still = t; else if (t - still > 1.2) feel = 'glee'; /* he only hangs there now */ return feel;
+  }
+  /* him: painted on his own small sheet, then a pale edge all round, then himself */
+  function jumper(x, px, py, k, st) {
+    const z = x.getTransform().a || 1, w = 2.6 * k, up = 2.75 * k, dn = 0.3 * k, e = clamp(k * 0.008, 0.75, 1.2); pad = pad || [0, 1].map(() => document.createElement('canvas')); const G = pad.map(c => { const W = Math.ceil(w * z), H = Math.ceil((up + dn) * z); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); return g; });
+    G[0].setTransform(z, 0, 0, z, 0, 0); B.man(G[0], w / 2, up, k, st.pose, { mood: st.mood, small: 0.93, hair: st.wet ? 'wet' : 'dry', wet: st.wet, load: st.load, umb: st.umb });
+    /* quieter colours: a little of the night over all of him */
+    G[0].setTransform(1, 0, 0, 1, 0, 0); G[0].globalCompositeOperation = 'source-atop'; G[0].fillStyle = 'rgba(52,74,112,.17)'; G[0].fillRect(0, 0, pad[0].width, pad[0].height); G[0].globalCompositeOperation = 'source-over'; G[1].drawImage(pad[0], 0, 0); G[1].globalCompositeOperation = 'source-in'; G[1].fillStyle = '#dfe8f5'; G[1].fillRect(0, 0, pad[1].width, pad[1].height);
+    const a = px - w / 2, b = py - up, W = pad[0].width / z, H = pad[0].height / z; for (let i = 0; i < 12; i++) x.drawImage(pad[1], a + e * Math.cos(i * TAU / 12), b + e * Math.sin(i * TAU / 12), W, H); x.drawImage(pad[0], a, b, W, H);
+  }
+  /* a splash: drops that are thrown up and fall back. t: seconds since he hit the water, z: its size */
+  function splash(x, px, yw, k, t, z) {
+    if (t < 0 || t > 1.6) return; x.save();
+    x.globalAlpha = 0.9; x.fillStyle = '#bfe2f4'; const n = Math.round(14 + 34 * z), v = 1.6 + 2.9 * z; for (let i = 0; i < n; i++) { const a = sd(i) * 2 - 1, q = 0.5 + 0.5 * sd(i + 40), h = v * q * t - 4.905 * t * t, r = (0.012 + 0.016 * sd(i + 80)) * k; if (h < 0) continue; x.beginPath(); x.arc(px + a * (0.2 + (0.5 + 0.7 * z) * t) * k, yw - h * k, Math.max(0.9, r), 0, TAU); x.fill(); } x.restore();
+  }
+  /* the whole jump. Depths are marked down the left pier */
+  function whole(x, L, st) {
+    const { W, H, nar, x0, yd, yw, km, s, right, strip, pier } = L, q = st.q, e = q.d, deep = Math.max(0, e - q.h), y = yd + Math.min(e, q.h) * s + deep * km, xr = 2 * x0 - pier;
+    x.drawImage(Game.sheet(x, 'calm', [yd.toFixed(1), yw.toFixed(1)].join(), W, H, g => { night(g, W, H, yw); g.strokeStyle = 'rgba(140,170,220,.06)'; g.lineWidth = 1; g.beginPath(); for (let i = 32.5; i < W; i += 32) { g.moveTo(i, 0); g.lineTo(i, yw); } for (let j = strip + 32.5; j < yw; j += 32) { g.moveTo(0, j); g.lineTo(W, j); } g.stroke(); far(g, W, yw + 1, clamp((yw - yd) * 0.09, 15, 32)); }), 0, 0, W, H);
+    const top = surface(x0, km, st); water(x, 0, W, yw, H, km, top, 0);
+    for (const [a, b] of [[0, pier], [xr, xr + pier]]) { if (a >= W) continue; x.fillStyle = '#263957'; x.fillRect(a, yd + 0.5 * km, b - a, H); x.fillStyle = '#4a608a'; x.fillRect(a ? a : b - 1.5, yd + 0.5 * km, 1.5, H); }
+    deck(x, x0, yd, km, 0, W); { const z = nar ? 11 : 13; x.fillStyle = '#b9c7dd'; for (let m = 5; m < q.h - 0.01; m += 5) { const n = m % 10 ? 5 : 9; if (yd + m * s > yd + 0.62 * km + 4) x.fillRect(pier - n - 1, yd + m * s - 0.75, n, 1.5); if (!(m % 10) && m < q.h - 1.5) txt(x, String(m), pier - 13, yd + m * s + 1, { a: 'right', s: z, w: 700, c: '#cfdaeb' }); } }
+    stand(x, x0, yd, km); B.cord(x, x0, yd - B.HARN * km, y - (B.HARN + (st.pose.up || 0)) * km, q.L * s, q.L, B.thick(q.k) * (nar ? 0.72 : 0.85), 0.3 * km); jumper(x, x0, y, km, st);
+    if (deep > 0.3) B.bubbles(x, x0, y - 0.6 * km, km, clock, yw); if (st.since >= 0) B.above(x, 0, W, 0, yw, top, () => splash(x, x0, yw, km, st.since, st.z)); water(x, pier, W, yw, H, km, top, 1);
+  }
+  /* beside him, one scale for everything. The faint lines are one metre apart and stay where they are while he falls past them */
+  function near(x, a, b, w, h, st, nar, title) {
+    const q = st.q, hd = nar ? 22 : 30, y1 = b + hd, vh = h - hd, k = Math.min(vh / (st.umb ? 3 : 2.62), w / 1.75), cx = a + w * 0.5, base = y1 + vh * (st.umb ? 0.88 : 0.8), dc = Math.min(q.d, q.h + 0.35), Y = d => base + (d - dc) * k, py = Y(q.d), yw = Y(q.h), yd = Y(0), r = nar ? 10 : 14, top = surface(cx, k, st), seen = yw < y1 + vh + 0.4 * k;
+    x.save(); rr(x, a, b, w, h, r); x.fillStyle = '#0f192c'; x.fill(); x.clip(); x.beginPath(); x.rect(a, y1, w, vh); x.clip(); x.save(); x.translate(a, y1); night(x, w, vh, vh); x.restore();
+    { const u = k * 0.3, by = Math.min(yw, base + vh * 0.16 + (q.h - q.d) * k * 0.07), sh = u * 3.4; if (by - sh < y1 + vh) x.drawImage(Game.sheet(x, 'calmfar', 'a', w, sh, g => far(g, w, sh, u)), a, by - sh, w, sh); if (by < y1 + vh) { x.fillStyle = '#17324e'; x.fillRect(a, by - 1, w, y1 + vh - by + 1); } }
+    x.fillStyle = 'rgba(150,180,228,.17)'; for (let m = Math.max(1, Math.floor(dc - vh / k)); m < q.h && Y(m) < y1 + vh; m++) if (Y(m) > y1) x.fillRect(a, Y(m) - 0.6, w, 1.2);
+    const v = Math.abs(q.v); if (v > 3 && !reduce) { x.lineCap = 'round'; x.strokeStyle = 'rgba(190,214,245,.4)'; x.lineWidth = 1.6; x.beginPath(); for (let i = 0; i < 9; i++) { const px = a + w * (((i * 61) % 97) / 97), l = v * 0.045 * k * (0.6 + ((i * 29) % 10) / 14), z = vh + l * 2, yy = y1 + ((((i * 0.37 * z - q.d * k) % z) + z) % z) - l; if (Math.abs(px - cx) < 0.36 * k) continue; x.moveTo(px, yy); x.lineTo(px, yy + l); } x.stroke(); }
+    if (yd > y1 - 0.7 * k) { deck(x, cx, yd, k, a, a + w); stand(x, cx, yd, k); } if (seen) water(x, a, a + w, yw, y1 + vh + 2, k, top, 0);
+    B.cord(x, cx, yd - B.HARN * k, py - (B.HARN + (st.pose.up || 0)) * k, q.L * k, q.L, B.thick(q.k) * (nar ? 1.05 : 1.5), 0.15 * k); jumper(x, cx, py, k, st);
+    if (seen) { if (q.d > q.h + 0.5) B.bubbles(x, cx, py - 0.5 * k, k, clock, yw); if (st.since >= 0) B.above(x, a, a + w, y1, yw, top, () => splash(x, cx, yw, k, st.since, st.z)); water(x, a, a + w, yw, y1 + vh + 2, k, top, 1); }
+    if (st.forces) forces(x, q, cx, py, k, w, y1, vh, nar);
+    x.restore(); txt(x, title, a + (nar ? 10 : 14), b + hd / 2 + 1, { s: nar ? 13 : 15, w: 800 }); txt(x, st.right, a + w - (nar ? 9 : 14), b + hd / 2 + 1, { a: 'right', s: nar ? 13 : 15, w: 800, c: C.CY }); rr(x, a, b, w, h, r); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke();
+  }
+  const panel = (x, a, b, w, h, nar) => { rr(x, a, b, w, h, nar ? 10 : 14); x.fillStyle = '#0f192c'; x.fill(); x.strokeStyle = '#8296b8'; x.lineWidth = 1.5; x.stroke(); };
+  /* the two forces on him, to one scale */
+  function forces(x, q, cx, py, k, w, y1, vh, nar) { const sc = vh * 0.24 / (q.m * G * 2.2), Fx = pull(q), Fg = q.m * G, z = nar ? 14 : 18, lw = nar ? 4.5 : 6, yh = py - 0.98 * k, o = Math.min(0.92 * k, w / 2 - (nar ? 13 : 20)), y2 = Math.min(yh + Fg * sc, y1 + vh - 5); B.arrow(x, cx - o, yh, y2, B.FG, lw); B.vec(x, 'F', 'g', cx - o, yh - (nar ? 11 : 15), B.FG, z); if (Fx > 1) { const y3 = Math.max(y1 + (nar ? 4 : 6), yh - Fx * sc); B.arrow(x, cx + o, yh, y3, B.FX, lw); B.vec(x, 'F', 'x', cx + o, yh + (nar ? 15 : 20), B.FX, z); } }
+  return { whole, near, panel, pose, face };
+})();
+
+/* ---- the simulation ---- */
+const S = { q: null, on: false, st: 'up', t: 0, since: -1, z: 0, low: null, wet: false, shock: 0, vmax: 0 };
+const val = id => +$(id).value, setup = () => ({ m: val('mm'), k: val('kk'), L: val('ll'), h: val('hh'), F: val('ff'), vi: 0 });
+function reset() { S.q = body(setup()); S.on = false; S.st = 'up'; S.t = 0; S.since = -1; S.low = null; S.wet = false; S.spit = -1; S.log = []; S.leap = 0; S.shock = 0; S.vmax = 0; S.peak = false; Sfx.cut(); }
+for (const i of ['ll', 'kk', 'mm', 'hh', 'ff']) $(i).addEventListener('input', () => { if (S.st !== 'up') reset(); else S.q = body(setup()); });
+$('re').onclick = reset; $('go').onclick = () => { if (S.st === 'up') { S.st = 'fly'; S.t = 0; S.on = true; } else if (S.st === 'soak' && S.q.v === 0) reset(); else S.on = !S.on; }; reset();
+/* the wind in his ears, by speed */
+const wind = v => { if (v > 4) Sfx.hold('wind', clamp((v - 4) / 22, 0, 1) * 0.8, 0.85 + v * 0.012); };
+const until = (q, a) => { /* seconds until his shoes reach a, about */ if (q.v <= 0 || q.d >= a) return 9; return (a - q.d) / q.v; };
+function drawSim(dt) {
+  const { x, W, H, nar } = fit($('view'), 0.68, 0.95, 640), L = layout(x, W, H, nar, val('hh'), (nar ? 0.5 : 0.62) * (nar ? 25 : clamp(H * 0.072, 30, 46)), 40), slow = $('sl').checked ? 0.25 : 1; clock += dt; let q = S.q;
+  if (S.on) { const u = dt * slow; S.t += u;
+    if (!q.hit) { const left = move(q, u, { water: true }); S.vmax = Math.max(S.vmax, q.v); if (q.v < S.vmax - 0.01 && q.d > q.L || q.hit || q.down) S.peak = true; wind(Math.abs(q.v)); if (q.v > 0 && !q.down) Sfx.soon('hit', 'splash', until(q, q.h) / slow, { k: clamp(q.v / 20, 0.4, 1) }); if (q.down && S.low === null) S.low = q.low; if (q.hit) { S.st = 'soak'; S.t = 0; S.since = 0; S.z = clamp(0.3 + q.v / 18, 0.3, 1); S.frozen = { ...q }; if (left > 0) move(q, left, { wet: true, free: true }); if (S.z > 0.8) S.leap = landing(q); } }
+    else { move(q, u, { wet: true, free: true, rub: 60 }); S.since += u; S.shock = Math.max(0, 1 - S.since / 1.8); if (S.since > 0.25) S.wet = true; spitting(S, q, u); if (Math.abs(q.v) < 0.002 && S.since > 6) q.v = 0; } }
+  const fz = q.hit ? S.frozen : q, E = energy(fz), all = E.g + E.k + E.e + E.w, all0 = fz.m * G * fz.h;
+  const soak = S.st === 'soak', st = looks({ q, load: LS('mm') ? (q.m - M0) / 40 : 0.5, umb: q.F ? 0.3 + q.F / 200 * 0.9 : 0, broken: soak, wet: S.wet, since: S.since, z: S.z, spit: -1, forces: !soak }, S.st === 'up' ? 'up' : soak ? 'soak' : 'fly', S.t, E.x);
+  if (S.st === 'fly' && q.v < -1) st.hair = 'dry';
+  st.pose = Calm.pose(S.st, S.t, E.x, q.v, st.umb); st.mood = Calm.face(S.st, S.t, E.x, q.v); Calm.whole(x, L, st);
+  /* how long the cord is, and how far it is stretched */
+  const { x0, yd, yw, s, km, right, strip, pw, m } = L, z = nar ? 14 : 17, bx = x0 + (nar ? 34 : 62), lx = L.pier + (nar ? 26 : 38); B.span(x, lx, yd, yw, nar ? f(q.h, 0) + ' m' : 'h = ' + f(q.h, 0) + ' m', z, '#fff', 6, 0.27);
+  { const yl = yd + Math.min(q.L, q.h) * s; B.span(x, bx, yd, yl, 'L', z, '#ffb7a6', 5, 0.7); const d = Math.min(q.d, q.h); if (d > q.L) { const y2 = yd + d * s; if (y2 - yl > 4) B.span(x, bx, yl, y2, y2 - yl > 34 ? 'x' : '', z, B.FX, 5); } }
+  Game.strip(x, W, strip, S.st === 'up' ? 'Ready to jump' : soak ? 'He hit the water at ' + f(q.hit.v, 1) + ' m/s' : !S.on ? 'Paused' : q.done ? 'Hanging still' : E.x > 0 ? (q.v >= 0 ? 'The cord is stretching' : 'The cord is pulling him up') : q.v < 0 ? 'Going up, with the cord slack' : q.d > 0.01 ? 'Falling, with the cord still slack' : 'Here we go');
+  const px = W - pw - m, py = strip + (nar ? 6 : 12), ch = (H - py - m) * (nar ? 0.56 : 0.58), ey = py + ch + (nar ? 6 : 10), eh = H - ey - m; Calm.near(x, px, py, pw, ch, { ...st, right: f(Math.abs(fz.v), 1) + ' m/s' }, nar, 'Close-up');
+  /* the energies, one bar each, all to the scale of the energy he starts with */
+  Calm.panel(x, px, ey, pw, eh, nar); { const rows = [['g', E.g, C.CY], ['k', E.k, C.OR], ['e', E.e, C.GN], ...(fz.F ? [['f', E.w, C.PU]] : [])], rh = (eh - (nar ? 10 : 16)) / rows.length, l = px + (nar ? 34 : 48), nw = nar ? 0 : 66, bw = pw - (l - px) - (nar ? 10 : 14) - nw, bh = Math.min(rh * 0.62, nar ? 16 : 24); rows.forEach(([n, v, c], i) => { const y = ey + (nar ? 5 : 8) + rh * (i + 0.5); B.sub(x, n === 'f' ? 'W' : 'E', n, px + (nar ? 9 : 14), y, nar ? 15 : 18, c); rr(x, l, y - bh / 2, bw, bh, 5); x.fillStyle = '#26364f'; x.fill(); const u = clamp(v / all0, 0, 1); if (u > 0.004) { x.save(); x.clip(); x.fillStyle = c; x.fillRect(l, y - bh / 2, bw * u, bh); x.restore(); } if (nw && LS('Total')) txt(x, f(v / 1000, 1) + ' kJ', px + pw - 14, y + 1, { a: 'right', s: 14.5, w: 700 }); }); }
+  $('llo').textContent = f(q.L) + ' m'; $('kko').textContent = f(q.k, 0) + ' N/m'; $('mmo').textContent = f(q.m, 0) + ' kg'; $('hho').textContent = f(q.h, 0) + ' m'; $('ffo').textContent = f(q.F, 0) + ' N'; set($('go'), S.st === 'up' ? 'Jump!' : S.on ? 'Pause' : 'Play');
+  tiles($('out'), [['Speed v', unit(f(Math.abs(fz.v), 1), 'm/s')], ['Fallen so far d', unit(f(fz.d, 1), 'm')], ['Stretch of the cord x', unit(f(E.x, 1), 'm')], ['Pull of the cord F<sub>x</sub>', unit(f(pull(fz), 0), 'N')], ['Fastest speed', S.peak ? unit(f(S.vmax, 1), 'm/s') : 'not there yet'], ['Lowest point d', q.hit ? 'in the river' : S.low === null ? 'not there yet' : unit(f(S.low, 1), 'm')], ['Total energy', unit(f(all / 1000, 2), 'kJ')]], 'E<sub>g</sub> = mgh, E<sub>k</sub> = ½mv², E<sub>e</sub> = ½kx², W<sub>f</sub> = F<sub>air</sub>d');
+}
+
+/* ---- the game ---- */
+const J = { n: 0, st: 'set', t: 0, q: null, g: null, since: -1, z: 0, wet: false, won: false };
+const last = {};
+/* one set of givens for a jump. tests/verdicts.js plays thousands of them */
+function deal(n) {
+  for (;;) {
+    const m = rnd(62, 95, 1), h = rnd(24, 38, 0.5), k = rnd(80, 220, 5), W0 = m * G, base = { m, h, F: 0, vi: 0 };
+    if (n === 0) { const L = h - Math.sqrt(2 * W0 * h / k); if (L < 8 || L > 26 || h - L > 2.6 * L) continue; return { ...base, k }; }
+    if (n === 1) { const L = rnd(9, 20, 0.5), x = h - L, kk = 2 * W0 * h / x / x; if (kk < 85 || kk > 330 || x < 0.7 * L || x > 2.4 * L) continue; return { ...base, L }; }
+    if (n === 2) { const vi = rnd(5, 7, 0.5), L = h - Math.sqrt((2 * W0 * h + m * vi * vi) / k); if (L < 8 || L > 26 || h - L > 2.6 * L) continue; const e = lowest({ ...base, vi, k, L: h - Math.sqrt(2 * W0 * h / k) }) - h; if (e < 0.6) continue; return { ...base, vi, k }; }
+    if (n === 3) { const F = rnd(100, 200, 10), L = rnd(9, 20, 0.5), x = h - L, kk = 2 * (W0 - F) * h / x / x, no = 2 * W0 * h / x / x; if (kk < 85 || kk > 330 || x < 0.7 * L || x > 2.4 * L || h - lowest({ ...base, F, L, k: no }) < 0.8) continue; return { ...base, F, L }; }
+    const c = rnd(2.8, 3.8, 0.1), Fx = Math.round(c * W0 / 10) * 10, x = 2 * W0 * h / Fx, L = h - x, kk = Fx / x; if (L < 7 || kk < 70 || kk > 380) continue; return { ...base, Fx };
+  }
+}
+const NOTE = [
+  'Choose the length of the cord so that Mr. Li’s toes just touch the river at his lowest point. The small waves reach 30 cm, so stopping within 30 cm of the calm water line counts.',
+  'Same bridge club, new cord. Its length is fixed, so choose how stiff it is. His toes should just touch the water.',
+  'Mr. Li insists on a trampoline. It throws him straight up at v<sub>i</sub>, level with the top of the mat. Choose the length of the cord.',
+  'He brought an umbrella to stay dry. Air resistance now averages F<sub>air</sub> all the way down. Choose how stiff the cord is.',
+  'Last jump: choose both. His toes should touch the water, and at that moment the cord should pull with the force on the card, within 5%.'];
+const ASK = ['Jump 1 of 5: choose the length of the cord', 'Jump 2 of 5: choose how stiff the cord is', 'Jump 3 of 5: off a trampoline', 'Jump 4 of 5: with an umbrella', 'Jump 5 of 5: choose both L and k'];
+const usesL = n => n === 0 || n === 2 || n === 4, usesK = n => n === 1 || n >= 3, round1 = (v, p) => Math.round(v * p) / p;
+const fine = (v, d) => { let k = d; while (k < 4 && Math.abs(+(+v).toFixed(k) - v) > 1e-9) k++; return f(v, k); }; /* a typed number is shown as it was typed */
+const chosen = () => ({ ...J.g, L: usesL(J.n) ? val('gl') : J.g.L, k: usesK(J.n) ? val('gk') : J.g.k });
+function ready() { J.st = 'set'; J.t = 0; J.q = body(chosen()); J.since = -1; J.wet = false; J.spit = -1; J.log = []; J.leap = 0; J.shock = 0; J.won = false; J.sank = false; J.bob = 0; }
+function round(n) { J.n = n; J.g = deal(n); $('k1').hidden = !usesL(n); $('k2').hidden = !usesK(n); set($('gnote'), NOTE[n]); J.q = null; Game.set('gl', 5); Game.set('gk', 50); ready(); Game.say(ASK[n]); }
+for (const i of ['gl', 'gk']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end' && J.won) return; if (J.st === 'end') Game.say(ASK[J.n]); ready(); });
+document.querySelectorAll('.nudge button').forEach(b => { b.onclick = () => { const e = $(b.dataset.for); if (!e.disabled) Game.set(e.id, +(+e.value + b.dataset.by * e.step).toFixed(1)); }; });
+$('gnew').onclick = () => { Sfx.cut(); round(0); };
+$('ggo').onclick = () => { if (J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end') { if (J.won) return round((J.n + 1) % 5); ready(); Game.say(ASK[J.n]); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.q = body(chosen()); J.st = 'crouch'; J.t = 0; Game.say(J.g.vi ? 'Boing!' : 'Ready...'); }, 'first'); };
+/* the verdict. e: how far below the calm water line his lowest point would be, with no river in the way */
+function judge(j) {
+  const e = lowest(j) - j.h, dip = Math.abs(e) <= TOE + 1e-9, Fx = j.k * (lowest(j) - j.L); if (dip && j.Fx) { const u = Fx / j.Fx - 1; if (Math.abs(u) > 0.05 + 1e-9) return { ok: false, dip, e, Fx, say: u > 0 ? 'Toes dipped, but the cord pulled too hard' : 'Toes dipped, but the cord pulled too gently' }; }
+  if (dip) return { ok: true, dip, e, Fx, say: ['Toes dipped! Everything else is dry', 'A perfect toe dip!', 'Toes dipped, trampoline and all!', 'Toes dipped, and the umbrella survived!', 'Perfect! That was the last jump'][J.n] };
+  if (e < 0) return { ok: false, e, Fx, say: e > -1.5 ? 'So close! His toes are still dry' : e > -6 ? 'Too high: his toes stopped well above the water' : 'Far too high: he can barely see the river' };
+  return { ok: false, e, Fx, say: j.L >= j.h ? 'The cord never got tight. Splash!' : e < 1 ? 'A bit too deep: his socks are soaked' : e < 4 ? 'Too deep: Mr. Li went for a swim' : 'Far too deep: Mr. Li is part fish now' };
+}
+function draw(dt) {
+  const { x, W, H, nar } = fit($('view'), 0.68, 0.95, 640), g = J.g, hop = g.vi ? g.vi ** 2 / 2 / G : 0; clock += dt; const q = J.q, n = J.n; let L = layout(x, W, H, nar, g.h, 0), sag = 0; if (hop) L = layout(x, W, H, nar, g.h, hop * L.s); if (g.F) L = layout(x, W, H, nar, g.h, 0.62 * L.km);
+  if (J.st === 'crouch') { J.t += dt; const T = g.vi ? 1.1 : 0.55; if (g.vi) { const u = J.t / T; sag = u < 0.45 ? 0.05 : 0.24 * Math.sin(clamp((u - 0.45) / 0.55, 0, 1) * Math.PI); Sfx.soon('up', 'whump', T - J.t, { k: 0.5 }); } if (J.t >= T) { J.st = 'fly'; J.t = 0; J.v = judge(J.q); Game.say('Here he goes!'); } }
+  else if (J.st === 'fly') {
+    /* the last metres before the water in slow motion, for the suspense */
+    const near = q.v > 0 && q.d > q.h - 4 && q.v < 60 ? 0.4 : 1; J.rate = mix(J.rate || 1, near, 1 - Math.exp(-dt * 14)); const u = dt * J.rate; J.t += u; const { e, dip } = J.v, sink = e > 1; wind(Math.abs(q.v));
+    if (q.v > 0 && sink) Sfx.soon('hit', 'splash', until(q, q.h) / J.rate, { k: clamp(q.v / 20, 0.45, 1) }); else if (q.v > 0 && e > -TOE) Sfx.soon('hit', dip ? 'plop' : 'splash', e > 0 ? until(q, q.h) / J.rate : Math.max(0, q.v / Math.max(1, pull(q) / q.m - G)) / J.rate, { k: dip ? 0.7 : 0.4 });
+    const left = move(q, u, { water: sink, stop: !sink }); if (!sink && J.since < 0 && e > 0 && q.d >= q.h) { J.since = 0; J.z = dip ? 0.25 : 0.5; } if (J.since >= 0) J.since += u;
+    if (q.hit || q.down) { J.st = 'end'; J.t = 0; J.sank = !!q.hit; J.won = J.v.ok; if (dip && J.since < 0) { J.since = 0; J.z = 0.25; } if (J.sank) { J.since = 0; J.z = clamp(0.35 + q.v / 18, 0.4, 1); if (left > 0) move(q, left, { wet: true, free: true }); if (J.v.e > 4) J.leap = landing(q); } if (!dip && e > 0) J.wet = !J.sank; Game.done(J.v.ok); Game.say(J.v.say, J.v.ok ? 'win' : 'miss'); if (J.v.ok) Sfx.play('cheer', { gain: 0.8 }); }
+  } else if (J.st === 'end') { J.t += dt; if (J.since >= 0) J.since += dt; if (J.t < 40) move(q, dt, { wet: J.sank || J.v.e > TOE, free: true, rub: J.sank ? 60 : 24 + 22 * clamp(J.t - 1, 0, 3) }); if (J.sank) { J.shock = Math.max(0, 1 - J.since / 1.8); if (J.since > 0.25) J.wet = true; spitting(J, q, dt); } }
+  const E = energy(q), how = J.st === 'set' || J.st === 'crouch' ? 'up' : J.st === 'fly' ? 'fly' : J.v.dip ? 'dip' : J.v.e < 0 ? 'dry' : 'soak';
+  const st = looks({ q, load: (g.m - M0) / 40, umb: g.F ? 0.3 + g.F / 200 * 0.9 : 0, broken: J.sank, wet: J.wet, fish: J.sank && J.leap && J.since >= J.leap.b, leap: J.leap, since: J.since, z: J.z, spit: J.spit, log: J.sank ? J.log : null, shock: J.shock, tramp: g.vi > 0, sag, ready: J.st === 'crouch' ? sm(clamp(J.t / 0.4, 0, 1)) : J.st === 'set' ? 0 : 1, glad: J.st === 'end' && J.won ? sm(clamp(J.t / 0.3, 0, 1)) * sm(clamp((9 - J.t) / 0.5, 0, 1)) : 0, big: 1,
+    lift: J.st !== 'set' && J.v && J.v.dip && J.v.e < 0 ? (-J.v.e + 0.06) * Math.exp(-(((J.st === 'end' ? J.t : J.st === 'fly' && q.v > 0 ? -q.v / 14 : -9) / 0.45) ** 2)) : 0 }, how, J.st === 'crouch' || J.st === 'set' ? 0 : J.t, E.x);
+  if (how === 'fly' && q.v < 0) { st.mood = 'wow'; }
+  bridge(x, L, st);
+  const { x0, yd, yw, strip, pw, m } = L; B.span(x, L.pier + (nar ? 27 : 38), yd, yw, f(g.h, 1) + ' m', nar ? 14 : 17, '#fff', 6, 0.27);
+  Game.banner(x, W, nar, strip);
+  const px = W - pw - m, py = strip + (nar ? 6 : 12), rows = [['m', '', f(g.m, 0) + ' kg'], ['h', '', f(g.h, 1) + ' m']], me = 1; if (g.vi) rows.push(['v', 'i', f(g.vi, 1) + ' m/s up']); if (g.F) rows.push(['F', 'air', f(g.F, 0) + ' N']); if (g.Fx) rows.push(['F', 'x', f(g.Fx, 0) + ' N']); if (!usesL(n)) rows.push(['L', '', f(g.L, 1) + ' m']); if (!usesK(n)) rows.push(['k', '', f(g.k, 0) + ' N/m']); if (usesL(n)) rows.push(['L', '', fine(val('gl'), 1) + ' m', me]); if (usesK(n)) rows.push(['k', '', fine(val('gk'), 0) + ' N/m', me]);
+  const rh = nar ? 21 : 27, two = !nar && pw > 300, lines = two ? Math.ceil(rows.length / 2) : rows.length, gh = rh * lines + (nar ? 12 : 20), ch = H - py - m - gh - (nar ? 6 : 10), ey = py + ch + (nar ? 6 : 10); closeup(x, px, py, pw, ch, st, nar, 'Close-up'); card(x, px, ey, pw, gh, nar);
+  rows.forEach(([a, b, v, hot], i) => { const col = two && i >= lines ? 1 : 0, y = ey + (nar ? 6 : 10) + rh * ((i - col * lines) + 0.5), l = px + (nar ? 11 : 18) + col * (pw / 2 - 4), s = nar ? 14.5 : 17, z = B.sub(x, a, b, l, y, s, hot ? C.YE : '#b9c7da'); txt(x, ' = ' + v, z, y, { s, w: 800, c: hot ? C.YE : '#fff' }); });
+  $('glo').textContent = f(val('gl'), 1) + ' m'; $('gko').textContent = f(val('gk'), 0) + ' N/m';
+  const go = J.st === 'crouch' || J.st === 'fly', end = J.st === 'end', lock = go || end && J.won; for (const i of ['gl', 'gk']) { $(i).disabled = lock; } document.querySelectorAll('.nudge button').forEach(b => { b.disabled = lock; }); $('ggo').disabled = go; set($('ggo'), end ? J.won ? n === 4 ? 'New set of jumps' : 'Next level' : 'Try again' : 'Jump!'); $('gnew').hidden = end && J.won && n === 4;
+  if (end && J.won) { const c = J.g, l = q.low, X = l - q.L, r = [['E<sub>g(i)</sub> = mgh', unit(f(c.m * G * c.h / 1000, 2), 'kJ')]]; if (c.vi) r.push(['E<sub>k(i)</sub> = ½mv<sub>i</sub>²', unit(f(0.5 * c.m * c.vi ** 2 / 1000, 2), 'kJ')]); if (c.F) r.push(['W<sub>f</sub> = F<sub>air</sub>d', unit(f(c.F * l / 1000, 2), 'kJ')]); r.push(['E<sub>g(f)</sub> = mg(h − d)', unit(f(c.m * G * (c.h - l) / 1000, 2), 'kJ')], ['E<sub>e(f)</sub> = ½kx²', unit(f(0.5 * q.k * X * X / 1000, 2), 'kJ')], ['Stretch x', unit(f(X, 1), 'm')], ['Lowest point d = L + x', unit(f(l, 1), 'm')]); if (c.Fx) r.push(['Pull of the cord F<sub>x</sub> = kx', unit(f(q.k * X, 0), 'N')]); show(r); } else show(null);
+}
+const show = r => { const h = r ? '<div class="tiles">' + r.map(([k, v]) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>' : ''; if ($('gout')._h !== h) $('gout').innerHTML = $('gout')._h = h; };
+/* the line at the top of the simulation, drawn like the game's */
+Game.strip = (x, W, h, t) => { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, h); txt(x, t, W / 2, h / 2 + 1, { a: 'center', s: W < 600 ? 14.5 : 18, w: 800, c: '#f4f7fb' }); };
+Sfx.use('wind', 'splash', 'plop', 'whump', 'cheer');
+round(0); Game.setup({ canvas: 'view', aria: 'Mr. Li on a bungee platform on a bridge over the Rideau River, with a close-up of him and a card with his mass, the height of the platform and the cord.', draw, leave() { Sfx.cut(); if (J.st !== 'set') { ready(); Game.say(ASK[J.n]); } } });
+document.querySelectorAll('#gview button').forEach(b => b.addEventListener('click', () => Sfx.cut()));
+loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt); });
+window.BJ = { S, J, lowest, body, move, energy, deal, judge, chosen }; /* for the tests */
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'rerun',
+  predict: [
+    { control: 'mm', from: 60, to: 90, base: { ll: 10, kk: 200, hh: 40, ff: 0, sl: false }, run: true, read: 'Lowest', name: 'the lowest point d', say: 'Mr. Li packs more lab reports. The mass goes from 60 kg to 90 kg.' },
+    { control: 'mm', from: 60, to: 90, base: { ll: 10, kk: 200, hh: 40, ff: 0, sl: false }, run: true, read: 'Fastest', name: 'his greatest speed', say: 'Now watch the speed. The mass goes from 60 kg to 90 kg again.' },
+    { control: 'kk', from: 150, to: 300, base: { ll: 10, mm: 70, hh: 40, ff: 0, sl: false }, run: true, read: 'Lowest', name: 'the lowest point d', say: 'The cord gets twice as stiff, from 150 N/m to 300 N/m.' },
+  ],
+  mystery: { control: 'mm', name: 'the mass m', unit: 'kg', base: { ll: 10, kk: 200, hh: 40, ff: 0 }, hide: ['Total'], how: 'Jump, read the lowest point, and use energy to work it out.' },
+  real: { 'Lowest': 0.02, 'Fastest': 0.02 }, calc: ['Total', 'Pull', 'Stretch', 'Speed', 'Fallen'],
+  table: { read: ['Lowest', 'Fastest'] },
+});
+</script>
+</body>
+</html>

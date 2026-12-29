@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flying in the wind · SPH4U</title>
+<meta name="description" content="Pick two cities on a world map, then find the heading that gets a plane there through the westerlies or the easterlies.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>
+.pk{position:absolute;pointer-events:none}.pk[hidden]{display:none}.pk button{position:absolute;margin:0;padding:0;border:0;background:transparent;opacity:0;pointer-events:auto;cursor:pointer;border-radius:50%;touch-action:manipulation}.pk #pop{border-radius:12px}.pk button[hidden]{display:none}
+.trip{font-weight:700;font-size:16px;margin:0}
+.hdg{display:flex;align-items:center;gap:6px;font-weight:700}.hdg select{width:auto;flex:none;padding:0 6px}.hdg input{min-width:0;width:84px;min-height:44px;font-size:16px;font-weight:700;text-align:right;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.aim .hdg{flex-wrap:wrap;gap:8px 12px}.aim .hdg>span{display:flex;align-items:center;gap:5px;white-space:nowrap}.aim input{width:68px}.aim .tip{display:block;font-size:13.5px;font-weight:500;color:var(--mute)}.aim input[hidden]{display:none!important}
+.nud button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:700 21px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}.nud button:active{transform:translateY(1px)}
+/* on the picture, where buttons.js puts the two cards */
+.near,.ds .far{display:none}.ds .near{display:inline}.ds>.ctl.ans{grid-template-columns:minmax(0,1fr) auto}.ds>.ctl.ans.ans>label{grid-area:1/1/3/2;display:block;align-self:center}.ds>.ctl.ans>.hdg{grid-area:1/2/3/3}.ds .ans :is(input,select){min-height:40px;height:40px;font-size:16px}.ds>.ctl.aim{flex:2.1 1 0}.ds .aim .hdg{flex-wrap:nowrap;gap:8px}.ds .aim .hdg>span{gap:3px}.ds .aim input{width:60px;padding:0 6px}.ds .aim .tip{display:none}.ds .nud button{height:40px;width:38px;background:#fff}
+@media(max-width:600px){.ds>.ctl.aim.aim{flex:none;grid-template:auto 40px/minmax(0,1fr);gap:4px 0!important;padding:5px 9px 6px}.ds>.ctl.aim.aim>label{grid-area:1/1/2/2}.ds .near{display:none}.ds .far{display:inline}.ds>.ctl.aim>.hdg{grid-area:2/1/3/2;gap:6px;justify-content:space-between}.ds .aim .tip{display:inline;font-size:13px}.ds .aim input{width:56px;padding:0 5px}.ds .aim .hdg select{padding:0 1px}.ds .aim .hdg>span{gap:3px}.ds .nud button{width:36px}}
+.ctl.ans{position:relative}.ds>.ctl.ans>label{padding-left:4px}.no{position:absolute;left:-10px;top:-11px;display:grid;place-items:center;width:20px;height:20px;border:2px solid #0a1526;border-radius:50%;background:#8fd0f5;color:#0a1526;font:800 13px/1 "Hanken Grotesk",system-ui,sans-serif}.ds .hrs input{width:72px}.ds>.ctl.hrs>label{display:block}.hrs small{display:block;font-size:12.5px;font-weight:700;color:#b03a06;line-height:1.15}.hrs small[hidden]{display:none}
+/* the starting time, until the student changes it, and the box a message points at */
+.ctl.hrs.first{border-color:#e07b1a;background:#fff1d6}.hrs.first input{border:2px dashed #e07b1a!important;color:#8a5a1c}.ctl.hrs.look{animation:look .5s ease-in-out 5 alternate;outline:4px solid #ff8f26;outline-offset:1px}@keyframes look{from{outline-color:#ff8f26}to{outline-color:transparent}}
+.panel .try{border-left:5px solid #e07b1a;border-radius:10px;background:var(--bg);padding:9px 12px;margin:0;font-size:15px;line-height:1.4}.panel .try.hit{border-left-color:#1f9d57}.try:empty{display:none}
+.rim{display:flex;justify-content:space-between;padding:0 6px;margin-top:-3px;font-size:12px;line-height:13px;font-weight:700;color:var(--mute)}
+.rim i{font-style:normal}
+html.full.bare .sim .panel{column-gap:16px}html.full.bare .panel>.forS>.lg{flex:1 1 238px;max-width:300px}html.full.bare .panel>.forS>.view{flex:0 0 204px}html.full.bare .panel .view .seg button{padding:0 7px}html.full.bare .long,html.full.bare .panel :is(.trip,.try,#score){display:none}html.full.bare .panel>.forG>.ans{flex:0 0 auto;max-width:none}
+.map summary{cursor:pointer;font-weight:700;font-size:15px;min-height:32px;display:flex;align-items:center;gap:8px}
+.map summary::before{content:"";border:5px solid transparent;border-left:7px solid var(--mute);border-right:0;transition:transform .2s}
+.map[open] summary::before{transform:rotate(90deg)}
+.map ul{margin:4px 0 0;padding-left:20px;color:var(--mute);font-size:15px;display:grid;gap:6px}
+</style>
+<style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
+</head>
+<body>
+<script>window.INTRO = { t: 'Captain, It’s Windy', c: '#8fd0f5', e: 'plane', goal: 'Fly from one city to another and land where you meant to.', steps: ['Look at the winds, then tap two cities: takeoff first, landing second.', 'Pull the yellow arrow out of the plane: it points along the <b>heading</b>, and its length is the <b>airspeed</b>. Typing works too.', 'Fix the <b>time in the air</b>: the one in the box is a little off. Press <b>Fly it</b> and hope the passengers don’t notice.'] };</script>
+<script src="../catalogue.js?v=85"></script>
+<script src="../assets/site.js?v=136"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A world map with twenty-three cities to pick. Westerly winds blow toward the northeast in the northern middle latitudes and toward the southeast in the southern ones. Easterly trade winds blow toward the southwest just north of the equator and toward the northwest just south of it. After two are picked, a plane flies between them while the wind carries it sideways, with a vector triangle of its velocities."></canvas><div class="pk" id="pk" role="group" aria-label="Cities"><button type="button" id="pop" tabindex="-1" aria-hidden="true" hidden></button></div></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Look at the winds before you pick. Is it faster to fly from Vancouver to London, or back again?</span></p>
+      <p><b>Try</b> <span>Pick one trip through the westerlies and one through the easterlies. Work out each heading before you take off.</span></p>
+      <p><b>Explain</b> <span>Why do some trips need almost no correction, even in a strong wind?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Flying in the wind</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <input type="hidden" id="rt" value="">
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl ans aim" data-pic><label for="ga"><i class="no" aria-hidden="true">1</i><span class="far">Heading and airspeed</span><span class="near">Arrow</span> <span class="tip">Pull the yellow arrow, or type</span></label><span class="hdg"><span>[<select id="gn" aria-label="North or south"><option>N</option><option>S</option></select><input id="ga" type="number" inputmode="decimal" min="0" max="90" step="any" autocomplete="off" aria-label="Angle of the heading in degrees"><select id="ge" aria-label="East or west"><option>E</option><option>W</option></select>]</span><span class="nud"><button type="button" id="gtl" aria-label="Turn half a degree to the left" title="Half a degree left">↺</button><button type="button" id="gtr" aria-label="Turn half a degree to the right" title="Half a degree right">↻</button></span><span><input id="gv" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" aria-label="Airspeed in kilometres per hour"> km/h</span></span><input type="range" id="gz" hidden tabindex="-1" aria-hidden="true"></div>
+    <div class="ctl ans hrs" data-pic><label for="gh2"><i class="no" aria-hidden="true">2</i><span>Time in the air<small id="gchk" hidden>Is this right?</small></span></label><span class="hdg"><input id="gh2" type="number" inputmode="decimal" min="0" step="any" autocomplete="off"> h</span></div>
+    <div class="row"><button class="btn acc" id="ggo">Fly it</button><button class="btn" id="gnew">New winds</button><button class="btn" id="gch">New cities</button></div>
+    <p class="try" id="gtry"></p>
+    <p id="score">Score: 0 of 0</p>
+    </div>
+    <div class="forS">
+    <p class="note" id="snote"></p>
+    <p class="trip" id="trip"></p>
+    <div class="row"><button class="btn" id="sch">New cities</button><button class="btn" id="solve">Solve it as a game</button></div>
+    <div class="ctl"><label for="hd"><span>Heading <span class="long">(0 points at the city)</span></span> <output id="hdo"></output></label><input type="range" id="hd" min="-90" max="90" step="0.5" value="0"></div>
+    <div class="row"><button class="btn acc" id="go">Take off</button><button class="btn" id="re">Reset</button><button class="btn" id="nw">New wind</button></div>
+    <div class="ctl"><label for="va"><span>Airspeed v<sub>PA</sub></span> <output id="vao"></output></label><input type="range" id="va" min="200" max="900" step="10" value="800"></div>
+    <div class="ctl"><label for="vw"><span>Wind speed v<sub>AG</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="300" step="5" value="120"></div>
+    <div class="ctl lg"><label for="wf"><span>Wind <span class="long">blows </span><u>from</u></span> <output id="wfo"></output></label><input type="range" id="wf" min="0" max="360" step="5" value="270"><div class="rim" aria-hidden="true"><i>N</i><i>E</i><i>S</i><i>W</i><i>N</i></div></div>
+    <div class="ctl view"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="G" aria-pressed="true">The ground</button><button data-v="A" aria-pressed="false">The air</button></div></div>
+    <label class="sw">Show the path before takeoff <input type="checkbox" id="pa"></label>
+    <label class="sw">Add a plane in still air <input type="checkbox" id="gh"></label>
+    <div id="out"></div>
+    </div>
+    <details class="map"><summary>What this map simplifies</summary><ul>
+      <li>The ground is treated as flat, so the velocities add in two dimensions. The real Earth is a sphere.</li>
+      <li>The map is centred on the takeoff city. Distances and directions measured from there are true. Places far away look stretched, and a miss there is measured on this flat map.</li>
+      <li>[N] means north at the takeoff city for the whole trip. On a real flight the compass heading keeps changing.</li>
+      <li>The map of the winds shows the main belts near the ground, as in an atlas: easterlies, the trade winds, within 30° of the equator, and westerlies from 30° to 60°. Every arrow is drawn at 45°. Real winds turn and change from day to day, and where jets fly, westerlies reach much closer to the equator.</li>
+      <li>A trip gets the westerlies or the easterlies, whichever cover more of it, as they blow in the hemisphere where more of it lies. That wind stays steady the whole way. Real winds change along the route.</li>
+      <li>The plane never runs out of fuel.</li>
+    </ul></details>
+  </div>
+</section>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=25"></script>
+<script src="../assets/flight.js?v=7"></script>
+<script src="../assets/game.js?v=9"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, txt, panel, line, arrow, sym, tiles, unit, set, seg, loop, LS, LP } = Kit, F = Flight;
+/* cities: Natural Earth */
+const CITY = {
+  O: ['Ottawa', 'Canada', 45.4186, -75.702], T: ['Toronto', 'Canada', 43.702, -79.422], C: ['Calgary', 'Canada', 51.083, -114.08], V: ['Vancouver', 'Canada', 49.273, -123.122], A: ['Los Angeles', 'United States', 33.992, -118.182], M: ['Mexico City', 'Mexico', 19.444, -99.133], R: ['Rio de Janeiro', 'Brazil', -22.923, -43.226], L: ['London', 'UK', 51.502, -0.119],
+  P: ['Paris', 'France', 48.869, 2.331], B: ['Berlin', 'Germany', 52.524, 13.402], D: ['Dubai', 'United Arab Emirates', 25.232, 55.28], I: ['Delhi', 'India', 28.602, 77.2], H: ['Shanghai', 'China', 31.218, 121.435], J: ['Tokyo', 'Japan', 35.687, 139.749], S: ['Sydney', 'Australia', -33.918, 151.183],
+  K: ['Auckland', 'New Zealand', -36.85, 174.765], G: ['Santiago', 'Chile', -33.45, -70.667], U: ['Punta Arenas', 'Chile', -53.15, -70.917], W: ['Cape Town', 'South Africa', -33.92, 18.435], E: ['Johannesburg', 'South Africa', -26.17, 28.03], N: ['Novosibirsk', 'Russia', 55.03, 82.96], Y: ['Irkutsk', 'Russia', 52.32, 104.245], X: ['Vladivostok', 'Russia', 43.13, 131.91],
+}; for (const n in CITY) { const [name, land, a, b] = CITY[n]; CITY[n] = { name, land, at: [a, b], full: name + ', ' + land }; }
+/* the wind belts as an atlas draws them, all at 45 degrees: trade winds (easterlies) up to 30 degrees from the equator, blowing toward it, and westerlies from there to 60, blowing away from it. km/h */
+const BELT = { N: { name: 'westerlies', from: 225, start: 140, lo: 90, hi: 200, top: 60, low: 30 }, n: { name: 'easterlies', from: 45, start: 35, lo: 20, hi: 40, top: 30, low: 0 }, s: { name: 'easterlies', from: 135, start: 35, lo: 20, hi: 40, top: 0, low: -30 }, S: { name: 'westerlies', from: 315, start: 140, lo: 90, hi: 200, top: -30, low: -60 } };
+/* a trip gets the westerlies or the easterlies, whichever cover more of the shortest route, as they blow in the hemisphere where more of it lies */
+const belt = (p, q) => { const v = ([a, b]) => [Math.cos(a * D) * Math.cos(b * D), Math.cos(a * D) * Math.sin(b * D), Math.sin(a * D)], A = v(p), B = v(q), w = Math.acos(A[0] * B[0] + A[1] * B[1] + A[2] * B[2]); let e = 0, m = 0, up = 0; for (let i = 0; i < 400; i++) { const u = (i + 0.5) / 400, z = (Math.sin((1 - u) * w) * A[2] + Math.sin(u * w) * B[2]) / Math.sin(w), l = Math.abs(Math.asin(z)) / D; if (l < 30) e++; else if (l < 60) m++; up += Math.sign(z); } return e > m ? up > 0 ? 'n' : 's' : up > 0 ? 'N' : 'S'; };
+/* one route: distance (km) and starting direction (degrees clockwise from [N]) on the WGS 84 Earth, the circles' spacing, and where the takeoff city's sign stands */
+const ROUTES = {}, trip = (a, b) => ROUTES[a + b] || (ROUTES[a + b] = (() => { const u = CITY[a], v = CITY[b], r = F.route(u.at, v.at), d = Math.round(r.d / 10) * 10, q = Math.round(r.b * 10) / 10 % 360; return { ...v, key: a + b, start: u.name, belt: belt(u.at, v.at), d, b: q, ring: d < 600 ? 100 : d < 1300 ? 200 : d < 2600 ? 500 : d < 4500 ? 1000 : d < 8600 ? 2000 : 5000, home: q > 315 || q < 45 ? [0, 66] : q < 100 ? [-4, 66] : [q < 180 ? -46 : 44, 22] }; })());
+/* seas and continents, each at the first place that has room */
+const SAY = [['Atlantic Ocean', 37, -48, 28, -60, 20, -40, 50, -35, 5, -30, -25, -20], ['Pacific Ocean', 34, -140, 15, -140, 2, -152, 35, -170, 20, 160, -20, -130, 35, 170], ['Arctic Ocean', 86, 60, 80, -160, 78, 150], ['Europe', 47, 18, 52, 30, 43, 4], ['Asia', 60, 105, 45, 85, 62, 80], ['Africa', 22, 5, 9, 20, -10, 25], ['South America', -12, -58, -5, -60, -30, -63], ['Greenland', 74, -41, 69, -43], ['Indian Ocean', -20, 80, -5, 70, -35, 95], ['Antarctica', -80, -120, -78, 60]];
+let id = '', start = '', picking = true, picked = 0, hover = '', open = '', gust = null, by = '', prob = null, typed = null, solved = false, pull = { on: '', hover: '', k: 0, W: null }, t = 0, on = false, view = 'G', clock = 0, air = [0, 0], flow = 0, ended = 0, told = '', toldAt = 0;
+/* what the boxes of the game say: the heading as a bearing and the airspeed in km/h, each null while it is empty or out of range */
+const mean = () => { const a = parseFloat($('ga').value), v = parseFloat($('gv').value), s = $('gn').value === 'S', w = $('ge').value === 'W'; return { h: a >= 0 && a <= 90 ? (s ? w ? 180 + a : 180 - a : w ? 360 - a : a) % 360 : null, v: v >= 50 && v <= 1500 ? v : null }; };
+const now = () => {
+  const c = trip(start, id), ca = Math.cos, sa = Math.sin, g0 = Game.on && prob, m = g0 && !typed ? mean() : null, v = g0 ? typed ? typed.v : m.v ?? prob.v : +$('va').value, w = g0 ? prob.w : +$('vw').value, h = g0 ? typed ? typed.h : m.h ?? c.b : (c.b + +$('hd').value + 360) % 360, from = g0 ? prob.from : +$('wf').value % 360, to = (from + 180) % 360;
+  const a = [v * sa(h * D), v * ca(h * D)], q = [w * sa(to * D), w * ca(to * D)], g = [a[0] + q[0], a[1] + q[1]], vg = Math.hypot(...g), z = [c.d * sa(c.b * D), c.d * ca(c.b * D)], R = (g0 ? 0.01 : 0.02) * c.d;
+  /* closest approach of the straight path to the city */
+  const dot = z[0] * g[0] + z[1] * g[1], fwd = dot > 0.05 * c.d * vg && vg > 1e-6 ? dot : 0, near = fwd > 1e-6 ? fwd / vg / vg : 0, miss = fwd > 1e-6 ? Math.abs(z[0] * g[1] - z[1] * g[0]) / vg : c.d, hit = fwd > 0 && miss <= R, base = c.d / v;
+  const T0 = hit ? near : vg < 1 ? base : fwd > 0 ? Math.min(Math.max(near * 1.06, 0.45 * c.d / vg), 60 * base) : Math.min(0.55 * c.d / vg, 2 * base);
+  /* the view never moves, so a flight that would leave the picture ends at its edge. It is off the map only if the city was still ahead */
+  const edge = hit || vg < 1 ? Infinity : leaves(g), T = Math.min(T0, edge), out = edge < T0 && !(fwd > 0 && edge >= near), sec = clamp(7 * T / base, out ? 2.5 : 4, 16);
+  /* can any heading do it? The airspeed must cancel the part of the wind across the route and still move the plane forward */
+  const u = [z[0] / c.d, z[1] / c.d], al = q[0] * u[0] + q[1] * u[1], ac = Math.abs(q[0] * u[1] - q[1] * u[0]), can = ac < v && Math.sqrt(v * v - ac * ac) + al > 1e-6;
+  return { c, v, w, h, from, to, a, q, g, vg, b: (Math.atan2(g[0], g[1]) / D + 360) % 360, z, R, near, miss, hit, T, rate: T / sec, idle: base / 7, can, fwd, out };
+};
+const dir = (b, n = 1) => { b = (b % 360 + 360) % 360; const s = b > 90 && b < 270, a = s ? Math.abs(180 - b) : Math.min(b, 360 - b), e = b < 180 ? 'E' : 'W', z = 0.5 * 10 ** -n; return a < z ? (s ? '[S]' : '[N]') : a > 90 - z ? `[${e}]` : `[${s ? 'S' : 'N'}${f(a, n)}${e}]`; };
+const km = v => { const s = String(v < 20 ? Math.round(v) : Math.round(v / 10) * 10); return s.length > 4 ? s.replace(/\B(?=(\d{3})+$)/g, ',') : s; };
+const hrs = v => f(v, v < 3 ? 2 : v < 100 ? 1 : 0) + ' h';
+const restart = () => { t = 0; on = false; ended = 0; Sfx.cut(); };
+/* a new route starts with the wind of its belt */
+const say = (s, k = '') => { $('gtry').textContent = s; $('gtry').classList.toggle('hit', k === 'win'); Game.say(s, k); };
+const ANS = ['ga', 'gh2'].map(n => $(n).closest('.ctl')); const ready = v => { for (const n of ['go', 're', 'nw', 'hd', 'va', 'vw', 'wf', 'sch', 'solve', 'ggo', 'gnew', 'gch', 'ga', 'gn', 'ge', 'gv', 'gtl', 'gtr', 'gh2']) if ($(n).disabled === v) $(n).disabled = !v; };
+/* the numbers of a problem: a wind that fits the belt, and a plane whose heading has to be corrected where the route allows it */
+/* the time box starts with a time that is 7 to 20 % off, above or below, so that it is plain that a time is needed. It never lands (the game allows 3 %), and says nothing about the answer */
+let guess = '', mine = true, asked = false; const T2 = $('gh2'), HRS = T2.closest('.ctl'), fresh = () => !mine && T2.value === guess, mark = () => { HRS.classList.toggle('first', fresh()); $('gchk').hidden = !fresh(); };
+const first = () => { for (let i = 0; i < 200; i++) { const g = prob.T * (1 + (Math.random() < 0.5 ? -1 : 1) * (0.07 + 0.13 * Math.random())), s = g.toFixed(g < 3 ? 2 : g < 30 ? 1 : 0), q = Math.abs(s / prob.T - 1); if (q > 0.065 && q < 0.21) { guess = s; break; } } T2.value = guess; mine = asked = false; mark(); };
+const tell = (s, top) => { say(s); told = top; toldAt = clock; }; for (const n of ['ga', 'gn', 'ge', 'gv', 'gh2']) $(n).addEventListener('input', () => { told = ''; });
+const pointAt = () => { HRS.classList.remove('look'); void HRS.offsetWidth; HRS.classList.add('look'); if (by !== 'touch') { T2.focus(); T2.select(); } }; HRS.addEventListener('animationend', () => HRS.classList.remove('look')); T2.addEventListener('input', () => { mine = true; HRS.classList.remove('look'); mark(); });
+const problem = () => { const c = trip(start, id), B = BELT[c.belt]; let top = -1; for (let i = 0; i < 60 && top <= 1.2; i++) { const v = B.hi < 90 ? 500 + 10 * Math.floor(Math.random() * 26) : 700 + 10 * Math.floor(Math.random() * 21), w = B.lo + 5 * Math.floor(Math.random() * ((B.hi - B.lo) / 5 + 1)), to = (B.from + 180 - c.b) * D, h = (c.b - Math.asin(w * Math.sin(to) / v) / D + 360) % 360, g = Math.sqrt(v * v - (w * Math.sin(to)) ** 2) + w * Math.cos(to), turn = Math.abs(((h - c.b + 540) % 360) - 180); if (turn > top) { top = turn; prob = { v, w, from: B.from, h, T: c.d / g }; } }
+  solved = false; typed = null; told = ''; $('ga').value = $('gv').value = $('gh2').value = ''; $('gn').value = 'N'; $('ge').value = 'E'; say(''); const u = CITY[start], z = CITY[id]; $('gnote').innerHTML = `A plane flies from <b>${u.full}</b> to <b>${z.full}</b>. ${z.name} is ${km(c.d)} km ${dir(c.b)} of ${u.name}. The airspeed is ${prob.v} km/h. The ${B.name} blow at ${prob.w} km/h ${dir(prob.from + 180, 0)}. Find the heading, then set the arrow. Find the time in the air too: the one in the box is a little off.`; first(); };
+const plan = () => { const c = trip(start, id), B = BELT[c.belt]; F.centre(...CITY[start].at); $('hd').value = 0; $('vw').value = B.start; $('wf').value = B.from; $('trip').textContent = `${CITY[start].full} to ${CITY[id].full}`; $('snote').textContent = `Most of this trip lies in the ${B.name}. Pull the yellow arrow out of the plane to turn it and set its airspeed. P is the plane, A the air and G the ground.`; problem(); Kit.refill(); restart(); ready(true); };
+const choose = () => { picking = true; picked = 0; start = id = hover = open = ''; gust = null; prob = typed = null; restart(); ready(false); say(''); $('trip').textContent = ''; const s = 'Look at the winds first. Then pick two cities on the map: where the plane takes off, and where it lands.'; $('snote').textContent = s; $('gnote').textContent = s; };
+const tap = n => { if (!picking || picked) return; hover = open = ''; gust = null; if (!start) start = n; else if (n === start) start = ''; else { id = n; picked = 1e-6; plan(); Game.say(`${CITY[start].name} to ${CITY[id].name}`); } };
+/* a mouse shows a city's name by pointing and picks it with a click. A finger can't point, so its first tap shows the name and a second one, on the city or its pop-up, picks it. With the keyboard, Tab shows and Enter picks */
+const press = (n, how) => { if (how === 'touch' && open !== n) { open = n; gust = null; } else tap(n); };
+const PK = {}, POP = $('pop'); addEventListener('pointerdown', e => { by = e.pointerType === 'mouse' ? 'mouse' : 'touch'; }, true); addEventListener('keydown', e => { by = ''; if (e.key === 'Escape') { open = hover = ''; gust = null; } }, true); const used = () => { const b = by; by = ''; return b; };
+for (const n in CITY) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = n; b.onclick = () => press(n, used()); b.onpointerenter = e => { if (e.pointerType === 'mouse') { hover = n; open = ''; gust = null; } }; b.onfocus = () => { if (by !== 'touch' && !picked) { hover = n; open = ''; gust = null; } }; b.onpointerleave = b.onblur = () => { if (hover === n) hover = ''; }; $('pk').append(b); PK[n] = b; } $('pk').append(POP); POP.onclick = () => { used(); if (open) tap(open); };
+$('sch').onclick = $('gch').onclick = choose; $('solve').onclick = () => $('gview').querySelector('[data-v=game]').click(); $('gnew').onclick = () => { problem(); restart(); };
+/* the Lab tools and the tests set a route by its two letters */
+window.PageState = () => { const a = [start, id, picking, picked]; return () => { if ([start, id, picking, picked].join() !== a.join()) { [start, id, picking, picked] = a; if (!picking) plan(); restart(); } }; };
+$('rt').addEventListener('change', () => { const r = $('rt').value; if (r === 'any' && id) return; const q = r === 'any' ? 'OL' : r; start = q[0]; id = q[1]; picking = false; picked = 0; plan(); });
+/* the game: the heading is flown as typed. The time is judged on landing, and a wrong try shows no number that gives the answer away */
+$('ggo').onclick = () => { if (on || solved) return; const { h, v } = mean(), T = parseFloat($('gh2').value), ask = h === null && v === null ? 'Pull the yellow arrow out of the plane first, or type the heading and the airspeed.' : h === null ? 'Type an angle from 0 to 90 for the heading.' : v === null ? 'Type the airspeed in km/h, or pull the arrow.' : ''; if (ask) { if (window.Nope) Nope.no('ggo', ask); tell(ask, h === null && v === null ? 'First pull the yellow arrow, or type it' : h === null ? 'First type the angle of the heading' : 'First type the airspeed'); return; } if (!(T > 0)) { if (window.Nope) Nope.no('ggo', 'Type how much time the trip takes first.', { mark: HRS }); tell(`Check how much time the trip to ${CITY[id].name} takes, and type it in the box.`, 'How much time does the trip take?'); pointAt(); return; } if (fresh() && !asked) { asked = true; if (window.Nope) Nope.no('ggo', `Double check the time first. Is ${guess} h right?`, { mark: HRS }); tell(`Double check the time first. ${guess} h is only a starting value.`, `Double check the time: is ${guess} h right?`); pointAt(); return; } restart(); typed = { h, v, T }; told = ''; say(''); on = true; };
+/* a change after a flight puts the plane back at the start */
+const again = () => { if (ended && !solved) { typed = null; restart(); } };
+for (const n of ['ga', 'gn', 'ge', 'gv']) $(n).addEventListener('input', again);
+/* writes a heading (bearing) and an airspeed in the boxes */
+const write = (h, v) => { h = (h % 360 + 360) % 360; const s = h > 90 && h < 270; $('gn').value = s ? 'S' : 'N'; $('ge').value = h > 180 ? 'W' : 'E'; $('ga').value = String(Math.round((s ? Math.abs(180 - h) : Math.min(h, 360 - h)) * 10) / 10); if (v) $('gv').value = String(v); };
+for (const [n, d] of [['gtl', -0.5], ['gtr', 0.5]]) $(n).onclick = () => { if (on || solved || !id) return; again(); const m = mean(); write((m.h ?? trip(start, id).b) + d, 0); };
+for (const n of ['ga', 'gv', 'gh2']) $(n).addEventListener('keydown', e => { if (e.key === 'Enter') $('ggo').click(); });
+const judge = p => { const z = p.c.name, same = Math.abs(typed.v - prob.v) <= 0.01 * prob.v, ok = Math.abs(typed.T - p.T) <= 0.03 * p.T, speed = `This plane flies at ${prob.v} km/h, and your arrow says ${typed.v}.`; if (p.hit && ok && same) { solved = true; say(`You reached ${z} in ${hrs(p.T)}!`, 'win'); Game.done(true); } else { say(p.hit ? same ? `You reached ${z}, but not after ${hrs(typed.T)}. Check the ground speed.` : `You reached ${z}, but at the wrong airspeed. ${speed}` : p.fwd > 0 ? `Missed ${z} by ${km(p.miss)} km. ${same ? 'Which way did the wind push you?' : speed}` : `That heading took you away from ${z}.`, 'miss'); Game.done(false); } };
+seg($('fr'), v => { view = v; });
+$('go').onclick = () => { if (ended) restart(); on = !on; if (!on) Sfx.cut(); }; $('re').onclick = restart;
+$('nw').onclick = () => { for (let i = 0; i < 400; i++) { const B = BELT[trip(start, id).belt]; $('vw').value = B.lo + 5 * Math.floor(Math.random() * ((B.hi - B.lo) / 5 + 1)); $('wf').value = B.from - 30 + 5 * Math.floor(Math.random() * 13); $('hd').value = 0; const p = now(), a = p.q[0] * p.z[1] - p.q[1] * p.z[0]; if (p.can && Math.abs(a) / p.c.d > 0.35 * p.w && !p.hit) break; } Kit.refill(); restart(); };
+['hd', 'va', 'vw', 'wf'].forEach(i => $(i).addEventListener('input', restart));
+Sfx.use('jet', 'wind', 'ding');
+Game.setup({ canvas: 'view', aria: 'A world map with its wind belts and twenty-three cities to pick. Then a plane flies the heading that was typed, through a steady wind.', draw() {}, leave() { restart(); } });
+$('gview').addEventListener('click', () => { restart(); if (prob && !solved) say(''); }); choose();
+
+/* ---- the plane's velocity through the air as an arrow to pull, as on the pool table: it points along the heading, and its length is the airspeed.
+   In the game it writes in the boxes, in the simulation it moves the two sliders, so both always agree. It says nothing about the ground velocity ---- */
+const LONG = 900; window.__pull = pull;
+{
+  const cv = $('view'), stuck = () => picking || on || picked || (Game.on ? solved : $('hd').disabled || $('va').disabled || t > 0 && !ended);
+  /* v: the arrow or the plane. l: the dots past its tip, which only turn it, finer the farther out */
+  const find = e => { const w = pull.W; if (!w || stuck()) return ''; const [x, y] = Kit.at(cv, e), pad = e.pointerType === 'mouse' ? 15 : 26, c = Math.sin(w.h * D), s = -Math.cos(w.h * D), k = (x - w.a) * c + (y - w.b) * s, side = Math.abs((x - w.a) * s - (y - w.b) * c); return Math.hypot(x - w.a, y - w.b) < w.r + pad * 0.6 || k > 0 && k < w.r + w.len + pad && side < pad ? 'v' : !w.faint && k > 0 && k < w.r + w.len + w.dots + pad && side < pad ? 'l' : ''; };
+  const cursor = () => { const c = pull.on ? 'grabbing' : pull.hover ? 'grab' : ''; if (cv.style.cursor !== c) cv.style.cursor = c; }, bear = (x, y, w) => Math.atan2(x - w.a, w.b - y) / D;
+  if (window.dragOn) dragOn(cv, e => !!find({ clientX: e.clientX, clientY: e.clientY, pointerType: 'touch' }));
+  cv.addEventListener('pointerdown', e => { if (e.button) return; const n = find(e); if (!n) return; if (ended) { typed = null; restart(); } const w = pull.W, [x, y] = Kit.at(cv, e), d = Math.hypot(x - w.a, y - w.b); Object.assign(pull, { on: n, from: [x, y], at: [x, y], far: e.pointerType !== 'mouse', moved: false, slack: d - w.r - (w.faint ? 0 : w.len), turn: d > w.r + 8 ? ((w.h - bear(x, y, w) + 540) % 360 + 360) % 360 - 180 : 0 }); cv.setPointerCapture(e.pointerId); cursor(); });
+  cv.addEventListener('pointermove', e => {
+    if (!pull.on) { pull.hover = e.pointerType === 'mouse' ? find(e) : ''; if (!picking) cursor(); return; } if (stuck()) { pull.on = ''; cursor(); return; }
+    const w = pull.W, [x, y] = Kit.at(cv, e), gone = Math.hypot(x - pull.from[0], y - pull.from[1]), d = Math.hypot(x - w.a, y - w.b); pull.at = [x, y]; if (!pull.moved && gone < 3 || d < 6) return; pull.moved = true;
+    /* the tip follows the pointer. Where it was taken beside the tip, that gap closes as it moves */
+    const fine = pull.on === 'l', g = bear(x, y, w) + (fine ? pull.turn : pull.turn * Math.max(0, 1 - gone / 24)), v = clamp(Math.round((d - w.r - (pull.slack > 0 ? pull.slack * Math.max(0, 1 - gone / 24) : pull.slack)) / w.S / 10) * 10, 200, LONG);
+    if (Game.on) write(Math.round(g * (fine ? 10 : 2)) / (fine ? 10 : 2), fine ? 0 : v);
+    else { const q = ((g - trip(start, id).b + 540) % 360 + 360) % 360 - 180; $('hd').value = clamp(Math.round(q * 2) / 2, -90, 90); if (!fine) $('va').value = v; $('hd').dispatchEvent(new Event('input', { bubbles: true })); $('va').dispatchEvent(new Event('input', { bubbles: true })); }
+  });
+  for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, () => { pull.on = ''; if (!picking) cursor(); });
+  cv.addEventListener('pointerleave', () => { if (!pull.on) { pull.hover = ''; if (!picking) cursor(); } });
+}
+/* where the arrow stands in this picture: from the plane at (a, b), len pixels past its nose. A short trip on a phone gets a shorter scale, so that 900 km/h stays clear of the other city. Until it has been set in the game, a pale short one stands in for it */
+function arrowAt(o, z, p, nar) {
+  const m = Game.on ? mean() : { h: p.h, v: p.v }, r = nar ? 16 : 23, S = clamp((Math.hypot(z[0] - o[0], z[1] - o[1]) - r - (nar ? 14 : 24)) / LONG, nar ? 0.066 : 0.09, nar ? 0.11 : 0.16), faint = m.v === null; return { a: o[0], b: o[1], r, S, h: m.h ?? p.c.b, v: m.v, len: faint ? nar ? 24 : 30 : Math.min(m.v, 1000) * S, faint, dots: nar ? 60 : 90, set: m.h !== null };
+}
+
+/* clouds ride with the air. Their places repeat every S pixels */
+const CL = [[0.08, 0.2, 0], [0.34, 0.72, 1], [0.6, 0.12, 2], [0.82, 0.55, 0], [0.16, 0.92, 2], [0.55, 0.42, 1]];
+
+/* the view of one trip, chosen from its two cities before takeoff and kept until the next trip. Both cities and their signs fit in box; the end of
+   every flight whose path over the ground points up to WRONG degrees to either side of the city fits in edge, where only the plane has to fit */
+const WRONG = 25; let VIEW = null, viewed = '';
+function still(c, box, edge) {
+  const key = [c.key, ...Object.values(box), ...Object.values(edge)].map(v => v.toFixed ? v.toFixed(1) : v).join(); if (viewed === key) return VIEW; viewed = key;
+  const pt = (g, d) => [d * Math.sin((c.b + g) * D), d * Math.cos((c.b + g) * D)], A = [[0, 0], pt(0, c.d)], B = [pt(180, 0.06 * c.d)]; for (let g = -WRONG; g <= WRONG; g += 5) B.push(pt(g, 1.06 * c.d * Math.cos(g * D)));
+  const side = (i, m, k, a0, a1, b0, b1) => { const a = A.map(p => p[i] * m * k), b = B.map(p => p[i] * m * k), lo = Math.max(a0 - Math.min(...a), b0 - Math.min(...b)), hi = Math.min(a1 - Math.max(...a), b1 - Math.max(...b)); return [lo, hi, clamp((a0 + a1 - Math.min(...a) - Math.max(...a)) / 2, lo, Math.max(lo, hi))]; }, both = k => [side(0, 1, k, box.l, box.r, edge.l, edge.r), side(1, -1, k, box.t, box.b, edge.t, edge.b)];
+  let lo = 1e-6, hi = 0.55; if (both(hi).some(q => q[0] > q[1])) { for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (both(m).some(q => q[0] > q[1])) hi = m; else lo = m; } } else lo = hi; const [u, v] = both(lo).map(q => q[2]), k = lo;
+  return VIEW = { k, X: e => u + e * k, Y: n => v - n * k, o: [u, v], edge };
+}
+/* hours until a plane with ground velocity g reaches the edge of the view */
+const leaves = g => { if (!VIEW) return Infinity; const { k, o, edge: e } = VIEW, a = g[0] * k, b = -g[1] * k; return Math.min(a > 0 ? (e.r - o[0]) / a : a < 0 ? (e.l - o[0]) / a : Infinity, b > 0 ? (e.b - o[1]) / b : b < 0 ? (e.t - o[1]) / b : Infinity); };
+
+/* the picture's scale and place when it moves with the air: wide enough for both cities and the plane */
+function look(pts, box) { const e = pts.map(p => p[0]), n = pts.map(p => p[1]), e0 = Math.min(...e), e1 = Math.max(...e), n0 = Math.min(...n), n1 = Math.max(...n), k = Math.min((box.r - box.l) / Math.max(e1 - e0, 1), (box.b - box.t) / Math.max(n1 - n0, 1), 0.55); const ce = (e0 + e1) / 2, cn = (n0 + n1) / 2, mx = (box.l + box.r) / 2, my = (box.t + box.b) / 2; return { k, X: v => mx + (v - ce) * k, Y: v => my - (v - cn) * k, ce, cn }; }
+
+/* ---- picking two cities ---- */
+let laid = '', TAG = {}, SEA = null, BLOW = []; window.__tags = () => TAG; window.__blow = () => BLOW;
+/* where the signs stand: each on its own city, moved aside only as far as its neighbours need. No dot or line marks the city itself, so the shift is shared and kept as small as it can be */
+function lay(W, H, nar, M, z) {
+  const key = [W, H, M.k, z].join(); if (laid === key) return; laid = key; const u = M.k / 2.58, r = nar ? 15.5 : Math.max(17, Math.min(27, 20 * u)), gap = Math.max(40 / Math.min(1, z), 2 * r + 6), top = (nar ? 44 : 52) + r, K = Object.keys(CITY), dot = K.map(n => [M.X(CITY[n].at[1]), M.Y(CITY[n].at[0])]), at = dot.map(q => q.slice());
+  for (let i = 0; i < 1250; i++) { const pull = i < 1100 ? 0.05 * (1 - i / 1100) : 0; for (let a = 0; a < K.length; a++) for (let b = a + 1; b < K.length; b++) { const p = at[a], q = at[b], e = q[0] - p[0], n = q[1] - p[1], d = Math.hypot(e, n) || 1; if (d < gap) { const m = (gap - d) / 2 / d; p[0] -= e * m; p[1] -= n * m; q[0] += e * m; q[1] += n * m; } }
+    at.forEach((p, a) => { const e = dot[a][0] - p[0], n = dot[a][1] - p[1], f = Math.min(0.35, pull * Math.hypot(e, n) / 6); p[0] = Math.max(r + 5, Math.min(W - r - 5, p[0] + e * f)); p[1] = Math.max(top, Math.min(H - r - 5, p[1] + n * f)); }); }
+  TAG = { r, gap }; K.forEach((n, i) => { TAG[n] = { at: at[i], dot: dot[i] }; });
+}
+/* the winds: a steady stream of straight arrows in each belt, all at one speed and without a stop. An arrow comes in at one edge of its belt, crosses along its own direction and leaves at the other, with the next ones
+   right behind it, and it passes under the signs. BLOW holds the arrows of this moment. With reduced motion they stand still */
+const blow = (M, W, H, nar) => { BLOW = []; const g = nar ? 0.74 : clamp(M.k / 2.58, 0.8, 1.3); for (const k in BELT) { const B = BELT[k], w = B.hi > 90, y0 = M.Y(B.top), y1 = Math.min(H, M.Y(B.low)), c = Math.sin((B.from + 180) * D), e = -Math.cos((B.from + 180) * D), l = (w ? 37 : 28) * g, next = (w ? 90 : 68) * g, side = (w ? nar ? 96 : 118 : 104) * g, turn = B.top <= 0 ? side / 2 : 0, far = (y1 - y0) / Math.abs(e), run = Kit.reduce ? next * 0.4 : clock * (w ? 34 : 18) * (nar ? 0.8 : 1);
+    for (let i = Math.floor(-(far + l) / side) - 1; i * side < W + far + l + side; i++) for (let m = (run + (i % 2 ? next / 2 : 0)) % next - l / 2; m < far + l / 2; m += next) { const a = i * side + turn + c * m, b = (e < 0 ? y1 : y0) + e * m; if (a > -l && a < W + l) BLOW.push({ k, y0, y1, x: a, y: b, p: [a - c * l / 2, b - e * l / 2], q: [a + c * l / 2, b + e * l / 2] }); } } };
+/* the belt at a point of the map */
+const windy = (u, v) => { if (!SEA) return null; for (const k in BELT) if (v >= SEA.Y(BELT[k].top) && v < SEA.Y(BELT[k].low)) return { k, u, v }; return null; };
+/* the place for a card near what it names: inside the picture, where it hides the fewest other cities */
+function room(W, H, nar, w, h, [a, b], far, own) {
+  const top = nar ? 48 : 56, x0 = 4 + w / 2, x1 = W - 4 - w / 2, y0 = top + h / 2, y1 = H - 4 - h / 2, key = [W, H, w, h, a, b, own].join(); let best = null, low = 1e9; const gap = (q, u, v) => Math.hypot(Math.max(q[0] - u, 0, u - q[2]), Math.max(q[1] - v, 0, v - q[3]));
+  if (own && room.key === key) return room.box; else for (let i = 0; i <= 28; i++) for (let j = 0; j <= 28; j++) { let cx = x0 + (x1 - x0) * i / 28, cy = y0 + (y1 - y0) * j / 28; if (!own && (i % 2 || j % 2)) continue; if (Math.abs(cx - a) < (x1 - x0) / 56) cx = Math.max(x0, Math.min(x1, a)); const q = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], d = gap(q, a, b); let c = Math.abs(d - far) * 0.7 + Math.hypot(cx - a, cy - b) * 0.12; if (d < far - 1) c += 900; for (const n in CITY) if (n !== own) { const e = gap(q, ...TAG[n].at); if (e < TAG.r) c += own ? 60 : 12; } if (c < low) { low = c; best = q; } }
+  if (own) { room.key = key; room.box = best; } return best;
+}
+function card(x, box, ink) {
+  const [l, t, r, m] = box, w = r - l, h = m - t; x.save(); x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 12; x.shadowOffsetY = 3; Kit.rr(x, l, t, w, h, 12); x.fillStyle = '#f6f9fd'; x.fill(); x.restore(); Kit.rr(x, l, t, w, h, 12); x.strokeStyle = ink; x.lineWidth = 2.5; x.stroke(); return box;
+}
+function choice(x, W, H, nar) {
+  /* wide enough for every city, Vancouver to Auckland, and tall enough for Novosibirsk and Punta Arenas */
+  const cv = $('view'), z = cv.offsetWidth ? cv.offsetWidth / W : 1, zy = cv.offsetHeight ? cv.offsetHeight / H : z, per = nar ? W / 322 : Math.min(W / 316, (H - 62) / 172), up = v => (2 * Math.atan(Math.exp(v * D)) - Math.PI / 2) / D, M = F.world(x, W, H, { l: 26 - W / per / 2, r: 26 + W / per / 2, top: nar ? Math.min(83, up(H / per - 74)) : Math.min(84.4, up(101 + 62 / per)), calm: !Game.on }); SEA = M; lay(W, H, nar, M, z); if (picked) { open = hover = ''; gust = null; }
+  { const y = M.Y(-83.6); if (y < H) { x.fillStyle = Game.on ? '#e8f1f6' : '#6b8393'; x.fillRect(0, y, W, H - y); } } /* on a tall phone the ice goes on to the edge */
+  /* the belts: a faint tint, a hairline where they meet, and straight arrows streaming the way each one blows */
+  for (const k in BELT) { const B = BELT[k], w = B.hi > 90, y0 = M.Y(B.top), y1 = M.Y(B.low), lit = gust && gust.k === k; x.fillStyle = w ? `rgba(120,200,255,${lit ? 0.2 : 0.08})` : `rgba(255,196,110,${lit ? 0.24 : Game.on ? 0.09 : 0.05})`; x.fillRect(0, y0, W, y1 - y0); }
+  x.save(); x.strokeStyle = 'rgba(240,247,255,.28)'; x.lineWidth = 1; x.beginPath(); for (const a of [60, 30, 0, -30, -60]) { x.moveTo(0, M.Y(a)); x.lineTo(W, M.Y(a)); } x.stroke(); x.lineCap = x.lineJoin = 'round';
+  blow(M, W, H, nar); for (const k in BELT) { const w = BELT[k].hi > 90, y0 = M.Y(BELT[k].top), y1 = Math.min(H, M.Y(BELT[k].low)), h = (w ? 10.5 : 8.5) * (nar ? 0.72 : 1), lit = gust && gust.k === k, lw = w ? nar ? 2.2 : 3.1 : nar ? 1.8 : 2.5, soft = (nar ? 5 : 9) / (y1 - y0), ink = (c, o) => { const f = x.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, `rgba(${c},0)`); f.addColorStop(soft, `rgba(${c},${o})`); f.addColorStop(1 - soft, `rgba(${c},${o})`); f.addColorStop(1, `rgba(${c},0)`); return f; };
+    x.beginPath(); for (const o of BLOW) if (o.k === k) { const [a, b] = o.q, t = Math.atan2(b - o.p[1], a - o.p[0]); x.moveTo(...o.p); x.lineTo(a, b); x.moveTo(a - h * Math.cos(t - 0.52), b - h * Math.sin(t - 0.52)); x.lineTo(a, b); x.lineTo(a - h * Math.cos(t + 0.52), b - h * Math.sin(t + 0.52)); }
+    x.strokeStyle = ink('8,22,40', 0.5); x.lineWidth = lw + 2.2; x.stroke(); x.strokeStyle = w ? ink('211,238,255', lit ? 1 : 0.9) : ink('255,224,166', lit ? 1 : 0.9); x.lineWidth = lw; x.stroke(); } x.restore();
+  const at = n => n === start ? C.GN : n === id ? C.YE : null, over = CITY[hover] ? hover : open;
+  if (start && (id || over && over !== start)) { const p = TAG[start].at, q = TAG[id || over].at, far = M.X(360) - M.X(0), m = Math.abs(q[0] - p[0]) > far / 2 ? Math.sign(p[0] - q[0]) * far : 0; for (const [u, v] of m ? [[0, m], [-m, 0]] : [[0, 0]]) line(x, [[p[0] + u, p[1]], [q[0] + v, q[1]]], 'rgba(255,255,255,.85)', 2, [5, 5]); } /* the short way round, off one side and in at the other */
+  /* the pop-up: the landmark, and beside it the city and its country. After a finger's first tap it also says what the second one does */
+  let box = null, s = 0, e = 0, more = ''; if (over) { s = nar ? 0.95 : 1.2; e = nar ? 15 : 16.5; more = open && over === open ? over === start ? 'Tap again to undo' : start ? 'Tap again to land' : 'Tap again to take off' : ''; const w = 48 * s + 32 + Math.max(F.width(x, CITY[over].name, e, 800), F.width(x, CITY[over].land, 13, 600), more ? F.width(x, more, 12, 600) : 0), h = 48 * s + 14; box = room(W, H, nar, w, h, TAG[over].at, TAG.r + 9, over); const [a, b] = TAG[over].at, q = [Math.max(box[0], Math.min(box[2], a)), Math.max(box[1], Math.min(box[3], b))]; line(x, [[a, b], q], 'rgba(10,21,38,.7)', 4); line(x, [[a, b], q], '#ffe45c', 2); }
+  const sign = n => { const q = at(n), big = n === over ? 1.12 : 1; x.beginPath(); x.arc(...TAG[n].at, TAG.r * big + (q ? 4.5 : 2), 0, TAU); x.fillStyle = q || 'rgba(8,18,34,.75)'; x.fill(); F.mini(x, CITY[n].name, ...TAG[n].at, TAG.r * big, { ring: n === over ? '#ffe45c' : '#fff', w: q || n === over ? 2.4 : 1.7 }); };
+  for (const n in CITY) if (n !== over) sign(n);
+  const h1 = nar ? 44 : 52, g0 = x.createLinearGradient(0, 0, 0, h1 + 10); g0.addColorStop(0, 'rgba(7,14,28,.94)'); g0.addColorStop(0.75, 'rgba(7,14,28,.86)'); g0.addColorStop(1, 'rgba(7,14,28,0)'); x.fillStyle = g0; x.fillRect(0, 0, W, h1 + 10);
+  txt(x, id ? `${CITY[start].name} to ${CITY[id].name}` : start ? `From ${CITY[start].name}. Where do you land?` : 'Where does the plane take off?', W / 2, nar ? 21 : 25, { a: 'center', s: nar ? Math.min(17, W / 21) : 20, w: 800, c: '#f4f7fb' });
+  if (over) { card(x, box, '#ffe45c'); const cy = (box[1] + box[3]) / 2, l = box[0] + 48 * s + 19, up = more ? 17 : 9.5; F.mark(x, CITY[over].name, box[0] + 24 * s + 8, cy + 33 * s, s, false); sign(over); txt(x, CITY[over].name, l, cy - up, { s: e, w: 800, c: '#0a1526' }); txt(x, CITY[over].land, l, cy + (more ? 1.5 : 10.5), { s: 13, w: 600, c: '#2b3f5c' }); if (more) txt(x, more, l, cy + 18.5, { s: 12, w: 600, c: '#3a5f9a' }); }
+  else if (gust) { const B = BELT[gust.k], e = nar ? 15 : 17, a = B.name[0].toUpperCase() + B.name.slice(1), b = `${B.hi > 90 ? 'strong' : 'light trade winds'}, toward ${dir(B.from + 180, 0)}`, w = Math.max(F.width(x, a, e, 800), F.width(x, b, 13, 600)) + 26, q = card(x, room(W, H, nar, w, e + 34, [gust.u, gust.v], 14, ''), B.hi > 90 ? '#7cc4ee' : '#efb24e'), cx = (q[0] + q[2]) / 2; txt(x, a, cx, q[1] + 8 + e * 0.6, { a: 'center', s: e, w: 800, c: '#0a1526' }); txt(x, b, cx, q[3] - 14, { a: 'center', s: 13, w: 600, c: '#2b3f5c' }); }
+  TAG.box = box;
+  /* a real button lies over each sign, for fingers, keyboards and screen readers, and one over an open pop-up */
+  const put = (b, l, t, w, h) => Object.assign(b.style, { left: l * z + 'px', top: t * zy + 'px', width: w * z + 'px', height: h * zy + 'px' }), k = [W, H, z, zy, cv.offsetLeft, cv.offsetTop, start].join(); if ($('pk')._k !== k) { $('pk')._k = k; Object.assign($('pk').style, { left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px' }); for (const n in CITY) { const [a, b] = TAG[n].at, g = TAG.gap / 2; put(PK[n], a - g, b - g, 2 * g, 2 * g); PK[n].setAttribute('aria-label', n === start ? `Taking off from ${CITY[n].full}. Press to choose another` : `${start ? 'Land in' : 'Take off from'} ${CITY[n].full}`); } }
+  const p = open && box ? box.join() : ''; if (POP._k !== p) { POP._k = p; POP.hidden = !p; if (p) put(POP, box[0], box[1], box[2] - box[0], box[3] - box[1]); }
+}
+/* the first-time hand, pointer.js: two cities, then the arrow out of the plane, then the time */
+window.POINT = [() => { if (!picking) return false; const n = start === 'P' || !start ? 'O' : 'P'; return picked || !TAG[n] ? null : { x: TAG[n].at[0], y: TAG[n].at[1], stay: true }; }, () => { const w = pull.W; if (!w || picking || on || t || pull.on) return null; const c = Math.sin(w.h * D), s = -Math.cos(w.h * D), l = w.r + w.len; return { x: w.a + c * l, y: w.b + s * l, drag: [c * 46, s * 46], gap: 13 }; }, '#gh2'];
+window.DRAGS = () => { const w = pull.W; if (!w || picking || on || picked || pull.on || $('hd').disabled || $('va').disabled || t > 0 && !ended) return []; const c = Math.sin(w.h * D), s = -Math.cos(w.h * D), l = w.r + w.len; return [{ id: 'arrow', x: w.a + c * l, y: w.b + s * l, how: 'all', skip: 2, a: w.h - 90, gap: 13, near: [[w.a, w.b]] }]; }; /* what can be dragged, for the hand in pointer.js */
+/* a press near a city counts too. Anywhere else on the map it shows which winds blow there, and puts an open name away */
+const spot = e => { const c = $('view'), b = c.getBoundingClientRect(), z = (c.W || b.width) / b.width; return [(e.clientX - b.left) * z, (e.clientY - b.top) * z]; };
+$('view').addEventListener('click', e => { if (!picking || picked) return; const how = used(), [u, v] = spot(e); let best = '', low = 26; for (const n in CITY) { const d = Math.hypot(TAG[n].at[0] - u, TAG[n].at[1] - v); if (d < low) { low = d; best = n; } } if (best) press(best, how); else if (how === 'touch') { const g = open || gust ? null : windy(u, v); open = ''; gust = g; } });
+$('view').addEventListener('pointermove', e => { if (picking && !picked && e.pointerType === 'mouse') { gust = windy(...spot(e)); if (gust) open = ''; } }); $('view').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') gust = null; });
+
+loop(dt => {
+  const { x, W, H, nar: n0 } = fit($('view'), 0.7, 1, 560), nar = n0 || H < 360; clock += dt; if (picked) { picked += dt; if (picked > 0.9) { picking = false; picked = 0; } } if ($('pk').hidden === picking) $('pk').hidden = !picking; for (const c of ANS) if (c.hidden !== picking) c.hidden = picking; /* nothing to set before the cities are picked, and the map gets the room */
+  if (picking) { choice(x, W, H, nar); return; }
+  /* the picture: signs and names keep inside box, the plane inside edge */
+  const c = trip(start, id), sideways = nar && W > 480 && H < 360, inset = nar && !sideways ? 124 : 0, mw = sideways ? W - 196 : nar ? W : W - 250, mh = H - inset, box = { l: c.home[0] < -20 ? nar ? 74 : 92 : nar ? 40 : 52, r: mw - (nar ? c.home[0] > 20 ? 76 : 62 : c.home[0] > 20 ? 84 : 74), t: nar ? 92 : 120, b: mh - (Math.abs(Math.cos(c.b * D)) > Math.abs(Math.sin(c.b * D)) * 0.5 ? nar ? 78 : 104 : nar ? 52 : 70) };
+  { const h1 = F.width(x, c.start, nar ? 13 : 14.5, 800) / 2 + 9, h2 = F.width(x, c.name, nar ? 13 : 14.5, 800) / 2 + 9; box.l = Math.max(box.l, h1 - c.home[0] * (nar ? 0.8 : 1), h2); box.r = Math.min(box.r, mw - h1 - c.home[0] * (nar ? 0.8 : 1), mw - h2); if (c.home[1] > 40) box.b = Math.min(box.b, mh - (nar ? 80 : 106)); }
+  const kept = still(c, box, { l: nar ? 14 : 20, r: mw - (nar ? 14 : 20), t: nar ? 62 : 72, b: mh - (nar ? 16 : 22) });
+  const p = now(), game = Game.on, dark = game && !solved;
+  const step = on ? Math.min(dt * p.rate, p.T - t) : ended || Kit.reduce ? 0 : dt * p.idle; if (on) { t += step; if (t >= p.T - 1e-9) { t = p.T; on = false; ended = 1e-6; if (game) judge(p); } } else if (ended) ended += dt;
+  if (on || !ended) { air[0] += p.q[0] * step; air[1] += p.q[1] * step; flow += p.w * step; }
+  const done = ended > 0, open = !game && $('pa').checked || t > 0, known = game || LS('vw'), late = done && !p.hit && !p.can;
+  if (on) { Sfx.hold('jet', 0.6, 0.8 + 0.25 * p.v / 900); if (p.w && known) Sfx.hold('wind', 0.12 + 0.5 * p.w / 300, 0.8 + 0.5 * p.w / 300); if (p.hit) Sfx.soon('land', 'ding', (p.T - t) / p.rate, { k: 0.8 }); }
+  $('hdo').textContent = dir(p.h); $('vao').textContent = p.v + ' km/h'; $('vwo').textContent = p.w ? p.w + ' km/h' : 'no wind'; $('wfo').textContent = dir(p.from, 0) + ', toward ' + dir(p.to, 0); set($('go'), on ? 'Pause' : done ? 'Fly again' : t ? 'Resume' : 'Take off'); if (game && $('ggo').disabled !== (on || solved)) $('ggo').disabled = on || solved;
+
+  /* the map, seen from the ground or moving along with the air */
+  const air1 = view === 'A' && !game, off = air1 ? [p.q[0] * t, p.q[1] * t] : [0, 0], me = [p.g[0] * t, p.g[1] * t], S = q => [q[0] - off[0], q[1] - off[1]];
+  const side = [p.z[1] * 0.13, -p.z[0] * 0.13], mid = [p.z[0] / 2, p.z[1] / 2], fix = [[0, 0], p.z, [mid[0] + side[0], mid[1] + side[1]], [mid[0] - side[0], mid[1] - side[1]]], e = [p.q[0] * p.T, p.q[1] * p.T];
+  /* from the ground the view stands still. Moving with the air, the ground slides past, and the frame holds the whole flight from the start, so its scale never changes on the way */
+  const L = air1 ? look([...fix, ...fix.map(q => [q[0] - e[0], q[1] - e[1]]), [p.a[0] * p.T, p.a[1] * p.T]], box) : kept, { k } = L, X = v => L.X(v), Y = v => L.Y(v), at = q => { const s = S(q); return [X(s[0]), Y(s[1])]; }, vw = { W, H: mh, k, X: v => X(v - off[0]), Y: v => Y(v - off[1]) };
+  const o = at([0, 0]), z = at(p.z), pl = at(me), sz = (nar ? 0.72 : 0.95);
+  /* the takeoff city's sign: at its usual side, or the first side that is clear of the other city's sign and name */
+  const signs = h => { const q = nar ? 0.8 : 1, g = q, z1 = nar ? 13 : 14.5, n1 = Math.max(28 * g, F.width(x, c.start, z1, 800) / 2 + 4), n2 = Math.max(28 * g, F.width(x, c.name, z1, 800) / 2 + 4), a = [o[0] + h[0], o[1] + h[1]]; return [[a[0] - n1, a[1] - 50 * g, a[0] + n1, a[1] + 23], [z[0] - 28 * g, z[1] - 62 * g - 8, z[0] + 28 * g, z[1] + 4], [z[0] - n2, z[1] + 2, z[0] + n2, z[1] + p.R * k + 22]]; };
+  const hm = (() => { const m = (nar ? 0.8 : 1), own = c.home.map(v => v * m), bad = h => { const [a, ...r] = signs(h); return r.reduce((n, b) => n + Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), 0); }; if (!bad(own)) return own; const w = F.width(x, c.start, 14.5, 800) / 2 + 18; let best = own, low = 1e9; for (const h of [[44, 22], [-46, 22], [0, 66], [w, 2], [-w, 2], [w, -14], [-w, -14], [w, 34], [-w, 34]]) { const q = h.map(v => v * m), n = bad(q); if (n < low) { low = n; best = q; } } return best; })();
+  x.save(); x.beginPath(); x.rect(0, 0, W, mh); x.clip();
+  const far = (a, b) => { const L2 = (z[0] - o[0]) ** 2 + (z[1] - o[1]) ** 2, u = clamp(((a - o[0]) * (z[0] - o[0]) + (b - o[1]) * (z[1] - o[1])) / L2, 0, 1); return Math.hypot(a - o[0] - u * (z[0] - o[0]), b - o[1] - u * (z[1] - o[1])); };
+  F.map(x, vw, { key: c.key, ring: c.ring, calm: !game, slide: air1 && [X(0), Y(0), X(-e[0]), Y(-e[1])] });
+  /* air: clouds, and wind marks as long as the wind is strong */
+  x.save(); { x.beginPath(); x.arc(X(-off[0]), Y(-off[1]), F.EDGE * k, 0, TAU); x.clip(); }
+  { const k0 = air1 ? look(fix, box).k : k, w0 = (mw + 160) / k0, h0 = (mh + 120) / k0, ride = (q, m, go) => { const s = S([q[0] * w0 + air[0], -q[1] * h0 + air[1]]), px = X(s[0]), py = Y(s[1]), tw = w0 * k, th = h0 * k; for (let a = px - Math.ceil((px + m) / tw) * tw; a < W + m; a += tw) for (let b = py - Math.ceil((py + m) / th) * th; b < mh + m; b += th) go(a, b); };
+    /* the wind of this trip: straight arrows in rows beside the route, all one way, as steady as the wind in the problem. Their length is the wind's speed on one scale for every trip
+       (800 km/h would be 320 pixels), and they drift along their own line as fast as the air moves on this map. They fade out away from the route */
+    if (p.w && known && !air1) { const u = [p.q[0] / p.w, -p.q[1] / p.w], n = [-u[1], u[0]], l = Math.max(10, p.w * 0.4), hd = Math.min(nar ? 6 : 7, 2.5 + l * 0.2), gap = l + (nar ? 64 : 104), row = nar ? 38 : 56, m0 = [(o[0] + z[0]) / 2, (o[1] + z[1]) / 2], du = Math.abs((z[0] - o[0]) * u[0] + (z[1] - o[1]) * u[1]) / 2, dn = Math.abs((z[0] - o[0]) * n[0] + (z[1] - o[1]) * n[1]) / 2, r0 = nar ? 46 : 74, r1 = nar ? 92 : 150, run = flow * k;
+      x.save(); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#a4e4ff'; x.lineWidth = nar ? 1.6 : 2;
+      for (let i = -Math.ceil((dn + r1) / row); i <= (dn + r1) / row; i++) for (let e = -du - r1 - gap + (((run + (i & 1) * gap / 2 + du + r1) % gap) + gap) % gap; e < du + r1 + gap; e += gap) { const a = m0[0] + u[0] * e + n[0] * (i + 0.5) * row, b = m0[1] + u[1] * e + n[1] * (i + 0.5) * row, w = clamp((r1 - far(a, b)) / (r1 - r0), 0, 1); if (w < 0.02) continue; const t1 = [a + u[0] * l / 2, b + u[1] * l / 2]; x.globalAlpha = 0.78 * w; x.beginPath(); x.moveTo(a - u[0] * l / 2, b - u[1] * l / 2); x.lineTo(...t1); for (const m of [-1, 1]) { x.moveTo(t1[0] - hd * u[0] + m * hd * 0.62 * n[0], t1[1] - hd * u[1] + m * hd * 0.62 * n[1]); x.lineTo(...t1); } x.stroke(); }
+      x.restore(); }
+    if (!game) x.globalAlpha = 0.32; /* quiet clouds over the simulation's dark map */ for (const q of CL) ride(q, 60, (a, b) => F.cloud(x, a, b, (nar ? 0.62 : 0.9), q[2])); }
+  x.restore();
+  /* the stream the engines leave, moving like the motorboat's wake: puffs that come out of each engine, spread, curl a little and thin out. Each stays with the air it was made in, so it drifts
+     with the wind, and the stream lies back along the heading while the path over the ground stays straight. It is drawn under the names and the path. With reduced motion it is two quiet lines */
+  if (t && !(done && ended > 1.4)) { const c1 = Math.sin(p.h * D), s1 = -Math.cos(p.h * D), ps = (nar ? 0.68 : 0.9) * mix(0.8, 1, clamp(t / p.rate / 0.7, 0, 1)), fast = p.v * p.rate * k, flown = p.v * t * k, L = clamp(fast * 3.2, nar ? 64 : 100, nar ? 130 : 210), puff = nar ? 0.8 : 1.05, rest = done ? 1 - Math.exp(-1.6 * ended) : 0, fade = done ? Math.max(0, 1 - ended / 1.4) : 1, hash = n => { const q = Math.sin(n * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); }, spot = (d, w) => [pl[0] - c1 * (d + 5 * ps) - s1 * w, pl[1] - s1 * (d + 5 * ps) + c1 * w];
+    x.save(); x.lineCap = 'round';
+    if (Kit.reduce) { const e = Math.min(flown, L); for (const m of [-1, 1]) { const a = spot(0, m * 9.4 * ps), b = spot(e, m * 9.4 * ps), g = x.createLinearGradient(...a, ...b); g.addColorStop(0, `rgba(244,250,255,${0.55 * fade})`); g.addColorStop(1, 'rgba(244,250,255,0)'); line(x, [a, b], g, 2.4); } }
+    else { const step = 3.1 * puff, puffs = []; for (let i = Math.max(1, Math.ceil((flown - L) / step)); i * step <= flown; i++) { const d = flown - i * step, u = d / L; if (u >= 1) continue; for (const m of [-1, 1]) { const h = hash(i * 2 + m), h2 = hash(i * 3.7 + m * 5), turn = Math.sin(h * TAU + (d / fast + (done ? ended : 0)) * 2.4), w = m * (9.4 * ps + 0.05 * d) + (h2 * 2 - 1) * (0.5 + 0.065 * d) + turn * 0.035 * d + m * rest * 4 * u; puffs.push([...spot(d + (h - 0.5) * step, w), (0.9 + 0.6 * h + 6.4 * Math.pow(u, 0.75) + rest * 2) * puff, Math.min(1, 0.35 + d / 9) * Math.pow(1 - u, 1.05) * fade, 1 - 0.75 * u]); } }
+      /* a soft shade below, so that it shows on ice too, then the puffs and their bright middles */
+      const all = (c, f, g, b, mid) => { for (const [a, e, r, q, o] of puffs) { x.fillStyle = `rgba(${c},${(f * q * (mid ? o : 1)).toFixed(3)})`; x.beginPath(); x.arc(a + b, e + b * 1.5, r * g, 0, TAU); x.fill(); } }; all('9,38,62', 0.2, 1.12, 1.4 * puff); all('226,240,250', 0.42, 1, 0); all('255,255,255', 0.72, 0.55, 0, 1);
+      /* the hot air right behind each engine flickers */
+      if (!done) for (const m of [-1, 1]) { const l = (7 + 3 * Math.sin(clock * 31 + m) + 2 * Math.sin(clock * 47)) * ps, a = spot(-1, m * 9.4 * ps), b = spot(l, m * 9.4 * ps); line(x, [a, b], 'rgba(170,226,255,.75)', 3.4 * ps); line(x, [a, spot(l * 0.6, m * 9.4 * ps)], '#fff', 1.7 * ps); } }
+    x.restore(); }
+  /* true distances from Ottawa */
+  const used = [], fs = nar ? 11.5 : 13, room = (s, a, b, h = fs) => { const w = F.width(x, s, fs) / 2 + 5, r = [a - w, b - h * 0.8, a + w, b + h * 0.8]; if (r[0] < 4 || r[2] > mw - 4 || r[1] < (nar ? 52 : 62) || r[3] > mh - 26 || used.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) return false; for (let i = -2; i <= 2; i++) if (far(a + i * w / 2, b) < (nar ? 20 : 26)) return false; used.push(r); return true; };
+  { const g = (nar ? 0.8 : 1); used.push(...signs(hm), [pl[0] - 17 * g, pl[1] - 17 * g, pl[0] + 17 * g, pl[1] + 17 * g]); }
+  /* the arrow, and a place for its reading: beside it, clear of both cities' signs, the route's words and the finger. It keeps its side while that is as good */
+  const W0 = pull.W = !on && !(game && solved) && (!t || done) ? arrowAt(o, z, p, nar) : null; let read = null; const under = (a, b, w, h) => read && Math.abs(a - read.a) < w + read.w && Math.abs(b - read.b) < h + read.h;
+  if (W0 && !ended && (W0.v !== null || W0.set)) { const w = W0, s = [w.v !== null ? w.v + ' km/h' : '', w.set ? dir(w.h) : ''].filter(Boolean).join(' '), fz = nar ? 13 : 15, hw = F.width(x, s, fz, 800) / 2 + 5, hh = fz * 0.75, c1 = Math.sin(w.h * D), s1 = -Math.cos(w.h * D), S2 = signs(hm); let low = 1e9; const spots = []; for (const u of [0.55, 1, 0.2]) for (const m of [1, -1]) for (const g of [0, 16]) { const q = w.r + w.len * u, n = Math.abs(s1) * (hw + 9) + Math.abs(c1) * (hh + 9) + g; spots.push([w.a + c1 * q - s1 * m * n, w.b + s1 * q + c1 * m * n]); } spots.push([w.a + c1 * (w.r + w.len) + c1 * (hw + 14), w.b + s1 * (w.r + w.len) + s1 * (hh + 14)]);
+    spots.forEach(([a0, b0], i) => { const a = clamp(a0, hw + 4, mw - hw - 4), b = clamp(b0, (nar ? 58 : 66) + hh, mh - hh - 22); let n = i * 0.12 + Math.hypot(a - a0, b - b0) * 0.12 - (i === pull.k ? 1.2 : 0); for (const u of S2) n += Math.max(0, Math.min(a + hw, u[2]) - Math.max(a - hw, u[0])) * Math.max(0, Math.min(b + hh, u[3]) - Math.max(b - hh, u[1])) > 0 ? 8 : 0; for (let j = 0; j <= 20; j++) { const q = (w.r + w.len) * j / 20; if (Math.abs(w.a + c1 * q - a) < hw && Math.abs(w.b + s1 * q - b) < hh + 2) { n += 6; break; } } if (pull.on && pull.far && Math.abs(pull.at[0] - a) < hw + 24 && pull.at[1] - b < hh + 18 && b - pull.at[1] < hh + 44) n += 5; if (n < low) { low = n; read = { s, a, b, w: hw, h: hh, z: fz, i }; } }); pull.k = read.i; }
+  /* how far off: from the closest point of the path to the city. Its number takes the first place that is clear of the names, the paths and the plane */
+  let off1 = null; if (!p.hit && p.fwd > 0 && t >= p.near) { const q = at([p.g[0] * p.near, p.g[1] * p.near]), s = km(p.miss) + ' km', w = F.width(x, s, fs + 1.5, 800) / 2 + 5, h = fs, segs = [[o, z], [o, pl], [q, z]], cost = ([a, b]) => { let n = a - w < 3 || a + w > mw - 3 || b - h < 56 || b + h > mh - 24 ? 99 : 0; for (const u of used) if (u[0] < a + w && u[2] > a - w && u[1] < b + h && u[3] > b - h) n += 20; if (Math.hypot(clamp(pl[0], a - w, a + w) - pl[0], clamp(pl[1], b - h, b + h) - pl[1]) < 24) n += 15; for (const [A, B] of segs) for (let i = 0; i <= 50; i++) { const u = A[0] + (B[0] - A[0]) * i / 50, v = A[1] + (B[1] - A[1]) * i / 50; if (Math.abs(u - a) < w && Math.abs(v - b) < h) { n += 3; break; } } return n; }; let best = null, low = 1e9; for (const u of [0.5, 0.35, 0.65, 0.2, 0.8]) for (const g of [0, 180, 45, 135, 225, 315, 90, 270]) for (const m of [1, 1.6, 2.3]) { const a = q[0] + (z[0] - q[0]) * u + Math.cos(g * D) * (w + 8) * m, b = q[1] + (z[1] - q[1]) * u + Math.sin(g * D) * (h + 8) * m, n = cost([a, b]) + 2 * m; if (n < low) { low = n; best = [a, b]; } } off1 = { q, s, at: low < 14 ? best : null }; if (off1.at) used.push([best[0] - w, best[1] - h, best[0] + w, best[1] + h]); }
+  /* a flight that ended at the edge of the picture says so beside the plane */
+  let gone = null; if (done && p.out) { const s = 'Off the map', w = F.width(x, s, fs + 1.5, 800) / 2 + 5, h = fs; let low = 1e9; for (const g of [180, 135, 225, 90, 270, 45, 315, 0]) for (const m of [1, 1.5]) { const a = clamp(pl[0] + p.g[0] / p.vg * Math.cos(g * D) * (w + 24) * m - p.g[1] / p.vg * Math.sin(g * D) * (w + 24) * m, w + 3, mw - w - 3), b = clamp(pl[1] - (p.g[1] / p.vg * Math.cos(g * D) + p.g[0] / p.vg * Math.sin(g * D)) * (h + 24) * m, 64 + h, mh - 26 - h); let n = m; if (Math.abs(pl[0] - a) < w + 20 && Math.abs(pl[1] - b) < h + 18) n += 15; for (const u of used.slice(0, 3)) if (u[0] < a + w && u[2] > a - w && u[1] < b + h && u[3] > b - h) n += 20; for (let i = 0; i <= 50; i++) if (Math.abs(o[0] + (pl[0] - o[0]) * i / 50 - a) < w && Math.abs(o[1] + (pl[1] - o[1]) * i / 50 - b) < h) { n += 3; break; } if (n < low) { low = n; gone = [a, b]; } } used.push([gone[0] - w, gone[1] - h, gone[0] + w, gone[1] + h]); }
+  /* the other cities: a dot each, and the name where there is room */
+  { const h = nar ? 11 : 12.5; for (const [n, q] of Object.entries(CITY)) { if (n === start || n === id) continue; const [a, b] = at(F.at(...q.at)); if (a < 4 || a > mw - 4 || b < (nar ? 54 : 64) || b > mh - 30) continue; Kit.disc(x, a, b, nar ? 2.4 : 3, '#fff', '#0a1526', 1.2); const w = F.width(x, q.name, h) / 2 + 8; for (const [u, v] of [[w, 0], [-w, 0], [0, 13], [0, -13], [w - 4, 11], [w - 4, -11], [4 - w, 11], [4 - w, -11], [w - 2, 18], [w - 2, -18], [2 - w, 18], [2 - w, -18]]) if (room(q.name, a + u, b + v, h)) { if (!under(a + u, b + v, w - 6, h * 0.7)) F.label(x, q.name, a + u, b + v, { s: h, w: 600, c: '#fff', e: 3.4 }); break; } } }
+  for (let d = c.ring; d < F.EDGE && d * k < 3 * W; d += c.ring) { const r = d * k, s = km(d) + ' km'; if (r < 40) continue; for (const g of [45, -45, 60, -60, 32, -32, 75, -75, 95, -95, 120, -120, 150, 180]) { const a = (c.b + g) * D, px = o[0] + r * Math.sin(a), py = o[1] - r * Math.cos(a); if (room(s, px, py)) { if (!under(px, py, F.width(x, s, fs) / 2, fs * 0.7)) F.label(x, s, px, py, { s: fs, c: '#dbe8f7' }); break; } } }
+  for (const [s, ...w] of SAY) for (let i = 0; i < w.length; i += 2) { const q = at(F.at(w[i], w[i + 1])); if (room(s, ...q)) { if (!under(...q, F.width(x, s, fs) / 2, fs * 0.7)) F.label(x, s, ...q, { s: fs, w: 600, c: 'rgba(240,247,255,.88)', e: 3 }); break; } }
+
+  /* the route, the city and its landing circle */
+  line(x, [o, z], 'rgba(255,255,255,.75)', 1.8, [3, 6]); const rr0 = p.R * k; x.beginPath(); x.arc(...z, rr0, 0, TAU); x.fillStyle = 'rgba(255,214,10,.2)'; x.fill(); x.strokeStyle = C.YE; x.lineWidth = 2; x.stroke();
+  F.mark(x, c.start, o[0] + hm[0], o[1] + hm[1] + 6 * sz, sz, false);
+  F.mark(x, c.name, z[0], z[1] - rr0 - 5, sz);
+  Kit.disc(x, ...o, 4.5, '#fff', '#0a1526', 1.5); if (!done || !p.hit) Kit.disc(x, ...z, 3.5, C.YE, '#0a1526', 1.2);
+
+  /* the path over the ground, or through the air; and the plane that has no wind */
+  if (!t && open && known) { const e = Math.min(p.T, p.near || p.T); line(x, [o, at([p.g[0] * e, p.g[1] * e])], C.GN, 2.6, [8, 6]); }
+  const from = air1 ? [X(0), Y(0)] : o, ghost = !game && $('gh').checked;
+  if (ghost) { const q = at([p.a[0] * t, p.a[1] * t]); if (t) { line(x, [o, q], 'rgba(255,214,10,.75)', 2, [4, 5]); F.plane(x, ...q, p.h * D, sz * 0.9, { jet: p.v >= 500, ghost: 1, spin: clock * 40 }); if (p.w && known) { const dx = pl[0] - q[0], dy = pl[1] - q[1], l = Math.hypot(dx, dy); if (l > 44) { const m = 20 / l; arrow(x, q[0] + dx * m, q[1] + dy * m, pl[0] - dx * m, pl[1] - dy * m, C.CY, 2.6); } } } }
+  if (t) line(x, [from, pl], air1 ? C.YE : C.GN, 3.2, [9, 6]);
+  if (off1) { line(x, [off1.q, z], C.RD, 2.6, [6, 5]); Kit.disc(x, ...off1.q, 3.5, C.RD, '#0a1526', 1.2); if (off1.at) F.label(x, off1.s, ...off1.at, { s: fs + 1.5, w: 800, c: '#ff9aa4' }); }
+  if (gone) F.label(x, 'Off the map', ...gone, { s: fs + 1.5, w: 800, c: '#ff9aa4' });
+  if (done && p.hit) F.burst(x, ...z, ended);
+  { const rise = t ? clamp(t / p.rate / 0.7, 0, 1) : 0, land = p.hit && t ? clamp((p.T - t) / p.rate / 0.9, 0, 1) : 1, lift = Math.min(rise, land); F.plane(x, ...pl, p.h * D, (nar ? 0.68 : 0.9) * mix(done ? 0.6 : 0.8, 1, lift), { jet: p.v >= 500, spin: on ? clock * 40 : 0.4, shade: lift > 0.15 }); }
+
+  /* the arrow to pull, with its reading beside it. After a flight it waits at the start, paler */
+  if (W0) { const w = W0, c1 = Math.sin(w.h * D), s1 = -Math.cos(w.h * D), P = l => [w.a + c1 * (w.r + l), w.b + s1 * (w.r + l)], hot = pull.on || pull.hover, lw = nar ? 4 : 5; x.save(); x.globalAlpha = w.faint ? 0.72 : ended ? 0.5 : 1;
+    if (!w.faint) line(x, [P(w.len + 5), P(w.len + (pull.on === 'l' ? 900 : w.dots))], hot === 'l' ? 'rgba(255,224,74,.95)' : 'rgba(255,224,74,.5)', hot === 'l' ? 2.6 : 2, [2, 7]);
+    const q = P(0), e1 = P(w.len), h = 5 + lw * 2.6; line(x, [q, P(w.len - h * 0.8)], '#0a1526', lw + 3.4); x.lineJoin = 'round'; x.strokeStyle = '#0a1526'; x.lineWidth = 3.4; const g0 = Math.atan2(s1, c1); x.beginPath(); x.moveTo(...e1); x.lineTo(e1[0] - h * Math.cos(g0 - 0.42), e1[1] - h * Math.sin(g0 - 0.42)); x.lineTo(e1[0] - h * Math.cos(g0 + 0.42), e1[1] - h * Math.sin(g0 + 0.42)); x.closePath(); x.stroke();
+    arrow(x, ...q, ...e1, hot === 'v' ? '#fff07a' : C.YE, lw); x.restore(); if (read) F.label(x, read.s, read.a, read.b, { s: read.z, w: 800, c: '#ffe04a', e: 5 }); }
+
+  /* names go over everything, so a plane that passes close never hides one */
+  F.label(x, c.start, o[0] + hm[0], o[1] + hm[1] + 13, { s: nar ? 13 : 14.5, w: 800 }); F.label(x, c.name, z[0], z[1] + rr0 + 12, { s: nar ? 13 : 14.5, w: 800 });
+
+  /* the line at the top, and the time scale */
+  const h1 = nar ? 46 : 52, g0 = x.createLinearGradient(0, 0, 0, h1 + 14); g0.addColorStop(0, 'rgba(7,14,28,.94)'); g0.addColorStop(0.72, 'rgba(7,14,28,.86)'); g0.addColorStop(1, 'rgba(7,14,28,0)'); x.fillStyle = g0; x.fillRect(0, 0, W, h1 + 14);
+  const nudge = dark && !on && told && clock - toldAt < 7, head = nudge ? told : dark ? done ? p.hit ? `You reached ${c.name}, but at another ${Math.abs(typed.v - prob.v) > 0.01 * prob.v ? 'airspeed' : 'time'}` : p.out && p.fwd > 0 ? `Off the map! That heading misses ${c.name} by ${km(p.miss)} km` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : `That heading took you away from ${c.name}` : on ? `Flying toward ${dir(p.h)}` : `Fly from ${c.start} to ${c.name}` : done ? p.hit ? `You reached ${c.name} in ${hrs(p.T)}!` : p.out && p.fwd > 0 ? `Off the map! You would miss ${c.name} by ${km(p.miss)} km` : p.fwd > 0 ? `Missed ${c.name} by ${km(p.miss)} km` : p.vg < 1 ? 'The wind cancels your airspeed' : `The wind carried you away from ${c.name}` : t ? `${hrs(t)} in the air` : `Fly from ${c.start} to ${c.name}`;
+  const sub = dark ? `${km(c.d)} km ${dir(c.b)} of ${c.start}` : done ? late ? 'No heading works in this wind at this airspeed' : p.hit ? '' : 'Change the heading and fly again' : `${km(c.d)} km ${dir(c.b)} of ${c.start}`;
+  txt(x, head, mw / 2, sub ? 16 : 24, { a: 'center', s: Math.min(1, (mw - 20) / Kit.width(x, head, nar ? 15.5 : 18, 800)) * (nar ? 15.5 : 18), w: 800, c: nudge ? '#ffd23e' : done ? p.hit && !dark ? '#ffe04a' : '#ffb3a7' : '#f4f7fb' }); if (sub) txt(x, sub, mw / 2, nar ? 35 : 38, { a: 'center', s: nar ? 12.5 : 14, w: 600, c: '#c4d2e6' });
+  if (!dark) { const h = p.T ? on || t ? p.rate : p.idle : p.idle, s = air1 && t ? nar ? 'Seen from the air' : 'Seen from the air: the ground slides past' : `1 s here is ${h < 10 ? f(h, 1) : f(h, 0)} h${nar ? '' : ' of flying'}`; const mg = nar ? 10 : 14, wide = F.width(x, s, nar ? 11.5 : 13, 600), low = o[1] + hm[1] > mh - 42, right = low && o[0] + hm[0] - 30 < mg + wide && o[0] + hm[0] < mw / 2 + 12; F.label(x, s, right ? mw - mg : mg, mh - (nar ? 11 : 15), { a: right ? 'right' : 'left', s: nar ? 11.5 : 13, w: 600, c: '#e9eef6' }); }
+  x.restore();
+
+  /* the vector triangle, tip to tail, and the wind rose */
+  const I = sideways ? { x: mw, y: 0, w: W - mw, h: H } : nar ? { x: 0, y: mh, w: W, h: inset } : { x: W - 236, y: 14, w: 222, h: H - 28 }; if (nar) { x.fillStyle = '#0c1526'; x.fillRect(I.x, I.y, I.w, I.h); } else panel(x, I.x, I.y, I.w, I.h);
+  txt(x, 'Velocities, tip to tail', I.x + 14, I.y + (nar ? 15 : 19), { s: nar ? 12 : 13, w: 700, c: C.TM });
+  { const y0 = I.y + (nar ? 41 : 46), dy = nar ? 29 : 27, s = nar ? 13 : 15, row = (i, n, q, v) => { const w = sym(x, 'v', n, I.x + 14, y0 + i * dy, { c: q, s: nar ? 15 : 17 }); if (nar) { const m = v.split(' ['); txt(x, m[0], I.x + 14 + w + 7, y0 + i * dy - (m[1] ? 6 : 0), { s: 12.5, w: 700, c: q }); if (m[1]) txt(x, '[' + m[1], I.x + 14 + w + 7, y0 + i * dy + 8, { s: 12.5, w: 700, c: q }); } else txt(x, v, I.x + 14 + 36, y0 + i * dy, { s, w: 700, c: q }); };
+    row(0, 'PA', C.YE, game && !typed && mean().h === null ? `${p.v} km/h [?]` : `${p.v} km/h ${dir(p.h)}`); row(1, 'AG', C.CY, !known ? 'hidden' : p.w ? `${p.w} km/h ${dir(p.to, 0)}` : 'no wind'); row(2, 'PG', C.GN, !open || dark ? '?' : p.vg < 0.5 ? '0 km/h' : `${f(p.vg, 0)} km/h ${dir(p.b)}`); }
+  { const B = sideways ? { l: I.x + 26, r: W - 26, t: 136, b: H - 18 } : nar ? { l: 134, r: W - 104, t: I.y + 36, b: I.y + I.h - 12 } : { l: I.x + 42, r: I.x + I.w - 42, t: I.y + 142, b: I.y + I.h - 186 }, A = p.a, q0 = [[0, 0], A, open || known ? p.g : A], e = q0.map(v => v[0]), n = q0.map(v => v[1]), e0 = Math.min(...e), e1 = Math.max(...e), n0 = Math.min(...n), n1 = Math.max(...n), sc = Math.min((B.r - B.l) / Math.max(e1 - e0, 1), (B.b - B.t) / Math.max(n1 - n0, 1), (sideways ? 120 : nar ? 74 : 190) / 800), cx = (B.l + B.r) / 2, cy = (B.t + B.b) / 2, m = v => [cx + (v[0] - (e0 + e1) / 2) * sc, cy - (v[1] - (n0 + n1) / 2) * sc];
+    const O = m([0, 0]), a = m(A), g = m(p.g), l = nar ? 3 : 3.6, flat = Math.abs(A[0] * p.g[1] - A[1] * p.g[0]) / Math.max(p.v, p.vg, 1) * sc < (nar ? 5 : 7), back = flat && A[0] * p.q[0] + A[1] * p.q[1] < 0, d = [Math.sin(p.h * D), -Math.cos(p.h * D)], sd = d[0] < -0.01 || Math.abs(d[0]) <= 0.01 && d[1] > 0 ? -1 : 1, mv = (q, n) => [q[0] - d[1] * sd * n, q[1] + d[0] * sd * n], n1x = back ? 10 : 0, n2x = flat ? back ? 20 : 10 : 0, see = open && p.vg > 0.5, bare = game && !typed;
+    /* arrows that would lie on top of each other are set side by side */
+    if (see) arrow(x, ...mv(O, n2x), ...mv(g, n2x), C.GN, l); if (!bare) arrow(x, ...O, ...a, C.YE, l); if (p.w && known && !bare) arrow(x, ...mv(a, n1x), ...mv(g, n1x), C.CY, l);
+    /* each name sits outside the triangle, beside the middle of its arrow */
+    const M = [(O[0] + a[0] + g[0]) / 3, (O[1] + a[1] + g[1]) / 3], hi = flat ? [d[1] * sd, -d[0] * sd] : null, lo = flat ? [-hi[0], -hi[1]] : null, shown = !bare && p.w && known && Math.hypot(a[0] - g[0], a[1] - g[1]) > 7, taken = [], arms = [bare ? null : [O, a], see && [mv(O, n2x), mv(g, n2x)], shown && [mv(a, n1x), mv(g, n1x)]].filter(Boolean), fz = nar ? 14 : 16, hw = nar ? 13 : 15, hh = nar ? 10 : 11, L0 = I.x + (nar && !sideways ? 118 : 8), R0 = sideways ? W - 8 : nar ? W - 90 : I.x + I.w - 8;
+    /* tries places along the arrow, then farther out, until the name is clear of the others and of every arrow */
+    const put = (u, v, n, col, out, more = []) => { const l3 = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; let nx = (v[1] - u[1]) / l3, ny = -(v[0] - u[0]) / l3; const c0 = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; if (out ? nx * out[0] + ny * out[1] < 0 : (c0[0] - M[0]) * nx + (c0[1] - M[1]) * ny < 0) { nx = -nx; ny = -ny; }
+      let best = null, low = 1e9; const spots = [...more]; const tries = (M, Q) => { for (const m of M) for (const q of Q) spots.push([u[0] + (v[0] - u[0]) * q + nx * (hw + 9) * m, u[1] + (v[1] - u[1]) * q + ny * (hh + 8) * m + 1]); }; tries([1, 1.45, 2, 2.8], [0.5, 0.35, 0.65, 0.2, 0.8, 0, 1]); tries([-1, 1, -2, 2, 3.8], [0.5, 0.2, 0.8, -0.3, 1.3, -0.6, 1.6]);
+      spots.forEach(([a, b], i) => { a = clamp(a, L0 + hw, R0 - hw); b = clamp(b, I.y + (sideways ? 130 : nar ? a - hw > I.x + 166 ? 17 : 34 : 134), I.y + I.h - (nar ? 10 : 164)); let c = i * 0.1; for (const t of taken) if (Math.abs(t[0] - a) < 2 * hw + 4 && Math.abs(t[1] - b) < 2 * hh + 2) c += 9; for (const [A, B] of arms) for (let k = 0; k <= 24; k++) if (Math.abs(A[0] + (B[0] - A[0]) * k / 24 - a) < hw + 4 && Math.abs(A[1] + (B[1] - A[1]) * k / 24 - b) < hh + 5) { c += 4; break; } if (c < low) { low = c; best = [a, b]; } });
+      taken.push(best); sym(x, 'v', n, ...best, { a: 'center', c: col, s: fz }); };
+    if (bare) ['Draw your triangle on paper,', 'then set your arrow'].forEach((q, i) => txt(x, q, (L0 + R0) / 2, (B.t + B.b) / 2 + (i - 0.5) * (nar ? 17 : 20), { a: 'center', s: nar ? 11.5 : 13.5, w: 600, c: C.TM }));
+    if (!bare) put(O, a, 'PA', C.YE, hi); if (see) put(mv(O, n2x), mv(g, n2x), 'PG', C.GN, lo); if (shown) put(mv(a, n1x), mv(g, n1x), 'AG', C.CY, back ? lo : hi, back ? [[a[0] + d[0] * (hw + 9), a[1] + d[1] * (hh + 7) + 2]] : []); }
+  { const r = nar ? 22 : 34, cx = nar ? W - (sideways ? 44 : 50) : I.x + I.w / 2, cy = nar ? I.y + 44 : I.y + I.h - 100; F.rose(x, cx, cy, r); if (p.w && known) { const u = [Math.sin(p.from * D), -Math.cos(p.from * D)], q = r - 1, l = 2 * q * (0.34 + 0.66 * p.w / 300); arrow(x, cx + u[0] * q, cy + u[1] * q, cx + u[0] * (q - l), cy + u[1] * (q - l), C.CY, nar ? 3.4 : 4.4); }
+    const kind = p.from >= 195 && p.from <= 345 ? 'Westerly ' : p.from >= 15 && p.from <= 165 ? 'Easterly ' : 'Wind '; const wd = p.w || !known ? [`from ${dir(p.from, 0)}`, `toward ${dir(p.to, 0)}`] : ['no wind', '']; if (nar) wd.forEach((s, i) => txt(x, s, cx, I.y + 96 + i * 15, { a: 'center', s: 12, w: 700, c: C.CY })); else { txt(x, wd[1] ? kind + wd[0] : wd[0], cx, I.y + I.h - 33, { a: 'center', s: 14, w: 700, c: C.CY }); txt(x, wd[1], cx, I.y + I.h - 15, { a: 'center', s: 14, w: 700, c: C.CY }); } }
+
+  LP('Route', `${c.start} to ${c.name}`); LP('Ground speed', f(p.vg, 0) + ' km/h'); LP('Closest approach to the city', f(p.hit || p.fwd > 0 ? p.miss : c.d, 0) + ' km'); if (p.fwd > 0) LP('Time to the closest point', f(p.near, 1) + ' h');
+  const result = done ? p.hit ? `Landed in ${c.name}` : p.fwd > 0 ? `Missed ${c.name} by ${unit(km(p.miss), 'km')}` : p.vg < 1 ? `The plane never left ${c.start}` : `Blown away from ${c.name}` : t ? 'Flying' : 'Waiting to take off';
+  tiles($('out'), [[`Displacement to ${c.name}`, unit(km(c.d), 'km') + ` <span class="nb">${dir(c.b)}</span>`, 1], ['Velocity seen from the ground', open ? unit(f(p.vg, 0), 'km/h') + (p.vg < 0.5 ? '' : ` <span class="nb">${dir(p.b)}</span>`) : 'Shown after takeoff', 1], ['Time in the air', unit(f(t, p.T < 3 ? 2 : 1), 'h')], ['Flight', result, 1]],
+    '<span class="v">v</span><sub>PG</sub> = <span class="v">v</span><sub>PA</sub> + <span class="v">v</span><sub>AG</sub>');
+  window.__f = p; window.__v = { ...VIEW, now: [k, ...at([0, 0]), ...pl], box: [mw, mh], away: air1 };
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'vw', from: 0, to: 250, base: { rt: 'OL', hd: 0, va: 800, wf: 235 }, read: 'Ground speed', name: 'the speed seen from the ground', say: 'The wind goes from 0 to 250 km/h, blowing toward London. The airspeed stays at 800 km/h.' },
+    { control: 'va', from: 400, to: 900, base: { rt: 'OA', hd: 0, vw: 100, wf: 355 }, read: 'Closest approach', name: 'how far the plane misses Los Angeles', say: 'The airspeed goes from 400 to 900 km/h. The wind blows across the route and the plane points straight at the city.' },
+    { control: 'wf', from: 325, to: 145, base: { rt: 'OL', hd: 0, va: 800, vw: 200 }, read: 'Ground speed', name: 'the speed seen from the ground', say: 'A wind straight across the route turns around and blows the opposite way. The plane points at London.' },
+  ],
+  mystery: { control: 'vw', base: { rt: 'any' }, name: 'the wind speed', unit: 'km/h', min: 60, max: 280, how: 'Take off, then use the velocities of the plane to work it out.' },
+  real: { 'Time in the air': { abs: 0.1 }, 'Velocity seen': 0.01 }, calc: ['Displacement', 'Flight'],
+  table: { skip: ['gn', 'ge', 'gv', 'gz'], names: { hd: 'Heading (° right of the city, left is negative)', wf: 'Wind from (° clockwise from [N])' }, read: ['Route', 'Time in the air', 'Velocity seen+', 'Closest approach'] },
+});
+</script>
+</body>
+</html>
