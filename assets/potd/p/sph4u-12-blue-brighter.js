@@ -53,11 +53,7 @@
       /* electrons waiting in the metal's surface */
       for (let i = 0; i < 9; i++) electron(c, E, X(PL + 0.45 + i * (PR - PL - 0.9) / 8), Y(PY) - (nar ? 6 : 7));
       /* the lamp on its stand */
-      { const A = window.PotdArt; A.rbox(c, X(LX) - 0.08 * k, Y(LY), 0.16 * k, Y(0) - Y(LY) - 4, 2, '#8b9ab3', '#d6dfec', 1); A.rbox(c, X(LX) - 0.45 * k, Y(0) - 5, 0.9 * k, 6, 1.5, '#46556e', '#a9b8ce', 1.2); /* a steel pole on a base */
-        c.save(); c.translate(X(LX), Y(LY)); c.rotate(Math.atan2(uy, ux)); const a = 0.55 * k, b = 0.42 * k; /* the lamp head: dark housing with vents and a light strip, a steel bezel, a glowing lens in the light's colour */
-        A.rbox(c, -a, -b * 0.85, a * 1.45, b * 1.7, 4, '#2c3950', A.EDGE, 1.5); c.fillStyle = '#243049'; c.fillRect(-a + 2, b * 0.3, a * 1.45 - 4, b * 0.45); c.fillStyle = '#4a5d7e'; c.fillRect(-a + 3, -b * 0.85 + 2, a * 1.45 - 6, 1.8);
-        for (let q = -a * 0.8; q < -a * 0.1; q += 4.5) A.seg(c, [[q, -b * 0.55], [q, b * 0.15]], '#16213a', 1.6, 'butt');
-        A.poly(c, [[a * 0.45, -b * 0.85], [a, -b], [a, b], [a * 0.45, b * 0.85]], '#8b9ab3', A.EDGE, 1.3); A.rbox(c, a - 3.5, -b * 0.8, 6, b * 1.6, 2, HUE, '#fff', 1); A.disc(c, 0, 0, Math.max(2.5, 0.09 * k), '#5d6b82', A.EDGE, 1); c.restore(); }
+      window.PotdArt.lamp(c, X(LX), Y(LY), 0.55 * k, Math.atan2(uy, ux), { col: HUE, floor: Y(0) }); /* the shared lamp head (dark housing, vents, light strip, steel bezel, lens in the light's colour) on a steel pole and base */
       K.txt(c, E, NAME, X(LX) + 0.75 * k, Y(LY) - 0.75 * k, { c: '#b9c6da', w: 600 });
       /* the meters */
       const x0 = X(MX), x1 = W - 14, fs = nar ? 12 : 14;

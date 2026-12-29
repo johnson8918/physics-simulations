@@ -3,11 +3,15 @@
    Numbers: sound λ = 343 / 310 = 1.1 m, comparable to the 0.8 m door (a/λ = 0.73), so it spreads widely. Its strength past the door follows the
    single-slit pattern |sinc(180° a sin θ / λ)|: 0.77 of the straight-ahead amplitude at 32° (where the spot around the corner is), 0.46 at 60°.
    Light λ = 500 nm, so a/λ = 1.6 million: it bends by about λ/a = 6 × 10⁻⁷ rad, nothing you can see, so its edges are the straight shadow lines.
-   Picture in metres seen from above; sound slowed to 2.2 m/s so the wavefronts can be seen. */
+   Picture in metres seen from above; sound slowed to 2.2 m/s so the wavefronts can be seen.
+   The speaker and lamp are PotdArt.speaker and PotdArt.lamp seen from above (the camera a little toward the door, so their tops and the faces toward the door show):
+   a wooden cabinet 1.1 m across, 0.5 m deep and 0.9 m tall, its woofer's middle drawn at SX, and the lamp on top of it, front flush, its lens (LXA) where the light starts (lamp 0.42 m across, 0.3 m deep, 0.34 m tall). */
 {
   const WX = 4.0, WT = 0.25, HD = 0.4, SX = 1.15, LAM = 1.1, V = 2.2, T = 4.3, DD = WX - SX, TG = [7.0, 1.9];
   const amp = th => { const u = Math.PI * (2 * HD) * Math.sin(th) / LAM; return Math.abs(u) < 1e-6 ? 1 : Math.abs(Math.sin(u) / u); };
   const reach = DD + Math.hypot(TG[0] - WX, TG[1]);
+  /* the speaker's front base edge (its woofer, 0.46 of the 0.9 m height up, leans back half that), the top's front edge, and the lamp's lens 0.085 m further back (half its height, leaned back by half) */
+  const SH = 0.9, FX = SX + 0.23 * SH, TOPX = FX - SH / 2, LH = 0.34, LXA = TOPX - LH / 4;
   /* the box a K.txt label takes (a: 'left' | 'right' | 'center'; b: 'middle' | 'top'), so the sound rings can leave a gap round each label */
   const box = (c, E, s, x, y, a = 'left', b = 'middle') => { const fs = E.nar ? 13 : 15; c.font = `700 ${fs}px "Hanken Grotesk",system-ui`; const w = c.measureText(s).width + 8, l = a === 'left' ? x - 4 : a === 'right' ? x - w + 4 : x - w / 2, t = b === 'top' ? y - 3 : y - fs * 0.72; return [l, t, w, fs * 1.44]; };
   Potd.add({
@@ -22,8 +26,8 @@
     frame(c, E, S) {
       const K = E.K, { X, Y, k, nar, W, H } = E, m = nar ? 0.8 : 1, going = S.st !== 'ask', front = going ? V * S.t : 0, lit = going ? K.clamp(S.t / 0.25, 0, 1) : 0;
       /* light: a sharp patch between the straight shadow lines */
-      if (lit > 0) { const s = (10.5 - SX) / (WX - SX); c.save(); c.globalAlpha = lit;
-        K.poly(c, [E.P([SX, 0]), E.P([10.5, HD * s]), E.P([10.5, -HD * s])], 'rgba(255,214,10,.16)');
+      if (lit > 0) { const s = (10.5 - LXA) / (WX - LXA); c.save(); c.globalAlpha = lit;
+        K.poly(c, [E.P([LXA, 0]), E.P([10.5, HD * s]), E.P([10.5, -HD * s])], 'rgba(255,214,10,.16)');
         for (const sg of [1, -1]) K.line(c, [E.P([WX, sg * HD]), E.P([10.5, sg * HD * s])], 'rgba(255,214,10,.75)', 1.6, [6, 5]); c.restore(); }
       /* the labels' places, kept clear of the rings */
       const tx = X(TG[0]), ty = Y(TG[1]), heard = going && front >= reach, L2 = nar ? 16 : 19, holes = [box(c, E, 'Around the corner', tx, ty - 17 * m, 'center'), box(c, E, 'Speaker and lamp', X(0.45), Y(0.95))];
@@ -39,11 +43,9 @@
       for (const [a, b] of [[3.4, HD], [-HD, -3.4]]) { const l = X(WX - WT / 2), t = Y(a), w = WT * k, h = Y(b) - Y(a); c.fillStyle = '#5d6f8f'; c.fillRect(l, t, w, h); c.save(); c.beginPath(); c.rect(l, t, w, h); c.clip(); c.strokeStyle = '#46567a'; c.lineWidth = 1.2; c.beginPath(); for (let q = t - w; q < t + h; q += 7) { c.moveTo(l, q + w); c.lineTo(l + w, q); } c.stroke(); c.restore(); c.strokeStyle = '#c9d5e8'; c.lineWidth = 1.4; c.strokeRect(l, t, w, h); }
       const dx = X(WX - WT / 2) - 9 * m; K.line(c, [[dx, Y(HD)], [dx, Y(-HD)]], '#fff', 1.6); for (const sg of [1, -1]) K.line(c, [[dx - 4, Y(sg * HD)], [dx + 4, Y(sg * HD)]], '#fff', 1.6);
       K.txt(c, E, '0.8 m', dx - 6, Y(0), { a: 'right' });
-      /* the speaker and lamp */
-      /* a wooden speaker cabinet seen from above, in the loudspeaker demo's bookshelf-speaker colours, its cone in the front; the lamp's bulb in a steel bezel just ahead */
-      { const A = window.PotdArt, l = X(0.45), t = Y(0.55), w = X(0.95) - X(0.45), h = Y(-0.55) - Y(0.55); A.rbox(c, l, t, w, h, 3, '#a9744a', A.INK, 1.5); c.fillStyle = '#7a5032'; c.fillRect(l + 2, t + h - 5 * m, w - 4, 3 * m); c.fillStyle = '#c99566'; c.fillRect(l + 3, t + 2, w - 6, 1.8);
-        A.poly(c, [[l + w - 1, Y(0.32)], [X(1.02), Y(0.4)], [X(1.02), Y(-0.4)], [l + w - 1, Y(-0.32)]], '#5a6880', A.INK, 1.3); A.seg(c, [[X(1.02), Y(0.42)], [X(1.02), Y(-0.42)]], '#d9dfe8', 2.4);
-        A.disc(c, X(SX), Y(0), 0.19 * k, '#8b9ab3', A.INK, 1.3); A.disc(c, X(SX), Y(0), 0.13 * k, going ? '#ffe680' : '#b9bfcc', going ? '#fff6c2' : '#8a8f9c', 1); }
+      /* the speaker and lamp, seen from above: the wooden cabinet with its woofer on the face toward the door, the lamp standing on its top (higher, so drawn after it) */
+      { const A = window.PotdArt; A.speaker(c, X(FX), Y(0), 1.1 * k, { view: 'above', d: 0.5 * k, h: SH * k, col: '#a9744a' });
+        A.lamp(c, X(TOPX), Y(0), 0.42 * k, 0, { view: 'above', h: LH * k, d: 0.3 * k, on: going ? 1 : 0 }); }
       K.txt(c, E, 'Speaker and lamp', X(0.45), Y(0.95));
       /* the spot around the corner */
       K.disc(c, tx, ty, 7 * m, null, K.INK, 4.4); K.disc(c, tx, ty, 7 * m, null, '#fff', 2); K.disc(c, tx, ty, 2.4 * m, '#fff');

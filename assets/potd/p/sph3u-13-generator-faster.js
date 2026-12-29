@@ -1,5 +1,6 @@
 /* sph3u-13-generator-faster (puzzle of the day) */
-/* SPH3U Ch 13: a hand-cranked generator (a coil turning between two magnet poles, slip rings and brushes) lights a bulb, then is spun twice as fast. Numbers below. */
+/* SPH3U Ch 13: a hand-cranked generator (a coil turning between two magnet poles, slip rings and brushes) lights a bulb, then is spun twice as fast. Numbers below.
+   The generator is the AC generator page's (assets/coil.js, as PotdArt.generator): the same raised corner view, magnet blocks, coil, slip rings and brushes, drawn in depth order. */
 {
   /* small circuit and magnet helpers for this puzzle (pixel coordinates), in the circuit pages' look */
   const K = Potd.kit, WIRE = '#cfd8e6', DARK = '#0c1526', GN = '#3ddc84', CY = '#22b8f0', YE = '#ffd60a', NRED = '#e5484d', SBLUE = '#4f8cff', MUTE = '#a3afc2';
@@ -26,50 +27,40 @@
   /* real seconds since the answer started playing, less d; -1 while asking. Lets the charges keep flowing smoothly after the end */
   const since = (o, S, d = 0) => { if (S.st === 'ask') return -1; if (S.st === 'play') o._t0 = S.now - S.t; return S.now - (o._t0 ?? S.now - 99) - d; };
 
-  /* the numbers: a coil of area A on an axle between two poles, field B across the picture. The coil's face is drawn W cos θ wide, so the flux through it is BA sin θ
+  /* the numbers: a coil of area A on an axle between two poles, field B across the picture. At coil angle θ its face is square to the field at θ = 90°, so the flux through it is BA sin θ
      and the induced voltage is V = BAω cos θ (Faraday's law): the peak voltage is in step with the spin rate ω. At 1 turn a second the peak is 6.0 V; at 2 turns a second it is 12 V.
      The bulb (6.0 Ω) takes the average power P = V_peak² / (2R): 3.0 W, then 12 W, four times as much. The spin rate eases from 1 to 2 turns a second over 0.8 s (a smoothstep, integrated exactly for the angle).
-     The charges on the leads swing by ∫I dt, which is in step with sin θ, so they swing the same distance but twice as often (a bigger current). */
+     The charges swing by ∫I dt, which is in step with sin θ, so they swing the same distance but twice as often (a bigger current). */
   const W0 = K.TAU, V0 = 6.0, RB = 6.0, UA = 0.5, UB = 1.3;
   const ramp = u => ease((u - UA) / (UB - UA)), extra = u => { const D = UB - UA, x = K.clamp((u - UA) / D, 0, 1); return D * (x * x * x - x * x * x * x / 2) + Math.max(0, u - UB); };
-  const AX = -2.2, CW = 1.15, CB0 = 1.1, CB1 = 2.9, PL = [-5.4, -4.0], PR = [-0.4, 1.0], PB = 0.7, PT = 3.3, R1 = 0.0, R2 = -0.6, HUB = 3.55, BX = 4.9, TX = 2.7, TY = 1.9, SC = [-5.4, 5.6, -3.9, -1.5];
-  const lay = E => { const { X, Y } = E, b = X(AX + 0.8); return route([[b, Y(R1)], [X(TX), Y(R1)], [X(TX), Y(TY)], [X(BX), Y(TY)], [X(BX), Y(R2)], [b, Y(R2)]]); };
+  /* where things go (picture units): the generator's middle and size a (half the coil's width), the bulb's column BX, the far wire BX2, the top wire TY; SC the voltage screen */
+  const SC = [-5.4, 5.6, -3.9, -1.5], BX = 3.6, BX2 = 5.2, TY = 2.2;
+  const gen = E => { const { X, Y, k, nar } = E, a = (nar ? 1.2 : 1.08) * k, mx = 2.07 * 0.906 + 1.2 * 0.423; /* full-size magnets on phones too, so the N and S fit 12 px letters */ return { cx: X(nar ? -5.75 : -6.4) + mx * a, cy: Y(nar ? 4.75 : 3.95) + 1.68 * a, a }; };
+  /* the outside wire, from the right brush round the bulb and back to the left brush: down, right, up through the bulb, over, down the far side, back under the generator */
+  const lay = (E, br, bl, G) => { const { X, Y } = E, yR = br[1] + 0.34 * G.a, yL = G.cy + 2.62 * G.a;
+    return route([[br[0], br[1]], [br[0], yR], [X(BX), yR], [X(BX), Y(TY)], [X(BX2), Y(TY)], [X(BX2), yL], [bl[0], yL], [bl[0], bl[1]]]); };
   Potd.add({
     id: 'sph3u-13-generator-faster', course: 'SPH3U', ch: 13, diff: 2, title: 'A generator spun faster',
     q: 'The generator is spun twice as fast. What happens to the bulb?', lede: 'A coil turns between two magnet poles, and slip rings join it to a bulb.',
     picks: [{ a: 'B', label: 'Brighter' }, { a: 'S', label: 'Same' }, { a: 'D', label: 'Dimmer' }], right: 'B',
     ok: 'Right! It gets brighter.', no: 'Not quite. It gets brighter.',
     mis: 'Faster spinning induces a bigger voltage.', why: 'Spinning faster changes the field through the coil faster, so the induced voltage and current are bigger.',
-    aria: 'A rectangular coil on an axle turns between a north and a south magnet pole. Slip rings and brushes join it to a bulb, and a screen below traces the voltage.',
+    aria: 'A rectangular coil on an axle, turned by a hand crank, sits between a north and a south magnet block. Slip rings and brushes join it to a bulb, and a screen below traces the voltage.',
     view: { x: [-6.6, 6.6], y: [-4.4, 4.4], nar: { x: [-6.2, 6.2], y: [-5, 5] } }, T: 3.2, rate: 1, hold: 1, note: '', slow: '',
     still(c, E) { const { X, Y, k, nar } = E; K.lab(c, E);
-      /* the poles and the field between them */
-      /* the two pole blocks, shaded like the art library's magnet: a darker lower band, a light top strip, rounded corners and a white edge */
-      { const AR = window.PotdArt; for (const [P, col] of [[PL, NRED], [PR, SBLUE]]) { const l = X(P[0]), t = Y(PT), w = (P[1] - P[0]) * k, h = (PT - PB) * k; AR.rbox(c, l, t, w, h, 3, col); c.save(); AR.rbox(c, l, t, w, h, 3); c.clip(); c.fillStyle = AR.shade(col, -0.25); c.fillRect(l, t + h * 0.78, w, h); c.fillStyle = AR.shade(col, 0.38); c.fillRect(l + 2, t + 2, w - 4, Math.max(2, h * 0.04)); c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(l + w * 0.1, t + 4, Math.max(2, w * 0.08), h * 0.7); c.restore(); AR.rbox(c, l, t, w, h, 3, null, '#fff', 2); } }
-      K.txt(c, E, 'N', X((PL[0] + PL[1]) / 2), Y((PB + PT) / 2) + 1, { a: 'center', w: 800, c: '#fff' }); K.txt(c, E, 'S', X((PR[0] + PR[1]) / 2), Y((PB + PT) / 2) + 1, { a: 'center', w: 800, c: '#fff' });
-      c.save(); c.globalAlpha = 0.55; for (const y of [1.3, 2.0, 2.7]) { const a = X(PL[1]) + 4, b = X(PR[0]) - 4, h = nar ? 4 : 5; K.line(c, [[a, Y(y)], [b - h, Y(y)]], CY, 1.5, [5, 5]); K.poly(c, [[b, Y(y)], [b - 2 * h, Y(y) - h], [b - 2 * h, Y(y) + h]], CY); } c.restore();
       /* the voltage screen */
       const [l, r, b, t] = SC; K.box(c, X(l), Y(t), (r - l) * k, (t - b) * k, DARK, K.EDGE, 1.6); c.strokeStyle = 'rgba(140,170,220,.12)'; c.lineWidth = 1; c.beginPath(); for (let i = 1; i < 8; i++) { const x = X(l) + (r - l) * k * i / 8; c.moveTo(x, Y(t) + 2); c.lineTo(x, Y(b) - 2); } c.stroke();
       K.line(c, [[X(l) + 2, Y((t + b) / 2)], [X(r) - 2, Y((t + b) / 2)]], 'rgba(200,215,240,.35)', 1);
       K.txt(c, E, 'voltage', X(l) + 2, Y(t) - (nar ? 9 : 11), { s: 12, w: 600, c: MUTE }); },
     frame(c, E, S) {
-      const { X, Y, k, nar } = E, P = lay(E), u = since(this, S), t0 = u < 0 ? Infinity : S.now - u;
-      const th = tau => W0 * (tau + extra(tau - t0)), m = tau => 1 + ramp(tau - t0), q = th(S.now), mm = m(S.now), Vp = V0 * mm, Pw = Vp * Vp / (2 * RB), cq = Math.cos(q), sq = Math.sin(q);
-      /* the coil: its face is CW cos θ wide; the side nearer the viewer is drawn brighter and in front of the axle */
-      const xa = X(AX), w = CW * k * cq, yt = Y(CB1), yb = Y(CB0), near = sq * cq >= 0 ? xa - w : xa + w, far = sq * cq >= 0 ? xa + w : xa - w, cw = nar ? 3.2 : 4;
-      const side = (x, col) => { K.line(c, [[x, yt], [x, yb]], '#0a101d', cw + 2.4); K.line(c, [[x, yt], [x, yb]], col, cw); };
-      side(far, '#8a5a32');
-      K.box(c, xa - k * 0.08, Y(HUB), k * 0.16, Y(R2 - 0.35) - Y(HUB), '#8fa2c2', '#0a101d', 1.2);
-      for (const y of [yt, yb]) { K.line(c, [[xa - w, y], [xa + w, y]], '#0a101d', cw + 2.4); K.line(c, [[xa - w, y], [xa + w, y]], '#b8763f', cw); }
-      side(near, '#e09a58');
-      /* the crank on top */
-      const hx = xa + 0.75 * k * sq, hy = Y(HUB) + 0.14 * k * cq, hub = () => K.disc(c, xa, Y(HUB), nar ? 3.5 : 4.5, '#8fa2c2', '#0a101d', 1.2), knob = () => K.box(c, hx - k * 0.08, hy - k * 0.36, k * 0.16, k * 0.36, YE, '#0a101d', 1.2);
-      if (cq < 0) knob(); K.line(c, [[xa, Y(HUB)], [hx, hy]], '#0a101d', 6.4); K.line(c, [[xa, Y(HUB)], [hx, hy]], '#8fa2c2', 4); hub(); if (cq >= 0) knob();
-      /* slip rings, brushes, leads, the bulb and the charges (they swing by an amount in step with sin θ) */
-      for (const y of [R1, R2]) { c.beginPath(); c.ellipse(xa, Y(y), 0.42 * k, 0.13 * k, 0, 0, K.TAU); c.fillStyle = '#b8763f'; c.fill(); c.strokeStyle = '#0a101d'; c.lineWidth = 1.3; c.stroke(); K.box(c, X(AX + 0.4), Y(y) - 0.11 * k, 0.42 * k, 0.22 * k, '#4b5f80', K.EDGE, 1.2); }
-      const ls = P.L, sb = (ls[3] + ls[4]) / 2, br = k * 0.5, r = dotR(E); wires(c, E, P, [[sb - br, sb + br]]);
-      flow(c, E, P, [[-9, r + 2], [sb - br, sb + br], [P.tot - r - 2, P.tot + 9]], sq * k * 0.35);
-      const [bx, by] = P.at(sb); bulb(c, E, bx, by, br, 0.9 * Pw / 12);
+      const { X, Y, k, nar } = E, u = since(this, S), t0 = u < 0 ? Infinity : S.now - u;
+      const th = tau => W0 * (tau + extra(tau - t0)), m = tau => 1 + ramp(tau - t0), q = th(S.now), mm = m(S.now), Vp = V0 * mm, Pw = Vp * Vp / (2 * RB), sq = Math.sin(q);
+      /* the generator, with the wire to the bulb drawn at its own depth (behind the rings, brushes and crank); the charges swing by an amount in step with sin θ */
+      const G = gen(E), sw = 0.3 * sq, r = dotR(E), br = k * 0.5;
+      let bulbAt = null;
+      PotdArt.generator(c, G.cx, G.cy, G.a, { phi: q, I: 1, run: sw, crank: true, lead: (cc, side, pt, other) => { if (side !== 'L') return; const P = lay(E, other, pt, G), sb = (P.L[2] + P.L[3]) / 2;
+        wires(c, E, P, [[sb - br, sb + br]]); flow(c, E, P, [[-9, r + 6], [sb - br, sb + br], [P.tot - r - 6, P.tot + 9]], sw * G.a); bulbAt = P.at(sb); } });
+      if (bulbAt) bulb(c, E, bulbAt[0], bulbAt[1], br, 0.9 * Pw / 12);
       /* the voltage trace: the last 2 s, newest at the right */
       const [l, rr, b, t] = SC, x0 = X(l) + 3, x1 = X(rr) - 3, ym = Y((t + b) / 2), amp = (t - b) * k * 0.2, N = 160, pts = [];
       for (let i = 0; i <= N; i++) { const tau = S.now - 2 * (1 - i / N); pts.push([x0 + (x1 - x0) * i / N, ym - amp * m(tau) * Math.cos(th(tau))]); } K.line(c, pts, YE, nar ? 1.8 : 2.2);

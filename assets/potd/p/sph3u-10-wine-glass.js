@@ -16,14 +16,7 @@
     K.line(c, [[X(gx - 0.3 - w * 0.5), Y(0.55)], [X(gx - 0.36 - w * 0.5), Y(0.1)]], 'rgba(255,255,255,.55)', 2);
   }
   function stem(c, E, gx) { const K = E.K, { X, Y, k } = E; K.line(c, [[X(gx), Y(-0.95)], [X(gx), Y(BY + 0.06)]], K.EDGE, Math.max(3, 0.07 * k)); c.beginPath(); c.ellipse(X(gx), Y(BY + 0.05), 0.38 * k, 0.07 * k, 0, 0, K.TAU); c.fillStyle = 'rgba(190,220,255,.35)'; c.fill(); c.strokeStyle = K.EDGE; c.lineWidth = 1.6; c.stroke(); }
-  /* a bookshelf speaker seen from the front: a cabinet with a dark side band and a light top strip, feet, a woofer (steel rim, rubber surround,
-     cone with a ring and a dust cap) and a dome tweeter, drawn in the demos' flat two-tone style */
-  const cabinet = (c, x, t, b, w, k, Y) => { const AR = window.PotdArt, l = x - w / 2, h = b - t - 3;
-    for (const q of [0.2, 0.8]) AR.rbox(c, l + w * q - 4, b - 4, 8, 4, 1, '#1b2436');
-    AR.rbox(c, l, t, w, h, 4, '#34405a'); c.save(); AR.rbox(c, l, t, w, h, 4); c.clip(); c.fillStyle = '#28324a'; c.fillRect(l + w * 0.82, t, w, h); c.fillStyle = '#4e5d7c'; c.fillRect(l + 3, t + 2, w - 6, 2.2); c.restore(); AR.rbox(c, l, t, w, h, 4, null, '#dfe6f2', 1.6);
-    const wy = Y(-0.85), ty = Y(0.0), R = 0.32 * k, r2 = 0.14 * k;
-    AR.disc(c, x, wy, R + 1.5, '#aebacb', AR.INK, 1.2); AR.disc(c, x, wy, R - 1, '#0b1220'); AR.disc(c, x, wy, R * 0.8, '#3a4660', '#56637e', 1.2); AR.disc(c, x, wy, R * 0.55, null, '#2c3650', 1.2); AR.disc(c, x, wy, R * 0.28, '#56637e', AR.INK, 1); AR.disc(c, x - R * 0.1, wy - R * 0.1, R * 0.08, 'rgba(255,255,255,.35)');
-    AR.disc(c, x, ty, r2 + 1.5, '#aebacb', AR.INK, 1.2); AR.disc(c, x, ty, r2 - 0.5, '#1b2436'); AR.disc(c, x, ty, r2 * 0.55, '#8b9ab3', AR.INK, 1); AR.disc(c, x - r2 * 0.15, ty - r2 * 0.15, r2 * 0.18, 'rgba(255,255,255,.5)'); };
+  /* the speakers are the shared bookshelf speaker (PotdArt.speaker, front view): cabinet, feet, woofer with rim, surround, cone ring and dust cap, dome tweeter */
   Potd.add({
     id: 'sph3u-10-wine-glass', course: 'SPH3U', ch: 10, diff: 2, title: 'What shatters a wine glass',
     q: 'Which sound shatters its glass?', lede: 'Both glasses ring at 880 Hz when tapped. The left speaker plays a loud noise, the right one a softer 880 Hz note.',
@@ -34,7 +27,7 @@
     view: { x: [0, 10], y: [-3.2, 3.2], nar: { x: [0.25, 9.95], y: [-3.2, 3.2] } }, T, rate: 0.6, note: 'Wobble exaggerated',
     still(c, E) {
       const K = E.K, { X, Y, k } = E, bt = Y(BY); K.lab(c, E); K.bench(c, E, bt);
-      for (const j of [0, 1]) { const x = X(SX[j]), w = 0.9 * k; cabinet(c, x, Y(0.35), bt, w, k, Y);
+      for (const j of [0, 1]) { const x = X(SX[j]), w = 0.9 * k; window.PotdArt.speaker(c, x, bt, w, { h: bt - Y(0.35) });
         K.txt(c, E, j ? '880 Hz note' : 'Loud noise', x - w / 2, Y(1.75), { c: COL[j] }); stem(c, E, GX[j]); }
     },
     frame(c, E, S) {
