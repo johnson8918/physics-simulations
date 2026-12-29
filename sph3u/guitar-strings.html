@@ -24,8 +24,8 @@ html.full #hear{width:auto;flex:none}
 </style>
 </head>
 <body>
-<script src="../catalogue.js?v=88"></script>
-<script src="../assets/site.js?v=140"></script>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A guitar with six strings. A plucked string blurs, and a table gives each string’s tension, wave speed and frequency."></canvas></div>
@@ -77,7 +77,7 @@ html.full #hear{width:auto;flex:none}
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/strings.js?v=1"></script>
 <script src="../assets/guitar.js?v=9"></script>
-<script src="../assets/endings.js?v=1"></script>
+<script src="../assets/endings.js?v=2"></script>
 <script>
 {
 const { $, C, TAU, f, clamp, mix, fit, txt, tiles, unit, set, seg, loop, LS, LR } = Kit, Gt = Guitar, INK = Gt.INK;
@@ -314,13 +314,13 @@ function hit() {
 function verdict() {
   Game.done(J.won); J.st = 'end'; J.tries++;
   if (J.won) { J.done = J.i + 1; if (J.i === 5) { start(); return; } Game.say(`In tune! ${up(J.i)} is ready`, 'win'); return; }
-  const way = J.out > 0 ? 'sharp' : 'flat', far = Math.abs(J.out); Game.say(J.tries >= 3 ? `Still ${way}. Mr. Li puts on a new string` : `Ouch! ${far < 45 ? 'A little' : far < 250 ? 'Too' : 'Far too'} ${way}`, 'miss');
+  const way = J.out > 0 ? 'sharp' : 'flat', far = Math.abs(J.out); Game.say(J.tries >= 3 ? `Still ${way}. Mr. Li puts on a new string` : `Ouch! ${far < 45 ? 'A little' : far < 250 ? 'Too' : 'Far too'} ${way}`, 'miss'); if (J.tries >= 3) window.Over && Over.end({ won: false, after: Ends.after('guitar'), score: `You tuned ${J.done} of 6 strings.` });
 }
 /* the show: four bars in G and a last chord, written for this page. Seconds from the start */
 const BEAT = 60 / 132, CH = { G: [98, 123.47, 146.83, 196, 246.94, 392], D: [0, 110, 146.83, 220, 293.66, 369.99], C: [0, 130.81, 164.81, 196, 261.63, 329.63] }, BARS = ['G', 'D', 'C', 'D'], HITS = [[0, 1, 0.9], [1, 1, 0.7], [1.5, -1, 0.5], [2.5, -1, 0.5], [3, 1, 0.75], [3.5, -1, 0.5]], TOP = [[493.88, 0, 1.5], [587.33, 1.5, 1], [493.88, 2.5, 1.5], [440, 4, 1.5], [369.99, 5.5, 1], [440, 6.5, 1.5], [392, 8, 1.5], [329.63, 9.5, 1], [392, 10.5, 1.5], [440, 12, 1], [493.88, 13, 1], [440, 14, 1], [369.99, 15, 1], [392, 16, 4]];
 const TUNE = [...new Set([...CH.G, ...CH.D, ...CH.C, ...TOP.map(q => q[0])].filter(Boolean))], LEAD = 0.9, LASTS = LEAD + 16 * BEAT + 3.2;
 function start() {
-  J.st = 'gig'; J.t = 0; Game.say('All six in tune. The show is on!', 'win'); Sfx.play('cheer', { k: 0.8 });
+  J.st = 'gig'; J.t = 0; Game.say('All six in tune. The show is on!', 'win'); window.Over && Over.end({ won: true, after: LASTS, score: 'All 6 strings in tune.', label: J.show === 2 ? 'Play again' : 'Next show' }); Sfx.play('cheer', { k: 0.8 });
   BARS.forEach((c, b) => HITS.forEach(([at, d, k]) => { const l = CH[c].map((q, i) => ['g' + i, q]).filter(q => q[1]); Strings.strum(d > 0 ? l : l.slice(-4).reverse(), { after: LEAD + (b * 4 + at) * BEAT, gap: d > 0 ? 0.016 : 0.012, k, gain: 0.24 }); }));
   Strings.strum(CH.G.map((q, i) => ['g' + i, q]), { after: LEAD + 16 * BEAT, gap: 0.03, k: 1, gain: 0.36 }); TOP.forEach(([q, at]) => Strings.pluck('top', q, { after: LEAD + at * BEAT, k: 0.9, gain: 0.55 }));
   const l = []; for (let b = 0; b < 4; b++) { const r = { G: 49, D: 73.42, C: 65.41 }[BARS[b]]; for (let q = 0; q < 4; q++) { const t = LEAD + (b * 4 + q) * BEAT; l.push([t, q % 2 ? 'snare' : 'kick', 0, 1]); l.push([t, 'hat', 0, 1]); l.push([t + BEAT / 2, 'hat', 0, 0.6]); if (q === 2) l.push([t + BEAT / 2, 'kick', 0, 0.8]); l.push([t, 'bass', q === 3 ? r * 1.4983 : r, 1]); } } l.push([LEAD, 'crash', 0, 0.8], [LEAD + 16 * BEAT, 'crash', 0, 1], [LEAD + 16 * BEAT, 'kick', 0, 1], [LEAD + 16 * BEAT, 'bass', 49, 1.1]); Strings.band(l);

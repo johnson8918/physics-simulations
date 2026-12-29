@@ -14,8 +14,8 @@
 </head>
 <body>
 <script src="../assets/sports.js?v=1"></script>
-<script src="../catalogue.js?v=88"></script>
-<script src="../assets/site.js?v=140"></script>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
@@ -46,7 +46,7 @@
 <footer><p><b>In:</b> the ball drops through the hoop from above, before it touches the floor. <b>Perfect:</b> it goes in without touching the rim or the backboard. The player lets go at the top of the jump, so the jump adds height but no launch speed. Distances are measured from the ball. Hoop, ball and line are full FIBA size, with <span class="nb">g = 9.81 m/s²</span> and no air resistance.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=26"></script>
-<script src="../assets/endings.js?v=1"></script>
+<script src="../assets/endings.js?v=2"></script>
 <script>
 {
 Sfx.use('release', 'bounce', 'rim', 'board', 'swish', 'buzzer', 'claps', 'cheer', 'endpfft', 'pad');
@@ -179,7 +179,7 @@ let shot = null, t = 0, live = false, told = false, clock = 0, zoom = 0, left = 
 let at = 0, ready1 = true, waiting = false, hop = null;
 const set0 = () => ({ d: +$('bd').value, v: +$('bv').value, deg: +$('ba').value, h: +$('bh').value }), jump = h => Math.max(0, h - SET);
 const clear = () => { if (shot && live && !told && t > 0) tell(); Sfx.cut(); if (shot && told) past = past.concat(shot).slice(-3); shot = null; live = told = waiting = false; t = joyT = 0; };
-function tell() { told = true; if (!play) return; play = false; score.n++; R.left--; if (shot.made) { R.over = 'hit'; ended++; score.made++; if (R.left === BALLS - 1) first++; note(R.left === BALLS - 1 ? 'You made it with your first ball!' : `You made it on ball ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; note('That was your last ball. Try this spot again, or get a new one.'); } else note(`Not in. ${stock(R.left)} left.`); if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
+function tell() { told = true; if (!play) return; play = false; score.n++; R.left--; if (shot.made) { R.over = 'hit'; ended++; score.made++; if (R.left === BALLS - 1) first++; note(R.left === BALLS - 1 ? 'You made it with your first ball!' : `You made it on ball ${BALLS - R.left}!`); } else if (!R.left) { R.over = 'out'; ended++; note('That was your last ball. Try this spot again, or get a new one.'); window.Over && Over.end({ won: false, after: Ends.after('hoops'), fresh: 'ns', score: `Baskets made: ${score.made} of ${score.n}` }); } else note(`Not in. ${stock(R.left)} left.`); if (shot.perfect && shot.three) { score.perfect++; const k = [shot.v, shot.deg, shot.h, shot.dist]; if (!found.some(q => q.every((e, i) => Math.abs(e - k[i]) < 1e-9))) found = [k, ...found].slice(0, 5); } }
 $('go').onclick = () => { if (GameTab.on && R.over) return R.over === 'hit' ? fresh() : again(); clear(); waiting = true; };
 $('re').onclick = () => { Sfx.cut(); shot = null; live = told = waiting = false; t = joyT = 0; score = { n: 0, made: 0, perfect: 0 }; found = []; past = []; play = false; ended = first = 0; if (GameTab.on) again(); };
 /* the game picks the spot, always behind the line, and the release height. A round ends with a basket or when the balls run out */

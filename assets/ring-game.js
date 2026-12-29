@@ -351,7 +351,7 @@ window.RingGame = (() => {
   }
   function miss() {
     G.lives--; top(); Game.done(false); const drift = !G.F;
-    if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields, and out of control! New rings are ready.', 'miss'); clear(); buttons(); crash(); return; }
+    if (G.lives <= 0) { G.phase = 'over'; G.t = 0; say('Out of shields, and out of control! New rings are ready.', 'miss'); clear(); buttons(); crash(); window.Over && Over.end({ won: false, after: DOWN + 1 }); return; }
     G.phase = 'aim'; ui.box.classList.remove('fly'); look3('smile'); if (G.F) aF.scale.setScalar(0.94); G.pick = null; buttons();
     say(drift ? `No force: ${flowName(G.q.c)} along the field.` : `Pushed ${nb(WORD[G.F])}, into the ${G.F === G.q.s ? G.q.src : 'wall'}. Try again.`, 'miss');
   }
@@ -375,7 +375,7 @@ window.RingGame = (() => {
       /* the cushion, wire or coil of the next room that stands on the way in: it comes only when the ship is past */
       if (G.nextG && G.nextG !== 1) { const d = G.nextG.userData, p = d.pads[OPP[q.to]], gone = s - (SPAN - GATE); if (p) { p.visible = gone > 1.05; p.scale.setScalar(Math.max(0.01, soft(clamp((gone - 1.05) / 0.9)))); } if (d.source && d.q.s === OPP[q.to]) d.source.visible = gone > 1.62; if (d.name) d.name.visible = false; }
       if (u >= 1) { G.through = false; ship.position.copy(G.next); drop(G.roomG); G.at.copy(G.next); G.ring++; aF.visible = ui.wF.visible = false;
-        if (G.nextG === 1) { G.nextG = null; G.roomG = new THREE.Group(); G.phase = 'won'; G.t = 0; top(); burst(ship.position, V(0, 1, 0), 40, 4.5); Game.done(true); say(`Level ${G.level + 1} done, with ${G.lives} of ${LIVES} shields left! ${G.level < LEVELS.length - 1 ? 'Next: ' + LEVELS[G.level + 1].name + '.' : 'That was the last one.'}`, 'win'); Sfx.play('claps', { gain: 0.6 }); buttons(); }
+        if (G.nextG === 1) { G.nextG = null; G.roomG = new THREE.Group(); G.phase = 'won'; G.t = 0; top(); burst(ship.position, V(0, 1, 0), 40, 4.5); Game.done(true); say(`Level ${G.level + 1} done, with ${G.lives} of ${LIVES} shields left! ${G.level < LEVELS.length - 1 ? 'Next: ' + LEVELS[G.level + 1].name + '.' : 'That was the last one.'}`, 'win'); Sfx.play('claps', { gain: 0.6 }); buttons(); if (G.level === LEVELS.length - 1) window.Over && Over.end({ won: true, after: 2.6 }); }
         else { G.roomG = G.nextG; G.nextG = null; for (const p of Object.values(G.roomG.userData.pads)) { p.visible = true; p.scale.setScalar(1); } if (G.roomG.userData.source) { const d = G.roomG.userData; d.source.visible = true; d.name.visible = !d.hub; } const was = G.q.c; G.q = G.qNext; ask(); if (G.help) was !== G.q.c ? newHand() : newGrip(); } }
     } else if (G.phase === 'bump') {
       const T = 0.62, stop = GATE - 0.86; let s;

@@ -91,7 +91,7 @@ const LightsOut = (() => {
     G.a = val(); G.sel = -1; G.drag = null; const J = G.J = Cottage.judge(G.r, G.w, G.a); G.s = J.s; G.out = G.r.parts.map(() => false); G.st = 'fly'; G.t = 0; $('ggo').disabled = true; buttons(); Game.say(''); mood('watch'); Sfx.play('toggle', { k: 1 }); if (J.k === 'short') Sfx.play('snap', { k: 0.9 });
   }
   function finish() {
-    const J = G.J, won = G.won = J.k === 'win'; G.st = 'over'; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New storm' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); if (won) { Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); tiles(); }
+    const J = G.J, won = G.won = J.k === 'win'; G.st = 'over'; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New storm' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 4 }); if (won) { Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); tiles(); }
     const a = Cottage.R3(G.a), slip = (J.k === 'low' || J.k === 'high') && Cottage.slips(G.r).find(([, v]) => Math.abs(Cottage.R3(v) / a - 1) < 0.005), lamp = G.n === 3 && !won && Cottage.solve(G.r, G.w, Cottage.answer(G.r)), wired = lamp && !lamp.short && G.r.parts.every((p, i) => p.dim || Math.abs(lamp.V[i] / p.V - 1) < 0.02), sl = slip || wired && Cottage.slips(G.r).find(([, v]) => Math.abs(Cottage.R3(v) / a - 1) < 0.005);
     Game.say((won ? YES[G.n] : missed(J)) + (sl ? ' ' + HINT[sl[0]] : ''), won ? 'win' : 'miss'); buttons();
   }

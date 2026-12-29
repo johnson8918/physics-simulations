@@ -14,8 +14,8 @@
 </head>
 <body>
 <script src="../assets/sports.js?v=1"></script>
-<script src="../catalogue.js?v=88"></script>
-<script src="../assets/site.js?v=140"></script>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A golfer hits a ball on a hillside. In the game, a hole with a flag stands farther along the slope. Where the ball lands, its horizontal, vertical and along-the-slope distances are marked."></canvas></div>
@@ -47,7 +47,7 @@
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance and spin are ignored, so speeds stay at those of a chip or a pitch shot. At the top speed, air would make a real ball land roughly 15% shorter, and spin makes real golf balls lift and curve. The golfer is drawn larger than life, and the ball beside the golfer is about three times its true size. The hole is drawn 0.6 m wide, to show how close counts. A real one is about 0.11 m wide.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=26"></script>
-<script src="../assets/endings.js?v=1"></script>
+<script src="../assets/endings.js?v=2"></script>
 <script>
 {
 Sfx.use('swing', 'strike', 'turf', 'knock', 'endpop');
@@ -169,7 +169,7 @@ const an = n => (n === 8 || n === 11 || n === 18 ? 'an ' : 'a ') + n;
 const place = () => `The hole is ${RD.d} m from the tee, ${RD.b > 0 ? `up ${an(RD.b)}° slope` : RD.b < 0 ? `down ${an(-RD.b)}° slope` : 'on level ground'}.`, stock = n => n === 1 ? '1 ball' : n + ' balls';
 const tally = () => { $('score').textContent = `Holes made: ${hits} of ${ended}` + (first ? `, ${first} in one` : ''); };
 const missed = p => { const m = p.L - p.hole; return `${f(Math.abs(m), Math.abs(m) < 0.95 ? 2 : 1)} m ${m < 0 ? 'short of' : 'past'} the hole`; };
-const count = won => { air = false; if (won) { RD.over = 'hit'; hits++; ended++; if (RD.left === BALLS - 1) first++; say(RD.left === BALLS - 1 ? 'Hole in one!' : `In the hole on swing ${BALLS - RD.left}!`); } else if (!RD.left) { RD.over = 'out'; ended++; say(`${missed(shot)}. That was your last ball. Try this hole again, or get a new one.`); } else say(`${missed(shot)}. ${stock(RD.left)} left.`); tally(); };
+const count = won => { air = false; if (won) { RD.over = 'hit'; hits++; ended++; if (RD.left === BALLS - 1) first++; say(RD.left === BALLS - 1 ? 'Hole in one!' : `In the hole on swing ${BALLS - RD.left}!`); } else if (!RD.left) { RD.over = 'out'; ended++; say(`${missed(shot)}. That was your last ball. Try this hole again, or get a new one.`); window.Over && Over.end({ won: false, after: Ends.after('golf'), fresh: 'nh' }); } else say(`${missed(shot)}. ${stock(RD.left)} left.`); tally(); };
 /* a swing cut short by a slider or a tab still counts */
 const settle = () => { if (air) count(shot.won); };
 const again = () => { rest(); past = []; RD.left = BALLS; RD.over = ''; say(`${place()} You have ${stock(BALLS)}.`); };

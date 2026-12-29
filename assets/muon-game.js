@@ -260,7 +260,7 @@ function go() {
   }
 }
 function end() {
-  const m = J.m, r = J.r, won = r.won; if (!won) J.bad++; J.st = won ? 'won' : J.bad >= 3 ? 'out' : 'lost'; Game.done(won); Game.say(verdict(m, r), won ? 'win' : 'miss');
+  const m = J.m, r = J.r, won = r.won; if (!won) J.bad++; J.st = won ? 'won' : J.bad >= 3 ? 'out' : 'lost'; Game.done(won); Game.say(verdict(m, r), won ? 'win' : 'miss'); if (J.st === 'out') window.Over && Over.end({ won: false, after: Ends.after('goat') });
   lock(won || J.st === 'out'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = won ? 'Next round' : J.st === 'out' ? 'New muons' : 'Try again'; if (won) work(m); else $('gout').innerHTML = J.st === 'out' ? '<p class="note">That was the third try, so the next muons bring new numbers.</p>' : `<p class="note">${J.bad === 1 ? 'Two more tries' : 'One more try'} with these numbers.</p>`;
 }
 function verdict(m, r) {

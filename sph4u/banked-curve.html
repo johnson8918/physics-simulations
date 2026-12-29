@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=88"></script>
-<script src="../assets/site.js?v=140"></script>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A car seen from behind on a banked road, with its free-body diagram, a view from above and a scale of the speeds that hold the curve."></canvas></div>
@@ -64,7 +64,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=26"></script>
 <script src="../assets/game.js?v=9"></script>
-<script src="../assets/endings.js?v=1"></script>
+<script src="../assets/endings.js?v=2"></script>
 <script src="../assets/bank.js?v=13"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script>
@@ -219,7 +219,7 @@ function setOff() { J.st = 'drive'; J.q.off = J.v0; Game.say('Off you go!'); }
 const EVENTS = {
   crash(q) { const { side, k, i } = q.hit; if (!J.res[i]) { J.res[i] = side * 2; J.went[i] = q.v; } Game.say((side > 0 ? 'Into the rail! ' : 'Off the road! ') + (q.lost > 1 ? 'The pizza is ruined' : 'Half the pizza is gone'), 'miss'); if (side < 0) { Sfx.play('whump', { k, gain: 0.5 + 0.5 * k }); if (!J.lv) Sfx.play('gravel', { k: q.v / 60 }); } else if (k < 0.35) Sfx.play('clunk', { k, gain: 0.7 }); else { Sfx.play('bang', { k, gain: 0.5 + 0.5 * k }); Sfx.play('crunch', { k, gain: 0.6 * k }); } },
   home(q) { done(J.limit - q.clock, q.lost > 1); } };
-function done(left, mess) { J.st = 'end'; J.mess = mess; J.won = left >= 0 && !mess; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : mess ? 'Two crashes: the pizza is ruined' : left < -40 ? 'The pizza froze solid on the way' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); show(); $('ggo').focus({ preventScroll: true }); }
+function done(left, mess) { J.st = 'end'; J.mess = mess; J.won = left >= 0 && !mess; Game.done(J.won); Game.say(J.won ? 'Pizza delivered with ' + Math.floor(left) + ' s to spare!' : mess ? 'Two crashes: the pizza is ruined' : left < -40 ? 'The pizza froze solid on the way' : 'Late by ' + Math.ceil(-left) + ' s: the pizza is cold', J.won ? 'win' : 'miss'); if (J.won) Sfx.play('ding'); show(); $('ggo').focus({ preventScroll: true }); if (mess) window.Over && Over.end({ won: false, after: Ends.after('pizza', 8), fresh: 'gnew' }); }
 
 /* ---- the lever, beside the road: up for gas, down for brake. It springs back to the middle, where the car keeps its speed. The road leaves its place free */
 const gas = document.createElement('div'); gas.className = 'gas'; gas.hidden = true; gas.tabIndex = 0; gas.setAttribute('role', 'slider'); gas.setAttribute('aria-label', 'Gas and brake'); gas.setAttribute('aria-orientation', 'vertical'); gas.setAttribute('aria-valuemin', -100); gas.setAttribute('aria-valuemax', 100);

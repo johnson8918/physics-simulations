@@ -8,6 +8,8 @@ window.Ends = (() => {
   const spring = v => v <= 0 ? 0 : v >= 1 ? 1 : 1 - Math.exp(-6 * v) * Math.cos(v * 11);
   const E = { soft, at, spring, INK };
   /* seconds since key became true. Call it every frame */
+  /* for Over.end (over.js): true once the ending with this name has played, or if it never began (a slider cut the last shot short) */
+  E.after = (key, begin = 4) => t => clocks[key] ? clocks[key] > E[key].long + 0.4 : t > begin;
   const clocks = E.clocks = {}; E.time = (key, on, dt) => { if (!on) { clocks[key] = 0; return 0; } return clocks[key] = Kit.reduce ? 60 : (clocks[key] || 0) + Math.max(dt, 1e-4); };
   const seq = (x, q, close) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 6 ? x.bezierCurveTo(...p) : p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); if (close) x.closePath(); };
   const shape = (x, q, c, w = 1.6, e = INK) => { seq(x, q, true); x.lineJoin = 'round'; if (c) { x.fillStyle = c; x.fill(); } if (w) { x.strokeStyle = e; x.lineWidth = w; x.stroke(); } };

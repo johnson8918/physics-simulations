@@ -106,7 +106,7 @@ const WreckingBall = (() => {
   /* Try again before the picture has come to rest: the try counts, and its hint stays up */
   function again() { finish(); ready(true); }
   function finish() {
-    const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New site' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss');
+    const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New site' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 3.4 });
     if (won) Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); else Sfx.play('honk', { k: 0.8 }); const a = Wreck.R3(G.a), slip = !won && Wreck.slips(G.r).find(([, v]) => Math.abs(Wreck.R3(v) / a - 1) < 0.005), h = slip && HINT[slip[0]] && HINT[slip[0]][G.n]; Game.say((won ? YES[G.n] : missed(F)) + (h ? ' ' + h : ''), won ? 'win' : 'miss');
   }
 

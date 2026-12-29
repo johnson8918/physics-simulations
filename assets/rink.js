@@ -85,7 +85,7 @@ const RinkNight = (() => {
   /* Try again before the round has come to its end: the try counts, and its hint stays up */
   function again() { finish(); ready(true); }
   function finish() {
-    const J = G.J, won = G.won = J.k === 'win'; G.st = 'over'; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New season' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); const wet = G.n < 2 && J.k === 'low' && J.end.ice < 0.999 || G.n === 2 && J.k === 'high' && J.end.ice < 0.999 || G.n === 4 && J.k === 'high';
+    const J = G.J, won = G.won = J.k === 'win'; G.st = 'over'; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New season' : 'Next level' : 'Try again'; mood(won ? 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 3.4 }); const wet = G.n < 2 && J.k === 'low' && J.end.ice < 0.999 || G.n === 2 && J.k === 'high' && J.end.ice < 0.999 || G.n === 4 && J.k === 'high';
     if (won) { Sfx.play('claps', { gain: G.n === 4 ? 0.7 : 0.4 }); if (G.n !== 3) Sfx.play('horn', { gain: 0.5 }); } else if (wet) Sfx.play('splash', { gain: 0.8 }); else if (G.n === 3) Sfx.play('spray', { gain: 0.6 }); else Sfx.play('honk', { k: 0.8 });
     const a = Rink.R3(G.a), sl = !won && Rink.slips(G.r).find(([, v]) => Math.abs(Rink.R3(v) / a - 1) < 0.005); Game.say((won ? YES[G.n] : missed(J)) + (sl ? ' ' + HINT[sl[0]] : ''), won ? 'win' : 'miss');
   }

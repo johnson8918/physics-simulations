@@ -407,7 +407,7 @@ const WHY = {
 const lost = () => J.t > ({ way: T1 + 0.55, jam: T1 + 0.7, hot: T2 + 0.9 }[J.r.what] || T2 + (J.hear || 1) + 0.35);
 function end(early) {
   if (!early && J.early) { J.st = J.early; J.early = ''; return; }
-  const m = J.m, r = J.r; if (!r.won) J.bad++; const again = m.k === 'way', st = r.won ? 'won' : J.bad >= 3 || again ? 'out' : 'lost'; if (early) J.early = st; else J.st = st; Game.done(r.won); Game.say(r.won ? m.k === 'way' ? 'The cone pushes out, and the song starts!' : `Just right! The coil pushes with ${f3(r.F)} N` : WHY[r.what](r, m), r.won ? 'win' : 'miss');
+  const m = J.m, r = J.r; if (!r.won) J.bad++; const again = m.k === 'way', st = r.won ? 'won' : J.bad >= 3 || again ? 'out' : 'lost'; if (early) J.early = st; else J.st = st; Game.done(r.won); Game.say(r.won ? m.k === 'way' ? 'The cone pushes out, and the song starts!' : `Just right! The coil pushes with ${f3(r.F)} N` : WHY[r.what](r, m), r.won ? 'win' : 'miss'); if (st === 'out' && !again) window.Over && Over.end({ won: false, after: Ends.after('ears', 9) });
   lock(st !== 'lost'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = r.won ? 'Next speaker' : st === 'out' ? again ? 'New magnet' : 'New numbers' : 'Try again';
   if (r.won) work(m); else $('gout').innerHTML = `<p class="note">${st === 'out' ? again ? 'The next magnet may be the other way around.' : 'That was the third try, so the next speaker brings new numbers.' : J.bad === 1 ? 'Two more tries with these numbers.' : 'One more try with these numbers.'}</p>`;
 }

@@ -14,8 +14,8 @@
 <style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
 </head>
 <body>
-<script src="../catalogue.js?v=88"></script>
-<script src="../assets/site.js?v=140"></script>
+<script src="../catalogue.js?v=89"></script>
+<script src="../assets/site.js?v=141"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two teams, Team A and Team B, pull on one rope on a gym floor. Arrows show the pull of the rope and the friction on each team."></canvas></div>
@@ -60,7 +60,7 @@
 <footer><p>Uses g = 9.81 m/s². The rope is light and doesn’t stretch, so it pulls equally hard on both teams, and they move together.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=26"></script>
-<script src="../assets/levels.js?v=2"></script>
+<script src="../assets/levels.js?v=3"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/tug.js?v=7"></script>
 <script>
@@ -231,7 +231,7 @@ function judge() {
   const { A, n, q } = J, B = J.B, ratio = A.max / B.max; let ok = false, t = '';
   if (n < 2) { ok = J.fall >= 0 && J.who === 1 && !A.slip && ratio <= 1.05 + 1e-9; t = ok ? 'By a hair! Mr. Li is in the poutine' : J.who === 0 && J.fall >= 0 ? (ratio > 0.95 ? 'So close: your team slipped just before his' : 'Your team slipped first: his F_s,max is higher') : ratio < 1.12 ? 'You won, but a little too easily. Rematch!' : 'Far too easy. Mr. Li wants a rematch!'; }
   else { const ft = J.ft; if (A.slip) t = 'Everybody slipped: you pushed harder than your own soles can hold'; else if (J.fall < 0) t = 'Nobody moved: static friction matched the push'; else if (n === 2) { ok = true; t = 'Splat! Mr. Li is in the poutine'; } else { const e = J.at - q.t; ok = Math.abs(e) <= 0.1; t = ok ? 'Ding, splat! Right at the bell' : e > 0 ? 'The bell rang ' + (e < 0.35 ? 'just before' : 'well before') + ' he landed' : 'He landed ' + (e > -0.35 ? 'just before' : 'well before') + ' the bell'; } }
-  J.won = ok; J.st = 'end'; if (J.early) J.early = false; else Game.done(ok); if (ok && n === 3) t += '. You win the match!'; Game.say(t.replace('F_s,max', 'friction limit'), ok ? 'win' : 'miss'); if (ok) Sfx.play('claps', { gain: 0.9 });
+  J.won = ok; J.st = 'end'; if (J.early) J.early = false; else Game.done(ok); if (ok && n === 3) { t += '. You win the match!'; window.Over && Over.end({ won: true, after: 3 }); } Game.say(t.replace('F_s,max', 'friction limit'), ok ? 'win' : 'miss'); if (ok) Sfx.play('claps', { gain: 0.9 });
 }
 const SLIDE = { sock: 'glide', dress: 'drag', run: 'rubber', sole: 'rubber' };
 function draw(dt) {

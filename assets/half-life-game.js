@@ -291,7 +291,7 @@ function go() {
   J.r = R.judge(J.n, J.set, J.at, J.stamp); J.st = 'run'; J.t = 0; J.seen = -1; J.long = 3; $('gd').disabled = $('ggo').disabled = $('gnew').disabled = $('gst').disabled = true; Game.say('The visitors are coming in...'); if (sfx) sfx.ready(0.1); $('gout').textContent = '';
 }
 function end() {
-  const r = J.r, f = J.set[J.stamp], won = r.won; if (!won) J.bad++; J.st = won ? 'won' : J.bad >= 3 ? 'out' : 'lost'; Game.done(won);
+  const r = J.r, f = J.set[J.stamp], won = r.won; if (!won) J.bad++; J.st = won ? 'won' : J.bad >= 3 ? 'out' : 'lost'; Game.done(won); if (J.st === 'out' || won && J.n === 3) window.Over && Over.end({ won, after: won ? 3 : Ends.after('museum') });
   const off = r.off === 1 ? 'one of the dates is off' : `${['', '', 'two', 'three', 'all four'][r.off]} of the dates are off`.replace('all four of the', 'all four');
   Game.say(won ? f.win : r.right || r.off > 1 ? off[0].toUpperCase() + off.slice(1) : r.off ? `Find ${J.stamp + 1} is real, and ${off}` : `Your dates are right, but find ${J.stamp + 1} is real`, won ? 'win' : 'miss');
   J.li = won ? f.li : r.off === 0 ? Game.pick(REAL) : Game.pick(MISS); if (won) { J.sel = J.stamp; play('whump', { k: 0.7 }); }

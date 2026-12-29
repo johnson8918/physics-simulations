@@ -128,7 +128,7 @@
     else if (J.st === 'land') { const w = J.r.won; if (!J.told && J.t > (w ? 0.55 : 0.2)) { J.told = 1; finish(); } if (J.t > (w ? 1.7 : 0.2)) J.over = true; }
   }
   function finish() {
-    const l = J.l, r = J.r; J.won = r.won; Game.done(r.won); const off = f(Math.abs(r.x), 0);
+    const l = J.l, r = J.r; J.won = r.won; Game.done(r.won); if (r.won && J.n === 2 && !J.lap) window.Over && Over.end({ won: true, after: 3.4 }); const off = f(Math.abs(r.x), 0);
     if (r.won) return Game.say(J.n === 2 && !J.lap ? 'Right on the X! Three orders saved, and not a drop spilled.' : l.kind === 'area' ? 'Soft landing! Not a drop of coffee spilled.' : 'Right on the X, with hot pizza and a full mug!', 'win');
     Game.say((l.kind === 'open' ? r.how === 'river' ? `He drifted ${off} m too far, into the Rideau. ` : `He landed ${off} m short, on the geese’s lunch. ` : r.how === 'spill' ? `${f(r.v)} m/s is too fast: he’s wearing his coffee! ` : `At ${f(r.v)} m/s, he drifted into the Rideau. `) + hint(l.kind), 'miss');
   }
