@@ -11,21 +11,21 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-title" content="Physics sims">
 <link rel="stylesheet" href="../assets/sim.css?v=9">
-<style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}.legs{display:grid;gap:10px}.leg2{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;border:0;margin:0;padding:0}.leg2 legend{padding:0;font-weight:800;font-size:15px}.leg2 legend small{font-weight:600;font-size:14px;color:var(--mute)}@media(max-width:380px){.leg2{gap:2px 10px}}@media(max-width:560px){.ds>.ctl.ty-on>.ty-h::after{content:none}}@media(max-width:380px){.ds>.ctl>label{font-size:12.5px!important}}html.full.bare .panel .ask{flex:1 1 260px;max-width:480px}.ask{display:grid;gap:4px;border-left:4px solid var(--acc);padding:2px 0 2px 12px}.panel .ask p{margin:0}.ask .q{font-size:20px;line-height:1.25;font-weight:800}.ask .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
+<style>.tile .dir{display:block;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}.legs{display:grid;gap:10px}.leg2{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;border:0;margin:0;padding:0}.leg2 legend{padding:0;font-weight:800;font-size:15px}.leg2 legend small{font-weight:600;font-size:14px;color:var(--mute)}@media(max-width:380px){.leg2{gap:2px 10px}}@media(max-width:560px){.ds>.ctl.ty-on>.ty-h::after{content:none}}@media(max-width:380px){.ds>.ctl>label{font-size:12.5px!important}}html.full.bare .panel .ask{flex:1 1 260px;max-width:480px}.ask{display:grid;gap:4px;border-left:4px solid var(--acc);padding:2px 0 2px 12px}.panel .ask p{margin:0}.ask .q{font-size:20px;line-height:1.25;font-weight:800}.ask .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.gdir{display:grid;gap:8px}#gquad button{font-size:15px;padding:0 2px;white-space:nowrap}</style>
 </head>
 <body>
-<script>window.INTRO = { t: 'Double Yellow', c: '#8fd0ff', e: 'light', goal: 'Get Mr. Li from the café to school before the bell. Every level takes two steps.', steps: ['Read the question and what you know, and <b>tap the equation</b> that fits each step.', 'Work out the answer, then type it in or use the slider.', 'Press the button and watch. A goose has plans for his lunch.'] };</script>
-<script src="../catalogue.js?v=94"></script>
-<script src="../assets/site.js?v=158"></script>
+<script>window.INTRO = { t: 'Coffee Drone', c: '#8fd0ff', e: 'mug', goal: 'Fly the drone from the café to the right place. Every level is on the same map, and every answer has a direction.', steps: ['Read the question and what you know. Split the vectors into <b>east and north parts</b>.', 'Set the size and the direction of your answer. Type them in or use the sliders.', 'Send the drone. It flies exactly what you set. You get three coffees per level.'] };</script>
+<script src="../catalogue.js?v=95"></script>
+<script src="../assets/site.js?v=160"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A school hallway from above. Mr. Li walks along it, turns a corner and walks on. Under the map are a graph of distance and the size of his displacement, and a graph of average speed and the size of his average velocity."></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
-      <p><b>Predict</b> <span>A car speeds up, then brakes. Can one of the five key equations cover the whole trip?</span></p>
-      <p><b>Try</b> <span>Sketch the velocity–time graph of each part first. What do the two parts share?</span></p>
-      <p><b>Explain</b> <span>A quadratic gives two times. What would Mr. Li be doing at the time you reject?</span></p>
+      <p><b>Predict</b> <span>He drives a curve at a constant speed. Is his acceleration zero?</span></p>
+      <p><b>Try</b> <span>Sketch the vectors tip to tail first. Which way does the unknown one point, roughly?</span></p>
+      <p><b>Explain</b> <span>Why can you work out the east parts and the north parts on their own?</span></p>
       </div>
       <div class="forS">
       <p><b>Predict</b> <span>Mr. Li walks 8 m, turns a corner and walks 8 m more. For which corner is his displacement also 8 m?</span></p>
@@ -38,12 +38,12 @@
     <h1>Displacement around a corner</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
-    <p class="note">Mr. Li drives from the café to school with his coffee on the roof. Every level takes two steps. Forwards is the positive direction.</p>
-    <div class="seg" id="gseg" role="group" aria-label="Level"><button data-v="0" aria-label="Level 1, the drone">1</button><button data-v="1" aria-label="Level 2, speed up and stop">2</button><button data-v="2" aria-label="Level 3, cruise and ease off">3</button><button data-v="3" aria-label="Level 4, gas, then brake">4</button><button data-v="4" aria-label="Level 5, the sticky note">5</button><button data-v="5" aria-label="Level 6, the geese">6</button><button data-v="6" aria-label="Level 7, the goose with his lunch">7</button></div>
+    <p class="note">A drone brings Mr. Li his coffee. It leaves from the café and flies the answer you set. You get three coffees per level. East is to the right, and north is up.</p>
+    <div class="seg" id="gseg" role="group" aria-label="Level"><button data-v="0" aria-label="Level 1, displacement">1</button><button data-v="1" aria-label="Level 2, average velocity">2</button><button data-v="2" aria-label="Level 3, average acceleration">3</button><button data-v="3" aria-label="Level 4, the tilted drone">4</button><button data-v="4" aria-label="Level 5, a curved path">5</button><button data-v="5" aria-label="Level 6, the goose with his lunch">6</button></div>
     <div class="ask"><p class="note" id="gstory"></p><p class="q" id="gq"></p></div>
-    <div class="ctl" id="gdc"><label for="gd"><span id="gdn">Displacement</span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="0" max="1000" step="5" value="0"></div>
-    <div class="ctl" id="gac" hidden><label for="ga"><span id="gan">Acceleration</span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0.5" max="8" step="0.05" value="0.5"></div>
-    <div class="ctl" id="gtc" hidden><label for="gt"><span id="gtn">Time</span> <output id="gto"></output></label><input type="range" id="gt" autocomplete="off" min="0.5" max="12" step="0.05" value="0.5"></div>
+    <div class="ctl"><label for="gs"><span id="gsn">Size</span> <output id="gso"></output></label><input type="range" id="gs" autocomplete="off" min="0" max="1000" step="5" value="0"></div>
+    <div class="gdir"><div class="seg" id="gquad" role="group" aria-label="Which way the direction points"><button aria-pressed="true" aria-label="From east toward north">[E θ N]</button><button aria-pressed="false" aria-label="From west toward north">[W θ N]</button><button aria-pressed="false" aria-label="From west toward south">[W θ S]</button><button aria-pressed="false" aria-label="From east toward south">[E θ S]</button></div>
+    <div class="ctl"><label for="gh"><span>Direction, angle <span class="v2">θ</span></span> <output id="gho"></output></label><input type="range" id="gh" autocomplete="off" min="0" max="90" step="1" value="0"></div></div>
     <div class="row"><button class="btn acc" id="ggo" style="flex:1">Drive</button><button class="btn" id="gnew" style="flex:1">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
     </div>
@@ -66,18 +66,20 @@
     </div>
   </div>
 </section>
-<footer><p>The map is to scale, but he is drawn larger than life. East is to the right and north is up. He changes speed and direction in an instant here. A real person needs a moment for both.<span class="forG" hidden> In the game, the roads are to scale, and the cars, lights and geese are drawn larger than life. The front bumper marks his position in the car, and the front wheel on his scooter. Real reaction times are longer for a tired driver.</span></p></footer>
+<footer><p>The map is to scale, but he is drawn larger than life. East is to the right and north is up. He changes speed and direction in an instant here. A real person needs a moment for both.<span class="forG" hidden> In the game, the roads and distances are to scale, and the car, the drone and the goose are drawn larger than life. A real drone also needs a moment to reach its speed.</span></p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=27"></script>
-<script src="../assets/levels.js?v=12"></script>
+<script src="../assets/levels.js?v=13"></script>
 <script src="../assets/game.js?v=9"></script>
-<script src="../assets/scooter.js?v=10"></script>
+<script src="../assets/people.js?v=9"></script>
 <script src="../assets/goose.js?v=6"></script>
 <script src="../assets/walker.js?v=5"></script>
 <script src="../assets/street.js?v=4"></script>
-<script src="../assets/detours.js?v=1"></script>
-<script src="../assets/yellow-light.js?v=9"></script>
-<script src="../assets/double-yellow.js?v=4"></script>
+<script src="../assets/detours.js?v=3"></script>
+<script src="../assets/yellow-light.js?v=11"></script>
+<script src="../assets/aerial.js?v=1"></script>
+<script src="../assets/coffee-endings.js?v=1"></script>
+<script src="../assets/coffee-drone.js?v=1"></script>
 <script>
 {
 const { $, C, f, clamp, mix, fit, back, txt, rr, line, arrow, sym, disc, axes, tiles, unit, set, refill, loop, reduce, LR, LS } = Kit, D = Math.PI / 180, TAU = Math.PI * 2, M = 12, INK = '#14202e';
@@ -89,23 +91,8 @@ const vec = (v, d, u, n = 1) => unit(f(v, n), u) + `<span class="dir">${d || '&n
 for (const i of ['v1', 't1', 'th', 'v2', 't2']) $(i).addEventListener('input', () => { t = i === 'th' ? 1e9 : 0; on = i !== 'th'; });
 $('go').onclick = () => { if (t >= walk().T) t = 0; on = !on; }; $('re').onclick = () => { t = 0; on = false; }; $('tm').oninput = () => { t = +$('tm').value; on = false; };
 window.PageState = () => { const a = [t, on]; return () => { [t, on] = a; }; };
-DoubleYellow.setup();
-/* a thick arrow with one even outline */
-function vector(x, p, q, col, w) {
-  const L = Math.hypot(q[0] - p[0], q[1] - p[1]), h = Math.min(w * 3.8, L * 0.6), z = Math.min(w * 1.75, L * 0.3), r = w / 2; x.save(); x.translate(...p); x.rotate(Math.atan2(q[1] - p[1], q[0] - p[0]));
-  x.beginPath(); [[0, -r], [L - h, -r], [L - h, -z], [L, 0], [L - h, z], [L - h, r], [0, r]].forEach((v, i) => i ? x.lineTo(...v) : x.moveTo(...v)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = col; x.fill(); x.restore();
-}
-/* Mr. Li from above, k pixels to a metre of his own size. a: which way his shoulders point, hd his head and ft his feet. w: how far he has walked, or null when he stands */
-function top(x, px, py, k, a, w, hd = a, ft = a) {
-  const e = Math.max(1.1, k * 0.03), s = w === null ? 0 : Math.sin(w / 0.62 * Math.PI), oval = (u, v, p, q, c, g = 0, lw = e) => { x.beginPath(); x.ellipse(u * k, v * k, p * k, q * k, g, 0, TAU); x.fillStyle = c; x.fill(); x.strokeStyle = INK; x.lineWidth = lw; x.stroke(); };
-  x.save(); x.translate(px, py); x.fillStyle = 'rgba(10,25,40,.3)'; x.beginPath(); x.ellipse(k * 0.05, k * 0.07, k * 0.3, k * 0.32, 0, 0, TAU); x.fill(); x.rotate(-ft);
-  for (const i of [1, -1]) oval(0.05 + 0.22 * s * i, 0.12 * i, 0.15, 0.062, '#8a4f28'); /* shoes */ x.rotate(ft - a);
-  for (const i of [1, -1]) { const q = -s * i; oval(0.1 * q + (i > 0 ? 0.14 : 0), 0.25 * i, 0.13, 0.066, '#3e495a'); const U = 0.1 * q + 0.13 + (i > 0 ? 0.14 : 0); oval(U, 0.24 * i, 0.05, 0.05, '#f0bd93');
-    /* his coffee is in this hand, so it goes where the hand goes: the cup in front of the palm, held between a thumb and a finger */
-    if (i > 0) { const C = U + 0.09, l = e * 0.75; oval(C, 0.235, 0.088, 0.088, '#fff', 0, l); oval(C, 0.235, 0.054, 0.054, '#7b4a28', 0, l * 0.6); oval(U + 0.035, 0.162, 0.05, 0.024, '#f0bd93', -0.15, l * 0.8); oval(U + 0.035, 0.31, 0.05, 0.024, '#f0bd93', 0.15, l * 0.8); } }
-  oval(0, 0, 0.15, 0.27, '#4a5568'); x.rotate(a - hd); oval(0.045, 0, 0.13, 0.125, '#f0bd93'); oval(0, 0, 0.15, 0.142, '#1a1f28'); x.strokeStyle = '#55617a'; x.lineWidth = e; for (const v of [-0.05, 0.02]) { x.beginPath(); x.moveTo(-0.08 * k, v * k); x.quadraticCurveTo(0, (v - 0.03) * k, 0.08 * k, v * k); x.stroke(); }
-  x.restore();
-}
+CoffeeDrone.setup();
+const { vector, man: top } = Aerial;
 loop((dt, now) => {
   if (Game.on) return Game.draw(now * 1000);
   const { x, W, H, nar } = fit($('view'), 0.76, 1.04, 610), w = walk(); if (on) t += dt; if (t >= w.T) { t = w.T; on = false; }

@@ -42,7 +42,7 @@ const YellowLight = (() => {
 
   /* ---------- the rounds */
   const F = ' [forwards]', B = ' [backwards]', R = (a, b, s) => Game.rnd(a, b, s);
-  /* the Grade 12 page (double-yellow.js) brings its own levels: setup({ levels, end, aria }). A level there answers for itself: slips, miss, tol, plan, no, yes, going, ctl, scene, axes, shape, lines, sounds, over */
+  /* another page can bring its own levels: setup({ levels, end, aria }). A level there answers for itself: slips, miss, tol, plan, no, yes, going, ctl, scene, axes, shape, lines, sounds, over */
   let BOOK = {}; const own = () => LV[G.n], ID = { a: 'ga', d: 'gd', t: 'gt' };
   let LV = [
     { eq: 0, ask: 'd', L: 500, max: 500, step: 5, btn: 'Find the coffee', name: 'his coffee fell off! Calculate his displacement from home', q: 'Calculate his displacement from home.', /* the story, in short lines. 1 and 2 are the arrows on the road */ tale: r => [`He drives ${r.far} m [forwards] to the parking lot.`, 'His coffee is gone! He drives back until he reaches it.', `His odometer now shows ${r.d} m.`], deal() { const far = R(300, 460, 10), c = R(110, 250, 5); return { far, c, d: far + far - c, truth: c, ok: far - c >= 90 && Math.abs(far - 2 * c) > 25 }; }, rows: r => [['d', '', 0, `= ${r.d} m`, 'Total distance driven'], ['', '', -1, `${r.far} m${F}`, 'Parking lot'], ['Δd', '', 1, 0, 'Displacement']] },
@@ -289,7 +289,7 @@ const YellowLight = (() => {
     const asks = r.ask === 'd', num = asks ? f(v, v % 1 && Math.abs(v * 10 % 1) > 1e-6 ? 2 : 1) + ' m' : ''; if (r.n === 2 || r.n === 5) cone(x, px(r.L - v), foot, k * 0.8);
     const yd = top + h - (nar ? 11 : 15); if (!Z) { if (asks) span(x, r.n === 3 ? px(r.L - v) : px(r.L - v), Lx, yd, s, [['Δd', '', 1], ' = ' + num], '#ffd60a', W); else if (r.d) span(x, px(r.L - r.d), Lx, yd, s, [['Δd', '', 1], ' = ' + f(r.d) + ' m'], '#fff', W); }
     /* the car. Its wheels roll as far as it goes */
-    if (J) { Detour.back(x, J, now); const o = Detour.car(J, now); car(x, J.nose, gy, k, { ...o, turn: o.turn === undefined ? dist * V.m / k : (J.nose - px(w.x) + dist * V.m) / k, cup: (...q) => cupOn(...q) }); Detour.front(x, J, now); x.restore(); Detour.gap(x, gapWords(miss(r, v)), nar, top); return; }
+    if (J) { Detour.back(x, J, now); const o = Detour.car(J, now); car(x, J.nose, gy, k, { ...o, turn: o.turn === undefined ? dist * V.m / k : (J.nose - px(w.x) + dist * V.m) / k, cup: (...q) => Detour.cup(q, J, now, cupOn) }); Detour.front(x, J, now); x.restore(); Detour.gap(x, gapWords(miss(r, v)), nar, top); return; }
     const hard = lost ? clamp(1 - G.end * 2, 0, 1) : 0, braking = (w.a < 0 && G.st === 'drive') || stopped || lost, bob = G.st === 'drive' && !reduce ? 0.006 * Math.sin(now * 26) : 0, cup = q => lost && r.n !== 6 ? spill(...q, G.end) : lost && inn ? 0 : cupOn(...q);
     car(x, px(w.x), gy, k, { turn: dist * V.m / k, brake: braking, bob, moose: inn, mood: lost ? r.n === 6 ? 'hush' : G.end < 1.3 ? 'wow' : 'ouch' : over ? 'glee' : G.st === 'drive' && r.n === 6 ? 'wow' : '', cup: (...q) => { cup(q); if (inn) mooseTop(q[0], q[1], q[2], q[3], q[4], inn); } });
     /* his velocity and acceleration, as arrows over the car */
