@@ -120,8 +120,8 @@ const HammerThrow = (() => {
   function above(x, W, top, h, nar, now) {
     const r = G.r, p = own(), v = place(x, r, W, h, nar), m = v.m, val = +$(ID[r.ask]).value, live = G.st !== 'set', V = live ? G.val : val, F = live ? G.film : null, L = land(r, V), a0 = r.ask === 'a' ? V : r.a, wind = G.st === 'wind', spin = wind || G.st === 'spin', q0 = now0(), hold = G.st === 'hold', air = G.st === 'fly', over = G.st === 'over', s = nar ? 13 : 16;
     const ang = spin ? a0 - F.rem - q0.left : a0, T = r.ask === 'T' ? V : r.T, z = 1 + (nar ? 1.05 : 0.85) * G.cam, P = (a, b) => [v.ox + a * m, v.oy - b * m], on = q => [Math.cos(q * D), Math.sin(q * D)], fx = clamp(v.ox + 0.6 * m * on(a0 + 90)[0], W / 2 / z, W - W / 2 / z), fy = clamp(v.oy - 0.8 * m, h / 2 / z, h - h / 2 / z), qx = mix(W / 2, fx, G.cam), qy = mix(h / 2, fy, G.cam);
-    x.save(); x.beginPath(); x.rect(0, top, W, h); x.clip(); x.translate(0, top); x.translate(W / 2, h / 2); x.scale(z, z); x.translate(-qx, -qy);
-    x.drawImage(Game.sheet(x, 'htg', [r.n, r.r, r.d, r.p, W, h, v.ox].join(), W * 2, h * 2, c => { c.scale(2, 2); grass(c, W, h, v, r); }), 0, 0, W, h);
+    const field = Game.sheet(x, 'htg', [r.n, r.r, r.d, r.p, W, h, v.ox].join(), W * 2, h * 2, c => { c.scale(2, 2); grass(c, W, h, v, r); }); /* before the zoom, so it is painted once and not again at every step of the zoom */
+    x.save(); x.beginPath(); x.rect(0, top, W, h); x.clip(); x.translate(0, top); x.translate(W / 2, h / 2); x.scale(z, z); x.translate(-qx, -qy); x.drawImage(field, 0, 0, W, h);
     const rel = [r.r * on(a0)[0], r.r * on(a0)[1]], ring = ringAt(r), sim = spin ? F.rem / 360 * T : 0, gone = air ? G.t : over ? L.t : 0;
     /* the ring, on the grass or behind the goose */
     if (r.w) { const wx = r.s * r.w * (live ? spin ? -sim : gone : -F0(r)); x.save(); dash(x, [P(0, r.r + 0.5), P(0, r.y + r.R + 0.35)], '#fff', 2.4 / Math.sqrt(z)); x.restore(); Props.towed(x, ...P(wx, r.y), r.R * m, r.s, r.s * wx / r.R); }
