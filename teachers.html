@@ -103,6 +103,7 @@ function words(s) {
 }
 /* the sheets to print, from assets/sheets.js. An investigation is about the simulation, so it shows in Education mode */
 function sheets(s) {
+  if (games) return ''; /* the worksheets and labs are about the simulations, never the games */
   const k = s.page.split('/').pop().replace('.html', ''), two = s.sports ? s.sports.map(q => [q[0], q[1].toLowerCase()]) : !games && SHEETS.sides[k], i = !games && !two && SHEETS.investigations[k], name = esc(games ? s.play || s.title : s.demo || s.title);
   const a = (url, icon, words, c = '') => `<a${c} href="${esc(url)}" target="_blank" rel="noopener" aria-label="${words}: ${name}, opens in a new tab">${SHEETS[icon]}${words}</a>`;
   const all = (i ? a(SHEETS.pdf(i.sheet), 'clip', 'Investigation lab', ' class="i"') + (i.lab ? a(SHEETS.pdf(i.lab), 'clip', 'Longer lab' + (i.minutes ? `, ${i.minutes} min` : '')) : '') : '') + (two ? (games ? [] : two).map(q => a(SHEETS.pdf(SHEETS.investigations[q[0]].sheet), 'clip', 'Lab: ' + q[1], ' class="i"')).join('') + two.map(q => a(SHEETS.worksheet(q[0], s.course, games), 'print', 'Worksheet: ' + q[1])).join('') : SHEETS.worksheets.includes(k) ? a(SHEETS.worksheet(k, s.course, games), 'print', 'Worksheet') : '');
