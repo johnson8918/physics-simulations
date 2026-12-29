@@ -32,12 +32,12 @@ const Scooter = (() => {
       [['#c9705f', 0.15, 0.17], ['#d0ae5f', 0.12, 0.21], ['#6aa58e', 0.16, 0.15], ['#8fb3d1', 0.13, 0.2]].reduce((q, [k, bw, bh]) => { box(x, q, b + h * 0.33 - bh * h - 1, bw * w * 1.15, bh * h, 0.8, k, 0); return q + bw * w * 1.15 + 0.9; }, a + 4 * z);
       poly(x, [[a + w * 0.28, b + h * 0.4], [a + w * 0.72, b + h * 0.4], [a + w * 0.84, b + h * 0.76], [a + w * 0.16, b + h * 0.76]], '#bd7355', 0); mark(x, [[a + w * 0.5, b + h * 0.42], [a + w * 0.5, b + h * 0.75]], '#8d523a', 1); box(x, a + w * 0.2, b + h * 0.82, w * 0.6, h * 0.09, 2, '#d7dfe2', 0);
       /* the door, swung out toward us */
-      flat(x, [[a, b + 1], [a - w * 0.42, b - 3 * z], [a - w * 0.42, b + h + 5 * z], [a, b + h - 1]], dark(c, 0.9)); box(x, a - w * 0.33, b + h * 0.12, w * 0.22, h * 0.16, 0.5, '#dfe5e6', 0); dot(x, a - w * 0.22, b + h * 0.19, 1.8 * z, '#c9705f', 0); mark(x, [[a - w * 0.33, b + h * 0.36], [a - w * 0.12, b + h * 0.35]], '#d0ae5f', 2 * z); return;
+      { const d = a + w, s = w * 0.36; flat(x, [[d, b + 1], [d + s, b - 3 * z], [d + s, b + h + 5 * z], [d, b + h - 1]], dark(c, 0.9)); box(x, d + s * 0.24, b + h * 0.12, s * 0.5, h * 0.16, 0.5, '#dfe5e6', 0); dot(x, d + s * 0.49, b + h * 0.19, 1.8 * z, '#c9705f', 0); mark(x, [[d + s * 0.26, b + h * 0.35], [d + s * 0.74, b + h * 0.36]], '#d0ae5f', 2 * z); } return;
     }
-    for (const q of [0.07, 0.105, 0.14, 0.87, 0.905]) mark(x, [[a + w * 0.24, b + h * q], [a + w * 0.7, b + h * q]], line, 1.4 * z);
-    box(x, a + w * 0.3, b + h * 0.2, w * 0.36, h * 0.062, 1, '#c3d4dd', 0); if (u > 50) word(x, n, a + w * 0.48, b + h * 0.232, 5.4 * z, '#2f566d', 700);
-    box(x, a + w * 0.63, b + h * 0.43, w * 0.14, h * 0.13, 1.4, '#c3d4dd', 0); dot(x, a + w * 0.7, b + h * 0.59, 2.2 * z, '#d9bd72', 0);
-    if (kind === 1) art2(x, a + w * 0.4, b + h * 0.72, z, n);
+    for (const q of [0.07, 0.105, 0.14, 0.87, 0.905]) mark(x, [[a + w * 0.26, b + h * q], [a + w * 0.74, b + h * q]], line, 1.4 * z);
+    box(x, a + w * 0.3, b + h * 0.2, w * 0.4, h * 0.062, 1, '#c3d4dd', 0); if (u > 50) word(x, n, a + w * 0.5, b + h * 0.232, 5.4 * z, '#2f566d', 700);
+    box(x, a + w * 0.7, b + h * 0.43, w * 0.14, h * 0.13, 1.4, '#c3d4dd', 0); dot(x, a + w * 0.77, b + h * 0.59, 2.2 * z, '#d9bd72', 0);
+    if (kind === 1) art2(x, a + w * 0.44, b + h * 0.72, z, n);
     if (kind === 3) flat(x, [[a + w * 0.7, b + h * 0.93], [a + w * 1.02, b + h * 0.93], [a + w * 1.04, b + h * 1.04], [a + w * 1.3, b + h * 1.06, a + w * 1.24, b + h * 1.1], [a + w * 0.74, b + h * 1.1]], '#dde4e5', 1), mark(x, [[a + w * 0.74, b + h * 0.965], [a + w * 1.0, b + h * 0.965]], '#c9705f', 1.8 * z);
   }
   function art2(x, a, b, z, n) { if (n % 2) { const c = '#8a7233'; dot(x, a, b, 4.6 * z, '#dfc06a', 0); dot(x, a - 1.6 * z, b - 1 * z, 0.7 * z, c, 0); dot(x, a + 1.6 * z, b - 1 * z, 0.7 * z, c, 0); mark(x, [[a - 2 * z, b + 1.3 * z], [a, b + 3 * z, a + 2 * z, b + 1.3 * z]], c, 0.9); } else poly(x, [[a, b - 5 * z], [a + 4.4 * z, b + 3 * z], [a - 4.4 * z, b + 3 * z]], '#c9705f', 0); }
@@ -50,21 +50,20 @@ const Scooter = (() => {
     box(x, a + w * 0.2, b + h * 0.505, w * 0.56, h * 0.09, 1.5, '#2c4a63', 0); word(x, num, a + w * 0.48, b + h * 0.552, Math.max(7.5, 8.6 * z), '#e6eef2', 800);
   }
   function hall(x, W, top, floor, end, u, nar) {
-    const z = u / 60, H = floor - top, ceil = nar ? 9 : 13, lh = 1.56 * u, lw = 0.43 * u;
+    const z = u / 60, H = floor - top, ceil = nar ? 9 : 13, lh = 1.56 * u;
     /* wall, ceiling and lights */
     x.fillStyle = WALL; x.fillRect(0, top, W, H); x.fillStyle = CEIL; x.fillRect(0, top, W, ceil); x.fillStyle = dark(CEIL, 0.88); x.fillRect(0, top + ceil - 1.5, W, 1.5);
     for (const q of nar ? [0.25, 0.75] : [0.14, 0.38, 0.62, 0.86]) box(x, W * q - 36 * z, top + 3, 72 * z, ceil - 7, 2, '#eaf3f5', 0);
     /* a stripe in the school colours over the lockers */
     const ly = floor - lh - 3 * z; x.fillStyle = '#6f9cb6'; x.fillRect(0, ly - 13 * z, W, 6 * z); x.fillStyle = '#d0ae5f'; x.fillRect(0, ly - 6.4 * z, W, 2.6 * z);
     /* from the middle outward: notice board and fountain, lockers, a classroom door, lockers to the edge */
-    const c = W / 2, half = 0.98 * u, dw = 0.86 * u, dh = 1.86 * u, n1 = nar ? 3 : 5; let num = 101; const kinds = [];
-    const put = (a, n, dir, special) => { for (let i = 0; i < n; i++) { const L = dir > 0 ? a + i * lw : a - (i + 1) * lw; kinds.push([L, i, special[i] || 0, num++]); } };
-    put(c + half, n1, 1, nar ? { 1: 1 } : { 1: 1, 3: 3 }); put(c - half, n1, -1, nar ? { 1: 2 } : { 0: 1, 2: 2 }); const o1 = c + half + n1 * lw, o2 = c - half - n1 * lw, pad = 9 * z;
-    const rest = Math.ceil((W - o1 - dw - 2 * pad) / lw) + 1; put(o1 + dw + 2 * pad, Math.max(0, rest), 1, { 1: 1 }); put(o2 - dw - 2 * pad, Math.max(0, rest), -1, { 2: 3, 1: 1 });
-    /* open ones last, so their doors lie over their neighbours */
-    kinds.sort((a, b) => (a[2] === 2) - (b[2] === 2)).forEach(([L, i, k, n]) => locker(x, L, ly, lw, lh, LOCK[i % 2], n, k, u));
+    const c = W / 2, half = 0.98 * u, dw = 0.86 * u, dh = 1.86 * u, pad = 9 * z, room = W / 2 - half - dw - 2 * pad;
+    /* every locker has the same width, and only whole ones fit: n1 on each side of the board, n2 past each door. They are numbered from left to right */
+    const N = Math.max(1, Math.round(room / (0.43 * u))), lw = room / N, n1 = N < 2 ? 1 : Math.min(nar ? 3 : 5, N - 1), n2 = N - n1, o1 = c + half + n1 * lw, o2 = c - half - n1 * lw, all = []; let num = 201, open = null;
+    for (const [a, n, kind] of [[0, n2, { [n2 - 2]: 1 }], [o2, n1, nar ? { [n1 - 1]: 2 } : { [n1 - 1]: 2, [n1 - 3]: 1 }], [c + half, n1, nar ? { [Math.min(1, n1 - 1)]: 1 } : { 1: 1, 3: 3 }], [o1 + dw + 2 * pad, n2, { 1: 1 }]]) for (let i = 0; i < n; i++) all.push([a + i * lw, i, kind[i] || 0, num++]);
+    for (const [L, i, k, n] of all) if (k === 2) open = () => locker(x, L, ly, lw, lh, LOCK[i % 2], n, k, u); else locker(x, L, ly, lw, lh, LOCK[i % 2], n, k, u);
     /* the top edge of the lockers */
-    for (const [a, b] of [[c + half, o1], [o2, c - half], [o1 + dw + 2 * pad, W + 4], [-4, o2 - dw - 2 * pad]]) if (b > a) box(x, a - 1, ly - 4 * z, b - a + 2, 5 * z, 1, '#3b6a88', 0);
+    for (const [a, b] of [[c + half, o1], [o2, c - half], [o1 + dw + 2 * pad, W + 4], [-4, o2 - dw - 2 * pad]]) if (b - a > 6) box(x, a - 1, ly - 4 * z, b - a + 2, 5 * z, 1, '#3b6a88', 0);
     door(x, o1 + pad, floor - dh, dw, dh, '112', u, nar); door(x, o2 - pad - dw, floor - dh, dw, dh, '107', u, nar);
     /* the notice board */
     const bw = 1.72 * u, bh = 0.86 * u, bx = c - bw / 2, by = floor - 1.78 * u; box(x, bx - 4 * z, by - 4 * z, bw + 8 * z, bh + 8 * z, 2, dark(WOOD, 0.8), 0); box(x, bx, by, bw, bh, 1, '#c0a07a', 0);
@@ -73,6 +72,7 @@ const Scooter = (() => {
     paper(bx + 55 * z, by + 5 * z, 25 * z, 21 * z, '#bcd6e0', 4, (w, h) => { mark(x, [[-w * 0.36, -h * 0.22], [-w * 0.36, h * 0.3], [w * 0.36, h * 0.3]], PEN, 1.1); for (const [i, v] of [[-0.2, 0.2], [0, 0.4], [0.2, 0.3]]) { x.fillStyle = '#4f86a6'; x.fillRect((i - 0.07) * w, (0.3 - v) * h, 0.14 * w, v * h); } });
     paper(bx + 56 * z, by + 28 * z, 22 * z, 20 * z, '#e6d08f', -5, (w, h) => { for (const q of [-0.12, 0.1, 0.3]) mark(x, [[-w * 0.34, h * q], [w * (q > 0.2 ? 0.1 : 0.34), h * q]], '#8a7233', 1.2); });
     paper(bx + 81 * z, by + 12 * z, 18 * z, 27 * z, '#dfbdb6', 3, (w, h) => { dot(x, 0, -h * 0.06, 4.6 * z, '#f0f3f3', 0); mark(x, [[-2.6 * z, -h * 0.06], [2.6 * z, -h * 0.06]], PEN, 1); mark(x, [[-w * 0.3, h * 0.28], [w * 0.3, h * 0.28]], PEN, 1.1); });
+    /* the open locker is the one beside the board, so its door swings out over bare wall and never over another locker */ if (open) open();
     /* a water fountain and a recycling bin under it */
     const fx = c - 26 * z, fy = floor - 0.72 * u; soft(x, fx - 15 * z, fy + 6 * z, 30 * z, 23 * z, 3, '#8a9fab'); flat(x, [[fx - 19 * z, fy], [fx + 19 * z, fy], [fx + 16 * z, fy + 9 * z], [fx - 16 * z, fy + 9 * z]], '#cfdbe0'); mark(x, [[fx - 8 * z, fy - 1], [fx - 8 * z, fy - 6 * z], [fx - 3 * z, fy - 6 * z]], '#6d8390', 2.6 * z); for (const q of [0, 5, 10]) mark(x, [[fx - 5 * z + q * z, fy + 15 * z], [fx - 5 * z + q * z, fy + 23 * z]], '#6d8390', 1.3);
     const rx = c + 26 * z; poly(x, [[rx - 5 * z, floor - 0.58 * u], [rx - 3 * z, floor - 0.72 * u], [rx + 4 * z, floor - 0.7 * u], [rx + 6 * z, floor - 0.58 * u]], '#e9eeee', 0); poly(x, [[rx - 13 * z, floor - 0.52 * u], [rx + 13 * z, floor - 0.52 * u], [rx + 10.5 * z, floor], [rx - 10.5 * z, floor]], '#3f78a8', 0); box(x, rx - 15 * z, floor - 0.58 * u, 30 * z, 5 * z, 1.5, '#336389', 0); poly(x, [[rx, floor - 0.38 * u], [rx + 5 * z, floor - 0.23 * u], [rx - 5 * z, floor - 0.23 * u]], 0, '#d5e2ea', 1.8 * z);
