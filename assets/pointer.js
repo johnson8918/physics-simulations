@@ -57,12 +57,12 @@
   const BOOK = {
     'electric-field-lines': NONE, /* its own hint */
     'right-hand-rules': NONE, /* the answers are the buttons */
-    'resonance': NONE, /* one button */
+    'resonance': ['#ga', 'go'],
     'chain-reaction': ['go', '#gr'],
     'sound-waves': ['#gcl', 'answer', 'go'],
     'refraction': ['#ga', 'go'],
     'double-slit': ['#gr', '#gs', 'go'],
-    'circuits': ['#gw .seg', '#gi', 'go'],
+    'circuits': [() => LightsOut.spot()], /* one wire, to show how. The rest is the puzzle */
     /* flight-in-wind, motion-graphs and collisions-2d have places in the drawing, so their steps are in the pages: window.POINT */
   };
   const page = location.pathname.split('/').pop().replace(/\.html$/, ''), tabs = document.querySelector('.gt'), stage = document.querySelector('.stage'), panel = document.querySelector('.panel');

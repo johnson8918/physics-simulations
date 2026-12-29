@@ -55,7 +55,7 @@ const Heist = (() => {
   return { DOOR, SEE, CEIL, WALL, PIPE, HALF, TANK, TOL, KEEP, ROOM, HIGH, GLASS, SPAN, answer, fire, slips, deal, lands, R3, sin, cos, tan, asin, atan };
 })();
 /* Laser Heist: the game on sph4u/refraction.html. Load after kit.js, people.js, sound.js, game.js, ink.js. The physics is in Heist, above.
-   Night in the coffee museum. Mr. Li has a laser and an empty mug, and the best espresso machine in the world is behind five locks that open with light. A guard dog sleeps by the vault and wakes up when the beam goes wrong. */
+   Night in the coffee museum. Mr. Li has a laser and a flashlight, and the best espresso machine in the world is behind five locks that open with light. A guard dog sleeps by the vault and wakes up when the beam goes wrong. */
 const LaserHeist = (() => {
   const { $, f, clamp, mix, fit, txt, width, set, unit, TAU, reduce } = Kit, { poly, line, box, oval, INK, soft } = Ink, WH = '#f4f7fb', RED = '#ff3348', GN = '#3ddc84', YE = '#ffd60a', { DOOR, SEE, CEIL, PIPE, HALF, TANK } = Heist, Dg = Math.PI / 180;
   const G = { n: 0, r: null, st: 'set', t: 0, end: 0, F: null, won: false, mood: 'wait', mt: 0, lens: 0 };
@@ -162,41 +162,63 @@ const LaserHeist = (() => {
     x.save(); x.translate(a, b); x.rotate(g); box(x, -z * 3.2, -z * 0.72, z * 2.75, z * 1.44, z * 0.3, '#2c6fd6', WH, 1.8); box(x, -z * 2.9, -z * 0.5, z * 1.6, z * 0.32, z * 0.12, '#7fb2ff', null); box(x, -z * 0.55, -z * 0.5, z * 0.6, z, z * 0.12, '#c9d3e4', WH, 1.6); oval(x, -z * 1, z * 0.12, z * 0.2, z * 0.2, on ? RED : '#5a2733', WH, 1.1); x.restore();
   }
   function mirror(x, m, a, rod) { /* its shiny side looks down and to the right */ const [u, v] = P(m), l = X(0.34), w = Math.max(4, X(0.055)); if (rod) { line(x, [[u, rod], [u, v]], '#0b0f26', w * 1.5, 'butt'); line(x, [[u, rod], [u, v]], '#8592ad', w * 0.8, 'butt'); } x.save(); x.translate(u, v); x.rotate(-a * Dg); box(x, -l, -w * 1.7, 2 * l, w * 1.4, 2, '#5b67ab', '#0b0f26', 1.6); box(x, -l, -w * 0.5, 2 * l, w * 0.7, 1, '#dff3ff', '#0b0f26', 1.3); for (let i = -3; i < 4; i++) line(x, [[i * l / 3.6, -w * 1.55], [i * l / 3.6 + w * 0.6, -w * 0.6]], '#2b3364', 1.3); oval(x, 0, -w * 1, w * 0.7, w * 0.7, '#c9d3e4', '#0b0f26', 1.4); x.restore(); }
-  /* the guard dog. z: 1 m in pixels, up: 0 asleep to 1 awake */
+  /* the guard dog: a German shepherd in a K9 vest, dozing at his post. z: 1 m in pixels, up: 0 asleep to 1 awake */
   function dog(x, a, b, z, up, t) {
-    x.save(); x.translate(a, b); x.scale(z / 100, z / 100); const T = '#d08f4e', D = '#7d4a22', K = '#3a2c33', C = '#fff3e0', IN = '#1a1420', e = 2, br = Math.sin(t * 1.6) * 1.3 * (1 - up), sh = '#e7d2b4';
-    /* his cushion, with a piped edge */
-    oval(x, 2, -5, 70, 10, '#8f2b3f', WH, e); oval(x, 2, -8, 66, 7.500, '#d9566a', null); line(x, [[-56, -7], [0, -1, 60, -7]], '#f0899a', 1.4);
-    /* the tail: round his feet in sleep, up in the air when he is awake */
-    const q = up > 0.5 ? Math.sin(t * 9) * 2 : 0, tail = [[50, -20], [mix(70, 66, up), mix(-20, -26, up), mix(68, 68 + q, up), mix(-9, -48, up)]], tip = [[mix(69.500, 68.200 + q * 0.6, up), mix(-12, -40, up)], [mix(68, 69 + q, up), mix(-9, -48, up)]]; line(x, tail, WH, 11.500); line(x, tail, T, 7.500); line(x, tip, C, 8);
-    /* the far front leg, then his body: tan, with a dark saddle and a pale belly */
-    line(x, [[-22, -13], [-50, -9]], WH, 13.500); line(x, [[-22, -13], [-50, -9]], sh, 9.500);
-    const back = [[-32, -10], [-36, -30, -16, -36 - br], [6, -42 - br, 26, -41 - br], [58, -40, 58, -20], [58, -8, 48, -8]]; poly(x, back, T, WH, e); x.save(); x.beginPath(); Ink.seq(x, back, true); x.clip(); poly(x, [[-20, -48], [58, -52], [62, -22], [44, -34, 34, -28], [16, -18, -4, -24], [-16, -28, -20, -48]], K, null); poly(x, [[-36, -4], [-36, -16], [-12, -8, 14, -14], [16, 0]], C, null); x.restore(); poly(x, back, null, WH, e);
-    /* the hind leg, tucked under him */
-    poly(x, [[20, -8], [16, -24, 32, -28], [52, -30, 53, -12], [52, -7, 46, -7]], T, '#9c6430', 1.7); box(x, 8, -13.500, 27, 9.500, 4.700, C, WH, e - 0.4); for (const u of [13, 17.500]) line(x, [[u, -12], [u - 1, -8]], '#b89f7c', 1.2);
-    /* the neck. In sleep the head is down on the paws */
-    const hx = mix(-45, -37, up), hy = mix(-24, -64, up), neck = [[-35, -14], [mix(-40, -36, up), mix(-20, -34, up), hx - 3, hy + 11], [hx + 15, hy - 4], [mix(-16, -6, up), mix(-39, -46, up), 3, -39.800 - br]]; line(x, [neck[0], neck[1]], WH, e * 2); line(x, [neck[2], neck[3]], WH, e * 2); poly(x, [...neck, [-4, -14]], T, null); if (up > 0.2) poly(x, [[-35, -14], [mix(-40, -36, up), mix(-20, -34, up), hx - 3, hy + 11], [hx + 4, hy + 12], [-24, -34, -18, -12]], C, null);
-    const la = [[-24, -11], [-56, -8]]; line(x, la, WH, 14); line(x, la, C, 10); for (const u of [-59.500, -56]) line(x, [[u, -10], [u - 0.6, -5.500]], '#b89f7c', 1.2);
-    /* a blue collar with a star */
-    if (up > 0.25) { const c = [[hx - 3, hy + 17], [hx + 8, hy + 21, hx + 17, hy + 9]]; line(x, c, IN, 6.800); line(x, c, '#2c6fd6', 4.600); x.save(); x.translate(hx + 2, hy + 23); } else { const c = [[hx + 9, hy + 13], [hx + 20, hy + 6, hx + 19, hy - 5]]; line(x, c, IN, 6.800); line(x, c, '#2c6fd6', 4.600); x.save(); x.translate(hx + 12, hy + 15); }
-    poly(x, Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 2.300 : 5, g = -Math.PI / 2 + i * Math.PI / 5; return [r * Math.cos(g), r * Math.sin(g)]; }), YE, IN, 1); x.restore();
-    /* the head */
-    x.translate(hx, hy); x.rotate(mix(0.06, -0.08, up));
-    const face = [[14, 10], [20, -4, 13, -14], [4, -21, -6, -16.500], [-11, -13, -13, -7.500], [-22, -7.500, -28, -5], [-33, -2, -30, 4], [-28, 8.500, -20, 9], [-8, 9, -3, 13], [6, 17, 14, 10]]; poly(x, face, T, WH, e); x.save(); Ink.seq(x, face, true); x.clip(); poly(x, [[-36, -12], [-13, -8], [-9, -14, -5, -20], [-1, -20], [-6, -8, -7, -2], [-6, 4, 2, 9], [2, 20], [-36, 20]], C, null); x.restore(); poly(x, face, null, WH, e * 0.8);
-    poly(x, [[-33, -3], [-33, -7, -28.500, -7], [-24.500, -6.500, -25, -3], [-26, 1, -29.500, 0.500], [-32.500, 0, -33, -3]], IN, null); oval(x, -29.500, -4.800, 1.5, 0.9, '#8d8390', null); line(x, [[-28.500, 1], [-28, 4, -24, 4.600], [-18, 5, -13, 2]], IN, 1.5); for (const [u, v] of [[-20, 0], [-17, 2], [-21, 2.600]]) oval(x, u, v, 0.7, 0.7, '#b89f7c', null);
-    if (up < 0.5) line(x, [[-12, -5], [-8.500, -1.800, -4, -4.500]], IN, 2); else { oval(x, -8, -7, 4.300, 4.800, '#fff', IN, 1.3); oval(x, -9.300, -6.800, 2.200, 2.700, IN, null); oval(x, -10, -8, 0.8, 0.8, '#fff', null); line(x, [[-10, -13.200], [-6.500, -16, -1.500, -13.500]], D, 1.8); }
-    /* the ear hangs down in sleep and flies up when he hears you */
-    x.save(); x.translate(6, -13); x.rotate(mix(0.05, -1.5, up)); poly(x, [[-6, -2], [1, -8, 9, -2], [15, 9, 11, 21], [6, 28, 0, 21], [-5, 12, -6, -2]], D, WH, e - 0.4); line(x, [[4, 3], [8, 11, 6, 19]], '#5f3516', 1.5); x.restore(); x.restore();
-    if (up < 0.5 && !reduce) for (let i = 0; i < 3; i++) { const q = (t * 0.35 + i / 3) % 1, s = (9 + 8 * q) * Math.max(0.75, z / 100); x.globalAlpha = Math.sin(q * Math.PI); txt(x, 'Z', a - z * (0.66 + 0.2 * q), b - z * (0.46 + 0.32 * q), { s, w: 800, a: 'center', c: '#cfd8ff' }); x.globalAlpha = 1; }
-    if (up > 0.5) { const s = Math.max(20, z * 0.3); Game.label(x, '!', a - z * 0.5, b - z * 1.02, { s, w: 800, c: YE, e: '#0b0f26' }); }
+    x.save(); x.translate(a, b); x.scale(z / 106, z / 106); const T = '#c98a4b', K = '#33292f', C = '#ecc48d', S = '#a5672f', V = '#22304f', IN = '#120d14', e = 2, br = Math.sin(t * 1.6) * 1.1 * (1 - up);
+    /* a rubber mat */
+    box(x, -66, -8, 134, 8, 3, '#39435f', WH, e - 0.4); line(x, [[-60, -5.500], [62, -5.500]], '#56628a', 1.3);
+    /* a bushy tail behind him. It lifts when he is awake */
+    const tail = [[48, -19], [66, mix(-17, -26, up), mix(74, 76, up), mix(-11, -35, up)]]; line(x, tail, WH, 15); line(x, tail, K, 11); line(x, [[56, -15.500 - 3 * up], [66, mix(-13, -21, up), mix(73, 74, up), mix(-8.500, -31, up)]], S, 3);
+    /* the far front leg */
+    line(x, [[-18, -16], [-46, -11.500]], WH, 13.500); line(x, [[-18, -16], [-46, -11.500]], S, 9.500);
+    /* the body: tan, with a black saddle and a paler chest */
+    const body = [[-32, -9], [-43, -26, -36, -42], [-28, -56 - br, -12, -53 - br], [8, -48 - br, 26, -45], [54, -42, 57, -20], [58, -8, 48, -8]]; poly(x, body, T, WH, e); x.save(); x.beginPath(); Ink.seq(x, body, true); x.clip(); poly(x, [[-30, -62], [62, -58], [62, -26], [46, -36, 34, -31], [10, -24, -8, -30], [-24, -38, -30, -62]], K, null); poly(x, [[-46, -8], [-46, -46], [-34, -40, -30, -26], [-28, -14, -20, -6]], C, null); x.restore(); poly(x, body, null, WH, e);
+    /* the vest */
+    const vest = [[-17, -53.500 - br], [2, -49.500 - br, 19, -46.500 - br], [23, -28, 18, -12], [4, -9, -8, -12], [-17, -30, -17, -53.500 - br]]; poly(x, vest, V, WH, e - 0.4); line(x, [[-13.500, -50 - br], [-13.500, -30, -6, -14]], YE, 1.8); line(x, [[16, -44 - br], [19.500, -28, 15.500, -14]], YE, 1.8); txt(x, 'K9', 2.500, -29.500, { s: 17, w: 800, a: 'center', c: '#fff' });
+    /* the hind leg, folded under him */
+    poly(x, [[22, -9], [19, -26, 34, -30], [53, -31, 54, -14], [53, -8, 46, -8]], T, S, 1.7); box(x, 9, -14.500, 28, 9.500, 4.700, C, WH, e - 0.4); for (const u of [14, 18.500]) line(x, [[u, -13], [u - 1, -9]], S, 1.2);
+    /* the neck, held up also in sleep, and the head, which sinks a little */
+    const hx = mix(-37, -38, up), hy = mix(-66, -78, up) + br * 0.8, neck = [[-38, -30], [-45, -44, hx - 5, hy + 10], [hx + 14, hy + 2], [mix(-16, -14, up), -58, -11, -50 - br]]; line(x, [neck[0], neck[1]], WH, e * 2); line(x, [neck[2], neck[3]], WH, e * 2); poly(x, [...neck, [-14, -34, -34, -24]], T, null); poly(x, [[hx + 14, hy + 2], neck[3], [-14, -42, -20, -44], [-22, -54, hx + 6, hy + 10]], K, null); poly(x, [[-38, -30], neck[1], [hx + 1, hy + 12], [-34, -44, -27, -28]], C, null);
+    /* the near front leg, straight out over the mat */
+    const la = [[-24, -17], [-53, -11.500]]; line(x, la, WH, 14); line(x, la, C, 10); for (const u of [-56.500, -53]) line(x, [[u, -13.500], [u - 0.6, -9]], S, 1.2);
+    /* a wide black collar with steel studs and a badge */
+    const c0 = [hx - 4, hy + 20], c1 = [hx + 9, hy + 24, hx + 20, hy + 11], cq = u => [(1 - u) ** 2 * c0[0] + 2 * u * (1 - u) * c1[0] + u * u * c1[2], (1 - u) ** 2 * c0[1] + 2 * u * (1 - u) * c1[1] + u * u * c1[3]]; line(x, [c0, c1], WH, 9.500); line(x, [c0, c1], IN, 7); for (const u of [0.42, 0.66, 0.9]) oval(x, ...cq(u), 1.6, 1.6, '#dfe6f2', null); const bd = cq(0.12); poly(x, [[bd[0] - 5, bd[1]], [bd[0], bd[1] - 3.500], [bd[0] + 5, bd[1]], [bd[0] + 5, bd[1] + 8, bd[0], bd[1] + 11], [bd[0] - 5, bd[1] + 8, bd[0] - 5, bd[1]]], YE, IN, 1.4);
+    /* the head: ears up, a long black muzzle, a shut mouth */
+    x.translate(hx, hy); x.rotate(mix(-0.2, 0.02, up)); const ear = (q, c) => { poly(x, q, K, WH, e); if (c) poly(x, c, '#b9826a', null); };
+    ear([[-6, -13], [-5, -28, -1, -38], [7, -28, 9, -14]]); 
+    const face = [[15, 9], [20, -4, 14, -13], [6, -20, -5, -17], [-11, -15, -14, -9], [-25, -7.500, -34, -4], [-38, -2, -36.500, 3], [-34, 7.500, -24, 8], [-12, 9, -6, 14], [6, 17, 15, 9]]; poly(x, face, T, WH, e); x.save(); x.beginPath(); Ink.seq(x, face, true); x.clip(); poly(x, [[-42, -9], [-16, -11], [-11, -5, -13, 0], [-15, 7, -8, 12], [-20, 18], [-42, 16]], K, null); poly(x, [[-6, -22], [16, -22], [24, -6], [12, -8, 4, -13]], K, null); poly(x, [[-10, 6], [2, 6, 10, 0], [20, 6], [12, 20], [-8, 20]], C, null); x.restore(); poly(x, face, null, WH, e * 0.7);
+    ear([[3, -12], [5, -30, 11, -41], [19, -28, 18, -9], [10, -8, 3, -12]], [[7, -14], [8, -26, 11.500, -33], [15.500, -24, 14.500, -13]]);
+    poly(x, [[-38, -2.500], [-37, -6.500, -32.500, -6], [-29.500, -5, -31, -2], [-34, 0.500, -38, -2.500]], IN, '#6b5c66', 0.9); line(x, [[-34.500, 4], [-24, 4.500, -13, mix(3, 5.500, up)]], '#a08d97', 1.5);
+    if (up < 0.5) { line(x, [[-11, -5], [-7, -2.500, -2.500, -5]], IN, 2.200); line(x, [[-10, -10], [-6, -12, -2, -11]], C, 2); } else { oval(x, -6.500, -5.500, 3.900, 3.300, '#f7b733', IN, 1.5); oval(x, -7.600, -5.400, 1.700, 2.200, IN, null); oval(x, -8.300, -6.300, 0.6, 0.6, '#fff', null); line(x, [[-12.500, -7.500], [-1, -12]], IN, 3.200); }
+    x.restore();
+    if (up < 0.5 && !reduce) for (let i = 0; i < 3; i++) { const q = (t * 0.35 + i / 3) % 1, s = (9 + 8 * q) * Math.max(0.75, z / 100); x.globalAlpha = Math.sin(q * Math.PI); txt(x, 'Z', a - z * (0.66 + 0.22 * q), b - z * (0.76 + 0.3 * q), { s, w: 800, a: 'center', c: '#cfd8ff' }); x.globalAlpha = 1; }
+    if (up > 0.5) { const s = Math.max(20, z * 0.3); Game.label(x, '!', a - z * 0.72, b - z * 1.02, { s, w: 800, c: YE, e: '#0b0f26' }); }
   }
-  /* Mr. Li with the switch of the laser and his empty mug. Side view, 1.67 m tall */
-  const ARM = { wait: { near: [[0.06, 0.6], [0.17, 0.63]], far: [[0.02, 0.62], [0.15, 0.56]] }, win: { near: [[-0.03, 0.635], [0.045, 0.49]], far: [[0.075, 0.645], [0.225, 0.7]] }, miss: { near: [[0.158, 0.862], [0.062, 0.998]], far: [[0.03, 0.625], [0.17, 0.575]] } };
+  /* Mr. Li with the switch of the laser and a flashlight. The cup comes out only when the vault is open. Side view, 1.67 m tall */
+  const ARM = { wait: { near: [[0.06, 0.6], [0.17, 0.63]], far: [[0.02, 0.615], [0.15, 0.545]] }, win: { near: [[-0.03, 0.635], [0.045, 0.49]], far: [[0.075, 0.645], [0.21, 0.7]] }, miss: { near: [[0.158, 0.862], [0.062, 0.998]], far: [[0.03, 0.625], [0.17, 0.575]] } };
+  /* a black flashlight in the hand at (u, v). Only its glass shines: a beam of its own would look like one of the laser's */
+  function torch(x, u, v, z, g) {
+    x.save(); x.translate(u, v); x.rotate(g); x.scale(z, z); const g0 = x.createRadialGradient(31, 0, 2, 31, 0, 19); g0.addColorStop(0, 'rgba(255,240,170,.55)'); g0.addColorStop(1, 'rgba(255,240,170,0)'); x.fillStyle = g0; x.beginPath(); x.arc(31, 0, 19, 0, Math.PI * 2); x.fill();
+    box(x, -3, -5, 24, 10, 3, '#3d4a68', WH, 1.8); for (const q of [9, 12.500]) line(x, [[q, -3], [q, 3]], '#6b7a9e', 1.3); poly(x, [[17, -5], [23, -9], [30, -9], [30, 9], [23, 9], [17, 5]], '#3d4a68', WH, 1.8); box(x, 15.500, -5, 3.500, 10, 0.5, '#f0982f', null); oval(x, 30.500, 0, 2.600, 8.200, '#fff3b0', WH, 1.2); x.restore();
+  }
+  /* a closed hand round a bar at p: g is the way the bar runs and n fingers lie across it. The thumb rests along the bar, or on top of a cup's handle */
+  function grip(x, p, g, z, n, cup) {
+    x.save(); x.translate(p[0], p[1]); x.rotate(g); x.scale(z, z); const w = 3.3, m = (n - 1) / 2, F = [], B = 'rgba(96,52,24,.75)'; for (let i = 0; i < n; i++) F.push([[(i - m) * w, -4], [(i - m) * w, (cup ? 4 : 5.4) - (i === 0 || i === n - 1 ? 0.6 : 0)]]);
+    const T = cup ? [[-(m + 1) * w - 0.3, 3], [-(m + 1) * w - 1, -1.5], [-(m + 1) * w - 0.2, -5.8]] : [[-m * w, -4.6], [m * w - 1, -5.6], [m * w + 2.2, -4.8]];
+    for (const f of F) line(x, f, WH, w + 3.6); line(x, T, WH, 7.2); for (const f of F) line(x, f, People.SKIN, w + 0.3); line(x, T, People.SKIN, 3.8);
+    for (let i = 0; i < n - 1; i++) line(x, [[(i - m + 0.5) * w, cup ? -4.6 : -1.4], [(i - m + 0.5) * w, cup ? 1.5 : 6]], B, 0.9); line(x, cup ? [[-(m + 0.5) * w, -5], [-(m + 0.5) * w, 1]] : [[-m * w + 1, -2.6], [m * w + 2, -2.9]], B, 0.9); x.restore();
+  }
   function man(x, a, b, h, m, q, t) {
-    const from = ARM.wait, to = m === 'final' ? ARM.win : ARM[m] || ARM.wait, s = soft(q / 0.3), bob = m === 'win' || m === 'final' ? Math.abs(Math.sin(q * 5)) * 0.035 * Math.max(0, 1 - q / (m === 'final' ? 5 : 2.4)) : 0, A = {}; for (const i of ['near', 'far']) A[i] = from[i].map((p, j) => p.map((v, z) => mix(v, to[i][j][z], s)));
-    b -= bob * h; const at = ([u, v]) => [a + u * h, b - v * h], F = at(A.far[1]), N = at(A.near[1]), z = h / 170; x.save(); x.translate(F[0] + 3 * z, F[1] - 3 * z); x.rotate(m === 'miss' ? 0.5 * s : 0); x.scale(z * 1.15, z * 1.15); line(x, [[7, -4], [15, -5, 14, 2], [13, 7, 6, 5]], WH, 6); line(x, [[7, -4], [15, -5, 14, 2], [13, 7, 6, 5]], '#e5384f', 3); poly(x, [[-9, -10], [9, -10], [8, 9], [6, 11, 0, 11], [-6, 11, -8, 9]], '#e5384f', WH, 1.8); x.restore();
-    if (m !== 'miss' || s < 0.3) { x.save(); x.translate(N[0] + 2 * z, N[1] - 3 * z); x.scale(z, z); box(x, -4, -10, 9, 16, 2.5, '#2b3446', WH, 1.5); oval(x, 0.5, -6, 2.6, 2.6, G.st === 'set' ? '#7c2f3c' : RED, null); x.restore(); }
-    People.stand(x, a, b, h, 1, { li: true, top: '#262b3d', pants: '#3b4766', mood: m === 'miss' ? 'wow' : m === 'watch' ? 'flat' : 'smile', near: A.near, far: A.far, palms: h >= 150 });
+    const from = ARM.wait, open = m === 'final', to = open ? ARM.win : ARM[m] || ARM.wait, s = soft(q / 0.3), bob = m === 'win' || open ? Math.abs(Math.sin(q * 5)) * 0.035 * Math.max(0, 1 - q / (open ? 5 : 2.4)) : 0, A = {}; for (const i of ['near', 'far']) A[i] = from[i].map((p, j) => p.map((v, z) => mix(v, to[i][j][z], s)));
+    b -= bob * h; const at = ([u, v]) => [a + u * h, b - v * h], F = at(A.far[1]), N = at(A.near[1]), z = h / 170;
+    const big = h >= 150, tilt = m === 'win' ? mix(0.05, -0.5, s) : m === 'miss' ? mix(0.05, 0.4, s) : 0.05, C = [F[0] + 4 * z, F[1]], R = [N[0] + 3 * z, N[1]];
+    /* the cup: its handle is on his side, and his fingers go through it */
+    if (open) { x.save(); x.translate(C[0], C[1]); x.scale(z, z); const c = '#e5384f', d = [[13, -5.5], [2, -9, 1.5, -1], [2, 7.5, 13, 3]]; line(x, d, WH, 5.2); line(x, d, c, 2.4); poly(x, [[11, -8.500], [25, -8.500], [24, 3], [22.500, 6, 19, 6], [17, 6], [13, 6, 12, 3]], c, WH, 1.7); line(x, [[12.500, -6.200], [23.500, -6.200]], '#b3243a', 1.2); x.restore(); }
+    else torch(x, F[0], F[1], z, tilt);
+    if (m !== 'miss' || s < 0.3) { x.save(); x.translate(R[0], R[1] - 5 * z); x.scale(z, z); box(x, -4.5, -10, 9, 22, 2.5, '#2b3446', WH, 1.5); oval(x, 0.5, -6, 2.6, 2.6, G.st === 'set' ? '#7c2f3c' : RED, null); x.restore(); }
+    x.save(); if (open && big && s > 0.6) { x.beginPath(); x.rect(-1e4, -1e4, 3e4, 3e4); x.rect(F[0] - z, F[1] - 12 * z, 18 * z, 24 * z); x.clip('evenodd'); } /* the fist below stands in for the open hand */
+    People.stand(x, a, b, h, 1, { li: true, top: '#262b3d', pants: '#3b4766', mood: m === 'miss' ? 'wow' : m === 'watch' ? 'flat' : 'smile', near: A.near, far: A.far, palms: big }); x.restore();
+    if (big) { if (open) grip(x, [C[0] - 0.2 * z, C[1] + 0.6 * z], Math.PI / 2, z * 0.86, 3, true); else grip(x, [F[0] + 4 * z * Math.cos(tilt), F[1] + 4 * z * Math.sin(tilt)], tilt, z, 4); }
   }
   /* the beam, drawn up to s metres along its path */
   function beam(x, L, at, s, w) { const q = [P(L[0])]; for (let i = 1; i < L.length; i++) { if (s >= at[i]) q.push(P(L[i])); else { const u = clamp((s - at[i - 1]) / (at[i] - at[i - 1] || 1), 0, 1); q.push(P([mix(L[i - 1][0], L[i][0], u), mix(L[i - 1][1], L[i][1], u)])); break; } } ray(x, q, w); return q; }
@@ -256,5 +278,5 @@ const LaserHeist = (() => {
     $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; $('ga').addEventListener('input', () => { if (G.st === 'over' && !G.won) ready(); });
     start(0); Game.setup({ canvas: 'c1', aria: 'A museum at night. Mr. Li has a laser, a guard dog sleeps, and a vault door has sensors that the laser beam must reach.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
   }
-  return { G, setup, start, go, ready, draw };
+  return { G, setup, start, go, ready, draw, man };
 })();
