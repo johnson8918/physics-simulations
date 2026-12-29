@@ -94,7 +94,7 @@ function newJet(n) {
 
 /* ====================================================================== shared look */
 const G = { mine: false, blank: false }, num = e => Kit.minus(+(+e.value).toFixed(3)); /* mine: the student has set the box or the slider in this round, so the notes show it */
-for (const id of ['gm', 'gt']) $(id).addEventListener('input', () => { G.mine = true; });
+for (const id of ['gm', 'gt']) $(id).addEventListener('input', () => { G.mine = true; if (J.st === 'play' && J.told && !J.won) calm(); });
 const layout = (W, H, nar) => { const strip = nar ? 28 : 36, foot = nar ? 122 : 112; return { W, H, nar, y0: strip, y1: H - foot, foot, strip }; };
 /* the notes under the picture: [label, symbol, subscript, words, colour] in columns */
 function notes(x, L, list, left = 0) {
@@ -121,11 +121,15 @@ function cover(u) {
   if (r.n === 1) { const M = r.v / r.sv, time = m => m > 1 ? r.h / (r.v * Math.tan(Math.asin(1 / m))) : null; J.lid = time(u); J.won = Math.abs(u - M) <= 0.021; J.hold = J.won ? HOLD : Math.min(HOLD, Math.abs((J.lid || 0) - r.tb) * 0.8); if (J.won) J.lid = r.tb;
     J.word = J.won ? `Mach ${f(M, 2)}. Not a drop spilled!` : u <= 1 ? 'Below Mach 1 there’s no cone, so the alarm never rang.' : J.lid < r.tb ? 'The alarm rang too early. He took the lid off again.' : 'The boom got there before the alarm.'; J.hint = u <= 1 ? 'Which speed goes on top?' : 'M compares the jet’s speed with the speed of sound.';
   } else { J.lid = u; J.won = Math.abs(u - r.tb) <= HOLD + 1e-9; const down = r.h / r.sv, plain = r.x / r.v;
-    J.word = J.won ? `Boom at ${f(r.tb)} s. Not a drop spilled!` : u < r.tb ? 'Too early. The lid was off again when the boom came.' : 'Too late. The boom got there before the lid.';
+    J.word = J.won ? `Boom at ${f(r.tb)} s. Not a drop spilled!` : u < r.tb ? 'Too early. He took the lid off again before the boom.' : 'Too late. The boom got there before the lid.';
     J.hint = u < 0.3 ? 'With the jet right overhead, its cone is still behind it.' : r.n === 5 && Math.abs(u - plain) < 0.4 ? 'That’s the time from right over Mr. Li. The clock starts at the school.' : r.n < 5 && Math.abs(u - down) < 0.3 ? 'That’s how long sound takes to fall straight down. The boom rides the edge of the cone.' : J.miss < 1 ? '' : r.n === 5 ? 'How far has the jet flown, from the school, when the cone reaches him?' : r.n === 4 ? 'Speed of sound first, then M, then θ. Then use the right triangle under the jet.' : 'In the triangle, find how far the jet has flown past him. Then use its speed.'; }
   if (!J.won) J.miss++; else if (!J.miss) J.right++; J.st = 'play'; J.t = 0; J.told = false; J.boom = 0; Game.say('Here it comes…'); $('ggo').disabled = true; clearOut();
 }
-function landed() { J.told = true; Game.say(J.word, J.won ? 'win' : 'miss'); Game.done(J.won); if (J.won) { $('ggo').disabled = false; $('ggo').textContent = J.n < 5 ? 'Next level' : 'New set of jets'; workedJet(); if (J.n === 5) $('gnote').textContent = `All five jets are gone. You saved the coffee ${J.right} times out of 5 on the first try.`; } else tell(J.hint); }
+function landed() { J.told = true; Game.say(J.word, J.won ? 'win' : 'miss'); Game.done(J.won); if (J.won) { $('ggo').disabled = false; $('ggo').textContent = J.n < 5 ? 'Next level' : 'New set of jets'; workedJet(); if (J.n === 5) $('gnote').textContent = `All five jets are gone. You saved the coffee ${J.right} times out of 5 on the first try.`; } else { tell(J.hint); $('ggo').disabled = false; $('ggo').textContent = 'Try again'; } }
+/* the picture shows that the coffee is lost: he has let go of the lid before the boom, or the boom is there and the lid isn't. Try again comes up at once, and the rest plays on behind it (Johnson, Dec 28) */
+const spilled = (r, now, since, rate) => since >= 0.15 || J.lid !== null && J.lid + J.hold < r.tb && now > J.lid + J.hold + 0.2 * rate;
+/* back to the question, by Try again, by a new answer, or by itself at the end */
+const calm = () => { J.st = 'think'; J.calm = performance.now(); if (typeof FX !== 'undefined' && FX) FX.cut(); $('ggo').disabled = false; $('ggo').textContent = J.n === 1 ? 'Set the alarm' : 'Cover it'; };
 function workedJet() {
   const r = J.r, a = [], M = f(r.mach, 2), th = f(r.theta / D); if (r.T !== undefined) a.push(`v<sub>sound</sub> = 331.4 + 0.606(${f(r.T, 0)}) = ${f(r.sv)} m/s`, `v = ${r.vk} ÷ 3.6 = ${f(r.v)} m/s`); const sv = r.T === undefined ? '343' : f(r.sv), v = f(r.v, r.v % 1 ? 1 : 0);
   if (r.n === 1 || r.n > 3) a.push(`M = v / v<sub>sound</sub> = ${v} / ${sv} = ${M}`); if (r.n > 2) a.push(`sin θ = 1 / M, so θ = ${th}°`); if (r.n === 3) a.push(`v = ${M}(343) = ${v} m/s`);
@@ -152,7 +156,7 @@ function drawCoffee(dt, x, L) {
   const { W, H, nar, y0, y1 } = L, r = J.r, gh = nar ? 20 : 30, yG = y1 - gh, x00 = r.d ? (nar ? 0.12 : 0.13) * W : (nar ? 0.2 : 0.24) * W, s = Math.min((yG - y0 - (nar ? 30 : 42)) / r.h, (W - x00 - (nar ? 26 : 44)) / (r.d + r.x)), hp = r.h * s, yJ = yG - hp, kp = nar ? 17 : 25, xl = x00 + r.d * s, xs = r.d ? x00 : null; J.t += dt;
   /* the flight: t is the time since the jet was over the start, sped up so that the boom comes about four seconds later */
   const rate = Math.max(1, r.tb / 3.7), t0 = -(xs === null ? xl : xs) / s / r.v - 0.2 * rate, playing = J.st !== 'think', now = playing ? t0 + J.t * rate : 0, px = (xs === null ? xl : xs) + r.v * now * s, tanT = Math.tan(r.theta), since = playing ? (now - r.tb) / rate : -1;
-  J.since = playing ? since : undefined; if (playing && since >= 0.7 && !J.told) landed(); if (J.st === 'play' && since > (J.won ? 1.2 : 3.8)) { if (J.won) J.st = 'won'; else { J.st = 'think'; $('ggo').disabled = false; } }
+  J.since = playing ? since : undefined; if (playing && !J.told && (J.won ? since >= 0.7 : spilled(r, now, since, rate))) landed(); if (J.st === 'play' && since > (J.won ? 1.2 : 3.8)) { if (J.won) J.st = 'won'; else calm(); }
   x.save(); x.beginPath(); x.rect(0, y0, W, y1 - y0); x.clip(); Game.put(x, Game.sheet(x, 'town', [r.n, xs === null ? 0 : xs.toFixed(1), xl.toFixed(1)].join(), W, H, g => townScene(g, L, yG, r, xs, xl)), 0, 0);
   const hits = a => { const u = playing ? (px - hp / tanT - a) / s / r.v / rate : -1; return u > 0 && u < 0.5 && !reduce ? Math.sin(u / 0.5 * Math.PI) : 0; };
   if (playing) {
@@ -200,13 +204,13 @@ const put = h => { $('gout').innerHTML = h; $('gout').hidden = !h; }, clearOut =
 window.INTRO = { t: 'Save the Coffee', c: '#ffb35c', goal: 'Cover Mr. Li’s coffee just as the sonic boom arrives.',
   e: '<path d="M2 12L44 6 14 34z" fill="#ff5a6a" stroke="#0f1520" stroke-width="2.200"/><path d="M58 5L38 2l5 5-4 5z" fill="#fff" stroke="#0f1520" stroke-width="2.200"/><path d="M45 38h4a6 6 0 0 1 0 12h-4" fill="none" stroke="#0f1520" stroke-width="3"/><path d="M20 34h26v14a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8z" fill="#fff" stroke="#0f1520" stroke-width="2.400"/><path d="M17 28q16-7 32 0v6H17z" fill="#d64550" stroke="#0f1520" stroke-width="2.400"/><path d="M27 43h.01M38 43h.01M29 48q3.500 3 7 0" stroke="#0f1520" stroke-width="2.600" fill="none"/>',
   steps: ['Read the numbers under the picture.', 'Work out the jet’s Mach number, or the time the boom takes to reach him. Then type it in or use the slider.', 'Press <b>Set the alarm</b> or <b>Cover it</b>. He can only hold the lid down for one second.'] };
-$('ggo').onclick = () => { if (J.st === 'won' || J.won && J.told) { J.won = false; return jetRound(); } if (J.st === 'play') return; cover(+$(J.n === 1 ? 'gm' : 'gt').value); };
+$('ggo').onclick = () => { if (J.st === 'won' || J.won && J.told) { J.won = false; return jetRound(); } if (J.st === 'play') { if (J.told) calm(); return; } if (performance.now() - J.calm < 500) return; /* a press that was meant for Try again */ cover(+$(J.n === 1 ? 'gm' : 'gt').value); };
 $('gre').onclick = () => { if (J.st === 'won') { J.t = 0; J.st = 'play'; J.told = true; } };
-$('gnew').onclick = () => { if (J.st === 'play') return; J.n--; jetRound(); };
+$('gnew').onclick = () => { if (J.st === 'play' && !J.told) return; J.n--; jetRound(); };
 /* an empty box at the start of each round, so that nobody hands in the last answer again */
 const wipe = () => { if (!G.blank || !window.Typed || !document.querySelector('.ty-on')) return; G.blank = false; Typed.boxes.forEach(b => { b.e.value = ''; b.tell(''); }); };
 jetRound();
-Game.setup({ canvas: 'c6', aria: 'The game. A supersonic jet flies over Mr. Li, who is having coffee. The numbers are listed under the picture and the question is beside it.', leave() { if (J.st === 'play') { J.st = 'think'; $('ggo').disabled = false; } },
+Game.setup({ canvas: 'c6', aria: 'The game. A supersonic jet flies over Mr. Li, who is having coffee. The numbers are listed under the picture and the question is beside it.', leave() { if (J.st === 'play') { calm(); J.calm = 0; } },
   draw(dt) { const { x, W, H, nar } = Kit.fit($('c6'), 0.62, 1, 600), L = layout(W, H, nar); wipe(); $('gre').hidden = J.st !== 'won'; drawCoffee(dt, x, L); Game.banner(x, W, nar, L.strip); } });
 window.CoffeeGame = { J, G, newJet, HOLD };
 }

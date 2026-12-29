@@ -61,20 +61,33 @@ window.Crossing = (() => {
   /* ---- the state of play. st: aim, go (on the water, or waiting for the oven or the confetti), end */
   const J = { n: 0, st: 'aim', m: null, t: 0, run: 1, landed: -1, pop: -1, e: 0, won: false, cam: 0, foam: 0, coast: 0, clock: 0, say: '', out: '' };
   const kind = () => PLAN[GRADE][J.n], asks = c => ASK[kind()].includes(c);
-  let side = 1;
+  let side = 1, pick = null;
+  /* which way to turn the boat, chosen on the picture beside the dock where it waits */
+  const TURN = s => `<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 31V20C17 13 ${17 + s * 3} 11 ${17 + s * 9} 11" fill="none" stroke="#0f1520" stroke-width="7" stroke-linecap="round"/><path d="M${17 + s * 7} 4L${17 + s * 16} 11 ${17 + s * 7} 18z" fill="#ffd23f" stroke="#0f1520" stroke-width="2" stroke-linejoin="round"/><path d="M17 31V20C17 13 ${17 + s * 3} 11 ${17 + s * 8} 11" fill="none" stroke="#ffd23f" stroke-width="3.600" stroke-linecap="round"/></svg>`;
   /* the crossing as it is set now */
   const now = () => { const m = { ...J.m }; if (kind() === 'launch') m.x0 = -$('gx').value; if (asks('h')) m.h = side * $('gh').value; return m; };
   const setSide = s => { side = s; $('gs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === s)); };
   function fresh(n, again) {
     J.n = n; const k = kind(), old = J.m; J.m = again && k === 'oven' && old ? { ...old, w: +(2 * old.w).toFixed(1), again: true } : deal(k);
-    const m = J.m; $('gx').max = Math.round(1.2 * m.W / 10) * 10; for (const [id, c] of [['gx', 'x'], ['gh', 'h'], ['gt', 't']]) $(id).closest('.ctl').hidden = !asks(c); $('gsc').hidden = !asks('h');
+    const m = J.m; $('gx').max = Math.round(1.2 * m.W / 10) * 10; for (const [id, c] of [['gx', 'x'], ['gh', 'h'], ['gt', 't']]) $(id).closest('.ctl').hidden = !asks(c);
     $('gxl').textContent = k === 'launch' ? 'Start upstream of the dock' : 'Poutine downstream of the start'; $('gtl').textContent = k === 'oven' ? 'Pizza is done after' : 'Confetti goes off after';
     Game.set('gx', 0); Game.set('gh', 0); Game.set('gt', 5); setSide(1); set($('gnote'), `<b>Level ${n + 1} of 5.</b> ` + STORY[k](m)); ready();
   }
-  function ready() { J.st = 'aim'; J.t = J.e = J.cam = J.foam = J.coast = 0; J.landed = J.pop = -1; J.won = false; J.say = ''; for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false; $('gs').querySelectorAll('button').forEach(b => { b.disabled = false; }); $('ggo').disabled = $('gnew').disabled = false; $('gnew').hidden = false; $('ggo').textContent = 'Set off'; Game.say(TASK[kind()](J.m)); }
+  function ready() { J.early = false; J.st = 'aim'; J.t = J.e = J.cam = J.foam = J.coast = 0; J.landed = J.pop = -1; J.won = false; J.say = ''; for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false; $('gs').querySelectorAll('button').forEach(b => { b.disabled = false; }); $('ggo').disabled = $('gnew').disabled = false; $('gnew').hidden = false; $('ggo').textContent = 'Set off'; Game.say(TASK[kind()](J.m)); }
   function go() {
-    if (J.st === 'go') return; if (J.st === 'end') { if (J.won) return fresh((J.n + 1) % 5, true); return SHOW.includes(kind()) ? fresh(J.n) : ready(); }
+    if (J.st === 'go' && !J.early) return; if (J.st === 'go' || J.st === 'end') { if (J.won) return fresh((J.n + 1) % 5, true); return SHOW.includes(kind()) ? fresh(J.n) : ready(); }
     ready(); J.st = 'go'; J.shot = now(); J.q = trip(J.shot); J.set = +$('gt').value; J.run = Math.max(1, Math.round(J.q.T / 6)); for (const i of ['gx', 'gh', 'gt']) $(i).disabled = true; $('gs').querySelectorAll('button').forEach(b => { b.disabled = true; }); $('ggo').disabled = $('gnew').disabled = true;
+  }
+  /* the picture shows that this try is lost: Try again comes up at once and the boat goes on behind it (Johnson, Dec 28). It counts here, and not again when he lands.
+     Lost: halfway over on a line that clearly goes by the goal, or the oven or the confetti is off by more than a second */
+  function lost() {
+    const k = kind(), m = J.shot, q = J.q, p = J.t / q.T, by = asks('x') ? [k === 'launch' ? 0 : +$('gx').value] : m.docks || (m.X === undefined ? [] : [m.X]), off = by.length ? Math.min(...by.map(X => Math.abs(q.x - X))) : 0;
+    if (off > FAR + 1e-9 && (p > 0.5 && off * J.k > 30 || p > 0.8)) return true;
+    return asks('t') && (J.set < q.T - LATE ? J.t > J.set + LATE : J.set > q.T + LATE && J.t > q.T + LATE);
+  }
+  const SOON = [['He landed', 'He’s going to land'], ['a goose got it', 'a goose gets it'], ['The pizza was done too soon. Now it’s charcoal', 'The pizza is done too soon. It’s turning to charcoal'], ['and drifted past', 'and drifts past'], ['and landed short', 'and lands short'], ['He missed the docks', 'He’s going to miss the docks'], ['He reached the dock, but the confetti went off too soon', 'The confetti went off too soon'], ['He drifted past every dock', 'He’s going to miss every dock'], ['Way past the dock', 'He’s going way past the dock']], soon = s => SOON.reduce((t, [a, b]) => t.replace(a, b), s);
+  function early() {
+    const w = judge(kind(), J.shot, J.q, { x: +$('gx').value, t: J.set }); if (w[0]) return; J.early = true; Game.done(false); Game.say(J.landed < 0 ? soon(w[1]) : w[1], 'miss'); $('ggo').disabled = $('gnew').disabled = false; $('ggo').textContent = 'Try again'; if (!SHOW.includes(kind())) for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false;
   }
   /* what the boat's landing spot and the clock are worth */
   function judge(k, m, q, a) {
@@ -88,7 +101,7 @@ window.Crossing = (() => {
     return [1, 'He lands right at the dock. The geese are disappointed', 'Not today, geese!'];
   }
   function end() {
-    const [won, words, line] = judge(kind(), J.shot, J.q, { x: +$('gx').value, t: J.set }); J.st = 'end'; J.e = 0; J.won = !!won; J.say = line; Game.done(!!won); Game.say(words, won ? 'win' : 'miss');
+    const [won, words, line] = judge(kind(), J.shot, J.q, { x: +$('gx').value, t: J.set }); J.st = 'end'; J.e = 0; J.won = !!won; J.say = line; if (!J.early) Game.done(!!won); Game.say(words, won ? 'win' : 'miss');
     $('ggo').disabled = $('gnew').disabled = false; $('gnew').hidden = J.won; $('ggo').textContent = !won ? 'Try again' : J.n === 4 ? 'New trip' : 'Next level'; /* the sliders wait after a miss that gave the answer away: Try again brings new numbers */ if (!won && !SHOW.includes(kind())) { for (const i of ['gx', 'gh', 'gt']) $(i).disabled = false; $('gs').querySelectorAll('button').forEach(b => { b.disabled = false; }); }
     if (won) { if (kind() === 'party') Sfx.play('cheer', { k: 0.7 }); else if (kind() !== 'oven') Sfx.play('horn', { k: 0.4 }); } else if (kind() !== 'oven' && !(kind() === 'party' && Math.abs(J.q.x) <= FAR)) Sfx.play('quack', { k: 0.6 });
   }
@@ -154,14 +167,15 @@ window.Crossing = (() => {
       const timer = asks('t'), wait = J.landed >= 0, end0 = timer ? Math.max(q.T, J.set) : q.T; J.t = Math.min(end0, J.t + dt * (wait ? Math.max(J.run, (J.set - q.T) / 1.3) : J.run)); if (!wait && J.t >= q.T) { J.t = timer ? Math.max(q.T, Math.min(J.t, end0)) : q.T; J.landed = J.clock; }
       if (timer && J.pop < 0 && J.t >= J.set) { J.pop = J.clock; Sfx.play(k0 === 'oven' ? 'ding' : 'whump', { k: 0.7 }); }
       if (J.landed < 0) { Sfx.hold('boat', 0.6 + 0.4 * (m.v - 2) / 5, 0.8 + 0.1 * m.v); Sfx.hold('wash', 0.3 + 0.7 * m.v / 7, 0.85 + 0.05 * m.v); }
-      if (J.t >= end0) end();
+      if (J.t >= end0) end(); else if (!J.early && J.k && lost()) early();
     } else if (J.st === 'end') J.e += dt;
     const tb = J.st === 'aim' ? 0 : Math.min(J.t, q.T), down = J.landed >= 0, since = down ? J.clock - J.landed : 0;
 
     /* layout: words on top, the river, then a card at the right (or a strip at the bottom on phones) with the numbers and the buttons */
     const S = nar ? 42 : 44, inset = nar ? 108 : 0, hw = H - S - inset, yT0 = nar ? 58 : clamp(H * 0.17, 74, 92), yB = hw - (nar ? 34 : 56), k1 = (yB - yT0) / m.W, U = nar ? W : W - 246, u = nar ? 0.72 : 1, size = nar ? 0.86 : 1.15;
     const home = k0 === 'launch' ? U - (nar ? 64 : 88) : 'lunch oven jam beat'.includes(k0) ? (nar ? 63 : 74) : k0 === 'dock' ? U * (m.X > 0 ? 0.36 : 0.58) : U * 0.45;
-    const bx = m.x0 + q.s * tb, by = q.n * tb; J.ease = J.st === 'aim' ? 0 : Math.min(1, (J.ease || 0) + dt / 0.35); let kf = k1, camT = 0; if (J.st !== 'aim') { /* everything the run can show, framed once at the start */ const R = U - (nar ? 50 : 70), Lf = nar ? 40 : 60, xs = [m.x0, q.x, m.x0 + q.e * q.T, 0, ...(m.docks || []), ...(m.X === undefined ? [] : [m.X]), ...(asks('x') && k0 !== 'launch' ? [+$('gx').value] : [])], lo = Math.min(...xs), hi = Math.max(...xs); kf = Math.min(k1, (R - Lf) / Math.max(hi - lo, 1)); const c0 = hi - (R - home) / kf, c1 = lo - (Lf - home) / kf; camT = c0 > 0 ? Math.min(c0, c1) : c1 < 0 ? c1 : 0; } const ee = J.ease * J.ease * (3 - 2 * J.ease), k = mix(k1, kf, ee); J.cam = mix(0, camT, ee); const cam = J.cam, yT = yB - m.W * k, X = a => home + (a - cam) * k, Y = b => yB - b * k;
+    const bx = m.x0 + q.s * tb, by = q.n * tb; J.ease = J.st === 'aim' ? 0 : Math.min(1, (J.ease || 0) + dt / 0.35); let kf = k1, camT = 0; if (J.st !== 'aim') { /* everything the run can show, framed once at the start */ const R = U - (nar ? 50 : 70), Lf = nar ? 40 : 60, xs = [m.x0, q.x, m.x0 + q.e * q.T, 0, ...(m.docks || []), ...(m.X === undefined ? [] : [m.X]), ...(asks('x') && k0 !== 'launch' ? [+$('gx').value] : [])], lo = Math.min(...xs), hi = Math.max(...xs); kf = Math.min(k1, (R - Lf) / Math.max(hi - lo, 1)); const c0 = hi - (R - home) / kf, c1 = lo - (Lf - home) / kf; camT = c0 > 0 ? Math.min(c0, c1) : c1 < 0 ? c1 : 0; } const ee = J.ease * J.ease * (3 - 2 * J.ease), k = mix(k1, kf, ee); J.cam = mix(0, camT, ee); const cam = J.cam, yT = yB - m.W * k, X = a => home + (a - cam) * k, Y = b => yB - b * k; J.k = k;
+    if (J.st === 'aim' && asks('h')) { /* on the bank, at the two sides of the dock where the boat waits. Where he waits too far to the left for that, both on its right side */ const d = nar ? 27 : 40, l = w => home - d - w > -1 && home + d + w < U - 2, w = [172, 112, 88].find(w => (w < 172 || !nar) && (l(w) || home + d + 2 * w + 7 < U - 2)) || 88, y = S + hw - (nar ? 25 : 27), t = X(0); $('gs').classList.toggle('gs-t', w === 88); pick(l(w) ? [[t - d, y, -1], [t + d, y, 1]] : [[t + d, y, 1], [t + d + w + 7, y, 1]], w < 172); } else pick(null);
     if (wc.width !== Math.round(W * z) || wc.height !== Math.round(hw * z)) { wc.width = Math.round(W * z); wc.height = Math.round(hw * z); } const g = wc.getContext('2d'); g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, W, hw);
     const drift = J.st === 'aim' ? 0 : m.w * J.t; /* how far the water has moved */
     River.scene(g, { W, yT, yB, foot: hw, k, X, nar, flow: (drift - cam) * k, cur: m.w });
@@ -230,10 +244,12 @@ window.Crossing = (() => {
   function setup(grade) {
     GRADE = grade; if (grade === 12) N = ['BW', 'WS', 'BS']; Sfx.use('ding', 'whump', 'cheer', 'quack', 'horn');
     btns = $('gbtn'); document.querySelector('.stage').append(btns);
-    const css = document.createElement('style'); css.textContent = '[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}.stage #gbtn{position:absolute;z-index:4;display:grid;gap:7px}#gbtn .btn{width:100%;min-height:44px;padding:0 6px;font-size:16px;line-height:1.1;touch-action:manipulation}#gbtn #gnew{min-height:40px;font-size:14.5px;background:#1a2338;color:#e9eef6;border:1px solid #46536f}#gbtn .btn:disabled{opacity:.5}'; document.head.append(css);
-    $('ggo').onclick = go; $('gnew').onclick = () => { if (J.st !== 'go') fresh(J.n); }; $('gs').querySelectorAll('button').forEach(b => { b.onclick = () => { if (J.st === 'end' && !J.won) ready(); if (J.st === 'aim') setSide(+b.dataset.v); }; });
-    for (const i of ['gx', 'gh', 'gt']) $(i).addEventListener('input', () => { if (J.st === 'end' && !J.won) ready(); }); /* a new heading takes the boat back to the start */
-    fresh(0); Game.setup({ canvas: 'view', aria: 'The Ottawa River from above. Mr. Li’s motorboat waits at the south dock, the current flows east, and the goal is on the far shore.', draw, leave() { Sfx.cut(); if (J.st === 'go') ready(); } });
+    const css = document.createElement('style'); css.textContent = '[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}.stage #gbtn{position:absolute;z-index:4;display:grid;gap:7px}#gbtn .btn{width:100%;min-height:44px;padding:0 6px;font-size:16px;line-height:1.1;touch-action:manipulation}#gbtn #gnew{min-height:40px;font-size:14.5px;background:#1a2338;color:#e9eef6;border:1px solid #46536f}#gbtn .btn:disabled{opacity:.5}#gs.op-s button{gap:3px;padding:3px 4px;font-size:13px}#gs.op-s button>svg{width:22px;height:22px}#gs.gs-t button{width:88px;padding:3px 5px}#gs.gs-t button>svg{display:none}'; document.head.append(css);
+    $('ggo').onclick = go; $('gnew').onclick = () => { if (J.st !== 'go' || J.early) fresh(J.n); }; $('gs').querySelectorAll('button').forEach(b => { b.onclick = () => { if (J.st === 'end' && !J.won) ready(); if (J.st === 'aim') setSide(+b.dataset.v); }; });
+    for (const i of ['gx', 'gh', 'gt']) $(i).addEventListener('input', () => { if (J.early || J.st === 'end' && !J.won) ready(); }); /* a new heading takes the boat back to the start */
+    if ($('gs').closest('#gsc')) { const t = $('gsc').querySelector('label'); $('gs').removeAttribute('aria-labelledby'); $('gs').setAttribute('aria-label', 'Turn the boat from [N] toward'); }
+    pick = OnPic('gs', 'view', { [-1]: TURN(-1), 1: TURN(1) }); $('gsc').remove();
+    fresh(0); Game.setup({ canvas: 'view', aria: 'The Ottawa River from above. Mr. Li’s motorboat waits at the south dock, the current flows east, and the goal is on the far shore.', draw, leave() { pick(null); Sfx.cut(); if (J.st === 'go') ready(); } });
   }
   return { setup, J, trip, headings, judge, deal: (g, k) => { GRADE = g; return deal(k); }, now, PLAN };
 })();

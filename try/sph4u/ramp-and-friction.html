@@ -160,7 +160,7 @@ const Ski = (() => {
     const r = { n, m: 74, vb: 0, ...[{ th: 32, mu: 0.27, L: 21, phi: 0 }, { th: 35, mu: 0.24, L: 20, phi: 4 }, { th: 30, mu: 0.3, L: 24, phi: 0 }, { th: 30, mu: 0.3, L: 24, phi: 0 }][n] }, p = plan(r, r.th, r.mu); r.D = r1(p.stop); r.vb = r1(p.v1); return r;
   }
   const HEAD = [() => 'pick the wax that stops him at the booth', r => r.phi > 0 ? 'the booth is up a second hill. Pick the wax' : 'the booth is on a gentle downhill. Pick the wax', () => 'the wax is set. Pick the slope of the hill', r => `pass the radar at ${f(r.vb)} m/s, then stop at the booth. Pick both`];
-  function ready() { Object.assign(G, { state: 'set', t: 0, end: 0, plan: null, won: false, crash: false }); Sfx.cut(); Game.say(`Run ${G.n + 1} of 4: ${HEAD[G.n](G.r)}.`); }
+  function ready() { Object.assign(G, { state: 'set', t: 0, end: 0, plan: null, won: false, crash: false, early: false }); Sfx.cut(); Game.say(`Run ${G.n + 1} of 4: ${HEAD[G.n](G.r)}.`); }
   function deal(n) {
     G.n = n; G.r = make(n); G.tries = 0; const r = G.r; document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
     Game.set('gs', n < 2 ? r.th : 10); Game.set('gw', n === 2 ? r.mu : 0.05); ready();
@@ -168,12 +168,18 @@ const Ski = (() => {
   const pickS = () => G.n > 1, pickW = () => G.n !== 2, th = () => +$('gs').value, mu = () => +$('gw').value;
   /* how it missed, and one thing to think about. Never the answer */
   function judge() {
-    const r = G.r, p = G.plan, off = p.stop - r.D, spot = !p.stuck && Math.abs(off) <= NEAR + 1e-9, dv = p.v1 - r.vb, fast = r.n < 3 || Math.abs(dv) <= VNEAR + 1e-9; G.crash = !!p.hit; G.won = spot && fast; G.state = 'over'; G.tries++; Game.done(G.won);
+    const r = G.r, first = !G.early, p = G.plan, off = p.stop - r.D, spot = !p.stuck && Math.abs(off) <= NEAR + 1e-9, dv = p.v1 - r.vb, fast = r.n < 3 || Math.abs(dv) <= VNEAR + 1e-9; G.crash = !!p.hit; G.won = spot && fast; G.state = 'over'; G.early = false; if (first) { G.tries++; Game.done(G.won); }
     if (G.won) { if (G.n === 3) G.laps++; const yes = Math.abs(off) <= 0.5 ? 'Perfect!' : 'Good stop!'; return Game.say([yes + ' One coffee for Mr. Li.', yes + (r.phi > 0 ? ' Friction and gravity stopped him together.' : ' Friction beat gravity on the way down.'), yes + ' One coffee for Mr. Li.', 'The right speed and the right spot. All four coffees earned!'][G.n], 'win'); }
-    const how = p.stuck ? 'He didn’t move. ' : p.hit ? 'Too far! He’s in the snowbank. ' : spot ? 'Right spot, ' : off < 0 ? `Stopped ${f(-off)} m before the middle. ` : `Went ${f(off)} m past the middle. `, slip = slips(r).filter(([k, v]) => r.n < 2 ? Math.abs(v - mu()) < 0.0051 : r.n === 2 && Math.abs(v - th()) < 0.51)[0];
-    const why = p.stuck ? 'Compare mg sin θ with friction.' : r.n === 3 ? spot ? `but the radar says ${f(p.v1)} m/s.` : fast ? 'But the radar speed is right.' : `The radar says ${f(p.v1)} m/s.` :
+    Game.say(words(p, off, spot, fast), 'miss');
+  }
+  /* the picture shows that this run is lost: he skis past the booth, he is about to stop short of it, or the radar has shown the wrong speed. Try again comes up at once, and he skis on behind it (Johnson, Dec 28). It counts here, and not again when he stops */
+  function lost(p, r, s, v) { const off = p.stop - r.D; return s > r.D + NEAR + 0.3 || off < -NEAR - 1e-9 && s > 0 && v < 0.9 || r.n === 3 && Math.abs(p.v1 - r.vb) > VNEAR + 1e-9 && G.t > p.t1 + 0.4; }
+  function early() { const r = G.r, p = G.plan, off = p.stop - r.D; G.early = true; G.tries++; Game.done(false); Game.say(words(p, off, Math.abs(off) <= NEAR + 1e-9, r.n < 3 || Math.abs(p.v1 - r.vb) <= VNEAR + 1e-9, at(p, r, G.t).s > r.D ? 'He’s going past the booth! ' : r.n === 3 && at(p, r, G.t).v > 0.9 ? '' : 'He’s stopping short. '), 'miss'); }
+  function words(p, off, spot, fast, now) {
+    const r = G.r, how = now !== undefined ? now : p.stuck ? 'He didn’t move. ' : p.hit ? 'Too far! He’s in the snowbank. ' : spot ? 'Right spot, ' : off < 0 ? `Stopped ${f(-off)} m before the middle. ` : `Went ${f(off)} m past the middle. `, slip = slips(r).filter(([k, v]) => r.n < 2 ? Math.abs(v - mu()) < 0.0051 : r.n === 2 && Math.abs(v - th()) < 0.51)[0];
+    const why = p.stuck ? 'Compare mg sin θ with friction.' : r.n === 3 ? spot && now === undefined ? `but the radar says ${f(p.v1)} m/s.` : fast ? 'But the radar speed is right.' : `The radar says ${f(p.v1)} m/s.` :
       slip ? { N: 'Is F_N the same on the hill as on level snow?', hill: 'Friction acts on the first hill too.', g2: 'Gravity also acts along the second hill.', sign: 'Which way does gravity pull on the second hill?', flat: 'Friction acts on the second hill too.', swap: 'Check your sine and cosine.', noang: 'Does all of gravity pull him down the hill?' }[slip[0]] : off < 0 || p.stuck ? ['Too much friction?', 'Too much friction?', 'Did he need more speed?'][r.n] : ['Too little friction?', 'Too little friction?', 'Did he need less speed?'][r.n];
-    Game.say(how + why.replace('F_N', 'the normal force'), 'miss');
+    return how + why.replace('F_N', 'the normal force');
   }
 
   /* ---- shapes ---- */
@@ -338,9 +344,9 @@ const Ski = (() => {
   /* ---- one picture ---- */
   function play(dt, now) {
     if (!G.r) deal(G.n); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 52 : 40, { x, W, H, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 640 + bar), r = G.r, T = th(), M = mu();
-    if (G.state === 'go') { G.t += Math.min(dt, 0.05) * G.rate; if (G.t >= G.plan.T) { G.t = G.plan.T; judge(); } } else if (G.state === 'over') G.end += dt;
+    if (G.state === 'go') { G.t += Math.min(dt, 0.05) * G.rate; if (G.t >= G.plan.T) { G.t = G.plan.T; judge(); } else if (!G.early) { const q = at(G.plan, r, G.t); if (lost(G.plan, r, q.s, q.v)) early(); } } else if (G.state === 'over') G.end += dt;
     const p = G.plan, here = p ? at(p, r, G.t) : { s: -r.L, v: 0 }, moving = G.state === 'go' && here.v > 0;
-    $('gso').textContent = f(T, 0) + '°' + (pickS() ? '' : ' (set)'); $('gwo').textContent = f(M, 2) + (pickW() ? '' : ' (set)'); $('gs').disabled = !pickS() || G.state !== 'set'; $('gw').disabled = !pickW() || G.state !== 'set'; $('ggo').disabled = $('gnew').disabled = G.state === 'go'; Kit.set($('ggo'), G.state === 'over' ? G.won ? 'Next level' : G.tries < 2 ? 'Try again' : 'Try a new hill' : G.state === 'go' ? 'Skiing…' : 'Ski!'); $('gnew').hidden = G.state === 'over' && (G.won || G.tries > 1); document.querySelectorAll('#gseg button').forEach(b => { b.disabled = G.state === 'go'; });
+    $('gso').textContent = f(T, 0) + '°' + (pickS() ? '' : ' (set)'); $('gwo').textContent = f(M, 2) + (pickW() ? '' : ' (set)'); $('gs').disabled = !pickS() || G.state !== 'set'; $('gw').disabled = !pickW() || G.state !== 'set'; $('ggo').disabled = $('gnew').disabled = G.state === 'go' && !G.early; Kit.set($('ggo'), G.state === 'over' || G.early ? G.won ? 'Next level' : G.tries < 2 ? 'Try again' : 'Try a new hill' : G.state === 'go' ? 'Skiing…' : 'Ski!'); $('gnew').hidden = (G.state === 'over' || G.early) && (G.won || G.tries > 1); document.querySelectorAll('#gseg button').forEach(b => { b.disabled = G.state === 'go'; });
     if (moving) Sfx.hold('snow', clamp(0.15 + here.v / 14, 0, 1) * (0.7 + 0.6 * M), 0.8 + here.v / 40); if (G.state !== 'set' && p && p.hit) Sfx.soon('bank', 'pow', (p.T - G.t) / G.rate, { k: clamp(p.vw / 10, 0.3, 1) }); if (G.state === 'over' && G.won) { const late = here.s > r.D ? TURN : 0; Sfx.soon('cup', 'ding', 0.35 - G.end, { k: 0.7 }); Sfx.soon('sip', 'sip', late + SIP - G.end, { k: 0.8 }); }
 
     /* where things go. The bottom of the hill stays put when the slope changes */
@@ -407,8 +413,8 @@ const Ski = (() => {
     const row = [['Length of the hill', f(r.L) + ' m'], ['Slope of the hill θ', pickS() && G.state === 'set' ? 'you pick' : f(T, 0) + '°'], [r.phi > 0 ? 'Up the second hill to the middle of the booth' : r.phi < 0 ? 'Down the second hill to the middle of the booth' : 'Level snow to the middle of the booth', f(r.D) + ' m'], ...(r.phi ? [['Slope of the second hill', f(Math.abs(r.phi), 0) + '° ' + (r.phi > 0 ? 'up' : 'down')]] : []), ...(r.n === 3 ? [['Radar speed', f(r.vb) + ' m/s']] : [])], win = G.state === 'over' && G.won;
     Kit.tiles($('gout'), win ? [['a on the hill', f(p.a1, 2) + ' m/s² [down the hill]'], ['Speed at the bottom', f(p.v1) + ' m/s'], [r.phi ? 'a on the second hill' : 'a on level snow', f(Math.abs(p.a2), 2) + (r.phi > 0 ? ' m/s² [down the hill]' : r.phi < 0 ? ' m/s² [up the hill]' : ' m/s² [backward]')], ['Stops after', f(p.stop) + ' m']] : row, win ? 'On the hill, ma = mg sin θ − μ<sub>K</sub>mg cos θ. Every force has an m in it, so his mass doesn’t matter.' : '');
   }
-  $('ggo').onclick = () => { if (G.state === 'go' || !G.r) return; if (G.state === 'over') { if (G.won) deal((G.n + 1) % 4); else if (G.tries > 1) deal(G.n); else ready(); return; } G.plan = plan(G.r, th(), mu()); G.state = 'go'; G.t = 0; G.end = 0; G.rate = G.plan.T > 12 ? Math.ceil(G.plan.T / 7) : 1; if (G.plan.stuck) return judge(); if (G.rate > 1) Game.say(`He’s crawling, so this plays at ${G.rate} times real speed.`); }; /* a crawl is sped up, and says so */
-  $('gnew').onclick = () => { if (G.state !== 'go') deal(G.n); }; document.querySelectorAll('#gseg button').forEach(b => { b.onclick = () => deal(+b.dataset.v); });
+  $('ggo').onclick = () => { if (G.state === 'go' && !G.early || !G.r) return; if (G.state === 'over' || G.early) { if (G.won) deal((G.n + 1) % 4); else if (G.tries > 1) deal(G.n); else ready(); return; } G.plan = plan(G.r, th(), mu()); G.state = 'go'; G.t = 0; G.end = 0; G.rate = G.plan.T > 12 ? Math.ceil(G.plan.T / 7) : 1; if (G.plan.stuck) return judge(); if (G.rate > 1) Game.say(`He’s crawling, so this plays at ${G.rate} times real speed.`); }; /* a crawl is sped up, and says so */
+  $('gnew').onclick = () => { if (G.state !== 'go' || G.early) deal(G.n); }; document.querySelectorAll('#gseg button').forEach(b => { b.onclick = () => deal(+b.dataset.v); });
   /* sounds of its own: skis hissing and squeaking over packed snow, and a body landing in a snowbank */
   if (Sfx.bank) {
     const low = (o, R, hz, amp, n) => { let a = 0, b = 0, c = 0; const m = 1 - Math.exp(-TAU * hz[1] / R), l = 1 - Math.exp(-TAU * hz[0] / R); for (let i = 0; i < o.length; i++) { a += m * (n() - a); b += m * (a - b); c += l * (b - c); o[i] += (b - c) * amp(i / R) * Math.sqrt(R / (4 * hz[1])); } };

@@ -69,8 +69,8 @@ const wear = () => { drawn = true; for (const o of WEAR.splice(0)) for (const k 
 const SCENE = { asked: null, ask() {
   if (this.asked) return this.asked;
   const put = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.async = false; s.fetchPriority = 'high'; s.onload = s.onerror = ok; document.head.append(s); });
-  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=19')));
-  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=25'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
+  const dressed = Promise.all([LOOK.season, LOOK.day].filter(Boolean).map(n => put('assets/seasons/' + n + '.js?v=20')));
+  return this.asked = Promise.race([dressed, new Promise(ok => setTimeout(ok, 1500))]).then(() => { const go = () => put('assets/front-scene.js?v=26'); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); });
 } };
 if (SIDE === 'games') SCENE.ask();
 </script>
@@ -371,7 +371,7 @@ footer :focus-visible{outline-color:#22b8f0}
     { const TO = {'spring':['sph3u/crossing-a-river','sph4u/two-point-sources','sph4u/bungee-jump'],'summer':['sph4u/golf-on-a-slope','sph3u/terminal-speed','sph4u/bungee-jump'],'fall':['sph3u/resonance','sph3u/sound-waves','sph4u/bungee-jump'],'halloween':['sph4u/ramp-and-friction','sph3u/sound-waves','sph4u/bungee-jump']}, SAY = {
       'spring': '[Cross the river for poutine], [lead a duck home on calm water], or [bungee jump off a bridge].',
       'summer': '[Sink a golf shot from a hillside], [skydive after a falling pizza], or [bungee jump off a bridge].',
-      'fall': '[Push Mr. Li’s swing right on time], [clap to find a hidden goose], or [fall for a bungee jump].',
+      'fall': '[Swing a wrecking ball right on time], [clap to find a hidden goose], or [fall for a bungee jump].',
       'new-year': '[Deliver pizza on icy curves], [ski to the first coffee of the year], or [bungee jump into YEAR].',
       'christmas': '[Deliver Santa’s pizza on icy curves], [ski to a stop at the coffee], or [bungee jump off a snowy bridge].',
       'lunar-new-year': '[Deliver pizza on icy curves], [ski into the New Year for coffee], or [bungee jump for good luck].',
@@ -380,7 +380,7 @@ footer :focus-visible{outline-color:#22b8f0}
       'easter': '[Cross the river for chocolate], [lead a duck home on calm water], or [bungee jump like a bunny].',
       'canada-day': '[Sink a golf shot from a hillside], [skydive after a falling pizza], or [bungee jump off a bridge, eh].',
       'back-to-school': '[Sneak in one last golf shot], [skydive after a falling pizza], or [bungee jump before the bell].',
-      'thanksgiving': '[Push Mr. Li after too much pie], [clap to find a goose, not a turkey], or [bungee jump before dessert].',
+      'thanksgiving': '[Work off the pie with a wrecking ball], [clap to find a goose, not a turkey], or [bungee jump before dessert].',
       'halloween': '[Send Mr. Li down the slide], [clap to find a ghostly goose], or [bungee jump off a haunted bridge].',
     }, say = SAY[LOOK.day] || SAY[LOOK.season], to = (TO[LOOK.day] || TO[LOOK.season] || ['sph4u/banked-curve','sph4u/ramp-and-friction','sph4u/bungee-jump']).slice();
     if (say) document.getElementById('line').innerHTML = say.replace('YEAR', LOOK.year).replace(/\[(.*?)\]/g, (m, t) => '<a href="' + to.shift() + '.html#game">' + t + '</a>'); }
