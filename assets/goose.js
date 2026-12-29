@@ -103,11 +103,16 @@ const GooseArt = (() => {
     bar([P(B, 3.05), P(A, 3.05)], 0.16 * k * S(M)); { const [a, b] = P(A, 3.05), [q, z] = P(B, 3.05), h = 0.09 * k * S(M); form(g, [[a, b - h * 0.6], [mix(a, q, 0.3), mix(b, z, 0.3) - 2.1 * h, mix(a, q, 0.5), mix(b, z, 0.5) - 1.3 * h], [mix(a, q, 0.8), mix(b, z, 0.8) - 1.9 * h, q, z - h * 0.6]], '#f4f9fd', e * 0.6, '#8ba4c0'); }
     bar([P(A, 3.05), P(A, 12.2)], 0.12 * k * S(A)); hi([P(A, 3.1), P(A, 12.2)], 0.12 * k * S(A));
   }
-  /* ---- footprints in snow. A shoe that sinks in stands in its hole: hole() before him, brim() after him. (a, b): where the foot stands on the snow, dir: 1 to the right */
-  function hole(x, a, b, k, dir = 1) { const u = a + 0.05 * k * dir, p = 0.19 * k, q = 0.042 * k; oval(x, u, b, p, q, '#9ab4cc', 0); x.save(); x.beginPath(); x.ellipse(u, b, p, q, 0, 0, TAU); x.clip(); oval(x, u + 0.01 * k * dir, b + 0.022 * k, p * 0.92, q, '#b5cadc', 0); x.restore(); x.beginPath(); x.ellipse(u, b, p, q, 0, Math.PI * 1.04, TAU * 0.98); x.strokeStyle = '#7f9bb6'; x.lineWidth = Math.max(1, 0.014 * k); x.stroke(); x.beginPath(); x.ellipse(u, b + 0.006 * k, p * 1.03, q * 1.12, 0, 0.06 * Math.PI, 0.94 * Math.PI); x.strokeStyle = '#fbfdff'; x.lineWidth = Math.max(1.3, 0.026 * k); x.stroke(); }
-  function brim(x, a, b, k, dir = 1) { const u = a + 0.05 * k * dir, p = 0.19 * k, q = 0.042 * k; x.beginPath(); x.moveTo(u + p, b); x.ellipse(u, b, p, q, 0, 0, Math.PI); x.lineTo(u - p * 0.9, b + 0.1 * k); x.quadraticCurveTo(u, b + 0.15 * k, u + p * 0.9, b + 0.1 * k); x.closePath(); x.fillStyle = '#d9e7f1'; x.fill(); x.beginPath(); x.ellipse(u, b + 0.006 * k, p * 1.03, q * 1.12, 0, 0.06 * Math.PI, 0.94 * Math.PI); x.strokeStyle = '#fbfdff'; x.lineWidth = Math.max(1.3, 0.026 * k); x.lineCap = 'round'; x.stroke(); }
+  /* ---- a shoe print in snow, seen from the side and a little from above: sole and heel, as long as the shoe. (a, b): the middle of his ankle, on the snow. dir: 1 to the right, f: 1 for his far foot, whose toes turn away from us.
+     Draw prints before him, always: the shoe stands in its print, and nothing of the snow lies over it */
+  function print(x, a, b, k, dir = 1, f = 0) {
+    const h = 0.025, t = f ? -0.05 : 0.05, P = (z = 0, q = 1) => p => p.map((v, i) => i % 2 ? b + (v * h * q + p[i - 1] * t) * k + z : a + p[i - 1 + 1] * dir * k), S = [[0.035, -0.62], [0.07, -1.05, 0.125, -1.05], [0.205, -0.95, 0.205, 0], [0.205, 0.95, 0.125, 1.05], [0.07, 1.05, 0.035, 0.62]], H = [[-0.005, -0.72], [-0.1, -1.1, -0.1, 0], [-0.1, 1.1, -0.005, 0.72]], W = [[-0.02, -0.45], [0.05, -0.45], [0.05, 0.45], [-0.02, 0.45]];
+    for (const q of [S, H]) { trace(x, q.map(P(0.012 * k, 1.12))); x.closePath(); x.strokeStyle = '#fbfdff'; x.lineWidth = Math.max(1.2, 0.018 * k); x.lineJoin = 'round'; x.stroke(); } /* the snow pressed up along our side */
+    form(x, W.map(P()), '#bccfdf', 0); for (const q of [S, H]) { form(x, q.map(P()), '#86a2bd', 0); x.save(); trace(x, q.map(P())); x.closePath(); x.clip(); form(x, q.map(P(0.015 * k)), '#abc2d6', 0); x.restore(); } /* the far wall in shadow, then the floor */
+    if (k > 70) for (const u of [0.075, 0.11, 0.145, 0.175, -0.05]) pen(x, [P()([u, -0.35]), P()([u - 0.008, 0.8])], '#8fabc4', 1);
+  }
   /* the snow that a step throws up. t: seconds since it landed */
-  function kick(x, a, b, k, t) { if (t < 0 || t > 0.4) return; for (const [u, v, s] of [[-0.6, 1, 0.022], [-0.35, 1.5, 0.03], [0.2, 1.3, 0.02], [0.55, 1.6, 0.028], [0.85, 0.9, 0.022]]) { const q = t / 0.4; x.globalAlpha = 1 - q * q; oval(x, a + (0.05 + u * (0.3 + t)) * k, b - (v * t - 4.2 * t * t) * k, s * k, s * k, '#fff', 0.8, '#8ba9c4'); } x.globalAlpha = 1; }
+  function kick(x, a, b, k, t, dir = 1) { if (t < 0 || t > 0.4) return; /* off the toe and the heel, clear of the shoe */ for (const [c, u, v, s] of [[-0.15, -0.5, 0.8, 0.016], [-0.14, -0.25, 1.2, 0.02], [0.24, 0.25, 1.2, 0.018], [0.25, 0.5, 1, 0.022], [0.26, 0.75, 0.7, 0.015]]) { const q = t / 0.4; x.globalAlpha = 1 - q * q; oval(x, a + (c + u * t) * dir * k, b - (v * t - 4.2 * t * t) * k, s * k, s * k, '#fff', 0.8, '#8ba9c4'); } x.globalAlpha = 1; }
 
   /* ---------- the football field and the outdoor rink */
   function outdoors(g, V, r) {
@@ -283,5 +288,5 @@ const GooseArt = (() => {
     x.restore();
     if (open > 0.3) { x.save(); x.beginPath(); x.rect(0, top, W, H); x.clip(); const s = Math.min(nar ? 36 : 70, W * 0.115) * (0.8 + 0.28 * open), a = cx - (nar ? 36 : 47) * z - s * 0.9, b = top + H * 0.31; x.translate(Math.max(a, s * 1.62), b); x.rotate(-0.12 + 0.03 * Math.sin(t * 40)); Game.label(x, 'HONK!', 0, 0, { s, w: 900, c: '#ffe04a' }); x.restore(); }
   }
-  return { sky, hills, pine, bank, lamp, school, goalposts, hole, brim, kick, /* for goose-car.js */ keys, feather, goose, hallway, nearSide, lamps, lit, outdoors, finale, END, HONKS, RING };
+  return { sky, hills, pine, bank, lamp, school, goalposts, print, kick, /* for goose-car.js */ keys, feather, goose, hallway, nearSide, lamps, lit, outdoors, finale, END, HONKS, RING };
 })();

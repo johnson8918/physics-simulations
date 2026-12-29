@@ -193,8 +193,8 @@ const Sfx = (() => {
     bang: { s: 0.6, top: 0.42, soft: 0.5, make(o, R, k, n) { tone(o, R, { f: 125, f1: 48, g: 0.05, d: 0.14, a: 1.1 }); tone(o, R, { f: 330, f1: 170, g: 0.03, d: 0.05, a: 0.5 }); hiss(o, R, { hi: 3600 + 1800 * k, hi1: 500, g: 0.06, d: 0.07, a: 1.4 }, n); warm(o, 1.1); } },
     /* then the sheet metal folding, one crease after another, with bits of glass at the end */
     crunch: { s: 1.15, top: 0.34, soft: 0.5, make(o, R, k, n) { hiss(o, R, { hi: 2600, hi1: 700, g: 0.3, d: 0.3, a: 0.8 }, n); for (let i = 0; i < 34; i++) { const u = Math.abs(n()), at = 0.82 * u ** 1.25, f = 260 + 1500 * Math.abs(n()); hiss(o, R, { at, lo: f * 0.6, hi: f * 2.4, d: 0.012 + 0.02 * Math.abs(n()), a: (0.5 + Math.abs(n())) * (1.15 - u) }, n); tone(o, R, { at, f, f1: f * 0.8, g: 0.03, d: 0.03, a: 0.28 * (1.1 - u) }); } for (let i = 0; i < 14; i++) tone(o, R, { at: 0.45 + 0.5 * Math.abs(n()), f: 2600 + 3000 * Math.abs(n()), d: 0.02, a: 0.07 }); warm(o, 0.9); } },
-    /* a shoe going down into cold, dry snow: it creaks and crumbles while it sinks. One for each step */
-    snowstep: { s: 0.34, top: 0.1, soft: 0.6, make(o, R, k, n) { hiss(o, R, { lo: 260, hi: 1500, hi1: 600, g: 0.1, up: 0.025, d: 0.075, a: 0.8 }, n); for (let i = 0; i < 46; i++) { const u = Math.abs(n()), f = 900 + 3200 * Math.abs(n()); hiss(o, R, { at: 0.004 + 0.2 * u, lo: f * 0.7, hi: f * 1.5, up: 0.0006, d: 0.004 + 0.005 * Math.abs(n()), a: (0.5 + Math.abs(n())) * (1.15 - u) }, n); } tone(o, R, { f: 105, f1: 62, g: 0.04, up: 0.004, d: 0.04, a: 0.35 }); } },
+    /* a boot in snow, a recording: four steps in turn, one for each step he takes */
+    snowstep: { s: 0.5, top: 0.15, soft: 0.6, file: 1, one: 1, turns: 4, of: 'snow-soft', make(o, R, k, n, v) { slot(o, 'snow-soft', v, 0.6); } },
     /* an airbag filling: a pop and a rush of gas */
     puff: { s: 0.7, top: 0.3, soft: 0.6, make(o, R, k, n) { tone(o, R, { f: 210, f1: 70, g: 0.03, d: 0.07, a: 0.9 }); hiss(o, R, { hi: 5200, hi1: 900, g: 0.15, up: 0.004, d: 0.15, a: 1 }, n); } },
     /* a body into a full airbag: soft and long */
@@ -302,6 +302,8 @@ const Sfx = (() => {
   const TAKES = {}, HOME = (document.currentScript && document.currentScript.src || '../assets/sound.js').replace(/[^/]*$/, 'sfx/');
   const reel = n => BANK[n].of || n;
   function take(o, name) { const c = TAKES[name], q = BANK[name] || {}; let i = q.loop ? Math.round(0.2 * c.R) : c.at; for (let j = 0; j < o.length && i < c.d.length; j++, i++) o[j] = c.d[i]; if (q.loop) { const N = o.length, z = Math.round(0.02 * c.R); for (let j = 0; j < z; j++) { const u = j / z; o[j] = u * o[j] + (1 - u) * (c.d[Math.round(0.2 * c.R) + N + j] || 0); } } } /* packing the file leaves small differences between the two ends, so they are blended over the last step */
+  /* one of several takes in a file, the first at its first loud moment and the others each gap seconds later */
+  function slot(o, f, v, gap) { const c = TAKES[f], i = c.at + Math.round(v * gap * c.R); for (let j = 0; j < o.length && i + j < c.d.length; j++) o[j] = c.d[i + j]; }
   function fetchTake(name) {
     const f = reel(name); if (fetchTake[f]) return fetchTake[f];
     return fetchTake[f] = fetch(HOME + f + '.mp3?v=2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => {
@@ -351,7 +353,7 @@ const Sfx = (() => {
     const q = BANK[name], now = ctx.currentTime, due = now + wait - (q.hit || 0) / rate, t = Math.max(now, due); let skip = (t - due) * rate; if (skip < 0.008) skip = 0; if (skip >= q.s) return; k = Math.max(0, Math.min(1, +k || 0));
     if (Math.abs(t - (last[name] ?? -9)) < 0.03 && name !== 'thud') return; last[name] = t;
     live = live.filter(e => !e.done && !e.off); const same = live.filter(e => e.name === name); if (same.length > 2) fade(same[0]); if (live.length >= MOST) fade(live[0]);
-    const o = ctx.createBufferSource(), g = ctx.createGain(), a = gain * (q.soft + (1 - q.soft) * k ** (q.pow || 1)); play.n = (play.n || 0) + 1; o.buffer = pick(name, k > 0.5 ? 1 : 0.5, play.n % 2); o.playbackRate.value = rate; if (skip) { g.gain.value = 0; g.gain.setTargetAtTime(a, t, 0.003); } else g.gain.value = a;
+    const o = ctx.createBufferSource(), g = ctx.createGain(), a = gain * (q.soft + (1 - q.soft) * k ** (q.pow || 1)); play.n = (play.n || 0) + 1; o.buffer = q.turns ? store(name, 1, q.n = ((q.n ?? -1) + 1) % q.turns) : pick(name, k > 0.5 ? 1 : 0.5, play.n % 2); o.playbackRate.value = rate; if (skip) { g.gain.value = 0; g.gain.setTargetAtTime(a, t, 0.003); } else g.gain.value = a;
     o.connect(g).connect(out); const e = { name, o, g }; o.onended = () => { e.done = true; g.disconnect(); }; o.start(t, skip); live.push(e);
   }
   function play(name, q = {}) { if (!BANK[name] || !wake()) return; ready(0); fire(name, q, q.after || 0); }

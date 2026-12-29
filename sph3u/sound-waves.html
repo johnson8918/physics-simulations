@@ -58,7 +58,7 @@
 <footer><div class="forG" hidden><p>Distances along the ground are to scale. People, lockers and the goose are drawn larger. Uses <span class="nb">v = 331.4 + 0.606T</span>. The echo from a real goose would be too faint to hear.</p></div><div class="forS"><p>Slowed down 600 times, with the wiggles drawn far larger than life. Air at 20 °C, so <span class="nb">v = 331.4 + 0.606T = 343.5 m/s</span>.</p></div></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
-<script src="../assets/sound.js?v=27"></script>
+<script src="../assets/sound.js?v=28"></script>
 <script>
 {
 Sfx.use('pure');
@@ -113,7 +113,7 @@ loop((dt, T) => {
 <script src="../assets/people.js?v=9"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/scooter.js?v=10"></script>
-<script src="../assets/goose.js?v=6"></script>
+<script src="../assets/goose.js?v=7"></script>
 <script src="../assets/goose-car.js?v=1"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
@@ -257,10 +257,10 @@ const DO = { honk: 'watch for the honk and listen', rail: 'listen for the honk',
 const ask = () => Game.say(!K.heard ? `Place ${K.n + 1} of 5: ${DO[r.how] || 'clap and listen'}` : WHAT[r.how] || (E.length > 1 ? 'Two echoes. How far away is the goose?' : 'How far away is the goose?'));
 /* the slider holds a distance, or on level 3 a speed */
 function dial() { const w = r.how === 'walk', s = $('gd'); set($('gdl'), w ? 'Speed v of the goose' : 'Distance d from Mr.&nbsp;Li to the goose'); for (const [k, a] of Object.entries(w ? { min: 0.1, max: 9, step: 0.01 } : { min: 1, max: 200, step: 0.1 })) s[k] = a; s.dataset.unit = w ? 'm/s' : 'm'; Game.set('gd', w ? 1 : r.at === 'field' ? 20 : 10); }
-function place(n) { K.n = n; r = hide(n); E = echoes(r); K.st = 'aim'; K.t = 0; K.heard = false; K.tries = TRIES; K.fade = 1; K.all = 0; K.snow = false; K.him = 0; K.face = 1; K.end = ''; K.slip = ''; K.row = 0; K.trail = snowy() ? gait(1.95, 1.95).prints.map(([a, f]) => [a - 1.95, f]) : []; K.kicks = []; Sfx.cut(); dial(); ask(); }
+function place(n) { K.n = n; r = hide(n); E = echoes(r); K.st = 'aim'; K.t = 0; K.heard = false; K.tries = TRIES; K.fade = 1; K.all = 0; K.snow = false; K.him = 0; K.face = 1; K.end = ''; K.slip = ''; K.row = 0; K.trail = snowy() ? gait(1.95, 1.95).prints.map(([a, f]) => [a - 1.95, f, 1]) : []; K.kicks = []; Sfx.cut(); dial(); ask(); }
 /* ---- walking in the snow. His feet sink in, and each step leaves a hole. A walk of B of his own metres is planned from its end: he stops with his feet beside each other
    gait(b, B): he is b along it. feet: [near, far] for man(); land: [how far along he is when that foot lands, where, 1 for the far foot]; prints: the ones made so far, as [where, far] */
-const snowy = () => r.at === 'field', SINK = [0.118, 0.083], LINE = [0.03, -0.005], REST = [[-0.09, -0.118, 0], [0.09, -0.083, 0]]; /* SINK: how far the near and the far foot sink; LINE: how far below his line their holes are */
+const snowy = () => r.at === 'field', SINK = [0.058, 0], LINE = [0.042, -0.016], REST = [[-0.09, -SINK[0], 0], [0.09, -SINK[1], 0]]; /* SINK: how far below his line the near and the far sole stand; LINE: where the middles of their prints are. Each sole stands in its print, a little below the middle */
 function gait(b, B) {
   if (B < 0.5) return { feet: REST, land: [], prints: [] }; const N = Math.max(2, Math.round(B / STEP) + 1), last = N % 2 ? 0 : 1, off = f => f ? 0.09 : -0.09, d = (B + off(1 - last)) / (N - 1), land = [], at = [-0.09, 0.09], feet = [];
   for (let n = 1; n <= N; n++) { const f = n % 2 ? 0 : 1; land.push([n === N ? B : (n - 0.5) * d, n === N ? B + off(f) : n * d, f]); } const done = land.filter(q => b >= q[0] - 1e-6), next = land[done.length]; for (const [, a, f] of done) at[f] = a;
@@ -270,15 +270,15 @@ function gait(b, B) {
 /* level 2 opens with him walking in from the left. ENTER: seconds; then he plants the net, and lifts his binoculars. The last fifth of the way he slows down */
 const ENTER = 2.1, PLANT = 0.42, LIFT = 0.44, EVEN = 0.78, inWay = V => V.home / V.k + 0.45, inAt = (t, B) => { const v = 2 * B / (ENTER * (1 + EVEN)), t0 = EVEN * ENTER, s = clamp(t - t0, 0, ENTER - t0); return v * Math.min(t, t0) + v * s - v * s * s / 2 / (ENTER - t0); };
 const inWhen = (b, B) => { const v = 2 * B / (ENTER * (1 + EVEN)), t0 = EVEN * ENTER, l = ENTER - t0; return b <= v * t0 ? b / v : t0 + l * (1 - Math.sqrt(Math.max(0, 1 - 2 * (b - v * t0) / (v * l)))); };
-function arrive() { if (!snowy() || Kit.reduce) return; K.st = 'in'; K.t = 0; K.trail = []; K.him = -9; Game.say('Mr. Li walks out into the snow'); }
-/* the holes he has made so far on this walk, which starts at a0 */
-function track(prints, a0) { for (const [a, f] of prints) if (!K.trail.some(q => q[1] === f && Math.abs(q[0] - a - a0) < 0.02)) { K.trail.push([a + a0, f]); K.kicks.push([a + a0, f, K.now]); } K.kicks = K.kicks.filter(q => K.now - q[2] < 0.4); }
+function arrive() { if (!snowy() || Kit.reduce) return; K.st = 'in'; K.t = 0; K.trail = []; K.steps = 0; K.him = -9; Game.say('Mr. Li walks out into the snow'); }
+/* the prints he has made so far on this walk, which starts at a0 and goes dir. A print is there from the moment its foot lands, and stays where that foot stood; a newer one on the same spot takes the place of an old one */
+function track(prints, a0, dir = 1) { for (const [a, f] of prints.slice(K.steps)) { const at = a0 + dir * a; K.steps++; K.trail = K.trail.filter(q => q[1] !== f || Math.abs(q[0] - at) > 0.32); K.trail.push([at, f, dir]); K.kicks.push([at, f, K.now, dir]); } K.kicks = K.kicks.filter(q => K.now - q[2] < 0.4); }
 const ground = (V, f) => V.fy + LINE[f] * V.k;
 function hunt() { K.back = 0; place(0); }
 function clap() { if (K.st !== 'aim') return; K.st = 'clap'; K.row = 0; K.t = -LEAD; Sfx.ready(LEAD); Game.say(r.how === 'honk' ? 'Watch its beak' : r.how === 'rail' ? 'Listen' : 'Clap!'); }
 function send() {
   if (K.st === 'win') return K.n === 4 ? hunt() : (place(K.n + 1), arrive()); if (over()) return again(false); if (K.st !== 'aim' || !K.heard) return;
-  K.goal = goalOf(r, +$('gd').value); K.slip = ''; K.st = 'walk'; K.u = 0; K.walked = 0; K.face = 1; K.snow = false; const far = r.L - r.p - 1; K.end = K.goal > far ? r.shut ? 'bump' : r.at === 'field' && K.goal < 107 ? 'net' : 'off' : 'net'; Game.say(r.how === 'walk' ? `${f(LATER, 1)} s after the second clap, the net comes down` : `Mr. Li is going ${f(K.goal, K.goal % 1 && K.goal * 10 % 1 ? 2 : 1)} m`);
+  K.goal = goalOf(r, +$('gd').value); K.slip = ''; K.st = 'walk'; K.u = 0; K.steps = 0; K.walked = 0; K.face = 1; K.snow = false; const far = r.L - r.p - 1; K.end = K.goal > far ? r.shut ? 'bump' : r.at === 'field' && K.goal < 107 ? 'net' : 'off' : 'net'; Game.say(r.how === 'walk' ? `${f(LATER, 1)} s after the second clap, the net comes down` : `Mr. Li is going ${f(K.goal, K.goal % 1 && K.goal * 10 % 1 ? 2 : 1)} m`);
 }
 const over = () => K.st === 'miss' && !K.tries, again = snow => { const d = r.d, way = K.trail; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; K.trail = way; }; /* three misses: the goose moves */
 const left = () => K.tries === 1 ? '1 try left' : `${K.tries} tries left`;
@@ -297,8 +297,8 @@ function move(dt, V) {
   else if (K.st === 'slow') { K.t += dt / SLOW; if (K.t >= r.tm) { if (r.how === 'walk' && !K.row) { K.row = 1; K.t = -0.034; } else { K.st = 'aim'; K.heard = true; ask(); } } }
   else if (K.st === 'walk') { const far = V.stop(K), go = far - V.home, T = clamp(Math.abs(go) / (V.k * 2), 0.5, 3.6); K.u = Math.min(1, K.u + dt / T); K.him = go / V.kx * K.u; K.walked = Math.abs(go) * K.u / V.k; if (snowy()) { const B = Math.abs(go) / V.k, g = gait(K.walked, B); track(g.prints, 0); g.land.forEach(([q], i) => Sfx.soon('out' + i, 'snowstep', (q / B - K.u) * T, { k: i % 2 ? 0.7 : 0.5, rate: 0.98 + 0.05 * (i % 3) })); } if (K.u >= 1) { if (K.end === 'net') { K.st = 'net'; K.t = 0; } else verdict(); } }
   else if (K.st === 'net') { K.t += dt; if (K.t >= 0.36) verdict(); }
-  else if (K.st === 'miss') { const was = K.t; K.t += dt; if (K.tries) { if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (was < 2.1 && K.t >= 2.1) Sfx.play('jingle', { k: 0.5 }); } else { for (const [s, q] of [['honk', GooseArt.HONKS[0]], ['jingle', GooseArt.RING[0]], ['honk', GooseArt.HONKS[2]], ['jingle', GooseArt.RING[1]]]) { const a = LAST + q[0]; if (was < a && K.t >= a) Sfx.play(s, { k: s === 'honk' ? 1 : 0.8 }); } } if (!K.tries) K.t = Math.min(K.t, LAST + GooseArt.END); /* the last picture stays until Play again (over.js) */ else if (K.t > 2.9) { K.st = 'home'; K.u = 1; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
-  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (snowy()) gait(0, go / V.k).land.forEach(([q], i) => i % 2 || Sfx.soon('back' + i, 'snowstep', (K.u - 1 + q * V.k / go) * T, { k: 0.4, rate: 1.08 })); if (!K.u) { K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else again(K.snow); } }
+  else if (K.st === 'miss') { const was = K.t; K.t += dt; if (K.tries) { if (was < 0.95 && K.t >= 0.95) Sfx.play('honk', { k: 0.8 }); if (was < 2.1 && K.t >= 2.1) Sfx.play('jingle', { k: 0.5 }); } else { for (const [s, q] of [['honk', GooseArt.HONKS[0]], ['jingle', GooseArt.RING[0]], ['honk', GooseArt.HONKS[2]], ['jingle', GooseArt.RING[1]]]) { const a = LAST + q[0]; if (was < a && K.t >= a) Sfx.play(s, { k: s === 'honk' ? 1 : 0.8 }); } } if (!K.tries) K.t = Math.min(K.t, LAST + GooseArt.END); /* the last picture stays until Play again (over.js) */ else if (K.t > 2.9) { K.st = 'home'; K.u = 1; K.steps = 0; K.from = K.him; K.face = -1; K.snow = K.end === 'off' && r.at === 'hall' || K.end === 'off'; } }
+  else if (K.st === 'home') { const go = Math.abs(K.from * V.kx), T = clamp(go / (V.k * 5), 0.25, 1.4); K.u = Math.max(0, K.u - dt / T); K.him = K.from * K.u; K.walked = go * K.u / V.k; if (snowy()) { const B = go / V.k; track(gait(B - K.walked, B).prints, B * Math.sign(K.from), -Math.sign(K.from) || 1); } if (snowy()) gait(0, go / V.k).land.forEach(([q], i) => i % 2 || Sfx.soon('back' + i, 'snowstep', (K.u - 1 + q * V.k / go) * T, { k: 0.4, rate: 1.08 })); if (!K.u) { if (snowy()) { K.trail = K.trail.filter(q => Math.abs(q[0]) > 0.45); K.trail.push([-0.09, 0, 1], [0.09, 1, 1]); } K.face = 1; if (K.tries) { K.st = 'aim'; K.end = ''; ask(); const b = $('ty-gd'); if (b && matchMedia('(pointer:fine)').matches && Game.on) setTimeout(() => b.focus({ preventScroll: true })); } else again(K.snow); } }
   else if (K.st === 'win') { const was = K.t; K.t += dt; if (K.n === 4) for (const [s, a, q] of GooseCar.SOUNDS) if (was < CAR + a && K.t >= CAR + a) Sfx.play(s, { k: q }); }
 }
 /* ---------- the picture ---------- */
@@ -311,7 +311,7 @@ function draw(dt, now) {
   const { x, W, H, nar } = fit($('view'), 0.72, 1, 640), V = view(W, H, nar); move(dt, V); const { X, k, kx, top, base, fy, home } = V, st = K.st, him = home + K.him * kx, win = st === 'win';
   x.save(); x.beginPath(); x.rect(0, top, W, base - top); x.clip();
   const scene = Game.sheet(x, 'place', [K.n, r.at, r.L, r.p, r.shut].join(), W, H, g => { g.save(); g.beginPath(); g.rect(0, top, W, base - top); g.clip(); r.at === 'hall' ? GooseArt.hallway(g, V, r, K.n) : GooseArt.outdoors(g, V, r); g.restore(); }); Game.put(x, scene, 0, 0);
-  if (snowy()) for (const f of [1, 0]) for (const q of K.trail) if (q[1] === f) GooseArt.hole(x, home + q[0] * k, ground(V, f), k);
+  if (snowy()) for (const f of [1, 0]) for (const q of K.trail) if (q[1] === f) GooseArt.print(x, home + q[0] * k, ground(V, f), k, q[2], f);
   const IN = 0.75 * k, OUT = (r.at === 'hall' ? 1.75 : 1.6) * k; if (r.at === 'hall') GooseArt.lamps(x, V, r, m => Math.max(K.all, Math.abs(m - him) < OUT * 0.8 ? 1 : 0));
   const dark = () => { const a = (r.at === 'hall' ? 0.74 : 0.5) * (1 - K.all), g = x.createLinearGradient(him - OUT, 0, him + OUT, 0), c = q => `rgba(9,17,36,${(a * q).toFixed(3)})`, s = (OUT - IN) / OUT / 2; for (const [p, q] of [[0, 1], [s, 0], [1 - s, 0], [1, 1]]) g.addColorStop(p, c(q)); x.fillStyle = g; x.fillRect(0, top, W, base - top); }; dark(); if (r.at === 'hall') GooseArt.lit(x, V, r);
   if (st === 'aim' && K.heard && r.how !== 'walk' || st === 'walk') Drag.lit(x, 'gd', x => aimAt(x, V));
@@ -324,17 +324,16 @@ function draw(dt, now) {
   /* what is in the net */
   if (down) { shade(cx, 0.44); net(x, G, -hold.a, k, 0, 0.8, short); const j = win ? Math.max(0, 1 - K.t * 0.5) * Math.sin(K.t * 26) * 0.025 * k : 0; if (win) { const g = K.t < 0.55 || Math.sin(K.t * 2.4) > 0.72; GooseArt.goose(x, cx - 0.06 * k + j, fy, k * 0.92, { t: Kit.reduce ? 0 : K.now, low: 1, open: K.n === 4 && K.t > 0.4 && g ? 0.8 : 0, look: 0.06, mood: 'cross', keys: K.n < 4 || K.t < 0.4 ? 'beak' : 0, shake: Kit.reduce ? 0 : 0.5 * Math.max(0, 1 - K.t * 0.6) }); } else decoy(x, r.at, cx, fy, k); }
   /* Mr. Li */
-  shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'later' || st === 'slow'; if (idle) stand(x, him - (r.how === 'honk' ? 0.28 : 0.42) * k, fy, k);
+  /* crumbs of snow fly behind his shoes, never over them */ if (snowy()) for (const [a, f, t, dir] of K.kicks) GooseArt.kick(x, home + a * k, ground(V, f), k, K.now - t, dir); else shade(him, 0.24); const idle = st === 'aim' || st === 'clap' || st === 'later' || st === 'slow'; if (idle) stand(x, him - (r.how === 'honk' ? 0.28 : 0.42) * k, fy, k);
   const q = { mood: 'smile' }, tw = K.st === 'clap' ? K.t : 9; if (idle && r.how === 'honk') { q.hand = [0.25, 1.5]; q.pole = () => glasses(x, him, fm, k, 1); q.mood = K.heard ? 'smile' : 'hush'; } else if (idle && r.how === 'rail') { const on = (st === 'clap' || st === 'slow') && E.some(q => K.t >= q.t && K.t < q.t + 0.035); q.card = { at: [0.44, RAIL + 0.031 + FOOT], w: 0.105 * k, draw: x => phone(x, k, on) }; q.mood = K.heard ? 'smile' : 'hush'; } else if (st === 'clap') { q.clap = tw < 0 ? soft(1 - Math.abs(tw / LEAD + 0.36) / 0.64 > 0 && tw < -LEAD * 0.36 ? 0 : (tw + LEAD * 0.36) / (LEAD * 0.36)) : 1; if (tw < -LEAD * 0.36) q.clap = 0; q.mood = tw > 0.1 ? 'hush' : 'smile'; if (tw > 0.5) q.clap = null; } else if (st === 'slow' && claps()) { q.clap = K.t < 0 ? soft(1 + K.t / 0.034) : K.t < 0.07 ? 1 : null; q.mood = 'hush'; }
   if (st === 'walk' || st === 'home') { q.walk = K.walked; q.hold = hold; q.lean = 4; q.mood = st === 'home' ? 'ouch' : 'smile'; } if (st === 'net' || down) { q.hold = hold; q.lean = mix(4, 24, u); q.dip = 0.12 * u; } if (win) q.mood = 'glee'; if (st === 'miss') { if (K.end === 'net') q.mood = K.t < 1 ? 'wow' : 'ouch'; else { q.hold = hold; q.lean = -9 * Math.exp(-K.t * 1.6); q.mood = 'ouch'; } } q.snow = K.snow; if (r.how === 'rail' && !idle) q.pocket = x => pocket(x, k);
-  /* in the snow: his feet in their holes, and the binoculars on their strap */
-  let feet = null, lift = 0, deep = 0, fm = fy; /* deep: how much lower he stands, until he bends down with the net */ if (snowy()) { const B = st === 'in' ? inWay(V) : st === 'home' ? Math.abs(K.from * kx) / k : st === 'walk' && K.u ? K.walked / K.u : 0; feet = st === 'in' ? gait(inAt(K.t, B), B).feet : st === 'walk' ? gait(K.walked, B).feet : st === 'home' ? gait(B - K.walked, B).feet : REST; deep = 0.09 * (1 - u); fm = fy + deep * k; G[1] += deep * k; q.feet = feet.map(([a, b, c]) => [a, b + deep, c]); }
+  /* in the snow: his feet in their prints, and the binoculars on their strap */
+  let feet = null, lift = 0, deep = 0, fm = fy; /* deep: how much lower he stands, until he bends down with the net */ if (snowy()) { const B = st === 'in' ? inWay(V) : st === 'home' ? Math.abs(K.from * kx) / k : st === 'walk' && K.u ? K.walked / K.u : 0; feet = st === 'in' ? gait(inAt(K.t, B), B).feet : st === 'walk' ? gait(K.walked, B).feet : st === 'home' ? gait(B - K.walked, B).feet : REST; deep = 0.04 * (1 - u); fm = fy + deep * k; G[1] += deep * k; q.feet = feet.map(([a, b, c]) => [a, b + deep, c]); }
   if (st === 'in') { const p = soft((K.t - ENTER) / PLANT); lift = soft((K.t - ENTER - PLANT + 0.08) / LIFT); q.walk = inAt(K.t, inWay(V)); q.lean = 4 * (1 - p); hold.a = mix(120, 94, p) * D; hold.g = [mix(0.22, -0.327, p), mix(1.12, 1.09, p) + 0.08 * Math.sin(Math.PI * p)]; q.hold = hold; G[0] = him + hold.g[0] * k; G[1] = fm - hold.g[1] * k; if (p >= 1) q.walk = null; if (p) { q.near = [mix(mix(0.32, 0.23, p), 0.25, lift) + 0.05 * Math.sin(Math.PI * lift), mix(mix(0.95, 1.05, p), 1.5, lift)]; q.let = lift; q.mood = lift > 0.9 ? 'hush' : 'smile'; } }
   const slide = st === 'in' ? 0.67 * soft((K.t - ENTER) / PLANT) : 0;
   /* over his shoulder it lies behind him, for the swing it comes round to the front. When he walks home the picture of him is turned round, net and all */
   const carry = q.hold && !u; if (carry) q.pole = () => { if (slide < 0.1) net(x, G, -hold.a, k, 2, 0, slide); if (snowy()) glasses(x, him, fm, k, lift); }; else if (q.hold) q.pole = () => net(x, G, -hold.a, k, 1, down ? 0.8 : 0, short, down ? 0 : -0.12 * Math.sin(Math.PI * u));
   q.behind = slide >= 0.1; x.save(); if (K.face < 0) { x.translate(2 * him, 0); x.scale(-1, 1); } if (carry) net(x, G, -hold.a, k, 1, 0, slide); if (slide >= 0.1) net(x, G, -hold.a, k, 2, 0, slide); /* his far hand puts it down behind him */ man(x, him, fm, k, q); x.restore();
-  if (feet) { for (const f of [1, 0]) if (feet[f][1] < 0.02 - SINK[f]) GooseArt.brim(x, him + K.face * feet[f][0] * k, ground(V, f), k, K.face); for (const [a, f, t] of K.kicks) GooseArt.kick(x, home + a * k, ground(V, f), k, K.now - t); }
   /* once he is through the doorway, the wall on our side of it hides him */ if (r.at === 'hall' && !r.shut && him > door - 1.9 * k) { x.save(); GooseArt.nearSide(x, V, r); x.clip(); Game.put(x, scene, 0, 0); dark(); x.restore(); }
   if (win) { trip(x, V, soft(K.t / 0.7)); }
   if (st === 'miss' && K.end === 'bump' && K.t < 1.3) stars(x, him + 0.16 * k, fy - 1.72 * k, k);
