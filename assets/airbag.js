@@ -174,8 +174,8 @@ const Airbag = (() => {
     }
     /* the glasses turn about the nose: the arm has come off his ear */
     x.translate(0.9, 0.04 + 0.16 * z); x.rotate(0.42 * z + wob); x.translate(-0.9, -0.04);
-    x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.2 / r, 0.09); x.beginPath(); x.moveTo(-0.3, 0.02); x.lineTo(0.45, -0.04); x.stroke();
-    x.beginPath(); x.rect(0.45, -0.15, 0.38, 0.4); x.fillStyle = '#f7fafe'; x.fill(); x.lineWidth = Math.max(1.15 / r, 0.115); x.stroke(); x.restore();
+    x.strokeStyle = '#0b0e14'; x.lineWidth = Math.max(1.2 / r, 0.09); x.beginPath(); x.moveTo(-0.26, 0.02); x.lineTo(0.4, 0); x.stroke();
+    x.beginPath(); x.rect(0.4, -0.14, 0.46, 0.38); x.fillStyle = '#f7fafe'; x.fill(); x.lineWidth = Math.max(1.15 / r, 0.13); x.stroke(); x.restore();
     /* his eye, seen over or through the lens */
     x.fillStyle = INK; x.beginPath(); x.arc(mix(0.67, 0.62, z) * r, 0.05 * r, Math.max(0.9, 0.1 * r), 0, TAU); x.fill();
   }

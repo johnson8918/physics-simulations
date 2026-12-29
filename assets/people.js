@@ -15,6 +15,7 @@
      o.wrist, o.to: the wrist and the way the forearm points, both taken from the arm that is drawn, in the same frame. o.s: the width of the palm in pixels (about 0.1 of a metre, 0.6 of the head's radius).
      o.kind: 'pole' (poles, clubs, bars, wheels, bag and mug handles), 'card' (phones, papers: thumb on the front, fingertips round the far edge), 'cup' (cups, bottles, cans), 'pinch' (a small thing between finger and thumb).
      o.view: 'back' when we see the back of the hand (the near arm of a person seen from the side), 'palm' when the palm faces us (the far arm). o.w: how thick the object is where he holds it. o.turn: the way its long axis points, else square to the forearm.
+     o.close: 0 to 1, how far the fingers have closed. o.side: 1 or -1, fixes the way the fingers go round when the forearm swings along the object.
      o.at: the point of the object that he holds, else just past the wrist. o.thumb: 1 or -1, the end of the axis where the thumb is. o.skin, o.edge, o.e as for limb.
      draw(x) works in pixels round the middle of the grip, with the object's long axis up. A bag or anything that hangs keeps o.turn = 0 (a handle that lies flat).
    People.LI: his colours (charcoal mock-neck top, jeans, brown shoes). */
@@ -27,15 +28,14 @@ const People = (() => {
     x.fillStyle = edge; go(e); x.fillStyle = col; go(0);
   }
   /* his head from the side (u = 0, facing left) round to the front (u = 1). Points are [right, down] in head radii, and each pair below is a point in the side view, then in the front view.
-     The profile has a forehead, a nose, two lips and a chin. The near ear, the glasses, the eyes and the hair tips travel round with him, and the far lens and ear come into view. Everyone has the face, only Mr. Li the glasses */
+     The profile is round and simple, with a small bump for a nose (Johnson chose it over a detailed one: no lips, chin, eyebrow or folds). The near ear, the glasses, the eyes and the hair tips travel round with him, and the far lens and ear come into view. Everyone has the face, only Mr. Li the glasses */
   const FACES = (() => {
     const curve = q => { const o = [q[0]]; for (const p of q.slice(1)) { const a = o[o.length - 1]; if (p.length < 4) o.push(p); else for (let i = 1; i <= 12; i++) { const k = i / 12; o.push([(1 - k) ** 2 * a[0] + 2 * k * (1 - k) * p[0] + k * k * p[2], (1 - k) ** 2 * a[1] + 2 * k * (1 - k) * p[1] + k * k * p[3]]); } } return o; };
-    /* k: how far his mouth is open. The lower lip and the chin drop with it */
-    const side = k => [[0.62, 0.62], [0.98, 0.2, 0.9, -0.3], [0.7, -1, -0.1, -1], [-0.77, -0.98, -0.85, -0.42], [-0.88, -0.24, -0.84, -0.1], [-0.93, 0.06, -1.05, 0.2], [-1.13, 0.33, -0.99, 0.375], [-0.91, 0.385, -0.895, 0.425], [-0.885, 0.475, -0.945, 0.51], [-0.995, 0.555, -0.905, 0.605], [-0.98, 0.655 + 0.12 * k, -0.92, 0.72 + 0.12 * k], [-0.85, 0.765 + 0.12 * k, -0.88, 0.83 + 0.12 * k], [-0.895, 1 + 0.12 * k, -0.64, 1.04 + 0.1 * k], [-0.32, 1.085 + 0.06 * k, 0.0, 0.965], [0.38, 0.822, 0.62, 0.62]];
+    const side = [[0.62, 0.62], [0.98, 0.2, 0.9, -0.3], [0.7, -1, -0.1, -1], [-0.82, -0.98, -0.86, -0.22], [-0.88, -0.02], [-1.08, 0.2, -1.02, 0.3], [-0.88, 0.32], [-0.9, 0.62], [-0.82, 1.02, -0.36, 1.02], [0.3, 1.02, 0.62, 0.62]];
     const N = 480, reach = (Q, a) => { const c = Math.cos(a), s = Math.sin(a); let m = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length], ex = q[0] - p[0], ey = q[1] - p[1], d = c * ey - s * ex; if (Math.abs(d) < 1e-9) continue; const t = (p[0] * ey - p[1] * ex) / d, k = (p[0] * s - p[1] * c) / d; if (t > m && k >= -1e-6 && k <= 1 + 1e-6) m = t; } return m; };
     const front = curve([[-0.94, -0.3], [-0.98, 0.46, -0.6, 0.78], [-0.34, 1.02, 0, 1.02], [0.34, 1.02, 0.6, 0.78], [0.98, 0.46, 0.94, -0.3], [0.9, -1, 0, -1], [-0.9, -1, -0.94, -0.3]]); let round = null;
     return {
-      side, round: () => { if (!round) { const Q = curve(side(0)); round = Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [Math.cos(a), Math.sin(a), reach(Q, a), reach(front, a)]; }); } return round; },
+      side, round: () => { if (!round) { const Q = curve(side); round = Array.from({ length: N }, (_, i) => { const a = i / N * TAU; return [Math.cos(a), Math.sin(a), reach(Q, a), reach(front, a)]; }); } return round; },
       crown: [[[0.66, 0.5], [0.98, 0.02]], [[1.1, 0.2, 1.1, -0.4], [1.02, -0.17, 1.06, -0.36]], [[1.12, -1.1, 0.5, -1.26], [1.18, -0.86, 0.8, -1.16]], [[-0.1, -1.5, -0.66, -1.22], [0.4, -1.52, -0.2, -1.36]], [[-1.06, -1.02, -0.94, -0.56], [-0.86, -1.34, -1.04, -0.78]], [[-0.94, -0.56, -0.94, -0.56], [-1.16, -0.4, -0.98, 0.02]]],
       /* from the far temple round to the back of his neck: new tips come in from the far side as the near ones move away */
       fringe: [[[-0.92, -0.54], [-0.84, -0.3]], [[-0.9, -0.525], [-0.68, -0.52]], [[-0.88, -0.507], [-0.42, -0.38]], [[-0.86, -0.49], [-0.2, -0.6]], [[-0.84, -0.473], [0.06, -0.4]], [[-0.81, -0.446], [0.3, -0.62]], [[-0.78, -0.42], [0.52, -0.4]], [[-0.7, -0.6], [0.74, -0.5]], [[-0.5, -0.4], [0.86, -0.3]], [[-0.36, -0.58], [0.89, -0.22]], [[-0.14, -0.36], [0.91, -0.17]], [[-0.02, -0.34, 0, 0.02], [0.92, -0.14, 0.93, -0.11]], [[0.18, 0.06], [0.95, -0.06]], [[0.24, -0.16], [0.955, -0.05]], [[0.46, -0.1], [0.96, -0.04]], [[0.42, 0.34], [0.97, -0.01]], [[0.6, 0.36, 0.66, 0.5], [0.975, 0, 0.98, 0.02]]],
@@ -45,10 +45,10 @@ const People = (() => {
   /* o: li, hair, toque, band, mood, air as in head; smile: 0 (a flat mouth) to 1, in place of a mood; bare: true leaves the glasses, the eye and the brow to the caller */
   function turn(x, X, Y, r, u, o = {}) {
     const mix = (a, b, k) => a + (b - a) * k, soft = k => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); }, li = o.li, hair = o.hair || (li ? LI.hair : '#6b4526'), m = ([a, b]) => a.map((v, i) => (i % 2 ? Y : X) + r * mix(v, b[i], u)), at = (a, b) => [X + a * r, Y + b * r], pts = q => q.map(p => p.length > 2 ? [...at(p[0], p[1]), ...at(p[2], p[3])] : at(...p)), lw = Math.max(1.1, r * 0.075), go = (q, first) => q.forEach((p, i) => first && !i ? x.moveTo(...p) : p.length > 2 ? x.quadraticCurveTo(...p) : x.lineTo(...p)), pen = (c, w) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(); }, mark = (q, c, w) => { x.beginPath(); go(pts(q), true); pen(c, w); }, G = '#0b0e14', TAN = '#a8744c';
-    const wow = o.mood === 'wow', s = o.smile !== undefined ? o.smile : o.mood === 'flat' || wow ? 0 : 1, up = o.air ? 0.45 : 0, prof = soft(1 - u / 0.4), fine = r > 13;
+    const wow = o.mood === 'wow', s = o.smile !== undefined ? o.smile : o.mood === 'flat' || wow ? 0 : 1, up = o.air ? 0.45 : 0, prof = soft(1 - u / 0.4);
     const ear = (a, b, w, h, c, l) => { x.beginPath(); x.ellipse(...at(a, b), w * r, h * r, 0, 0, TAU); x.fillStyle = SKIN; x.fill(); pen(c, l); };
     x.save(); x.lineCap = x.lineJoin = 'round'; if (u > 0.35) ear(mix(-0.72, -0.96, soft((u - 0.35) / 0.65)), 0.1, 0.16, 0.24, EDGE, lw);
-    x.beginPath(); if (u <= 0) go(pts(FACES.side(wow ? 1 : 0)), true); else FACES.round().forEach(([c, d, a, b], i) => { const k = mix(a, b, 1 - (1 - u) ** 2.4), p = at(c * k, d * k); i ? x.lineTo(...p) : x.moveTo(...p); }); x.closePath(); x.fillStyle = SKIN; x.fill(); pen(EDGE, lw);
+    x.beginPath(); if (u <= 0) go(pts(FACES.side), true); else FACES.round().forEach(([c, d, a, b], i) => { const k = mix(a, b, u), p = at(c * k, d * k); i ? x.lineTo(...p) : x.moveTo(...p); }); x.closePath(); x.fillStyle = SKIN; x.fill(); pen(EDGE, lw);
     if (o.toque) {
       const block = (q, c) => { x.beginPath(); go(pts(q), true); x.closePath(); x.fillStyle = c; x.fill(); pen(EDGE, lw); };
       block([[0.98, 0.42], [1.02, -0.2, 0.86, -0.36], [0.1, -0.36], [0.2, 0.1, 0.42, 0.12], [0.5, 0.5, 0.98, 0.42]], hair); block([[1, -0.42], [0.96, -1.42, 0, -1.42], [-0.94, -1.42, -0.96, -0.42]], o.toque); block([[1.08, -0.62], [-1.04, -0.62], [-1.04, -0.3], [1.08, -0.3]], o.band || o.toque); x.fillStyle = EDGE; x.beginPath(); x.arc(...at(0, -1.5), r * 0.24, 0, TAU); x.fill();
@@ -57,25 +57,22 @@ const People = (() => {
       x.beginPath(); go(FACES.crown.map(m).map(lift), true); go(FACES.fringe.map(m)); x.closePath(); x.fillStyle = hair; x.fill(); pen(EDGE, lw); if (r > 9) for (const [i, q] of FACES.strands.entries()) { const hi = i === 1 ? 0.15 * r * Math.sin(Math.PI * u) : 0; x.beginPath(); go(q.map(m).map(lift).map(p => p.map((v, j) => j % 2 ? v - hi : v)), true); pen(li ? '#6f7c93' : 'rgba(255,255,255,.4)', Math.max(0.9, r * 0.05)); }
     }
     /* the near ear slides round until his cheek hides half of it */
-    const v = soft((u - 0.45) / 0.55), ea = mix(0.32, 0.96, Math.sin(u * Math.PI / 2)), eb = mix(0.18, 0.1, u), tone = soft((u - 0.3) / 0.5), col = [168, 116, 76].map((c, i) => Math.round(mix(c, [244, 247, 251][i], tone))); x.save(); if (v > 0) { x.beginPath(); x.rect(X + mix(ea - 0.22, 0.965, v) * r, Y - r, 2 * r, 2 * r); x.clip(); } ear(ea, eb, mix(0.16, 0.16, u), mix(0.23, 0.24, u), u >= 1 ? EDGE : u <= 0 ? TAN : `rgb(${col})`, mix(Math.max(0.9, r * 0.06), lw, u));
-    if (fine && prof > 0) { x.globalAlpha = prof; mark([[ea - 0.05, eb + 0.11], [ea - 0.02, eb - 0.17, ea + 0.08, eb - 0.07], [ea + 0.12, eb + 0.05, ea + 0.02, eb + 0.09]], TAN, Math.max(0.8, r * 0.04)); } x.restore();
-    /* the wing of his nose and the hollow under his lower lip, in a darker skin tone */
-    if (prof > 0) { x.save(); x.globalAlpha = prof; mark([[-0.86, 0.25], [-0.79, 0.3, -0.865, 0.375]], TAN, Math.max(0.9, r * 0.05)); if (fine) { mark([[-0.885, 0.755 + (wow ? 0.12 : 0)], [-0.83, 0.77 + (wow ? 0.12 : 0), -0.8, 0.745 + (wow ? 0.12 : 0)]], TAN, Math.max(0.8, r * 0.04)); } x.restore(); }
+    const v = soft((u - 0.45) / 0.55), ea = mix(0.32, 0.96, Math.sin(u * Math.PI / 2)), eb = mix(0.18, 0.1, u), tone = soft((u - 0.3) / 0.5), col = [168, 116, 76].map((c, i) => Math.round(mix(c, [244, 247, 251][i], tone))); x.save(); if (v > 0) { x.beginPath(); x.rect(X + mix(ea - 0.22, 0.965, v) * r, Y - r, 2 * r, 2 * r); x.clip(); } ear(ea, eb, mix(0.15, 0.16, u), mix(0.21, 0.24, u), u >= 1 ? EDGE : u <= 0 ? TAN : `rgb(${col})`, mix(Math.max(0.9, r * 0.06), lw, u));
+    x.restore();
     if (!o.bare) {
-      /* eyebrow: over the frame, higher when he is surprised. It fades as the front view, which has none, comes round */
-      if (prof > 0) { x.save(); x.globalAlpha = prof; const y = -0.27 - (wow ? 0.1 : 0.03 * s); mark(o.toque ? [[-0.42, -0.19], [-0.74, -0.19]] : [[-0.46, y + 0.03], [-0.62, y - 0.07, -0.79, y + 0.035]], hair, Math.max(1, r * 0.075)); x.restore(); }
-      const top = mix(-0.15, -0.16, u), low = mix(0.25, 0.26, u), L = [mix(-0.83, 0.14, u), mix(-0.45, 0.74, u)], Fa = [mix(-0.84, -0.74, u), mix(-0.84, -0.14, u)], bar = (q, w) => { x.beginPath(); go(q.map(m), true); pen(G, w); };
-      const lens = ([a, b], eye, R, fw = Math.max(1.15, r * mix(0.115, 0.13, u))) => { const box = () => { x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); }; box(); x.fillStyle = '#f7fafe'; x.fill(); x.save(); x.clip(); x.beginPath(); if (wow && u <= 0) x.ellipse(...at(eye, 0.05), Math.max(0.9, 0.095 * r), Math.max(1.1, 0.135 * r), 0, 0, TAU); else x.ellipse(...at(eye, 0.06), Math.max(0.9, R * r), Math.max(0.9, mix(1.2, 1, u) * R * r), 0, 0, TAU); x.fillStyle = INK; x.fill(); /* the lid */ if (prof > 0 && fine && !wow) { x.globalAlpha = prof; mark([[eye + 0.13, -0.02], [eye, -0.12, eye - 0.13, -0.03]], INK, r * 0.045); } x.restore(); box(); x.lineJoin = 'round'; pen(G, fw); };
+      /* a short eyebrow on people without glasses. It fades as the front view, which has none, comes round */
+      if (!li && prof > 0) { x.save(); x.globalAlpha = prof; mark([[-0.42, -0.18], [-0.74, -0.18]], hair, Math.max(1, r * 0.08)); x.restore(); }
+      const top = mix(-0.14, -0.16, u), low = mix(0.24, 0.26, u), L = [mix(-0.86, 0.14, u), mix(-0.4, 0.74, u)], Fa = [mix(-0.87, -0.74, u), mix(-0.87, -0.14, u)], bar = (q, w) => { x.beginPath(); go(q.map(m), true); pen(G, w); };
+      const lens = ([a, b], eye, R, fw = Math.max(1.15, r * 0.13)) => { const box = () => { x.beginPath(); x.rect(...at(a, top), (b - a) * r, (low - top) * r); }; box(); x.fillStyle = '#f7fafe'; x.fill(); x.save(); x.clip(); x.beginPath(); x.arc(...at(eye, 0.06), Math.max(0.9, R * r), 0, TAU); x.fillStyle = INK; x.fill(); x.restore(); box(); x.lineJoin = 'round'; pen(G, fw); };
       if (li) {
-        /* the arm runs from the hinge to the ear and hooks behind it, and the bridge sits on his nose */
-        const far = u > 0.03; bar([[[0.27, 0], [0.94, -0.04]], [[-0.45, -0.04], [0.74, -0.02]]], Math.max(1.2, r * 0.09)); if (u <= 0) mark([[0.2, 0.0], [0.4, 0, 0.45, 0.14]], G, Math.max(1.1, r * 0.075));
-        if (far) { if (u > 0.6) bar([[[-0.87, 0], [-0.94, -0.04]], [[-0.87, 0], [-0.74, -0.02]]], Math.max(1.2, r * 0.09)); lens(Fa, mix(-0.9, -0.44, u), 0.095, Math.max(1, r * mix(0.05, 0.13, u))); bar([[[-0.84, 0], [-0.14, 0]], [[-0.83, 0], [0.14, 0]]], Math.max(1.4, r * 0.11)); } lens(L, mix(-0.66, 0.44, u), mix(0.088, 0.095, u)); if (u <= 0) mark([[-0.83, 0.0], [-0.92, 0.055]], G, Math.max(1.1, r * 0.08));
-      } else { x.fillStyle = INK; x.beginPath(); x.ellipse(...at(-0.62, 0.03), Math.max(0.9, 0.085 * r), Math.max(1, (wow ? 0.14 : 0.11) * r), 0, 0, TAU); x.fill(); if (fine && !wow) mark([[-0.48, -0.05], [-0.62, -0.15, -0.76, -0.05]], INK, r * 0.045); }
+        /* a straight arm from the lens to the ear */
+        const far = u > 0.03; bar([[[0.26, 0.02], [0.94, -0.04]], [[-0.4, 0], [0.74, -0.02]]], Math.max(1.2, r * 0.09));
+        if (far) { if (u > 0.6) bar([[[-0.87, 0], [-0.94, -0.04]], [[-0.87, 0], [-0.74, -0.02]]], Math.max(1.2, r * 0.09)); lens(Fa, mix(-0.9, -0.44, u), 0.095); bar([[[-0.87, 0], [-0.14, 0]], [[-0.86, 0], [0.14, 0]]], Math.max(1.4, r * 0.11)); } lens(L, mix(-0.67, 0.44, u), mix(0.09, 0.095, u));
+      } else { x.fillStyle = INK; x.beginPath(); x.arc(...at(-0.58, 0.04), Math.max(0.9, 0.1 * r), 0, TAU); x.fill(); }
     }
-    /* the mouth starts where his lips meet */
-    if (wow && u <= 0) { x.save(); x.beginPath(); go(pts(FACES.side(1)), true); x.closePath(); x.clip(); x.beginPath(); go(pts([[-0.98, 0.6], [-0.72, 0.52, -0.62, 0.66], [-0.6, 0.86, -0.94, 0.78]]), true); x.closePath(); x.fillStyle = '#5b1d22'; x.fill(); pen(INK, Math.max(0.9, r * 0.05)); if (fine) { x.beginPath(); x.ellipse(...at(-0.78, 0.755), 0.1 * r, 0.05 * r, 0, 0, TAU); x.fillStyle = '#e2685f'; x.fill(); } x.restore(); }
-    else { const a = [-0.88, 0.605], c = [mix(-0.8, -0.72, s), mix(0.63, 0.745, s)], b = [mix(-0.62, -0.47, s), mix(0.62, 0.53, s)], B = [mix(0.28, 0.32, s), mix(0.64, 0.56, s)], C = [0, mix(0.64, 0.86, s)], A = [mix(-0.28, -0.32, s), mix(0.64, 0.56, s)]; x.beginPath(); go([m([a, A]), m([[...c, ...b], [...C, ...B]])], true); pen(INK, Math.max(mix(1, 1.1, u), r * mix(0.075, 0.1, u)));
-      if (fine && s > 0.4 && prof > 0) { x.save(); x.globalAlpha = prof * (s - 0.4) / 0.6; mark([[-0.44, 0.45], [-0.38, 0.52, -0.43, 0.6]], TAN, Math.max(0.8, r * 0.045)); x.restore(); } }
+    /* the mouth: a simple line, or a small round one when he is surprised */
+    if (wow) { x.fillStyle = INK; x.beginPath(); x.ellipse(...at(mix(-0.66, 0, u), mix(0.62, 0.66, u)), mix(0.1, 0.14, u) * r, mix(0.13, 0.18, u) * r, 0, 0, TAU); x.fill(); }
+    else { const a = [mix(-0.5, -0.4, s), mix(0.62, 0.54, s)], c = [mix(-0.68, -0.6, s), mix(0.62, 0.76, s)], b = [mix(-0.86, -0.84, s), mix(0.62, 0.58, s)], A = [mix(0.28, 0.32, s), mix(0.64, 0.56, s)], C = [0, mix(0.64, 0.86, s)], B = [mix(-0.28, -0.32, s), mix(0.64, 0.56, s)]; x.beginPath(); go([m([a, A]), m([[...c, ...b], [...C, ...B]])], true); pen(INK, Math.max(mix(1, 1.1, u), r * mix(0.08, 0.1, u))); }
     x.restore();
   }
   turn.round = FACES.round; /* the outline of the face as [cos, sin, side radius, front radius] */
@@ -105,8 +102,8 @@ const People = (() => {
   }
   /* see the top. Q(u, v): u palm widths along the object, v across it, away from the wrist */
   function grip(o) {
-    const { wrist: w, to, s, kind = 'pole', view = 'back', skin = SKIN, edge = EDGE, e = 1.5, thumb = 1 } = o, turn = o.turn === undefined ? to - Math.PI / 2 : o.turn, h = (o.w || 0.4 * s) / 2 / s, far = (kind === 'pole' ? 0.75 : kind === 'pinch' ? 1.1 : 0.6 + h) * s, at = o.at || [w[0] + Math.cos(to) * far, w[1] + Math.sin(to) * far];
-    const A = [Math.cos(turn), Math.sin(turn)], g = -A[1] * Math.cos(to) + A[0] * Math.sin(to) < 0 ? -1 : 1, Q = (u, v) => [at[0] + (A[0] * u - A[1] * g * v) * s, at[1] + (A[1] * u + A[0] * g * v) * s], row = [-0.37, -0.12, 0.12, 0.37], palm = view === 'palm';
+    const { wrist: w, to, s, kind = 'pole', view = 'back', skin = SKIN, edge = EDGE, e = 1.5, thumb = 1, close = 1 } = o, turn = o.turn === undefined ? to - Math.PI / 2 : o.turn, h = (o.w || 0.4 * s) / 2 / s, far = (kind === 'pole' ? 0.75 : kind === 'pinch' ? 1.1 : 0.6 + h) * s, at = o.at || [w[0] + Math.cos(to) * far, w[1] + Math.sin(to) * far];
+    const A = [Math.cos(turn), Math.sin(turn)], g = o.side || (-A[1] * Math.cos(to) + A[0] * Math.sin(to) < 0 ? -1 : 1), Q = (u, v) => [at[0] + (A[0] * u - A[1] * g * v) * s, at[1] + (A[1] * u + A[0] * g * v) * s], row = [-0.37, -0.12, 0.12, 0.37], palm = view === 'palm';
     /* parts: [points, width, width], one outline round them all */
     const group = (x, parts) => { for (const z of [2 * e, 0]) for (const [q, a, b] of parts) limb(x, q, a * s + z, b * s + z, z ? edge : skin, edge, 0); };
     const lines = (x, q) => { if (s < 8) return; x.strokeStyle = 'rgba(70,36,16,.8)'; x.lineWidth = Math.max(0.6, 0.06 * s); x.lineCap = 'round'; for (const [a, b] of q) { x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); } };
@@ -117,7 +114,7 @@ const People = (() => {
       front(x) {
         if (kind === 'pinch') return group(x, [[[Q(-0.25, -0.5), Q(-0.12, 0)], 0.32, 0.27]]);
         if (!palm) { /* the back of the hand, with the fingers over the object */
-          const z = kind === 'pole' ? 0.2 : h - 0.12; group(x, [[[w, Q(0, kind === 'pole' ? -0.08 : -h)], 0.76, 0.96], ...row.map(u => [[Q(u * 0.95, -Math.min(h, 0.3)), Q(u * 0.95, z)], 0.27, 0.27])]); return lines(x, [-0.23, 0, 0.23].map(u => [Q(u, z - 0.26), Q(u, z + 0.1)]));
+          const l = kind === 'pole' ? -Math.min(h, 0.3) : -h, z = l + (Math.min(kind === 'pole' ? 0.2 : h - 0.12, 1.05 - h) - l) * close; group(x, [[[w, Q(0, kind === 'pole' ? -0.08 : -h)], 0.76, 0.96], ...row.map(u => [[Q(u * 0.95, l), Q(u * 0.95, z)], 0.27, 0.27])]); return lines(x, [-0.23, 0, 0.23].map(u => [Q(u, z - 0.26), Q(u, z + 0.1)]));
         }
         if (kind === 'pole') { group(x, row.map(u => [[Q(u, h + 0.14), Q(u, -h - 0.02)], 0.27, 0.25])); lines(x, [-0.245, 0, 0.245].map(u => [Q(u, h + 0.2), Q(u, -h - 0.06)])); return group(x, [[[Q(0.42 * thumb, -h - 0.4), Q(0.62 * thumb, h * 0.6)], 0.34, 0.27]]); }
         group(x, row.map(u => [[Q(u - 0.05 * thumb, h + 0.03), Q(u - 0.05 * thumb, h - 0.1)], 0.26, 0.24])); lines(x, [-0.245, 0, 0.245].map(u => [Q(u - 0.05 * thumb, h + 0.12), Q(u - 0.05 * thumb, h - 0.16)]));
