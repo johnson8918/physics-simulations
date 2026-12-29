@@ -18,7 +18,10 @@
      T        how many seconds of puzzle time the answer plays for; rate (default 0.5) slows it for the eye; hold: seconds of real time to wait after T (default 1.2)
      hit(x, y, E) optional: returns a pick's a when a tap at (x, y) lands on it in the picture
      note     the small corner note, default 'No air resistance'; slow: shown while it plays, default 'Slow motion'. Set note: '' for none.
-     diff     optional difficulty, 1 to 5 within its own course (1 Warm-up, 2 Easy, 3 Medium, 4 Hard, 5 Expert): shown under the tag line as chili peppers and the level's name
+     diff     optional difficulty, 1 to 5 within its own course (1 Mild, 2 Medium, 3 Spicy, 4 Extra spicy, 5 Extreme): shown under the tag line as chili pepper emoji and the level's name
+   Potd.mount(el, id, o) takes optional o: more: a function; once an answer has played, a 'Try another one' button beside Watch again calls it.
+     extra: true for an extra puzzle (tag 'Extra puzzle', no star, the streak left alone, answers kept under o.prefix, default CFG.prefix + 'extra-');
+     back: a function for the extra's small 'Back to today's puzzle' link. With no o (as in the viewer) the card is as before.
    E has: W, H (pixels), nar (a phone), k (pixels per unit), X(x), Y(y), P([x, y]) -> [px, py], r (ball radius in pixels), and K, the kit below. */
 window.Potd = (() => {
   const TAU = Math.PI * 2, INK = '#0a101d', EDGE = '#dfe6f2', STAR = 'M10 1.8l2.5 5.3 5.8.8-4.2 4 1 5.800L10 14.900l-5.100 2.800 1-5.800-4.200-4 5.800-.8z';
@@ -133,11 +136,9 @@ window.Potd = (() => {
      prefix (default 'potd-') starts the names this browser keeps answers and streaks under */
   const CFG = { day: null, prefix: 'potd-' }, dayOf = k => CFG.day ? CFG.day(k) : day(new Date(Date.now() + k * 864e5));
   const load = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } }, save = (key, o) => { try { localStorage.setItem(key, JSON.stringify(o)); } catch (e) {} };
-  /* the difficulty line: 'Difficulty:', five small chili peppers (red with a green stem for each level, faint outlines for the rest), the level's name */
-  const LEVEL = ['', 'Warm-up', 'Easy', 'Medium', 'Hard', 'Expert'], PEP = 'M6 6.4C2.6 7 2.2 10.8 3.7 14 5.2 17.2 8.4 19.3 12 19.4 10 17.4 10.3 14.2 11.2 11.2 12.1 8.2 10 5.8 6 6.4Z';
-  const pepper = on => `<svg viewBox="0 0 16 20" width="16" height="20" aria-hidden="true" focusable="false">${on
-    ? `<path d="${PEP}" fill="#d8402c" stroke="#8e2317" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.2 8.4c.9.2 1.4 1.1 1.2 2.9" fill="none" stroke="#f08a74" stroke-width="1" stroke-linecap="round"/><path d="M4.5 7c1.4-1.5 3.9-1.7 6-.2" fill="none" stroke="#2f8a3e" stroke-width="1.9" stroke-linecap="round"/><path d="M7.9 6.2C8 4.3 9.1 2.8 11 2.2" fill="none" stroke="#2f8a3e" stroke-width="1.6" stroke-linecap="round"/>`
-    : `<g fill="none" stroke="#7b8798" stroke-opacity=".75" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round"><path d="${PEP}" fill="#7b8798" fill-opacity=".1"/><path d="M4.5 7c1.4-1.5 3.9-1.7 6-.2M7.9 6.2C8 4.3 9.1 2.8 11 2.2"/></g>`}</svg>`;
+  /* the difficulty line: 'Difficulty:', five chili pepper emoji (each device's own; grey and faded past the level), the level's name */
+  const LEVEL = ['', 'Mild', 'Medium', 'Spicy', 'Extra spicy', 'Extreme'];
+  const pepper = on => `<span class="pep${on ? '' : ' off'}" aria-hidden="true">\u{1F336}\u{FE0F}</span>`;
   const diffLine = n => { n = Math.round(+n); if (!(n >= 1 && n <= 5)) return '';
     return `<div class="diff" role="img" aria-label="Difficulty: ${n} of 5, ${LEVEL[n]}"><span class="dl">Difficulty:</span><span class="peps">${[1, 2, 3, 4, 5].map(i => pepper(i <= n)).join('')}</span><span class="dn">${LEVEL[n]}</span></div>`; };
   const esc = s => String(s).replace(/[&<>"]/g, q => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[q]);
@@ -148,26 +149,26 @@ window.Potd = (() => {
     if (u) return pre + u + '<sub>' + us + '</sub>';
     if ((w === 'Is' && /(^|[.!?:]\s*|[“"(]\s*)$/.test(all.slice(0, at + pre.length))) || (w === 'Vs' && all[at + m.length] === '.')) return m;
     return pre + w[0] + '<sub>' + w.slice(1) + '</sub>'; });
-  function mount(root, id) {
+  function mount(root, id, o = {}) {
     const P = BY[id]; if (!P) throw new Error('no puzzle ' + id);
     if (root._stop) root._stop();
-    const AKEY = CFG.prefix + 'answer-' + P.id, SKEY = CFG.prefix + 'streak-' + P.course, rate = P.rate || 0.5, hold = (P.hold ?? 1.2) * 1000;
+    const X = !!o.extra, AKEY = (X ? o.prefix || CFG.prefix + 'extra-' : CFG.prefix) + 'answer-' + P.id, SKEY = CFG.prefix + 'streak-' + P.course, rate = P.rate || 0.5, hold = (P.hold ?? 1.2) * 1000;
     root.classList.add('potd'); root.innerHTML = `
       <div class="pic"><canvas role="img" aria-label="${esc(P.aria)}"></canvas></div>
       <div class="side">
-        <span class="tag">Puzzle of the day · ${esc(P.course)}</span>
+        <span class="tag">${X ? 'Extra puzzle' : 'Puzzle of the day'} · ${esc(P.course)}</span>
         ${diffLine(P.diff)}
         <h2>${rich(P.q)}</h2>
         ${P.lede ? `<p class="lede">${rich(P.lede)}</p>` : ''}
         <div class="picks" role="group" aria-label="Your prediction">${P.picks.map(q => `<button class="pick" data-a="${esc(q.a)}">${q.dot ? `<i style="background:${q.dot}"></i>` : q.n ? `<b class="n">${esc(q.n)}</b>` : ''}${rich(q.label)}</button>`).join('')}</div>
         <div class="res" hidden aria-live="polite"><p class="verdict"></p><p class="mis">${rich(P.mis)}</p>${P.why ? `<p class="why">${rich(P.why)}</p>` : ''}</div>
-        <div class="foot"><span class="star"></span><button class="again" hidden>Watch again</button></div>
+        <div class="foot">${X ? (o.back ? '<button class="pz-back">Back to today’s puzzle</button>' : '') : '<span class="star"></span>'}<span class="pz-btns"><button class="again" hidden>Watch again</button>${o.more ? '<button class="pz-more" hidden>Try another one</button>' : ''}</span></div>
       </div>`;
     const $ = s => root.querySelector(s), cv = $('canvas'), pic = $('.pic'), ctx = cv.getContext('2d'), picks = [...root.querySelectorAll('.pick')], res = $('.res');
     const back = document.createElement('canvas'), bx = back.getContext('2d'), E = { K };
     let dpr = 1, st = 'ask', t0 = 0, endAt = 0, alive = true;
     const answer = () => { const a = load(AKEY); return a.day === dayOf(0) ? a.pick : null; };
-    function starUI() { const pick = answer(), on = pick === P.right, s = load(SKEY), n = s.last === dayOf(0) || s.last === dayOf(-1) ? s.n || 0 : 0;
+    function starUI() { if (X) return; const pick = answer(), on = pick === P.right, s = load(SKEY), n = s.last === dayOf(0) || s.last === dayOf(-1) ? s.n || 0 : 0;
       $('.star').innerHTML = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="${STAR}" fill="#7b8798" fill-opacity=".14" stroke="#6b778a" stroke-width="1.6" stroke-linejoin="round"/>${on ? `<path d="${STAR}" fill="#ffc91f" stroke="#7a5600" stroke-width="1.5" stroke-linejoin="round"/>` : ''}</svg>${on ? 'Today’s star' : pick ? 'No star today' : 'Get it right for today’s star'}${n ? ` · ${n}-day streak` : ''}`; }
     function size() {
       const b = pic.getBoundingClientRect(); if (!b.width) return; dpr = Math.min(devicePixelRatio || 1, 3); const W = b.width, H = b.height, nar = W < 500;
@@ -185,21 +186,23 @@ window.Potd = (() => {
       if (s) { ctx.globalAlpha = 0.9; txt(ctx, E, s, 12, 10, { b: 'top', w: 600, s: E.nar ? 12 : 14 }); ctx.globalAlpha = 1; }
     }
     function loop(now) { if (!alive) return; if (!seen && st !== 'play') { looping = false; return; } if (st === 'play') { if ((now - t0) / 1000 * rate >= P.T && !endAt) endAt = now; if (endAt && now - endAt > hold) { st = 'done'; finish(); } } draw(now); requestAnimationFrame(loop); }
-    function play() { st = 'play'; t0 = performance.now(); endAt = 0; if (!looping && alive) { looping = true; requestAnimationFrame(loop); } pic.classList.add('busy'); $('.again').hidden = true; }
-    function choose(a) { if (st !== 'ask') return; if (!answer()) { save(AKEY, { day: dayOf(0), pick: a }); const s = load(SKEY), d = dayOf(0); if (s.last !== d) { save(SKEY, { last: d, n: (s.last === dayOf(-1) ? s.n || 0 : 0) + 1 }); } } mark(answer()); play(); }
+    function play() { st = 'play'; t0 = performance.now(); endAt = 0; if (!looping && alive) { looping = true; requestAnimationFrame(loop); } pic.classList.add('busy'); $('.again').hidden = true; if (o.more) $('.pz-more').hidden = true; }
+    function choose(a) { if (st !== 'ask') return; if (!answer()) { save(AKEY, { day: dayOf(0), pick: a }); if (!X) { const s = load(SKEY), d = dayOf(0); if (s.last !== d) { save(SKEY, { last: d, n: (s.last === dayOf(-1) ? s.n || 0 : 0) + 1 }); } } } mark(answer()); play(); }
     function mark(p) { picks.forEach(b => { b.disabled = true; b.classList.toggle('mine', b.dataset.a === p); }); }
     function finish() { const p = answer(); picks.forEach(b => { const a = b.dataset.a; b.classList.toggle('right', a === P.right); b.classList.toggle('wrong', a === p && a !== P.right); b.classList.toggle('faded', a !== P.right && a !== p); b.classList.remove('mine'); });
-      const v = $('.verdict'); v.innerHTML = rich(p === P.right ? P.ok : P.no); v.className = 'verdict ' + (p === P.right ? 'ok' : 'no'); res.hidden = false; const l = $('.lede'); if (l) l.hidden = true; $('.again').hidden = false; pic.classList.remove('busy'); starUI(); }
+      const v = $('.verdict'); v.innerHTML = rich(p === P.right ? P.ok : P.no); v.className = 'verdict ' + (p === P.right ? 'ok' : 'no'); res.hidden = false; const l = $('.lede'); if (l) l.hidden = true; $('.again').hidden = false; if (o.more) $('.pz-more').hidden = false; pic.classList.remove('busy'); starUI(); }
     picks.forEach(b => b.onclick = () => choose(b.dataset.a));
     $('.again').onclick = () => { if (st !== 'play') play(); };
+    if (o.more) $('.pz-more').onclick = () => { if (st !== 'play') o.more(); };
+    if (X && o.back) $('.pz-back').onclick = () => o.back();
     cv.addEventListener('click', e => { if (st !== 'ask' || !P.hit) return; const b = cv.getBoundingClientRect(), a = P.hit(e.clientX - b.left, e.clientY - b.top, E); if (a) choose(a); });
-    root.reset = () => { save(AKEY, {}); const s = load(SKEY); if (s.last === dayOf(0)) save(SKEY, { last: '', n: Math.max(0, (s.n || 1) - 1) }); st = 'ask'; res.hidden = true; const l = $('.lede'); if (l) l.hidden = false; $('.again').hidden = true; picks.forEach(b => { b.disabled = false; b.className = 'pick'; }); pic.classList.remove('busy'); starUI(); };
+    root.reset = () => { save(AKEY, {}); const s = load(SKEY); if (!X && s.last === dayOf(0)) save(SKEY, { last: '', n: Math.max(0, (s.n || 1) - 1) }); st = 'ask'; res.hidden = true; const l = $('.lede'); if (l) l.hidden = false; $('.again').hidden = true; if (o.more) $('.pz-more').hidden = true; picks.forEach(b => { b.disabled = false; b.className = 'pick'; }); pic.classList.remove('busy'); starUI(); };
     const ro = new ResizeObserver(size); ro.observe(pic); document.fonts && document.fonts.ready.then(size);
     let seen = true, looping = true; const io = 'IntersectionObserver' in window ? new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen && !looping && alive) { looping = true; requestAnimationFrame(loop); } }) : null; if (io) io.observe(pic);
     root._stop = () => { alive = false; ro.disconnect(); if (io) io.disconnect(); };
     if (answer()) { mark(answer()); st = 'done'; finish(); }
     starUI(); requestAnimationFrame(loop);
-    root.state = () => ({ st, id: P.id, E });
+    root.state = () => ({ st, id: P.id, extra: X, E });
     root.choose = choose;
   }
   return { add, mount, config: o => Object.assign(CFG, o), all: () => ALL.slice(), get: id => BY[id], kit: K, rich, level: n => LEVEL[n] || '' };
