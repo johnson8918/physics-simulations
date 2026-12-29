@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New simulation</title>
+<meta name="description" content="One sentence about it.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<!-- These two lines draw the course and chapter bar. Any page can use them. -->
+<script src="../catalogue.js?v=91"></script>
+<script src="../assets/site.js?v=144"></script>
+
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view"></canvas></div>
+    <!-- The student note. One or two short sentences a line, and no answers. -->
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You double the speed. What will happen to the time?</span></p>
+      <p><b>Try</b> <span>Set v to 2.0&nbsp;m/s and record the time. Then double v and compare.</span></p>
+      <p><b>Explain</b> <span>How are v and the time related? Where else have you seen this pattern?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>New simulation</h1>
+    <p class="note">What students see and what they can change.</p>
+    <div class="ctl"><label for="speed">Speed v <output id="speedOut"></output></label><input type="range" id="speed" min="1" max="10" step="0.5" value="4"></div>
+    <div id="out"></div>
+  </div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id), canvas = $('view');
+let d = 0, last = 0;
+function frame(t) {
+  /* height / width: 0.5 on a computer, 0.9 on a phone, never over 560 high */
+  const { x, W, H } = simFit(canvas, 0.5, 0.9, 560);
+  const v = +$('speed').value;
+  $('speed').style.setProperty('--p', (v - 1) / 9 * 100 + '%');
+  $('speedOut').textContent = v.toFixed(1) + ' m/s';
+  /* readings go through Lab.tiles, so that the Lab tools can hide, vary and record them */
+  let arr = [['Time to cross 100 m', (100 / v).toFixed(1) + ' s']]; if (window.Lab) arr = Lab.tiles(arr);
+  const html = '<div class="tiles">' + arr.map(([k, r]) => `<div class="tile"><span>${k}</span><b>${r}</b></div>`).join('') + '</div>';
+  if ($('out')._h !== html) $('out').innerHTML = $('out')._h = html;
+  d = (d + v * Math.min(0.05, (t - last) / 1000)) % 20; last = t;
+  x.fillStyle = '#0e1626'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffd60a'; x.beginPath(); x.arc(W * d / 20, H / 2, 12, 0, Math.PI * 2); x.fill();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+<!-- Lab tools: Predict first, Mystery, Realistic measurements, Data table. Leave out any that don't suit the page. -->
+<script src="../assets/lab.js?v=3"></script>
+<script>
+Lab.setup({
+  predict: [{ control: 'speed', from: 2, to: 4, read: 'Time', name: 'the time to cross', say: 'The speed doubles, from 2.0 m/s to 4.0 m/s.' }],
+  mystery: { control: 'speed', name: 'the speed v', unit: 'm/s' },
+  real: { 'Time': 0.03 },
+  table: { read: ['Time'] },
+});
+</script>
+</body>
+</html>

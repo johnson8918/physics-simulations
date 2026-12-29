@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lightning strike at the same time? · SPH4U</title>
+<meta name="description" content="Watch two lightning strikes from a platform and from a fast train, then compare the clocks.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=91"></script>
+<script src="../assets/site.js?v=144"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Lightning striking both ends of a moving train, with light travelling to a passenger, and timelines for the platform’s clocks and the train’s clocks."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>The two strikes happen together for the person on the platform. Do they happen together for the passenger too?</span></p>
+      <p><b>Try</b> <span>Run it from the platform’s view, then from the train’s view. Compare the two timelines and repeat at another speed.</span></p>
+      <p><b>Explain</b> <span>Which strike comes first in the train’s frame? Both people measure the speed of light as c, so what else must change?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Lightning strike at the same time?</h1>
+    <p class="note">Lightning hits the front and back of a train. A passenger stands in its middle, level with a person on the platform when the strikes happen in the platform’s frame.</p>
+    <div class="seg" role="group" aria-label="Frame of reference" id="fr"><button data-v="P" aria-pressed="true">Platform’s view</button><button data-v="T" aria-pressed="false">Train’s view</button></div>
+    <div class="ctl"><label for="be">Train speed v <output id="beo"></output></label><input type="range" id="be" min="0" max="0.6" step="0.05" value="0.5"></div>
+    <div class="row"><button class="btn acc" id="go">Run</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Extends lesson 11.1. The train is 600 m long in its own frame, and all times are read from clocks at the place where each event happens. Slowed down more than a million times.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=5"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script>
+{
+const { $, C, D, TAU, f, clamp, mix, fit, back, txt, rr, panel, line, arrow, sym, disc, axes, tiles, unit, set, seg, loop , LS, LR, LP } = Kit;
+Sfx.use('bolt1', 'bolt2');
+const c = 300, HL = 300; let fr = 'P', on = false, t = null, seen = { P: false, T: false };
+/* distances in metres, times in microseconds; every time below comes from x' = γ(x − vt), t' = γ(t − vx/c²) */
+const model = b => { const G = 1 / Math.sqrt(1 - b * b), d = HL / G; return { b, G, d, P: { sF: 0, sB: 0, pF: d / (c * (1 + b)), pB: d / (c * (1 - b)), gF: d / c, gB: d / c }, T: { sF: -b, sB: b, pF: 1 - b, pB: 1 + b, gF: 1, gB: 1 } }; };
+const start = () => Math.min(model(+$('be').value)[fr].sF, 0) - 0.35, stop = () => model(+$('be').value)[fr].pB + 0.25;
+const reset = () => { on = false; t = null; Sfx.cut(); }; seg($('fr'), v => { fr = v; reset(); }); $('be').oninput = () => { reset(); seen = { P: false, T: false }; }; $('re').onclick = () => { reset(); seen = { P: false, T: false }; };
+$('go').onclick = () => { if (t === null || t >= stop()) t = start(); on = !on; if (!on) Sfx.cut(); };
+/* words over the picture keep a dark outline, so a circle of light passing behind never hides them */
+const say = (x, s, px, py, o) => { x.font = '700 ' + o.s + 'px ' + (x.font.match(/px (.*)$/) || [0, 'sans-serif'])[1]; Kit.width(x, s, o.s, 700); x.textAlign = o.a || 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = '#0d1526'; x.lineWidth = 4; x.strokeText(s, px, py); txt(x, s, px, py, { w: 700, ...o }); };
+/* the train, kept quiet on purpose so that the lightning stands out: a dim body with a nose, plain windows, and an opening in the middle for the passenger */
+function train(x, a, b, y0, y1, nar) {
+  const L = b - a, h = y1 - y0, m = (a + b) / 2, nose = Math.min(h * 0.6, L * 0.065), cut = Math.max(h * 0.42, L * 0.05), q = nar ? 3.4 : 5.6;
+  for (const u of [0.14, 0.24, 0.76, 0.86]) disc(x, a + L * u, y1 + q * 0.75, q, '#4c5d7d', '#7d93ba', nar ? 1 : 1.4);
+  x.beginPath(); x.moveTo(a + h * 0.12, y0); x.lineTo(b - nose, y0); x.quadraticCurveTo(b - nose * 0.2, y0 + h * 0.06, b, y0 + h * 0.66); x.lineTo(b, y1 - h * 0.08); x.quadraticCurveTo(b, y1, b - h * 0.08, y1); x.lineTo(a + h * 0.08, y1); x.quadraticCurveTo(a, y1, a, y1 - h * 0.08); x.lineTo(a, y0 + h * 0.12); x.quadraticCurveTo(a, y0, a + h * 0.12, y0); x.closePath(); x.fillStyle = '#263c66'; x.fill(); x.strokeStyle = '#7d93ba'; x.lineWidth = nar ? 1.3 : 1.8; x.lineJoin = 'round'; x.stroke();
+  const n = 3, g = L * 0.02; for (const [u, v] of [[a + L * 0.035, m - cut - g], [m + cut + g, b - nose - g]]) { const w = (v - u - g * (n - 1)) / n; for (let i = 0; i < n; i++) { x.fillStyle = '#40598a'; rr(x, u + i * (w + g), y0 + h * 0.2, w, h * 0.32, nar ? 2 : 4); x.fill(); } }
+  x.fillStyle = '#16223b'; rr(x, m - cut, y0 + h * 0.09, 2 * cut, h * 0.84, nar ? 3 : 5); x.fill();
+}
+/* lightning from y0 down to y1, with a flash where it hits; a fades it from 1 to 0 */
+function bolt(x, px, y0, y1, a, s) {
+  const h = y1 - y0, at = q => q.map(([u, v]) => [px + u * s, y0 + v * h]), main = at([[-5, 0], [4, 0.2], [-8, 0.38], [6, 0.52], [-5, 0.72], [4, 0.84], [0, 1]]), fork = at([[-8, 0.38], [-17, 0.54], [-14, 0.7]]), R = 30 * s; x.save(); x.globalAlpha = a;
+  const g = x.createRadialGradient(px, y1, 0, px, y1, R); g.addColorStop(0, 'rgba(255,250,215,.95)'); g.addColorStop(0.3, 'rgba(255,224,90,.55)'); g.addColorStop(1, 'rgba(255,214,10,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, y1, R, 0, TAU); x.fill();
+  for (const [c, w] of [['rgba(255,214,10,.22)', 17], ['rgba(255,220,60,.6)', 8.5], ['#fffbe6', 3.6]]) { line(x, main, c, w * s); line(x, fork, c, w * s * 0.55); } x.restore();
+}
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), b = +$('be').value, M = model(b), E = M[fr], run = t !== null; if (on) { t += dt * 0.42; if (t >= stop()) { t = stop(); on = false; seen[fr] = true; } }
+  /* one crack of thunder for each bolt, heard as it strikes in the view shown: together from the platform, one after the other from the train */
+  if (on) for (const [s, n] of [['F', 'bolt1'], ['B', 'bolt2']]) { const q = (E['s' + s] - t) / 0.42; if (q > -0.05) Sfx.soon(s, n, Math.max(0, q)); }
+  $('beo').textContent = b ? f(b, 2) + 'c' : '0'; set($('go'), on ? 'Pause' : run && t >= stop() ? 'Run again' : run ? 'Resume' : 'Run');
+  const T = run ? t : fr === 'P' ? 0 : 0, half = fr === 'P' ? M.d : HL, mark = fr === 'P' ? M.d : HL / M.G / M.G, xt = q => fr === 'P' ? b * c * q : 0, xg = q => fr === 'P' ? 0 : -b * c * q; back(x, W, H, false);
+
+  /* scene: the frame you chose stays still */
+  const low = !nar && H < 400, S = { h: H * (nar ? 0.5 : low ? 0.49 : 0.53) }, x0 = fr === 'P' ? -HL - 45 : -Math.max(HL + 45, b * c * (1 + b) + (nar ? 200 : low ? 205 : 165)), x1 = fr === 'P' ? Math.max(HL + 60, b * c * stop() + M.d + 50) : HL + 60, k = W / (x1 - x0), X = q => (q - x0) * k, rail = S.h * (nar ? 0.69 : 0.72), th = S.h * (nar ? 0.27 : 0.275), ground = S.h * 0.965, edge = rail + (nar ? 8 : 12);
+  /* track, train and platform. The platform is nearer to you than the train, so it hides the lower part of the light */
+  const lab = nar ? 12 : 14, slide = (gap, fn) => { for (let q = Math.floor((x0 - xg(T)) / gap) * gap; q < x1 - xg(T); q += gap) fn(X(q + xg(T))); }, tl = X(xt(T) - half), tr = X(xt(T) + half), floor = rail - (nar ? 5 : 8), ty = floor - th;
+  line(x, [[0, rail + 2], [W, rail + 2]], '#56678a', nar ? 2 : 2.6);
+  train(x, tl, tr, ty, floor, nar);
+  /* light circles from each strike, over the train so that you see them reach the passenger */
+  x.save(); x.beginPath(); x.rect(0, 0, W, edge); x.clip(); const where = { F: half, B: -half }; for (const s of ['F', 'B']) { const q = T - E['s' + s]; if (!run || q <= 0) continue; const col = s === 'F' ? C.CY : C.OR, r = c * q * k; x.globalAlpha = 0.17; x.fillStyle = col; x.beginPath(); x.arc(X(where[s]), ty + th * 0.5, r, 0, TAU); x.fill(); x.globalAlpha = 1; x.strokeStyle = col; x.lineWidth = nar ? 2.6 : 3.6; x.stroke(); x.globalAlpha = 1; } x.restore();
+  People.stand(x, X(xt(T)), floor - th * 0.09, th * 0.76, 1, { top: '#4f9a7c', hair: '#2a1c12', long: true, near: [[0.085, 0.63], [0.17, 0.7]] });
+  x.fillStyle = '#26324a'; x.fillRect(0, edge, W, S.h - edge); x.fillStyle = '#46566f'; x.fillRect(0, edge, W, nar ? 2 : 3); slide(80, u => line(x, [[u, edge + 3], [u, edge + (nar ? 7 : 10)]], '#46566f', nar ? 2 : 3));
+  /* scorch marks stay on the platform where the lightning hit */
+  const my = edge + (nar ? 15 : 22), gx = X(xg(T)), tall = Math.min(nar ? 44 : 80, S.h * (nar ? 0.26 : 0.33));
+  for (const [s, d, name] of [['F', 1, 'front strike'], ['B', -1, 'back strike']]) { if (!run || T < E['s' + s]) continue; const col = s === 'F' ? C.CY : C.OR, q = X(xg(T) + d * mark), z = nar ? 4.5 : 6.5; if (q > z) { for (const g of [-1, 1]) line(x, [[q - z, my - g * z], [q + z, my + g * z]], '#0d1526', 6); for (const g of [-1, 1]) line(x, [[q - z, my - g * z], [q + z, my + g * z]], col, 2.8); } }
+  People.stand(x, gx, ground, tall, 0, { top: '#b08d3c', pants: '#2b3750', shoe: '#6f4a30' });
+  /* who and what is what: only the two strikes get a colour */
+  const SOFT = '#c3cfe2', head = fr === 'P' ? 'Platform’s view' : 'Train’s view', hs = nar ? 13 : 16, hx = nar ? 10 : 18, hy = nar ? 13 : 22; say(x, head, hx, hy, { s: hs });
+  const up = ty - (nar ? 9 : 13); say(x, 'back', tl + (nar ? 12 : 14), up, { s: lab, c: C.OR }); { const w = q => Kit.width(x, q, lab, 700), pr = (tl + tr) / 2 + w('passenger') / 2; say(x, 'front', Math.min(tr - 8, Math.max(tr - (nar ? 32 : 40), pr + 8 + w('front'))), up, { a: 'right', s: lab, c: C.CY }); } say(x, 'passenger', (tl + tr) / 2, up, { a: 'center', s: lab, c: SOFT });
+  { const q = gx + tall * 0.2 + 3, s = W < 700 ? 'on platform' : 'person on the platform'; if (q + Kit.width(x, s, lab, 700) < W - 6) say(x, s, q, ground - (nar ? 6 : 9), { s: lab, c: SOFT }); }
+  if (b) { const L = (nar ? 54 : 88) * b + 6; if (fr === 'P') { const free = up - (nar ? 17 : 25), tight = free < hy + (nar ? 16 : 19), y = tight ? hy + 1 : free, a0 = tight ? Math.max(X(xt(T)) - L / 2 + 6, hx + Kit.width(x, head, hs, 700) + 34) : X(xt(T)) - L / 2 + 6; arrow(x, a0, y, a0 + L, y, C.TX, 2.6); sym(x, 'v', '', a0 - 6, y, { a: 'right', s: nar ? 14 : 17 }); } else { const a0 = gx - tall * 0.2 - 4, y = ground - (nar ? 6 : 9); arrow(x, a0, y, a0 - L, y, C.TX, 2.6); sym(x, 'v', '', a0 - L - 6, y - 1, { a: 'right', s: nar ? 14 : 17 }); } }
+
+  for (const s of ['F', 'B']) { const q = T - E['s' + s]; if (run && q >= 0 && q < 0.34) bolt(x, X(where[s]), low ? 32 : nar ? 23 : 37, ty + 2, clamp((0.34 - q) / 0.16, 0, 1), nar ? 0.8 : 1.15); }
+
+  /* one timeline for each frame's clocks */
+  const pw = (W - (nar ? 22 : 44)) / 2, py = S.h + (nar ? 6 : 12), ph = H - py - (nar ? 6 : 14);
+  [['P', nar ? 'Platform’s clocks' : 'Times on the platform’s clocks'], ['T', nar ? 'Train’s clocks' : 'Times on the train’s clocks']].forEach(([n, title], i) => {
+    const bx = (nar ? 7 : 14) + i * (pw + (nar ? 8 : 16)), e = M[n], live = n === fr && run, show = q => live ? T >= q : seen[n]; panel(x, bx, py, pw, ph, title); if (n === fr) { x.strokeStyle = C.YE; x.lineWidth = 1.8; rr(x, bx, py, pw, ph, 14); x.stroke(); }
+    const ax = bx + (nar ? 14 : 24), aw = pw - (nar ? 28 : 48), a0 = -0.7, a1 = 2.3, pq = q => ax + (q - a0) / (a1 - a0) * aw, yb = py + ph - (nar ? 32 : 40), y0 = py + (nar ? 26 : 34); for (let q = 0; q <= 2; q++) { line(x, [[pq(q), y0], [pq(q), yb]], q ? 'rgba(150,175,220,.16)' : 'rgba(150,175,220,.4)', 1); txt(x, f(q, 0), pq(q), yb + (low ? 14 : 11), { a: 'center', s: nar ? 11 : 12.5, c: C.TM }); } line(x, [[ax, yb], [ax + aw, yb]], '#8a9ab5', 1.5); txt(x, 'Time (µs)', ax + aw, yb + (nar ? 24 : 28), { a: 'right', s: nar ? 11 : 12.5, c: C.TM });
+    const idle = !live && !seen[n]; if (idle) (nar ? [n === 'P' ? 'Run it in the' : 'Run it in the', n === 'P' ? 'platform’s view' : 'train’s view'] : ['Run the ' + (n === 'P' ? 'platform’s' : 'train’s') + ' view']).forEach((s, i, A) => txt(x, s, bx + pw / 2, (y0 + yb) / 2 + (i - (A.length - 1) / 2) * 17, { a: 'center', s: nar ? 12.5 : 14, c: C.TM }));
+    const lh = (yb - y0) / 2; if (!idle) [['Lightning hits', 's'], [nar ? 'Light gets to passenger' : 'Light reaches the passenger', 'p']].forEach(([nm, z], j) => { const yl = y0 + lh * j + (nar ? 7 : low ? 5 : 10); txt(x, nm, ax, yl, { s: nar ? 11.5 : 13.5, w: 700 }); const r = nar ? 4.5 : low ? 5 : 6.5, fs = nar ? 11 : 13, tight = low, row = Math.min(nar ? 13 : 18, (lh - (nar ? 15 : 21)) / 2); for (const [s, col, dy, name] of [['F', C.CY, 0, 'front'], ['B', C.OR, 1, 'back']]) { const q = e[z + s]; if (!show(q)) continue; const near = Math.abs(e[z + 'B'] - e[z + 'F']) * aw / (a1 - a0) < 2 * r + 2, yy = yl + (tight ? 17 + (near ? (dy - 0.5) * r * 1.4 : 0) : (nar ? 15 : 20) + dy * row), w = Kit.width(x, name, fs, 700), fits = pq(q) - r - 5 - w > ax - 6, left = tight && !dy ? fits : pq(q) + r + 5 + w > ax + aw + 4; disc(x, pq(q), yy, r, col, '#fff', 1.4); txt(x, name, pq(q) + (left ? -r - 5 : r + 5), yy + 0.5, { a: left ? 'right' : 'left', s: fs, w: 700, c: col }); } });
+    if (live) { const q = pq(clamp(T, a0, a1)); x.fillStyle = C.YE; x.beginPath(); const s = low ? 1 : -1, z = low ? 6 : 9; x.moveTo(q, yb + s); x.lineTo(q - z * 0.55, yb + s * (z + 1)); x.lineTo(q + z * 0.55, yb + s * (z + 1)); x.closePath(); x.fill(); } });
+
+  LP('Time between, platform', '0.00 µs'); LP('Time between, train', f(2 * b, 2) + ' µs');
+  const ok = run && T >= E.sB, dtm = E.sB - E.sF; tiles($('out'), [['Front strike at', ok ? unit(f(E.sF, 2), 'µs') : '?'], ['Back strike at', ok ? unit(f(E.sB, 2), 'µs') : '?'], ['Time between strikes', ok ? (dtm ? unit(f(dtm, 2), 'µs') : 'None') : '?'], ['Train’s length in this view', unit(f(2 * half, 0), 'm')]], 'Light travels 300 m in 1 µs in both frames.');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'be', from: 0.1, to: 0.5, base: { pre: '#fr [data-v=P]' }, read: 'Time between, platform', name: 'the time between the strikes, for the person on the platform', say: 'The train goes from 0.10c to 0.50c.' },
+    { control: 'be', from: 0.1, to: 0.5, base: { pre: '#fr [data-v=T]' }, read: 'Time between, train', name: 'the time between the strikes, for the passenger on the train', say: 'The train goes from 0.10c to 0.50c.' },
+    { control: 'be', from: 0.1, to: 0.5, base: { pre: '#fr [data-v=P]' }, read: 'Train', name: 'the train’s length, measured from the platform', say: 'The train goes from 0.10c to 0.50c.' },
+  ],
+  mystery: { control: 'be', name: 'the train’s speed, as a fraction of c', unit: 'c', min: 0.1, hide: ['Train'], base: { pre: '#fr [data-v=T]' }, how: 'Run it in the train’s view. The train is 600 m long there, and light travels 300 m in 1 µs.' },
+  table: { first: [{ name: 'View', get: () => Lab.picked('#fr button') }], read: ['Front strike', 'Back strike', 'Time between strikes', 'Train'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/simultaneity.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Momentum and energy · SPH4U</title>
+<meta name="description" content="Push an electron toward c and compare with Newton.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=91"></script>
+<script src="../assets/site.js?v=144"></script>
+<section class="sim" id="p-energy">
+  <div class="left">
+    <div class="stage"><canvas id="c5"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You keep pushing an electron with a constant force. Will it ever move faster than light?</span></p>
+      <p><b>Try</b> <span>Push by 0.1&nbsp;MeV ten times, then by 1&nbsp;MeV. Compare the real speed with Newton’s prediction.</span></p>
+      <p><b>Explain</b> <span>Near c, the speed barely changes. What do the extra pushes change instead? How much work would it take to reach c?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Momentum and energy</h1>
+    <p class="note">Each push does work on an electron <span class="nb">(mc² = 0.511&nbsp;MeV)</span> in an accelerator ring. Compare Newton’s prediction with what really happens.</p>
+    <div class="row"><button class="btn acc" id="p01">+0.1&nbsp;MeV</button><button class="btn acc" id="p1">+1&nbsp;MeV</button><button class="btn" id="z5">Reset</button></div>
+    <div id="r5"></div>
+  </div>
+</section>
+<footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.</p></footer>
+
+<script src="../assets/things.js?v=1"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a';
+const G=b=>1/Math.sqrt(1-b*b);
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t,o){o=o||{};const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const st=o.streak||0,sh=o.shift||0;
+  for(const s of STARS){const a=0.45+0.4*Math.sin(t/700+s.p);const px=((s.x*W-sh*s.r)%W+W)%W;
+    if(st>2){x.strokeStyle='rgba(220,230,255,'+a*0.8+')';x.lineWidth=s.r;x.beginPath();x.moveTo(px,s.y*H);x.lineTo(px+st*s.r,s.y*H);x.stroke();}
+    else{x.fillStyle='rgba(220,230,255,'+a+')';x.beginPath();x.arc(px,s.y*H,s.r,0,TAU);x.fill();}}}
+function ship(x,cx,cy,len,ht,flame,t){
+  x.save();x.translate(cx,cy);x.scale(len/200,ht/50);
+  if(flame){const fl=36+10*Math.sin(t/60)+6*Math.sin(t/23);const g=x.createLinearGradient(-100,0,-100-fl,0);g.addColorStop(0,'rgba(255,240,180,1)');g.addColorStop(0.4,'rgba(255,150,40,.9)');g.addColorStop(1,'rgba(255,60,20,0)');
+    x.fillStyle=g;x.beginPath();x.moveTo(-98,-11);x.quadraticCurveTo(-100-fl,0,-98,11);x.closePath();x.fill();}
+  let g=x.createLinearGradient(0,-40,0,40);g.addColorStop(0,'#4b5568');g.addColorStop(1,'#1e2430');x.fillStyle=g;
+  x.beginPath();x.moveTo(-78,-20);x.lineTo(-100,-44);x.lineTo(-60,-20);x.fill();x.beginPath();x.moveTo(-78,20);x.lineTo(-100,44);x.lineTo(-60,20);x.fill();
+  g=x.createLinearGradient(0,-25,0,25);g.addColorStop(0,'#f4f7fb');g.addColorStop(0.55,'#b9c2d0');g.addColorStop(1,'#6d7787');x.fillStyle=g;
+  x.beginPath();x.moveTo(-96,-20);x.lineTo(50,-20);x.quadraticCurveTo(100,-14,104,0);x.quadraticCurveTo(100,14,50,20);x.lineTo(-96,20);x.quadraticCurveTo(-102,0,-96,-20);x.fill();
+  x.fillStyle=CY;x.fillRect(-90,4,130,4);
+  g=x.createLinearGradient(60,-12,90,8);g.addColorStop(0,'#bff0ff');g.addColorStop(1,'#1d6f9a');x.fillStyle=g;x.beginPath();x.ellipse(74,-5,18,8,0,0,TAU);x.fill();
+  x.fillStyle='#2a3140';x.fillRect(-104,-12,8,24);
+  for(let i=0;i<4;i++){x.fillStyle='#24303f';x.beginPath();x.ellipse(-50+i*26,-7,6,5,0,0,TAU);x.fill();x.fillStyle='rgba(130,220,255,.8)';x.beginPath();x.ellipse(-50+i*26,-7,4,3.4,0,0,TAU);x.fill();}
+  x.restore();}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
+
+const C=3e8;
+/* ---------- 11.3–11.4 electron ---------- */
+let Ek=0,ang=0,angN=0;const MC2=0.511,ME=9.11e-31;
+const sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sci=v=>{if(!v)return '0';const [m,e]=v.toExponential(2).split('e');return m+' × 10'+String(+e).split('').map(c=>sup[c]).join('');};
+window.PageState=()=>{const e=Ek;return ()=>{Ek=e;};};
+$('p01').onclick=()=>{Ek=+(Ek+0.1).toFixed(3);};$('p1').onclick=()=>{Ek=+(Ek+1).toFixed(3);};$('z5').onclick=()=>{Ek=0;};
+function tunnel(x,W,H){x.fillStyle='#0c1424';x.fillRect(0,0,W,H);x.strokeStyle='rgba(150,175,210,.06)';x.lineWidth=1;for(let p=.5;p<W;p+=48){x.beginPath();x.moveTo(p,0);x.lineTo(p,H);x.stroke();}for(let p=.5;p<H;p+=48){x.beginPath();x.moveTo(0,p);x.lineTo(W,p);x.stroke();}}
+function drawEnergy(dt,t){
+  const {x,W,H}=fit($('c5'),0.78,1.35,700),g=1+Ek/MC2,b=Math.sqrt(1-1/(g*g)),bc=Math.sqrt(2*Ek/MC2);
+  tunnel(x,W,H);
+  const rR=Math.min(W*0.2,H*0.17,110),rc={x:W/2,y:rR+44};
+  /* the beam pipe, the magnets that bend the path, and the two places where the electron is sped up */
+  const seg=(a,w,h2,c)=>{x.save();x.translate(rc.x+rR*Math.cos(a),rc.y+rR*Math.sin(a));x.rotate(a+Math.PI/2);Things.box(x,-w/2,-h2/2,w,h2,3,c,'#8c9ab0',1.1);x.restore();};
+  for(let i=0;i<8;i++)seg((i+.5)*TAU/8,rR*.34,24,'#24447a');for(const a of [0,Math.PI])seg(a,rR*.2,30,'#7a4a1c');
+  x.strokeStyle='#8c9ab0';x.lineWidth=15;x.beginPath();x.arc(rc.x,rc.y,rR,0,TAU);x.stroke();x.strokeStyle='#0a1120';x.lineWidth=12;x.beginPath();x.arc(rc.x,rc.y,rR,0,TAU);x.stroke();
+  ang+=dt*b*4.5;angN+=dt*Math.min(bc,6)*4.5;
+  if(Ek>0){x.strokeStyle='rgba(255,80,100,.9)';x.lineWidth=2;x.setLineDash([3,3]);x.beginPath();x.arc(rc.x+rR*Math.cos(angN),rc.y+rR*Math.sin(angN),7.5,0,TAU);x.stroke();x.setLineDash([]);}
+  for(let i=8;i>0;i--){const a=ang-i*0.05*b;x.fillStyle='rgba(120,220,255,'+(0.06*(9-i))+')';x.beginPath();x.arc(rc.x+rR*Math.cos(a),rc.y+rR*Math.sin(a),4,0,TAU);x.fill();}
+  glowDot(x,rc.x+rR*Math.cos(ang),rc.y+rR*Math.sin(ang),4.5,'rgba(120,220,255,.95)');
+  txt(x,'e⁻',rc.x,rc.y-10,{a:'center',w:800,s:18});txt(x,'v = '+b.toFixed(4)+'c',rc.x,rc.y+14,{a:'center',c:CY,w:700});
+  pill(x,'Accelerator ring',14,22);if(W>=600){txt(x,'blue: magnets that bend the path',14,44,{s:13,c:TM});txt(x,'orange: where it gains energy',14,63,{s:13,c:TM});}if(Ek>0)pill(x,'dashed = Newton\u2019s prediction',W-14,W<600?rc.y+rR+18:22,{a:'right',c:'#ff8090'});
+  const xmax=Math.max(3,Math.ceil(Ek*1.25)),ymax=2.5,gx0=58,gy0=rc.y+rR+60,gw=W-84,gh=H-gy0-52;
+  const X=v=>gx0+v/xmax*gw,Y=v=>gy0+gh-v/ymax*gh;
+  x.fillStyle='rgba(10,14,24,.88)';x.fillRect(0,gy0-30,W,H-gy0+30);
+  x.strokeStyle='rgba(255,255,255,.08)';x.lineWidth=1;for(const v of [0.5,1,1.5,2,2.5]){x.beginPath();x.moveTo(gx0,Y(v));x.lineTo(gx0+gw,Y(v));x.stroke();}
+  x.strokeStyle='rgba(255,255,255,.5)';x.beginPath();x.moveTo(gx0,gy0);x.lineTo(gx0,gy0+gh);x.lineTo(gx0+gw,gy0+gh);x.stroke();
+  for(const v of [0,1,2])txt(x,v===1?'c':v===0?'0':v+'c',gx0-8,Y(v),{a:'right',s:12,c:TM});
+  const step=xmax<=6?1:xmax<=15?2:5;for(let v=0;v<=xmax;v+=step)txt(x,v,X(v),gy0+gh+14,{a:'center',s:12,c:TM});
+  txt(x,'kinetic energy (MeV)',gx0+gw/2,gy0+gh+34,{a:'center',c:TM,s:13});txt(x,'speed',gx0,gy0-16,{a:'center',w:700,s:13,c:TM});
+  x.setLineDash([6,5]);x.strokeStyle='rgba(255,255,255,.4)';x.beginPath();x.moveTo(gx0,Y(1));x.lineTo(gx0+gw,Y(1));x.stroke();x.setLineDash([]);
+  x.save();x.beginPath();x.rect(gx0,gy0-2,gw,gh+2);x.clip();
+  x.shadowBlur=10;x.lineWidth=2.5;x.shadowColor='#ff5064';x.strokeStyle='#ff5064';x.setLineDash([8,6]);x.beginPath();
+  for(let i=0;i<=200;i++){const e=xmax*i/200,p=[X(e),Y(Math.sqrt(2*e/MC2))];i?x.lineTo(...p):x.moveTo(...p);}x.stroke();x.setLineDash([]);
+  x.shadowColor=CY;x.strokeStyle=CY;x.beginPath();for(let i=0;i<=200;i++){const e=xmax*i/200,gg=1+e/MC2,p=[X(e),Y(Math.sqrt(1-1/(gg*gg)))];i?x.lineTo(...p):x.moveTo(...p);}x.stroke();
+  x.restore();
+  txt(x,'speed of light',gx0+gw-4,Y(1)-12,{a:'right',s:12,c:TM});
+  const e15=1.5*1.5*MC2/2;txt(x,'Newton: ½mv²',X(e15)+34,Y(1.45)+8,{c:'#ff8090',w:700,s:14});
+  txt(x,'Relativity',X(xmax*0.6),Y(1)+20,{c:CY,w:700,s:14});
+  glowDot(x,X(Ek),Y(b),4.5,'rgba(120,220,255,.95)');if(bc<=ymax)glowDot(x,X(Ek),Y(bc),4,'rgba(255,80,100,.95)');
+  tiles($('r5'),[['Work done, E<sub>k</sub>',Ek.toFixed(1)+' MeV'],['γ',f3(g)],['Real speed',b.toFixed(4)+'c'],['Newton predicts',f2(bc)+'c'],
+    ['p = γmv',sci(g*ME*b*C)+' kg·m/s',1],['E<sub>total</sub> = γmc²',(g*MC2).toFixed(2)+' MeV']],'γ = 1 + E<sub>k</sub> / mc², since E<sub>total</sub> = E<sub>k</sub> + mc²');
+}
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{drawEnergy(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  table: { read: ['Work done', 'γ', 'Real speed', 'Newton predicts', 'p =', 'Etotal'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/momentum-and-energy.js?v=7"></script>
+</body>
+</html>

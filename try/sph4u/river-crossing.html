@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relative velocity on a river · SPH4U</title>
+<meta name="description" content="Aim a boat across a moving river and see which way it really goes.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=91"></script>
+<script src="../assets/site.js?v=144"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="Top view of a boat crossing a river that flows east, with a vector triangle of its velocities."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>The dock is straight across. Can the boat always get there if you aim far enough upstream?</span></p>
+      <p><b>Try</b> <span>Write <span class="v">v</span><sub>BS</sub> = <span class="v">v</span><sub>BW</sub> + <span class="v">v</span><sub>WS</sub> and draw the triangle before you set off.</span></p>
+      <p><b>Explain</b> <span>Two headings can land at the same dock. How do the two trips differ? What has to be true for a dock to be out of reach?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>The current gets faster. Will the boat take longer to cross?</span></p>
+      <p><b>Try</b> <span>Point the boat straight across [N] and press Go. Then double the current and go again.</span></p>
+      <p><b>Explain</b> <span>Which heading lands you straight across from the dock? What does that heading do to the crossing time?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Relative velocity on a river</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label for="gx"><span id="gxl">Poutine downstream of the start</span> <output id="gxo"></output></label><input type="range" id="gx" autocomplete="off" min="0" max="150" step="1" value="0" data-unit="m"></div>
+    <div class="ctl" id="gsc" style="gap:6px" hidden><label id="gsl">Turn the boat from [N] toward</label><div class="seg" id="gs" role="group" aria-labelledby="gsl"><button data-v="-1" aria-pressed="false">[W], upstream</button><button data-v="1" aria-pressed="true">[E], downstream</button></div></div>
+    <div class="ctl" hidden><label for="gh"><span>Heading angle from [N]</span> <output id="gho"></output></label><input type="range" id="gh" autocomplete="off" min="0" max="60" step="0.5" value="0" data-unit="°"></div>
+    <div class="ctl" hidden><label for="gt"><span id="gtl">Confetti goes off after</span> <output id="gto"></output></label><input type="range" id="gt" autocomplete="off" min="1" max="99" step="0.5" value="5" data-unit="s"></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    <div id="gbtn" class="forG" hidden><button class="btn acc" id="ggo">Set off</button><button class="btn" id="gnew">New numbers</button></div>
+    </div>
+    <div class="forS">
+    <p class="note">The Ottawa River here is 120 m wide and flows east. The boat (B) moves through the water (W), and the water moves past the shore (S).</p>
+    <div class="ctl"><label for="vb"><span>Boat speed in the water v<sub>BW</sub></span> <output id="vbo"></output></label><input type="range" id="vb" min="2" max="6" step="0.5" value="3"></div>
+    <div class="ctl"><label for="hd">Heading <output id="hdo"></output></label><input type="range" id="hd" min="-60" max="60" step="1" value="0"></div>
+    <div class="ctl"><label for="vw"><span>Current v<sub>WS</sub></span> <output id="vwo"></output></label><input type="range" id="vw" min="0" max="4" step="0.1" value="1.2"></div>
+    <div class="row"><button class="btn acc" id="go">Go</button><button class="btn" id="re">Reset</button></div>
+    <div class="ctl"><label>View from</label><div class="seg" role="group" aria-label="View from" id="fr"><button data-v="S" aria-pressed="true">The shore</button><button data-v="W" aria-pressed="false">The water</button></div></div>
+    <label class="sw">Race a boat on still water <input type="checkbox" id="still"></label>
+    <div id="out"></div>
+    </div>
+  </div>
+</section>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/river.js?v=6"></script>
+<script src="../assets/sound.js?v=26"></script>
+<script src="../assets/levels.js?v=5"></script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/onpic.js?v=1"></script>
+<script src="../assets/crossing.js?v=12"></script>
+<script>
+{
+Sfx.use('boat', 'wash');
+const GRADE = 12;
+const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, seg, loop , LS, LR, LP } = Kit;
+const RW = 120, FAST = 6, NAME = GRADE === 11 ? ['boat', 'current', 'R'] : ['BW', 'WS', 'BS'];
+let t = 0, on = false, view = 'S', cam = 0, clock = 0, foam = 0, coast = 0;
+if ($('fr')) seg($('fr'), v => { view = v; });
+$('go').onclick = () => { if (done()) t = 0; on = !on; };
+$('re').onclick = () => { t = 0; on = false; };
+['vb', 'hd', 'vw'].forEach(i => $(i).oninput = () => { t = 0; on = false; });
+const P = () => { const v = +$('vb').value, h = +$('hd').value * D, w = +$('vw').value; return { v, h, w, bx: v * Math.sin(h), by: v * Math.cos(h) }; };
+const total = () => RW / P().by, done = () => t >= total() - 1e-6;
+const compass = (e, n) => { const a = Math.atan2(Math.abs(e), n) / D; return a < 0.5 ? '[N]' : a > 89.95 ? (e > 0 ? '[E]' : '[W]') : `[N${f(a, 0)}${e > 0 ? 'E' : 'W'}]`; };
+
+Crossing.setup(GRADE);
+loop((dt, now) => {
+  if (Game.on) return Game.draw(now * 1000);
+  const { x, W, H, nar } = fit($('view'), 0.7, 1, 560), p = P(), T = total();
+  if (on) { t = Math.min(T, t + dt * FAST); if (done()) on = false; } clock += dt;
+  if (on) { Sfx.hold('boat', 0.6 + 0.4 * (p.v - 2) / 4, 0.8 + 0.1 * p.v); Sfx.hold('wash', 0.3 + 0.7 * p.v / 6, 0.85 + 0.05 * p.v); } /* the motor runs harder at a higher speed, and stops with the boat */
+  $('vbo').textContent = f(p.v) + ' m/s'; $('hdo').innerHTML = compass(p.bx, p.by); $('vwo').textContent = f(p.w) + ' m/s' + (p.w ? ' [E]' : ''); set($('go'), on ? 'Pause' : done() ? 'Go again' : t ? 'Resume' : 'Go');
+  const inset = nar ? 128 : 0, yT = nar ? 50 : 58, yB = H - inset - (nar ? 54 : 58), k = (yB - yT) / RW, sx = p.bx + p.w, bx = sx * t, by = p.by * t, wx = p.w * t;
+  /* camera in shore metres: follow the boat only when it nears the edge; in the water view, move with the water */
+  const x0 = nar ? W * 0.4 : W * 0.36, lim = (nar ? W * 0.8 : Math.min(W * 0.6, W - 278)) - x0, limL = x0 - (nar ? W * 0.16 : W * 0.12); let want = Math.max(0, bx * k - lim) / k + Math.min(0, bx * k + limL) / k; if (view === 'W') want = wx;
+  cam = !t && view === 'S' ? 0 : view === 'W' ? wx : want;
+  const X = m => x0 + (m - cam) * k, Y = m => yB - m * k;
+
+  /* river and banks (river.js): the water rides with the current, the banks and the shoal stay with the shore */
+  River.calm.scene(x, { W, yT, yB, foot: H - inset, k, X, nar, flow: (p.w * t - cam) * k, cur: LS('vw') ? p.w : 1.2 });
+  for (let m = Math.floor((cam - x0 / k) / 10) * 10; m < cam + (W - x0) / k + 10; m += 10) { const i = Math.round(m / 10), px = X(m); if (i % 2 === 0) line(x, [[px, yT], [px, yT - (i % 4 ? 6 : 11)]], '#101a2c', 1.8); }
+  /* a label every 40 m, or 80 m on a very narrow phone; the directions are written once, at the two ends */
+  const st = 40 * k < 41 ? 80 : 40, ly0 = yT - (nar ? 21 : 23), end = nar ? 52 : 64; txt(x, '[W]', nar ? 20 : 26, ly0, { s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, nar ? 17 : 22, ly0, 5, ly0, C.TX, 2); txt(x, '[E]', W - (nar ? 20 : 26), ly0, { a: 'right', s: nar ? 12.5 : 14, w: 700, c: C.TX }); arrow(x, W - (nar ? 17 : 22), ly0, W - 5, ly0, C.TX, 2);
+  for (let m = Math.floor((cam - x0 / k) / st) * st; m < cam + (W - x0) / k; m += st) { const px = X(m), s = Math.abs(m) + ' m', w = Kit.width(x, s, nar ? 12.5 : 14, 700); if (px - w / 2 > end && px + w / 2 < W - end) txt(x, s, px, ly0, { a: 'center', s: nar ? 12.5 : 14, w: 700, c: m ? C.TX : C.YE }); }
+  { const dx = X(0) + (nar ? 29 : 34); if (X(0) > -20 && X(0) < W - 76) txt(x, 'dock', Math.max(8, dx), yB + 17, { s: 13, w: 700 }); }
+  line(x, [[X(0), yB - 10], [X(0), yT + 3]], 'rgba(255,214,10,.5)', 1.6, [3, 7]);
+
+  const slip = Kit.mix(-6, nar ? 20 : 27, by / RW);
+  /* a floating log drifts with the water. It starts far enough west that the dock and every heading clear it */
+  const lx = X(wx) - (nar ? 56 : 66), ly = Y(0) - (nar ? 23 : 26); const under = q => { const e = X(q) , a = Y(0), z = Y(by) + slip, u = clamp((a - ly + 26) / Math.max(a - z, 1), 0, 1), w = clamp((a - ly + 4) / Math.max(a - z, 1), 0, 1), s0 = X(view === 'W' ? wx : 0), h = [s0 + (e - s0) * u, s0 + (e - s0) * w]; return Math.max(...h) > lx - 96 && Math.min(...h) < lx - 4; };
+  const size = nar ? 0.9 : 1.2, hy = Y(by) + slip;
+  /* the wake is made at the propeller and stays in the water, so it trails back along the heading; it settles once the boat stops */
+  coast = t && done() ? coast + dt : 0; foam = !t ? 0 : done() ? foam * Math.exp(-1.7 * dt) : foam + (1 - foam) * Math.min(1, dt * 5);
+  const ago = a => { const u = Math.max(0, t - a), n = p.by * u; return [X(sx * u + p.w * (t - u)), Y(n) + Kit.mix(-6, nar ? 20 : 27, n / RW)]; };
+  x.save(); x.beginPath(); x.rect(0, yT, W, yB - yT); x.clip(); River.wake(x, { at: ago, turn: p.h, size, v: p.v, k, t, coast, show: foam }); x.restore();
+  if (X(0) > -40 && X(0) < W + 40) River.calm.dock(x, X(0), yB, nar);
+  River.calm.log(x, lx - 15, ly, nar);
+  /* the log's name waits while the boat or its wake lies across it */
+  const wet = () => { for (let n = 0, L = River.reach(p.v) * size, s = p.v * t * k; n <= 12; n++) { const d = L * n / 12; if (d > s + 8) return false; const [u, w] = ago(d / (p.v * k)), m = 9 + 0.42 * d; if (Math.abs(u - Math.sin(p.h) * 18.5 * size - lx + 48) < 40 + m && Math.abs(w + Math.cos(p.h) * 18.5 * size - ly + 17) < 7 + m) return true; } return false; }, near = [-20, -9, 2, 13].some(q => Math.abs(X(bx) - Math.sin(p.h) * q * size - lx + 48) < 40 + 12 * size && Math.abs(hy + Math.cos(p.h) * q * size - ly + 17) < 7 + 12 * size), dry = !near && (foam < 0.05 || !wet());
+  if (dry && p.w && lx > 91 && lx < W - 12 && (X(0) < lx - 96 || X(0) > lx + 8) && !under(bx)) txt(x, 'drifting log', lx - 10, ly - 17, { a: 'right', s: 12.5 });
+  if ($('still').checked) { const g = Math.min(RW, by), gx = X(p.bx * t); line(x, [[X(0), Y(0)], [gx, Y(g) + slip]], 'rgba(255,255,255,.45)', 2, [4, 6]); x.globalAlpha = 0.6; River.calm.boat(x, gx, Y(g) + slip, p.h, size * 0.9, true); x.globalAlpha = 1; }
+  const ox = view === 'W' ? wx : 0; line(x, [[X(ox), Y(0)], [X(bx), Y(by) + slip]], view === 'W' ? C.YE : C.GN, 3, [8, 6]); River.calm.boat(x, X(bx), hy, p.h, size);
+
+  /* vector triangle, joined tip to tail */
+  const I = nar ? { x: 0, y: H - inset, w: W, h: inset } : { x: W - 236, y: yT + 14, w: 222, h: yB - yT - 28 }; if (nar) { x.fillStyle = '#0c1526'; x.fillRect(I.x, I.y, I.w, I.h); } else panel(x, I.x, I.y, I.w, I.h);
+  txt(x, 'Velocities, tip to tail', I.x + 14, I.y + 18, { s: 13, w: 700, c: C.TM });
+  /* with the current hidden, only the boat's own velocity is drawn */
+  const known = LS('vw'), sx1 = sx, p1 = p; { const sx = known ? sx1 : p1.bx, p = known ? p1 : { ...p1, w: 0 };
+  const minX = Math.min(0, p.bx, sx), maxX = Math.max(0, p.bx, sx), availW = (nar ? I.w - (GRADE === 11 ? 226 : 206) : I.w - (GRADE === 11 ? 124 : 100)), availH = I.h - (nar ? 50 : 142), sc = Math.min(availW / Math.max(maxX - minX, 0.1), availH / p.by, nar ? 30 : 46), oy = I.y + I.h - (nar ? 16 : 26) - (availH - p.by * sc) / 2, ax = I.x + (nar ? W * 0.64 : I.w / 2) - (minX + maxX) / 2 * sc, q = (a, b) => [ax + a * sc, oy - b * sc];
+  const o = q(0, 0), a = q(p.bx, p.by), e = q(sx, p.by); if (known) arrow(x, ...o, ...e, C.GN, 3.6); arrow(x, ...o, ...a, C.YE, 3.6); if (p.w) arrow(x, ...a, ...e, C.CY, 3.6);
+  const n = (u, v, s) => { const L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return [(u[0] + v[0]) / 2 + s * (v[1] - u[1]) / L, (u[1] + v[1]) / 2 - s * (v[0] - u[0]) / L]; };
+  if (p.w) { const l1 = n(o, a, 13), l2 = n(o, e, -15); sym(x, 'v', NAME[0], l1[0], l1[1], { a: 'right', c: C.YE, s: 16 }); sym(x, 'v', NAME[2], l2[0], l2[1] + 4, { c: C.GN, s: 16 }); sym(x, 'v', NAME[1], (a[0] + e[0]) / 2, a[1] - 15, { a: 'center', c: C.CY, s: 16 }); } else sym(x, 'v', NAME[0], o[0] + 14, (o[1] + a[1]) / 2, { c: C.YE, s: 16 });
+  /* directions beside the triangle, each in the colour of its arrow */
+  { const dir = (e, n) => compass(e, n).replace(/&nbsp;/g, ' '), y0 = I.y + (nar ? 48 : 43), dy = nar ? 25 : 25, s = nar ? 14 : 16, w = sym(x, 'v', NAME[2], I.x + 14, y0, { c: C.GN, s }); txt(x, known ? dir(sx, p.by) : 'hidden', I.x + 14 + w + 7, y0, { s, w: 700, c: C.GN }); if (nar) { txt(x, 'heading', I.x + 14, y0 + dy, { s: 13.5, w: 700, c: C.YE }); txt(x, dir(p.bx, p.by), I.x + 14, y0 + dy + 18, { s, w: 700, c: C.YE }); } else { const w2 = txt(x, 'heading', I.x + 14, y0 + dy, { s: 15, w: 700, c: C.YE }); txt(x, dir(p.bx, p.by), I.x + 14 + w2 + 7, y0 + dy, { s, w: 700, c: C.YE }); } }
+  }
+  txt(x, view === 'W' ? 'Seen from the water: the shore slides past' : 'Shown 6 times faster than real time', nar ? W / 2 : 14, H - inset - (nar ? 10 : 14), { a: nar ? 'center' : 'left', s: nar ? 12 : 13, c: C.TX });
+
+  const d = sx * t; LP('Time to cross', f(T) + ' s'); LP('Drift at the far shore', f(Math.abs(sx * T)) + ' m');
+  tiles($('out'), [['Time so far', unit(f(t), 's')], ['Drift along the shore', unit(f(Math.abs(d)), 'm') + (Math.abs(d) < 0.05 ? '' : d > 0 ? ' [E]' : ' [W]')], [GRADE === 11 ? 'Resultant velocity' : 'Velocity seen from shore', unit(f(Math.hypot(sx, p.by), 2), 'm/s') + ' <span class="nb">' + compass(sx, p.by) + '</span>', 1], ['Crossing', done() ? 'Reached the far shore after ' + unit(f(T), 's') : by ? unit(f(by, 0), 'm') + ' of 120 m' : 'Not started', 1]],
+    `<span class="v">v</span><sub>${NAME[2]}</sub> = <span class="v">v</span><sub>${NAME[0]}</sub> + <span class="v">v</span><sub>${NAME[1]}</sub>`);
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'vw', from: 0, to: 4, base: { vb: 3, hd: 0 }, read: 'Time to cross', name: 'the time to cross the river', say: 'The current goes from 0 m/s to 4.0 m/s [E]. The boat still points [N].' },
+    { control: 'vb', from: 2, to: 6, base: { vw: 2, hd: 0 }, read: 'Drift at the far', name: 'how far the boat drifts by the far shore', say: 'The boat goes from 2.0 m/s to 6.0 m/s, still pointing [N].' },
+    { control: 'hd', from: 0, to: -40, base: { vb: 4, vw: 2 }, read: 'Time to cross', name: 'the time to cross the river', say: 'The boat turns from [N] to [N40W], partly into the current.' },
+  ],
+  mystery: { control: 'vw', name: 'the speed of the current', unit: 'm/s', min: 0.5, max: 3.5, hide: ['Velocity seen'], how: 'Send the boat across. Use the time and the drift to work it out.' },
+  real: { 'Time so far': { abs: 0.4 }, 'Drift along': 0.02 }, calc: ['Crossing'],
+  table: { names: { hd: 'Heading (° from [N], west is negative)' }, read: ['Time so far', 'Drift along+', 'Velocity seen+'] },
+});
+</script>
+</body>
+</html>
