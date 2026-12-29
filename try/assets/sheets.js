@@ -49,8 +49,8 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
     const printables = play => {
       const set = document.createElement('div'); set.className = inv && ws ? 'is-g is-2' : 'is-g'; set.setAttribute('role', 'group'); set.setAttribute('aria-label', 'Printables');
       set.innerHTML = `<span class="is-l" aria-hidden="true">${SHEETS.print}Printables</span>`;
-      if (sides) { /* the simulation has the lab and the worksheet of the side that is open; the game uses both worksheets */
-        const C = at[1].toUpperCase(), both = play ? sides.map(q => link('is-w', SHEETS.worksheet(q[0], C, true), 'Worksheet: ' + q[1], 'Worksheet: ' + q[1])) : [link('is-i', '#', 'Investigation lab', ''), link('is-w', '#', 'Worksheet', '')]; set.className = 'is-g is-2'; set.append(...both); if (play) return set;
+      if (sides && !play) { /* the simulation has the lab and the worksheet of the side that is open */
+        const C = at[1].toUpperCase(), both = [link('is-i', '#', 'Investigation lab', ''), link('is-w', '#', 'Worksheet', '')]; set.className = 'is-g is-2'; set.append(...both);
         const word = () => { const q = side(); both[0].href = SHEETS.pdf(SHEETS.investigations[q[0]].sheet); both[1].href = SHEETS.worksheet(q[0], C, false); both.forEach((a, i) => { const t = ['Lab: ', 'Worksheet: '][i] + q[1]; a.textContent = t; a.setAttribute('aria-label', (i ? '' : 'Investigation ') + t[0].toLowerCase() + t.slice(1) + ', printable, opens in a new tab'); }); };
         word(); addEventListener('part', word); return set;
       }
@@ -75,7 +75,7 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
     };
     if (game && box) {
       SHEETS.how = () => { how = document.createElement('div'); how.className = 'inv is-how'; how.hidden = true; const h = document.createElement('h2'), ol = document.createElement('ol'); ol.className = 'is-o'; how.append(heading(h, true), ol); box.after(how); last = null; see(); };
-      const s = document.createElement('script'); s.src = root + 'assets/how.js?v=' + /*HOW*/13587251/*END*/; document.head.append(s);
+      const s = document.createElement('script'); s.src = root + 'assets/how.js?v=' + /*HOW*/13587252/*END*/; document.head.append(s);
     }
     see(); if (game) new MutationObserver(see).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] }); if (game) new MutationObserver(see).observe(panel, { attributes: true, attributeFilter: ['class'] });
   };

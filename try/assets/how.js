@@ -32,7 +32,7 @@ SHEETS.HOW = {
   'photoelectric-effect': ['Read which metal it is and what the lock needs.', 'Set the <b>Wavelength</b> and the <b>Brightness</b>.', 'Press <b>Switch on</b>. The needle has to land in the green zone.'],
   'projectile-motion': ['Read the distances to the enemy commander.', 'Set the <b>Launch speed</b> and <b>Launch angle</b>, then press <b>Fire</b>.', 'You get three cannonballs. Hitting the commander or the horse counts.'],
   'ramp-and-friction': ['Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping anywhere in the yellow zone in front of the coffee booth counts.'],
-  'refraction': ['On the water, set the <b>Angle of incidence</b> and the <b>Frequency</b> and press <b>Make waves</b>. Their middle has to pass within 50 cm of the surfer.', 'In the museum, read what the lock needs, work it out and set it.', 'Press <b>Laser on</b>. Hit the sensor, and don’t wake the dog.'],
+  'refraction': ['Read what the lock needs: a tilt, an angle or an index.', 'Work it out and set it.', 'Press <b>Laser on</b>. Hit the sensor, and don’t wake the dog.'],
   'heating-curve': ['Read the numbers for tonight. The scoreboard shows the time.', 'Work out the time or the mass, and set it.', 'Press the yellow button. The ice has to be ready when the game starts.'],
   'resonance': ['Read what has to fall and what has to stay.', 'Work out the height, the wait or the frequency, and set it.', 'Press the yellow button. Only decaf may fall.'],
   'right-hand-rules': ['Check the ship: red means conventional current, white means electron flow. A sign shows each switch.', 'Tap a direction for the missing arrow and press <b>Go</b>.', 'Fly through every ring. You have three shields. Pinch, scroll or slide to zoom.'],

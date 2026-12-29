@@ -13,17 +13,17 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=86"></script>
-<script src="../assets/site.js?v=138"></script>
+<script src="../catalogue.js?v=87"></script>
+<script src="../assets/site.js?v=139"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forG" hidden>
-      <p><b>Predict</b> <span>The wave machine points straight at the surfer. On which side of the surfer will the waves pass?</span></p>
+      <p><b>Predict</b> <span>You tilt a mirror by 10°. By how much does the reflected beam turn?</span></p>
       <p><b>Try</b> <span>At lock 4, set an angle that is too small, then one that is too large. Compare where the light goes.</span></p>
-      <p><b>Explain</b> <span>Water waves and laser light both turn at a boundary. What has to change there for a wave to turn, and what can’t change?</span></p>
+      <p><b>Explain</b> <span>The jelly pipe works like an optical fibre. Why does a beam leak out if it comes in too steeply?</span></p>
       </div>
       <div class="forS">
       <p><b>Predict</b> <span>A wave slows down as it crosses into a new medium. Will it bend toward the normal or away from it?</span></p>
@@ -37,16 +37,14 @@
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forG" hidden>
     <p class="note" id="gnote"></p>
-    <div class="seg" id="gseg" role="group" aria-label="Stage"><button data-v="0" aria-label="Wave 1, the laser"><svg viewBox="0 0 20 14" width="17" height="12" aria-hidden="true"><path d="M1 9q3-6 6 0t6 0 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>1</button><button data-v="1" aria-label="Wave 2, the sugar"><svg viewBox="0 0 20 14" width="17" height="12" aria-hidden="true"><path d="M1 9q3-6 6 0t6 0 6 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>2</button><button data-v="2" aria-label="Lock 1, the mirror"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>1</button><button data-v="3" aria-label="Lock 2, out of the glass"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>2</button><button data-v="4" aria-label="Lock 3, the tank of syrup"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>3</button><button data-v="5" aria-label="Lock 4, the light alarm"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>4</button><button data-v="6" aria-label="Lock 5, the jelly pipe"><svg viewBox="0 0 14 16" width="12" height="14" aria-hidden="true"><path d="M4 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="7" width="11" height="8" rx="2" fill="currentColor"/></svg>5</button></div>
-    <div class="ctl"><label for="gq">Angle of incidence θ₁ <output id="gqo"></output></label><input type="range" id="gq" min="0" max="65" step="1" value="15"></div>
-    <div class="ctl"><label for="gf">Frequency f <output id="gfo"></output></label><input type="range" id="gf" min="0.8" max="3" step="0.05" value="1"></div>
-    <div class="ctl" hidden><label for="ga"><span id="gal">Tilt of the mirror</span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0" max="80" step="0.1" value="5"></div>
+    <div class="seg" id="gseg" role="group" aria-label="Lock"><button data-v="0" aria-label="Lock 1, the mirror">1</button><button data-v="1" aria-label="Lock 2, out of the glass">2</button><button data-v="2" aria-label="Lock 3, the tank of syrup">3</button><button data-v="3" aria-label="Lock 4, the light alarm">4</button><button data-v="4" aria-label="Lock 5, the jelly pipe">5</button></div>
+    <div class="ctl"><label for="ga"><span id="gal">Tilt of the mirror</span> <output id="gao"></output></label><input type="range" id="ga" autocomplete="off" min="0" max="80" step="0.1" value="5"></div>
     <div class="row"><button class="btn acc" id="ggo">Laser on</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
     <div class="forS">
-    <style>#wave button{padding:0 6px}.pW,.pL{display:contents}.pW[hidden],.pL[hidden],.gW[hidden],.gL[hidden]{display:none!important}#gseg button{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 2px}#gseg svg{flex:none}</style>
+    <style>#wave button{padding:0 6px}.pW,.pL{display:contents}.pW[hidden],.pL[hidden]{display:none!important}</style>
     <div class="seg" id="wave" role="group" aria-label="Which waves"><button data-v="water" aria-pressed="true">Water waves</button><button data-v="light" aria-pressed="false">Light</button></div>
     <div class="pW">
     <p class="note">Straight waves in a ripple tank cross from deep water into shallower water, where they slow down.</p>
@@ -73,7 +71,7 @@
     </div>
   </div>
 </section>
-<footer><div class="forG" hidden><p class="gW">Each depth has one wave speed here. In real water the speed also depends a little on the wavelength. The waves move at their true speed. They are drawn taller than real ones, and they get smaller toward the sides faster than waves from a real machine 8&nbsp;m wide would. The part that reflects at the step is left out. The surfer is drawn larger than life.</p><p class="gL" hidden>Air has <span class="nb">n = 1.00</span>. All angles of the light are measured from the normal, and the tilt of a mirror is measured from the horizontal. The beam passes through the round side of the glass along a radius, so it doesn’t bend there. Answers can be a little off: 0.5° for locks 1 and 2, and 0.015 for the index of the syrup. In lock 4, up to 1.5° above the smallest angle counts, and in lock 5, up to 0.75° below the highest mirror. A little light is also reflected at every surface, and the game shows it only at the glass of lock 2.</p></div><div class="forS"><p class="pW" style="display:block">The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
+<footer><div class="forG" hidden><p>Air has <span class="nb">n = 1.00</span>. All angles of the light are measured from the normal, and the tilt of a mirror is measured from the horizontal. The beam passes through the round side of the glass along a radius, so it doesn’t bend there. Answers can be a little off: 0.5° for locks 1 and 2, and 0.015 for the index of the syrup. In lock 4, up to 1.5° above the smallest angle counts, and in lock 5, up to 0.75° below the highest mirror. A little light is also reflected at every surface, and the game shows it only at the glass of lock 2.</p></div><div class="forS"><p class="pW" style="display:block">The ripple tank is about 40&nbsp;cm wide. Bright = crest and dark = trough.</p></div></footer>
 
 <script src="../assets/drag.js?v=6"></script>
 <script>
@@ -202,8 +200,8 @@ function drawWater(t){
 
 /* the toggle. Lab tools keep to the side that is open, so a question or a mystery that is up closes first */
 let part='water';window.WavePart=window.ShowSide=()=>part;
-/* which printed sheets go with what is open: 0 the waves, 1 the light. In the game, those of the stage */
-window.SheetSide=()=>part==='light'?1:0;window.SheetKey=()=>['water-waves','refraction'][window.Game&&Game.on?+!BeachHeist.wave:SheetSide()];
+/* which printed sheets go with what is open: 0 the waves, 1 the light. The game goes with the light */
+window.SheetSide=()=>part==='light'?1:0;window.SheetKey=()=>['water-waves','refraction'][window.Game&&Game.on?1:SheetSide()];
 $('wave').querySelectorAll('button').forEach(b=>{b.onclick=e=>{const v=b.dataset.v,off=document.querySelector('.lab [data-m=off]');if(v===part)return;if(e.isTrusted&&off&&off.getAttribute('aria-pressed')!=='true')off.click();
   part=v;$('wave').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));document.querySelectorAll('.pW').forEach(q=>q.hidden=v!=='water');document.querySelectorAll('.pL').forEach(q=>q.hidden=v!=='light');
   $('c1').setAttribute('aria-label',ARIA[v]);dispatchEvent(new Event('part'));refill();};});
@@ -222,20 +220,18 @@ function frame(t){try{window.Game&&Game.on?Game.draw(t):part==='water'?drawWater
 <script src="../assets/levels.js?v=2"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/ink.js?v=5"></script>
-<script src="../assets/beach-heist.js?v=2"></script>
-<script src="../assets/surf.js?v=1"></script>
 <script src="../assets/laser.js?v=6"></script>
-<script>BeachHeist.start();</script>
+<script>LaserHeist.setup();</script>
 <script src="../assets/lab.js?v=4"></script>
 <script>
 const SIDE = { water: {
   mystery: { control: 'wd0', name: 'the speed in the shallow water v₂', unit: 'cm/s', how: 'Change the frequency and the angle, and use the readings to work it out.' },
   real: { 'λ₁': 0.02, 'λ₂': 0.02, 'θ₂': { abs: 0.6 } },
-  table: { read: ['λ₁', 'λ₂', 'f₁', 'f₂', 'θ₂'], skip: ['gq', 'gf', 'ga', 'n1', 'n2', 'th1'] },
+  table: { read: ['λ₁', 'λ₂', 'f₁', 'f₂', 'θ₂'], skip: ['ga', 'n1', 'n2', 'th1'] },
 }, light: {
   mystery: { control: 'n2', name: 'the bottom medium', not: ['1.00'], hide: ['Critical', 'n₁'], base: { n1: '1.00', th1: 40 }, how: 'Change θ₁ and use θ₂ to find n₂, then pick the medium.' },
   real: { 'θ₂': { abs: 0.5 } }, calc: ['Critical'],
-  table: { read: ['θ₂', 'Critical', 'n₁ / n₂', 'Reflected'], skip: ['gq', 'gf', 'ga', 'wf0', 'wd0', 'wa0'] },
+  table: { read: ['θ₂', 'Critical', 'n₁ / n₂', 'Reflected'], skip: ['ga', 'wf0', 'wd0', 'wa0'] },
 } };
 const both = { predict: [
     { control: 'wd0', from: 10, to: 18, base: { pre: '#wave [data-v=water]', wf0: 10, wa0: 35 }, read: 'f₂', name: 'the frequency in the shallow water', say: 'The speed in the shallow water goes from 10 cm/s to 18 cm/s.' },

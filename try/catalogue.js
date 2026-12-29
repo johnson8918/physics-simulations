@@ -310,10 +310,10 @@ const SIMULATIONS = [
     game: "Steer a charge from the solar wind so that it lights the aurora." },
 
   // SPH4U, chapter 9
-  { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Refraction: water waves and light", short: "Refraction", play: "Beach Heist",
+  { course: 'SPH4U', chapters: [9], sections: ['9.1', '9.2'], title: "Refraction: water waves and light", short: "Refraction", play: "Laser Heist",
     page: 'sph4u/refraction.html',
     about: "Send water waves or a laser across a boundary, and see how far they bend.",
-    game: "Surf the laser ashore, then open the vault of the coffee museum with it." },
+    game: "Open the vault of the coffee museum with a laser, mirrors, glass and jelly." },
   { course: 'SPH4U', chapters: [9], sections: ['9.3'], title: "Diffraction through a gap", short: "Diffraction", play: "Calm Harbour",
     page: 'sph4u/diffraction.html',
     about: "Change the gap and the wavelength, and watch waves spread out behind a barrier.",

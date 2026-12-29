@@ -34,7 +34,7 @@ window.Stars = (() => {
   const said = (re, from = () => last) => () => { const m = re.exec(from()); return m ? +m[1] : 0; };
   const cross = { n: 5, noun: 'crossing', at: said(/(?:Level|Crossing) (\d)/, () => text($('gnote'))) };
   const RULES = {
-    'refraction': { n: 7, noun: 'level', from: 5, names: ['Wave 1', 'Wave 2', 'Lock 1', 'Lock 2', 'Lock 3', 'Lock 4', 'Lock 5'], at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
+    'refraction': { n: 5, noun: 'lock', word: 'Open', from: 7, at: () => [...$('gseg').querySelectorAll('button')].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'heating-curve': { n: 5, noun: 'level' }, 'circuits': { n: 5, noun: 'level' }, 'wire-to-electromagnet': { n: 5, noun: 'level' }, 'tug-of-war': { n: 4, noun: 'level' },
     'crossing-a-river': cross, 'river-crossing': cross,
     'doppler-and-mach-cone': { n: 5, noun: 'coffee', word: 'Save', from: 5, at: said(/Jet (\d) of 5/) },
@@ -93,7 +93,7 @@ window.Stars = (() => {
     'friction-up-close': ['Stop one stone on the button', 'Stop 3 stones on the button', 'Stop 5 stones on the button'],
     'helical-motion': ['Light the aurora once', 'Light the aurora 3 times', 'Light the aurora 5 times'],
     'orbits-and-energy': ['Fly one leg right', 'Fly all 5 legs right', 'Fly all 5 legs right, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'refraction': ['Clear one level', 'Clear all 7 levels', 'Clear all 7 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'refraction': ['Open one lock', 'Open all 5 locks', 'Open all 5 locks, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'twin-trip': ['Get one trip right', 'Get 3 trips right', 'Get 5 trips right'],
     'two-point-sources': ['Get one duck home', 'Get 3 ducks home', 'Get 5 ducks home'],
   };

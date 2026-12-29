@@ -46,7 +46,7 @@
     'orbits-and-energy': { fine: ['ga', 'gh', 'gd'], box: { ga: 'km/s', gh: 'km', gd: 'km/s' } },
     'photoelectric-effect': { box: { gl: 'nm' } },
     'ramp-and-friction': { box: { gs: '°', gw: '' } },
-    'refraction': { fine: ['ga'], box: { gq: '°', gf: 'Hz', ga: t => /Index/.test(t) ? '' : '°' } },
+    'refraction': { fine: ['ga'], box: { ga: t => /Index/.test(t) ? '' : '°' } },
     'loudspeaker': { box: { gi: 'A', gn: 'turns' } },
     'muon-race': { fine: ['gd', 'gv', 'gl', 'ga'], box: { gd: 'km', gv: 'c', gl: 'km', ga: 'µs' } },
     'twin-trip': { fine: ['gd', 'gv'], box: { gd: 'ly', gv: 'c' } },
