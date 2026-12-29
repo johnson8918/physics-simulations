@@ -175,7 +175,7 @@
     if (!text) { pop.hidden = true; say.textContent = ''; box.input.setAttribute('aria-expanded', 'false'); return; }
     const games = inGames(), found = find(text).slice(0, MOST);
     pop.innerHTML = found.map((o, i) => {
-      const s = o.s, game = games && s.game, title = game ? s.play || s.title : o.sim, dir = 'assets/previews/' + (game ? 'game/' : '') + 'small/', pic = s.page.split('/').pop().replace('.html', '.webp');
+      const s = o.s, game = games && s.game, title = game ? s.play || s.title : o.sim, dir = 'assets/previews/' + (game ? 'game/' : '') + 'small/', pic = s.page.split('/').pop().replace('.html', '.webp?v=2');
       const under = simTag(s) + (game && title !== o.sim ? ' · ' + o.sim : '');
       return `<a role="option" id="found-${i}" tabindex="-1" href="${simLink(s)}${game ? '#game' : ''}"><img src="${dir}${pic}" alt="" width="80" height="50"><span><b>${esc(title)}</b><span>${esc(under)}</span></span></a>`;
     }).join('') || `<p>Nothing found for “${esc(text)}”.<span>Try a topic, such as friction, or a section, such as 9.2.</span></p>`;

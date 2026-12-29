@@ -502,7 +502,7 @@ function span(i, n, k) {
   return r && i >= n - r ? 12 / r : 12 / k;
 }
 function card(s, n, i, of) {
-  const pic = s.page.split('/').pop().replace('.html', '.webp'), from = 'assets/previews/' + (only ? 'game/' : ''); /* previews/ has the simulations, previews/game/ the games */
+  const pic = s.page.split('/').pop().replace('.html', '.webp?v=2'), from = 'assets/previews/' + (only ? 'game/' : ''); /* previews/ has the simulations, previews/game/ the games */
   return `<a class="card" href="${simLink(s, n)}${only ? '#game' : ''}" style="--c2:${span(i, of, 2)};--c3:${span(i, of, 3)};--c4:${span(i, of, 4)}"><div class="in"><div class="pic"><img src="${from}${pic}" srcset="${from}small/${pic} 400w, ${from}${pic} 640w" sizes="auto, (max-width:491px) 40vw, (max-width:589px) 92vw, 320px" alt="" loading="lazy" width="640" height="400"></div>
     <div class="txt"><span class="tags"><span class="tag">${esc(simTag(s))}</span>${only ? '' : quiz(s)}</span><b>${esc(only && s.play || s.title)}</b><p>${esc(only ? s.game || s.about : s.about)}</p></div></div></a>`;
 }
@@ -622,7 +622,7 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
   tell(); addEventListener('side', tell);
 }
 </script>
-<script src="assets/search.js?v=13" defer></script>
+<script src="assets/search.js?v=14" defer></script>
 <script src="assets/report.js?v=1" defer></script>
 <script src="assets/stars.js?v=39"></script>
 <!-- BEGIN potd script: puzzle of the day, added by site-patch/apply.py -->

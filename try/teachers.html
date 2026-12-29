@@ -109,7 +109,7 @@ function sheets(s) {
   return all && `<div class="sh">${all}</div>`;
 }
 function entry(s, n) {
-  const pic = s.page.split('/').pop().replace('.html', '.webp'), name = games ? s.play || s.title : s.demo || s.title;
+  const pic = s.page.split('/').pop().replace('.html', '.webp?v=2'), name = games ? s.play || s.title : s.demo || s.title;
   return `<article><a class="top" href="${simLink(s, n)}${games ? '#game' : ''}"><img src="assets/previews/${games ? 'game/' : ''}small/${pic}" alt="" width="104" height="65" loading="lazy"><span><span class="tag">${esc(simTag(s))}</span><h3>${esc(name)}</h3></span></a><p>${rich(words(s)).replace(/\n/g, '</p><p>')}</p>${sheets(s)}</article>`;
 }
 function draw() {
