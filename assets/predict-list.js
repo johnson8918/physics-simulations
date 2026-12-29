@@ -60,6 +60,14 @@ window.PREDICT = (() => {
       r: [['Walking back undoes the distance', 'The distance counts every step, in both directions.'], '*Displacement only compares where he starts with where he ends', ['The two always have the same size', 'They match only while he keeps going one way.']],
       why: 'Distance adds up the whole path. Displacement is the straight arrow from start to end, and here it has no length.',
       test: r => close(r('Distance d'), 16, 0.05) && close(r('Displacement Δd'), 0, 0.05) },
+    'displacement-around-a-corner': {
+      q: 'Mr. Li walks 8 m [E], turns a 90° corner and walks 6 m [N]. How large is his displacement?',
+      a: ['14 m', '*10 m', '2 m'],
+      set: { v1: 2, t1: 4, v2: 1.5, t2: 4, th: 90 }, run: ['#re', '#go', 9],
+      say: 'He walked {Distance d}, and his displacement is {Displacement Δd}.',
+      r: [['The two parts add up like numbers', 'That gives the distance. The two parts point in different directions.'], '*The displacement is the straight line across the corner', ['The second part takes away from the first', 'They would only do that if he walked back [W].']],
+      why: 'The two parts are the legs of a right triangle, and the displacement is its hypotenuse.',
+      test: r => close(r('Distance d'), 14, 0.05) && close(r('Displacement Δd'), 10, 0.05) },
     'motion-graphs': graphs, 'crossing-a-river': river, 'river-crossing': river, 'golf-on-a-slope': golf, 'three-point-shot': three,
     'projectile-motion': {
       q: 'One ball is fired sideways just as another is dropped. Which lands first?',

@@ -27,6 +27,7 @@ SHEETS.HOW = {
   'helical-motion': ['Read the two distances on the picture.', 'Set the speed <b>across</b> the field and the speed <b>along</b> it.', 'Press <b>Launch</b>. The charge has to pass through all three patches.'],
   'loudspeaker': ['Choose which way the current goes at the top of the coil.', 'Work out the current or the turns and set it.', 'Press <b>Play it</b>. Within 5% of the push that the song needs counts.'],
   'distance-or-displacement': ['Read what you know, and <b>tap the equation</b> that fits.', 'Work out the missing number, then type it in or use the slider.', 'Press <b>Drive</b>. His front bumper has to stop right on the line.'],
+  'displacement-around-a-corner': ['Read what you know, and <b>tap the equation</b> that fits each step.', 'Work out the answer, then type it in or use the slider.', 'Press the button and watch. A goose has plans for his lunch.'],
   'motion-graphs': ['Choose the <b>Graph to match</b> and drag Mr. Li to where he should start.', 'Press <b>Start</b> and hold him.', 'After the countdown, drag him so that his line stays inside the band.'],
   'muon-race': ['Work out what the round asks for and set it. In the muon’s view, that is the <b>Tape</b> and the <b>Alarm</b>.', 'Press <b>Release</b>. Within 1 percentage point of the goal counts.'],
   'orbits-and-energy': ['Read what the probe has to do on this leg.', 'Work out the speed or the altitude and set it. In level 3, tap a side of Earth in the picture, too.', 'Press the yellow button. Reach the gate, or stay in the lane.'],

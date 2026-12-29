@@ -17,6 +17,9 @@ window.StarGoals = (() => {
     'distance-or-displacement': [
       ['Finish the walk with a displacement of zero', s => s.r('Distance d') > 0 && s.r('Displacement Δd') === 0 && s.v('tm') >= +document.getElementById('tm').max - 0.01],
       ['End up behind the start', s => s.v('tm') >= +document.getElementById('tm').max - 0.01 && /backwards/.test(s.t('Displacement Δd'))], 'mystery'],
+    'displacement-around-a-corner': [
+      ['Walk both hallways and end where he started', s => s.v('tm') >= +document.getElementById('tm').max - 0.01 && s.r('Distance d') > 2 && s.r('Displacement Δd') === 0],
+      ['End up straight north of the start', s => s.v('tm') >= +document.getElementById('tm').max - 0.01 && s.r('East part Δdx') === 0 && s.r('North part Δdy') > 1], 'mystery'],
     'motion-graphs': [
       ['Make the car speed up backwards for the whole trip', s => s.v('vi') <= 0 && s.v('ac') < 0],
       ['Make the position graph a straight line that isn’t flat', s => s.on('#way [data-v=s]') && s.v('ac') === 0 && s.v('vi') !== 0], 'mystery'],

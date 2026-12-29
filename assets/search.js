@@ -40,6 +40,7 @@
     'sph3u/faraday-ring': 'electromagnetic induction transformer step up step down turns ratio primary secondary coil voltage iron core law',
     'sph3u/lenzs-law': 'electromagnetic induction induced current eddy currents falling magnet copper tube conservation of energy',
     'sph3u/ac-generator-and-motor': 'alternating current slip rings electromagnetic induction generator power coil',
+    'sph4u/displacement-around-a-corner': 'kinematics vectors vector addition components displacement in two dimensions distance speed average velocity tip to tail angle direction five key equations uniform acceleration two step problems reaction time quadratic roots traffic light double yellow drone goose geese scooter lunch coffee car hallway corner walk',
     'sph4u/motion-graphs': 'kinematics position time velocity time acceleration time slope area under curve displacement car',
     'sph4u/projectile-motion': 'kinematics cannon cliff components range time of flight parabola trajectory gravity',
     'sph4u/golf-on-a-slope': 'projectile golf shot on a slope hill incline range hole in one basketball three-point shot hoop nothing but net trajectory launch angle kinematics sports ball',

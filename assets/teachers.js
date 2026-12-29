@@ -101,6 +101,9 @@ const FIVE = {
   'sph3u/ac-generator-and-motor': {
     sim: 'Run the **Generator** with **Slip rings**, and have students put up a hand each time the voltage is zero. Use **Stop at a position** to hold the coil there, and look at which way its sides are moving. Then ask how the graph will change with a **Split ring**.' },
   /* ---- SPH4U */
+  'sph4u/displacement-around-a-corner': {
+    sim: 'Make both walks equally long and change only the corner. Ask which angle makes the displacement as long as one walk, and which one makes it zero. Vote, then check. Ask why the graph of average speed never notices the corner.',
+    game: 'Put one level on the projector. Pairs write down both steps before anyone calculates. In the two levels with a quadratic, ask what the other root means before you type in an answer.' },
   'sph4u/motion-graphs': {
     sim: 'Set an initial velocity and an acceleration that point in opposite directions. Untick **Shade the area under v–t** first. Students sketch the velocity graph and find the displacement after 8 s from its area alone. Tick it again and drag **Time t** to 8 s to check.',
     game: 'Choose **Velocity** and put one graph on the projector. The class describes the ride in words and finds the area under each part, and then one student drags Mr. Li. Ask where the line left the band, and what he was doing there.' },

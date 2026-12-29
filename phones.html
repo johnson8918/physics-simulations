@@ -19,7 +19,7 @@ iframe{display:block;border:0;border-radius:16px;background:#fff;box-shadow:0 0 
 <body>
 <form><select id="page" aria-label="Page"></select><select id="size" aria-label="Phone"></select><select id="down" aria-label="Scroll"><option value="0">Top of the page</option><option value="300">Down 300</option><option value="600">Down 600</option><option value="900">Down 900</option><option value="1200">Down 1200</option></select></form>
 <div id="all"></div>
-<script src="catalogue.js?v=89"></script>
+<script src="catalogue.js?v=90"></script>
 <script>
 /* phones.html?page=sph4u/twin-trip.html&size=1 opens one page on one phone */
 const SIZES = [['Small phone', 320, 480], ['Android phone', 360, 580], ['iPhone', 390, 664], ['Large phone', 430, 740], ['Turned sideways', 844, 340]];
@@ -28,7 +28,7 @@ const PAGES = ['index.html', ...new Set(SIMULATIONS.flatMap(s => s.sports ? s.sp
 /* a few pages at a time, so a computer can keep up */
 for (const c of Object.keys(CHAPTERS)) { const own = PAGES.filter(p => p.startsWith(c.toLowerCase())); for (let i = 0; i < own.length; i += 7) SETS[`${c} pages ${i + 1} to ${Math.min(i + 7, own.length)}`] = own.slice(i, i + 7); }
 /* the pages with a game, opened on the game */
-const GAMES = PAGES.filter(p => /banked-curve|bungee-jump|chain-reaction|charges-in-a-magnetic-field|coffee-for-mr-li|collisions-2d|diffraction|distance-or-displacement|double-slit|electric-field-lines|elevator|flight-in-wind|friction-up-close|golf-on-a-slope|guitar-strings|heating-curve|helical-motion|motion-graphs|orbits-and-energy|photoelectric-effect|projectile-motion|ramp-and-friction|refraction|resonance|right-hand-rules|roller-coaster|rotating-frames|three-point-shot|tug-of-war|twin-trip|two-point-sources/.test(p));
+const GAMES = PAGES.filter(p => /banked-curve|bungee-jump|chain-reaction|charges-in-a-magnetic-field|coffee-for-mr-li|collisions-2d|diffraction|displacement-around-a-corner|distance-or-displacement|double-slit|electric-field-lines|elevator|flight-in-wind|friction-up-close|golf-on-a-slope|guitar-strings|heating-curve|helical-motion|motion-graphs|orbits-and-energy|photoelectric-effect|projectile-motion|ramp-and-friction|refraction|resonance|right-hand-rules|roller-coaster|rotating-frames|three-point-shot|tug-of-war|twin-trip|two-point-sources/.test(p));
 for (let i = 0; i < GAMES.length; i += 4) SETS[`Games ${i + 1} to ${Math.min(i + 4, GAMES.length)}`] = GAMES.slice(i, i + 4).map(p => p + '#game');
 $('page').innerHTML = ['', ...Object.keys(SETS), ...PAGES].map(p => `<option value="${p}">${p || 'Choose a page'}</option>`).join('');
 $('size').innerHTML = '<option value="">All sizes</option>' + SIZES.map((s, i) => `<option value="${i}">${s[0]}, ${s[1]} × ${s[2]}</option>`).join('');
