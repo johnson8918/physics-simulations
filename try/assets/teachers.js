@@ -6,6 +6,9 @@
    A page in both courses has a line for each course. A new page without a line here shows its card's sentence instead */
 const FIVE = {
   /* ---- SPH3U */
+  'sph3u/distance-or-displacement': {
+    sim: 'Set both walks to the same speed, and ask how long Mr. Li has to walk back to end where he started. Vote on his distance and his displacement at that moment, then press **Play** to check. Ask why one graph never goes down.',
+    game: 'Put one light on the projector. Before anyone calculates, the class lists what is given, what is asked and which quantity is missing, and votes on the equation. Pairs then work out the number, and you type in the most common answer and press **Drive**.' },
   'sph3u/motion-graphs': {
     sim: 'Ask everyone to sketch the three graphs of a car that rolls forwards, slows down, stops and backs up. Leave the sliders where they start and drag **Time t** slowly to compare. Stop where the car turns around, and ask what each graph shows there.',
     game: 'Choose **Position** and put one graph on the projector. The class says where Mr. Li starts and when he speeds up, stops or turns back, and one student drags him. Play it again with **Velocity**, and ask what the hand has to do differently.' },

@@ -53,6 +53,10 @@ const CHAPTERS = {
 const SPORTS = [['golf-on-a-slope', 'Golf', 'Hole in One'], ['three-point-shot', 'Basketball', 'Nothing but Net']];
 const SIMULATIONS = [
   // SPH3U, chapter 1
+  { course: 'SPH3U', chapters: [1], sections: ['1.1', '1.2', '1.5'], title: "Distance or displacement?", play: "Yellow Light",
+    page: 'sph3u/distance-or-displacement.html',
+    about: "Walk down the school hallway and back, and compare distance with displacement and speed with velocity.",
+    game: "Get Mr. Li to school before the bell with his coffee on the roof. Every light needs one of the five equations." },
   { course: 'SPH3U', chapters: [1], sections: ['1.3b', '1.4'], title: "Motion graphs", play: "Match the Graph",
     page: 'sph3u/motion-graphs.html',
     about: "Set a car’s velocity and acceleration, and watch its three graphs draw together.",

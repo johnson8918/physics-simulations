@@ -52,6 +52,14 @@ window.PREDICT = (() => {
   };
   return {
     /* ---- SPH3U */
+    'distance-or-displacement': {
+      q: 'Mr. Li walks 8 m forwards, turns around and walks back to where he started. What are his distance and displacement?',
+      a: ['Both are 16 m', 'Both are zero', '*16 m and zero'],
+      set: { v1: 2, t1: 4, tr: 0, v2: 2, t2: 4 }, run: ['#re', '#go', 9],
+      say: 'His distance is {Distance d}, and his displacement is zero.',
+      r: [['Walking back undoes the distance', 'The distance counts every step, in both directions.'], '*Displacement only compares where he starts with where he ends', ['The two always have the same size', 'They match only while he keeps going one way.']],
+      why: 'Distance adds up the whole path. Displacement is the straight arrow from start to end, and here it has no length.',
+      test: r => close(r('Distance d'), 16, 0.05) && close(r('Displacement Δd'), 0, 0.05) },
     'motion-graphs': graphs, 'crossing-a-river': river, 'river-crossing': river, 'golf-on-a-slope': golf, 'three-point-shot': three,
     'projectile-motion': {
       q: 'One ball is fired sideways just as another is dropped. Which lands first?',

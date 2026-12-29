@@ -14,6 +14,9 @@ window.StarGoals = (() => {
   const drop = s => { const q = /(\d+)e = ([\d.]+)/.exec(s.t('Charge q')); return q && near(s.r('Field') * +q[2] * 1e-19 / s.r('Fg'), 1, 0.015) ? +q[1] : 0; };
   const G = {
     /* ---- Grade 11 */
+    'distance-or-displacement': [
+      ['Finish the walk with a displacement of zero', s => s.r('Distance d') > 0 && s.r('Displacement Δd') === 0 && s.v('tm') >= +document.getElementById('tm').max - 0.01],
+      ['End up behind the start', s => s.v('tm') >= +document.getElementById('tm').max - 0.01 && /backwards/.test(s.t('Displacement Δd'))], 'mystery'],
     'motion-graphs': [
       ['Make the car speed up backwards for the whole trip', s => s.v('vi') <= 0 && s.v('ac') < 0],
       ['Make the position graph a straight line that isn’t flat', s => s.on('#way [data-v=s]') && s.v('ac') === 0 && s.v('vi') !== 0], 'mystery'],
