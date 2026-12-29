@@ -18,7 +18,7 @@
 #stage canvas{display:block;width:100%;height:100%}
 /* in the game, the strip with Go stands under the scene: the box grows by it, and the scene keeps its own height */
 #stage{--sh:max(340px,min(640px,calc(100vh - 230px)))}html:is(.wide,.full) #stage{--sh:var(--bh)!important}
-@media(max-width:880px){#stage{--sh:max(250px,calc(55svh - 45px))}#stage.gi-on{min-height:min(440px,80svh)}}
+@media(max-width:880px){#stage{--sh:max(360px,min(calc(100svh - 220px),124vw))}#stage.gi-on{min-height:min(440px,80svh)}}
 @media(max-width:960px) and (max-height:500px) and (orientation:landscape){#stage{--sh:max(200px,calc(100svh - 78px))}}
 #stage:has(>.df:not([hidden])){height:auto!important}#stage:has(>.df:not([hidden]))>canvas,#stage:has(>.df:not([hidden]))>.rg{height:var(--sh)}#stage:has(>.df:not([hidden]))>.rg{bottom:auto}
 #tag{position:absolute;left:16px;top:14px;font-weight:700;font-size:15px}
@@ -54,7 +54,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=85"></script>
-<script src="../assets/site.js?v=135"></script>
+<script src="../assets/site.js?v=136"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
@@ -119,7 +119,7 @@
 <script src="../assets/hands.js?v=3"></script>
 <script src="../assets/people.js?v=5"></script>
 <script src="../assets/levels.js?v=1"></script>
-<script src="../assets/ring-game.js?v=9"></script>
+<script src="../assets/ring-game.js?v=11"></script>
 <script src="../assets/quiz-button.js?v=2"></script>
 <script>
 {
@@ -872,7 +872,7 @@ function setQuiz(on){
 RingGame.setup({renderer,stage,w:stage.clientWidth,h:stage.clientHeight,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches});
 const quizButton=QuizButton({open(){setQuiz(true);},close(){setQuiz(false);}});
 function setGame(on){if(on===RingGame.on)return;setQuiz(false);$('goExplore').setAttribute('aria-pressed',!on);$('goGame').setAttribute('aria-pressed',on);document.querySelector('.panel').classList.toggle('gaming',on);document.querySelector('.inv').hidden=on;$('ringBox').hidden=!on;$('tag').hidden=on;controls.enabled=!on;
-  $('foot').hidden=on;$('footDrag').textContent=on?'Drag to turn the view a little.':'Drag to rotate, and pinch or scroll to zoom.';for(const k in lab)if(lab[k]&&lab[k].style)lab[k].style.visibility=on?'hidden':'';$('axes').style.visibility=on?'hidden':'';RingGame.show(on);if(!on){resize();noteFor=null;apply();}}
+  $('foot').hidden=on;$('footDrag').textContent=on?'Drag to turn the view a little. Scroll, pinch or use the slider to zoom.':'Drag to rotate, and pinch or scroll to zoom.';for(const k in lab)if(lab[k]&&lab[k].style)lab[k].style.visibility=on?'hidden':'';$('axes').style.visibility=on?'hidden':'';RingGame.show(on);if(!on){resize();noteFor=null;apply();}}
 $('goExplore').onclick=()=>setGame(false);$('goGame').onclick=()=>setGame(true);
 
 /* ---------- loop ---------- */

@@ -34,7 +34,7 @@ SHEETS.HOW = {
   'ramp-and-friction': ['Set the <b>Ski wax</b>, the <b>Slope of the hill</b>, or both.', 'Press <b>Ski!</b> Stopping anywhere in the yellow zone in front of the coffee booth counts.'],
   'refraction': ['On the water, set the <b>Angle of incidence</b> and the <b>Frequency</b> and press <b>Make waves</b>. Their middle has to pass within 50 cm of the surfer.', 'In the museum, read what the lock needs, work it out and set it.', 'Press <b>Laser on</b>. Hit the sensor, and don’t wake the dog.'],
   'resonance': ['Read what has to fall and what has to stay.', 'Work out the height, the wait or the frequency, and set it.', 'Press the yellow button. Only decaf may fall.'],
-  'right-hand-rules': ['Check the ship: red means conventional current, white means electron flow. A sign shows each switch.', 'Tap a direction for the missing arrow and press <b>Go</b>.', 'Fly through every ring. You have three shields.'],
+  'right-hand-rules': ['Check the ship: red means conventional current, white means electron flow. A sign shows each switch.', 'Tap a direction for the missing arrow and press <b>Go</b>.', 'Fly through every ring. You have three shields. Pinch, scroll or slide to zoom.'],
   'right-hand-rules quiz': ['Read the question and line up your own hand with the picture.', 'Pick your answer. Then the hand on the screen shows how it goes.', 'Ten questions make a round.'],
   'river-crossing': ['Work out what the crossing asks for: where he lands, how long it takes or the heading.', 'Set it and press <b>Set off</b>. Within 4 m or 1 s counts.'],
   'roller-coaster': ['Set the <b>Starting height</b>, and from level 2 on the <b>Braking force</b> too.', 'Press <b>Test the ride</b>. Clear everything, stay on budget and stop within 1.5 m of the mark.'],
