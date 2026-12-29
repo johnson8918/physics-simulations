@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=165"></script>
+<script src="../assets/site.js?v=166"></script>
 <section class="sim" id="p-photo">
   <div class="left">
     <div class="stage"><canvas id="c7" role="img" aria-label="A lamp shining on a metal plate in a vacuum tube, and a graph of maximum kinetic energy against frequency."></canvas></div>
@@ -39,7 +39,7 @@
     <p class="note" id="gnote"></p>
     <div class="ctl"><label for="gl">Wavelength λ <output id="glo"></output></label><input type="range" id="gl" autocomplete="off" min="150" max="700" step="1" value="650" data-unit="nm"></div>
     <div class="ctl"><label for="gb">Brightness (intensity) <output id="gbo"></output></label><input type="range" id="gb" autocomplete="off" min="10" max="100" step="1" value="30"></div>
-    <div class="row"><button class="btn acc" id="ggo">Switch on</button><button class="btn" id="gnew">New door</button></div>
+    <div class="row"><button class="btn acc" id="ggo">Switch on</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
@@ -169,7 +169,7 @@ function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;tr
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/people.js?v=9"></script>
 <script src="../assets/sound.js?v=28"></script>
-<script src="../assets/levels.js?v=14"></script>
+<script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script>
 /* The electric-eye door: light on a metal plate has to free electrons with the right kinetic energy before the lock opens */
@@ -187,8 +187,8 @@ const DOORS = [
 const r2 = v => Math.round(v * 100) / 100, energy = lam => HC / lam, kin = (lam, W) => energy(lam) - W;
 const K = { st: 'look', t: 0, n: -1, open: 0, q: 0, needle: 0, els: [], acc: 0 }; let R = null;
 /* doors 1 and 2 need visible light, door 3 needs UV, and on door 4 the metal has to be worked out from an old reading */
-function fresh() {
-  K.n = (K.n + 1) % 4; const k = K.n, old = R;
+function fresh(n = (K.n + 1) % 4) {
+  K.n = n; const k = K.n, old = R;
   for (let i = 0; i < 500; i++) {
     let m, need, log = null;
     if (k < 2) { m = METAL[Game.pick([0, 1])]; need = Game.rnd(0.3, m.W < 2 ? 1.1 : 0.7, 0.05); } else if (k === 2) { m = METAL[Game.pick([2, 3])]; need = Game.rnd(0.4, 1.8, 0.05); } else { m = Game.pick(METAL); need = Game.rnd(0.4, 1.8, 0.05); }
@@ -209,7 +209,7 @@ function over() {
   const gap = r2(K.Ek - R.need); K.won = K.free && Math.abs(gap) <= NEAR + 1e-9; K.st = 'done'; if (K.lam !== K.last) Game.done(K.won); K.last = K.lam; $('ggo').disabled = false; $('ggo').textContent = K.won ? 'Next level' : 'Switch off'; $('gnew').style.display = K.won ? 'none' : '';
   Game.say(K.won ? DOORS[R.k].win : !K.free ? 'Not one electron came out' : gap < 0 ? `Too slow: only ${f(K.Ek, 2)} eV of kinetic energy` : `Too fast: ${f(K.Ek, 2)} eV of kinetic energy`, K.won ? 'win' : 'miss');
 }
-$('ggo').onclick = () => { if (K.st === 'done' && !K.won) { off(); return; } go(); }; $('gnew').onclick = fresh;
+$('ggo').onclick = () => { if (K.st === 'done' && !K.won) { off(); return; } go(); }; $('gnew').onclick = () => fresh(K.n); Levels.choose(n => fresh(n), () => K.n);
 $('gl').addEventListener('input', () => { if (Game.on && K.st === 'done' && !K.won) off(); });
 /* the lamp stays on after a miss, so the brightness can be turned up to see what it changes */
 $('gb').addEventListener('input', () => { if (Game.on && K.st === 'done' && !K.won && !K.free && !K.said && +$('gb').value >= K.dim + 25) { K.said = true; Game.say('More photons every second, and still not one electron', 'miss'); } });

@@ -25,6 +25,7 @@ window.Stars = (() => {
   /* ---------- the games. With no entry a game counts wins: one, three, five.
      lives: a game that gives three balls or three tries at each target. The stars are what is left, the one that hit included: 3, 2 or 1. once: a line that is worth one star, because there is only one try
      tries: beat a level within this many tries for the third star, 3 if it isn't given. It is 2 where the game itself allows only three, so that one is left
+     need: how many of the n levels earn the second and third star, if not all of them
      n and noun: a game with n levels. names: what is written on them, if not 1 to n. at(): the level being played, counted from 1, when the line on the picture doesn't say it
      from: the saved levels begin after this number, where a game has lost its first levels. What students saved stays right
      by 'say': the page has no Game.done, so the coloured line on the picture decides. win: only a line like this one counts as beating the level
@@ -48,7 +49,7 @@ window.Stars = (() => {
     'half-life': { n: 4, noun: 'level' },
     'orbits-and-energy': { n: 5, noun: 'leg' }, 'bungee-jump': { n: 5, noun: 'jump' }, 'photoelectric-effect': { n: 4, noun: 'door', word: 'Open' }, 'ramp-and-friction': { n: 4, noun: 'run' },
     'roller-coaster': { n: 5, noun: 'ride', word: 'Open', at: said(/(?:Level|Ride) (\d)/, () => text($('gname'))) },
-    'chain-reaction': { n: 3, noun: 'shift' },
+    'chain-reaction': { n: 4, need: 3, noun: 'shift' },
     'electric-field-lines': { n: 8, noun: 'rink', word: 'Score on', by: 'say', at: () => [...$('hrk').children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 },
     'guitar-strings': { n: 6, tries: 2, noun: 'string', word: 'Tune', names: ['E', 'A', 'D', 'G', 'B', 'E'], at: () => ['Low E', 'A', 'D', 'G', 'B', 'High E'].findIndex(s => last.startsWith(s + ' string')) + 1 },
     'distance-or-displacement': { n: 6, noun: 'level' },
@@ -80,7 +81,7 @@ window.Stars = (() => {
     'photoelectric-effect': ['Open one door', 'Open all 4 doors', 'Open all 4 doors, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'ramp-and-friction': ['Stop at the coffee stand on one run', 'Stop there on all 4 runs', 'Stop there on all 4 runs, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'roller-coaster': ['Open one ride', 'Open all 5 rides', 'Open all 5 rides, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
-    'chain-reaction': ['Get through one shift', 'Get through all 3 shifts', 'Get through all 3 shifts, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
+    'chain-reaction': ['Get through one shift', 'Get through any 3 of the 4 levels', 'Get through any 3 of the 4 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'electric-field-lines': ['Score on one rink', 'Score on all 8 rinks', 'Score on all 8 rinks, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'guitar-strings': ['Tune one string', 'Tune all 6 strings', 'Tune all 6 strings, with 2\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
     'distance-or-displacement': ['Get past one level', 'Get past all 6 levels', 'Get past all 6 levels, with 3\u00a0tries\u00a0or\u00a0fewer\u00a0for\u00a0each'],
@@ -119,7 +120,7 @@ window.Stars = (() => {
     const q = get(n), r = RULES[n] || {}; let g = 0;
     if (r.quiz) g = r.quiz.filter(k => (q.b || 0) >= k).length;
     else if (r.lives) g = q.v ? three(q.v) : q.w ? 1 : 0;
-    else if (r.n) { const l = Array.from({ length: r.n }, (z, i) => (q.l || {})[i + 1 + (r.from || 0)] || 0); g = l.every(Boolean) ? l.every(v => v === 2) ? 3 : 2 : l.some(Boolean) ? 1 : 0; }
+    else if (r.n) { const l = Array.from({ length: r.n }, (z, i) => (q.l || {})[i + 1 + (r.from || 0)] || 0); k = r.need || r.n; g = l.filter(Boolean).length >= k ? l.filter(v => v === 2).length >= k ? 3 : 2 : l.some(Boolean) ? 1 : 0; }
     else g = [1, 3, 5].filter(k => (q.w || 0) >= k).length;
     return Math.max(three(q.g), three(q.v), g); /* v: from when golf and basketball counted balls left. Those stars stay */
   };

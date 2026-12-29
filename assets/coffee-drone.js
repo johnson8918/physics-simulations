@@ -138,6 +138,12 @@ const CoffeeDrone = (() => {
     let park = null; if (p.park) { const a = P([120, 290]), b = P([760, 34]); park = [a[0], Math.max(4, a[1]), Math.min(b[0], W - (nar ? 40 : 58)), b[1] - g * 0.9]; }
     return G.lay = { key, out, arrows, given: given && [P(given[0]), P(given[1])], paint: c => Aerial.map(c, W, h, { roads, g, z, keep, rows, park }) };
   }
+  /* how the drone leans, c seconds after it left: toward its acceleration. The path is the one of the equations. In levels 1, 2 and 6 it leans forward as it leaves and back as it stops, in 3 toward the inside of the curve, and in 4 and 5 it stays tilted the same way the whole time */
+  function lean(r, v, c, end) {
+    const F = G.film, e = Math.min(c, end), T = LV[r.n].T(r, v), hump = u => u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0, n = r.n; let a = of(v), k = 0; if (c <= 0) return [0, 0];
+    if (n === 2) k = soft(at(e, 5 * F / T - 0.15, 5 * F / T + 0.15)) - soft(at(e, (5 + r.c) * F / T - 0.15, (5 + r.c) * F / T + 0.15)); else if (n === 3 || n === 4) { if (n === 3) a = r.w; k = soft(at(c, 0, 0.18)); } else k = hump(e / 0.6) - hump((e - F + 0.5) / 0.6);
+    k *= 1 - soft(at(c, end, end + 0.3)); const l = len(a) || 1; return [k * a[0] / l, -k * a[1] / l];
+  }
   const arrowOn = (x, a, b, col, w) => Aerial.vector(x, a, b, col, w);
 
   function scene(x, W, top, h, nar, now) {
@@ -159,7 +165,8 @@ const CoffeeDrone = (() => {
     /* the goose, and the drone above everything */
     const dz = nar ? 0.74 : 1.05, low = over ? soft(at(E, 0, 0.35)) : live ? 0 : 1; if (p.goose) { const q = p.goose(r, over ? G.gone ? G.gone.t : T : t), f0 = won ? add(q, mul(r.w, 3.2 * E)) : q; Aerial.goose(x, P(f0), r.h * D, nar ? 0.85 : 1.2, now, !(won && E > 0.35)); if (won && E > 0.4 && E < 2.4) say(x, 'HONK!', clamp(P(f0)[0], 40, W - 50), P(f0)[1] - 28 * z > top + 40 ? P(f0)[1] - 28 * z : Math.max(top + 40, P(f0)[1] + 30 * z), nar ? 15 : 21, '#ffe04a'); }
     let dp = d0, lw = low; if (won) { const k = soft(at(E, 0.5, 1.4)), lift = p.goose ? P(mul(at2, 1 - 0.55 * soft(at(E, 0.7, 4)))) : [d0[0] - 34 * z * k, d0[1] - 30 * z * k]; dp = lift; lw = Math.min(low, 1 - soft(at(E, 0.4, 0.8))); }
-    if (won && p.goose && E > 0.35) Aerial.bag(x, [dp[0], dp[1] + 1], nar ? 0.85 : 1.15); Aerial.drone(x, dp, dz, now, { fly: live, cup: !p.goose && !(won && E > 0.35), low: lw });
+    /* it leans the way it speeds up, and the cup follows a moment later */ const tip = e => { if (!live || reduce) return [0, 0]; if (won && E > 0.5) { const u = Math.sin(TAU * (p.goose ? at(e, 0.7, 4) : at(e, 0.5, 1.4))), b = p.goose ? [d0[0] - home[0], d0[1] - home[1]] : [34, 30], l = Math.hypot(...b) || 1; return [-u * b[0] / l, -u * b[1] / l]; } const end = G.gone ? G.gone.t / T * G.film : G.film; return lean(r, v, over ? end + e : G.t + e, end); }, now0 = over ? E : 0;
+    if (won && p.goose && E > 0.35) Aerial.bag(x, [dp[0], dp[1] + 1], nar ? 0.85 : 1.15); Aerial.drone(x, dp, dz, now, { fly: live, cup: !p.goose && !(won && E > 0.35), low: lw, lean: tip(now0), swing: tip(now0 - 0.13) });
     /* how far apart they are, as a dashed line on the map */
     if (lost && !G.gone) { const a = d0, b = P(p.goal(r, v, T)), k = reduce ? 1 : soft(at(E, 0.05, 0.4)), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 30 * z) for (const [c, w] of [[INK, 5], ['#ff8f84', 2.4]]) line(x, [a, [mix(a[0], b[0], k), mix(a[1], b[1], k)]], c, w, [7, 5]); }
     Aerial.north(x, W - (nar ? 16 : 26), top + (nar ? 34 : 46), nar ? 17 : 24, s); Aerial.scale(x, W - (nar ? 10 : 16), top + h - (nar ? 10 : 13), 100 * m, '100 m', nar ? 11.5 : 13.5);

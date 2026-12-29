@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=165"></script>
+<script src="../assets/site.js?v=166"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A reactor core with uranium nuclei, moving neutrons and four control rods above a graph of the number of neutrons."></canvas></div>
@@ -58,6 +58,7 @@
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/people.js?v=9"></script>
 <script src="../assets/sound.js?v=28"></script>
+<script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script>
 {
@@ -371,11 +372,11 @@ function play(dt, t) {
   desk(x, g); Game.banner(x, W, nar, g.top);
   { const h = Y + $('gr').value / 100 * CH * u, y0 = Math.max(Y - (nar ? 4 : 12), nar ? h - 64 : 0); Drag.show(x, RODS.filter((q, i) => !(A.jam && A.jam.i === i)).map(q => ({ own: true, key: 'gr', x: X + q * u, y: h, box: [X + (q - 0.15) * u, y0, 0.3 * u, Math.max(4, h - y0)], at: [X + q * u, h - 4], how: 'ns', gap: 14, set: { gr: (a, b) => (b - Y) / (CH * u) * 100 } }))); }
   /* the panel */
-  $('gro').textContent = f($('gr').value, 0) + '%'; if ($('gr').disabled !== !run) $('gr').disabled = !run; Kit.set($('ggo'), A.st !== 'end' ? 'Start the shift' : A.won ? 'Next shift' : 'Try again'); if ($('ggo').disabled !== run) $('ggo').disabled = run;
+  $('gro').textContent = f($('gr').value, 0) + '%'; if ($('gr').disabled !== !run) $('gr').disabled = !run; Kit.set($('ggo'), A.st !== 'end' ? 'Start the shift' : A.won ? A.lvl > 2 ? 'Play again' : 'Next level' : 'Try again'); if ($('ggo').disabled !== run) $('ggo').disabled = run;
   if (!play.c || t - play.c > 0.2 || !run) { play.c = t; Kit.tiles($('gout'), [['Power now', f(A.P, 0) + ' MW'], ['The city needs', f(n, 0) + ' MW'], ['Multiplication factor k', f(A.k, 2)], ['Time in the lane', A.t && !A.trip ? Math.floor(100 * A.inn / Math.min(A.t, A.T) + 1e-6) + '%' : A.trip ? 'shut down' : 'not started']], 'k = fissions in the next generation ÷ fissions in this generation'); }
 }
-$('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl++; ready(A.won); } else if (A.st === 'ready') { const count = window.Countdown && Countdown.start || (go => go()); count(() => { A.st = 'run'; Sfx.play('toggle'); $('gr').disabled = false; $('gr').focus({ preventScroll: true }); }); } };
-$('gnew').onclick = () => ready(true);
+$('ggo').onclick = () => { if (A.st === 'end') { if (A.won) A.lvl = Math.min(3, A.lvl + 1); ready(A.won); } else if (A.st === 'ready') { const count = window.Countdown && Countdown.start || (go => go()); count(() => { A.st = 'run'; Sfx.play('toggle'); $('gr').disabled = false; $('gr').focus({ preventScroll: true }); }); } };
+$('gnew').onclick = () => ready(true); Levels.choose(n => { Sfx.cut(); A.lvl = n; ready(true); }, () => A.lvl);
 window.GameTest = { A, tick, kNow, need, ready, level, LIFE, FUEL, Q, RODS, get U() { return Q.U; } };
 ready(true);
 Game.setup({ canvas: 'view', aria: 'A reactor cut open beside a city at night. Neutrons split uranium nuclei between four control rods, and a graph shows the reactor’s power against the power that the city needs.', draw: play, leave() { if (A.st === 'run') ready(false); } });

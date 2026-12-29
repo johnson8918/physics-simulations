@@ -3,16 +3,18 @@
    so the levels of a game must get harder one by one. No game gets extra levels for this.
    A new game needs two things: its page in HAS, and <script src="../assets/levels.js?v=9"></script> just before game.js in its page.
    It then gets the line "Level 3 of 5, Medium" in the bar on the picture, and bars with words on its number buttons (#gseg or #hrk; bars only where there are more than five).
+   A game without number buttons of its own calls Levels.choose(go, at) once, before its page has loaded: go(n) starts level n afresh, at() gives the level being
+   played, both counted from 0. It then gets the same buttons under its note, with every level open from the start (Johnson, Dec 29).
    The number comes from the pressed button, or from the line on the picture ("Level 3 of 5: ...", or an older word such as "Lock 3 of 5: ..."), or from #gnote.
    That start of the line is left out on the picture. Game.text keeps it, because the stars and the pointer read the number there. */
 window.Levels = (() => {
-  const HAS = { 'twin-trip': 5, 'hammer-throw': 5, 'helical-motion': 5, 'double-slit': 5, 'collisions-2d': 5, 'charges-in-a-magnetic-field': 5, 'golf-on-a-slope': 5, 'three-point-shot': 5, 'two-point-sources': 5, 'diffraction': 5, 'projectile-motion': 5, 'displacement-around-a-corner': 6, 'distance-or-displacement': 6, 'heating-curve': 5, 'circuits': 5, 'wire-to-electromagnet': 5, 'tug-of-war': 4, 'crossing-a-river': 5, 'river-crossing': 5, 'doppler-and-mach-cone': 5, 'resonance': 4, 'sound-waves': 5, 'half-life': 4, 'roller-coaster': 5,
+  const HAS = { 'chain-reaction': 4, 'twin-trip': 5, 'hammer-throw': 5, 'helical-motion': 5, 'double-slit': 5, 'collisions-2d': 5, 'charges-in-a-magnetic-field': 5, 'golf-on-a-slope': 5, 'three-point-shot': 5, 'two-point-sources': 5, 'diffraction': 5, 'projectile-motion': 5, 'displacement-around-a-corner': 6, 'distance-or-displacement': 6, 'heating-curve': 5, 'circuits': 5, 'wire-to-electromagnet': 5, 'tug-of-war': 4, 'crossing-a-river': 5, 'river-crossing': 5, 'doppler-and-mach-cone': 5, 'resonance': 4, 'sound-waves': 5, 'half-life': 4, 'roller-coaster': 5,
     'rotating-frames': 6, 'airbag-crash': 4, 'orbits-and-energy': 5, 'bungee-jump': 5, 'photoelectric-effect': 4, 'ramp-and-friction': 4, 'refraction': 5, 'electric-field-lines': 8, 'right-hand-rules': 5 };
   const NAMES = { 4: 'Easy,Medium,Hard,Expert', 5: 'Warm-up,Easy,Medium,Hard,Expert', 6: 'Warm-up,Easy,Medium,Hard,Very hard,Expert', 7: 'Warm-up,Easy,Medium,Hard,Very hard,Expert,Master', 8: 'Warm-up,Easy,Medium,Tricky,Hard,Very hard,Expert,Master' };
   const TONE = { 'Warm-up': 1, Easy: 1, Medium: 2, Tricky: 2, Hard: 3, 'Very hard': 3, Expert: 4, Master: 4 };
   const PAGE = location.pathname.split('/').pop().replace(/\.html$/, '');
   if (!HAS[PAGE]) return null;
-  const $ = id => document.getElementById(id), HEAD = /\b(?:Level|Round|Swing|Throw|Jump|Door|Run|Leg|Lock|Job|Stage|Jet|Place|Rink|Ride|Crossing) (\d+)(?: of \d+)?[:.] /;
+  const $ = id => document.getElementById(id), HEAD = /\b(?:Level|Round|Swing|Throw|Jump|Door|Run|Leg|Lock|Job|Stage|Jet|Place|Rink|Ride|Crossing|Shift) (\d+)(?: of \d+)?[:.] /;
   /* how many levels: as many as there are number buttons, or as the line says ("Level 3 of 5"), or the number above */
   let N = HAS[PAGE]; const count = () => { const seg = document.querySelector('#gseg,#hrk'), m = / \d+ of (\d+)[:.] /.exec(text()); const n = seg && seg.children.length || (m ? +m[1] : N); if (NAMES[n]) N = n; return N; };
   const how = n => NAMES[N].split(',')[n - 1] || '', tone = n => TONE[how(n)], text = () => window.Game && Game.text || '';
@@ -21,8 +23,14 @@ window.Levels = (() => {
   const shown = t => { if (!HEAD.test(t)) return t; t = t.replace(HEAD, ''); return t && t[0].toUpperCase() + t.slice(1); };
   /* the same line for a screen reader */
   const read = t => HEAD.test(t) && at ? `Level ${at}, ${how(at)}. ${shown(t)}` : t;
-  let row = null, at = 0;
+  let row = null, at = 0, mine = null;
+  const choose = (go, now) => {
+    const note = document.querySelector('.panel .forG .note'), seg = document.createElement('div'); seg.className = 'seg'; seg.id = 'gseg'; seg.dataset.pic = 'no'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Level');
+    for (let i = 0; i < N; i++) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Level ${i + 1}`); b.onclick = () => { if (window.Over) Over.clear(); go(i); see(); }; seg.append(b); }
+    note.after(seg); mine = () => { const n = now(); [...seg.children].forEach((b, i) => { const v = String(i === n); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); }; mine();
+  };
   const see = () => {
+    if (mine) mine();
     const seg = document.querySelector('#gseg,#hrk'), on = seg ? [...seg.children].findIndex(b => b.getAttribute('aria-pressed') === 'true') + 1 : 0, m = HEAD.exec(text()) || HEAD.exec(($('gnote') || {}).textContent || '');
     const n = on || (m ? +m[1] : at); if (row) { const off = !(window.Game ? Game.on : window.GameTab ? GameTab.on : document.querySelector('.panel.pool')); if (row.hidden !== off) row.hidden = off; row.parentElement.classList.toggle('lv-on', !off); }
     if (!n || n > count() || n === at) return; at = n; if (row) row.innerHTML = `<b>Level ${n} of ${N}</b><span class="lv-${tone(n)}">${bars(n)}${how(n)}</span>`;
@@ -51,5 +59,5 @@ window.Levels = (() => {
     const put = () => { const bar = document.querySelector('.vw'); if (!bar) return false; row = document.createElement('div'); row.className = 'lv-row'; at = 0; bar.append(row); see(); return true; };
     if (!put()) { const o = new MutationObserver(() => { if (put()) o.disconnect(); }); o.observe(document.body, { childList: true, subtree: true }); }
   });
-  return { how, tone, bars, count, shown, read, see, get level() { return at; } };
+  return { choose, how, tone, bars, count, shown, read, see, get level() { return at; } };
 })();

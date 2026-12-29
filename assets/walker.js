@@ -194,20 +194,20 @@ const Walker = (() => {
   /* th: which way he faces, in radians: 0 right, a quarter turn (Math.PI / 2) toward us, half a turn left, three quarters away from us.
      q: { th, head: the way his head points if not the same, lean: how far he leans back (radians), pitch: how far we look down on him (0.2), hips: their height, mood, specs, bib: words on his number,
           grip: where both hands hold on, [right, up, toward us] in metres from the point under him, or hands: [his right, his left], each such a point or null for an arm that hangs,
-          feet: [his right, his left], each [ahead, to his right, up] in metres, nod: his chin down,
+          feet: [his right, his left], each [ahead, to his right, up] in metres, nod: his chin down, twist: how far his hips and feet have turned ahead of his shoulders (radians),
           extra: [[depth, draw], ...] things that stand among his parts: a depth above 0.35 is in front of all of him, under -0.35 behind all of him }
      It returns the place of a point [right, up, toward us] on the picture, as a function */
   function round(x, px, py, k, q) {
     const e = clamp(k * 0.02, 1.1, 2.4), T = 0.5, h0 = q.hips || 0.9, th = q.th, cb = Math.cos(q.pitch === undefined ? 0.2 : q.pitch), sb = Math.sin(q.pitch === undefined ? 0.2 : q.pitch), P = p => [px + p[0] * k, py - p[1] * k * cb + p[2] * k * sb], TOP = q.top || COAT, L = Math.sin(q.lean || 0), C = Math.cos(th), S = Math.sin(th);
     /* f ahead of him, l to his right, y up from his hips along his leaning back: [right, up, toward us] */
-    const at = (f, l, y) => [(f - y * L) * C - l * S, h0 + y * Math.cos(q.lean || 0), (f - y * L) * S + l * C], ground = (f, l, y) => [f * C - l * S, y, f * S + l * C];
+    const at = (f, l, y) => [(f - y * L) * C - l * S, h0 + y * Math.cos(q.lean || 0), (f - y * L) * S + l * C], C1 = Math.cos(th + (q.twist || 0)), S1 = Math.sin(th + (q.twist || 0)), ground = (f, l, y) => [f * C1 - l * S1, y, f * S1 + l * C1];
     const bone = (a, b, p, r, pole) => { const v = [0, 1, 2].map(i => b[i] - a[i]), L0 = Math.hypot(...v) || 1, l = clamp(L0, Math.abs(p - r) + 1e-3, p + r - 1e-4), n = v.map(i => i / L0), s = (p * p + l * l - r * r) / (2 * l), h = Math.sqrt(Math.max(0, p * p - s * s)), d = pole[0] * n[0] + pole[1] * n[1] + pole[2] * n[2], g = pole.map((i, j) => i - d * n[j]), G = Math.hypot(...g) || 1; return [a.map((i, j) => i + n[j] * s + g[j] / G * h), a.map((i, j) => i + n[j] * l)]; };
     const shade = (c, z) => z < -0.02 ? dark(c, mix(1, 0.78, clamp((-z - 0.02) / 0.08, 0, 1))) : c, parts = [...(q.extra || [])], feet = q.feet || [[-0.02, 0.13, 0], [0.04, -0.13, 0]];
     [1, -1].forEach((l, i) => {
       /* a leg: from under his sweater to a brown shoe */
-      const f = feet[i], H = at(0, 0.06 * l, 0), F = ground(...f), A = [F[0], F[1] + 0.09, F[2]], [K] = bone(H, A, ...LEG, [C - 0.3 * l * S, 0.1, S + 0.3 * l * C]);
+      const f = feet[i], H = [-0.06 * l * S1, h0, 0.06 * l * C1], F = ground(...f), A = [F[0], F[1] + 0.09, F[2]], [K] = bone(H, A, ...LEG, [C1 - 0.3 * l * S1, 0.1, S1 + 0.3 * l * C1]);
       parts.push([-0.4 + 0.2 * (H[2] + A[2]), () => {
-        const z = H[2] + A[2], c1 = shade(JEANS, z); limb(x, [A.map((v, j) => mix(v, K[j], 0.4)), A].map(P), [0.084 * k, 0.084 * k], z < -0.05 ? '#d5dce6' : '#fbfcfe', e);
+        const C = C1, S = S1, z = H[2] + A[2], c1 = shade(JEANS, z); limb(x, [A.map((v, j) => mix(v, K[j], 0.4)), A].map(P), [0.084 * k, 0.084 * k], z < -0.05 ? '#d5dce6' : '#fbfcfe', e);
         x.save(); x.translate(...P(F)); x.scale(C < 0 ? -k : k, k); x.lineJoin = 'round'; const c = Math.abs(C), dn = 0.05 * Math.max(0, S), w = (v, r) => (v < 0 ? -1 : 1) * Math.hypot(v * c, r * S), X = { b: w(-0.088, 0.056), t: w(0.19, 0.06), a: w(-0.07, 0.05), n: w(0.054, 0.05), m: w(0.14, 0.057) }, tone = v => z < -0.05 ? dark(v, 0.8) : v, poly = (p, col) => { trace(x, p); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = INK; x.lineWidth = e / k; x.stroke(); };
         poly([[X.b, -0.03], [X.b, -0.002], [mix(X.b, X.t, 0.3), -0.002 + dn * 0.8], [X.t, -0.012 + dn], [X.t, -0.03 + dn * 0.4]], tone('#2a2230')); poly([[X.a, -0.13], [X.b - 0.012 * c, -0.07, X.b, -0.028], [mix(X.b, X.t, 0.5), -0.026 + dn, X.t - 0.004, -0.026 + dn * 0.6], [X.t + 0.01 * c, -0.062, X.m, -0.074], [mix(X.n, X.m, 0.2), -0.084, X.n, -0.134]], tone('#8a4f28'));
         if (S > -0.3 && k > 40) for (const v of [0.058, 0.074]) pen(x, [[v * c - 0.012 * c - 0.026 * S, -0.098 + (v - 0.058) * 1.1 + dn * 0.2], [v * c + 0.018 * c + 0.026 * S, -0.09 + (v - 0.058) * 1.1 + dn * 0.2]], '#f2dcc0', 0.009); x.restore();

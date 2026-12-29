@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=165"></script>
+<script src="../assets/site.js?v=166"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A turntable from above, with a rider holding a rope tied to the centre pole. Round it are a mat with a padded wall and a grid of 1 metre squares"></canvas></div>
@@ -59,7 +59,7 @@
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/sound.js?v=28"></script>
-<script src="../assets/levels.js?v=14"></script>
+<script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script>
 {
@@ -220,12 +220,14 @@ function toss(a) {
 /* a new way of turning. The straight throw always misses, and a throw that works always exists */
 function spin(way) { K.sign = way; K.shown = 0; do { K.T = Game.rnd(4, 8, 1); K.u = Game.rnd(4, 7, 1); } while (K.T * K.u < 24 || K.T * K.u > 36); K.w = K.sign * TAU / K.T; }
 /* the first round starts either way, and each new round starts the opposite way to the one before. After every throw it reverses */
-function fresh() { K.start = K.start ? -K.start : Game.pick([1, -1]); spin(K.start); K.n = K.first = 0; K.clean = true; aim(true); }
+function fresh() { K.start = K.start ? -K.start : Game.pick([1, -1]); spin(K.start); K.n = 0; K.ok = []; K.clean = true; aim(true); }
+/* K.ok: the throws that were caught in this game, in any order. True where it was the first try */
+const firsts = () => K.ok.filter(v => v).length, caught = () => K.ok.filter(v => v !== undefined).length;
 function aim(zero) { K.st = 'aim'; K.r = null; K.tau = 0; Sfx.cut(); if (zero) Game.set('ga', 0); const { i, j } = ends(); Game.say(`${!zero ? '' : `The platform ${K.n ? 'now ' : ''}turns ${K.sign > 0 ? 'counterclockwise' : 'clockwise'}. `}Throw ${K.n + 1} of 6: ${WHO[i].name} to ${WHO[j].name}`); }
 function fling(again) { if (!again) K.r = toss(-$('ga').value * D); K.phi0 = again ? K.phi0 : K.phi; K.again = !!again; K.st = 'fly'; K.tau = K.r.t0 - Sfx.wait() * SLOW; Sfx.play('flick', { k: 0.8 }); }
 function landed() {
   const { i, j } = ends(), r = K.r, won = r.got === j; K.tau = r.end; K.phi = K.phi0 + K.w * r.end; K.st = 'done'; if (K.again) return;
-  if (won) { if (K.clean) K.first++; K.done = K.n + 1; if (K.n === 5) Sfx.play('claps', { k: 0.4 }); Game.say(K.n === 5 ? `All six caught, ${K.first} on the first try!` : 'Caught!', 'win'); return; }
+  if (won) { K.ok[K.n] = K.ok[K.n] || K.clean; if (K.n === 5) Sfx.play('claps', { k: 0.4 }); Game.say(K.n === 5 && caught() === 6 ? `All six caught, ${firsts()} on the first try!` : 'Caught!', 'win'); return; }
   K.clean = false; const hint = !i ? `Where will ${WHO[j].name} be when the ball gets there?` : !j ? `${WHO[i].name} is moving too.` : 'The thrower and the catcher are both moving.';
   Game.say((r.got >= 0 ? `${WHO[r.got].name} got it instead.` : `Missed by ${f(r.miss)} m, on the thrower’s ${r.left ? 'left' : 'right'}.`) + ' ' + hint, 'miss');
 }
@@ -235,7 +237,8 @@ Sfx.bank.palms = { s: 0.2, top: 0.3, soft: 0.5, make(o, R, k, n) { /* a rubber b
 Sfx.bank.bounce = Sfx.bank.palms; /* what is heard when sound is switched on: game.js has a water drop there */
 Sfx.use('flick', 'palms', 'turf', 'claps');
 Kit.seg($('gv'), v => { K.view = v; });
-$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else { K.n++; spin(-K.sign); K.clean = true; aim(true); } } };
+$('ggo').onclick = () => { if (K.st === 'aim') fling(); else if (K.st === 'done') { if (K.r.got !== ends().j) aim(false); else if (K.n === 5) fresh(); else pick(K.n + 1); } };
+const pick = n => { K.n = n; spin(-K.sign); K.clean = true; aim(true); }; Levels.choose(pick, () => K.n);
 $('gre').onclick = () => { if (K.st === 'done') fling(true); };
 
 /* ---- the playground, the platform and the people. Both backgrounds are painted once on a hidden canvas, in metres, and then only turned */
@@ -444,7 +447,7 @@ function play(dt) {
   /* the panel */
   const s = +$('ga').value; $('gao').textContent = s ? Math.abs(s) + '° ' + (s < 0 ? 'left' : 'right') : 'straight at them'; const lock = K.st !== 'aim'; if ($('ga').disabled !== lock) $('ga').disabled = lock;
   Kit.set($('ggo'), K.st !== 'done' ? 'Throw' : !won ? 'Try again' : K.n === 5 ? 'Play again' : 'Next level'); if ($('ggo').disabled !== fly) $('ggo').disabled = fly; if ($('gre').disabled !== !over) $('gre').disabled = !over;
-  Kit.set($('score'), `Caught on the first try: ${K.first} of ${K.n + (won ? 1 : 0)}`);
+  Kit.set($('score'), `Caught on the first try: ${firsts()} of ${caught()}`);
   Kit.tiles($('gout'), [['The platform turns', K.sign > 0 ? '<span style="font-size:.78em;font-weight:800;color:inherit">counterclockwise</span>' : 'clockwise'], ['Period T', K.T.toFixed(1) + ' s'], ['Centre to edge', EDGE.toFixed(1) + ' m'], ['Throw speed, on the platform', K.u.toFixed(1) + ' m/s']]);
 }
 fresh(); Game.setup({ canvas: 'view', aria: 'A turning platform from above with three teachers on it, one in the centre and two at opposite edges. An arrow shows which way the thrower aims the ball.', draw: play, leave() { Sfx.cut(); if (K.st === 'fly') landed(); } });

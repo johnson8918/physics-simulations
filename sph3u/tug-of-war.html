@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=165"></script>
+<script src="../assets/site.js?v=166"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two teams, Team A and Team B, pull on one rope on a gym floor. Arrows show the pull of the rope and the friction on each team."></canvas></div>
@@ -41,7 +41,7 @@
     <div class="ctl" id="k1"><label for="gm"><span>Grip of your soles µ<sub>s</sub></span> <output id="gmo"></output></label><input type="range" id="gm" autocomplete="off" min="0.1" max="1" step="0.01" value="0.2"></div>
     <div class="ctl" id="k2" hidden><label for="gb">Books in the backpack <output id="gbo"></output></label><input type="range" id="gb" autocomplete="off" min="0" max="120" step="1" value="0" data-unit="kg"></div>
     <div class="ctl" id="k3" hidden><label for="gp">Push back on the floor <output id="gpo"></output></label><input type="range" id="gp" autocomplete="off" min="200" max="2000" step="5" value="400" data-unit="N"></div>
-    <div class="row"><button class="btn acc" id="ggo">Heave!</button><button class="btn" id="gnew">New match</button></div>
+    <div class="row"><button class="btn acc" id="ggo">Heave!</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
@@ -60,7 +60,7 @@
 <footer><p>Uses g = 9.81 m/s². The rope is light and doesn’t stretch, so it pulls equally hard on both teams, and they move together.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=28"></script>
-<script src="../assets/levels.js?v=14"></script>
+<script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/tug.js?v=8"></script>
 <script>
@@ -217,7 +217,7 @@ function ready() { J.early = false; J.st = 'set'; J.t = 0; J.fall = -1; const q 
   J.A = team({ m, us, uk: r2(us * 0.8), shoe: J.n ? shoeFor(us) : 'sole' }); J.B = team({ m: q.mB, us: q.us, uk: q.uk, shoe: shoeFor(q.us) }); J.A.pack = J.n === 1 ? { kg: +$('gb').value, kind: 'books' } : null; J.B.pack = null; J.w = world(J.A, J.B); }
 function round(n) { J.n = n; J.q = deal(n); $('k1').hidden = n !== 0; $('k2').hidden = n !== 1; $('k3').hidden = n < 2; set($('gnote'), NOTE[n]); ready(); if (n === 0) Game.set('gm', 0.2); if (n === 1) Game.set('gb', 0); if (n >= 2) Game.set('gp', 400); ready(); Game.say(ASK[n]); }
 for (const i of ['gm', 'gb', 'gp']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'go' && !J.early) return; if (J.st === 'end' && J.won) return; if (J.st === 'end' || J.early) Game.say(ASK[J.n]); ready(); });
-$('gnew').onclick = () => { Sfx.cut(); round(0); };
+const begin = n => { Sfx.cut(); round(n); }; $('gnew').onclick = () => begin(J.n); Levels.choose(begin, () => J.n);
 $('ggo').onclick = () => { if (J.st === 'go' && !J.early) return; if (J.st === 'end' || J.early) { if (J.won) return round((J.n + 1) % 4); ready(); Game.say(ASK[J.n]); return; } J.st = 'go'; J.t = 0; Game.say('Heave!'); Sfx.ready(0.4); };
 /* a miss that already shows: your team slides, his team slides too early to count, nobody moves, or the bell has rung. Try again comes back, the pull goes on (Johnson, Dec 28), and it counts only then */
 function soon() {

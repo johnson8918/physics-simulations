@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=165"></script>
+<script src="../assets/site.js?v=166"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A speaker sending sound through a tube of air particles, above a graph of air pressure along the tube and a graph of one particle’s displacement."></canvas></div>
@@ -39,7 +39,7 @@
     <p class="note" id="gnote"></p>
     <div class="row"><button class="btn acc" id="gcl">Clap</button></div>
     <div class="ctl"><label for="gd"><span id="gdl">Distance d from Mr.&nbsp;Li to the goose</span> <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="1" max="200" step="0.1" value="10" data-unit="m"></div>
-    <div class="row"><button class="btn acc" id="ggo" disabled>Send Mr.&nbsp;Li</button><button class="btn" id="gnew">New hunt</button></div>
+    <div class="row"><button class="btn acc" id="ggo" disabled>Send Mr.&nbsp;Li</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Catches: 0 of 5</p>
     <div id="gout"></div>
     </div>
@@ -109,11 +109,11 @@ loop((dt, T) => {
 });
 }
 </script>
-<script src="../assets/levels.js?v=14"></script>
+<script src="../assets/levels.js?v=15"></script>
 <script src="../assets/people.js?v=9"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/scooter.js?v=10"></script>
-<script src="../assets/goose.js?v=7"></script>
+<script src="../assets/goose.js?v=8"></script>
 <script src="../assets/goose-car.js?v=1"></script>
 <style>.panel:not(.gm) .sfx{display:flex}</style>
 <script>
@@ -274,7 +274,8 @@ function arrive() { if (!snowy() || Kit.reduce) return; K.st = 'in'; K.t = 0; K.
 /* the prints he has made so far on this walk, which starts at a0 and goes dir. A print is there from the moment its foot lands, and stays where that foot stood; a newer one on the same spot takes the place of an old one */
 function track(prints, a0, dir = 1) { for (const [a, f] of prints.slice(K.steps)) { const at = a0 + dir * a; K.steps++; K.trail = K.trail.filter(q => q[1] !== f || Math.abs(q[0] - at) > 0.32); K.trail.push([at, f, dir]); K.kicks.push([at, f, K.now, dir]); } K.kicks = K.kicks.filter(q => K.now - q[2] < 0.4); }
 const ground = (V, f) => V.fy + LINE[f] * V.k;
-function hunt() { K.back = 0; place(0); }
+/* K.got: the levels won in this hunt, in any order */
+function hunt() { K.got = []; K.back = 0; place(0); }
 function clap() { if (K.st !== 'aim') return; K.st = 'clap'; K.row = 0; K.t = -LEAD; Sfx.ready(LEAD); Game.say(r.how === 'honk' ? 'Watch its beak' : r.how === 'rail' ? 'Listen' : 'Clap!'); }
 function send() {
   if (K.st === 'win') return K.n === 4 ? hunt() : (place(K.n + 1), arrive()); if (over()) return again(false); if (K.st !== 'aim' || !K.heard) return;
@@ -283,10 +284,10 @@ function send() {
 const over = () => K.st === 'miss' && !K.tries, again = snow => { const d = r.d, way = K.trail; do place(K.n); while (Math.abs(r.d - d) < 4); K.snow = snow; K.trail = way; }; /* three misses: the goose moves */
 const left = () => K.tries === 1 ? '1 try left' : `${K.tries} tries left`;
 function verdict() {
-  K.t = 0; const hit = K.end === 'net' && Math.abs(K.goal - r.d) <= NET + 1e-9; if (hit) { K.st = 'win'; K.back++; Sfx.play('honk', { k: 0.8 }); Game.done(true); score(); Game.say(K.n === 4 ? 'Got it! Mr. Li has his car keys back' : 'Got it! But it flies off with the keys', 'win'); if (K.n === 4) window.Over && Over.end({ won: true, after: CAR + GooseCar.END + 0.4, score: '' }); return; }
+  K.t = 0; const hit = K.end === 'net' && Math.abs(K.goal - r.d) <= NET + 1e-9; if (hit) { K.st = 'win'; K.got[K.n] = 1; K.back = K.got.filter(Boolean).length; Sfx.play('honk', { k: 0.8 }); Game.done(true); score(); Game.say(K.n === 4 ? 'Got it! Mr. Li has his car keys back' : 'Got it! But it flies off with the keys', 'win'); if (K.n === 4) window.Over && Over.end({ won: true, after: CAR + GooseCar.END + 0.4, score: '' }); return; }
   K.st = 'miss'; K.tries--; const w = WHERE[r.at], what = K.end === 'bump' ? `Mr. Li walked into the ${w[1]}.` : K.end === 'off' ? r.at === 'hall' ? 'Mr. Li is out in the parking lot.' : 'Mr. Li walked right off the field.' : `No goose, only ${THING[r.at]}.`, slip = slips(r).find(([a]) => Math.abs(goalOf(r, a) - K.goal) <= Math.max(0.35, 0.008 * r.d)); K.slip = slip ? slip[1] : ''; Game.say(`${K.slip || what} ${K.tries ? left() : 'The goose has moved'}`, 'miss'); if (K.end === 'bump') Sfx.play('thud', { k: 0.5 }); if (!K.tries) window.Over && Over.end({ won: false, after: LAST + GooseArt.END });
 }
-const score = () => set($('score'), `Catches: ${K.back} of 5`);
+const score = () => { const t = `Catches: ${K.back} of 5`; if ($('score').textContent !== t) $('score').textContent = t; };
 function move(dt, V) {
   K.now += dt; K.fade = Math.max(0, K.fade - dt * 2.6); K.all += clamp((K.st === 'win' ? 1 : 0) - K.all, -dt * 2, dt * 2);
   if (K.st === 'in') { K.t += dt; const B = inWay(V), b = inAt(K.t, B), g = gait(b, B); K.him = (b - B) * V.k / V.kx; track(g.prints, -B); g.land.forEach(([q], i) => Sfx.soon('in' + i, 'snowstep', inWhen(q, B) - K.t, { k: i % 2 ? 0.8 : 0.6, rate: 0.96 + 0.05 * (i % 3) })); if (K.t >= ENTER + PLANT + LIFT) { K.st = 'aim'; K.him = 0; ask(); } }
@@ -340,7 +341,7 @@ function draw(dt, now) {
   waves(x, V, IN, OUT); if (idle && r.how === 'honk') lens(x, V, st === 'clap' || st === 'slow' ? K.t : -1); if (r.how === 'rail' && st !== 'miss' && !win) Game.label(x, `Steel rail: ${STEEL} m/s`, home - 0.4 * k, base - (nar ? 10 : 15), { a: 'left', s: nar ? 14 : 16.5, c: '#dbe8f4' });
   if (st === 'miss' && !K.tries) { if (K.t > LAST) GooseArt.finale(x, W, top, base, K.t - LAST, Kit.reduce); } else if (st === 'miss' && K.t > 0.55) { tease(x, V, him, K.end === 'net' ? cx + 0.55 * k : him + 0.3 * k); if (r.know) spans(x, V); /* the lengths stay readable over its feet */ }
   if (K.fade > 0) { x.fillStyle = `rgba(7,12,24,${soft(K.fade).toFixed(3)})`; x.fillRect(0, top, W, base - top); } x.restore();
-  ruler(x, V); if (win && K.n === 4 && K.t > CAR) GooseCar.win(x, W, top, base + V.strip, K.t - CAR, Kit.reduce, { man, head }); recorder(x, V); catches(x, V, win ? K.t > 1.35 ? K.back : K.back - 1 : K.back); if (win && K.t > 0.4 && K.t < 1.35) { const u = clamp((K.t - 0.4) / 0.95, 0, 1), i = K.back - 1, [sx, sy] = slot(V, i), s = soft(u); prize(x, i, mix(tx + 0.1 * k, sx, s), mix(fy - 0.5 * k, sy, s) - 0.75 * k * Math.sin(Math.PI * u), mix(0.36 * k, nar ? 18 : 23, s), 0, (1 - s) * 1.1 * Math.sin(u * 9)); } Game.banner(x, W, nar, top); panel();
+  ruler(x, V); if (win && K.n === 4 && K.t > CAR) GooseCar.win(x, W, top, base + V.strip, K.t - CAR, Kit.reduce, { man, head }); recorder(x, V); catches(x, V, i => K.got[i] && !(win && i === K.n && K.t <= 1.35)); if (win && K.t > 0.4 && K.t < 1.35) { const u = clamp((K.t - 0.4) / 0.95, 0, 1), i = K.n, [sx, sy] = slot(V, i), s = soft(u); prize(x, i, mix(tx + 0.1 * k, sx, s), mix(fy - 0.5 * k, sy, s) - 0.75 * k * Math.sin(Math.PI * u), mix(0.36 * k, nar ? 18 : 23, s), 0, (1 - s) * 1.1 * Math.sin(u * 9)); } Game.banner(x, W, nar, top); panel();
 }
 /* on a miss the goose itself pops up close to us, on the side with more room, and honks at him: up on its legs, chest out, his keys on its longest feather */
 function tease(x, V, him, to) {
@@ -376,7 +377,7 @@ function stars(x, a, b, k) { for (let i = 0; i < 4; i++) { const t = K.t * 5 + i
 /* what each catch leaves behind, in the corner: a feather, and at the last place the car keys */
 const slot = (V, i) => [V.W * (V.nar ? 0.45 : 0.5) + (i - 2) * (V.nar ? 16 : 24), V.H - V.rec + (V.nar ? 21 : 25)];
 const prize = (x, i, a, b, h, t = 0, turn = 0) => i < 4 ? GooseArt.feather(x, a, b, h, 0.16 + turn) : GooseArt.keys(x, a + 0.05 * h, b - h, h * 0.78, t);
-function catches(x, V, n) { const h = V.nar ? 18 : 23; for (let i = 0; i < 5; i++) { const [a, b] = slot(V, i); x.save(); if (i >= n) { x.globalAlpha = 0.24; } prize(x, i, a, b, h); x.restore(); } }
+function catches(x, V, n) { const h = V.nar ? 18 : 23; for (let i = 0; i < 5; i++) { const [a, b] = slot(V, i); x.save(); if (!n(i)) { x.globalAlpha = 0.24; } prize(x, i, a, b, h); x.restore(); } }
 /* a measured length with a bar at each end and its words in the middle, on the floor */
 function measure(x, a, b, y, words, s, c = '#fff') { const w = width(x, words, s, 800) / 2 + 6, m = (a + b) / 2, tight = b - a < 2 * w + 14; for (const [col, l] of [[INK, 4.6], [c, 2]]) { x.strokeStyle = col; x.lineWidth = l; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, y - 5); x.lineTo(a, y + 5); x.moveTo(b, y - 5); x.lineTo(b, y + 5); if (tight) { x.moveTo(a, y); x.lineTo(b, y); } else { x.moveTo(a, y); x.lineTo(m - w, y); x.moveTo(m + w, y); x.lineTo(b, y); } x.stroke(); } Game.label(x, words, tight ? b + 8 : m, y + 0.5, { a: tight ? 'left' : 'center', s, c }); }
 function spans(x, V) { const { X, fy, base, nar } = V, s = nar ? 12.5 : 14.5, y2 = base - (nar ? 9 : 12), y1 = y2 - (nar ? 16 : 20); measure(x, X(0) + 1, X(r.L) - 1, y2, f(r.L, 1) + ' m', s); if (r.p) measure(x, X(0) + 1, X(r.p), y1, f(r.p, 1) + ' m', s); void fy; }
@@ -429,7 +430,7 @@ const NOTE = [
 ];
 function panel() {
   const now = [K.n, K.st, K.heard, K.tries, r.d, K.back, K.slip].join(); if (K.ui === now) return; K.ui = now; const aim = K.st === 'aim', win = K.st === 'win';
-  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.') + (K.slip ? ` <b>${K.slip}</b>` : '')); set($('gcl'), (claps() ? r.how ? 'Clap twice' : 'Clap' : 'Listen') + (K.heard ? ' again' : '')); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next level' : over() ? 'Try again' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win || over()); $('ggo').classList.toggle('acc', K.heard || over()); $('gnew').hidden = win && K.n === 4 || !K.n && !K.heard; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
+  set($('gnote'), NOTE[K.n] + (K.n ? '' : ' The net reaches 1.0 m each way.') + (K.slip ? ` <b>${K.slip}</b>` : '')); set($('gcl'), (claps() ? r.how ? 'Clap twice' : 'Clap' : 'Listen') + (K.heard ? ' again' : '')); $('gcl').disabled = !aim; $('gcl').classList.toggle('acc', !K.heard); set($('ggo'), win ? K.n === 4 ? 'New hunt' : 'Next level' : over() ? 'Try again' : 'Send Mr. Li'); $('ggo').disabled = !(aim && K.heard || win || over()); $('ggo').classList.toggle('acc', K.heard || over()); $('gnew').hidden = win; $('gdo').textContent = f($('gd').value, 1) + ' m'; score();
   const nm = r.how === 'honk' ? ['Time from the honk you see to the sound'] : r.how === 'rail' ? ['First arrival', 'Second arrival'] : ['Echo', 'Second echo'], q = [r.say === 'v' ? ['Speed of sound v', unit(f(r.v, 0), 'm/s')] : ['Air temperature T', r.say === '?' ? '?' : unit(f(r.T, 0), '°C')]]; if (r.know) q.push([r.at === 'rink' ? 'Length of the rink' : 'Length of the hallway', unit(f(r.L, 1), 'm')]); if (r.how === 'rail') q.push(['Speed of sound in the steel rail', unit(STEEL, 'm/s')]); if (r.how === 'walk') q.push(['Time between the claps', unit(f(BEAT, 1), 's')]);
   E.forEach((c, i) => q.push([claps() && E.length > 1 && !i ? 'First echo' : nm[i], K.heard ? unit(f(c.t, 3), 's') : '–'])); q.push(['Tries left', String(K.tries)]); tiles($('gout'), q);
 }
@@ -446,7 +447,7 @@ function panel() {
   Sfx.bank.jingle = { s: 0.8, top: 0.1, soft: 0.7, make(o, R, k, n) { for (const [at, h, a] of [[0, 1, 0.8], [0.055, 1.13, 0.5], [0.13, 0.94, 1], [0.21, 1.21, 0.6], [0.3, 1.04, 0.9], [0.36, 0.9, 0.4], [0.47, 1.17, 0.7], [0.56, 1, 0.4]]) for (const [f, d, b] of [[3150, 0.03, 1], [4720, 0.022, 0.7], [6900, 0.014, 0.5]]) { const w = TAU * f * h / R; for (let i = 0, j = Math.round(at * R); i < 0.16 * R && j < o.length; i++, j++) { const t = i / R; o[j] += a * b * Math.min(1, t / 0.0004) * Math.exp(-t / d) * Math.sin(w * i) + (t < 0.002 ? 0.25 * a * n() : 0); } } } };
   Sfx.use('handclap', 'clapback', 'honk', 'toot', 'railtoot', 'thud', 'jingle', 'snowstep');
 }
-$('gcl').onclick = clap; $('ggo').onclick = send; $('gnew').onclick = hunt; $('gd').oninput = () => { const w = r.how === 'walk'; $('gdo').textContent = f($('gd').value, w ? 2 : 1) + (w ? ' m/s' : ' m'); };
+$('gcl').onclick = clap; $('ggo').onclick = send; $('gnew').onclick = () => place(K.n); Levels.choose(n => { place(n); arrive(); }, () => K.n); $('gd').oninput = () => { const w = r.how === 'walk'; $('gdo').textContent = f($('gd').value, w ? 2 : 1) + (w ? ' m/s' : ' m'); };
 $('view').addEventListener('click', () => { if (Game.on && K.st === 'aim' && !K.heard) clap(); });
 document.addEventListener('keydown', e => { if (!Game.on || window.Over && Over.on || e.key !== ' ' || e.repeat || e.target.closest && e.target.closest('button,input,select,a,summary,dialog,[tabindex]:not(.stage)')) return; e.preventDefault(); if (K.st === 'win') send(); else clap(); });
 hunt(); Game.setup({ canvas: 'view', aria: 'A long dark hallway from the side. Mr. Li stands at one end with a landing net. Under it, a screen shows the clap and its echoes on a time axis.', draw, leave() { Sfx.cut(); if (K.st === 'win') return; if (K.st === 'in') return place(K.n); if (K.st === 'miss' || K.st === 'home') { if (!K.tries) return place(K.n); } K.st = 'aim'; K.him = 0; K.face = 1; ask(); } });

@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=165"></script>
+<script src="../assets/site.js?v=166"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li on a bungee platform high above the water, with a close-up of him and bars for each kind of energy."></canvas></div>
@@ -40,7 +40,7 @@
     <p class="note" id="gnote"></p>
     <div class="ctl" id="k1"><label for="gl">Length of the cord&nbsp;L <output id="glo"></output></label><div class="nudge"><button class="btn" type="button" data-for="gl" data-by="-1" aria-label="Shorter by 0.1 m">−</button><input type="range" id="gl" autocomplete="off" min="5" max="35" step="0.1" value="5"><button class="btn" type="button" data-for="gl" data-by="1" aria-label="Longer by 0.1 m">+</button></div></div>
     <div class="ctl" id="k2" hidden><label for="gk">Spring constant&nbsp;k <output id="gko"></output></label><div class="nudge"><button class="btn" type="button" data-for="gk" data-by="-1" aria-label="Less stiff by 1 N/m">−</button><input type="range" id="gk" autocomplete="off" min="50" max="400" step="1" value="50"><button class="btn" type="button" data-for="gk" data-by="1" aria-label="Stiffer by 1 N/m">+</button></div></div>
-    <div class="row"><button class="btn acc" id="ggo">Jump!</button><button class="btn" id="gnew">New set of jumps</button></div>
+    <div class="row"><button class="btn acc" id="ggo">Jump!</button><button class="btn" id="gnew">New numbers</button></div>
     <p id="score">Score: 0 of 0</p>
     <div id="gout"></div>
     </div>
@@ -60,7 +60,7 @@
 <footer><p>Uses g = 9.81 m/s². The cord has no mass and obeys Hooke’s law. In the picture of the whole jump, Mr. Li is drawn larger than the heights around him.</p></footer>
 <script src="../assets/kit.js?v=5"></script>
 <script src="../assets/sound.js?v=28"></script>
-<script src="../assets/levels.js?v=14"></script>
+<script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/bungee.js?v=9"></script>
 <script>
@@ -316,7 +316,7 @@ function ready() { J.st = 'set'; J.t = 0; J.q = body(chosen()); J.since = -1; J.
 function round(n) { J.n = n; J.g = deal(n); $('k1').hidden = !usesL(n); $('k2').hidden = !usesK(n); set($('gnote'), NOTE[n]); J.q = null; Game.set('gl', 5); Game.set('gk', 50); ready(); Game.say(ASK[n]); }
 for (const i of ['gl', 'gk']) $(i).addEventListener('input', () => { if (!J.q || J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end' && J.won) return; if (J.st === 'end') Game.say(ASK[J.n]); ready(); });
 document.querySelectorAll('.nudge button').forEach(b => { b.onclick = () => { const e = $(b.dataset.for); if (!e.disabled) Game.set(e.id, +(+e.value + b.dataset.by * e.step).toFixed(1)); }; });
-$('gnew').onclick = () => { Sfx.cut(); round(0); };
+const pick = n => { Sfx.cut(); round(n); }; $('gnew').onclick = () => pick(J.n); Levels.choose(pick, () => J.n);
 $('ggo').onclick = () => { if (J.st === 'crouch' || J.st === 'fly') return; if (J.st === 'end') { if (J.won) return round((J.n + 1) % 5); ready(); Game.say(ASK[J.n]); return; } const count = window.Countdown && Countdown.start || (go => go()); count(() => { J.q = body(chosen()); J.st = 'crouch'; J.t = 0; Game.say(J.g.vi ? 'Boing!' : 'Ready...'); }, 'first'); };
 /* the verdict. e: how far below the calm water line his lowest point would be, with no river in the way */
 function judge(j) {

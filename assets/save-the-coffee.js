@@ -163,7 +163,7 @@ function cover(u) {
     J.hint = u < 0.3 ? 'With the jet right overhead, its cone is still behind it.' : r.n === 5 && Math.abs(u - plain) < 0.4 ? 'That’s the time from right over Mr. Li. The clock starts at the school.' : r.n < 5 && Math.abs(u - down) < 0.3 ? 'That’s how long sound takes to fall straight down. The boom rides the edge of the cone.' : J.miss < 1 ? '' : r.n === 5 ? 'How far has the jet flown, from the school, when the cone reaches him?' : r.n === 4 ? 'Speed of sound first, then M, then θ. Then use the right triangle under the jet.' : 'In the triangle, find how far the jet has flown past him. Then use its speed.'; }
   if (!J.won) J.miss++; else if (!J.miss) J.right++; J.st = 'play'; J.t = 0; J.told = false; J.boom = 0; Game.say('Here it comes…'); $('ggo').disabled = true; clearOut();
 }
-function landed() { J.told = true; Game.say(J.word, J.won ? 'win' : 'miss'); Game.done(J.won); if (J.won && J.n === 5) window.Over && Over.end({ won: true, after: 3 }); if (J.won) { $('ggo').disabled = false; $('ggo').textContent = J.n < 5 ? 'Next level' : 'New set of jets'; workedJet(); if (J.n === 5) $('gnote').textContent = `All five jets are gone. You saved the coffee ${J.right} times out of 5 on the first try.`; } else { tell(J.hint); $('ggo').disabled = false; $('ggo').textContent = 'Try again'; } }
+function landed() { J.told = true; Game.done(J.won); /* first, so that the win is counted for this level even when another one is chosen at once */ Game.say(J.word, J.won ? 'win' : 'miss'); if (J.won && J.n === 5) window.Over && Over.end({ won: true, after: 3 }); if (J.won) { $('ggo').disabled = false; $('ggo').textContent = J.n < 5 ? 'Next level' : 'New set of jets'; workedJet(); if (J.n === 5) $('gnote').textContent = `All five jets are gone. You saved the coffee ${J.right} times out of 5 on the first try.`; } else { tell(J.hint); $('ggo').disabled = false; $('ggo').textContent = 'Try again'; } }
 /* the picture shows that the coffee is lost: he has let go of the lid before the boom, or the boom is there and the lid isn't. Try again comes up at once, and the rest plays on behind it (Johnson, Dec 28) */
 const spilled = (r, now, since, rate) => since >= 0.15 || J.lid !== null && J.lid + J.hold < r.tb && now > J.lid + J.hold + 0.2 * rate;
 /* back to the question, by Try again, by a new answer, or by itself at the end */
@@ -262,6 +262,7 @@ window.INTRO = { t: 'Save the Coffee', c: '#ffb35c', goal: 'Cover Mr. Li’s cof
 $('ggo').onclick = () => { if (J.st === 'won' || J.won && J.told) { J.won = false; return jetRound(); } if (J.st === 'play') { if (J.told) calm(); return; } if (performance.now() - J.calm < 500) return; /* a press that was meant for Try again */ cover(+$(J.n === 1 ? 'gm' : 'gt').value); };
 $('gre').onclick = () => { if (J.st === 'won') { J.t = 0; J.st = 'play'; J.told = true; } };
 $('gnew').onclick = () => { if (J.st === 'play' && !J.told) return; J.n--; jetRound(); };
+Levels.choose(n => { if (typeof FX !== 'undefined' && FX) FX.cut(); J.won = false; J.n = n; jetRound(); }, () => J.n - 1);
 /* an empty box at the start of each round, so that nobody hands in the last answer again */
 const wipe = () => { if (!G.blank || !window.Typed || !document.querySelector('.ty-on')) return; G.blank = false; Typed.boxes.forEach(b => { b.e.value = ''; b.tell(''); }); };
 jetRound();

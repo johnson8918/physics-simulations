@@ -304,7 +304,7 @@ function work() {
     return k === 'part' ? `A/A₀ = ${f.show === 1 ? 1 : '1/' + f.show} = (½)${{ 1: '⁰', 2: '¹', 4: '²', 8: '³', 16: '⁴', 32: '⁵' }[f.show]}, t = ${f.t / R.ISO.C14.h}h` : `${h}, A/A₀ = ${p}`; };
   $('gout').innerHTML = `<p class="formula">${k === 'part' ? 'A = A₀(½)<sup>t/h</sup>' : 't = h log(A/A₀) / log 0.5'}</p><div class="tiles">` + J.set.map((f, i) => `<div class="tile"><span>${i + 1}. ${row(f)}</span><b>t = ${years(+f.t.toPrecision(3))}</b></div>`).join('') + '</div>';
 }
-$('ggo').onclick = go; $('gst').onclick = stamp; $('gnew').onclick = () => { if (J.st !== 'run') fresh(J.n); };
+$('ggo').onclick = go; $('gst').onclick = stamp; $('gnew').onclick = () => { if (J.st !== 'run') fresh(J.n); }; Levels.choose(fresh, () => J.n);
 $('gd').addEventListener('input', () => { if (quietKey || J.st !== 'aim') return; J.at[J.sel] = +$('gd').value; J.mug = 0; tiles(); });
 
 /* ---- by finger, mouse and keyboard ---- */
