@@ -10,6 +10,13 @@
      Below 70 px it leaves out pockets, seams and collar and keeps the outline bold; below 56 px the face is only hair and eyes.
    People.hand(x, wrist, angle, r, thumb, skin, edge, e): the coffee maker's hand from the front page: a palm with two finger lines and a thumb. angle: the way the forearm points,
      r: the radius of the head, thumb: 1 or -1, its side. stand uses it with o.palms from 150 px tall; everyone else keeps a round hand.
+   People.grip(o): a hand that really holds something. Use it for every held object, so that the hand and the object are one piece. It gives { at, turn, back(x), object(x, draw), front(x) };
+     People.hold(x, o, draw) draws all three in order: the palm behind, the object, then the fingers over it. Draw the sleeve last, over the wrist. When something else comes in between (the far hand on a pole that passes in front of the body), call the three yourself.
+     o.wrist, o.to: the wrist and the way the forearm points, both taken from the arm that is drawn, in the same frame. o.s: the width of the palm in pixels (about 0.1 of a metre, 0.6 of the head's radius).
+     o.kind: 'pole' (poles, clubs, bars, wheels, bag and mug handles), 'card' (phones, papers: thumb on the front, fingertips round the far edge), 'cup' (cups, bottles, cans), 'pinch' (a small thing between finger and thumb).
+     o.view: 'back' when we see the back of the hand (the near arm of a person seen from the side), 'palm' when the palm faces us (the far arm). o.w: how thick the object is where he holds it. o.turn: the way its long axis points, else square to the forearm.
+     o.at: the point of the object that he holds, else just past the wrist. o.thumb: 1 or -1, the end of the axis where the thumb is. o.skin, o.edge, o.e as for limb.
+     draw(x) works in pixels round the middle of the grip, with the object's long axis up. A bag or anything that hangs keeps o.turn = 0 (a handle that lies flat).
    People.LI: his colours (charcoal mock-neck top, jeans, brown shoes). */
 const People = (() => {
   const EDGE = '#f4f7fb', INK = '#141b29', SKIN = '#e8b98f', TAU = Math.PI * 2, LI = { hair: '#15181f', top: '#4a5262', far: '#343b49', pants: '#38578c', farPants: '#273e66', shoe: '#8a5530', skin: SKIN };
@@ -96,6 +103,29 @@ const People = (() => {
     x.strokeStyle = edge; x.lineWidth = 2 * e / k; x.stroke(H2[0]); x.stroke(H2[1]); x.fillStyle = skin; x.fill(H2[0]); x.fill(H2[1]);
     x.strokeStyle = 'rgba(96,52,24,.75)'; x.lineWidth = Math.max(0.55, 1 / k); x.stroke(H2[2]); x.restore();
   }
+  /* see the top. Q(u, v): u palm widths along the object, v across it, away from the wrist */
+  function grip(o) {
+    const { wrist: w, to, s, kind = 'pole', view = 'back', skin = SKIN, edge = EDGE, e = 1.5, thumb = 1 } = o, turn = o.turn === undefined ? to - Math.PI / 2 : o.turn, h = (o.w || 0.4 * s) / 2 / s, far = (kind === 'pole' ? 0.75 : kind === 'pinch' ? 1.1 : 0.6 + h) * s, at = o.at || [w[0] + Math.cos(to) * far, w[1] + Math.sin(to) * far];
+    const A = [Math.cos(turn), Math.sin(turn)], g = -A[1] * Math.cos(to) + A[0] * Math.sin(to) < 0 ? -1 : 1, Q = (u, v) => [at[0] + (A[0] * u - A[1] * g * v) * s, at[1] + (A[1] * u + A[0] * g * v) * s], row = [-0.37, -0.12, 0.12, 0.37], palm = view === 'palm';
+    /* parts: [points, width, width], one outline round them all */
+    const group = (x, parts) => { for (const z of [2 * e, 0]) for (const [q, a, b] of parts) limb(x, q, a * s + z, b * s + z, z ? edge : skin, edge, 0); };
+    const lines = (x, q) => { if (s < 8) return; x.strokeStyle = 'rgba(70,36,16,.8)'; x.lineWidth = Math.max(0.6, 0.06 * s); x.lineCap = 'round'; for (const [a, b] of q) { x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); } };
+    return {
+      at, turn,
+      back(x) { if (kind === 'pinch') group(x, [[[w, Q(0, -0.45)], 0.75, 0.8], [[Q(0.1, -0.35), Q(0.16, 0.02)], 0.3, 0.26]]); else if (palm) group(x, [[[w, Q(0, -0.12)], 0.76, 0.98]]); },
+      object(x, draw) { x.save(); x.translate(...at); x.rotate(turn + Math.PI / 2); draw(x); x.restore(); },
+      front(x) {
+        if (kind === 'pinch') return group(x, [[[Q(-0.25, -0.5), Q(-0.12, 0)], 0.32, 0.27]]);
+        if (!palm) { /* the back of the hand, with the fingers over the object */
+          const z = kind === 'pole' ? 0.2 : h - 0.12; group(x, [[[w, Q(0, kind === 'pole' ? -0.08 : -h)], 0.76, 0.96], ...row.map(u => [[Q(u * 0.95, -Math.min(h, 0.3)), Q(u * 0.95, z)], 0.27, 0.27])]); return lines(x, [-0.23, 0, 0.23].map(u => [Q(u, z - 0.26), Q(u, z + 0.1)]));
+        }
+        if (kind === 'pole') { group(x, row.map(u => [[Q(u, h + 0.14), Q(u, -h - 0.02)], 0.27, 0.25])); lines(x, [-0.245, 0, 0.245].map(u => [Q(u, h + 0.2), Q(u, -h - 0.06)])); return group(x, [[[Q(0.42 * thumb, -h - 0.4), Q(0.62 * thumb, h * 0.6)], 0.34, 0.27]]); }
+        group(x, row.map(u => [[Q(u - 0.05 * thumb, h + 0.03), Q(u - 0.05 * thumb, h - 0.1)], 0.26, 0.24])); lines(x, [-0.245, 0, 0.245].map(u => [Q(u - 0.05 * thumb, h + 0.12), Q(u - 0.05 * thumb, h - 0.16)]));
+        group(x, [[[Q(0.05 * thumb, -h - 0.22), Q(0.3 * thumb, -h + 0.3)], 0.38, 0.28]]);
+      },
+    };
+  }
+  function hold(x, o, draw) { const g = grip(o); g.back(x); g.object(x, draw); g.front(x); return g; }
   const dark = (c, k = 0.72) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
   /* a head too small for a drawn face: skin, a cap of hair, eyes, and glasses for Mr. Li */
   function tiny(x, px, py, r, d, o) {
@@ -136,5 +166,5 @@ const People = (() => {
       (h < 56 ? tiny : head)(x, ...P([0, hd]), r, 0, o); if (o.near) arm(o.near, 1); if (o.far) arm(o.far, -1);
     }
   }
-  return { EDGE, INK, SKIN, LI, limb, head, turn, hand, stand };
+  return { EDGE, INK, SKIN, LI, limb, head, turn, hand, grip, hold, stand };
 })();
