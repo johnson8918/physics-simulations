@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Young’s double slit · SPH4U</title>
+<meta name="description" content="Match a fringe pattern to a suspect’s laser, or measure the fringes yourself.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=95"></script>
+<script src="../assets/site.js?v=160"></script>
+<section class="sim" id="p-double-slit">
+  <div class="left">
+    <div class="stage"><canvas id="c4"></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Will a laser with a longer wavelength make fringes closer together or farther apart?</span></p>
+      <p><b>Try</b> <span>Measure Δy across one gap, then across as many gaps as you can and divide. Work out λ both ways.</span></p>
+      <p><b>Explain</b> <span>Why does the longer measurement give a better λ? What would the photo look like with the slits closer together?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>You swap a red laser for a violet one. Will the bright fringes be closer together or farther apart?</span></p>
+      <p><b>Try</b> <span>Change λ, d and L one at a time and record Δy. Then turn on Mystery in Lab tools, and use the ruler to find λ.</span></p>
+      <p><b>Explain</b> <span>How does Δy depend on each one? Why can’t the particle model explain more than two bright fringes?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Young’s double slit</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <div class="seg" id="gseg" role="group" aria-label="Level"><button data-v="0" aria-pressed="true" aria-label="Level 1, bright fringes">1</button><button data-v="1" aria-pressed="false" aria-label="Level 2, dark fringes">2</button><button data-v="2" aria-pressed="false" aria-label="Level 3, unknown slits">3</button><button data-v="3" aria-pressed="false" aria-label="Level 4, under water">4</button><button data-v="4" aria-pressed="false" aria-label="Level 5, two changes together">5</button></div>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label for="gr">Slide the ruler</label><input type="range" id="gr" min="0" max="24" step="0.1" value="12"></div>
+    <div class="ctl" style="gap:6px;min-width:178px"><label id="gsl">Suspect’s laser, in nm</label><div class="seg" id="gs" style="gap:2px" role="group" aria-labelledby="gsl"></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Accuse</button><button class="btn" id="gnew">New case</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Laser light passes through two narrow slits onto a screen. The ruler is in millimetres.</p>
+    <div class="ctl"><label for="yl">Wavelength λ <output id="ylo"></output></label><input type="range" id="yl" min="400" max="700" step="1" value="633"></div>
+    <div class="ctl"><label for="yd">Slit separation d <output id="ydo"></output></label><input type="range" id="yd" min="0.10" max="0.30" step="0.005" value="0.20"></div>
+    <p class="dr-hint">Drag the screen nearer or farther.</p>
+    <div class="ctl dr"><label for="yL">Slit-to-screen distance L <output id="yLo"></output></label><input type="range" id="yL" min="1" max="3" step="0.05" value="2" data-unit="m"></div>
+    <label class="sw">Show the particle-model prediction <input type="checkbox" id="part"></label>
+    <div id="r4"></div>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>The photo and the ruler are to the same scale, in millimetres. The bright fringes are drawn equally bright, as with very narrow slits. All the wavelengths are those of real lasers, in air. The people are made up.</p></div><div class="forS"><p>The setup diagram is not to scale.</p></div></footer>
+
+<script src="../assets/drag.js?v=6"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=Math.PI/180,TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4';
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2);
+
+/* ---------- shared drawing helpers ---------- */
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function beam(x,a,b,col,al,w){x.save();x.globalAlpha=al;x.lineCap='round';x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=w||6;
+  x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.shadowBlur=0;x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=(w||6)/3;x.stroke();x.restore();}
+function head(x,a,b,col,al){const g=Math.atan2(b.y-a.y,b.x-a.x),m={x:a.x+(b.x-a.x)*0.55,y:a.y+(b.y-a.y)*0.55};x.save();x.globalAlpha=al;x.fillStyle=col;x.beginPath();
+  x.moveTo(m.x+11*Math.cos(g),m.y+11*Math.sin(g));x.lineTo(m.x+11*Math.cos(g+2.5),m.y+11*Math.sin(g+2.5));x.lineTo(m.x+11*Math.cos(g-2.5),m.y+11*Math.sin(g-2.5));x.fill();x.restore();}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+function arcLbl(x,O,a0,a1,t){x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=2;x.beginPath();x.arc(O.x,O.y,42,a0,a1);x.stroke();
+  const span=a1-a0,up=a1<0,m=span>0.5?(a0+a1)/2:(up?a0-0.32:a0-0.32),r=span>0.5?66:62;
+  txt(x,t,O.x+r*Math.cos(m),O.y+r*Math.sin(m),{a:'center',w:700,s:17});}
+
+/* ripple tank with lighting */
+const off=document.createElement('canvas'),ox=off.getContext('2d');let buf=null;
+function ripple(ctx,W,H,worldW,field,overlay){
+  const lw=Math.min(340,Math.round(W/2)),lh=Math.max(2,Math.round(lw*H/W));
+  if(off.width!==lw||off.height!==lh){off.width=lw;off.height=lh;}
+  if(!buf||buf.length!==lw*lh)buf=new Float32Array(lw*lh);
+  const s=worldW/lw;
+  for(let j=0;j<lh;j++){const y=(j+0.5)*s;for(let i=0;i<lw;i++){const v=field((i+0.5)*s,y);buf[j*lw+i]=v===null?NaN:v;}}
+  const img=ox.createImageData(lw,lh),d=img.data;
+  for(let j=0;j<lh;j++)for(let i=0;i<lw;i++){
+    const k=j*lw+i,v=buf[k],q=k*4;
+    if(v!==v){d[q]=52;d[q+1]=58;d[q+2]=70;d[q+3]=255;continue;}
+    if(overlay&&overlay((i+0.5)*s,(j+0.5)*s)){d[q]=255;d[q+1]=70;d[q+2]=95;d[q+3]=255;continue;}
+    const l=buf[k-(i>0?1:0)],r=buf[k+(i<lw-1?1:0)],u=buf[k-(j>0?lw:0)],dn=buf[k+(j<lh-1?lw:0)];
+    const gx=(r===r&&l===l)?r-l:0,gy=(dn===dn&&u===u)?dn-u:0;
+    let t=(Math.max(-1,Math.min(1,v))+1)/2,lit=Math.max(-1,Math.min(1,-(gx+gy)*0.9)),spec=Math.max(0,lit)**3*120;
+    const sh=0.78+0.32*lit;
+    d[q]=Math.min(255,(8+60*t)*sh+spec);d[q+1]=Math.min(255,(40+150*t)*sh+spec);d[q+2]=Math.min(255,(70+150*t)*sh+spec*0.9);d[q+3]=255;}
+  ox.putImageData(img,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,0,0,W,H);
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);
+  const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula" style="margin-top:10px">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');
+  if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}
+}
+const fills=[];
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();fills.push(u);});
+const refill=()=>fills.forEach(u=>u());
+
+/* ---------- 9.5 Young's double slit ---------- */
+function rgbOf(l){let r=0,g=0,b=0;
+  if(l<440){r=-(l-440)/40;b=1;}else if(l<490){g=(l-440)/50;b=1;}else if(l<510){g=1;b=-(l-510)/20;}else if(l<580){r=(l-510)/70;g=1;}else if(l<645){r=1;g=-(l-645)/65;}else r=1;
+  const f=l<420?0.75+0.25*(l-400)/20:l>680?0.75+0.25*(700-l)/20:1;return [r*f,g*f,b*f].map(v=>Math.round(255*Math.pow(Math.max(0,v),0.8)));}
+function drawYoung(t){
+  const {x,W,H}=fit($('c4'),0.8,1.5,780);
+  const lam=+$('yl').value,d=+$('yd').value,L=+$('yL').value;
+  $('ylo').textContent=lam+' nm';$('ydo').textContent=(+d).toFixed(3)+' mm';$('yLo').textContent=f2(L)+' m';
+  const col=rgbOf(lam),cs='rgb('+col+')';
+  const bgG=x.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#0b1220');bgG.addColorStop(1,'#060910');x.fillStyle=bgG;x.fillRect(0,0,W,H);
+  /* setup */
+  const low=H<500,top=low?46:56,hS=low?H*(H<380?0.2:0.27):Math.min(H*0.28,200),mid=top+hS/2,lx=W*0.05,lw=W*0.15,sx=W*0.38,scX=sx+W*0.52*(0.55+0.45*(L-1)/2);
+  txt(x,low?'Top view, not to scale':'Setup (top view)',16,20,{c:TM,s:13,w:700});
+  const lg=x.createLinearGradient(0,mid-15,0,mid+15);lg.addColorStop(0,'#737d92');lg.addColorStop(0.5,'#2c3342');lg.addColorStop(1,'#161b25');
+  x.fillStyle=lg;rr(x,lx,mid-15,lw,30,6);x.fill();if(lw>80)txt(x,'LASER',lx+lw/2-6,mid,{a:'center',s:12,w:800,c:'#c9d2e0'});else txt(x,'laser',lx+lw/2,mid+28,{a:'center',s:12,c:TM});
+  x.fillStyle=cs;x.fillRect(lx+lw-6,mid-4,6,8);
+  beam(x,{x:lx+lw,y:mid},{x:sx,y:mid},cs,1,6);
+  const gap=10+(d-0.1)*150;/* the slits move apart with d (not to scale) */
+  const pg=x.createLinearGradient(sx-5,0,sx+5,0);pg.addColorStop(0,'#9aa3b5');pg.addColorStop(1,'#3b4252');x.fillStyle=pg;
+  x.fillRect(sx-4,top,8,mid-gap/2-2-top);x.fillRect(sx-4,mid-gap/2+2,8,gap-4);x.fillRect(sx-4,mid+gap/2+2,8,top+hS-(mid+gap/2+2));
+  x.save();x.beginPath();x.rect(sx,top,scX-sx,hS);x.clip();x.globalCompositeOperation='lighter';
+  for(const sg of [-1,1]){const g2=x.createRadialGradient(sx,mid+sg*gap/2,0,sx,mid+sg*gap/2,scX-sx);g2.addColorStop(0,'rgba('+col+',.35)');g2.addColorStop(1,'rgba('+col+',0)');
+    x.fillStyle=g2;x.beginPath();x.moveTo(sx,mid+sg*gap/2);x.lineTo(scX,top-20);x.lineTo(scX,top+hS+20);x.closePath();x.fill();}
+  x.restore();
+  /* small screen with fringes */
+  const dy=lam*1e-9*L/(d*1e-3)*1000;
+  for(let i=0;i<hS;i++){const y=(i/hS-0.5)*60,I=Math.cos(Math.PI*y/dy)**2;x.fillStyle='rgba('+col+','+(0.15+0.85*I)+')';x.fillRect(scX,top+i,6,1.2);}
+  x.fillStyle='#d8dee9';x.fillRect(scX+6,top,3,hS);
+  txt(x,'double slit',sx,top-12,{a:'center',c:TM,s:13});txt(x,'screen',Math.min(scX,W-34),top-12,{a:'center',c:TM,s:13});
+  const ay=top+hS+18;x.strokeStyle=TM;x.fillStyle=TM;x.lineWidth=1.5;x.beginPath();x.moveTo(sx,ay);x.lineTo(scX,ay);x.stroke();
+  for(const [p,dr] of [[sx,1],[scX,-1]]){x.beginPath();x.moveTo(p,ay);x.lineTo(p+dr*9,ay-5);x.lineTo(p+dr*9,ay+5);x.closePath();x.fill();}
+  txt(x,'L = '+f2(L)+' m',(sx+scX)/2,ay+16,{a:'center',w:700});txt(x,'d',sx+12,mid,{w:800,s:15});
+  if(!low)txt(x,'not to scale',lx,top+hS-6,{c:TM,s:12});
+  Drag.show(x,[{x:scX+4,y:ay,dir:'ew',set:{yL:a=>((a-4-sx)/(W*0.52)-0.55)/0.45*2+1}}]);
+  /* screen view */
+  const half=30,px0=W*0.05,pw=W*0.9,mm=v=>px0+(v+half)/(2*half)*pw;
+  const yTop=ay+(low?36:50);txt(x,'What you see on the screen',px0,yTop,{c:TM,s:13,w:700});
+  const gTop=yTop+(low?14:18),spare=H-gTop-68,gH=low?spare*0.53:Math.max(50,H*0.17),sTop=gTop+gH+(low?10:12),sH=low?spare*0.47:Math.max(44,H*0.13),rTop=sTop+sH+8;
+  x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.beginPath();x.moveTo(px0,gTop+gH);x.lineTo(px0+pw,gTop+gH);x.stroke();
+  x.save();x.strokeStyle=cs;x.lineWidth=2.5;x.shadowColor=cs;x.shadowBlur=10;x.beginPath();
+  for(let i=0;i<=pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;const yy=gTop+gH-I*gH*0.92;i?x.lineTo(px0+i,yy):x.moveTo(px0+i,yy);}x.stroke();x.restore();
+  x.fillStyle='#03050a';rr(x,px0-6,sTop-6,pw+12,sH+12,10);x.fill();
+  x.save();x.globalCompositeOperation='lighter';
+  for(let i=0;i<pw;i++){const y=-half+2*half*i/pw,I=Math.cos(Math.PI*y/dy)**2;
+    const gg=x.createLinearGradient(0,sTop,0,sTop+sH);gg.addColorStop(0,'rgba('+col+',0)');gg.addColorStop(0.5,'rgba('+col+','+I+')');gg.addColorStop(1,'rgba('+col+',0)');
+    x.fillStyle=gg;x.fillRect(px0+i,sTop,1.3,sH);}
+  x.restore();
+  if($('part').checked){x.save();x.shadowColor='#fff';x.shadowBlur=12;x.fillStyle='#fff';for(const s of [-1,1]){const p=mm(s*d/2);x.fillRect(p-1.5,sTop+4,3,sH-8);}x.restore();
+    pill(x,W<680?'white = particle model: 2 bands, '+(+d).toFixed(2)+' mm apart':'white = particle model: two thin bands only '+(+d).toFixed(2)+' mm apart, so they look like one',px0,rTop+(low?40:44),{s:W<600?11.5:13});}
+  x.strokeStyle='#cfd6e2';x.fillStyle='#cfd6e2';x.lineWidth=1;x.beginPath();x.moveTo(px0,rTop);x.lineTo(px0+pw,rTop);x.stroke();
+  for(let v=-half;v<=half;v++){const p=mm(v),big=v%5===0;x.beginPath();x.moveTo(p,rTop);x.lineTo(p,rTop+(big?12:6));x.stroke();if(v%10===0)txt(x,v,p,rTop+22,{a:'center',s:12,c:'#cfd6e2'});}
+  txt(x,'mm',px0+pw,rTop+38,{a:'right',s:12,c:TM});
+  tiles($('r4'),[['Δy',f2(dy)+' mm'],['λ',lam+' nm']],'Δy = λL / d<br>Bright: d sin θ = mλ<br>Dark: d sin θ = (n − ½)λ');
+}
+
+/* animation loop */
+function frame(t){try{window.Game&&Game.on?Game.draw(t):drawYoung(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/levels.js?v=13"></script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/people.js?v=9"></script>
+<script src="../assets/sound.js?v=27"></script>
+<script src="../assets/game.js?v=9"></script>
+<script>
+/* Laser detective: a black and white photo of a fringe pattern, and five suspects who each own a laser */
+{
+Sfx.bank.bounce = Sfx.bank.tick; Sfx.use('tick'); /* the only sound: the click of a laser's switch */
+const { $, C, TAU, f, clamp, mix, txt, width, rr, line, disc, tiles, unit } = Kit, LASERS = [405, 445, 473, 505, 532, 561, 594, 635, 670], SPAN = 62; /* the photo is 62 mm wide */
+const WHO = [['Baker'], ['Magician'], ['Pilot'], ['Gardener'], ['Drummer']];
+const K = { st: 'look', t: 0, pick: 0, out: [] }; let R = null;
+/* ---------- five levels (Johnson, Dec 28: every level changes the physics, not only the numbers, and nothing is a race).
+   r.dark = N: coffee hides all but the Nth dark fringe on each side of the centre, so what can be measured is (2N − 1)Δy. r.slits: the laser is known and each suspect owns a pair of slits. r.n: all of it stands in water, where the light has the wavelength λ/n.
+   Level 5 takes two of these. One suspect always owns what you'd find with the new part left out */
+const SLITS = [0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24, 0.26], WATER = 1.33; let LV = 0;
+const NOTE = ['A laser set off the museum alarm. The camera saw it shine through two slits, but only in black and white. Measure the bright fringes, work out λ, and accuse the suspect who owns that laser.',
+  'Mr. Li spilled coffee on the photo. You only see one dark fringe on each side, and its number counts from the centre. Measure from one to the other, work out λ, and accuse the owner of that laser.',
+  'This time the laser is known, but the slits are not. Measure the bright fringes, work out d, and accuse the suspect who owns those slits.',
+  'Now the slits, the beam and the screen are all under water, in the museum’s aquarium. The suspects’ boards give the wavelength in air. Whose laser is it?',
+  'Two of the changes come together in this case. Read all the cards, look at the photo, and find out who did it.'];
+function start(n) { LV = n; if (window.Over) Over.clear(); $('gseg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n)); $('gnote').textContent = NOTE[n]; fresh(); }
+const nth = n => n + (n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'), near2 = (list, v) => list.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+/* the distance between bright fringes, in mm, with what a suspect owns: a laser (nm) or slits (mm) */
+const shot = (r, own) => (r.slits ? r.lam / own : own / r.d) * 1e-3 * r.L / r.n, show2 = (r, own) => r.slits ? f(own, 2) + ' mm' : own + ' nm';
+const ask = () => `Level ${LV + 1} of 5: whose ${R.slits ? 'slits' : 'laser'} made this pattern?`;
+function deal() {
+  const p = LV === 1 ? ['dark'] : LV === 2 ? ['slits'] : LV === 3 ? ['water'] : LV === 4 ? Game.pick([['dark', 'water'], ['slits', 'water'], ['dark', 'slits']]) : [], ALL = p.includes('slits') ? SLITS : LASERS;
+  for (let i = 0; i < 20000; i++) {
+    const r = { slits: p.includes('slits'), n: p.includes('water') ? WATER : 1, dark: p.includes('dark') ? Game.pick([2, 3, 4, 5]) : 0, L: Game.rnd(1.5, 3, 0.1), mid: Game.rnd(-3, 3, 0.1), lam: Game.pick(LASERS) }; r.d = r.slits ? Game.pick(SLITS) : Game.rnd(0.12, 0.25, 0.01); r.own = r.slits ? r.d : r.lam; r.dy = shot(r, r.own);
+    if (r.dark ? r.dy < 4.5 || r.dy > 13 || 2 * r.dark * r.dy > 55 || (2 * r.dark - 1) * r.dy < 26 : r.dy < 4.5 || r.dy > 10.5) continue; if (R && R.own === r.own && R.slits === r.slits) continue;
+    const slip = [...(r.n > 1 ? [1 / r.n] : []), ...(r.dark ? [1 - 0.5 / r.dark] : [])].map(q => r.own * (r.slits ? 1 / q : q)), out = slip.map(v => near2(ALL, v)); if (slip.some((v, j) => out[j] === r.own || Math.abs(v / out[j] - 1) > 0.045)) continue;
+    const k = ALL.indexOf(r.own), set = new Set([r.own, ...out, Game.pick([k - 1, k + 1].filter(q => ALL[q] !== undefined).map(q => ALL[q]))]); while (set.size < 5) set.add(Game.pick(ALL)); r.set = [...set].sort((a, b) => a - b); return r;
+  }
+}
+function fresh() {
+  R = deal(); R.who = WHO.map((_, q) => q).sort(() => Game.random() - 0.5); $('gsl').textContent = R.slits ? 'Suspect’s slits, in mm' : 'Suspect’s laser, in nm';
+  for (const k in strips) delete strips[k]; $('gnew').style.display = ''; K.st = 'look'; K.t = 0; K.out = []; K.won = false; K.ruler = 0; Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Accuse'; $('gs').innerHTML = R.set.map((l, i) => `<button data-v="${i}" aria-pressed="false" style="padding:0 2px">${R.slits ? f(l, 2) : l}</button>`).join(''); [...$('gs').children].forEach((b, i) => { b.onclick = () => choose(i); }); choose(-1); Game.say(ask());
+}
+function choose(i) { if (K.st === 'test') return; if (K.st === 'done') { if (K.won) return; K.st = 'look'; $('ggo').textContent = 'Accuse'; Game.say(ask()); } K.pick = i; [...$('gs').children].forEach((b, q) => b.setAttribute('aria-pressed', q === i)); }
+function go() {
+  if (K.st === 'test') return; if (K.st === 'done' && K.won) { start((LV + 1) % 5); return; } if (K.st === 'done') { choose(-1); return; }
+  if (K.pick < 0) { Game.no('Pick a suspect first'); return; } K.st = 'test'; K.t = -Sfx.wait(); Sfx.play('tick', { k: 0.5 }); $('ggo').disabled = true; Game.say(`Testing the ${WHO[R.who[K.pick]][0]}’s ${R.slits ? 'slits' : 'laser'}`);
+}
+function over() {
+  const l = R.set[K.pick], n = WHO[R.who[K.pick]][0]; K.won = l === R.own; K.st = 'done'; K.end = K.t; $('gnew').style.display = K.won ? 'none' : ''; Game.done(K.won); if (!K.won && !K.out.includes(K.pick)) K.out.push(K.pick); $('ggo').disabled = false; $('ggo').textContent = K.won ? LV < 4 ? 'Next level' : 'Play again' : 'Try again';
+  Game.say(K.won ? `Case closed: it was the ${n}!` : `No match: these fringes are too ${shot(R, l) > R.dy ? 'far apart' : 'close together'}`, K.won ? 'win' : 'miss'); if (K.won && LV === 4 && window.Over) Over.end({ won: true, after: 2.4 });
+}
+$('ggo').onclick = go; $('gnew').onclick = fresh; $('gseg').querySelectorAll('button').forEach((b, i) => { b.onclick = () => start(i); });
+
+const INK = '#120d0c', rand = s => () => (s = s * 16807 % 2147483647) / 2147483647, poly = (x, q, c, e = INK, w = 1.5) => { x.beginPath(); q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = c; x.fill(); if (e) { x.strokeStyle = e; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+function pin(x, a, b, c = '#e23d4d') { disc(x, a + 1.5, b + 2, 4.6, 'rgba(0,0,0,.35)', null); disc(x, a, b, 4.8, c, INK, 1.2); disc(x, a - 1.3, b - 1.4, 1.4, '#fff', null); }
+/* the office: a cork board with a wooden frame on top, and the line-up room behind its window below. Flat, close colours, so that the fringes stand out */
+function room(g, V) {
+  const { W, H, y1, sill, k, nar } = V, r = rand(29); g.fillStyle = '#7a5738'; g.fillRect(0, 0, W, y1); for (let i = 0; i < W * y1 / 520; i++) { g.fillStyle = i % 2 ? '#83603f' : '#704e31'; g.beginPath(); g.ellipse(r() * W, r() * y1, 1.4 + r() * 2.2, 0.9 + r() * 0.9, r() * 3, 0, TAU); g.fill(); }
+  g.fillStyle = '#33211a'; g.fillRect(0, 0, W, V.top - 4); g.fillRect(0, y1 - 8, W, 10); g.fillStyle = '#4d3428'; g.fillRect(0, y1 - 8, W, 2.5); g.fillRect(0, V.top - 6, W, 2.5);
+  /* the wall of the line-up room, with a line every 10 cm of height */
+  g.fillStyle = '#56657a'; g.fillRect(0, y1 + 2, W, sill - y1); const Y = cm => V.crown + (180 - cm) * k; g.fillStyle = '#5d6d83'; for (let c = 200; c >= 80; c -= 20) g.fillRect(0, Math.max(y1 + 2, Y(c)), W, Math.max(0, Math.min(sill, Y(c - 10)) - Math.max(y1 + 2, Y(c)))); g.fillStyle = '#4a586c'; g.fillRect(0, y1 + 2, W, 5);
+  for (let i = 0; i <= 5; i++) for (let c = 200; c >= 90; c -= 5) { const b = Y(c), l = c % 10 ? 3 : 6; if (b > y1 + 8 && b < sill - 3) { g.fillStyle = '#7f90a8'; g.fillRect(W * i / 5 - (i === 0 ? 0 : i === 5 ? l : l / 2), b - 0.6, l, 1.3); } }
+  /* the sill with the name plates */
+  g.fillStyle = '#20262f'; g.fillRect(0, sill, W, H - sill); g.fillStyle = '#343d4b'; g.fillRect(0, sill, W, nar ? 3 : 4);
+}
+/* small things pinned beside the two cards: a photo of the museum and a card with a fingerprint */
+function clue(x, a, b, s, what) {
+  const P = Game.path, e = 1.2 / s; x.save(); x.translate(a, b); x.rotate(what ? 0.07 : -0.07); x.scale(s, s); x.lineJoin = x.lineCap = 'round'; x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-20 + 1.5, -15 + 2, 40, 30); x.fillStyle = '#f2ecdc'; x.fillRect(-20, -15, 40, 30); x.strokeStyle = INK; x.lineWidth = e; x.strokeRect(-20, -15, 40, 30);
+  if (what) { x.strokeStyle = '#5a5f73'; x.lineWidth = 1; for (const d of ['M-6 8C-9-2-6-10 0-10C6-10 9-2 7 7', 'M-3.6 9C-6 0-4-7 0-7C4-7 6 0 4.4 8.6', 'M-1.2 9.6C-3 2-2-4 0-4C2-4 3 2 2 9.6', 'M0-1L0 6']) x.stroke(P(d)); x.fillStyle = '#c9bfa6'; for (const [u, v, w] of [[-17, -10, 7], [-17, -6, 5], [11, 8, 6]]) x.fillRect(u, v, w, 1.4); }
+  else { x.fillStyle = '#7fa3b8'; x.fillRect(-17, -12, 34, 21); x.fillStyle = '#5f8a68'; x.fillRect(-17, 5, 34, 4); x.fillStyle = '#ddd3bd'; x.fill(P('M-13-3L0-9.5L13-3Z')); x.fillRect(-12, -3, 24, 9); x.stroke(P('M-13-3L0-9.5L13-3Z')); x.fillStyle = '#a89c82'; for (const u of [-10, -5, 0.6, 5.6]) x.fillRect(u, -1.6, 3.2, 7.2); x.fillStyle = '#c9bda2'; x.fillRect(-14, 5.4, 28, 1.8); }
+  x.restore(); pin(x, a, b - 13 * s, what ? '#3f8fd8' : '#e23d4d');
+}
+/* coffee over the photo: all that is left are two gaps, each round the dark fringe with this number */
+function coffee(c, pw, ph, r, nar) {
+  const mm = pw / SPAN, D = (r.dark - 0.5) * r.dy, X = m => pw / 2 + (r.mid + m) * mm, hw = 0.42 * r.dy, q = rand(41 + r.dark), edge = m => { const a = X(m), l = []; for (let i = 0; i <= 5; i++) l.push([a + (q() - 0.5) * 0.12 * r.dy * mm, ph * (i / 5 * 1.16 - 0.08)]); return l; };
+  const side = (l, up) => { const p = up ? [...l].reverse() : l; let s = ''; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; s += `Q${a[0]} ${a[1]} ${m[0]} ${m[1]}`; } return s + `L${p[p.length - 1][0]} ${p[p.length - 1][1]}`; };
+  const spill = (a, b) => { const A = a === null ? [[-20, -20], [-20, ph + 20]] : edge(a), B = b === null ? [[pw + 20, -20], [pw + 20, ph + 20]] : edge(b), d = `M${A[0][0]} ${A[0][1]}L${B[0][0]} ${B[0][1]}${side(B)}L${A[A.length - 1][0]} ${A[A.length - 1][1]}${side(A, true)}Z`, p = Game.path(d);
+    c.save(); c.fillStyle = '#6d4224'; c.fill(p); c.clip(p); c.strokeStyle = '#4d2b15'; c.lineWidth = nar ? 7 : 10; c.stroke(p); c.strokeStyle = '#8a5932'; c.lineWidth = nar ? 2 : 3; for (const [s, y, w, h] of [[0.32, 0.24, 0.2, 0.09], [0.66, 0.8, 0.26, 0.08]]) { const u = Math.max(0, A[1][0]), v = Math.min(pw, B[1][0]); if (v - u > 60) { c.beginPath(); c.ellipse(u + (v - u) * s, ph * y, (v - u) * w * 0.5, ph * h, 0, 3.5, 5.6); c.stroke(); } } c.restore(); c.strokeStyle = INK; c.lineWidth = 1.2; c.lineJoin = 'round'; c.stroke(p); };
+  spill(null, -D - hw); spill(D + hw, null); spill(-D + hw, D - hw);
+  const s = nar ? 12 : 15, t = `${nth(r.dark)} dark fringe`, w = width(c, t, s, 800) / 2 + 7, y = ph * 0.52, a = X(-D + hw) + (nar ? 7 : 12), b = X(D - hw) - (nar ? 7 : 12), m = X(0); txt(c, t, m, y, { a: 'center', s, w: 800, c: '#fff' }); if (m - w - a > 9) { Kit.arrow(c, m - w, y, a, y, '#fff', 2.4); Kit.arrow(c, m + w, y, b, y, '#fff', 2.4); }
+}
+/* bubbles, where the slits and the screen are under water */
+function bubbles(c, w, h, seed, col) { const q = rand(seed); c.save(); c.strokeStyle = col; c.lineWidth = 1.2; for (let i = 0; i < 16; i++) { const a = q() * w, b = q() < 0.5 ? h * (0.05 + 0.14 * q()) : h * (0.8 + 0.15 * q()), r = 1.4 + q() * h * 0.035; if (b < h / 2 && (a < 92 || a > w - 26)) continue; c.beginPath(); c.arc(a, b, r, 0, TAU); c.stroke(); c.beginPath(); c.arc(a, b, r * 0.55, 3.4, 4.6); c.stroke(); } c.restore(); }
+/* the photo of the aquarium that is pinned up in place of the museum */
+function tank(x, a, b, s) {
+  const P = Game.path, e = 1.2 / s; x.save(); x.translate(a, b); x.rotate(-0.07); x.scale(s, s); x.lineJoin = x.lineCap = 'round'; x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-20 + 1.5, -15 + 2, 40, 30); x.fillStyle = '#f2ecdc'; x.fillRect(-20, -15, 40, 30); x.strokeStyle = INK; x.lineWidth = e; x.strokeRect(-20, -15, 40, 30);
+  x.fillStyle = '#3f8fb0'; x.fillRect(-17, -12, 34, 21); x.fillStyle = '#d9c08a'; x.fillRect(-17, 6, 34, 3); x.strokeStyle = '#3c7a50'; x.lineWidth = 2; x.stroke(P('M11 6C9 2 13 0 11-4M14 6C13 4 15 2 14 0')); const fish = P('M-11-2C-7-7 0-6 3-2L8-6L8 3L3-1C0 4-7 3-11-2Z'); x.fillStyle = '#ee8a3c'; x.fill(fish); x.strokeStyle = INK; x.lineWidth = e; x.stroke(fish); disc(x, -7, -2.6, 0.9, INK, null); x.strokeStyle = '#d6f0fa'; x.lineWidth = 0.9; for (const [u, v, r] of [[-13, -7, 1.3], [-14.5, -10, 0.9]]) { x.beginPath(); x.arc(u, v, r, 0, TAU); x.stroke(); }
+  x.restore(); pin(x, a, b - 13 * s);
+}
+/* the five suspects, seen from the thighs up. Drawn in centimetres: x = 0 is the middle, y = 0 the top of the head, y grows downward; k is pixels in one centimetre */
+const SKINS = ['#efbd98', '#f1c9a8', '#8f5a3a', '#dba27a', '#7b4a31'], SHADES = ['#d3946d', '#d8a27d', '#6f4229', '#b97d56', '#5c3422'], IRIS = ['#4a7a52', '#3f6c9c', '#2c1a10', '#5b7f96', '#2c1a10'];
+function suspect(x, c, top, k, who, o) {
+  const skin = SKINS[who], dusk = SHADES[who], P = Game.path, e = Math.max(1, Math.min(1.7, k * 0.85)) / k, fine = k > 1.15, body = [0.93, 1, 1, 1.02, 0.9][who];
+  const art = (d, fill, edge = INK, w = e) => { const p = P(d); if (fill) { x.fillStyle = fill; x.fill(p); } if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(p); } }, mark = (d, col, w = e * 0.75) => art(d, null, col, w), dot = (a, b, r, col, edge) => { x.beginPath(); x.arc(a, b, r, 0, TAU); x.fillStyle = col; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = e * 0.7; x.stroke(); } }, oval = (a, b, r, s, col, edge, w = e) => { x.beginPath(); x.ellipse(a, b, r, s, 0, 0, TAU); if (col) { x.fillStyle = col; x.fill(); } if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(); } }, both = f => { for (const s of [-1, 1]) { x.save(); x.scale(s, 1); f(s); x.restore(); } };
+  x.save(); x.translate(c, top); x.scale(k, k); x.lineJoin = x.lineCap = 'round';
+  /* shoulder to waist is about 1.4 heads. The slope runs from the neck over the shoulder into the sleeve in one line; only a crease shows where arm and body meet */
+  const TORSO = 'M-5.2 25C-7.6 28.6-13 29.4-16.6 31.4C-19 33-17.6 39-15.8 43C-15 48-14.6 53-14.8 58C-15.6 62-17 66-17.4 71C-6 73.6 6 73.6 17.4 71C17 66 15.6 62 14.8 58C14.6 53 15 48 15.8 43C17.6 39 19 33 16.6 31.4C13 29.4 7.6 28.6 5.2 25Z', SIDES = 'M-15.4 43C-14.8 48-14.6 53-14.8 58C-15.6 62-17 66-17.4 71M15.4 43C14.8 48 14.6 53 14.8 58C15.6 62 17 66 17.4 71', HEM = 'M-17.4 71C-6 73.6 6 73.6 17.4 71', LEGS = 'M-16.8 66C-17.8 74-17.6 84-17 100L-2 100L0 80.5L2 100L17 100C17.6 84 17.8 74 16.8 66Z';
+  const coat = [['#f6f7f9', '#cfd6df'], ['#2f2a3d', '#1c1826'], ['#2d4a7c', '#213a64'], ['#c8693f', '#a24f2c'], ['#d2454f', '#a8323d']][who], legs = ['#6d7686', '#231f2e', '#26406c', '#4a9063', '#3d5a8c'][who];
+  const h = o.half, by = o.by, sleeve = coat[0], bare = who === 3, lines = (d, col = coat[1]) => mark(d, col, e * 0.8);
+  /* behind the body: hair that falls back, and the magician's cape */
+  if (who === 1) { art('M-8 25C-17 26-25 33-28 52C-30 68-30 84-31 100L31 100C30 84 30 68 28 52C25 33 17 26 8 25Z', '#5a3d94'); art('M-13 31C-13 25-11.4 20-10 17L10 17C11.4 20 13 25 13 31L0 36Z', '#7a57bd'); }
+  if (who === 4) { const curls = [[-9.5, 3, 6.6], [9.5, 3, 6.6], [-11.6, 11, 6.4], [11.6, 11, 6.4], [-10.4, 19, 5.8], [10.4, 19, 5.8], [0, -2.5, 8.4]]; for (const [a, b, r] of curls) dot(a, b, r + e, INK); for (const [a, b, r] of curls) dot(a, b, r, '#2a1a16'); }
+  if (who === 0) { dot(8.4, 20.5, 4.4, '#7a4a2a', INK); mark('M6 19.4C8 17.8 10.6 18.6 11 20.6M6.6 22C8.4 23.2 10 22.8 10.8 21.8', '#5b341c'); }
+  x.save(); x.scale(body, 1);
+  art('M-4.5 17L-5.2 26C-3 31 3 31 5.2 26L4.5 17Z', skin); art('M-4.5 20C-2 24 2 24 4.5 20L4.8 23.4C2 26.6-2 26.6-4.8 23.4Z', dusk, null);
+  art(LEGS, legs); art(TORSO, coat[0], null); mark(SIDES, INK, e); if (who !== 3) mark(HEM, INK, e); x.restore();
+  /* one line from the neck over the shoulder and down the sleeve, and back up the inside to the crease at the armpit */
+  const check = 'M-17 26L-17 72M-11 26L-11 72M-5 26L-5 72M5 26L5 72M11 26L11 72M17 26L17 72M23 26L23 72M-24 35L30 35M-24 42L30 42M-24 49L30 49M-24 56L30 56';
+  both(() => { const B = body, el = [Math.max(22.6, h - 1.6), Math.min(54, by - 9)], wr = [h + 0.5, by - 3], g = (el[0] - 22.6) * 0.35, end = bare ? [mix(18.6 * B, el[0], 0.86), el[1] - 3.4] : null;
+    const outer = `M${5.2 * B} 25C${7.6 * B} 28.4 ${12.6 * B} 28.6 ${16.4 * B + g * 0.4} 30.4C${20.4 * B + g} 32.2 ${21.6 * B + g} 35.6 ${22.6 * B + g} 40`, cr = `C${15 * B + 1} ${41.5} ${15 * B} 39.6 ${14.2 * B} 38.2`;
+    if (bare) { const f = `M${el[0] - 3.8} ${el[1] - 6}L${el[0] + 3.6} ${el[1] - 5}C${el[0] + 5} ${el[1] + 1} ${wr[0] + 3.6} ${wr[1] - 3} ${wr[0] + 3} ${wr[1] + 3}L${wr[0] - 3} ${wr[1] + 3}C${wr[0] - 3.4} ${wr[1] - 3} ${el[0] - 4} ${el[1]} ${el[0] - 3.8} ${el[1] - 6}Z`; art(f, skin); }
+    const down = bare ? `L${end[0] + 5.4} ${end[1] - 0.6}L${end[0] - 5} ${end[1] + 1.6}` : `C${mix(22.6 * B + g, el[0] + 4.2, 0.6)} ${mix(40, el[1], 0.55)} ${el[0] + 4.6} ${el[1] - 3} ${el[0] + 4.4} ${el[1] + 0.4}C${el[0] + 4.4} ${el[1] + 3} ${wr[0] + 3.8} ${wr[1] - 2} ${wr[0] + 3.5} ${wr[1] + 2}L${wr[0] - 3.4} ${wr[1] + 2}C${wr[0] - 3.8} ${wr[1] - 3} ${el[0] - 5} ${el[1] + 2} ${el[0] - 5} ${el[1] - 1.4}`, back = `L${15.2 * B + 0.8} 43.6`;
+    x.fillStyle = sleeve; x.fill(P(outer + down + back + `L${8 * B} 40L${5.2 * B} 28Z`)); if (bare) { x.save(); x.clip(P(outer + down + back + `L${9 * B} 43L${8 * B} 28Z`)); x.globalAlpha = 0.55; mark(check, '#f3c49a', 1.5); x.restore(); }
+    mark(outer + down + back + cr, INK, e); if (bare) mark(`M${end[0] + 5.2} ${end[1] - 3.2}L${end[0] - 4.6} ${end[1] - 1}`, coat[1], e * 1.1); else mark(`M${el[0] - 4.4} ${el[1] - 1}C${el[0] - 2.4} ${el[1] + 0.6} ${el[0] - 1} ${el[1] + 0.8} ${el[0] + 0.8} ${el[1] - 0.6}M${17.4 * B} 43.6C${18.4 * B} 45 ${19.4 * B} 45.4 ${20.4 * B} 45.2`, coat[1], e * 0.9);
+    if (who === 2) { for (const q of [0.45, 0.85]) { const b = mix(el[1] + 1, wr[1] + 1, q); mark(`M${mix(el[0] - 4.6, wr[0] - 3.2, q)} ${b}L${mix(el[0] + 4, wr[0] + 3.2, q)} ${b}`, '#ffd052', e * 1.1); } }
+    if (who === 1) mark(`M${wr[0] - 3} ${wr[1] - 0.2}L${wr[0] + 3} ${wr[1] - 0.2}`, '#f7f7fa', e * 2.2); if (who === 4) mark(`M${wr[0] - 3} ${wr[1] - 0.4}L${wr[0] + 3} ${wr[1] - 0.4}`, '#ffd052', e * 2.4); });
+  x.save(); x.scale(body, 1); if (who !== 3) { art('M-5 25C-3.8 30.6 3.8 30.6 5 25L4.4 23.4C2 25.8-2 25.8-4.4 23.4Z', skin, null); mark('M-3 28.7C-2.2 28-1.4 27.8-0.8 28M3 28.7C2.2 28 1.4 27.8 0.8 28', dusk, e * 0.8); }
+  if (who === 0) { /* baker: a double-breasted jacket with red piping, a neckerchief and an apron */
+    lines('M-9.4 32.4C-8.6 41-8.4 49-8.8 58', '#d8434f'); for (const a of [-5.8, 5.8]) for (const b of [38.4, 44.6, 50.8]) dot(a, b, 1.05, '#fff', '#8792a3'); lines('M-13.6 49C-12.4 50.4-11.6 50.8-10.8 50.8M13.6 48.6C12.6 50 11.8 50.6 11 50.8');
+    art('M-5.6 25.2C-3 28.8 3 28.8 5.6 25.2L7 28.4C4 32.8-4 32.8-7 28.4Z', '#d8434f'); art('M-1.6 30.8L-5 37L0 34.8L4.4 37.2L1.8 30.8Z', '#d8434f'); art('M-15.4 60C-5 62.4 5 62.4 15.4 60L18.6 73L18 100L-18 100L-18.6 73Z', '#e7dcc6'); art('M-15 56.6C-5 59 5 59 15 56.6L15.6 61C5 63.4-5 63.4-15.6 61Z', '#cdbf9f'); lines('M-8.4 74L8.4 74L7.8 84C3 85.4-3 85.4-7.8 84ZM0 74L0 84.8', '#b9a983'); }
+  if (who === 1) { /* magician: shirt, waistcoat, tailcoat, bow tie */
+    art('M-5.4 25.2C-4 30.6 4 30.6 5.4 25.2L8.2 35L0 53L-8.2 35Z', '#f7f7fa'); art('M-7.8 35C-5 42.6-2 47 0 49.8C2 47 5 42.6 7.8 35L10.6 69L0 75.4L-10.6 69Z', '#6b48b0'); for (const b of [54.4, 60.4, 66.4, 71.4]) dot(0, b, 0.95, '#ffd45e', '#7a5a14'); both(() => { art('M5.2 25.4C9.2 28.6 12 34 11.4 40L4 54L7.4 36Z', '#4a4162'); lines('M10.6 69C12.4 71.2 14.6 72 17.4 71', INK); lines('M13.4 50C12.4 51.6 12 53 11.8 54.8', '#4b4460'); }); art('M10.9 43.4L14.4 42.4L13.8 46.6L11.2 47.4Z', '#e4505c', INK, e * 0.8); art('M-1.6 30.2L-7.2 27.2L-7.2 34L-1.6 32.4L1.6 32.4L7.2 34L7.2 27.2L1.6 30.2Z', '#e4505c'); }
+  if (who === 2) { /* pilot: white shirt, black tie, uniform jacket with wings, gold stripes on the shoulders and sleeves */
+    art('M-5.4 25.2C-4 30 4 30 5.4 25.2L8.2 33.4L0 49L-8.2 33.4Z', '#f7f9fc'); art('M-1.7 30.2L1.7 30.2L1 32.8L2.5 44L0 49L-2.5 44L-1 32.8Z', '#1b2130'); lines('M-5.4 25.6L-1.6 31.4M5.4 25.6L1.6 31.4', '#aab6c8'); both(() => { art('M5.2 25.4C9 28.8 10.8 33.4 10.6 37.6L1.4 51.6L-0.4 49.8L7 35Z', '#38588f'); art('M10.4 28.6L18.6 31.6L17.6 35L9.8 32Z', '#1c2f52'); mark('M12.4 30L11.8 32.3M14.1 30.6L13.5 32.9M15.8 31.2L15.2 33.6', '#ffd052', e * 1.05); lines('M13.6 50C12.4 51.6 12 53 11.8 54.8'); }); lines('M0 51.6L0 72.8', INK); for (const a of [-4.4, 4.4]) for (const b of [55.6, 62.6, 69]) dot(a, b, 1.15, '#ffd052', '#7a5a14'); art('M7.4 42.4C9.2 41.2 10.4 41.6 11 42.6C11.6 41.6 12.8 41.2 14.6 42.4C13 43.4 12.2 43.8 11 44.6C9.8 43.8 9 43.4 7.4 42.4Z', '#ffd052', '#7a5a14', e * 0.6); }
+  if (who === 3) { /* gardener: a checked shirt with the sleeves rolled up, green dungarees */
+    x.save(); x.clip(P('M-9 25L9 25L15 40L15 72L-15 72L-15 40Z')); x.clip(P(TORSO)); x.globalAlpha = 0.55; mark(check, '#f3c49a', 1.5); x.restore(); both(() => { art('M4.2 25L10 28.4L6.4 35L0.4 30.4Z', '#dd8156'); art('M9.4 28.4L13.2 29.2L11.8 46L8 46Z', '#3c7a50'); }); art('M-10.6 43.6L10.6 43.6L11.6 55L16 62L17.6 72C17.8 82 17.4 90 17 100L2 100L0 80.5L-2 100L-17 100C-17.4 90-17.8 82-17.6 72L-16 62L-11.6 55Z', '#4a9063'); lines('M-9.8 45.8L9.8 45.8M0 72L0 80.5M-14.6 74C-12 77-9.6 77.6-7.4 77.4M14.6 74C12 77 9.6 77.6 7.4 77.4', '#2f6a45'); for (const a of [-9.6, 9.6]) dot(a, 46, 1.6, '#ffd45e', '#7a5a14'); art('M-5.8 48.6L5.8 48.6L5.4 57.6C3 59.4-3 59.4-5.4 57.6Z', '#3f8056', '#2f6a45'); art('M1.6 49.2L2.6 43.6L5 43.6L4.4 49.2Z', '#f6efdb', '#8c7a52', e * 0.6); mark('M-2.6 49.2L-3 43', '#4c8f3a', e * 1.2); art('M-3 43.6C-6 43.2-7 40.6-6.6 38.4C-4.2 38.8-2.8 40.8-3 43.6C-2.2 41.2-0.2 40.2 1.4 40.6C1 42.8-0.8 44-3 43.6Z', '#7cc15a', '#3b6f2c', e * 0.6); }
+  if (who === 4) { /* drummer: a T-shirt with a lightning bolt under an open jacket */
+    art('M-5.4 25.2C-4 30.8 4 30.8 5.4 25.2L10 28.6L9.4 70L-9.4 70L-10 28.6Z', '#2b2f3d'); mark('M-5.4 25.8C-4 31.4 4 31.4 5.4 25.8', '#565d73', e * 1.4); art('M2.2 34.4L-4.4 44.4L-0.6 44.4L-2.8 53.4L5 42.2L0.8 42.2L4.4 34.4Z', '#ffd052', '#7a5a14', e * 0.7); art('M-9.4 66.8L9.4 66.8L9.4 70.4L-9.4 70.4Z', '#1d202b'); dot(0, 68.6, 1.3, '#d9dee8'); art('M-9.4 70.4L9.4 70.4L9.4 73.4L-9.4 73.4Z', legs, null); mark('M0 70.4L0 80.5M-14.4 77C-12 79-10 79.4-8 79M14.4 77C12 79 10 79.4 8 79', '#2c436b');
+    both(() => { art('M5.2 25.4L10.6 28.6L11.4 38L7.4 35.4Z', '#e2636b'); mark('M10 38L9.4 72.4', INK, e); lines('M13.6 50C12.4 51.6 12 53 11.8 54.8'); mark('M11 40L10.8 71.6', '#f3dfb0', e * 1.3); }); }
+  x.restore();
+  /* the back of the hand, half hidden by the board */
+  both(() => art(`M${h - 3} ${by - 2.6}C${h - 1} ${by - 4.4} ${h + 2.6} ${by - 4} ${h + 3.4} ${by - 1}C${h + 4} ${by + 2.4} ${h + 3} ${by + 6} ${h + 0.6} ${by + 7}L${h - 3} ${by + 7}Z`, skin));
+  /* the board with the wavelength, and four slim fingers over each edge */
+  x.fillStyle = '#f8f3e4'; rr(x, -h, by - o.tall / 2, 2 * h, o.tall, 1.6); x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); mark(`M${-h + 7} ${by + o.tall / 2 - 1.5}L${h - 7} ${by + o.tall / 2 - 1.5}`, '#d8cfb4', e * 0.8);
+  both(() => { const n = 4, t = 2.05, y0 = by - 1.6, len = [4, 4.9, 4.7, 3.7]; let d = `M${h + 1.6} ${y0 - t * 0.55}`; for (let i = 0; i < n; i++) { const a = y0 + i * t, L = h - len[i] * o.tip; d += `L${L + 0.9} ${a - t * 0.5}C${L - 0.4} ${a - t * 0.45} ${L - 0.4} ${a + t * 0.45} ${L + 0.9} ${a + t * 0.5}`; if (i < n - 1) d += `L${h - 1} ${a + t * 0.5}`; } d += `L${h + 1.4} ${y0 + (n - 0.45) * t}Z`; art(d, skin, INK, e * 0.75); if (fine) for (let i = 1; i < n; i++) mark(`M${h - 3} ${y0 + (i - 0.5) * t}L${h + 0.9} ${y0 + (i - 0.5) * t}`, dusk, e * 0.7); });
+  /* the head */
+  x.translate(0, o.duck || 0);
+  if (who !== 4) both(() => { oval(8.6, 12.4, 1.9, 3, skin, INK); mark('M8.6 10.8C9.8 11.4 9.8 13 8.8 13.8', dusk, e * 0.7); });
+  art('M-8.3 8C-8.8 13.6-7.8 17.8-4.9 20.9C-2.8 23.2 2.8 23.2 4.9 20.9C7.8 17.8 8.8 13.6 8.3 8C8-1.6-8-1.6-8.3 8Z', skin);
+  if (who === 0) { art('M-8.6 11C-9.6 4-7 0-1 1C-3 5-6 6.6-8.6 11ZM8.6 11C9.6 4 7 0-1 1C2.4 5.4 6 6.4 8.6 11Z', '#7a4a2a'); mark('M-6.8 5.6C-5.4 3.6-4 2.6-2.6 2M6.4 5.6C5 3.8 3.4 2.6 1.6 2', '#a56d42'); }
+  if (who === 1) { both(() => art('M8.6 12C9.2 7 8.6 4 7 2L5 4C6.8 6 7.2 8 7.2 12Z', '#1d1a24')); }
+  if (who === 2) both(() => art('M8.6 11C9.2 7 8.6 4 7.4 2L5.6 4C7 6 7.4 8 7.4 11Z', '#1a1412', null));
+  if (who === 3) { art('M-8.5 11.6C-9.4 18-7.6 25-3 27.8C-1 29 1 29 3 27.8C7.6 25 9.4 18 8.5 11.6C7.4 14.6 6 15.4 3.6 15.4C1.4 15.2-1.4 15.2-3.6 15.4C-6 15.4-7.4 14.6-8.5 11.6Z', '#d9dde2'); mark('M-5.4 20C-5 22.4-4 24.4-2.6 25.6M5.4 20C5 22.4 4 24.4 2.6 25.6M0 23L0 26.6', '#a9b1bb', e * 0.8); }
+  /* the face: eyes, brows, nose, mouth, by mood */
+  const M = o.mood, lx = o.look[0] * 0.95, ly = o.look[1] * 0.6, wide = M === 'caught', hair = ['#6b3f22', '#1d1a24', '#1a1412', '#a9b1bb', '#21140f'][who], lip = who === 2 || who === 4 ? '#4a2318' : '#8a4238';
+  if (M === 'glad' || o.blink && M !== 'caught') both(() => mark(M === 'glad' ? 'M1.9 12.2C2.6 10.4 5 10.4 5.7 12.2' : 'M1.9 11.8C2.8 12.7 4.8 12.7 5.7 11.8', INK, e * 1.15));
+  else for (const s of [-1, 1]) { const q = wide ? 1.22 : M === 'uneasy' ? 1.05 : 0.92; oval(s * 3.8, 11.7, 2.25 * (wide ? 1.06 : 1), 1.75 * q, '#ffffff', null); dot(s * 3.8 + lx, 11.8 + ly, wide ? 0.95 : 1.3, IRIS[who]); dot(s * 3.8 + lx, 11.8 + ly, wide ? 0.55 : 0.72, '#120d0c'); dot(s * 3.8 + lx + 0.42, 11.35 + ly, 0.34, '#ffffff'); x.save(); x.scale(s, 1); mark(`M1.5 ${12 - 1.5 * q}C2.6 ${11.7 - 2.1 * q} 5 ${11.7 - 2.1 * q} 6.1 ${12.1 - 1.3 * q}` + ((who === 0 || who === 4) ? `L6.9 ${11.2 - 1.4 * q}` : ''), INK, e * 1.1); x.restore(); }
+  const brow = { flat: [8.3, 7.7], uneasy: [6.9, 8.4], glad: [7.2, 7], caught: [5.6, 6.6], gasp: [7, 7], sly: [8.2, 7] }[M] || [8.3, 7.7]; for (const s of [-1, 1]) { x.save(); x.scale(s, 1); const u = M === 'sly' && s < 0 ? 1.2 : 0; mark(`M1.7 ${brow[0] - u}C3 ${brow[1] - 0.9 - u} 5 ${brow[1] - 0.8 - u} 6.4 ${brow[1] + 0.5 - u}`, hair, e * (who === 0 || who === 4 ? 1.25 : 1.7)); x.restore(); }
+  mark('M0.5 12.4C0.9 14 1.7 15 0.9 15.6C0.4 15.9-0.4 15.9-0.9 15.6', dusk, e); if (who === 0 || M === 'glad') both(() => oval(5.4, 15.4, 1.5, 0.9, who === 2 || who === 4 ? 'rgba(200,80,70,.3)' : 'rgba(233,110,96,.38)', null));
+  if (M === 'caught') { art('M-2.5 17.6C-1 16.7 1 16.7 2.5 17.6C2.9 19.4 1.6 21 0 21C-1.6 21-2.9 19.4-2.5 17.6Z', '#5a1f22', INK, e * 0.8); art('M-2 17.7C-0.8 17.1 0.8 17.1 2 17.7L1.8 18.4L-1.8 18.4Z', '#ffffff', null); }
+  else if (M === 'glad') { art('M-3.2 17.2C-1.4 17.9 1.4 17.9 3.2 17.2C2.8 19.8 1.4 20.8 0 20.8C-1.4 20.8-2.8 19.8-3.2 17.2Z', '#ffffff', INK, e * 0.8); }
+  else if (M === 'gasp') oval(0, 18.6, 1.1, 1.4, '#5a1f22', INK, e * 0.8);
+  else mark(M === 'uneasy' ? 'M-2.8 18.9C-1.8 18-0.9 19.4 0 18.6C0.9 17.9 1.8 19.2 2.8 18.3' : M === 'sly' ? 'M-2.4 18.5C-0.6 19 1.4 18.8 2.9 17.6' : ['M-2.4 18.3C-0.8 18.8 0.8 18.8 2.4 18.3', 'M-2.4 18.6C-0.8 18.4 1 18.4 2.6 17.9', 'M-2.6 18.6L2.6 18.6', 'M-2.2 18.8C-0.8 18.5 0.8 18.5 2.2 18.8', 'M-2.3 18.8C-0.6 18.9 1 18.7 2.4 18.2'][who], lip, e * 1.15);
+  if (who === 1) { art('M0 16.4C-1.8 15.9-3.4 16.6-4.6 17.4C-5.8 18-7 17.4-7 16.2C-7.8 18.4-6 19.4-4.4 18.9C-2.6 18.4-1.2 17.9 0 17.6C1.2 17.9 2.6 18.4 4.4 18.9C6 19.4 7.8 18.4 7 16.2C7 17.4 5.8 18 4.6 17.4C3.4 16.6 1.8 15.9 0 16.4Z', '#1d1a24', null); art('M-1.5 21.2C-0.6 20.7 0.6 20.7 1.5 21.2L0 25.6Z', '#1d1a24', null); }
+  if (who === 3) art('M0 15.6C-2.4 15-5 16.2-6 18C-3.8 18.6-1.4 18 0 16.9C1.4 18 3.8 18.6 6 18C5 16.2 2.4 15 0 15.6Z', '#eef0f3', '#8f98a3', e * 0.6);
+  if (who === 0 && fine) mark('M-6.6 14.8L-4.8 14.2M-6.4 16L-5 15.6', '#ffffff', e * 1.1);
+  /* what they wear on their heads */
+  if (who === 0) { art('M-9.4-2.6C-16.4-4-16.6-13.4-9.8-14.6C-9.4-20.4-1.6-22.4 1.4-18C5.8-21.6 13-18.6 12-13C17-10.8 15.6-3.6 9.4-2.6Z', '#fbfcfd'); lines('M-8.8-4.4C-9.4-7-9.6-9-9.4-11M-3-4.6C-3.4-8-3.2-11-2.6-14M3-4.6C3.4-8 3.6-10.6 3.4-13M8.8-4.4C9.2-6.6 9.2-8.4 9-10', '#c3ccd8'); art('M-8.9 4.2L-9.3-3.8C-4-5.2 4-5.2 9.3-3.8L8.9 4.2C4 2.4-4 2.4-8.9 4.2Z', '#eef1f5'); }
+  if (who === 1) { art('M-7.6 2L-9-19.6C-4-21.6 4-21.6 9-19.6L7.6 2Z', '#2f2a3d'); mark('M-6-17.6L-5.2-4.6', '#5a5270', e * 1.6); art('M-8-3.4C-3-5.2 3-5.2 8-3.4L7.7 1.4C3 0-3 0-7.7 1.4Z', '#e4505c'); art('M-15 2.6C-13.4-0.4-10.6 0.4-8 1.4C-3 2.8 3 2.8 8 1.4C10.6 0.4 13.4-0.4 15 2.6C10 7.2-10 7.2-15 2.6Z', '#2f2a3d'); }
+  if (who === 2) { art('M-8.8 1.6C-15.4-3.2-14-9.4-9-10C-4-12 4-12 9-10C14-9.4 15.4-3.2 8.8 1.6Z', '#2d4a7c'); lines('M-10.6-5.4C-4-8 4-8 10.6-5.4', '#1f3659'); art('M-8.9 3.4L-9-1.8C-4-3.4 4-3.4 9-1.8L8.9 3.4C4 2-4 2-8.9 3.4Z', '#1c2f52'); mark('M-8.6 0.9C-4-0.6 4-0.6 8.6 0.9', '#ffd052', e * 1.3); art('M-9 3.2C-4 1.6 4 1.6 9 3.2C9.4 5.6 6 7.4 0 7.4C-6 7.4-9.4 5.6-9 3.2Z', '#141a26'); art('M0-7.4L2.6-5.8L2-2.6L0-1.4L-2-2.6L-2.6-5.8Z', '#ffd052', '#7a5a14', e * 0.7); }
+  if (who === 3) { art('M-8.6 2.6C-9.4-8-6-11.4 0-11.4C6-11.4 9.4-8 8.6 2.6Z', '#e9c46a'); lines('M-6.8-6.8C-3-8.2 3-8.2 6.8-6.8M-7.6-3.6C-3-5 3-5 7.6-3.6M-3.4-10.4L-3.8-2M3.4-10.4L3.8-2', '#c79a3e'); art('M-8.7-1.6C-4-3.2 4-3.2 8.7-1.6L8.6 2.6C4 1-4 1-8.6 2.6Z', '#4a9063'); art('M-18 3.8C-12 0-6 1.6 0 1.6C6 1.6 12 0 18 3.8C12 8-12 8-18 3.8Z', '#e9c46a'); lines('M-14 4C-8 6.4 8 6.4 14 4', '#c79a3e'); }
+  if (who === 4) { for (const [a, b, r] of [[-6.6, 1.6, 3.6], [-2.6, -0.6, 3.9], [2.6, -0.6, 3.9], [6.6, 1.6, 3.6]]) dot(a, b, r, '#2a1a16'); mark('M-7.6 1C-6.6-1-5-1.4-4-0.6M-1-2.6C0.4-4 2.4-3.6 3-2.2M5.6-0.4C7-1 8.4 0 8.6 1.6M-13.4 9C-12.8 7.4-11.4 7-10.4 7.8M12.6 15C13.4 13.6 13.2 12 12 11.4', '#5a3a2e', e * 0.9); mark('M-10.6 9C-12-14.4 12-14.4 10.6 9', INK, 3 + e); mark('M-10.6 9C-12-14.4 12-14.4 10.6 9', '#36b3d6', 3 - e * 0.6); both(() => { rr(x, 8, 7.4, 4.8, 9.4, 2.2); x.fillStyle = '#36b3d6'; x.fill(); x.strokeStyle = INK; x.lineWidth = e; x.stroke(); mark('M10.4 9.8L10.4 14.4', '#1f7f9c', e); }); }
+  /* sweat when things get serious */
+  if (M === 'caught' || M === 'uneasy') { const q = o.t % 1.4 / 1.4; for (const [a, b, z] of M === 'caught' ? [[11.4, 5, 0], [-12, 8, 0.5]] : [[10.8, 6, 0]]) { const u = (q + z) % 1; x.globalAlpha = Math.min(1, 3 * (1 - u)); x.save(); x.translate(a + (who === 4 ? Math.sign(a) * 5 : 0), b + (who === 1 || who === 3 ? 5 : 0) + 6 * u); art('M0-2.4C1.4-0.4 1.9 0.4 1.9 1.2C1.9 2.4 1 3 0 3C-1 3-1.9 2.4-1.9 1.2C-1.9 0.4-1.4-0.4 0-2.4Z', '#a9e1fb', '#2a6f95', e * 0.7); x.restore(); x.globalAlpha = 1; } }
+  x.restore();
+}
+/* fringes as glowing spots: mid in mm from the middle of the strip */
+function fringes(x, a, b, w, h, dy, mid, col, upto = 1) {
+  const n = 1240, m = 40, key = [dy, mid, col].join(), c = strips[key] || (strips[key] = document.createElement('canvas'));
+  if (!c.done) { c.done = 1; c.width = n; c.height = m; const g = c.getContext('2d'), im = g.createImageData(n, m); for (let j = 0, k = 0; j < m; j++) { const v = Math.exp(-((((j + 0.5) / m - 0.5) / 0.24) ** 2)); for (let i = 0; i < n; i++, k += 4) { const u = ((i + 0.5) / n - 0.5) * SPAN - mid; im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255 * v * Math.cos(Math.PI * u / dy) ** 2; } } g.putImageData(im, 0, 0); }
+  if (upto > 0) x.drawImage(c, 0, 0, n * upto, m, a, b, w * upto, h);
+}
+const strips = {};
+const spots = { x: [], y: 0 };
+function draw(dt, now) {
+  const { x, W, H } = simFit($('c4'), 0.75, 1.05, 680), nar = W < 600, r = R, head = nar ? 28 : 38, pad = nar ? 8 : 26, cardH = nar ? 24 : 32, top = head + 6, pw = W - 2 * pad, ph = nar ? H * 0.19 : H * 0.17, rh = nar ? 36 : 44, th = nar ? 40 : 54, py = top + cardH + (nar ? 5 : 10), ry = py + ph + 2, ty = ry + rh + (nar ? 5 : 9), y1 = ty + th + (nar ? 11 : 17), floor = nar ? 24 : 32, n = 5, cw = W / n, sill = H - floor, name = q => WHO[q][0], V = { W, H, y1, top, floor, nar, sill }, mm = pw / SPAN, X = m => W / 2 + m * mm;
+  if (K.st !== 'look') K.t += dt; K.ruler = +$('gr').value - 12; V.k = Math.min((sill - y1 - 8) / 114, cw / 64); V.crown = sill - 89 * V.k; Game.put(x, Game.sheet(x, 'room', 'r', W, H, g => room(g, V)), 0, 0);
+  /* the evidence card and the photo */
+  const wet = r.n > 1, g = nar ? wet ? 13 : 14 : 16, brief = nar && wet, cards = [r.slits ? `${brief ? '' : 'Laser: '}λ = ${r.lam} nm` : `${brief ? '' : 'Slits: '}d = ${f(r.d, 2)} mm`, `${brief ? '' : 'Screen: '}L = ${f(r.L, 1)} m`, ...(wet ? [`Water: n = ${f(r.n, 2)}`] : [])], paper = (a, b, w, h, c) => { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, b + 3, w, h); x.fillStyle = c; x.fillRect(a, b, w, h); x.strokeStyle = INK; x.lineWidth = 1; x.strokeRect(a, b, w, h); };
+  { const gp = brief ? 6 : 12, ws = cards.map(t => width(x, t, g, 800) + (brief ? 29 : 34)), a = W / 2 - (ws.reduce((p, q) => p + q, 0) + gp * (ws.length - 1)) / 2; let l = a; cards.forEach((t, i) => { const w = ws[i]; paper(l, top, w, cardH, i === 2 ? '#bfe3f2' : '#f3e3a8'); txt(x, t, l + w / 2 + 6, top + cardH / 2 + 1, { a: 'center', s: g, w: 800, c: '#2a1c10' }); pin(x, l + 11, top + cardH / 2, i === 2 ? '#3f8fd8' : undefined); l += w + gp; }); if (a > (wet ? 90 : 150)) { if (wet) tank(x, a / 2 + 4, top + cardH / 2 + 2, 0.95); else clue(x, a / 2 + 4, top + cardH / 2 + 2, 0.95, 0); clue(x, W - a / 2 - 4, top + cardH / 2 + 2, 0.95, 1); } }
+  paper(pad - 4, py - 4, pw + 8, ph + 4, '#e8e8e4'); Game.put(x, Game.sheet(x, 'photo', [r.lam, r.d, r.L, r.mid, r.n, r.dark].join(), pw, ph, c => { c.fillStyle = '#101112'; c.fillRect(0, 0, pw, ph); fringes(c, 0, ph * 0.06, pw, ph * 0.88, r.dy, r.mid, [244, 244, 240]); const q = rand(97); for (let i = 0; i < pw * ph / 26; i++) { c.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.16)'; c.fillRect(q() * pw, q() * ph, 1.4, 1.4); } if (wet) bubbles(c, pw, ph, 53, 'rgba(235,240,240,.55)'); if (r.dark) coffee(c, pw, ph, r, nar); }), pad, py); txt(x, 'CAMERA 2', pad + 8, py + (nar ? 9 : 12), { s: nar ? 10.5 : 12, w: 700, c: r.dark ? '#f1e4d3' : '#c9c9c4' }); { const on = Math.sin(now * 4) > 0; disc(x, pad + pw - 11, py + (nar ? 9 : 12), nar ? 3 : 4, on ? '#d8d8d4' : '#77777a', null); }
+  /* the ruler lies just under the photo. Its marks and the fringes share one scale */
+  Drag.lit(x, 'gr', x => { x.save(); x.beginPath(); x.rect(0, ry - 2, W, rh + 8); x.clip(); const a = X(K.ruler - 40), b = X(K.ruler + 40); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a + 3, ry + 3, b - a, rh); x.fillStyle = '#e5c078'; x.fillRect(a, ry, b - a, rh); x.strokeStyle = INK; x.lineWidth = 1.3; x.strokeRect(a, ry, b - a, rh); x.fillStyle = '#cfa65c'; x.fillRect(a, ry + rh - 5, b - a, 4); x.beginPath(); for (let m = 0; m <= 80; m++) { const p = X(K.ruler - 40 + m); x.moveTo(p, ry); x.lineTo(p, ry + (m % 10 === 0 ? rh * 0.42 : m % 5 === 0 ? rh * 0.32 : rh * 0.19)); } x.strokeStyle = '#2a1c10'; x.lineWidth = nar ? 1 : 1.3; x.stroke(); for (let m = 0; m <= 80; m += 10) if (Math.abs(X(K.ruler - 40 + m) - W / 2) < W / 2 - (nar ? 22 : 26)) txt(x, m + ' mm', X(K.ruler - 40 + m), ry + rh * 0.65, { a: 'center', s: nar ? 12.5 : 14.5, w: 800, c: '#2a1c10' }); x.restore(); });
+  Drag.show(x, [{ own: true, key: 'gr', x: X(K.ruler), y: ry + rh / 2, box: [Math.max(0, X(K.ruler - 40)), ry, Math.min(W, X(K.ruler + 40)) - Math.max(0, X(K.ruler - 40)), rh], at: [W / 2, ry + rh + 1], gap: 14, how: 'ew', set: { gr: a => (a - W / 2) / mm + 12 } }]);
+  /* the test: the suspect's laser through the same slits */
+  paper(pad - 4, ty, pw + 8, th, wet ? '#0a2431' : '#0b0b0d'); if (wet) { x.save(); x.beginPath(); x.rect(pad - 3, ty + 1, pw + 6, th - 2); x.clip(); x.translate(pad, ty); bubbles(x, pw, th, 67, 'rgba(150,215,240,.5)'); x.restore(); } if (K.st === 'look') txt(x, `Test shot: the suspect’s ${r.slits ? 'slits, same laser' : 'laser, same slits'}, same ${wet ? 'water' : 'screen'}`, W / 2, ty + th / 2 + 1, { a: 'center', s: nar ? 12 : 14.5, w: 600, c: wet ? '#9cc3d2' : '#8d8f98' }); else { const l = r.set[K.pick], c = Kit.pure(r.slits ? r.lam : l).match(/\d+/g).map(Number); x.save(); x.beginPath(); x.rect(pad, ty + 1, pw, th - 2); x.clip(); fringes(x, pad, ty + 1, pw, th - 2, shot(r, l), r.mid, c.map(v => Math.min(255, v + 25)), clamp(K.t / 0.9, 0, 1)); x.restore(); if (K.st === 'done') { /* thin marks where the photo's bright fringes are, or the two dark ones that you can see */ for (const k of r.dark ? [0.5 - r.dark, r.dark - 0.5] : Array.from({ length: 17 }, (_, i) => i - 8)) { const p = X(r.mid + k * r.dy); if (p > pad && p < W - pad) line(x, [[p, ty - (nar ? 3 : 5)], [p, ty + (nar ? 5 : 8)]], '#fff', 2, []); } } }
+  /* the line-up: each stands behind the sill and holds a board with the wavelength of the laser they own */
+  const on = K.pick, ls = V.k * 11 < 13 ? 13 : Math.min(26, V.k * 11), bw = width(x, '532 nm', ls, 800) + ls * (nar ? 1.35 : 1.5), tall = Math.max(ls * 1.45, 17); spots.y = y1; spots.w = cw; const low = [5, 0, 1.5, 3, 7];
+  if (on >= 0) { x.fillStyle = '#71849d'; x.fillRect(cw * on, y1 + 7, cw, sill - y1 - 7); }
+  r.set.forEach((l, i) => {
+    const w = r.who[i], c = cw * (i + 0.5), gone = K.out.includes(i), done = K.st === 'done', mine = i === on, guilty = done && K.won, still = Kit.reduce;
+    /* the one who is tested gets nervous, then is caught or relieved. When someone is caught, the others look over */
+    const mood = mine && K.st === 'test' ? 'uneasy' : mine && guilty ? 'caught' : mine && done ? 'glad' : guilty ? (w % 2 ? 'gasp' : 'sly') : gone ? 'glad' : 'flat', look = mine && K.st === 'test' ? [Math.sin(now * 5), -0.8] : guilty && !mine ? [on < i ? -1 : 1, 0.2] : !mine && on >= 0 && K.st === 'test' ? [on < i ? -1 : 1, 0.3] : [still ? 0 : 0.8 * Math.round(Math.sin(now * 0.45 + w * 2.1)), 0];
+    const blink = !still && (now * 0.31 + w * 0.37) % 1 < 0.035, shake = mine && guilty && !still ? Math.sin(now * 38) * 0.5 * V.k * clamp(1.6 - (K.t - K.end), 0, 1) : 0;
+    x.save(); x.beginPath(); x.rect(cw * i, y1 + 2, cw, sill - y1 - 2); x.clip(); suspect(x, c + shake, V.crown + low[w] * V.k, V.k, w, { mood: gone && mine && !done ? 'flat' : mood, look, blink, half: bw / 2 / V.k, by: 67 - low[w], tip: nar ? 0.78 : 1, tall: tall / V.k, t: now, duck: mine && guilty ? 1.4 : 0 });
+    txt(x, show2(r, l), c + shake, V.crown + 67 * V.k + 1, { a: 'center', s: ls * (r.slits ? 0.88 : 1), w: 800, c: '#1a1410' }); x.restore();
+    if (gone && !mine) { x.fillStyle = 'rgba(70,83,101,.62)'; x.fillRect(cw * i, y1 + 7, cw, sill - y1 - 7); }
+    /* the name plate */
+    const ps = nar ? 12.5 : 15, pw2 = Math.min(cw - 6, Math.max(cw * 0.62, width(x, 'Gardener', ps, 700) + 14)), ph3 = floor - (nar ? 8 : 10), pb = sill + (nar ? 4 : 5) + ph3 / 2, hot = mine && !gone; rr(x, c - pw2 / 2, pb - ph3 / 2, pw2, ph3, 4); x.fillStyle = hot ? '#ffd45e' : '#39434f'; x.fill(); x.strokeStyle = hot ? INK : '#566273'; x.lineWidth = 1.2; x.stroke(); txt(x, gone ? 'cleared' : name(w), c, pb + 1, { a: 'center', s: ps, w: 700, c: hot ? '#1a1410' : gone ? '#9be8b4' : '#e3e8f0' });
+  });
+  if (K.st === 'test' && K.t > 1.3) over(); Game.banner(x, W, nar);
+  const out = [r.slits ? ['Wavelength λ' + (wet ? ' in air' : ''), unit(r.lam, 'nm')] : ['Slit separation d', unit(f(r.d, 2), 'mm')], ['Slits to screen, L', unit(f(r.L, 1), 'm')], ...(wet ? [['Index of water, n', f(r.n, 2)]] : [])]; if (K.st === 'done') out.push(['Δy of your test shot', unit(f(shot(r, r.set[K.pick]), 2), 'mm')]); if (K.st === 'done' && K.won) out.push(['Δy in the photo', unit(f(r.dy, 2), 'mm')]); tiles($('gout'), out, 'Δy = Lλ / d');
+}
+$('c4').addEventListener('click', e => { if (!Game.on || K.st === 'test' || (K.st === 'done' && K.won)) return; const b = $('c4').getBoundingClientRect(), k = spots.w * 5 / b.width, i = Math.floor((e.clientX - b.left) * k / spots.w); if ((e.clientY - b.top) * k > spots.y && i >= 0 && i < 5) choose(i); });
+start(0); Game.setup({ canvas: 'c4', aria: 'A black and white photo of a row of bright fringes above a ruler, and five suspects who each hold a board with the wavelength of their laser or the distance between their slits.', draw });
+window.GameTest = { K, get R() { return R; }, get LV() { return LV; }, shot, start, fresh, go, choose, LASERS, SLITS, show() { choose(R.set.indexOf(R.own)); go(); } };
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'yd', from: 0.15, to: 0.30, base: { yl: 600, yL: 2 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The slits move apart, from 0.150 mm to 0.300 mm.' },
+    { control: 'yl', from: 450, to: 650, base: { yd: 0.2, yL: 2 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The light goes from 450 nm to 650 nm.' },
+    { control: 'yL', from: 1.5, to: 3, base: { yd: 0.2, yl: 600 }, read: 'Δy', name: 'the fringe spacing Δy', say: 'The screen moves back, from 1.5 m to 3.0 m.' },
+  ],
+  mystery: { control: 'yl', name: 'the wavelength λ', unit: 'nm', min: 420, max: 680, hide: ['Δy', 'λ'], how: 'Measure Δy on the ruler, bright to bright, and use it to work out λ. Measure across several fringes and divide.' },
+  real: { 'Δy': 0.02 },
+  table: { read: ['Δy'], skip: ['gr'] },
+});
+</script>
+</body>
+</html>
