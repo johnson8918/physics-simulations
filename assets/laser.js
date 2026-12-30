@@ -83,7 +83,7 @@ const LaserHeist = (() => {
 
   /* ---------- the controls */
   const val = () => +$('ga').value, mood = m => { if (G.mood !== m) { G.mood = m; G.mt = 0; } };
-  function ready() { Object.assign(G, { st: 'set', t: 0, end: 0, F: null, won: false }); mood('wait'); Sfx.cut(); $('ggo').disabled = false; $('ggo').textContent = 'Laser on'; Game.say(`Lock ${G.n + 1} of 5: ${HEAD[G.n]}`); }
+  function ready() { Object.assign(G, { st: 'set', t: 0, end: 0, F: null, won: false }); mood('wait'); Sfx.cut(); if (Dog.on) Dog.off = Math.min(Dog.off, Dog.T); $('ggo').disabled = false; $('ggo').textContent = 'Laser on'; Game.say(`Lock ${G.n + 1} of 5: ${HEAD[G.n]}`); }
   function start(n) {
     const old = G.r; G.st = 'set'; G.n = n; const r = G.r = Heist.deal(n, Game.rnd, old), [lo, hi, st] = Heist.SPAN[n], e = $('ga'); document.querySelectorAll('#gseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === n));
     e.min = lo; e.max = hi; e.step = st; e.dataset.unit = n === 2 ? '' : '°'; $('gal').innerHTML = CTL[n]; Game.set('ga', n === 2 ? 1.33 : n === 4 ? 40 : n === 3 ? 15 : 5); set($('gnote'), NOTE[n](r)); tiles(); ready();
@@ -95,11 +95,11 @@ const LaserHeist = (() => {
   }
   function go() {
     if (G.st === 'fly') return; if (G.st === 'over') return G.won ? start((G.n + 1) % 5) : ready();
-    const F = G.F = Heist.fire(G.r, val()); G.st = 'fly'; G.t = 0; $('ggo').disabled = true; Game.say(''); mood('watch'); Sfx.play('toggle', { k: 0.8 }); const L = F.path; let s = 0; G.at = [0]; for (let i = 1; i < L.length; i++) { s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); G.at.push(s); } G.len = s;
+    const F = G.F = Heist.fire(G.r, val()); G.st = 'fly'; G.t = 0; $('ggo').disabled = true; Game.say(''); mood('watch'); Sfx.play('toggle', { k: 0.8 }); const L = F.path; let s = 0; G.at = [0]; for (let i = 1; i < L.length; i++) { s += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); G.at.push(s); } G.len = s; aim(F);
   }
   function finish() {
-    const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New heist' : 'Next level' : 'Try again'; mood(won ? G.n === 4 ? 'final' : 'win' : 'miss'); if (won && G.n === 4) window.Over && Over.end({ won, after: 4.6 });
-    Sfx.play(won ? 'clunk' : F.k === 'low' ? 'bark' : 'buzzer', { gain: won ? 0.9 : F.k === 'low' ? 0.6 : 0.35 }); if (won && G.n === 4) Sfx.play('claps', { gain: 0.6 }); const a = Heist.R3(val()), slip = !won && Heist.slips(G.r).find(([, v]) => Math.abs(Heist.R3(v) / a - 1) < 0.005); let t = won ? YES[G.n] : missed(F);
+    const F = G.F, won = G.won = F.k === 'win'; G.st = 'over'; G.end = 0; Game.done(won); $('ggo').disabled = false; $('ggo').textContent = won ? G.n === 4 ? 'New heist' : 'Next level' : 'Try again'; mood(won ? G.n === 4 ? 'final' : 'win' : F.dog ? 'dot' : 'miss'); if (F.dog) Object.assign(Dog, { on: F.dog, T: 0, off: OFF, said: 0 }); if (won && G.n === 4) window.Over && Over.end({ won, after: 4.6 });
+    if (!F.dog) Sfx.play(won ? 'clunk' : F.k === 'low' ? 'bark' : 'buzzer', { gain: won ? 0.9 : F.k === 'low' ? 0.6 : 0.35 }); if (won && G.n === 4) Sfx.play('claps', { gain: 0.6 }); const a = Heist.R3(val()), slip = !won && Heist.slips(G.r).find(([, v]) => Math.abs(Heist.R3(v) / a - 1) < 0.005); let t = won ? YES[G.n] : F.dog ? 'The dog found the dot! ' + found(F) : missed(F);
     const h = slip && HINT[slip[0]] && HINT[slip[0]][G.n]; if (h) t += ' ' + h; Game.say(t, won ? 'win' : 'miss');
   }
 
@@ -165,41 +165,30 @@ const LaserHeist = (() => {
   /* the laser: its front at (a, b), pointing along g (canvas angle) */
   function laser(x, a, b, g, z, on, legs) {
     if (legs) { const c = [a - Math.cos(g) * z * 1.7, b - Math.sin(g) * z * 1.7]; for (const d of [-1, 0, 1]) { line(x, [c, [c[0] + d * z * 1.2, legs]], '#0b0f26', z * 0.42); line(x, [c, [c[0] + d * z * 1.2, legs]], '#8592ad', z * 0.2); } }
-    x.save(); x.translate(a, b); x.rotate(g); box(x, -z * 3.2, -z * 0.72, z * 2.75, z * 1.44, z * 0.3, '#2c6fd6', WH, 1.8); box(x, -z * 2.9, -z * 0.5, z * 1.6, z * 0.32, z * 0.12, '#7fb2ff', null); box(x, -z * 0.55, -z * 0.5, z * 0.6, z, z * 0.12, '#c9d3e4', WH, 1.6); oval(x, -z * 1, z * 0.12, z * 0.2, z * 0.2, on ? RED : '#5a2733', WH, 1.1); x.restore();
+    x.save(); x.translate(a, b); x.rotate(g); box(x, -z * 3.2, -z * 0.72, z * 2.75, z * 1.44, z * 0.3, '#2c6fd6', WH, 1.8); box(x, -z * 2.9, -z * 0.5, z * 1.6, z * 0.32, z * 0.12, '#7fb2ff', null); box(x, -z * 0.55, -z * 0.5, z * 0.6, z, z * 0.12, '#c9d3e4', WH, 1.6); oval(x, -z * 1, z * 0.12, z * 0.2, z * 0.2, on && !Dog.dark ? RED : '#5a2733', WH, 1.1); x.restore();
   }
   function mirror(x, m, a, rod) { /* its shiny side looks down and to the right */ const [u, v] = P(m), l = X(0.34), w = Math.max(4, X(0.055)); if (rod) { line(x, [[u, rod], [u, v]], '#0b0f26', w * 1.5, 'butt'); line(x, [[u, rod], [u, v]], '#8592ad', w * 0.8, 'butt'); } x.save(); x.translate(u, v); x.rotate(-a * Dg); box(x, -l, -w * 1.7, 2 * l, w * 1.4, 2, '#5b67ab', '#0b0f26', 1.6); box(x, -l, -w * 0.5, 2 * l, w * 0.7, 1, '#dff3ff', '#0b0f26', 1.3); for (let i = -3; i < 4; i++) line(x, [[i * l / 3.6, -w * 1.55], [i * l / 3.6 + w * 0.6, -w * 0.6]], '#2b3364', 1.3); oval(x, 0, -w * 1, w * 0.7, w * 0.7, '#c9d3e4', '#0b0f26', 1.4); x.restore(); }
-  /* the guard dog: a German shepherd in a K9 vest, dozing at his post. z: 1 m in pixels, up: 0 asleep to 1 awake */
-  function dog(x, a, b, z, up, t) {
-    x.save(); x.translate(a, b); x.scale(z / 106, z / 106); const T = '#c98a4b', K = '#33292f', C = '#ecc48d', S = '#a5672f', V = '#22304f', IN = '#120d14', e = 2, br = Math.sin(t * 1.6) * 1.1 * (1 - up);
-    /* a rubber mat */
-    box(x, -66, -8, 134, 8, 3, '#39435f', WH, e - 0.4); line(x, [[-60, -5.500], [62, -5.500]], '#56628a', 1.3);
-    /* a bushy tail behind him. It lifts when he is awake */
-    const tail = [[48, -19], [66, mix(-17, -26, up), mix(74, 76, up), mix(-11, -35, up)]]; line(x, tail, WH, 15); line(x, tail, K, 11); line(x, [[56, -15.500 - 3 * up], [66, mix(-13, -21, up), mix(73, 74, up), mix(-8.500, -31, up)]], S, 3);
-    /* the far front leg */
-    line(x, [[-18, -16], [-46, -11.500]], WH, 13.500); line(x, [[-18, -16], [-46, -11.500]], S, 9.500);
-    /* the body: tan, with a black saddle and a paler chest */
-    const body = [[-32, -9], [-43, -26, -36, -42], [-28, -56 - br, -12, -53 - br], [8, -48 - br, 26, -45], [54, -42, 57, -20], [58, -8, 48, -8]]; poly(x, body, T, WH, e); x.save(); x.beginPath(); Ink.seq(x, body, true); x.clip(); poly(x, [[-30, -62], [62, -58], [62, -26], [46, -36, 34, -31], [10, -24, -8, -30], [-24, -38, -30, -62]], K, null); poly(x, [[-46, -8], [-46, -46], [-34, -40, -30, -26], [-28, -14, -20, -6]], C, null); x.restore(); poly(x, body, null, WH, e);
-    /* the vest */
-    const vest = [[-17, -53.500 - br], [2, -49.500 - br, 19, -46.500 - br], [23, -28, 18, -12], [4, -9, -8, -12], [-17, -30, -17, -53.500 - br]]; poly(x, vest, V, WH, e - 0.4); line(x, [[-13.500, -50 - br], [-13.500, -30, -6, -14]], YE, 1.8); line(x, [[16, -44 - br], [19.500, -28, 15.500, -14]], YE, 1.8); txt(x, 'K9', 2.500, -29.500, { s: 17, w: 800, a: 'center', c: '#fff' });
-    /* the hind leg, folded under him */
-    poly(x, [[22, -9], [19, -26, 34, -30], [53, -31, 54, -14], [53, -8, 46, -8]], T, S, 1.7); box(x, 9, -14.500, 28, 9.500, 4.700, C, WH, e - 0.4); for (const u of [14, 18.500]) line(x, [[u, -13], [u - 1, -9]], S, 1.2);
-    /* the neck, held up also in sleep, and the head, which sinks a little */
-    const hx = mix(-37, -38, up), hy = mix(-66, -78, up) + br * 0.8, neck = [[-38, -30], [-45, -44, hx - 5, hy + 10], [hx + 14, hy + 2], [mix(-16, -14, up), -58, -11, -50 - br]]; line(x, [neck[0], neck[1]], WH, e * 2); line(x, [neck[2], neck[3]], WH, e * 2); poly(x, [...neck, [-14, -34, -34, -24]], T, null); poly(x, [[hx + 14, hy + 2], neck[3], [-14, -42, -20, -44], [-22, -54, hx + 6, hy + 10]], K, null); poly(x, [[-38, -30], neck[1], [hx + 1, hy + 12], [-34, -44, -27, -28]], C, null);
-    /* the near front leg, straight out over the mat */
-    const la = [[-24, -17], [-53, -11.500]]; line(x, la, WH, 14); line(x, la, C, 10); for (const u of [-56.500, -53]) line(x, [[u, -13.500], [u - 0.6, -9]], S, 1.2);
-    /* a wide black collar with steel studs and a badge */
-    const c0 = [hx - 4, hy + 20], c1 = [hx + 9, hy + 24, hx + 20, hy + 11], cq = u => [(1 - u) ** 2 * c0[0] + 2 * u * (1 - u) * c1[0] + u * u * c1[2], (1 - u) ** 2 * c0[1] + 2 * u * (1 - u) * c1[1] + u * u * c1[3]]; line(x, [c0, c1], WH, 9.500); line(x, [c0, c1], IN, 7); for (const u of [0.42, 0.66, 0.9]) oval(x, ...cq(u), 1.6, 1.6, '#dfe6f2', null); const bd = cq(0.12); poly(x, [[bd[0] - 5, bd[1]], [bd[0], bd[1] - 3.500], [bd[0] + 5, bd[1]], [bd[0] + 5, bd[1] + 8, bd[0], bd[1] + 11], [bd[0] - 5, bd[1] + 8, bd[0] - 5, bd[1]]], YE, IN, 1.4);
-    /* the head: ears up, a long black muzzle, a shut mouth */
-    x.translate(hx, hy); x.rotate(mix(-0.2, 0.02, up)); const ear = (q, c) => { poly(x, q, K, WH, e); if (c) poly(x, c, '#b9826a', null); };
-    ear([[-6, -13], [-5, -28, -1, -38], [7, -28, 9, -14]]); 
-    const face = [[15, 9], [20, -4, 14, -13], [6, -20, -5, -17], [-11, -15, -14, -9], [-25, -7.500, -34, -4], [-38, -2, -36.500, 3], [-34, 7.500, -24, 8], [-12, 9, -6, 14], [6, 17, 15, 9]]; poly(x, face, T, WH, e); x.save(); x.beginPath(); Ink.seq(x, face, true); x.clip(); poly(x, [[-42, -9], [-16, -11], [-11, -5, -13, 0], [-15, 7, -8, 12], [-20, 18], [-42, 16]], K, null); poly(x, [[-6, -22], [16, -22], [24, -6], [12, -8, 4, -13]], K, null); poly(x, [[-10, 6], [2, 6, 10, 0], [20, 6], [12, 20], [-8, 20]], C, null); x.restore(); poly(x, face, null, WH, e * 0.7);
-    ear([[3, -12], [5, -30, 11, -41], [19, -28, 18, -9], [10, -8, 3, -12]], [[7, -14], [8, -26, 11.500, -33], [15.500, -24, 14.500, -13]]);
-    poly(x, [[-38, -2.500], [-37, -6.500, -32.500, -6], [-29.500, -5, -31, -2], [-34, 0.500, -38, -2.500]], IN, '#6b5c66', 0.9); line(x, [[-34.500, 4], [-24, 4.500, -13, mix(3, 5.500, up)]], '#a08d97', 1.5);
-    if (up < 0.5) { line(x, [[-11, -5], [-7, -2.500, -2.500, -5]], IN, 2.200); line(x, [[-10, -10], [-6, -12, -2, -11]], C, 2); } else { oval(x, -6.500, -5.500, 3.900, 3.300, '#f7b733', IN, 1.5); oval(x, -7.600, -5.400, 1.700, 2.200, IN, null); oval(x, -8.300, -6.300, 0.6, 0.6, '#fff', null); line(x, [[-12.500, -7.500], [-1, -12]], IN, 3.200); }
-    x.restore();
-    if (up < 0.5 && !reduce) for (let i = 0; i < 3; i++) { const q = (t * 0.35 + i / 3) % 1, s = (9 + 8 * q) * Math.max(0.75, z / 100); x.globalAlpha = Math.sin(q * Math.PI); txt(x, 'Z', a - z * (0.66 + 0.22 * q), b - z * (0.76 + 0.3 * q), { s, w: 800, a: 'center', c: '#cfd8ff' }); x.globalAlpha = 1; }
-    if (up > 0.5) { const s = Math.max(20, z * 0.3); Game.label(x, '!', a - z * 0.72, b - z * 1.02, { s, w: 800, c: YE, e: '#0b0f26' }); }
+  /* the guard dog is drawn in guard-dog.js. Here is what the beam does to him. on: the shot that landed on him, T: seconds since then, off: when the dot goes, dark: the laser is off again. bed: how he sleeps */
+  const Dog = { on: null, T: 0, off: 0, dark: false, at: [0, 0, 1], q: null, said: 0 }, OFF = 2.4, GD = Animals.guardDog, unitsOf = p => [(X(p[0]) - Dog.at[0]) / Dog.at[2] * 106, (Y(p[1]) - Dog.at[1]) / Dog.at[2] * 106], metres = u => [(u[0] * Dog.at[2] / 106 + Dog.at[0]) / k, (FL - u[1] * Dog.at[2] / 106 - Dog.at[1]) / k], along = (A, B, s) => [A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s];
+  /* does this shot land on him? He turns in his sleep while the light is on its way, so that it lands on his chest, his back or an ear, and never near his eyes. The physics and the answers don't know about him */
+  function aim(F) {
+    if (F.k === 'win' || F.k === 'low') return; const L = [G.n === 4 ? null : F.path, ...(F.leaks || []).map(q => q.light >= 0.25 ? q.path : null)].filter(Boolean);
+    for (const q of L) {
+      const n = q.length - 1, A = unitsOf(q[n - 1]), B = unitsOf(q[n]), beds = [GD.pose(0), GD.SNORE, GD.DOZE], h = beds.map(b => GD.hit(b, A, B)); if (!h[0]) continue; let i = h.findIndex(e => e && e[1] !== 'head'), floor = false; const low = i < 0 && !h[2]; if (i < 0 && !low) { if (!h[1] && B[0] <= -30) { i = 1; floor = true; } else i = 2; } /* floor: it lands between his paws. Otherwise on his ear, laid flat along his back */
+      const p = floor ? B : along(A, B, low ? h[0][0] : h[i][0]), d = F.dog = { zone: low ? 'ear' : i < 2 && p[0] < -20 ? 'front' : 'back', bed: beds[low ? 0 : i], path: q, A: q[n - 1], B: q[n], p, from: A, end: B, high: p[1] < -48, now: q[n] }; clip(d, d.bed); if (q === F.path) { const c = Math.hypot(d.now[0] - d.A[0], d.now[1] - d.A[1]); G.len = G.at[n] = G.at[n - 1] + c; } return;
+    }
   }
+  /* the beam ends where it meets him, a little way into his coat, whatever he does */
+  function clip(d, q) { const A = unitsOf(d.A), B = unitsOf(d.B), h = GD.hit(q, A, B), len = Math.hypot(B[0] - A[0], B[1] - A[1]); d.now = h ? metres(along(A, B, Math.min(1, h[0] + 3 / len))) : d.B; d.path[d.path.length - 1] = d.now; }
+  const found = F => G.n === 0 ? 'The mirror needs more tilt.' : G.n === 1 ? 'The beam has to bend more.' : G.n === 3 ? 'A smaller angle works.' : 'Light leaked out of the jelly: it came in too steeply.';
+  /* once a frame: his pose, the end of the beam on him, and his sounds */
+  function rouse(dt, F, there) {
+    let q = GD.pose(G.mood === 'miss' ? soft(G.mt / 0.25) : 0); const d = F && F.dog;
+    if (G.st === 'fly' && Dog.on) Dog.on = null; if (d && G.st === 'fly') q = lean(q, d.bed, soft((G.t - 0.1) / 0.45));
+    if (Dog.on) { Dog.T += dt; if (Dog.T > Dog.off + GD.LEFT) Dog.on = null; else { q = GD.dot(Dog.T, Dog.on, Dog.off, reduce); const say = (n, at, name, gain) => { if (Dog.said < n && Dog.T >= at) { Dog.said = n; Sfx.play(name, { gain }); } }; say(1, 0.35, 'hrf', 0.9); say(2, Dog.off + 0.95, 'yawn', 0.9); } }
+    Dog.dark = !!(d && G.st === 'over' && (!Dog.on || Dog.T >= Dog.off)); if (d && !Dog.dark) clip(d, q); return q;
+  }
+  const lean = (a, b, s) => { const o = { ...a }; for (const i of ['hx', 'hy', 'hr', 'e1', 'e2']) o[i] = mix(a[i], b[i], s); return o; };
   /* Mr. Li with the switch of the laser and a flashlight. The cup comes out only when the vault is open. Side view, 1.67 m tall */
   const ARM = { wait: { near: [[0.06, 0.6], [0.17, 0.63]], far: [[0.02, 0.615], [0.15, 0.545]] }, win: { near: [[-0.03, 0.635], [0.045, 0.49]], far: [[0.075, 0.645], [0.21, 0.7]] }, miss: { near: [[0.158, 0.862], [0.062, 0.998]], far: [[0.03, 0.625], [0.17, 0.575]] } };
   /* a black flashlight in the hand at (u, v). Only its glass shines: a beam of its own would look like one of the laser's */
@@ -223,12 +212,12 @@ const LaserHeist = (() => {
     else torch(x, F[0], F[1], z, tilt);
     if (m !== 'miss' || s < 0.3) { x.save(); x.translate(R[0], R[1] - 5 * z); x.scale(z, z); box(x, -4.5, -10, 9, 22, 2.5, '#2b3446', WH, 1.5); oval(x, 0.5, -6, 2.6, 2.6, G.st === 'set' ? '#7c2f3c' : RED, null); x.restore(); }
     x.save(); if (open && big && s > 0.6) { x.beginPath(); x.rect(-1e4, -1e4, 3e4, 3e4); x.rect(F[0] - z, F[1] - 12 * z, 18 * z, 24 * z); x.clip('evenodd'); } /* the fist below stands in for the open hand */
-    People.stand(x, a, b, h, 1, { li: true, top: '#262b3d', pants: '#3b4766', mood: m === 'miss' ? 'wow' : m === 'watch' ? 'flat' : 'smile', near: A.near, far: A.far, palms: big }); x.restore();
+    People.stand(x, a, b, h, 1, { li: true, top: '#262b3d', pants: '#3b4766', mood: m === 'miss' || m === 'dot' && q < OFF + 0.3 ? 'wow' : m === 'watch' ? 'flat' : 'smile', near: A.near, far: A.far, palms: big }); x.restore();
     if (big) { if (open) grip(x, [C[0] - 0.2 * z, C[1] + 0.6 * z], Math.PI / 2, z * 0.86, 3, true); else grip(x, [F[0] + 4 * z * Math.cos(tilt), F[1] + 4 * z * Math.sin(tilt)], tilt, z, 4); }
   }
   /* the beam, drawn up to s metres along its path */
   function beam(x, L, at, s, w) { const q = [P(L[0])]; for (let i = 1; i < L.length; i++) { if (s >= at[i]) q.push(P(L[i])); else { const u = clamp((s - at[i - 1]) / (at[i] - at[i - 1] || 1), 0, 1); q.push(P([mix(L[i - 1][0], L[i][0], u), mix(L[i - 1][1], L[i][1], u)])); break; } } ray(x, q, w); return q; }
-  function ray(x, q, w, weak = 1) { x.globalAlpha = 0.28 * weak; line(x, q, RED, w * 3.4); x.globalAlpha = weak; line(x, q, RED, w * 1.5); line(x, q, '#ffe3e6', w * 0.6); x.globalAlpha = 1; }
+  function ray(x, q, w, weak = 1) { if (Dog.dark) return dash(x, q, 'rgba(255,120,135,.55)'); x.globalAlpha = 0.28 * weak; line(x, q, RED, w * 3.4); x.globalAlpha = weak; line(x, q, RED, w * 1.5); line(x, q, '#ffe3e6', w * 0.6); x.globalAlpha = 1; }
   /* the same, for light that gets weaker: light[i] is what is left on the way to point i */
   function fading(x, L, at, s, w, light) { for (let i = L.length - 1; i > 0; i--) { if (s < at[i - 1]) continue; const u = clamp((s - at[i - 1]) / (at[i] - at[i - 1] || 1), 0, 1); ray(x, [P(L[i - 1]), P([mix(L[i - 1][0], L[i][0], u), mix(L[i - 1][1], L[i][1], u)])], w * (0.55 + 0.45 * light[i]), light[i] ** 0.45); } }
   /* the sensor of the last lock: a cap over the whole end of the pipe, so the beam lands on it at any height. (a, b) is the pipe's top right corner, h its height */
@@ -245,8 +234,8 @@ const LaserHeist = (() => {
   /* the words of a length stay clear of the vault where there is room */
   const clear = (a, b, edge, hw) => { const m = (a + b) / 2, l = X(edge) - hw - 4; return Math.min(m, Math.max(l, a + hw + 4)); };
   function draw(dt, time) {
-    const { x, W, H, nar } = fit($('c1'), 0.7, 1, 640), t = reduce ? 0 : time, n = G.n, r = G.r, v = val(), fs = nar ? 12.5 : 15.5, m2 = q => f(q, 2) + ' m'; k = W / (nar ? 7.55 : 8.02); FL = H - (nar ? 40 : Math.max(46, H - 5.0 * k)); G.mt += dt; $('gao').textContent = n === 2 ? f(v, 2) : f(v, 1) + '°'; const z = nar ? 5.4 : 8.4, w = nar ? 1.7 : 2.6;
-    if (G.st === 'fly' && dt) { G.t += dt; const run = Math.max(3.4, G.len / 1.7); if (G.t * run > G.len + (G.F.k === 'win' ? 0.25 : 0.05) * run) finish(); /* a miss counts as soon as the beam lands (Johnson, Dec 28) */ } else if (G.st === 'over') G.end += dt; const on = G.st !== 'set', F = on ? G.F : null, s = on ? G.st === 'over' ? 1e9 : G.t * Math.max(3.4, G.len / 1.7) : 0, there = on && s >= G.len, lit = there && F.k === 'win' && (n < 4 || G.st === 'over'); /* at the last lock the beam lands first, and then the lamp turns green */
+    const { x, W, H, nar } = fit($('c1'), 0.7, 1, 640), t = reduce ? 0 : time, n = G.n, r = G.r, v = val(), fs = nar ? 12.5 : 15.5, m2 = q => f(q, 2) + ' m'; k = W / (nar ? 7.55 : 8.02); FL = H - (nar ? 40 : Math.max(46, H - 5.0 * k)); G.mt += dt; $('gao').textContent = n === 2 ? f(v, 2) : f(v, 1) + '°'; const z = nar ? 5.4 : 8.4, w = nar ? 1.7 : 2.6; Dog.at = [X(nar ? 6.45 : 6.62), FL + (nar ? 11 : 20), X(1) * (nar ? 1.02 : 0.9)];
+    if (G.st === 'fly' && dt) { G.t += dt; const run = Math.max(3.4, G.len / 1.7); if (G.t * run > G.len + (G.F.k === 'win' ? 0.25 : 0.05) * run) finish(); /* a miss counts as soon as the beam lands (Johnson, Dec 28) */ } else if (G.st === 'over') G.end += dt; const on = G.st !== 'set', F = on ? G.F : null, s = on ? G.st === 'over' ? 1e9 : G.t * Math.max(3.4, G.len / 1.7) : 0, there = on && s >= G.len, dogq = rouse(dt, F, there), lit = there && F.k === 'win' && (n < 4 || G.st === 'over'); /* at the last lock the beam lands first, and then the lamp turns green */
     const open = G.mood === 'final' ? soft((G.mt - 0.5) / 1.1) : 0; room(x, W, H, nar, n); vault(x, G.n + (lit && (n < 4 || G.end > 0.45) ? 1 : 0), open, t, nar);
     const man0 = { 0: r.d === undefined ? 0 : DOOR.x - r.d - 1.0, 1: DOOR.x - r.d - 2.35, 2: 0.6, 3: 1.05, 4: 1.2 }[n], mx = clamp(man0, 0.55, 3.2), cable = (a, b) => { /* a sensor on the floor is wired to the vault */ line(x, [P([a, 0.05]), P([a + 0.3, 0.02]), P([DOOR.x - 0.9, 0.02]), P([DOOR.x - 0.9, 0.62])], '#0b0f26', nar ? 3.6 : 5); line(x, [P([a, 0.05]), P([a + 0.3, 0.02]), P([DOOR.x - 0.9, 0.02]), P([DOOR.x - 0.9, 0.62])], '#e0762f', nar ? 1.8 : 2.6); };
     if (n === 0) {
@@ -265,7 +254,7 @@ const LaserHeist = (() => {
     if (n === 3) {
       const c = P([HALF.x, HALF.y]), R = X(HALF.r), L = [HALF.x - 1.35 * Heist.sin(v), HALF.y - 1.35 * Heist.cos(v)], q = Heist.lands(r), a = P([HALF.x + 1.15, CEIL]), alarm = there && F.k === 'leak', bl = alarm && Math.sin(time * 14) > 0; cable(q, 0); box(x, c[0] - X(0.05), c[1] + R * 0.97, X(0.1), FL - c[1] - R * 0.97, 1, '#5b67ab', '#0b0f26', 1.6); box(x, c[0] - X(0.28), FL - X(0.07), X(0.56), X(0.07), 2, '#5b67ab', '#0b0f26', 1.6); rail(x, c, X(1.55), Math.PI / 2 + 0.12, Math.PI / 2 + 1.15, nar); line(x, [[c[0], c[1] + X(1.55)], [c[0] - X(1.55) * Math.sin(0.12), c[1] + X(1.55) * Math.cos(0.12)]], '#4a5596', nar ? 3 : 4.5); half(x, c, R, 0);
       dash(x, [[c[0], c[1] - X(0.6)], [c[0], c[1] + R]]); if (alarm) { x.globalAlpha = 0.16; poly(x, [a, [a[0] - X(1.6), Y(1)], [a[0] + X(1.6), Y(1)]], RED, null); x.globalAlpha = 1; } box(x, a[0] - X(0.2), a[1], X(0.4), X(0.12), 3, '#c9d3e4', '#0b0f26', 1.6); oval(x, a[0], a[1] + X(0.15), X(0.1), X(0.1), bl ? '#ffb3bb' : alarm ? RED : '#7c2f3c', '#0b0f26', 1.6); if (!nar || !on) Game.label(x, 'Light alarm', a[0] + X(0.3), a[1] + X(0.2), { s: fs - 1, w: 700, a: 'left', c: '#ffb3bb', e: 'rgba(11,15,38,.92)' });
-      sensor(x, X(q), Y(0.05), z * 0.75, Math.PI / 2, lit, t); if (on) { if (there && F.leak) ray(x, F.leak.map(P), w * 0.85, 0.85); if (F.k === 'leak') fading(x, F.path, G.at, s, w, [1, 1, 0.3]); else beam(x, F.path, G.at, s, w); if (there && F.k === 'over') spot(x, P(F.path[2]), z * 0.7, time); } laser(x, X(L[0]), Y(L[1]), -(90 - v) * Dg, z, on); if (v > 2) { angle(x, c, Math.PI / 2, Math.PI / 2 + v * Dg, R * 0.66, '', {}); Game.label(x, f(v, 1) + '°', c[0] - (nar ? 7 : 11) - (v < 38 ? (R + (nar ? 18 : 24)) * Heist.tan(v) : 0), c[1] + R + (nar ? 11 : 16), { s: fs, w: 750, c: YE, a: 'right', e: 'rgba(11,15,38,.92)' }); } if (there && F.k === 'leak') angle(x, c, -Math.PI / 2, -Math.PI / 2 + F.out * Dg, X(0.45), f(F.out, 1) + '°', { s: fs, d: nar ? 18 : 24, c: '#ffb3bb' }); Game.label(x, `n = ${f(r.g, 2)}`, c[0] + R + (nar ? 6 : 10), c[1] + (nar ? 9 : 14), { s: fs, w: 750, c: '#bfe9ff', a: 'left', e: 'rgba(11,15,38,.92)' });
+      sensor(x, X(q), Y(0.05), z * 0.75, Math.PI / 2, lit, t); if (on) { if (there && F.leak) ray(x, F.leak.map(P), w * 0.85, 0.85); if (F.k === 'leak') fading(x, F.path, G.at, s, w, [1, 1, 0.3]); else beam(x, F.path, G.at, s, w); if (there && F.k === 'over' && !F.dog) spot(x, P(F.path[2]), z * 0.7, time); } laser(x, X(L[0]), Y(L[1]), -(90 - v) * Dg, z, on); if (v > 2) { angle(x, c, Math.PI / 2, Math.PI / 2 + v * Dg, R * 0.66, '', {}); Game.label(x, f(v, 1) + '°', c[0] - (nar ? 7 : 11) - (v < 38 ? (R + (nar ? 18 : 24)) * Heist.tan(v) : 0), c[1] + R + (nar ? 11 : 16), { s: fs, w: 750, c: YE, a: 'right', e: 'rgba(11,15,38,.92)' }); } if (there && F.k === 'leak') angle(x, c, -Math.PI / 2, -Math.PI / 2 + F.out * Dg, X(0.45), f(F.out, 1) + '°', { s: fs, d: nar ? 18 : 24, c: '#ffb3bb' }); Game.label(x, `n = ${f(r.g, 2)}`, c[0] + R + (nar ? 6 : 10), c[1] + (nar ? 9 : 14), { s: fs, w: 750, c: '#bfe9ff', a: 'left', e: 'rgba(11,15,38,.92)' });
     }
     if (n === 4) {
       const i = 90 - 2 * v, m = [PIPE.x0 - PIPE.gap, PIPE.y + PIPE.gap * Heist.tan(i)], c = P(m), a = P([PIPE.x0, PIPE.y + PIPE.h / 2]), b = P([PIPE.x1, PIPE.y - PIPE.h / 2]), j = [m[0], 0.8]; for (const u of [PIPE.x0 + 0.9, PIPE.x1 - 0.9]) { line(x, [[X(u), Y(CEIL)], [X(u), a[1]]], '#0b0f26', 4); line(x, [[X(u), Y(CEIL)], [X(u), a[1]]], '#8592ad', 2); }
@@ -277,8 +266,8 @@ const LaserHeist = (() => {
       laser(x, X(j[0]), Y(j[1]), -Math.PI / 2, z, on && !seen, FL); mirror(x, m, v, Y(CEIL)); dash(x, [c, [c[0] + X(0.62), c[1]]]); angle(x, c, 0, -v * Dg, X(0.5), f(v, 1) + '°', { s: fs, d: nar ? 17 : 22, y: v > 30 ? nar ? -5 : -6 : 0 }); dash(x, [[a[0] - X(0.35), (a[1] + b[1]) / 2], [a[0] + X(0.55), (a[1] + b[1]) / 2]]); if (!open) Game.label(x, `Jelly, n = ${f(r.g, 2)}`, (a[0] + b[0]) / 2, b[1] + (nar ? 12 : 17), { s: fs, w: 750, c: '#ffc3dc', e: 'rgba(11,15,38,.92)' });
       if (there && F.i > 3) angle(x, [a[0], (a[1] + b[1]) / 2], Math.PI, Math.PI + F.i * Dg, X(0.3), '', { c: '#ffd0d4' }), Game.label(x, f(F.i, 1) + '°', c[0] - (nar ? 6 : 9), (a[1] + b[1]) / 2 - X(0.13), { s: fs - 1, w: 750, c: '#ffd0d4', a: 'right', e: 'rgba(11,15,38,.92)' });
     }
-    if (there && (n < 2) && F.k !== 'win') spot(x, P(F.path[2]), z * 0.7, time);
-    man(x, X(mx), FL + (nar ? 5 : 9), X(1.67), G.mood, G.mt, t); dog(x, X(nar ? 6.45 : 6.62), FL + (nar ? 11 : 20), X(1) * (nar ? 1.02 : 0.9), G.mood === 'miss' ? soft(G.mt / 0.25) : 0, t);
+    if (there && (n < 2) && F.k !== 'win' && !F.dog) spot(x, P(F.path[2]), z * 0.7, time);
+    man(x, X(mx), FL + (nar ? 5 : 9), X(1.67), G.mood, G.mt, t); Animals.guardDog.draw(x, ...Dog.at, dogq, t); if (there && F.dog && !Dog.dark) spot(x, P(F.dog.now), z * 0.62, 0);
     if (G.mood === 'final' && G.mt > 1.7) Ink.say(x, 'Hello, beautiful.', X(mx) + X(0.1), FL - X(1.66), W, H, { side: 0, s: nar ? 13 : 16, top: 50, gap: 10 }); Game.banner(x, W, nar);
     function sensorDoor(e, o, l) { if (!o) sensor(x, e[0], e[1], z * 0.8, 0, l, t); }
   }
@@ -292,7 +281,7 @@ const LaserHeist = (() => {
   }
   function setup() {
     $('gseg').querySelectorAll('button').forEach(b => { b.onclick = () => start(+b.dataset.v); }); $('ggo').onclick = go; $('gnew').onclick = () => { if (G.st !== 'fly') start(G.n); }; $('ga').addEventListener('input', () => { if (G.st === 'over' && !G.won) ready(); });
-    Sfx.use('toggle', 'clunk', 'buzzer', 'claps', 'bark'); start(0); Game.setup({ canvas: 'c1', aria: 'A museum at night. Mr. Li has a laser, a guard dog sleeps, and a vault door has sensors that the laser beam must reach.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
+    Sfx.use('toggle', 'clunk', 'buzzer', 'claps', 'bark', 'hrf', 'yawn'); start(0); Game.setup({ canvas: 'c1', aria: 'A museum at night. Mr. Li has a laser, a guard dog sleeps, and a vault door has sensors that the laser beam must reach.', draw, leave() { Sfx.cut(); if (G.st !== 'set') ready(); } });
   }
   return { G, setup, start, go, ready, draw, man };
 })();
