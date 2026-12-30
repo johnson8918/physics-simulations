@@ -112,7 +112,7 @@ const round = (g, a, b, h, c, trunk) => { g.strokeStyle = trunk; g.lineCap = 'ro
 /* ====================================================================== the sounds */
 /* No sound from the jet can reach him before its cone does. So there is nothing to hear as it passes overhead, then a double boom at the very moment the cone's edge
    gets to him, and only then the roar of the jet, already far past him and falling in pitch. They come from sound.js, and its button turns them on.
-   sonic: the boom. An abrupt jump of the air pressure at the jet's nose and another at its tail, then the echo off the hills. Deep, with overtones up to about 600 Hz so that a phone can play it
+   The boom and the roar are the real sonic boom and the real F-16 of the Simulation tab (Johnson, Dec 30)
    mug: the mug dancing on the table, one tap each time that it lands in the picture. lid: the lid going on */
 const FX = typeof Sfx !== 'undefined' && Sfx.bank ? Sfx : null, HOP = Math.PI / 26;
 if (FX) {
@@ -120,26 +120,23 @@ if (FX) {
   /* noise under hi hertz, which glides to hi1, and over about lo */
   const air = (o, R, at, lo, hi, hi1, g, up, d, a, rnd) => { let p = 0, q = 0, l = 0; const m0 = 1 - Math.exp(-TAU * lo / R); for (let i = Math.round(at * R), n = 0; i < o.length && n < 8 * d * R; i++, n++) { const t = n / R, h = hi1 + (hi - hi1) * Math.exp(-t / g), m = 1 - Math.exp(-TAU * h / R); p += m * (rnd() - p); q += m * (p - q); l += m0 * (q - l); o[i] += a * Math.sqrt(R / (4 * h)) * (q - l) * (t < up ? Math.sin(t / up * Math.PI / 2) : Math.exp(-(t - up) / d)); } };
   Object.assign(FX.bank, {
-    sonic: { s: 2.3, top: 0.44, one: 1, soft: 1, make(o, R, k, rnd) {
-      for (const [at, a, z] of [[0, 1, 1], [0.17, 0.95, 1.08]]) { note(o, R, at, 138 * z, 58, 0.06, 0.004, 0.085, 1.05 * a); note(o, R, at, 300 * z, 150, 0.05, 0.003, 0.07, 0.9 * a); note(o, R, at, 540 * z, 290, 0.045, 0.003, 0.05, 0.62 * a); air(o, R, at, 150, 1700, 480, 0.05, 0.003, 0.055, 1.5 * a, rnd); }
-      for (let i = 0; i < o.length; i++) o[i] = Math.tanh(1.5 * o[i]);
-      air(o, R, 0.2, 80, 520, 320, 0.4, 0.12, 0.4, 0.34, rnd); air(o, R, 0.72, 90, 420, 260, 0.3, 0.09, 0.3, 0.17, rnd); } },
     mug: { s: 0.8, top: 0.17, one: 1, soft: 1, make(o, R, k, rnd) { for (let n = 1; n < 6; n++) { const at = n * HOP, a = Math.exp(-3.2 * at) * (1 + 0.25 * rnd()), z = 1 + 0.03 * rnd(); for (const [f, d, b] of [[540, 0.014, 0.8], [1240, 0.017, 0.7], [2480, 0.012, 0.4], [3950, 0.007, 0.16]]) note(o, R, at, f * z, f * z, 1, 0.0006, d, a * b); air(o, R, at, 500, 2600, 2600, 1, 0.0005, 0.006, 0.7 * a, rnd); } } },
     lid: { s: 0.16, top: 0.16, one: 1, soft: 1, make(o, R, k, rnd) { for (const [f, d, b] of [[390, 0.016, 0.9], [820, 0.013, 0.7], [1730, 0.008, 0.35]]) note(o, R, 0, f, f, 1, 0.0008, d, b); air(o, R, 0, 400, 2400, 2400, 1, 0.0006, 0.007, 0.8, rnd); } },
   });
-  FX.use('sonic', 'jet', 'mug', 'lid', 'splat', 'ding', 'bark');
+  FX.use('aircraftboom', 'f16', 'f16up', 'mug', 'lid', 'splat', 'ding', 'bark');
 }
 /* called for every frame of the flight. now: seconds of the flight, rate: how much faster it is shown, since: seconds that are seen after the boom */
 function sounds(r, now, since, rate) {
   if (!FX) return; const lidOn = J.lid === null ? 9 : (J.lid - (J.hold || HOLD) - now) / rate;
   if (r.n === 1 && J.lid !== null) FX.soon('alarm', 'ding', lidOn - 0.1, { gain: 0.6 }); /* the lid alarm */
   if (J.lid !== null) FX.soon('lid', 'lid', lidOn);
-  FX.soon('sonic', 'sonic', -since); if (!reduce) FX.soon('mug', 'mug', -since, { gain: J.won ? 0.6 : 1, rate: 1 });
+  FX.soon('sonic', 'aircraftboom', -since); if (!reduce) FX.soon('mug', 'mug', -since, { gain: J.won ? 0.6 : 1, rate: 1 });
   /* the coffee comes down on the table when its drops do */
   if (!J.won) { FX.soon('spill', 'splat', 0.4 - since, { k: 0.8 }); FX.soon('drips', 'splat', 0.5 - since, { k: 0.3, rate: 1.3, gain: 0.6 }); }
   if (since > 0) { /* what he hears now left the jet at t, on its way out: the later of the two moments that fit. Its pitch is changed by 1 / |1 - M cos a| */
     const v = r.v, c = r.sv, T = now - r.d / v, M = v / c, t = (c * c * T - Math.sqrt(r.h * r.h * (c * c - v * v) + v * v * c * c * T * T)) / (c * c - v * v), R = Math.hypot(r.h, v * t), f1 = 1 / Math.abs(1 + M * v * t / R);
-    J.roar = { pitch: f1, level: Math.min(1, ease(since / 0.4) * 1.4 * (r.h / R) * Math.exp(-((since / 2) ** 1.5))) }; FX.hold('jet', J.roar.level, clamp(1.35 * f1, 0.5, 1.8));
+    J.roar = { pitch: f1, level: 0.8 * ease((since - 0.1) / 0.45) * Math.pow(r.h / R, 0.8) * clamp((20 - f1) / 8, 0, 1) / Math.sqrt(Math.max(1, f1 / 2.2)) * Math.exp(-((since / 3) ** 2)) };
+    const hi = clamp(f1 - 3, 0, 1); if (hi < 1) FX.hold('f16', J.roar.level * (1 - hi), f1); if (hi > 0) FX.hold('f16up', J.roar.level * hi, Math.min(4, f1 / 4));
   }
 }
 /* a dog hears the boom when the cone's edge gets to where it stands, u seconds ago, and is startled: a jump, then two barks. Its mouth moves with the recording */
@@ -176,8 +173,8 @@ function workedJet() {
 const jetItems = r => { const km = v => f(v / 1000) + ' km', S = r.T === undefined ? ['Speed of sound', 'v', 'sound', '343 m/s'] : ['Air temperature', 'T', '', f(r.T, 0) + ' °C'], won = J.st === 'won' || J.won && J.told, find = !won && G.mine ? ['Your answer', r.n === 1 ? 'M' : 't', '', num($(r.n === 1 ? 'gm' : 'gt')) + (r.n === 1 ? '' : ' s'), C.YE] : r.n === 1 ? ['Mach number', 'M', '', won ? f(r.mach, 2) : '?', C.YE] : ['The boom arrives', 't', '', won ? f(r.tb) + ' s' : '?', C.YE];
   return [r.n === 3 ? ['Mach number', 'M', '', f(r.M, 2)] : ['Speed of the jet', 'v', '', r.vk ? r.vk + ' km/h' : r.v + ' m/s'], S, ...(r.n === 1 ? [] : [['Height of the jet', 'h', '', km(r.h)]]), ...(r.th ? [['Cone half-angle', 'θ', '', r.th + '°']] : r.d ? [['School to Mr. Li', 'd', '', km(r.d)]] : []), find]; };
 
-/* the jet, 5 m long at k pixels to a metre, its nose at (px, py) */
-const jet = (x, px, py, k) => at(x, px, py, k, () => art(x, [['M-4.6 .1L-5.3 .5L-4.3 .5L-3.2 .12Z', '#8b9ab0', INK], ['M-4.8 -.12L-5.2 -.98L-4.7 -.98L-3.5 -.2Z', '#d64550', INK], ['M0 0Q-.7 -.24 -1.5 -.3L-4.9 -.24L-4.9 .16L-1.6 .24Q-.7 .16 0 0Z', '#e9eef5', INK], ['M-1 -.22Q-1.35 -.52 -1.9 -.5Q-2.4 -.46 -2.7 -.28Z', '#7fc4ea', INK], ['M-1.9 .06L-4 .62L-4.6 .62L-3.7 .04Z', '#c2ccd9', INK], ['M-4.9 -.18L-5.15 -.14L-5.15 .08L-4.9 .1Z', '#56637a', INK], ['M-2.9 -.05L-1.3 -.05', 0, '#d64550', 0.09]], k));
+/* the F-16 of things.js, its nose at (px, py). burn: its flame */
+const jet = (x, px, py, nar, burn) => Things.jet(x, px, py, nar ? 0.78 : 1.25, { edge: INK, w: nar ? 0.9 : 1.1, flash: '#d64550', burn, t: reduce ? 0 : performance.now() / 1000 });
 /* the town under the flight path */
 function townScene(g, L, yG, r, xs, xl) {
   const { W, nar, y0, y1 } = L, R = seeded(19), sky = ['#6fb3d8', '#83c0e0', '#98cce6', '#aed9ec', '#c4e4f1'], q = nar ? 0.62 : 1; sky.forEach((c, i) => flat(g, c, 0, y0 + (yG - y0) * i / 5, W, (yG - y0) / 5 + 1));
@@ -186,21 +183,8 @@ function townScene(g, L, yG, r, xs, xl) {
   for (let a = 0; a < W; a += (8 + 9 * R()) * q) (R() < 0.5 ? round : spruce)(g, a, yG + 1, (17 + 9 * R()) * q, R() < 0.5 ? '#5f9d84' : '#6aa78a', '#6b6a58'); flat(g, '#5a9c6d', 0, yG, W, y1 - yG + 1); flat(g, '#4f8f63', 0, yG + (y1 - yG) * 0.62, W, y1 - yG);
   if (xs !== null) { const w = 74 * q, h = 25 * q, a = xs - w / 2, b = yG + 3; flat(g, '#b9705a', a, b - h, w, h); flat(g, '#9c5c49', a, b - h, w, 3 * q); flat(g, '#c98469', xs - 10 * q, b - h * 1.35, 20 * q, h * 1.35); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) flat(g, '#d6ebf3', xs + s * (15 + 9.5 * i) * q - 3 * q, b - h * 0.66, 6 * q, h * 0.36); flat(g, '#4c5b70', xs - 4 * q, b - 11 * q, 8 * q, 11 * q); g.strokeStyle = '#5d6b7d'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xs + 42 * q, b); g.lineTo(xs + 42 * q, b - 42 * q); g.stroke(); flat(g, '#d64550', xs + 42 * q, b - 42 * q, 15 * q, 9 * q); flat(g, '#fff', xs + 46 * q, b - 42 * q, 7 * q, 9 * q); }
 }
-/* the dogs. 1 is about half a person, feet at y = 0, looking right (way = 1) or left (-1). up: how high it jumps, open: how wide its mouth is */
-const DOG = '#c98746', DOG2 = '#a9672f', EARS = '#6d4226', CREAM = '#f6e6cb';
-const dog = (x, px, py, k, way, up, open) => {
-  const o = open, s = up > 0.03 || o > 0.03; x.save(); x.translate(px, py - up * k * 0.34); x.scale(way * k, k); const d = list => art(x, list, k);
-  d([[s ? 'M-.62 -.78Q-.86 -.98 -.8 -1.34' : 'M-.62 -.74Q-.95 -.8 -.98 -1.14', 0, INK, 0.27], [s ? 'M-.62 -.78Q-.86 -.98 -.8 -1.34' : 'M-.62 -.74Q-.95 -.8 -.98 -1.14', 0, DOG, 0.15]]); /* tail */
-  const leg = (a, b, c) => [`M${a} -.5L${a + b} -.06L${a + b + 0.17} -.06L${a + b + 0.17} 0L${a + b - 0.07} 0Z`, c, INK, 0.07], g = up * 0.16;
-  d([leg(-0.42, -g, DOG2), leg(0.24, g, DOG2)]); /* the two far legs */
-  d([['M-.68 -.62Q-.7 -.88 -.42 -.88L.2 -.9Q.5 -.96 .56 -.66Q.56 -.34 .3 -.34Q-.1 -.42 -.34 -.36Q-.66 -.32 -.68 -.62Z', DOG, INK], ['M.5 -.8Q.56 -.4 .3 -.37Q.2 -.5 .3 -.72Z', CREAM]]); /* body and chest */
-  d([leg(-0.6, -g, DOG), leg(0.08, g, DOG)]);
-  /* the head tips up with each bark */
-  x.translate(0.4, -0.88); x.rotate(-0.34 * o); d([['M-.14 .16L.2 .2L.24 -.2L-.1 -.3Z', DOG]]);
-  if (o > 0.03) { x.save(); x.translate(0.34, -0.1); x.rotate(0.62 * o); d([['M-.06 -.04L.36 -.02Q.42 .1 .3 .12L-.02 .13Z', CREAM, INK]]); x.restore(); d([[`M.3 -.14L.66 -.12L${0.34 + 0.34 * Math.cos(0.62 * o)} ${-0.1 + 0.34 * Math.sin(0.62 * o)}L.34 .02Z`, '#8e2f3b', INK, 0.05], [`M.4 ${(-0.07 + 0.05 * o).toFixed(3)}L.58 ${(-0.09 + 0.17 * o).toFixed(3)}`, 0, '#f28a94', 0.08]]); }
-  d([['M-.18 -.2Q-.2 -.56 .14 -.57Q.34 -.56 .4 -.36L.7 -.31Q.8 -.28 .78 -.17Q.76 -.09 .64 -.08L.28 -.04Q-.12 .08 -.18 -.2Z', DOG, INK], ['M.42 -.33L.7 -.29Q.77 -.26 .75 -.17Q.73 -.11 .63 -.1L.38 -.08Q.3 -.2 .42 -.33Z', CREAM], ['M.69 -.33Q.84 -.34 .82 -.22Q.74 -.16 .67 -.24Z', INK]]);
-  d([[s ? 'M-.06 -.5Q-.34 -.72 -.42 -.5Q-.42 -.26 -.24 -.2Q-.06 -.26 -.02 -.44Z' : 'M-.06 -.52Q-.26 -.54 -.28 -.24Q-.28 .06 -.12 .06Q.04 0 .02 -.46Z', EARS, INK], s ? ['M.23 -.36L.24 -.36', 0, INK, 0.16] : ['M.23 -.34L.24 -.34', 0, INK, 0.12], ['M-.14 .14Q.02 .24 .22 .12', 0, INK, 0.2], ['M-.14 .14Q.02 .24 .22 .12', 0, '#e2404f', 0.11]]); x.restore();
-};
+/* the dogs are the beagle of things.js, feet at y, looking right (way = 1) or left (-1). up: how high it jumps, open: how wide its mouth is */
+const dog = (x, px, py, nar, way, up, open) => Things.dog(x, px, py, nar ? 0.225 : 0.32, way, { up, open, edge: INK, t: reduce ? undefined : performance.now() / 1000 + px });
 /* ---- end of the dogs */
 /* tiny Mr. Li at his table, so that everyone can see where he sits */
 const cafe = (x, px, py, k, jump) => { person(x, px - 0.1 * k, py - jump * 5, k, { li: true, arms: [16, -10, 30, 30], hair: jump > 0.05 ? 'up' : 'dry', mood: jump > 0.05 ? 'wow' : 'calm' }); at(x, px + 0.72 * k, py, k, () => art(x, [['M-.4 -.76L.4 -.76L.4 -.68L-.4 -.68Z', '#c98242', INK], ['M0 -.68L0 -.04M-.22 -.02L.22 -.02', 0, INK, 0.09], ['M-.09 -.98L.1 -.98L.08 -.77L-.07 -.77Z', '#fff', INK]], k)); };
@@ -219,18 +203,18 @@ function drawCoffee(dt, x, L) {
     for (const [c, w] of [[INK, nar ? 5 : 6], ['#ff5a6a', nar ? 2.4 : 3]]) { x.strokeStyle = c; x.lineWidth = w; x.lineJoin = 'round'; x.beginPath(); x.moveTo(px - 2 * hp / tanT, yJ + 2 * hp); x.lineTo(px, yJ); x.lineTo(px - 2 * hp / tanT, yJ - 2 * hp); x.stroke(); } x.restore();
   }
   /* two dogs, on both sides of him where there is room: the cone's edge gets to each at its own moment */
-  const dl = xl - (nar ? 50 : 92), dr = xl + (nar ? 76 : 150); J.dogs = (xs === null || dl > xs + (nar ? 46 : 74) ? [dl, dr] : [dr, W * 0.9]).map((a, i) => { const u = playing ? (px - hp / tanT - a) / s / r.v / rate : -9; if (playing) barks('dog' + i, u); dog(x, a, yG + gh * (i ? 0.62 : 0.52), nar ? 15 : 21, a < xl ? 1 : -1, jumps(u), mouth(u)); return u; });
+  const dl = xl - (nar ? 50 : 92), dr = xl + (nar ? 76 : 150); J.dogs = (xs === null || dl > xs + (nar ? 46 : 74) ? [dl, dr] : [dr, W * 0.9]).map((a, i) => { const u = playing ? (px - hp / tanT - a) / s / r.v / rate : -9; if (playing) barks('dog' + i, u); dog(x, a, yG + gh * (i ? 0.62 : 0.52), nar, a < xl ? 1 : -1, jumps(u), mouth(u)); return u; });
   cafe(x, xl, yG + gh * 0.55, kp, hits(xl));
   const z = nar ? 13 : 16, lab = (t, a, b, o = {}) => Game.label(x, t, a, b, { s: z, ...o }), dash = (a, b, c, d, col = '#fff') => { x.save(); x.setLineDash([6, 5]); x.lineWidth = 4; x.strokeStyle = 'rgba(20,32,46,.55)'; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.lineWidth = 2; x.strokeStyle = col; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.restore(); };
   const top = yG + gh * 0.55 - 1.95 * kp;
   if (J.st === 'think') {
     const sketch = r.n === 2 || r.n === 3, jx = sketch ? xl + r.x * s : xs === null ? xl : xs;
     dash(xl, yJ, xl, top); if (xs !== null) { dash(xs, yJ, xs, yG - (nar ? 26 : 40)); }
-    if (sketch) { dash(xl, yJ, jx - 4.6 * (nar ? 8 : 12), yJ); x.save(); x.beginPath(); x.rect(0, y0, W, yG - y0); x.clip(); for (const [c, w] of [[INK, nar ? 5 : 6], ['#ff5a6a', nar ? 2.4 : 3]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(jx, yJ); x.lineTo(xl, yG); x.stroke(); } x.restore(); const q = nar ? 8 : 11; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(xl + q, yJ); x.lineTo(xl + q, yJ + q); x.lineTo(xl, yJ + q); x.stroke();
-      const R = nar ? 52 : 80; x.lineWidth = 2.5; x.strokeStyle = '#ffd60a'; x.beginPath(); x.arc(jx, yJ, R, Math.PI - r.theta, Math.PI); x.stroke(); const am = Math.PI - r.theta / 2; lab('θ', jx + (R - 16) * Math.cos(am), yJ - (R - 16) * -Math.sin(am), { c: '#ffe04a', s: z + 1 }); lab('x', (xl + jx) / 2 - 10, yJ - (nar ? 13 : 17)); }
+    if (sketch) { dash(xl, yJ, jx - (nar ? 55 : 86), yJ); x.save(); x.beginPath(); x.rect(0, y0, W, yG - y0); x.clip(); for (const [c, w] of [[INK, nar ? 5 : 6], ['#ff5a6a', nar ? 2.4 : 3]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(jx, yJ); x.lineTo(xl, yG); x.stroke(); } x.restore(); const q = nar ? 8 : 11; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(xl + q, yJ); x.lineTo(xl + q, yJ + q); x.lineTo(xl, yJ + q); x.stroke();
+      const R = nar ? 61 : 96; x.lineWidth = 2.5; x.strokeStyle = '#ffd60a'; x.beginPath(); x.arc(jx, yJ, R, Math.PI - r.theta, Math.PI); x.stroke(); const am = Math.PI - r.theta / 2; lab('θ', jx + (R + (nar ? 13 : 17)) * Math.cos(am), yJ + (R + (nar ? 13 : 17)) * Math.sin(am), { c: '#ffe04a', s: z + 1 }); lab('x', (xl + jx) / 2 - 10, yJ - (nar ? 13 : 17)); }
     if (r.n > 1) lab('h', xl - (nar ? 11 : 14), (yJ + top) / 2 + (xs !== null ? 8 : 0)); if (xs !== null) { dash(xs + 4, yJ + (nar ? 20 : 28), xl - 4, yJ + (nar ? 20 : 28)); lab('d', (xs + xl) / 2, yJ + (nar ? 33 : 44)); }
-    jet(x, jx + (nar ? 10 : 16), yJ, nar ? 8 : 12); lab(sketch ? 'The moment the boom arrives' : r.d ? 't = 0, over the school' : r.n === 1 ? 'Right overhead: no boom yet' : 't = 0, right overhead', sketch ? Math.min(jx, W - (nar ? 104 : 130)) : (r.d ? xl + (nar ? 82 : 104) : jx + (nar ? 118 : 150)), sketch ? y1 - (nar ? 64 : 92) : yJ + (nar ? 0 : 0), { s: nar ? 12 : 14 });
-  } else { jet(x, px, yJ, nar ? 8 : 12); const qx = xl + 1.5 * kp, qy = top - 0.15 * kp; if (px > 0 && px - (qy - 10 - yJ) / tanT < qx - 6) lab(px > xl ? 'Past him, still quiet' : 'Still quiet', qx, qy, { a: 'left', s: nar ? 12 : 14 }); if (since >= 0 && since < 1.1) lab('BOOM!', clamp(xl, 50, W - 60), top - (nar ? 14 : 20), { s: nar ? 20 : 28, c: '#ffe04a' }); }
+    jet(x, jx + (sketch ? 0 : nar ? 10 : 16), yJ, nar, 0.5); lab(sketch ? 'The moment the boom arrives' : r.d ? 't = 0, over the school' : r.n === 1 ? 'Right overhead: no boom yet' : 't = 0, right overhead', sketch ? Math.min(jx, W - (nar ? 104 : 130)) : (r.d ? xl + (nar ? 82 : 104) : jx + (nar ? 118 : 150)), sketch ? y1 - (nar ? 64 : 92) : yJ + (nar ? 0 : 0), { s: nar ? 12 : 14 });
+  } else { jet(x, px, yJ, nar, 1); const qx = xl + 1.5 * kp, qy = top - 0.15 * kp; if (px > 0 && px - (qy - 10 - yJ) / tanT < qx - 6) lab(px > xl ? 'Past him, still quiet' : 'Still quiet', qx, qy, { a: 'left', s: nar ? 12 : 14 }); if (since >= 0 && since < 1.1) lab('BOOM!', clamp(xl, 50, W - 60), top - (nar ? 14 : 20), { s: nar ? 20 : 28, c: '#ffe04a' }); }
   x.restore();
   close2(x, L, r, now, since, playing, rate); notes(x, L, jetItems(r), nar ? 132 : 250);
 }

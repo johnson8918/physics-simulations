@@ -2,7 +2,8 @@
    Things.rope(x, f, a, b)                 a rope from px a to px b; f(px) is its height on the picture. Red tape marks one point every 44 px.
    Things.wall / Things.pole               what the end of the rope is tied to, or slides on.
    Things.sonometer(x, a, b, y, base, pad) a string y high over two bridges a and b, on a wooden box whose top is at base.
-   Things.jet(x, nx, y, s)                 a jet seen from the side with its nose at (nx, y); s = 1 is 64 px long.
+   Things.jet(x, nx, y, s, o)              an F-16 seen from the side with its nose at (nx, y); s = 1 is 64 px long. o: { edge, w, flash, burn, t }.
+   Things.dog(x, px, y, s, way, o)         a beagle seen from the side with its feet on y; s = 1 is 100 px high. o: { up, open: a jump and a bark, 0 to 1, t, edge, w }.
    Things.jetTop(x, nx, y, a, s)           the same jet seen from above, flying toward the angle a (radians, 0 is to the right).
    Things.earth / Things.satellite         flat globe; satellite drawn far larger than to scale.
    Things.meter(x, cx, cy, w, name, text)  a digital meter; Things.supply(...) a voltage supply with a dial, k from 0 to 1.
@@ -51,13 +52,22 @@ const Things = (() => {
     box(x, l + 5, base - 9, 8, 9, 1.5, STEEL, EDGE, 1); disc(x, r - 9, base - 8, 6, IRON, EDGE, 1.2); line(x, [[r - 13, base - 12], [r - 5, base - 4]], EDGE, 2.2);
     for (const [q, s] of [[a, 1], [b, -1]]) poly(x, [[q, y - 2], [q + s * 2.5, y + 2], [q + s * 7, base], [q - s * 13, base], [q - s * 5, y + 4]].map(p => p), '#d9b36c', EDGE, 1.3);
   }
-  function jet(x, nx, y, s) {
-    x.save(); x.translate(nx, y); x.scale(s, s); const w = 1.4;
-    poly(x, [[-44, -3], [-58, -19], [-64, -19], [-60, -2]], '#4f7fe0', EDGE, w);
-    poly(x, [[0, 1], [-6, -3, -15, -5], [-24, -7.4], [-60, -5], [-63, -1], [-62, 4], [-30, 6], [-8, 5, 0, 1]], '#dfe6f0', EDGE, w);
-    poly(x, [[-13, -5.2], [-18, -10, -26, -9.6], [-31, -6.6], [-24, -5]], '#22384f', EDGE, 1.1);
-    poly(x, [[-24, 1], [-44, 11], [-51, 11], [-42, 1]], '#8fa1bb', EDGE, w); poly(x, [[-52, 0], [-61, 5], [-65, 5], [-61, 0]], '#8fa1bb', EDGE, 1.1);
-    line(x, [[-60, -1.4], [-12, -1.4]], '#4f7fe0', 1.8, 'butt'); box(x, -66, -3.4, 4.4, 6.4, 1, IRON, EDGE, 1);
+  /* an F-16. o.edge and o.w: colour and width of its outline in px, o.flash: the colour on its tail, o.burn: length of the flame behind it from 0 to 1, o.t: seconds, for its flicker */
+  function jet(x, nx, y, s, o = {}) {
+    const k = 0.64 * s, E = o.edge || EDGE, w = (o.w || 1.1 * Math.min(1, Math.max(0.8, s))) / k, F = o.flash || '#4f7fe0', big = s > 0.62, TOP = '#8e9db4', LOW = '#d5dce7', P = (q, c, e = E, u = w) => poly(x, q, c, e, u);
+    x.save(); x.translate(nx, y); x.scale(k, k);
+    if (o.burn > 0.02) { const l = (26 + 4 * Math.sin((o.t || 0) * 47) + 3 * Math.sin((o.t || 0) * 83)) * o.burn; P([[-101, -2.2], [-101 - l * 0.5, -2.4, -101 - l, -0.2], [-101 - l * 0.5, 2, -101, 1.8]], '#ff8a2b', null); P([[-101, -1.2], [-101 - l * 0.6, -0.2], [-101, 0.9]], '#ffe9a6', null); }
+    const fin = [[-68, -4.6], [-86, -21], [-94, -21], [-94.5, -3]]; P(fin, TOP); P([[-81.6, -17], [-86, -21], [-94, -21], [-94.1, -17]], F, null); P(fin, null); /* tail fin */
+    P([[-79, 3], [-85, 8], [-91, 8], [-90, 2.6]], TOP); /* the fin below */
+    P([[-95, -3], [-103, -2.4], [-103, 2], [-95, 2.4]], '#4a566b'); /* nozzle */
+    /* long and thin: the nose is a third of it, and the air intake lies close under the body */
+    const body = [[0, 0], [-12, -1.5, -26, -2.9], [-36, -4.2, -46, -5.6], [-58, -6, -72, -5], [-97, -3.3], [-97, 2.5], [-82, 4, -66, 5.6], [-50, 6.2], [-41, 5.7], [-38.5, 2.5], [-16, 1.7, 0, 0]];
+    P(body, LOW, E, w * 1.5); x.save(); path(x, body, true); x.clip(); P([[2, 0], [-20, -0.7, -50, -0.8], [-100, 0], [-100, -10], [2, -10]], TOP, null); P([[1, -4], [-15, -4], [-16, 4], [1, 4]], '#5f6d84', null);
+    if (big) { x.strokeStyle = 'rgba(40,52,74,.4)'; x.lineWidth = 0.8 / k; x.beginPath(); for (const [a, b, c, d] of [[-54, -7, -54, 7], [-70, -7, -70, 6], [-87, -5, -87, 5]]) { x.moveTo(a, b); x.lineTo(c, d); } x.stroke(); }
+    x.restore();
+    P([[-38.5, 2.5], [-41, 5.7], [-44.5, 5.9], [-43.5, 2.7]], '#1b2434', E, w * 0.6); /* the air intake */
+    P([[-23.5, -2.7], [-29, -7.2, -36, -7.5], [-44, -7.4, -51, -5.8], [-38, -4]], '#63c1ee', E, w * 0.9); if (big) line(x, [[-28.5, -4.7], [-32, -6, -37, -6]], '#e6f7ff', 1.1, 'round'); /* the canopy runs into the back */
+    P([[-81, 0.6], [-94, 5], [-101.5, 5], [-97, 0.2]], '#aab6c8'); P([[-46, 1], [-68, 9], [-78, 9], [-77, 1]], '#b9c4d4'); line(x, [[-62, 9.3], [-82, 9.3]], E, 1.2 + 1.5 * w); line(x, [[-62, 9.3], [-82, 9.3]], '#ffffff', 1.2); /* the near tailplane, the near wing and a thin missile on its tip */
     x.restore();
   }
   function jetTop(x, nx, y, a, s) {
@@ -128,6 +138,40 @@ const Things = (() => {
     for (let i = 0; i < m; i++) { const lit = v * m > i + 0.15; x.fillStyle = lit ? i < 3 ? '#3ddc84' : i < 5 ? '#ffd60a' : '#ff4d5e' : '#27324a'; const k = th * (0.42 + 0.58 * i / (m - 1)); x.fillRect(a + g + i * u + u * 0.13, b + h * 0.19 + th - k, u * 0.74, k); }
     disc(x, a + w * 0.16, by - h * 0.13, Math.max(1.2, w * 0.045), '#ff4d5e'); line(x, [[a + w * 0.34, by - h * 0.13], [a + w * 0.84, by - h * 0.13]], '#8fa0bd', Math.max(1, w * 0.035));
   }
+  /* a beagle from the side, its feet on y, s = 1 is 100 px to the top of its head. It looks right (way = 1) or left (-1). o.up: how far it is into a jump, 0 to 1; o.open: how wide it barks, 0 to 1; o.t: seconds, for the tail; o.edge, o.w: its outline */
+  function dog(x, px, y, s, way = 1, o = {}) {
+    const E = o.edge || '#14202e', w = (o.w || Math.max(1.1, 2.6 * s)) / s, up = o.up || 0, m = o.open || 0, T = '#cf8a45', K = '#3b2c2a', W = '#fff8ea', FAR = '#d9c8ab', hot = Math.max(up, m), wag = o.t === undefined ? 0 : Math.sin(o.t * 7) * (1 - hot);
+    x.save(); x.translate(px, y); x.scale(s, s); x.beginPath(); x.ellipse(0, 1, 46 - 12 * up, 4.4 - up, 0, 0, TAU); x.fillStyle = 'rgba(16,40,30,.26)'; x.fill(); x.scale(way, 1); x.translate(0, -4 - 34 * up); x.lineJoin = x.lineCap = 'round';
+    /* parts that belong together: first the outline round all of them, then their colours, so that no line runs between them */
+    const limb = (q, d, c) => { /* bones [x, y] with the width of the limb at each joint */ const g = c === E ? w : 0; x.fillStyle = c; x.beginPath(); q.forEach(([a, b], i) => { const r = d[i] / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i < q.length - 1) { const [u, v] = q[i + 1], l = Math.hypot(u - a, v - b) || 1, nx = -(v - b) / l, ny = (u - a) / l, r2 = d[i + 1] / 2 + g; x.moveTo(a + nx * r, b + ny * r); x.lineTo(a - nx * r, b - ny * r); x.lineTo(u - nx * r2, v - ny * r2); x.lineTo(u + nx * r2, v + ny * r2); x.closePath(); } }); x.fill('nonzero'); };
+    const paw = (a, b, g, c) => { x.save(); x.translate(a, b); x.rotate(g); const e = c === E ? w : 0; path(x, [[-5 - e, -4 - e], [-5.5 - e, 3.5 + e], [8 + e, 3.5 + e], [11 + e, -1, 5, -5 - e]], true); x.fillStyle = c; x.fill(); x.restore(); };
+    /* the legs: standing, and stretched out in the air. Every bone keeps its length */
+    const turn = (p, l, a) => [p[0] + l * Math.sin(a), p[1] + l * Math.cos(a)], hind = (h, z) => { const a = 0.36 - z * 0.75, k1 = turn(h, 21, a), k2 = turn(k1, 19, -0.86 - z * 0.25), k3 = turn(k2, 19.4, 0.12 - z * 0.85); return [h, k1, k2, k3]; }, fore = (h, z) => { const k1 = turn(h, 21, -0.2 + z * 0.95), k2 = turn(k1, 23, 0.14 + z * 0.62); return [h, k1, k2]; };
+    const leg = (kind, h, z, c, white, e) => { const q = kind === 'h' ? hind(h, z) : fore(h, z), d = kind === 'h' ? [27, 14, 9, 8] : [18, 10.5, 9], n = q.length - 1, g = kind === 'h' ? 0.85 * z : -0.45 * z; limb(q, d, e ? E : c); if (!e) limb(q.slice(n - 1), d.slice(n - 1), white); paw(q[n][0] + 1.5, q[n][1], g, e ? E : white); };
+    for (const e of [1, 0]) { leg('h', [-20, -51.5], up * 0.8, '#a96c33', FAR, e); leg('f', [25, -43.6], up * 0.75, FAR, FAR, e); }
+    /* tail: white at its tip */
+    const tail = [[-37, -60], [-54, -64, -58 - 3 * hot + 4 * wag, -83 - 4 * hot], [-60 - 3 * hot + 7 * wag, -92 - 4 * hot, -55 + 9 * wag, -98 - 3 * hot]]; line(x, tail, E, 8 + 2 * w); line(x, tail, T, 8); line(x, [[tail[1][2], tail[1][3]], tail[2]], W, 8);
+    const body = [[-41, -50], [-44, -68, -26, -69], [0, -65, 20, -70], [40, -72, 39, -50], [37, -32, 20, -31], [2, -32, -12, -39], [-24, -42, -34, -38], [-41, -40, -41, -50]];
+    /* the head lifts with each bark, about the top of its neck */
+    const hx = 37, hy = -84, g = -0.42 * m, neck = [[16, -66], [24, -88, hx - 6, hy - 6], [hx + 13, hy + 6], [40, -66, 39, -52], [28, -44, 14, -56]];
+    x.lineJoin = 'round'; for (const q of [body, neck]) { path(x, q, true); x.strokeStyle = E; x.lineWidth = 2 * w; x.stroke(); }
+    leg('h', [-29, -51.5], up, T, W, 1); leg('f', [18, -43.6], up, W, W, 1);
+    for (const q of [body, neck]) { path(x, q, true); x.fillStyle = T; x.fill(); }
+    x.save(); x.beginPath(); for (const q of [body, neck]) { q.forEach((p, i) => i ? p.length === 4 ? x.quadraticCurveTo(...p) : x.lineTo(...p) : x.moveTo(...p)); x.closePath(); } x.clip('nonzero');
+    poly(x, [[-37, -74], [22, -78], [23, -60], [14, -46, -6, -51], [-26, -52, -37, -74]], K, null); poly(x, [[44, -72], [30, -62, 27, -48], [22, -40, -14, -36], [-20, -28], [46, -28]], W, null); x.restore();
+    leg('h', [-29, -51.5], up, T, W, 0); leg('f', [18, -43.6], up, W, W, 0);
+    /* the red collar, then the head */
+    line(x, [[21, -68], [30, -62, 43, -68]], E, 6 + 2 * w * 0.8); line(x, [[21, -68], [30, -62, 43, -68]], '#e2404f', 6); disc(x, 35, -60.5, 3.4, '#ffd23f', E, w * 0.6);
+    x.translate(hx, hy); x.rotate(g); const jaw = 0.8 * m;
+    if (m > 0.03) { /* the mouth: the lower jaw turns about its corner, and the tongue lies on it */ x.save(); x.translate(8, 2); x.rotate(jaw); poly(x, [[-3, -2], [22, 0], [24, 5, 18, 6.5], [0, 7]], W, E, w); x.restore(); poly(x, [[6, -1], [31, 0], [8 + 21 * Math.cos(jaw), 2 + 21 * Math.sin(jaw)], [6, 5]], '#8e2f3b', null); line(x, [[13, 3 + 2 * m], [8 + 17 * Math.cos(jaw * 0.8), 2 + 17 * Math.sin(jaw * 0.8)]], '#f28a94', 5 * Math.min(1, m * 2)); }
+    const skull = [[-13, 3], [-17, -20, 2, -21], [13, -21, 17, -12], [32, -9], [38, -7, 36, 0], [34, 5.500, 24, 5], [6, 6], [-6, 12, -13, 3]]; poly(x, skull, T, E, 2 * w); poly(x, skull, T, null);
+    x.save(); path(x, skull, true); x.clip(); poly(x, [[40, -14], [20, -11.5], [11, -8, 12, 10], [40, 10]], W, null); poly(x, [[8, -24], [17, -24], [19, -10], [13, -11]], W, null); x.restore();
+    poly(x, [[29.500, -11.500], [38.500, -11], [40, -5, 35, -4], [30, -5, 29.500, -11.500]], '#1a1512', null); if (m <= 0.03) line(x, [[33, -2], [28, 2.500, 17, 0.5]], E, 1.7);
+    disc(x, 9.500, -9.500, hot > 0.05 ? 4 : 3.1, '#1a1512'); disc(x, 10.700, -10.800, 1.1, '#fff'); if (hot > 0.05) line(x, [[5, -17], [12, -18.500]], '#7a4a22', 2);
+    /* the ear hangs, and flies up in the jump */
+    const f = Math.min(1, 1.15 * up + 0.35 * m), ex = -5, ey = -15; x.translate(ex, ey); x.rotate(1.5 * f); poly(x, [[-5, -2], [2, -6, 8, 0], [9, 12, 5, 24], [0, 33, -7, 25], [-12, 12, -5, -2]], '#9a5a28', E, w * 1.2);
+    x.restore();
+  }
   const cable = (x, q, w) => { line(x, q, EDGE, w + 1.6); line(x, q, '#1a2233', w); };
-  return { EDGE, DARK, STEEL, IRON, mic, headphones, recorder, cable, path, line, poly, disc, box, text, rope, wall, pole, sonometer, jet, jetTop, earth, satellite, meter, supply, sprayer, ship, portrait };
+  return { EDGE, DARK, STEEL, IRON, mic, headphones, recorder, cable, dog, path, line, poly, disc, box, text, rope, wall, pole, sonometer, jet, jetTop, earth, satellite, meter, supply, sprayer, ship, portrait };
 })();
