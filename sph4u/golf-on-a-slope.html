@@ -51,7 +51,7 @@
 <script src="../assets/sports-levels.js?v=2"></script>
 <script src="../assets/sound.js?v=28"></script>
 <script src="../assets/endings.js?v=6"></script>
-<script src="../assets/props.js?v=8"></script>
+<script src="../assets/props.js?v=9"></script>
 <script>
 {
 Sfx.use('swing', 'strike', 'turf', 'knock', 'endpop', 'splash', 'endhorn', 'endbeep', 'endcart', 'endstep');
@@ -352,11 +352,11 @@ loop(dt => {
   function beside(last) {
     const B = Q.bridge, m = !B ? 0 : endU ? p.after.length ? p.after[p.after.length - 1] : [p.X, p.Y] : [(BL[0] - x0) / s, (y0 - BL[1]) / s], in0 = B && m[0] > B[0] && m[0] < B[1] && m[1] < B[3] + 0.02, ball = () => golfBall(x, X(m[0]), Y(m[1]), BR, -t * 6);
     const near = () => { Props.bridge(x, X, Y, [...B, SL.RIDGE], m => GR(X(m)), 'front'); const ms = nar ? 13 : 14.5, q = [B[0], B[3]]; Props.mark(x, X(q[0]), Y(q[1]), BR + 3, t || nar ? [] : [m1(q[1]) + ' up', m1(q[0]) + ' across'], -1, { s: ms, dx: 3 - 0.35 * s }); Props.mark(x, X(B[1]), Y(B[2]), BR + 3, []); };
-    if (endU && Q.lodge) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - BR - 4, { shore, k: Math.max(ph * 0.0115, 0.6), nod: Kit.reduce || gnaw % 5 > 2.4 ? 0 : Math.max(0, Math.sin(gnaw * 14)), mad: p.by === 'lodge', ball: has });
+    if (endU && Q.lodge) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - BR - 4, { shore, room: hx - hw - 4 - X(Q.lodge[0]), k: Math.max(ph * 0.0115, 0.6), nod: Kit.reduce || gnaw % 5 > 2.4 ? 0 : Math.max(0, Math.sin(gnaw * 14)), mad: p.by === 'lodge', ball: has });
     if (B && endU) { if (in0) ball(); near(); if (!in0) ball(); } else if (B && !!in0 === !!last) near();
   }
   /* the level's own things, on the near side of the path: the beaver, and the marks that the ball has to pass */
-  if (Q.lodge && !endU) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - BR - 4, { shore, k: Math.max(ph * 0.0115, 0.6), nod: Kit.reduce || gnaw % 5 > 2.4 ? 0 : Math.max(0, Math.sin(gnaw * 14)), mad: done && p.by === 'lodge', ball: has || ride && ride.ball > 0, ...(ride && { up: ride.ball, swing: ride.swing }) });
+  if (Q.lodge && !endU) Props.beaver(x, X(Q.lodge[0]), Y(SL.ground(Q, Q.lodge[0])), Y(SL.ground(Q, Q.lodge[0])) - Y(Q.lodge[1]) - BR - 4, { shore, room: hx - hw - 4 - X(Q.lodge[0]), k: Math.max(ph * 0.0115, 0.6), nod: Kit.reduce || gnaw % 5 > 2.4 ? 0 : Math.max(0, Math.sin(gnaw * 14)), mad: done && p.by === 'lodge', ball: has || ride && ride.ball > 0, ...(ride && { up: ride.ball, swing: ride.swing }) });
   if (wet > 0 && !Kit.reduce) { const e = p.after.length ? p.after[p.wet] : [p.X, p.Y]; Props.splash(x, X(e[0]), shore.W, wet, nar ? 0.4 : 0.7); }
   if (done && (p.by === 'tree' || p.by === 'lodge') && !Kit.reduce) for (let i = 0; i < 6; i++) { const u = since - 0.03 * i; if (u > 0 && u < 1.6) { x.save(); x.translate(X(p.X) - 6 + 9 * Math.sin(u * 5 + i * 2) + (i - 3) * 5, Y(p.Y) + 46 * u + 9 * u * u); x.rotate(u * 4 + i); x.fillStyle = i % 2 ? '#4c9a63' : '#7cc48f'; x.fillRect(-2.6, -1.6, 5.2, 3.2); x.restore(); } }
   if (game) { const ms = nar ? 13 : 14.5, two = q => t ? [] : [m1(q[1]) + ' up', m1(q[0]) + ' across'], ring = (q, side, w, o = {}) => Props.mark(x, X(q[0]), Y(q[1]), BR + 3, w, side, { s: ms, ...o }); if (Q.tree) ring(Q.tree, 1, two(Q.tree), { dy: nar ? -18 : -20 }); if (Q.lodge) ring(Q.lodge, Q.u ? -1 : 1, two(Q.lodge), { dy: -20 }); /* from the cart the tree is as high as the flag, so its words go on the other side */ }
