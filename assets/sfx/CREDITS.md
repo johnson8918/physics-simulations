@@ -15,6 +15,8 @@ Each file is a short piece of the recording named here, cut, evened out and save
 | bus.mp3 | Diesel Truck Idling Front.wav, freesound 128160 | ibirdfilm | CC0 |
 | wind.mp3 | 20080322.wind.strong.wav, freesound 51037 | dobroide | CC BY 3.0 |
 | jet.mp3 | Jet over Rosemont Horizon Parking Lot.wav, freesound 24796 | Terwelp | CC BY 3.0 |
+| f16.mp3 | F16 fighter jet start up.aif, freesound 322178, only the steady idle at the end of it | ikbenraar | CC0 |
+| aircraftboom.mp3 | Sonic Boom, freesound 182050, from a US government video | qubodup | CC0 |
 | plane.mp3 | VHCL_S_Airplane_Prop_001.wav, freesound 193767 | conleec | CC0 |
 | roll.mp3 | Inside a train in Buenos Aires, freesound 165606 | felix.blume | CC0 |
 | quake.mp3 | 20120202 Bangkok Thunderstorm, freesound 144891 | kijjaz | CC0 |

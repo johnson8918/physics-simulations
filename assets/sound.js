@@ -132,6 +132,11 @@ const Sfx = (() => {
   const BANK = {
     /* a recording: a jet passing over, with its whine */
     jet: { s: 2.25, top: 0.18, file: 1, loop: 1, make(o, R, k) { take(o, 'jet'); } },
+    /* a real F-16, idling on the ground, so with no Doppler shift of its own. Play it at the rate that reaches the listener. f16up is the same two octaves up, for rates above 4: hold('f16up', level, rate / 4).
+       aircraftboom: a real sonic boom from a jet fighter, two jumps a fifth of a second apart and the roar after them */
+    f16: { s: 4, top: 0.38, file: 1, loop: 1, make(o) { take(o, 'f16'); } },
+    f16up: { s: 1, top: 0.38, file: 1, of: 'f16', loop: 1, make(o, R) { const a = make('f16', R), n = a.length; for (let i = 0; i < o.length; i++) { let v = 0; for (let j = -4; j <= 4; j++) v += a[(4 * i + j + n) % n] * (5 - Math.abs(j)); o[i] = v / 25; } } },
+    aircraftboom: { s: 3.2, top: 0.5, one: 1, soft: 1, file: 1, make(o) { take(o, 'aircraftboom'); } },
     /* a recording: one wave coming in and running up the beach */
     roller: { s: 4.55, top: 0.34, file: 1, soft: 0.5, one: 1, raw: 1, make(o, R, k) { take(o, 'roller'); } },
     /* a recording: something heavy dropped into water */

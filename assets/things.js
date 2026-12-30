@@ -6,6 +6,10 @@
    Things.jetTop(x, nx, y, a, s)           the same jet seen from above, flying toward the angle a (radians, 0 is to the right).
    Things.earth / Things.satellite         flat globe; satellite drawn far larger than to scale.
    Things.meter(x, cx, cy, w, name, text)  a digital meter; Things.supply(...) a voltage supply with a dial, k from 0 to 1.
+   Things.mic(x, L)                        a microphone that points up, L long, round the middle of its handle: made for the draw of People.hold.
+   Things.headphones(x, px, py, r)         headphones on a head of radius r at (px, py) that faces us (o.worn of People.stand).
+   Things.recorder(x, px, by, w, v)        a sound recorder w wide on the ground at by, with a level meter: v from 0 to 1. Its socket is at (px - w / 2, by - 0.3 w).
+   Things.cable(x, points, w)              a cable: [x, y] or [control x, control y, x, y] for each point.
    Things.sprayer(x, px, py, s)            an atomizer whose nozzle points left at (px, py). */
 const Things = (() => {
   const TAU = Math.PI * 2, EDGE = '#f1f5fb', DARK = '#0b1220', STEEL = '#aebacb', IRON = '#5d6b82', FONT = '"Hanken Grotesk",system-ui,sans-serif';
@@ -109,5 +113,21 @@ const Things = (() => {
     box(x, cx - r * 0.32, cy + r * 0.7, r * 0.64, r * 0.72, r * 0.2, '#e8b98f', EDGE, 1.2); People.head(x, cx, cy, r, 0, { hair: mix('#4a2f1b', '#d5dbe4', grey) });
     const c = 'rgba(120,72,40,' + Math.min(0.85, Math.max(0, (age - 40) / 25)) + ')'; if (age > 40) { for (const s of [-1, 1]) { line(x, [[cx + s * r * 0.66, cy + r * 0.0], [cx + s * r * 0.82, cy - r * 0.08]], c, 1.1); line(x, [[cx + s * r * 0.66, cy + r * 0.12], [cx + s * r * 0.82, cy + r * 0.16]], c, 1.1); line(x, [[cx + s * r * 0.34, cy + r * 0.36], [cx + s * r * 0.5, cy + r * 0.62]], c, 1.1); } line(x, [[cx - r * 0.3, cy - r * 0.22], [cx + r * 0.3, cy - r * 0.22]], c, 1.1); }
   }
-  return { EDGE, DARK, STEEL, IRON, path, line, poly, disc, box, text, rope, wall, pole, sonometer, jet, jetTop, earth, satellite, meter, supply, sprayer, ship, portrait };
+  function mic(x, L) {
+    const w = L * 0.2, r = L * 0.27, t = -L * 0.5, e = Math.max(1, L * 0.07);
+    path(x, [[-w * 0.62, t], [w * 0.62, t], [w * 0.42, L * 0.62], [-w * 0.42, L * 0.62]], true); x.lineJoin = 'round'; x.strokeStyle = EDGE; x.lineWidth = e * 2; x.stroke(); disc(x, 0, t - r * 0.55, r + e, EDGE); path(x, [[-w * 0.62, t], [w * 0.62, t], [w * 0.42, L * 0.62], [-w * 0.42, L * 0.62]], true); x.fillStyle = '#2b3650'; x.fill();
+    disc(x, 0, t - r * 0.55, r, '#8896ad'); line(x, [[-r * 0.98, t - r * 0.4], [r * 0.98, t - r * 0.4]], '#2b3650', Math.max(1, r * 0.3), 'butt');
+  }
+  function headphones(x, px, py, r) {
+    const e = Math.max(1, r * 0.13), band = (c, w) => { x.beginPath(); x.ellipse(px, py - r * 0.1, r * 1.16, r * 1.5, 0, Math.PI, TAU); x.strokeStyle = c; x.lineWidth = w; x.lineCap = 'butt'; x.stroke(); };
+    band(EDGE, r * 0.3 + e * 2); band('#ff7a45', r * 0.3); for (const s of [-1, 1]) box(x, px + s * r * 1.12 - r * 0.27, py - r * 0.36, r * 0.54, r * 0.92, r * 0.24, '#ff7a45', EDGE, e);
+  }
+  function recorder(x, px, by, w, v) {
+    const h = w * 0.62, a = px - w / 2, b = by - h, m = 6, g = w * 0.09, u = (w - 2 * g) / m, th = h * 0.5; line(x, [[px - w * 0.26, b], [px - w * 0.22, b - h * 0.24], [px + w * 0.22, b - h * 0.24], [px + w * 0.26, b]], EDGE, Math.max(1.6, w * 0.07));
+    box(x, a, b, w, h, w * 0.09, '#33415f', EDGE, 1.5); box(x, a + g * 0.6, b + h * 0.13, w - g * 1.2, th + h * 0.12, 1.5, '#0b1220', null);
+    for (let i = 0; i < m; i++) { const lit = v * m > i + 0.15; x.fillStyle = lit ? i < 3 ? '#3ddc84' : i < 5 ? '#ffd60a' : '#ff4d5e' : '#27324a'; const k = th * (0.42 + 0.58 * i / (m - 1)); x.fillRect(a + g + i * u + u * 0.13, b + h * 0.19 + th - k, u * 0.74, k); }
+    disc(x, a + w * 0.16, by - h * 0.13, Math.max(1.2, w * 0.045), '#ff4d5e'); line(x, [[a + w * 0.34, by - h * 0.13], [a + w * 0.84, by - h * 0.13]], '#8fa0bd', Math.max(1, w * 0.035));
+  }
+  const cable = (x, q, w) => { line(x, q, EDGE, w + 1.6); line(x, q, '#1a2233', w); };
+  return { EDGE, DARK, STEEL, IRON, mic, headphones, recorder, cable, path, line, poly, disc, box, text, rope, wall, pole, sonometer, jet, jetTop, earth, satellite, meter, supply, sprayer, ship, portrait };
 })();

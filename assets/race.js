@@ -19,6 +19,9 @@ window.Race = (() => {
     xs.push(L); vs.push(v); const m = xs.length - 1, t0 = (m - 1) / 200;
     return { t, v, minN, at(z) { if (z >= t) return [L, v]; const i = Math.min(m - 1, Math.floor(z * 200)), u = i === m - 1 ? (z - t0) / (t - t0) : z * 200 - i; return [xs[i] + (xs[i + 1] - xs[i]) * u, vs[i] + (vs[i + 1] - vs[i]) * u]; } };
   }
+  /* each car has its own rolling sound: the recording of the ride, begun a quarter further on for each car so that the four don't add up in step. It follows that car's speed, and the four together are about as loud as the single ride */
+  const FX = typeof Sfx !== 'undefined' && Sfx.bank.roll ? Sfx : null, ROLL = T.map((q, i) => 'race' + (i + 1));
+  if (FX) ROLL.forEach((n, i) => { const b = FX.bank.roll; FX.bank[n] = { ...b, of: 'roll', make(o, ...z) { b.make(o, ...z); const c = o.slice(), k = Math.round(i / 4 * o.length); for (let j = 0; j < o.length; j++) o[j] = c[(j + k) % o.length]; } }; });
   const $ = id => document.getElementById(id), R = { on: false, st: 'set', t: 0, rough: false, pick: [-1, -1] }; let runs = {}, ui = null;
   const now = () => runs[R.rough] || (runs[R.rough] = T.map(q => solve(q.p, R.rough ? MU : 0)));
   const order = () => [0, 1, 2, 3].sort((a, b) => now()[a].t - now()[b].t), NTH = ['1st', '2nd', '3rd', '4th'];
@@ -32,7 +35,7 @@ window.Race = (() => {
     ui.fr.forEach((b, i) => { b.setAttribute('aria-pressed', R.rough === !!i); b.disabled = R.st === 'run'; });
     ui.out.forEach((p, i) => { p.hidden = !end; if (end) p.innerHTML = (R.pick[i] < 0 ? '' : R.pick[i] === a[i] ? '<b>Yes.</b> ' : '<b>Not this time.</b> ') + (i ? (a[1] === 4 ? `All four reach B at ${r[0].v.toFixed(1)} m/s.` : `Car ${a[1] + 1} is moving fastest at B.`) : `Car ${a[0] + 1} gets to B first, then ${order().slice(1, 3).map(k => k + 1).join(', ')} and ${order()[3] + 1}.`); });
   };
-  const reset = clear => { R.st = 'set'; R.t = 0; if (clear) R.pick = [-1, -1]; if (window.Sfx) Sfx.cut(); mark(); };
+  const reset = clear => { R.st = 'set'; R.t = 0; if (clear) R.pick = [-1, -1]; if (FX) FX.cut(); mark(); };
   const go = () => { if (R.st === 'run') return; R.t = 0; R.st = 'run'; mark(); };
   function setup() {
     ui = { q: ['rq1', 'rq2'].map($), out: ['ra1', 'ra2'].map($), fr: ['rf0', 'rf1'].map($) };
@@ -45,7 +48,7 @@ window.Race = (() => {
   function draw(o) {
     const { x, W, H, dt, txt } = o, nar = W < 600, r = now(), bh = nar ? 112 : 0, cw = nar ? 17 : 27, ch = nar ? 9 : 13, left = nar ? 32 : 46, deck = 4 * (cw + (nar ? 3 : 5)) + (nar ? 8 : 14), low = Math.min(...T.map(q => Q(q.p) > 0 && q.p / 2 / Q(q.p) < L ? high(q.p, q.p / 2 / Q(q.p)) : B));
     const s = Math.min((W - left - deck - 6) / (L + 4), (H - bh - (nar ? 72 : 88)) / (A - low)), g0 = H - bh - (nar ? 26 : 38) + low * s, X = m => left + (m + 4) * s, Y = m => g0 - m * s;
-    if (R.st === 'run') { R.t += dt * ($('rs').checked ? 0.35 : 1); if (window.Sfx) { const v = Math.max(...r.map(q => R.t < q.t ? q.at(R.t)[1] : 0)); if (v) Sfx.hold('roll', v / 24, 0.45 + v / 22); } if (R.t > Math.max(...r.map(q => q.t)) + 1.1) { R.st = 'end'; if (window.Sfx) Sfx.cut(); mark(); } }
+    if (R.st === 'run') { R.t += dt * ($('rs').checked ? 0.35 : 1); if (R.t > Math.max(...r.map(q => q.t)) + 1.1) { R.st = 'end'; if (FX) FX.cut(); mark(); } }
     /* the park at night, without its rides, and the ground cut open */
     Scenery.Park.back(x, { W, H: H - bh + 4, s, nar: false, X: m => X(m) - 9999, Y }, 'race' + nar);
     for (let h = 0; h <= 30; h += 10) { x.strokeStyle = 'rgba(225,236,250,.17)'; x.lineWidth = 1; x.beginPath(); x.moveTo(left, Math.round(Y(h)) + 0.5); x.lineTo(W, Math.round(Y(h)) + 0.5); if (h) x.stroke(); }
@@ -64,8 +67,8 @@ window.Race = (() => {
     for (let h = 0; h <= 30; h += 10) txt(x, h + ' m', left - 6, Y(h), { a: 'right', s: nar ? 11 : 12.5, c: '#c6d4e6' });
     /* the cars. The last to arrive stops first on the deck, so that they stand in the order in which they came.
        Before the start they stand side by side at A, seen a little from above */
-    const place = order(), wait = 1 - Math.min(1, (R.st === 'set' ? 0 : R.t) / 0.35), car = (i, a, b, ang) => { x.save(); x.translate(a, b); x.rotate(-ang); const w = nar ? 2.2 : 3.4; x.fillStyle = '#dbe6f4'; x.strokeStyle = '#101a2c'; for (const k of [-0.3, 0.3]) { x.beginPath(); x.arc(k * cw, -w - 1, w, 0, TAU); x.lineWidth = 1.2; x.fill(); x.stroke(); } x.beginPath(); x.roundRect(-cw / 2, -ch - w - 2, cw, ch, nar ? 3 : 4); x.fillStyle = T[i].c; x.fill(); x.lineWidth = nar ? 1.2 : 1.7; x.stroke(); x.translate(0, -w - 2 - ch / 2 + 0.5); x.rotate(ang); txt(x, i + 1, 0, 0, { a: 'center', s: nar ? 9.5 : 12.5, w: 800, c: T[i].k }); x.restore(); };
-    const z = R.st === 'set' ? 0 : R.t; (wait ? [3, 2, 1, 0] : [...place].reverse()).forEach(i => { const q = r[i]; if (z < q.t) { const m = q.at(z)[0], k = wait * i * (nar ? 3 : 4.5); car(i, X(m) - k, Y(high(T[i].p, m)) - k, Math.atan(slope(T[i].p, m)) * (1 - wait)); } else { const d = (deck - cw / 2 - 4 - place.indexOf(i) * (cw + (nar ? 3 : 5))) / s, a = q.v * q.v / 2 / d, t = Math.min(z - q.t, q.v / a), k = Math.min(1, (q.v * t - a * t * t / 2) * s / cw); car(i, bx + (q.v * t - a * t * t / 2) * s, Y(B), Math.atan(slope(T[i].p, L)) * (1 - k)); } });
+    const place = order(), wait = 1 - Math.min(1, (R.st === 'set' ? 0 : R.t) / 0.35), roll = (i, v) => { if (FX && R.st === 'run' && dt && v > 0.3) FX.hold(ROLL[i], v / 48, 0.45 + v / 22); }, car = (i, a, b, ang) => { x.save(); x.translate(a, b); x.rotate(-ang); const w = nar ? 2.2 : 3.4; x.fillStyle = '#dbe6f4'; x.strokeStyle = '#101a2c'; for (const k of [-0.3, 0.3]) { x.beginPath(); x.arc(k * cw, -w - 1, w, 0, TAU); x.lineWidth = 1.2; x.fill(); x.stroke(); } x.beginPath(); x.roundRect(-cw / 2, -ch - w - 2, cw, ch, nar ? 3 : 4); x.fillStyle = T[i].c; x.fill(); x.lineWidth = nar ? 1.2 : 1.7; x.stroke(); x.translate(0, -w - 2 - ch / 2 + 0.5); x.rotate(ang); txt(x, i + 1, 0, 0, { a: 'center', s: nar ? 9.5 : 12.5, w: 800, c: T[i].k }); x.restore(); };
+    const z = R.st === 'set' ? 0 : R.t; (wait ? [3, 2, 1, 0] : [...place].reverse()).forEach(i => { const q = r[i]; if (z < q.t) { const [m, v] = q.at(z), k = wait * i * (nar ? 3 : 4.5); car(i, X(m) - k, Y(high(T[i].p, m)) - k, Math.atan(slope(T[i].p, m)) * (1 - wait)); roll(i, v); } else { const d = (deck - cw / 2 - 4 - place.indexOf(i) * (cw + (nar ? 3 : 5))) / s, a = q.v * q.v / 2 / d, t = Math.min(z - q.t, q.v / a), k = Math.min(1, (q.v * t - a * t * t / 2) * s / cw); car(i, bx + (q.v * t - a * t * t / 2) * s, Y(B), Math.atan(slope(T[i].p, L)) * (1 - k)); roll(i, q.v - a * t); /* it brakes on the deck, and is silent once it stands */ } });
     /* words: what is going on, the clock, and a line for each car */
     const all = r.every(q => z >= q.t), wx = X(0) + (nar ? 15 : 30); txt(x, R.st === 'set' ? 'Ready: press Go' : all ? 'All four have reached B' : 'Racing', wx, nar ? 14 : 22, { s: nar ? 12.5 : 14, w: 700, h: 1 }); txt(x, 't = ' + Math.min(z, Math.max(...r.map(q => q.t))).toFixed(2) + ' s', wx, nar ? 32 : 44, { s: nar ? 14 : 17, w: 800, h: 1 }); txt(x, R.rough ? 'with friction' : 'no friction', wx + (nar ? 82 : 108), nar ? 32 : 45, { s: nar ? 12 : 13, c: '#c6d4e6', h: 1 });
     const pw = nar ? W : 336, ph = nar ? bh : 128, px = nar ? 0 : W - pw - 14, py = nar ? H - bh : 14; x.fillStyle = nar ? '#0b1322' : 'rgba(10,14,24,.85)'; if (nar) x.fillRect(px, py, pw, ph + 1); else { x.beginPath(); x.roundRect(px, py, pw, ph, 12); x.fill(); }

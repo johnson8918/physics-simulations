@@ -7,6 +7,10 @@
    F.go(dt, c, M)                         dt seconds on, with the speed of sound c. The jet's own M follows the M that is asked for within half a second or so
    F.x, F.M, F.a                          the jet now
    F.fronts                               [{ a, x, m }]: the wave fronts, oldest first. The radius is F.a - a, and m is the M they were sent out at
+   F.heard(x, h)                          the sound that reaches them now: { M: the jet's M when it left, up: true if the jet was still coming closer then,
+                                          R: how far it came, f: what the pitch is multiplied by, 1 / |1 - M cos a| }, or null.
+                                          Above Mach 1 two sounds arrive together after the boom. This is the nearer and so the louder one, from after the boom's own; the other is fainter and runs backwards
+   F.coming(x, h)                         how far sound still has to travel until the next boom reaches them, for a jet that goes on like this, or null
    F.shock(top)                           the cone's edge above the line of flight, up to the height top: lines of [x, height, strength 0 to 1]
    F.at(x, h)                             what someone at x, h below the line of flight, hears: { hears, boom: how far the newest boom has gone past them, or -1, s: its strength } */
 const Flypast = (period = 0.22, RATE = 1.6) => {
@@ -37,6 +41,20 @@ const Flypast = (period = 0.22, RATE = 1.6) => {
       const l = i ? S[i - 1].M : q.M >= 1 ? 9 : 0; if (l > 1 && 1 - l * cos < 0 && 1 - q.M * cos >= 0) { const r = Math.min(q.r, i ? S[i - 1].r : 0), k = l * l - 1, w = k - r * R / l; add(g, i ? Math.min(1, Math.sqrt(k / w)) : 1); }
     }
     return { hears: first <= F.a, boom, s };
+  };
+  F.heard = (x, h) => {
+    let best = null; const S = F.segs, A = F.a;
+    for (let i = 0; i < S.length; i++) {
+      /* left at q.a + u and arrives now: (d - M u)^2 + h^2 = (B - u)^2 */
+      const q = S[i], L = end(i) - q.a, d = x - q.x, B = A - q.a, k = q.M * q.M - 1, m = B - d * q.M, n = d * d + h * h - B * B, D = m * m - k * n;
+      const U = Math.abs(k) < 1e-9 ? [-n / (2 * m)] : D < 0 ? [] : [(-m + Math.sqrt(D)) / k, (-m - Math.sqrt(D)) / k];
+      for (const u of U) { const R = B - u; if (u >= -1e-7 && u <= L + 1e-7 && R > 0 && (!best || R < best.R)) best = { R, M: q.M, up: d - q.M * u > 0, f: R / Math.max(1e-9, Math.abs(R - q.M * (d - q.M * u))) }; }
+    }
+    return best;
+  };
+  F.coming = (x, h) => {
+    let best = null; F.segs.forEach((q, i) => { if (q.M <= 1 || q.r > 0) return; const n = Math.sqrt(q.M * q.M - 1), t = q.a + (x - h / n - q.x) / q.M; if (t < q.a || i < F.segs.length - 1 && t > end(i)) return; const g = t + h * q.M / n - F.a; if (g > 0 && (best === null || g < best)) best = g; });
+    return best;
   };
   F.shock = top => {
     const S = F.segs, out = []; let run = null, from = 0;

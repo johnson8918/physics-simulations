@@ -7,6 +7,7 @@
    People.stand(x, px, py, h, d, o): a whole person standing on (px, py), h tall from the soles to the top of the hair. d as for head.
      o takes head's settings (li, hair, mood) and top, pants, shoe (colours), long = true for long hair,
      near and far = [elbow, hand] to pose an arm: [forward, up] in fractions of h from the point under the feet (facing the viewer, forward means outward).
+     worn(px, py, r): called once the head is drawn and before an arm that is posed in front of it, for headphones and the like (facing the viewer).
      Below 70 px it leaves out pockets, seams and collar and keeps the outline bold; below 56 px the face is only hair and eyes.
    People.hand(x, wrist, angle, r, thumb, skin, edge, e): the coffee maker's hand from the front page: a palm with two finger lines and a thumb. angle: the way the forearm points,
      r: the radius of the head, thumb: 1 or -1, its side. stand uses it with o.palms from 150 px tall; everyone else keeps a round hand.
@@ -169,7 +170,7 @@ const People = (() => {
       limb(x, [P([0, 0.75]), P([0, 0.81])], h * 0.074, h * 0.07, SKIN, EDGE, e);
       const half = [[0.044, 0.782], [0.112, 0.774, 0.118, 0.728], [0.1, 0.62, 0.087, 0.55], [0.09, 0.45]]; shape([...half, ...half.slice().reverse().reduce((q, p, i, A) => { const n = A[i + 1]; if (!i) q.push([-p[0], p[1]]); if (n) q.push(p.length === 4 ? [-p[0], p[1], -n[n.length - 2], n[n.length - 1]] : [-n[n.length - 2], n[n.length - 1]]); return q; }, [])], top);
       if (big) { seam([[-0.084, 0.472], [0.084, 0.472]], dark(top, 0.6)); seam([[0, 0.752], [0, 0.476]], dark(top, 0.6)); seam([[-0.042, 0.774], [0, 0.735, 0.042, 0.774]], dark(top, 0.6), s, 0.016); for (const k of [-1, 1]) seam([[0.036, 0.565], [0.066, 0.53]], dark(top, 0.6), k); }
-      (h < 56 ? tiny : head)(x, ...P([0, hd]), r, 0, o); if (o.near) arm(o.near, 1); if (o.far) arm(o.far, -1);
+      (h < 56 ? tiny : head)(x, ...P([0, hd]), r, 0, o); if (o.worn) o.worn(...P([0, hd]), r); if (o.near) arm(o.near, 1); if (o.far) arm(o.far, -1);
     }
   }
   return { EDGE, INK, SKIN, LI, limb, head, turn, hand, grip, hold, stand, hardHat };
