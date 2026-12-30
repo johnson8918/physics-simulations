@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The twin paradox · SPH4U</title>
+<meta name="description" content="Send one twin to a star and back, then compare their ages.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+<style>.panel:not(.gm) .sfx-top .sfx{display:flex}</style>
+</head>
+<body>
+<script src="../catalogue.js?v=96"></script>
+<script src="../assets/site.js?v=167"></script>
+<section class="sim" id="p-twins">
+  <div class="left">
+    <div class="stage"><canvas id="c4" role="img" aria-label="Earth, a star and a ship, with the ages of the twin on Earth and the twin in the ship."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>You stop at the star for five years before you fly home. Does the stop make the age gap bigger, smaller or neither?</span></p>
+      <p><b>Try</b> <span>Work out γ on paper before you launch. Check which twin measures Δtₛ.</span></p>
+      <p><b>Explain</b> <span>Going faster and going farther both widen the age gap. Which of the two has a limit, and why?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>One twin flies to a star and back at 0.80c. Which twin will be older when they meet again?</span></p>
+      <p><b>Try</b> <span>Keep d fixed and launch at three different speeds. Then keep v fixed and change d.</span></p>
+      <p><b>Explain</b> <span>What happens to the age gap as v gets close to c? Each twin sees the other move, so what makes their trips different?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>The twin paradox</h1>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <div class="seg" id="gseg" role="group" aria-label="Level"><button data-v="0" aria-label="Level 1, there and back">1</button><button data-v="1" aria-label="Level 2, a stop at the star">2</button><button data-v="2" aria-label="Level 3, the distance measured from the ship">3</button><button data-v="3" aria-label="Level 4, faster on the way home">4</button><button data-v="4" aria-label="Level 5, both twins fly">5</button></div>
+    <p class="note" id="gnote"></p>
+    <div class="ctl"><label for="gd">Distance to the star d <output id="gdo"></output></label><input type="range" id="gd" autocomplete="off" min="2" max="30" step="0.5" value="8" data-unit="ly"></div>
+    <div class="ctl"><label for="gv">Speed on the way home v <output id="gvo"></output></label><input type="range" id="gv" autocomplete="off" min="0.5" max="0.99" step="0.01" value="0.7" data-unit="c"></div>
+    <div class="row"><button class="btn acc" id="ggo">Launch</button><button class="btn" id="gnew">New numbers</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">Twins are both 16. One flies to a star and straight back. The distance is measured from Earth.</p>
+    <p class="dr-hint">Drag the star, or the end of the green arrow.</p>
+    <div class="ctl dr"><label for="d4">Distance to the star d <output id="d4o"></output></label><input type="range" id="d4" min="1" max="15" step="0.5" value="8" data-unit="ly"></div>
+    <div class="ctl dr"><label for="b4">Ship speed v <output id="b4o"></output></label><input type="range" id="b4" min="0.5" max="0.99" step="0.01" value="0.8" data-unit="c"></div>
+    <div class="row"><button class="btn acc" id="go4">Launch</button></div>
+    <div id="r4"></div>
+    </div>
+  </div>
+</section>
+<footer><p>γ = 1 / √(1 − v²/c²). Δtₛ and Lₛ are measured in the frame where the clock or object is at rest. Δtₘ and Lₘ are measured by an observer it moves past. c = 3.00 × 10⁸ m/s.<span class="forG" hidden> In the game, speeding up, slowing down and turning around take no time. An age counts when it is within half a year.</span></p></footer>
+
+<script src="../assets/people.js?v=9"></script>
+<script src="../assets/things.js?v=3"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/scenery.js?v=5"></script>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/levels.js?v=15"></script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/party.js?v=1"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dpr=Math.min(devicePixelRatio||1,2);
+const FONT='"Hanken Grotesk",system-ui,sans-serif',TX='#e9eef6',TM='#93a0b4',CY='#22b8f0',YE='#ffd60a';
+const G=b=>1/Math.sqrt(1-b*b);
+const f1=v=>(+v).toFixed(1),f2=v=>(+v).toFixed(2),f3=v=>(+v).toFixed(3);
+/* k: on a phone the picture is drawn a little smaller so that it fits above the controls */
+function fit(c,rDesk,rPhone,maxH){
+  const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+}
+function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+function pill(x,t,px,py,o){o=o||{};const s=o.s||14,pad=o.bg?10:0;x.font=(o.w||700)+' '+s+'px '+FONT;const w=x.measureText(t).width+2*pad,h=s+14;
+  const a=o.a==='right'?px-w:o.a==='center'?px-w/2:px;x.textAlign='left';x.textBaseline='middle';
+  if(o.bg){x.fillStyle=o.bg;rr(x,a,py-h/2,w,h,h/2);x.fill();}
+  else{x.lineJoin='round';x.lineWidth=4;x.strokeStyle='rgba(5,9,18,.8)';x.strokeText(t,a,py+1);}
+  x.fillStyle=o.c||TX;x.fillText(t,a+pad,py+1);return w;}
+function glowDot(x,px,py,r,col){x.fillStyle=col;x.beginPath();x.arc(px,py,r*1.35,0,TAU);x.fill();x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1;x.stroke();}
+const STARS=Array.from({length:220},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2+0.3,p:Math.random()*TAU}));
+function space(x,W,H,t,o){o=o||{};const g=x.createRadialGradient(W*0.3,H*0.2,0,W*0.5,H*0.5,Math.max(W,H));g.addColorStop(0,'#101a33');g.addColorStop(1,'#04060c');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const st=o.streak||0,sh=o.shift||0;
+  for(const s of STARS){const a=0.45+0.4*Math.sin(t/700+s.p);const px=((s.x*W-sh*s.r)%W+W)%W;
+    if(st>2){x.strokeStyle='rgba(220,230,255,'+a*0.8+')';x.lineWidth=s.r;x.beginPath();x.moveTo(px,s.y*H);x.lineTo(px+st*s.r,s.y*H);x.stroke();}
+    else{x.fillStyle='rgba(220,230,255,'+a+')';x.beginPath();x.arc(px,s.y*H,s.r,0,TAU);x.fill();}}}
+const ship=Things.ship;
+const LS=k=>!window.Lab||Lab.show(k),LR=(k,v,d)=>window.Lab?Lab.read(k,v,d):v; /* what the Lab tools hide or vary */
+function tiles(el,arr,formula){if(window.Lab)arr=Lab.tiles(arr);const h='<div class="tiles">'+arr.map(([k,v,w])=>'<div class="tile'+(w?' wide':'')+'"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+(formula?'<p class="formula">'+(window.keepEq?keepEq(formula):formula)+'</p>':'');if(el._h!==h){el._h=h;el.innerHTML=h.replace(/>-(?=\d)/g,'>−');}}
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');r.addEventListener('input',u);u();});
+
+/* ---------- 11.2 twins ---------- */
+/* the ship's engine, in the simulation and in the game. thrust: the site's rocket recording, evened out so that it can last. drive: a low, soft hum, slowly beating */
+{const B=Sfx.bank;
+B.thrust={s:2.3,top:0.14,file:1,loop:1,of:'rocket',make(o,R){const N=o.length,X=Math.round(0.35*R),a=new Float32Array(Math.round(3.2*R));B.rocket.make(a,R,1);
+  const m=1-Math.exp(-TAU*1.6/R),q=1-Math.exp(-TAU*3400/R),h=1-Math.exp(-TAU*170/R);let e=0,y=0,g=0,w=0;for(let i=0;i<R*0.3;i++)e+=a[i]*a[i]/(R*0.3);const b=a.map(v=>{e+=m*(v*v-e);y+=q*(v/Math.sqrt(e+1e-7)-y);g+=h*(y-g);w+=h*(y-g-w);return Math.tanh(1.3*(y-g-0.8*w));}),z=Math.round(0.12*R);
+  for(let i=0;i<N;i++){const u=Math.min(1,i/X)*Math.PI/2;o[i]=b[z+i]*Math.sin(u)+(i<X?b[z+N+i]*Math.cos(u):0);}}};
+B.drive={s:4,top:0.13,loop:1,make(o,R,k,n){let l=0,y=0,g=0;const m=1-Math.exp(-TAU*900/R),q=1-Math.exp(-TAU*260/R),h=[[73.5,.35],[147,.7],[147.5,.45],[220.5,.6],[221,.45],[294,.5],[294.5,.35],[441,.3],[441.5,.2],[588,.14],[882,.06]];for(let i=0;i<o.length;i++){l+=m*(n()-l);y+=m*(l-y);g+=q*(y-g);let v=2.2*(y-g);for(const [f,a] of h)v+=0.3*a*Math.sin(TAU*f*i/R+f);o[i]=v;}}};}
+/* called every frame of a flight. p: the share of the trip done, T: seconds the whole trip takes, b: v/c, flame: how big the flame is drawn, 0 to 1. It swells as the ship leaves, eases off before the star, comes back for the way home and is silent on landing */
+const ENG={r:0,h:0};
+function engine(p,T,b,flame,dt){const on=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);},n=p<0.5?p:p-0.5,turn=on((0.5-n)*T/0.7),land=p<0.5?1:turn;if(p<=0||p>=1)return;if(p<0.02&&ENG.p>p)ENG.r=ENG.h=0;ENG.p=p;
+  ENG.r+=(flame-ENG.r)*(1-Math.exp(-dt/(flame>ENG.r?0.1:0.3)));ENG.h+=(1-ENG.h)*(1-Math.exp(-dt/0.35));
+  Sfx.hold('thrust',ENG.r*(p<0.5?0.15+0.85*turn:land),(0.86+0.1*b)*(0.88+0.12*turn));Sfx.hold('drive',ENG.h*(p<0.5?0.3+0.7*turn:land*(0.3+0.7*on(n*T/0.6))),(0.8+0.3*b)*(0.8+0.2*turn)*(0.85+0.15*on(n*T/0.8)));}
+Sfx.use('thrust','drive','ding','claps','puff','splat','knock','clunk');
+let trip=null;
+$('go4').onclick=()=>{trip={p:0};};['d4','b4'].forEach(i=>$(i).addEventListener('input',()=>{trip=null;}));
+function drawTwins(dt,t){
+  const {x,W,H}=fit($('c4'),0.62,1.15,560),d=+$('d4').value,b=+$('b4').value,g=G(b);
+  $('d4o').textContent=f1(d)+' ly';$('b4o').textContent=f2(b)+'c';
+  const T=2*d/b,Ts=T/g,fmin=W<600?0.62:0.45,half=W*0.37*(fmin+(1-fmin)*(d-1)/14),er=Math.min(30,W*0.06),hl=Math.min(90,W*0.14)/2;
+  /* the ship crosses the picture at a speed that follows v */
+  if(trip&&trip.p<1){const go=W*0.15*b/(2*Math.max(20,2*half-2.25*er-2*hl-24)),n=trip.p%0.5;trip.p=Math.min(1,trip.p+dt*go);if(trip.p<1)engine(trip.p,1/(go*(reduce?0.5:1)),b,n<0.09?1:0.42,dt);else Sfx.play('ding');}
+  const p=trip?trip.p:0;space(x,W,H,t);
+  const ex=W/2-half,sx=W/2+half,ly=H*0.3;
+  Things.earth(x,ex,ly,er);
+  Drag.lit(x,'d4',x=>{x.strokeStyle='#ffcc33';x.lineWidth=3;x.lineCap='round';for(let i=0;i<12;i++){const q=i*TAU/12;x.beginPath();x.moveTo(sx+er*0.98*Math.cos(q),ly+er*0.98*Math.sin(q));x.lineTo(sx+er*1.22*Math.cos(q),ly+er*1.22*Math.sin(q));x.stroke();}
+  x.fillStyle='#ffcc33';x.strokeStyle='#fff3c4';x.lineWidth=2;x.beginPath();x.arc(sx,ly,er*0.8,0,TAU);x.fill();x.stroke();});
+  txt(x,'Earth',ex,ly+er+22,{a:'center',w:700});txt(x,'Star',sx,ly+er+22,{a:'center',w:700});
+  x.setLineDash([4,8]);x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=1.5;x.beginPath();x.moveTo(ex+er+10,ly);x.lineTo(sx-er-10,ly);x.stroke();x.setLineDash([]);
+  pill(x,'d = '+f1(d)+' ly',(ex+sx)/2,ly-48,{a:'center'});
+  const f=p<0.5?p*2:2-p*2,a=ex+er+hl+12,bb=sx-er*1.25-hl-12,shx=a+f*(bb-a),dir=p<0.5?1:-1,moving=trip&&p>0&&p<1;
+  x.save();x.translate(shx,ly);x.scale(dir,1);ship(x,0,0,Math.min(90,W*0.14),Math.min(22,W*0.035),moving,t);x.restore();
+  {const l=(b*W*0.11)*dir,y=ly+27,s0=shx-l/2;x.strokeStyle=x.fillStyle='#3ddc84';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(s0,y);x.lineTo(s0+l-6*dir,y);x.stroke();x.beginPath();x.moveTo(s0+l+3*dir,y);x.lineTo(s0+l-8*dir,y-5);x.lineTo(s0+l-8*dir,y+5);x.closePath();x.fill();
+    const lx=shx-4;txt(x,'v',lx,y+16,{s:15,w:700,c:'#3ddc84'});x.lineWidth=1.5;x.beginPath();x.moveTo(lx,y+7);x.lineTo(lx+8,y+7);x.moveTo(lx+5,y+4.5);x.lineTo(lx+8,y+7);x.lineTo(lx+5,y+9.5);x.stroke();}
+  Drag.show(x,[{own:true,key:'d4',x:sx,y:ly,R:er*1.22,how:'ew',off:!!trip&&p<1,set:{d4:q=>((q-W/2)/(W*0.37)-fmin)/(1-fmin)*14+1}}]);
+  const by=H*0.58,cw=Math.min(240,W*0.4),chh=H*0.34;
+  const card=(cx,name,age,col)=>{x.fillStyle='rgba(16,22,36,.85)';rr(x,cx-cw/2,by,cw,chh,16);x.fill();x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1;x.stroke();
+    txt(x,name,cx,by+chh*0.15,{a:'center',c:TM,w:700});const r=Math.min(cw*.135,chh*.19),nx=cx+cw*.2;Things.portrait(x,cx-cw*.24,by+chh*.93-r*2.25,r,age,name[0]==='E'?'#e07b39':'#2f8fc4');
+    txt(x,f1(age),nx,by+chh*0.53,{a:'center',w:800,s:Math.min(46,chh*0.34,cw*.2),c:col});txt(x,'years old',nx,by+chh*0.8,{a:'center',c:TM,s:14});};
+  card(W*0.29,'Earth twin',16+p*T,TX);card(W*0.71,'Ship twin',16+p*Ts,CY);
+  tiles($('r4'),[['γ',f3(g)],['Earth time Δtₘ',f1(T)+' y'],['Ship time Δtₛ',f1(Ts)+' y'],['Age gap',f1(T-Ts)+' y']],'Δtₘ = 2d / v and Δtₛ = Δtₘ / γ');
+}
+
+/* ---------- the game: five levels, and each one changes the physics of the trip (Johnson, Dec 29 2026) ----------
+   A birthday party waits at home on the day you are due. Every trip is flown as it was set, so the ages, and with them the ending, are the ones that the physics gives:
+   too few years on Earth and you are early, too many and you are late. The engine is heard as if from inside the ship */
+const r1=v=>Math.round(v*10+1e-6)/10,y1=v=>f1(r1(v)),AGE=16;
+/* real stars, with their distances in light-years */
+const SUNS=[['61 Cygni',11.4,'#ffa040','#e0662a'],['Procyon',11.5,'#ffefb0','#e8c25a'],['Tau Ceti',11.9,'#ffd23f','#f59a2e'],['Altair',16.7,'#eef4ff','#a9bfe6'],['82 Eridani',19.7,'#ffd95e','#eda23a'],['Vega',25,'#bcd6ff','#7c9fe0']];
+/* a typed number is shown as it was typed */
+const fine=(v,d)=>{let k=d;while(k<4&&Math.abs(+(+v).toFixed(k)-v)>1e-9)k++;return (+v).toFixed(k);};
+/* a trip in Earth years. d: distance measured from Earth, v and u: speed out and home, S: years at the star, w: the twin's own trip {d, v}, home before you */
+function fly(d,v,u=v,S=0,w=null){const a=d/v,b=a+S,T=b+d/u,A=a/G(v),B=A+S;return{d,v,u,S,w,a,b,T,Ts:B+(T-b)/G(u),
+  me:t=>AGE+(t<a?t/G(v):t<b?A+t-a:B+(Math.min(t,T)-b)/G(u)),twin:t=>{const q=w?Math.min(t,2*w.d/w.v):0;return AGE+t-(w?q*(1-1/G(w.v)):0);},
+  at:t=>t<a?t/a:t<b?1:1-Math.min(1,(t-b)/(T-b))};}
+const SAY={slow:'Moving clocks run slow. How many years pass on your ship?',swap:'Which clock runs slow, the one on Earth or the one on the ship?',way:'That works for one way. You have to come back, too.',
+  gap:q=>q+' years is the difference between your ages, not the length of the trip.',alike:'While you wait at the star, you aren’t moving. How do the two clocks run then?',wait:'You also grow older while you wait at the star.',
+  long:'That’s how far it is measured from Earth. What does the ship measure?',twice:'You shortened the distance twice.',grow:'Is the distance longer or shorter, measured from the ship?',me:'You’re already 16 when you leave.',you:'Your twin is already 16 when you leave.',
+  one:'The trip home has its own speed, so it has its own γ.',out:'Your clock also runs slow on the way out.',home:'Your clock also runs slow on the way home.',both:'Your twin was moving too. How does your twin’s clock run on that trip?',less:'Your twin also came home younger. Does that make the gap bigger or smaller?',stop:'Your twin still grows older on the trip, only more slowly.'};
+/* id: the slider. lo, hi, step: its range. deal: new numbers. x: the exact answer. fly: the trip for a value. want: the number to reach and what it is read from.
+   slips: the values that common mistakes give, with a hint and its picture. A hint never tells the answer */
+const LV=[
+  {name:'there and back',id:'gd',lo:2,hi:30,step:0.5,from:8,want:(m,q)=>[m.gap,q.twin(q.T)-q.me(q.T)],
+    deal:()=>({v:Game.rnd(0.6,0.98,0.01),gap:Game.rnd(6,35,1)}),x:m=>m.gap*m.v/(2*(1-1/G(m.v))),fly:(m,x)=>fly(x,m.v),
+    slips:m=>[[m.gap*m.v/2,SAY.gap(m.gap),'bars'],[m.gap*m.v/(2*(G(m.v)-1)),SAY.swap,'clocks'],[m.gap*m.v/(1-1/G(m.v)),SAY.way,'way']],
+    task:m=>'Come home '+m.gap+' years younger than your twin',note:'Your speed is set. Choose how far away the star is.',rows:m=>[['Age gap to reach',m.gap+' years'],['Ship speed v',f2(m.v)+'c']]},
+  {name:'a stop at the star',id:'gd',lo:2,hi:30,step:0.5,from:8,want:(m,q)=>[m.me,q.me(q.T)],
+    deal:()=>({v:Game.rnd(0.6,0.95,0.01),S:Game.rnd(3,9,1),me:Game.rnd(30,50,1)}),x:m=>G(m.v)*m.v*(m.me-AGE-m.S)/2,fly:(m,x)=>fly(x,m.v,m.v,m.S),
+    slips:m=>{const g=G(m.v),A=m.me-AGE,k=m.v/2;return[[k*(A-m.S),SAY.slow,'clocks'],[k*(A-m.S)/g,SAY.swap,'clocks'],[k*(g*A-m.S),SAY.alike,'stop'],[k*g*A,SAY.wait,'stop'],[2*k*g*(A-m.S),SAY.way,'way'],[k*g*(m.me-m.S),SAY.me,'cake']];},
+    task:m=>'Be home when you turn '+m.me+'. You stay at the star for '+m.S+' years',note:'Your speed and your stay at the star are set. Choose how far away the star is.',rows:m=>[['Your age at home',m.me+' years'],['Stay at the star',m.S+' years'],['Ship speed v',f2(m.v)+'c']]},
+  {name:'measured from the ship',id:'gd',lo:1,hi:20,step:0.1,from:4,ship:true,want:(m,q)=>[m.twin,q.twin(q.T)],
+    deal:()=>({v:Game.rnd(0.6,0.95,0.01),twin:Game.rnd(35,80,1)}),x:m=>m.v*(m.twin-AGE)/(2*G(m.v)),fly:(m,x)=>fly(x*G(m.v),m.v),
+    slips:m=>{const g=G(m.v),k=m.v*(m.twin-AGE)/2;return[[k,SAY.long,'length'],[k/g/g,SAY.twice,'length'],[k*g,SAY.grow,'length'],[2*k/g,SAY.way,'way'],[m.v*m.twin/2/g,SAY.you,'cake']];},
+    task:m=>'Be home when your twin turns '+m.twin,note:'Your ship’s computer measures the distance as you fly. Choose how far away the star is, measured from the ship.',rows:m=>[['Your twin’s age at home',m.twin+' years'],['Ship speed v',f2(m.v)+'c']]},
+  {name:'faster on the way home',id:'gv',lo:0.5,hi:0.99,step:0.01,want:(m,q)=>[m.me,q.me(q.T)],
+    deal:()=>{const s=Game.pick(SUNS);return{sun:s,d:s[1],v:Game.rnd(0.5,0.85,0.01),me:Game.rnd(24,56,1)};},x:m=>{const A=m.me-AGE-m.d/m.v/G(m.v);return A>0?m.d/Math.hypot(m.d,A):9;},fly:(m,x)=>fly(m.d,m.v,x),
+    slips:m=>{const A=m.me-AGE,d=m.d,a=d/m.v,q=A-a/G(m.v),h=z=>z>0?d/Math.hypot(d,z):9,n=z=>z>0?d/z:9;return[[2*d/Math.hypot(2*d,A),SAY.one,'legs'],[n(A-a),SAY.slow,'clocks'],[n(q),SAY.home,'clocks'],[h(A-a),SAY.out,'clocks'],[h(q+AGE),SAY.me,'cake']];},
+    task:m=>'Be home when you turn '+m.me+'. Fly home faster than you fly out',note:'The star and your speed on the way out are set. Choose your speed on the way home.',rows:m=>[['Your age at home',m.me+' years'],['Distance to '+m.sun[0],f1(m.d)+' ly'],['Speed on the way out',f2(m.v)+'c']]},
+  {name:'both twins fly',id:'gd',lo:2,hi:30,step:0.5,from:8,want:(m,q)=>[m.gap,q.twin(q.T)-q.me(q.T)],
+    deal:()=>({v:Game.rnd(0.7,0.98,0.01),gap:Game.rnd(6,30,1),w:{v:Game.rnd(0.5,0.9,0.01),d:Game.rnd(4,14,0.5)}}),lost:m=>2*m.w.d/m.w.v*(1-1/G(m.w.v)),x:m=>m.v/2*(m.gap+LV[4].lost(m))/(1-1/G(m.v)),fly:(m,x)=>fly(x,m.v,m.v,0,m.w),
+    slips:m=>{const g=G(m.v),k=m.v/2/(1-1/g),L=LV[4].lost(m);return[[k*m.gap,SAY.both,'three'],[k*(m.gap-L),SAY.less,'three'],[k*(m.gap+2*m.w.d/m.w.v),SAY.stop,'three'],[m.v/2*(m.gap+L)/(g-1),SAY.swap,'clocks'],[2*k*(m.gap+L),SAY.way,'way']];},
+    task:m=>'Come home '+m.gap+' years younger than your twin, who flies too',note:'You leave together. Your twin comes home first and waits for you. Choose how far away your star is.',rows:m=>[['Age gap to reach',m.gap+' years'],['Your speed v',f2(m.v)+'c'],['Your twin’s star',f1(m.w.d)+' ly'],['Your twin’s speed',f2(m.w.v)+'c']]}];
+const near=([a,b])=>Math.abs(r1(b)-a)<=0.5+1e-9,hits=(m,x)=>near(LV[m.n].want(m,LV[m.n].fly(m,x)));
+/* how far a value may be from a slip to count as that slip: the student may have rounded it, or used the nearest step of the slider */
+const reach=(p,z)=>Math.max(0.012*z,p.step*0.5+1e-6),grid=(p,z)=>+(Math.round(z/p.step)*p.step).toFixed(4);
+const slip=(m,x)=>{const p=LV[m.n],q=p.slips(m).filter(s=>s[0]>=least(m)&&s[0]<=p.hi&&Math.abs(s[0]-x)<=reach(p,s[0]));return q.length===1?q[0]:null;};
+const least=m=>m.n===4?Math.ceil((m.w.d/m.w.v*m.v+1)*2)/2:LV[m.n].lo; /* level 5: the twin is always home first */
+function fair(m){const p=LV[m.n],x=p.x(m),lo=least(m);if(!(x>=lo*1.08&&x<=p.hi*(p.id==='gv'?0.995:0.96)))return false;
+  /* the answer rounded to 3 digits, or to the slider's nearest step, wins with room to spare */
+  for(const z of [x,+x.toPrecision(3),grid(p,x)]){const [a,b]=p.want(m,p.fly(m,z));if(Math.abs(a-b)>0.42)return false;}
+  const q=p.fly(m,x),age=q.twin(q.T);if(age>95||age-q.me(q.T)<4||hits(m,from(m)))return false;if(m.n===3&&x<m.v+0.06||m.w&&Math.abs(m.v-m.w.v)<0.05)return false;
+  /* no slip wins, none can be taken for another, and at least two can be set */
+  const s=p.slips(m).filter(s=>s[0]>=lo&&s[0]<=p.hi);if(s.length<2)return false;
+  for(const [z] of s){for(const y of [z-reach(p,z),z,z+reach(p,z)])if(hits(m,y))return false;for(const o of s)if(o[0]&&o!==s.find(q=>q[0]===z)&&Math.abs(o[0]-z)<=reach(p,o[0])+reach(p,z))return false;}
+  /* late is always possible, and so is early */
+  return p.id==='gv'||p.fly(m,p.hi).T>q.T*1.1;}
+const from=m=>m.n===3?m.v:Math.max(least(m),LV[m.n].from);
+const deal=n=>{for(let i=0;i<40000;i++){const m=LV[n].deal();m.n=n;if(fair(m)&&!(J.m&&J.m.n===n&&hits(J.m,LV[n].x(m))))return m;}};
+/* the ending: won, early, late, a retirement party when the twin is 60 or older, and a gentle one when the twin would be over 100 */
+const ending=(m,x)=>{const p=LV[m.n],q=p.fly(m,x),age=q.twin(q.T);return hits(m,x)?'won':age>100?'gone':q.T<p.fly(m,p.x(m)).T?'early':age>=60?'retired':'late';};
+/* J.t: years since the start, on Earth. J.home: 0 to 1, the pictures of the two twins join. J.u: seconds since the ending began */
+const J={n:0,st:'aim',t:0,home:0,u:0,m:null,kind:'',slip:null},LONG={won:4.5,early:4.2,late:4.2,retired:4.4,gone:5.6},over=()=>J.u>=LONG[J.kind];
+const val=()=>+$(LV[J.n].id).value,trip2=()=>LV[J.n].fly(J.m,val());
+function gFresh(n=J.n){J.n=n;const p=LV[n];J.m=J.m?deal(n):{n:0,v:0.96,gap:30};[...$('gseg').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+  for(const i of ['gd','gv'])$(i).closest('.ctl').hidden=i!==p.id;const e=$(p.id);e.min=p.id==='gd'?least(J.m):p.lo;e.max=p.hi;e.step=p.step;$('gd').closest('.ctl').querySelector('label').firstChild.nodeValue=p.ship?'Distance for the ship Lₘ ':n===4?'Distance to your star d ':'Distance to the star d ';Game.set(p.id,from(J.m));
+  $('gnote').textContent='You and your twin are both 16. A birthday party waits at home, so don’t be early or late. '+p.note;gReady();}
+function gReady(){Sfx.cut();if(window.Over)Over.clear();J.st='aim';J.t=J.home=J.u=0;J.slip=null;$(LV[J.n].id).disabled=false;$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent='Launch';Game.say(LV[J.n].task(J.m));}
+function gGo(){if(J.st==='fly')return;if(J.st==='won')return over()&&gFresh((J.n+1)%5);if(J.st==='lost')return gReady();J.st='fly';J.t=J.home=J.u=0;J.kind=ending(J.m,val());$(LV[J.n].id).disabled=true;$('ggo').disabled=$('gnew').disabled=true;}
+/* home: count the trip, say how it went, and let the party play. The buttons come back after it */
+function gEnd(){const m=J.m,n=J.n,q=trip2(),won=J.kind==='won',[a,b]=LV[n].want(m,q),B=y1(b);J.st=won?'won':'lost';J.u=reduce?99:0;J.slip=won?null:slip(m,val());Game.done(won);
+  Game.say(n===0||n===4?(won?'Home '+B+' years younger, right on time!':b<a?'Only '+B+' years younger. You needed '+a:B+' years younger is too much. You needed '+a)
+    :n===2?(won?'Your twin is '+B+', and you’re right on time!':(J.kind==='gone'?'Your twin would be ':'Your twin is ')+B+' when you land. You needed '+a):won?'Home at the age of '+B+', right on time!':'You’re '+B+' when you land. You needed '+a,won?'win':'miss');
+  if(window.Over&&(!won||n===4))Over.end({won,after:over,again:won?()=>gFresh(0):gReady,label:won?'Play again':'Try again',fresh:'gnew',score:J.slip?J.slip[1]:undefined});}
+/* what is heard during an ending: [kind, second, sound, how loud] */
+const HEAR=[['won',0.55,'puff',0.35],['won',2.05,'claps',0.7],['early',1.7,'splat',0.35],['late',1.2,'puff',0.35],['retired',1.7,'puff',0.4],['gone',1.25,'knock',0.8],['gone',2.65,'clunk',0.4]];
+$('ggo').onclick=gGo;$('gnew').onclick=()=>{if(J.st!=='fly')gFresh();};[...$('gseg').children].forEach((b,i)=>b.onclick=()=>{if(J.st!=='fly')gFresh(i);});
+for(const i of ['gd','gv'])$(i).addEventListener('input',()=>{if(J.st==='lost')gReady();});
+
+/* ---- the drawings: flat tones with a dark outline, like the wave games. Sizes are in their own units ---- */
+const INK='#141d2b',{fill,ink,shape,dot,oval,inside,blend,at}=Party; /* party.js */
+
+/* the ship, seen from the side: 210 long, nose to the right. fire: how strongly the engine burns, 0 to 1 */
+const HULL='M-86-17C-52-26 18-27 58-17C82-11 98-3 103 3C92 13 62 19 22 20L-80 18C-89 9-89-8-86-17Z';
+function rocket(x,cx,cy,len,dir,fire,t,legs,fin='#d8463f'){const u=len/210,w=Math.max(1.2,len*0.008)/u;at(x,cx,cy,u,()=>{
+  if(fire){const f=(44+7*Math.sin(t/45)+5*Math.sin(t/19))*fire;shape(x,'M-102-11C'+(-112-f*0.5)+'-15 '+(-104-f)+'-3 '+(-108-f*1.15)+' 1C'+(-104-f)+' 5 '+(-112-f*0.5)+' 16-102 12Z','#ff7a2b',w*0.8);fill(x,'M-102-7C'+(-108-f*0.4)+'-8 '+(-104-f*0.6)+'-2 '+(-106-f*0.7)+' 1C'+(-104-f*0.6)+' 3 '+(-108-f*0.4)+' 9-102 8Z','#ffe27a');}
+  if(legs){for(const [a,b] of [[-52,-66],[44,60]]){x.strokeStyle=INK;x.lineWidth=5+w*1.6;x.beginPath();x.moveTo(a,14);x.lineTo(b,44);x.stroke();x.strokeStyle='#93a3bb';x.lineWidth=5-w*0.4;x.stroke();shape(x,'M'+(b-12)+' 49L'+(b-8)+' 42L'+(b+8)+' 42L'+(b+12)+' 49Z','#5a6a84',w);}}
+  shape(x,'M-46-22L-70-54C-74-59-94-60-99-56L-84-16Z',fin,w);
+  shape(x,'M-105-13L-84-16L-84 17L-105 14C-109 5-109-5-105-13Z','#53617a',w);ink(x,'M-97-14V15M-91-15V16',w*0.7);
+  fill(x,HULL,'#f3f6fb');inside(x,HULL,()=>{fill(x,'M-95 6C-40 12 40 11 108 0L108 30L-95 30Z','#dfe6ef');fill(x,'M-95 0C-40 5 30 4 70-3L74 1C34 9-40 10-95 5Z','#f08a2c');ink(x,'M-58-25V20M-6-27V22',w*0.55,'#9fb0c6');});ink(x,HULL,w);
+  shape(x,'M46-20C66-16 82-9 90-3C78-1 64-1 54-3C47-6 45-13 46-20Z','#2a86b8',w);fill(x,'M52-17C62-14 70-11 76-7L66-7C59-9 54-12 52-17Z','#9fdcf2');
+  for(const a of [-40,-19,2,23]){dot(x,a,-10,6.4,'#8fa1ba',w);dot(x,a,-10,3.9,'#1f6c98');}
+  shape(x,'M-34 18L-60 38C-64 41-80 41-83 38L-72 17Z',blend(fin,'#000000',0.17),w);
+},dir<0);}
+
+/* the home star: two rings of light round a flat disc */
+function sun(x,cx,cy,r,col,edge,t){const ray=(n,a,b,g)=>{x.beginPath();for(let i=0;i<2*n;i++){const q=g+i*Math.PI/n,m=i%2?a:b;x.lineTo(cx+m*Math.cos(q),cy+m*Math.sin(q));}x.closePath();};
+  x.save();x.lineJoin='round';ray(12,r*1.12,r*1.5,t*0.12);x.fillStyle=edge;x.fill();x.strokeStyle=INK;x.lineWidth=1.4;x.stroke();dot(x,cx,cy,r,col,1.6);dot(x,cx,cy,r*0.72,blend(col,'#ffffff',0.45));x.restore();}
+
+/* deep space: bands of blue, a faint cloud of stars and a few bright ones. Painted once for each size */
+function sky(x,W,H){const c=Game.sheet(x,'space','s',W,H,g=>{for(const [i,q] of ['#070c1c','#0a1126','#0d1630','#101b3a','#0d1630'].entries()){const y=H*0.13*i;g.fillStyle=q;g.beginPath();g.moveTo(0,H);g.lineTo(0,y+14);g.bezierCurveTo(W*0.3,y-H*0.05+8,W*0.6,y+H*0.09,W,y-6);g.lineTo(W,H);g.closePath();g.fill();}
+      let z=77;const r=()=>(z=z*16807%2147483647)/2147483647;for(let i=0;i<90;i++){const a=r(),b=r();g.globalAlpha=0.3+0.5*r();dot(g,a*W,b*H,0.5+0.8*r(),'#cfdcf6');}
+      g.globalAlpha=0.8;for(const [i,j] of [[0.2,0.415],[0.5,0.41],[0.87,0.42],[0.63,0.105],[0.955,0.14]]){const a=i*W,b=j*H,m=3+1.6*r();g.fillStyle='#eaf1ff';g.beginPath();for(let k=0;k<8;k++){const q=k*Math.PI/4,n=k%2?m*0.28:m;g.lineTo(a+n*Math.cos(q),b+n*Math.sin(q));}g.closePath();g.fill();}});Game.put(x,c,0,0);}
+
+/* the party in the yard. P: where things stand. The twins are at the table, you come from the ship */
+function party(x,P,q,t){const {kind,u,th,foot,x1,cx,g0,nar,ages,l,top,w}=P,k=th/200,X=v=>cx+v*k,Y=v=>g0-v*k,pop=v=>v<=0?0.001:v>=1?1:1-Math.exp(-6*v)*Math.cos(v*9),s=Math.max(nar?11:14,k*(nar?16:16.5)),won=kind==='won';
+  const {V,D,tw}=P,tk=tw.h/200,W={sag:14,ground:g0+2*k},lp=nar?-118:-126,rp=nar?118:126;
+  /* you stand behind the ship's door, come down its steps and walk up to the table, growing as you come nearer */
+  const go=Party.ease(u,0.95,1.9),e=Party.walk(V,l+w/2,D,[P.x2,V.P],go),down=1-Party.ease(u,0.62,0.95),near=e.s>0.95*V.P;
+  const visitor=(lift=down)=>Party.person(x,e.x,e.foot-lift*Party.SHIP.sill*e.s,e.h,ages[1],{suit:true,nostick:true,mood:u<1.95?'':won?'win':u<2.7?'oh':'miss',look:won&&u>1.95?0:go>0?-0.8:0,walk:u>0.62&&u<1.88?u*12:undefined});
+  Party.ship(x,D[0],V.ground(D[1]),D[1],{open:Party.ease(u,0.2,0.55),inside:u<0.62?()=>visitor(1):0});if(u>=0.62&&!near)visitor();
+  x.save();x.translate(cx,g0);x.scale(1,pop(P.home*1.1));x.translate(-cx,-g0);
+  if(won)Party.banner(x,[X(lp),Y(268)],[X(rp),Y(268)],k,'HAPPY BIRTHDAY!',W);
+  else if(kind==='early')Party.banner(x,[X(lp),Y(262)],[X(84),Y(204)],k,'HAPPY BIRTHDAY!',{...W,sag:22,loose:true,pole:X(rp),poleTop:Y(268)});
+  else if(kind==='late')Party.banner(x,[X(lp),Y(262)],[X(rp),Y(232)],k,'HAPPY BIRTHDAY!',{...W,sag:24,pale:true,poleTop:Y(268)});
+  else Party.banner(x,[X(lp),Y(268)],[X(rp),Y(268)],k,'HAPPY RETIREMENT!',{...W,gold:true});
+  if(kind!=='early')Party.balloons(x,X(kind==='late'?rp+1:rp+37),Y(kind==='late'?240:226),k*(nar?0.8:0.95),t,kind==='late');x.restore();
+  /* friends of the same age, a little farther back */
+  if(kind==='retired')for(const [i,a] of (nar?[P.x1-0.5*th]:[P.x1-0.46*th,X(206)]).entries())Party.person(x,a,V.ground(0.94*V.P),th*0.94,P.ages[0]+(i?5:9),{hat:'party',mood:'glad',top:i?['#5fa36a','#3f7a4b']:['#b07cc6','#7f5096'],hair:i?'#141d2b':'#7a3f1c',L:i?[[32,112],[30,86]]:undefined});
+  const lit=won?Math.max(0,Math.min(5,Math.floor((u-0.5)/0.26))):0,reach=won&&u<2,cross=[[50,113],[29,97]],me=P.home>=1;
+  Party.person(x,tw.x,tw.foot,tw.h,ages[0],{pj:kind==='early',hat:kind==='early'?'night':won||kind==='retired'?'party':'',mood:won?(u>2.1?'grump':''):kind==='early'?(u>0.7?'oh':''):u>1.3?'grump':'',look:u>1.4?0.9:won?1:0.4,front:'LR',...(won?(reach?{R:[[42,122],[55,137]]}:{L:cross,R:cross,nostick:true}):kind==='early'?{R:[[41,112],[53,133]]}:kind==='late'&&u>1.3?{L:cross,R:cross,nostick:true}:{})});
+  if(reach&&P.home>=1){const a=x1+69*k,b=foot-143*k,c=X(-16+8*Math.min(4,lit)),d=Y(153);Party.pen(x,[[a-3*k,b+3*k],[a+(c-a)*0.75,b+(d-b)*0.75]],INK,3.4*k);Party.pen(x,[[a-3*k,b+3*k],[a+(c-a)*0.75,b+(d-b)*0.75]],'#e8c48a',1.8*k);const f=1+0.15*Math.sin(t*17);oval(x,a+(c-a)*0.78,b+(d-b)*0.78-3*k,2.6*k,4.6*k*f,'#ffb02e',k);}
+  if(me&&near)visitor();
+  x.save();x.translate(cx,g0);x.scale(pop(P.home*1.2),pop(P.home*1.2));x.translate(-cx,-g0);const ty=g0+9*k,cy=ty-Party.TOP*k;Party.table(x,cx,ty,k);Party.cake(x,cx,cy,k,won?'whole':kind==='early'?'half':'stale',lit,t);if(kind==='retired')Party.cobweb(x,cx,cy,k);x.restore();
+  if((kind==='late'||kind==='retired')&&P.home>=1)Party.flies(x,cx,cy,k,reduce?1:t);
+  /* the icing bag, and a drop of it that lands on the cloth */
+  if(kind==='early'){at(x,tw.x+60*tk,tw.foot-140*tk,tk,()=>{const z=1.4;x.rotate(-0.5);shape(x,'M-12-13C-4-17 8-16 13-12L4 16H-3Z','#f7fafd',z);shape(x,'M-3 16H4L2 24H-1Z','#9fb0c6',z);shape(x,'M-12-13C-8-20 8-21 13-12C6-9-6-9-12-13Z','#f7a8bd',z);});const f=Party.part(u,1.2,1.7);if(f>0){if(f<1)oval(x,X(-26),cy-(1-f*f)*50*k,2.6*k,3.6*k,'#f7a8bd',k);else at(x,X(-27),cy+1*k,k,()=>shape(x,'M-9 0C-9-5-3-6 1-6C7-6 10-3 9 0C8 6 5 12 3 6C1 2-1 3-3 8C-5 10-7 3-9 0Z','#f7a8bd',1.2));}}
+  if(won&&u>2)Party.confetti(x,l,top,w,g0-top+10*k,reduce?2.6:u-2);
+  if(u>(won?2.5:2.15)){const n=Math.round(q.twin(q.T)-q.me(q.T)),R=won?[n+' years younger?','That’s so unfair!']:kind==='early'?['You’re early!','I’m not even dressed.']:kind==='late'?['You’re late!','The cake is rock hard.']:['My birthday party?','I’m retired by now!'];
+    x.font='800 '+s+'px '+FONT;const bw=Math.max(...R.map(r=>x.measureText(r).width))+s*1.5,a=Math.max(l+bw/2+(nar?4:7),Math.min(x1-42*k-bw/2,x1-60*k));Party.bubble(x,a,Math.max(top+s*2.1+(nar?4:6),foot-(nar?262:kind==='retired'?266:238)*k),R,s,[x1-24*k,foot-203*k]);}}
+
+function drawGame(dt,t){
+  const {x,W,H}=fit($('c4'),0.62,1.15,560),m=J.m,n=J.n,p=LV[n],D=val(),q=trip2(),nar=W<600,ms=reduce?0:t*1000,two=!!q.w;sky(x,W,H);
+  $('gdo').textContent=f1(+$('gd').value)+' ly';$('gvo').textContent=f2(+$('gv').value)+'c';
+  const mg=nar?8:14,gap=nar?8:12,hd=nar?27:34,p0=Math.round(H*(nar?0.5:0.55)),top=nar?42:40,room=H-mg-p0-top,low=room<(nar?96:126),er=low?Math.min(nar?22:27,(room-53)/1.31):nar?22:33,hs=two?(nar?23:low?22:36):nar?29:low?36:50,ex=er*1.3+(nar?20:40),far=W-(nar?56:88)-ex,fmin=nar?0.58:0.42;
+  const place=v=>ex+far*(fmin+(1-fmin)*Math.max(0,Math.min(1,(v-p.lo)/(p.hi-p.lo)))),place4=ex+far*(fmin+(1-fmin)*(m.d-2)/28),sx=n===3?place4:place(D),sr=er*(two?0.58:0.76);
+  /* ---- time: every trip is flown at the pace that its speed gives, a quick one or a slow one, within limits ---- */
+  const pace=far*0.42*q.d/(sx-ex),secs=Math.max(3.2,Math.min(n===1?8.5:7.5,q.T/pace)),rate=q.T/secs;
+  if(J.st==='fly'){J.t=Math.min(q.T,J.t+dt*rate);if(J.t>=q.T){if(!J.home&&dt)Sfx.play('ding');J.home=Math.min(1,J.home+dt/0.7);if(J.home>=1)gEnd();}}
+  else if(J.home>=1&&dt){const was=J.u;J.u+=dt;for(const [k,at,s,g] of HEAR)if(k===J.kind&&was<at&&J.u>=at)Sfx.play(s,{gain:g});if(J.st==='won'&&over()&&$('ggo').disabled){$('ggo').disabled=$('gnew').disabled=false;$('ggo').textContent='Next level';}}
+  const now=J.t,home=J.home>0,u=J.u,grow=home?Party.ease(u,0,0.6):0;
+  /* ---- the trip ---- */
+  const hold=(d,y,s,l)=>({ly:y,d,sx:s,a:ex+er+l+(nar?6:9),z:s-sr*1.72-l-5});
+  const tight=two&&low,up=two?hs*0.36+(nar?13:16):low?hs*0.56+9.5:nar?28:42,dn=two?hs*0.36+(nar?6:9):low?hs*0.56+3:nar?20:31,ny=low?er*1.31+(nar?10:12):er*0.76*1.72+(nar?11:14),extra=n===1&&!low?(nar?14:17):0,ly=two?top+room*(low?0.42:0.44):(low?top+(room+up-Math.max(ny+extra,dn+(nar?13:15)))/2:top+room*(nar?0.47:0.46)-(n===1&&!nar?6:0));
+  const la=top+up+(low?7:9),lb=top+room-(low?hs*0.36+9:dn+(nar?12:16)),lab={a:'center',w:700,s:nar?13.5:15.5,h:1};
+  if(grow<1){x.save();x.globalAlpha=1-grow;
+    const lanes=two?[[la,sx,D],[lb,place(q.w.d),q.w.d]]:[[ly,sx,D]];
+    for(const [y,s] of lanes){x.setLineDash([3,8]);x.strokeStyle='rgba(214,228,255,.55)';x.lineWidth=2;x.lineCap='round';x.beginPath();x.moveTo(ex+(two?er*0.86:er)+9,y);x.lineTo(s-sr*1.72-8,y);x.stroke();x.setLineDash([]);}
+    Scenery.Globe.draw(x,ex,ly,er);const ty=ly+ny;txt(x,'Earth',ex,two?ly+er*1.31+(nar?9:12):ty,lab);
+    Drag.lit(x,'gd',x=>sun(x,sx,lanes[0][0],sr,...(m.sun?m.sun.slice(2):['#ffd23f','#f59a2e']),reduce?0:t));if(two)sun(x,lanes[1][1],lanes[1][0],sr,'#ffa040','#e0662a',reduce?0:t);
+    if(!two){txt(x,m.sun?m.sun[0]:low&&n===1?'Star, stay '+m.S+' years':'Star',low&&n===1?Math.min(sx,W-78):sx,ty,lab);if(n===1&&!low)txt(x,'stay '+m.S+' years',sx,ty+extra,{...lab,s:lab.s-1,c:'#ffd60a'});}
+    if(p.id==='gd')Drag.show(x,[{own:true,key:'gd',x:sx,y:lanes[0][0],R:sr*1.5,how:'ew',off:J.st!=='aim'&&J.st!=='lost',set:{gd:a=>((a-ex)/far-fmin)/(1-fmin)*(p.hi-p.lo)+p.lo}}]);
+    const mid=(ex+er+sx-sr*1.72)/2,ds={...lab,s:nar?14:16.5};
+    if(two)for(const [i,[y,s,d]] of lanes.entries())txt(x,(i?'Your twin: ':'You: ')+(nar?'':'d = ')+fine(d,1)+' ly'+(low?', '+fine(i?q.w.v:q.v,2)+'c':''),(ex+er+s-sr*1.72)/2+(nar?6:0),y-up,{...ds,s:nar?13:15,c:i?'#ffb878':'#7cc8f5'});
+    else if(p.ship){txt(x,'Lₘ = '+fine(D,1)+' ly',mid,ly-up-(low?0:nar?7:9),ds);if(!low)txt(x,'measured from the ship',mid,ly-up+(nar?7:9),{...ds,s:nar?11.5:13,c:'#c6d4e6'});}
+    else txt(x,'d = '+fine(q.d,1)+' ly',mid,ly-up,ds);
+    if(n===3&&J.st!=='fly'){const b=ly+dn+(nar?33:14);x.save();const a=(ex+er+hs*2+sx-sr*1.72)/2+(nar?16:22),s={...lab,s:nar?12.5:15};txt(x,'home '+fine(q.u,2)+'c',a+(nar?10:14),b,{...s,c:'#ffd60a'});const l=nar?a-34:a-44;Party.pen(x,[[l,b],[l-(nar?16:26),b]],'#ffd60a',3);x.fillStyle='#ffd60a';x.beginPath();x.moveTo(l-(nar?22:33),b);x.lineTo(l-(nar?14:23),b-5);x.lineTo(l-(nar?14:23),b+5);x.fill();x.restore();}
+    /* a ship on its way: k its share of the way to the star, dir where it points, v its speed, burn how strongly its engine works */
+    const one=(y,s,k,dir,v,burn,hull,stay)=>{const l=hs,a=ex+er+l+(nar?6:9),z=s-sr*1.72-l-5,shx=a+k*(z-a);rocket(x,shx,y,l*2,dir,burn,ms,false,hull||undefined);if(stay){txt(x,stay,shx,y+dn+(nar?6:8),{...lab,w:800,s:nar?13.5:16,c:'#ffd60a'});return;}
+      const L=v*(two?(nar?30:46):nar?46:low?60:78),b=y+dn,s0=shx-dir*L/2,s1=shx+dir*L/2;if(tight)return;for(const [c,w] of [['rgba(5,9,18,.85)',6.5],['#3ddc84',3.2]]){x.strokeStyle=x.fillStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(s0,b);x.lineTo(s1-7*dir,b);x.stroke();x.beginPath();x.moveTo(s1+2*dir,b);x.lineTo(s1-9*dir,b-5.5);x.lineTo(s1-9*dir,b+5.5);x.closePath();if(w>4){x.lineWidth=3.5;x.stroke();}x.fill();}
+      if(two)txt(x,fine(v,2)+'c',s1+dir*8,b,{...lab,a:dir>0?'left':'right',w:800,s:nar?13:15,c:'#3ddc84'});else txt(x,(n===3?(dir>0?'out ':'home '):'')+fine(v,2)+'c',shx,b+(nar?14:17)-(low?1:0),{...lab,w:800,s:nar?14:16.5,c:'#3ddc84'});};
+    /* the engine burns to leave and to turn around, and only hums in between */
+    if(!home){const c=now<q.a?0:now<q.b?1:2,n0=c===0?now/q.a:c===2?(now-q.b)/(q.T-q.b):1,burn=now>0&&c!==1&&n0<0.18?1-n0/0.18*0.6:0;
+      if(J.st==='fly'&&dt){if(c===1){ENG.r*=Math.exp(-dt/0.2);Sfx.hold('drive',0.3*ENG.h,(0.8+0.3*q.v)*0.8);}else engine(c?0.5+n0/2:n0/2,2*(c?q.T-q.b:q.a)/rate,c?q.u:q.v,burn?0.6+0.4*burn:0,dt);}
+      one(lanes[0][0],sx,q.at(now),c<2&&!(c===1&&now>q.b-0.1)?1:-1,c===2?q.u:q.v,burn,'',c===1&&q.S?'+'+y1(now-q.a)+' years':'');}
+    if(two){const T=2*q.w.d/q.w.v,h=T/2,c=now<h?0:1,n0=(now-c*h)/h;if(now<T&&!home)one(lanes[1][0],lanes[1][1],c?1-n0:n0,c?-1:1,q.w.v,now>0&&n0<0.18?1-n0/0.18*0.6:0,'#f0842c');}
+    x.restore();}
+  /* ---- the twins: apart during the trip, together in the yard once the ship is back. The picture of the yard is as tall as the party needs from the start, and the frame shows its lower part until then ---- */
+  const hint=nar?70:low?40:78,p1=Math.min(H-mg-p0,top+hint+(nar?5:7)),pt=H-mg-p0+(p1-(H-mg-p0))*grow,ph=H-mg-pt,st=pt+hd,s0=p0-hd,s1=H-mg-p1-hd,y1st=H-mg-s1,k=s0/(nar?140:160),gy=H-mg-0.13*s0,st0=H-mg-s0,th=s0*(nar?0.68:0.71);
+  const pw=(W-2*mg-gap)/2,l2=mg+pw+gap,full=W-2*mg,wT=J.home*J.home*(3-2*J.home),yw=pw+(gap+pw)*wT,ae=q.twin(now),as=q.me(now),x1=mg+pw*(nar?0.77:0.74),foot=gy+7*k,kind=J.kind,gone=kind==='gone'&&J.st!=='aim';
+  /* V: the view of the party, where everybody is seen from head to toe. During the trip each twin stands close to us, down to the knees, so that the face shows the years. The yard far behind stays the same: only the twin gets smaller as we step back */
+  const V=Party.view(th,foot),ch=1.26*s0,cf=st0+6+1.065*ch,C=Party.view(ch,cf,(cf-V.H0)*Party.TALL/ch),xE=mg+pw*(nar?0.66:0.7),xS=pw*(nar?0.33:0.27),th1=1/((1-wT)/ch+wT/th),qq=(ch-th1)/(ch-th),tw={x:xE+(x1-xE)*qq,foot:cf+(foot-cf)*qq,h:th1},sd=0.42*V.P,door=nar?mg+full-1.15*sd:l2+pw*0.62;
+  const clip=(l,w,fn)=>{x.save();rr(x,l,pt,w,ph,nar?12:16);x.clip();fn();x.restore();},cab=(l,o)=>Party.cabin(x,l,st0,pw,s0,C,...o,nar);
+  if(J.home<1)clip(l2,pw,()=>{const v=now<=0||home?0:now<q.a?q.v:now<q.b?0:-q.u;cab(l2,[q.at(now)*q.d*0.35,v]);Party.person(x,l2+xS,cf,ch,as,{suit:true,nostick:true});});
+  clip(mg,yw,()=>{Party.yard(x,mg,y1st,full,s1,V,now,nar);
+    if(home&&gone)Party.ship(x,door,V.ground(sd),sd);
+    /* long before the end, a twin who grows very old walks out of the picture */
+    if(gone){const go=Party.part(ae,84,97.5);if(go<1)Party.person(x,xE+(mg-0.35*ch-xE)*go,cf,ch,ae,{nostick:true,walk:go>0?ae*3:undefined,look:go>0?-0.8:0});
+      if(u>0){const e=Party.ease(u,0.3,0.95);x.save();x.beginPath();x.rect(mg,0,full*e,H);x.clip();Party.hall(x,mg,y1st,full,s1,gy-y1st+2*k,th/200*(nar?0.97:1),u-0.3,{age:as,photo:84});if(e<1){x.fillStyle=INK;x.fillRect(mg+full*e-2,0,2,H);}x.restore();}}
+    else if(home)party(x,{kind,u,th,foot,x1,x2:x1+1.1*th,V,D:[door,sd],tw,cx:x1+0.55*th,g0:gy+3*k,nar,ages:[ae,as],home:J.home,l:mg,top:y1st,w:full},q,t);
+    else{const T=two?2*q.w.d/q.w.v:0;if(now>=T||!two)Party.person(x,xE,cf,ch,ae,{nostick:true});
+      if(two&&now<T+rate*0.35){x.save();x.globalAlpha=1-Party.part(now,T,T+rate*0.35);const c=now<T/2?1:-1;cab(mg,[Math.min(now,T)*0.3,now>0&&now<T?c*q.w.v:0]);if(now<T)Party.person(x,mg+xS,cf,ch,ae,{suit:['#e07b2c','#a9541a'],nostick:true});x.restore();}}});
+  const later=gone&&ae>97.5,head=(l,w,n,age,c)=>{x.fillStyle='#0b1322';x.fillRect(l,pt,w,hd);txt(x,n,l+(nar?10:16),pt+hd/2+0.5,{w:700,s:nar?13.5:16,c:'#c6d4e6'});txt(x,age,l+w-(nar?10:16),pt+hd/2+0.5,{a:'right',w:800,s:nar?16.5:21,c});},E=two?'Your twin':'Earth twin',Y=two?'You':'Ship twin';
+  if(home)clip(mg,yw,()=>{x.fillStyle='#0b1322';x.fillRect(mg,pt,yw,hd);});clip(mg,home?full:pw,()=>later?head(mg,pw,'On Earth',y1(now)+(nar?' years':' years later'),'#ffb878'):head(mg,pw,E,'age '+y1(ae),'#ffb878'));clip(home?mg:l2,home?full:pw,()=>head(l2,pw,Y,'age '+y1(as),'#7cc8f5'));
+  x.strokeStyle='#9fb2d2';x.lineWidth=1.6;if(J.home<1){x.save();x.beginPath();x.rect(mg+yw,0,W,H);x.clip();rr(x,l2,pt,pw,ph,nar?12:16);x.stroke();x.restore();}rr(x,mg,pt,yw,ph,nar?12:16);x.stroke();
+  if(J.home>=1&&!gone&&grow>0.8){const c=mg+pw+gap/2,s=nar?13.5:16.5,y=st+(nar?12:16),w='Age gap: '+y1(ae-as)+' years';x.font='800 '+s+'px '+FONT;const v=x.measureText(w).width+20,b=y+(nar?12:16);x.fillStyle='#0b1322';x.beginPath();x.moveTo(c-v/2,st-0.5);x.lineTo(c+v/2,st-0.5);x.arcTo(c+v/2,b,c,b,8);x.arcTo(c-v/2,b,c-v/2,st,8);x.closePath();x.fill();txt(x,w,c,y-1,{a:'center',w:800,s,c:YE});}
+  /* what may have gone wrong, or how the two clocks ran on this trip */
+  if(grow>0){x.save();x.globalAlpha=grow;const L=mg+4,w=W-2*mg-8;if(J.slip)Party.hint(x,L,top+2,w,hint,J.slip[2],reduce?1.1:t,J.slip[1],nar);else{const r=Math.min(hint*0.36,nar?22:28),cy=top+2+hint/2,s=nar?13.5:16.5;for(const [i,c,a,b,f] of [[0,'#f0842c',two?'Your twin: ':'Earth: ',ae-AGE,(ae-AGE)/q.T],[1,'#2f80c4',two?'You: ':'Ship: ',q.Ts,q.Ts/q.T]]){const mid=W*(i?0.74:0.26),tw=a+y1(b)+' years';x.font='800 '+s+'px '+FONT;const v=x.measureText(tw).width,l=mid-(v+2*r+9)/2;Party.clock(x,l+r,cy,r,(reduce?2:t*2.2)*f,c);txt(x,tw,l+2*r+9,cy,{w:800,s,h:1});}}x.restore();}
+  Game.banner(x,W,nar,nar?42:40);
+  /* the givens, then the times once the trip is right */
+  const won=J.st==='won',h='<div class="tiles">'+[...p.rows(m),...(won?[...(n===3?[['γ out, γ home',f3(G(q.v))+', '+f3(G(q.u))]]:[['γ',f3(G(q.v))]]),...(two?[['Your twin’s γ',f3(G(q.w.v))]]:[]),['Earth time Δtₘ',y1(q.T)+' y'],['Ship time Δtₛ',y1(q.Ts)+' y'],...(p.ship?[['Distance from Earth Lₛ',f1(q.d)+' ly']]:[])]:[])].map(([n,v])=>'<div class="tile"><span>'+n+'</span><b>'+v+'</b></div>').join('')+'</div>',el=$('gout');if(el._h!==h){el._h=h;el.innerHTML=h;}
+}
+gFresh();Game.setup({canvas:'c4',aria:'Earth, a star and a ship, with one twin at home on Earth and the other in the ship. Both ages are shown. At the end, a birthday party in the yard.',draw:drawGame,leave(){Sfx.cut();if(J.st==='fly'||J.home&&!over())gReady();}});
+window.GameTest={J,LV,deal,fair,hits,slip,ending,fly,fresh:gFresh,ready:gReady};
+
+/* animation loop */
+let last=performance.now();
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(Game.on)Game.draw(t);else drawTwins(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go4',
+  predict: [
+    { control: 'b4', from: 0.6, to: 0.95, base: { d4: 8 }, run: false, read: 'Age gap', name: 'the age gap when they meet again', say: 'The ship speeds up from 0.60c to 0.95c, for a star 8.0 ly away.' },
+    { control: 'd4', from: 4, to: 12, base: { b4: 0.8 }, run: false, read: 'γ', name: 'γ', say: 'The star is farther away, 12 ly in place of 4 ly.' },
+    { control: 'd4', from: 4, to: 12, base: { b4: 0.8 }, run: false, read: 'Age gap', name: 'the age gap when they meet again', say: 'The star is farther away, 12 ly in place of 4 ly.' },
+  ],
+  mystery: { control: 'b4', name: 'the ship’s speed', unit: 'c', min: 0.55, max: 0.95, hide: ['γ', 'Earth time'], how: 'Use the distance and the ages to work it out.', tol: 0.03 },
+  table: { skip: ['gd', 'gv'], read: ['γ', 'Earth time', 'Ship time', 'Age gap'] },
+});
+</script>
+</body>
+</html>
