@@ -36,7 +36,7 @@ const CHAPTERS = {
   },
   SPH4U: {
     1: "Kinematics",
-    2: "Dynamics",
+    2: "Forces",
     3: "Non-inertial reference frames",
     4: "Work and energy",
     5: "Momentum and collisions",
