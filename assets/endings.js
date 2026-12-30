@@ -107,12 +107,12 @@ window.Ends = (() => {
       const c = place(w), k = w.k, T0 = RISE - UP, v = Kit.reduce ? 9 : u - T0, m = soft(at(v, 0.05, UP)), open = soft(at(v, UP - 0.03, UP + 0.05)), jig = v < UP ? Math.sin(v * 46) * 0.8 * m : 0, IN = UP + 0.55, UPW = IN + 0.35, WAVE = UPW + 0.45; if (!Kit.reduce) { for (const [i, t] of [0.1, 0.36, 0.58].entries()) E.soon('dig' + i, 'turf', t - v, { k: 0.3 + 0.15 * i, rate: 0.7 }); E.soon('pop', 'endpop', UP + 0.03 - v); E.soon('take', 'knock', UPW - 0.1 - v, { k: 0.3, rate: 2.4 }); }
       if (m > 0.12) mound(x, c, k, m, jig, open); let at0 = [a, b];
       if (v > UP) { const rise = 40 * (1 - spring(at(v, UP, UP + 0.6))), L = (p, q) => [(p - c.x) / k, (q - c.y) / k - 4 - rise], cup = L(a - 0.4 * k, b), side = soft(at(v, IN - 0.3, IN)), got = soft(at(v, IN, UPW)), top = soft(at(v, UPW, WAVE)), sw = v > WAVE ? Math.sin((v - WAVE) * 6.5) : 0, over = L(a - 1.5 * k, w.py - 7 * k), wave = [12.4 + 3.4 * sw, -32 - Math.abs(sw)]; let p = [mix(3.4, over[0], side), mix(-6, over[1], side)]; const dip = soft(at(v, IN, IN + 0.17)) * (1 - soft(at(v, IN + 0.17, UPW))); p = [mix(p[0], cup[0], dip), mix(p[1], cup[1] - 2, dip)]; p = [mix(p[0], wave[0], top), mix(p[1], wave[1], top)];
-        hole(x, c, k); x.translate(0, k * (4 + rise)); x.scale(k, k); gopher(x, k, v < IN - 0.3 ? 0 : v < UPW ? 0.8 : -0.75 * top, 0, FUR); arm(x, k, -1, -3.4, -6, 0, [FUR[0], FUR[2]]); x.restore();
+        hole(x, c, k); x.translate(0, k * (4 + rise)); x.scale(k, k); Props.beaverFront(x, k, v < IN - 0.3 ? 0 : v < UPW ? 0.8 : -0.75 * top); arm(x, k, -1, -3.4, -6, 0, [FUR[0], FUR[2]]); x.restore();
         x.save(); x.translate(c.x, c.y + k * (4 + rise)); x.scale(k, k); if (v > UP + 0.3) arm(x, k, 1, ...p, 0, [FUR[0], FUR[2]]); x.restore(); if (v > IN + 0.17) { const h = [c.x + p[0] * k, c.y + (4 + rise + p[1]) * k]; at0 = [mix(a, h[0] + 1.2 * k, soft(at(v, IN + 0.17, IN + 0.27))), mix(b, h[1] - 3.8 * k, soft(at(v, IN + 0.17, IN + 0.27)))]; }
         for (let i = 0; i < 9 && !Kit.reduce; i++) { const t = v - UP - 0.02 * i, a = -Math.PI / 2 + (i - 4) * 0.24, v0 = 62 + 9 * ((i * 5) % 4), b = -Math.sin(a) * v0 * t - 190 * t * t, d = Math.cos(a) * v0 * t; if (t > 0 && b > -8 && t < 0.75) oval(x, c.x + d, c.y - d * w.slope - 5 * k - b, 1.6 * k, 1.3 * k, i % 2 ? '#7a5433' : '#a97c50', 0.8); } }
       ball(...at0);
     }
-    return { back, carry, carried, front, furl, gopher, ride, fetch, win: WIN, long: TURN + 0.8 }; /* gopher: also the driver and the beaver in props.js */
+    return { back, carry, carried, front, furl, gopher, ride, fetch, win: WIN, long: TURN + 0.8 }; /* gopher: also the driver in props.js */
   })();
 
   /* ================ Three-pointers: the ball springs a leak, whistles about the gym and comes down on the player's head as a flat hat ================ */

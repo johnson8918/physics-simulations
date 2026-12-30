@@ -2,7 +2,7 @@
    Only numbers and motion are here, no drawing, so that tests/prove.js can check every level and every set of numbers.
    SportsLevels.golf / hoops: { '3U': [level 1 .. 5], '4U': [...] }. deal(game, n, last) picks one of a level's sets.
    All lengths are in metres and belong to the ball: golf from the tee, basketball from where the ball leaves the hands (across) and from the floor (up). The marks are for the middle of the ball.
-   Golf      d: the hole, along the hill.  b: the hill in degrees.  tree: [across, up] of its top.  bridge: [from, to, deck, roof edge].  pond: [from, to], lodge: [across, up] of the beaver's stick.  u: the cart's speed along the hill
+   Golf      d: the hole, along the hill.  b: the hill in degrees.  tree: [across, up] of its top.  bridge: [from, to, deck, roof edge].  pond: [from, to], lodge: [across, up] of the tip of the beaver's tree, just past the pond.  u: the cart's speed along the hill
    Hoops     d, h: as on the page.  guard: [across, up] of the mark over the hands.  roof: the highest the middle of the ball can go.  u: the runner's speed */
 const SportsLevels = (() => {
   const g = 9.81, D = Math.PI / 180, course = typeof location !== 'undefined' && /sph4u/.test(location.pathname) ? '4U' : '3U';
@@ -11,15 +11,15 @@ const SportsLevels = (() => {
     '3U': [
       [{ b: 6, d: 21, tree: [10.5, 8.6] }, { b: 6, d: 20, tree: [10, 8.2] }, { b: 6, d: 22, tree: [11, 9.0] }],
       [{ b: 6, d: 21, bridge: [14, 19.5, 2.7, 5.0] }, { b: 6, d: 22, bridge: [15, 20.4, 2.8, 5.2] }, { b: 6, d: 20.5, bridge: [13.6, 19, 2.7, 5.0] }],
-      [{ b: 6, d: 21, pond: [13.4, 19.2], lodge: [17.8, 6.8] }, { b: 6, d: 22, pond: [14.4, 20.2], lodge: [18.8, 6.9] }, { b: 6, d: 20, pond: [12.4, 18.2], lodge: [16.8, 6.7] }],
+      [{ b: 6, d: 21, pond: [13.4, 17.6], lodge: [17.8, 6.8] }, { b: 6, d: 22, pond: [14.4, 18.6], lodge: [18.8, 6.9] }, { b: 6, d: 20, pond: [12.4, 16.6], lodge: [16.8, 6.7] }],
       [{ b: 0, d: 21, u: 4 }, { b: 0, d: 22, u: 5 }, { b: 0, d: 20, u: 3 }],
       [{ b: 0, d: 21, u: 4, tree: [10.5, 6.6] }, { b: 0, d: 22, u: 4, tree: [11, 7.0] }, { b: 0, d: 20, u: 3, tree: [10, 6.4] }]],
     '4U': [
       [{ b: 10, d: 21, tree: [10, 9.6] }, { b: 10, d: 20, tree: [9.5, 9.2] }, { b: 10, d: 22, tree: [10.5, 10.0] }],
       [{ b: 10, d: 21, bridge: [13.6, 19.1, 4.2, 6.2] }, { b: 10, d: 22, bridge: [14.6, 20.1, 4.4, 6.5] }, { b: 10, d: 20.5, bridge: [13.2, 18.7, 4.1, 6.0] }],
-      [{ b: 10, d: 21, pond: [13.2, 19], lodge: [17.6, 8.2] }, { b: 10, d: 22, pond: [14.2, 20], lodge: [18.6, 8.4] }, { b: 10, d: 20, pond: [12.2, 18], lodge: [16.6, 8.0] }],
+      [{ b: 10, d: 21, pond: [13.2, 17.4], lodge: [17.6, 8.2] }, { b: 10, d: 22, pond: [14.2, 18.4], lodge: [18.6, 8.4] }, { b: 10, d: 20, pond: [12.2, 16.4], lodge: [16.6, 8.0] }],
       [{ b: 10, d: 21, u: 4.5 }, { b: 10, d: 22, u: 5.5 }, { b: 10, d: 20, u: 3.5 }],
-      [{ b: 10, d: 21, u: 4, pond: [13.2, 19], lodge: [17.6, 6.4] }, { b: 10, d: 22, u: 4.5, pond: [14.2, 20], lodge: [18.6, 6.6] }, { b: 10, d: 20, u: 3.5, pond: [12.2, 18], lodge: [16.6, 6.3] }]],
+      [{ b: 10, d: 21, u: 4, pond: [13.2, 17.4], lodge: [17.6, 6.4] }, { b: 10, d: 22, u: 4.5, pond: [14.2, 18.4], lodge: [18.6, 6.6] }, { b: 10, d: 20, u: 3.5, pond: [12.2, 16.4], lodge: [16.6, 6.3] }]],
   };
   const hoops = {
     '3U': [
@@ -61,7 +61,7 @@ const SportsLevels = (() => {
     }
     const [X, Y] = at(T), L = X / Math.cos(b), won = !into && by === 'grass' && Math.abs(L - q.d) <= NEAR, out = { q, v, a, b, u, vx, vy, T, X, Y, L, into, by, won, hole: q.d, top: vy * Math.min(T, vy / g) - g * Math.min(T, vy / g) ** 2 / 2, after: [] };
     if (!into && !['grass', 'water'].includes(by)) { /* it bounces off and falls to the ground, always on the side it came from, so it never lies behind what it hit */
-      let x = X - 0.03, y = Y, wx = -Math.abs(vx) * (by === 'tree' ? 0.1 : by === 'lodge' ? 0.14 : 0.2), wy = Math.min(1.5, (vy - g * T) * 0.2), n = 0; const roof = by === 'high' && B && X > B[0] + 0.05 && Y >= B[3] + RIDGE - 0.1; if (roof) { wx = -1.6; wy = 3; y += 0.02; } const inside = B && X > B[0] + 0.05 && !roof; if (inside) { wx = by === 'low' ? 1.2 : -0.6; wy = 0; }
+      let x = X - 0.03, y = Y, wx = -Math.abs(vx) * (by === 'tree' ? 0.1 : by === 'lodge' ? 0.22 : 0.2), wy = Math.min(1.5, (vy - g * T) * 0.2), n = 0; const roof = by === 'high' && B && X > B[0] + 0.05 && Y >= B[3] + RIDGE - 0.1; if (roof) { wx = -1.6; wy = 3; y += 0.02; } const inside = B && X > B[0] + 0.05 && !roof; if (inside) { wx = by === 'low' ? 1.2 : -0.6; wy = 0; }
       for (let i = 0; i < 480; i++) { x += wx / 120; wy -= g / 120; y += wy / 120; const floor = inside && x < B[1] ? B[2] : B && x > B[0] && x < B[1] ? B[3] + RIDGE : ground(q, x); if (y < floor) { y = floor; if (q.pond && x > q.pond[0] && x < q.pond[1]) { out.wet = out.after.length; out.after.push([x, y]); break; } wy = Math.abs(wy) > 1 ? -wy * 0.35 : 0; wx *= 0.7; n++; } out.after.push([x, y]); if (n > 7) break; }
     }
     return out;

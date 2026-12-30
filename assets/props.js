@@ -4,7 +4,8 @@
    Props.bridge(c, X, Y, q, ground, part)  a covered bridge from the side. q: [from, to, deck, roof edge, ridge] in metres, X and Y: metres to pixels, ground(m): the pixel height of the grass. part 'back', then whatever flies through it, then 'front'
    Props.basin(X, Y, l, r, water, land)    the shape of a pond in a hill: from l to r, water: its level (metres), land(m): the pixel height of the grass at m. The next two and the beaver take it
    Props.hollow(c, basin)                  cuts the pond out of the ground that is drawn next. Props.pond(c, basin) then fills it
-   Props.beaver(x, a, b, h, o)             a beaver on its lodge. (a, b): the water under it, h: up to the tip of the stick it holds. o: { shore: the basin, mad, ball: true: it has your ball, up: 0 to 1, how far it holds it up, swing: -1 to 1, waves it }
+   Props.beaver(x, a, b, h, o)             a small beaver on the bank gnawing a thin poplar, with its lodge in the pond. (a, b): the hillside at the tree, h: up to the tip of the tree. o: { shore: the basin (its r is just left of the tree), k: size, the beaver is 36k high, mad, nod: 0 to 1 as it gnaws, ball: true: it has your ball, up: 0 to 1, how far it holds it up, swing: -1 to 1, waves it }
+   Props.beaverFront(x, k, look)           the same beaver from the front, to stand in a burrow. Props.lodge and Props.poplar draw its home and its tree alone
    Props.goat(x, a, b, k, o)               a mountain goat standing on (a, b), facing left, 72k pixels high to the tips of its horns. o: { t: seconds, for a blink, an ear flick and some chewing (leave it out and it keeps still), glad, sq: squeezed top to bottom, leap: 0 to 1, legs reaching out in a jump, perch: 0 to 1, all four hooves together on something small }
    Props.splash(x, a, b, u, k)             a ball falling into water, u seconds ago
    Props.cart(x, a, b, h, drop, o)         a golf cart with a flat deck in front, facing right. (a, b): a point on the deck, h: the size of a person on it, drop: from the deck to the grass. o: { roll: pixels driven, tilt: the slope in radians, wow }. The gopher from the endings drives
@@ -53,18 +54,18 @@ const Props = (() => {
     } c.restore();
   }
 
-  /* A pond lies in a real hollow of the hill. basin() is its shape: the turf rolls down to the water on the low side, the bed is mud, and the bank climbs back to the grass under the lodge.
+  /* A pond lies in a real hollow of the hill. basin() is its shape: the turf rolls down to the water on the low side, the bed is mud, and on the other side a steep bank climbs back to the grass.
      W is the level water, s the pixels to a metre, land(m) the height of the grass at m if there were no pond */
   function basin(X, Y, l, r, water, land) {
-    const s = (X(r) - X(l)) / (r - l), W = Y(water), at = m => [X(m), land(m)], A = at(l - 0.3), B = [X(l + 0.62), W], E = [X(r - 1.1), W], F = at(r - 0.3), bed = W + 0.86 * s;
-    return { s, W, A, B, E, F, l, r, X, land, low: [A, [X(l + 0.25), land(l + 0.25) + 1, ...B]], bank: [E, [X(r - 0.75), W - 0.02 * s, ...F]], deep: [[...B], [X(l + 1.05), W + 0.6 * s, X(l + 1.9), bed - 0.06 * s], [X((l + r) / 2), bed + 0.1 * s, X(r - 2.5), bed - 0.12 * s], [X(r - 1.55), W + 0.5 * s, ...E]] };
+    const s = (X(r) - X(l)) / (r - l), W = Y(water), at = m => [X(m), land(m)], A = at(l - 0.3), B = [X(l + 0.62), W], E = [X(r - 0.62), W], F = at(r - 0.1), bed = W + 0.86 * s;
+    return { s, W, A, B, E, F, l, r, X, land, low: [A, [X(l + 0.25), land(l + 0.25) + 1, ...B]], bank: [E, [X(r - 0.3), mix(W, F[1], 0.45), ...F]], deep: [[...B], [X(l + 1.05), W + 0.6 * s, X(l + 1.9), bed - 0.06 * s], [X((l + r) / 2), bed + 0.1 * s, X(r - 1.7), bed - 0.1 * s], [X(r - 0.95), W + 0.56 * s, ...E]] };
   }
   /* cuts the hollow out of what is drawn next, the ground of the page. Between c.save() and c.restore() */
   function hollow(c, q) { trace(c, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1), [q.F[0], -9999], [q.A[0], -9999]]); c.closePath(); c.rect(-9999, -9999, 29999, 29999); c.clip('evenodd'); }
   function pond(c, q) {
-    const { s, W, A, B, E, F, X, land, l, r } = q, k = clamp(s / 22, 0.6, 1.2), bed = [...q.deep], edge = [q.A, q.low[1], ...bed.slice(1), q.bank[1]], M = u => mix(B[0], E[0], u), far = []; for (let i = 0; i <= 12; i++) { const m = mix(l - 0.3, r - 0.3, i / 12); far.push([X(m), land(m)]); } c.save(); c.lineCap = c.lineJoin = 'round';
+    const { s, W, A, B, E, F, X, land, l, r } = q, k = clamp(s / 22, 0.6, 1.2), bed = [...q.deep], edge = [q.A, q.low[1], ...bed.slice(1), q.bank[1]], M = u => mix(B[0], E[0], u), far = []; for (let i = 0; i <= 12; i++) { const m = mix(l - 0.3, r - 0.1, i / 12); far.push([X(m), land(m)]); } c.save(); c.lineCap = c.lineJoin = 'round';
     /* the grass on the far side of the hollow, in the shade, down to a strip of wet mud */
-    { c.save(); trace(c, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1), [F[0], land(r) - 40], [A[0], land(r) - 40]]); c.closePath(); c.clip(); const g = c.createLinearGradient(0, F[1], 0, W); g.addColorStop(0, '#2c6b40'); g.addColorStop(0.45, '#22563a'); g.addColorStop(1, '#1b412f'); poly(c, [...far, [F[0], W + 1], [A[0], W + 1]], g); pen(c, far, '#4f9f66', 1.6 * k); c.strokeStyle = '#3c8a55'; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i < 44; i++) { const m = mix(l + 0.1, r - 0.4, (i + 0.7 * sd(i)) / 44), u = sd(i + 60), y = mix(land(m), W, 0.62 * u * u), h = (4.6 + 2 * sd(i + 9)) * k; c.moveTo(X(m), y); c.lineTo(X(m) + 1.6 * (sd(i + 31) - 0.5) * k, y - h); } c.stroke(); pen(c, [[B[0] - 3, W - 1], [E[0] + 5, W - 1]], '#32281f', 4 * k); c.restore(); }
+    { c.save(); trace(c, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1), [F[0], land(r) - 40], [A[0], land(r) - 40]]); c.closePath(); c.clip(); const g = c.createLinearGradient(0, F[1], 0, W); g.addColorStop(0, '#2c6b40'); g.addColorStop(0.45, '#22563a'); g.addColorStop(1, '#1b412f'); poly(c, [...far, [F[0], W + 1], [A[0], W + 1]], g); pen(c, far, '#4f9f66', 1.6 * k); c.strokeStyle = '#3c8a55'; c.lineWidth = 1.1; c.beginPath(); for (let i = 0; i < 44; i++) { const m = mix(l + 0.1, r - 0.25, (i + 0.7 * sd(i)) / 44), u = sd(i + 60), y = mix(land(m), W, 0.62 * u * u), h = (4.6 + 2 * sd(i + 9)) * k; c.moveTo(X(m), y); c.lineTo(X(m) + 1.6 * (sd(i + 31) - 0.5) * k, y - h); } c.stroke(); pen(c, [[B[0] - 3, W - 1], [E[0] + 5, W - 1]], '#32281f', 4 * k); c.restore(); }
     /* the bed: wet mud that fades into the soil below it */
     c.save(); poly(c, [...far, [X(r + 2), land(r + 2)], [X(r + 2), 9999], [A[0] - 40, 9999], [A[0] - 40, land(l - 2)]]); c.clip(); for (const [w, o] of [[17, 0.22], [11, 0.3], [6, 0.5]]) pen(c, [...bed, ...q.bank.slice(1)], `rgba(84,66,48,${o})`, w * k); c.restore();
     /* the water, cut open like the soil: lighter near the top, dim over the mud */
@@ -73,7 +74,7 @@ const Props = (() => {
     /* its surface, seen at a low angle, and always level */
     poly(c, [[B[0] - 2, W + 0.6], [M(0.03), W - 2.6 * k], [M(0.97), W - 2.6 * k], [E[0] + 2, W + 0.6]], '#4b95be'); for (const [a, b, o] of [[0.03, 0.2, 0.95], [0.235, 0.4, 0.8], [0.43, 0.5, 0.6]]) pen(c, [[M(a), W], [M(b), W]], `rgba(190,229,246,${o})`, 1.5); pen(c, [[M(0.1), W - 1.8 * k], [M(0.3), W - 1.8 * k]], 'rgba(20,58,60,.45)', 1.1);
     /* the turf rolls over the edge and ends in mud: the same sod as on the rest of the hill */
-    { const side = q.low, wet = B, d = -1, down = side.map(p => p.map((v, i) => i % 2 ? v + 2.6 * k : v)); pen(c, down, '#163722', 6.4 * k); pen(c, down, '#2c6b40', 5 * k); pen(c, side, '#3c8a55', 3.4 * k); pen(c, side, '#7ccf90', 2.4 * k); for (const [u, v, w] of [[0.4, 1.4, 5], [2.6, 0, 3.6], [-1.6, 2.6, 4.4]]) { c.beginPath(); c.ellipse(wet[0] + d * u * k, wet[1] + v * k, w * k, w * 0.5 * k, -d * 0.35, 0, TAU); c.fillStyle = '#4a3828'; c.fill(); } }
+    for (const [side, wet, d] of [[q.low, B, -1], [q.bank, E, 1]]) { const down = side.map(p => p.map((v, i) => i % 2 ? v + 2.6 * k : v)); pen(c, down, '#163722', 6.4 * k); pen(c, down, '#2c6b40', 5 * k); pen(c, side, '#3c8a55', 3.4 * k); pen(c, side, '#7ccf90', 2.4 * k); for (const [u, v, w] of [[0.4, 1.4, 5], [2.6, 0, 3.6], [-1.6, 2.6, 4.4]]) { c.beginPath(); c.ellipse(wet[0] + d * u * k, wet[1] + v * k, w * k, w * 0.5 * k, -d * 0.35, 0, TAU); c.fillStyle = '#4a3828'; c.fill(); } }
     const on = m => m < l + 0.3 ? land(m) : mix(land(l + 0.3) + 0.5, W, clamp((m - l - 0.3) / 0.34, 0, 1) ** 1.3); for (const [col, n, w] of [['#4f9f66', 0, 1.2], ['#7ccf90', 20, 1.3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = 0; i < 9; i++) { const m = l - 0.34 + 0.9 * (i + 0.8 * sd(i + n)) / 9, h = (5 + 3 * sd(i + n + 3)) * k; c.moveTo(X(m), on(m) + 0.5); c.lineTo(X(m) + (i % 3 - 0.6) * 1.6 * k, on(m) - h); } c.stroke(); }
     /* stones, half in the mud, and bulrushes with their feet in the water */
     for (const [m, y, w, col] of [[0.72, 1.6, 3.6, '#5f6b7c'], [0.98, 3.4, 2.5, '#4f5b6c'], [0.42, -1.6, 2.3, '#6e7a8c']]) { c.beginPath(); c.ellipse(X(l + m), (m < 0.6 ? on(l + m) : W) + y * k, w * k, w * 0.62 * k, 0.1, 0, TAU); c.fillStyle = col; c.fill(); c.strokeStyle = '#111b2b'; c.lineWidth = 1; c.stroke(); pen(c, [[X(l + m) - w * 0.5 * k, (m < 0.6 ? on(l + m) : W) + (y - w * 0.3) * k], [X(l + m) + w * 0.3 * k, (m < 0.6 ? on(l + m) : W) + (y - w * 0.34) * k]], '#8c99ac', 1); }
@@ -81,33 +82,81 @@ const Props = (() => {
     c.restore();
   }
 
-  /* the lodge is a heap of peeled sticks and mud, with one foot in the water and one on the bank. The beaver has the build of the endings' gopher, with a flat tail */
+  /* the lodge: a low, wide dome of peeled sticks and mud that stands on the bed of the pond, so its lower half is under water. a: its middle, w: half its width at the water, L: its height over the water */
   const FUR = ['#8a5a3a', '#d3a577', '#5d3a22'];
-  function lodge(x, q, a, b, L, w, k) {
-    const { s, E, X, land, r } = q, foot = [X(r + 0.12), land(r + 0.12) + 1.5], z = clamp(s / 22, 0.6, 1.2), wood = ['#8f6a47', '#a98256', '#745539'];
-    const up = [[a - w * 1.04, b + 0.24 * s], [a - w * 0.84, b - L * 0.46, a - w * 0.42, b - L * 0.86], [a, b - L * 1.16, a + w * 0.3, b - L * 0.86], [a + w * 0.46, Math.min(b - L * 0.62, foot[1] - L * 0.14), foot[0], foot[1]]], heap = [...up, [X(r - 0.1), land(r - 0.1) + 5 * z, q.F[0], q.F[1] + 5 * z], [q.bank[1][0] + 2 * z, q.bank[1][1] + 4 * z, E[0] - 2, b + 0.1 * s], [a - w * 0.3, b + 0.62 * s, a - w * 0.7, b + 0.5 * s], [a - w * 0.96, b + 0.44 * s, a - w * 1.04, b + 0.24 * s]];
-    const stick = (u, v, t, l, i) => { const p = [[u - l * Math.cos(t), v - l * Math.sin(t)], [u + l * Math.cos(t), v + l * Math.sin(t)]]; pen(x, p, INK, Math.max(2.8, 4.3 * k)); pen(x, p, wood[i % 3], Math.max(1.4, 2.6 * k)); };
-    /* mud and loose sticks that have slid down the bank */
-    for (const [u, v, l] of [[0.02, 1.4, 11], [0.34, 0.6, 7]]) { x.beginPath(); x.ellipse(X(r + u), land(r + u) + v * z, l * z, 2.7 * z, Math.atan2(land(r + 1) - land(r), s), 0, TAU); x.fillStyle = '#46362a'; x.fill(); } stick(X(r + 0.2), land(r + 0.2) - 1 * z, -0.35, 6.5 * z, 1);
-    trace(x, heap); x.closePath(); x.fillStyle = '#463429'; x.fill(); x.save(); x.clip();
-    for (let i = 0; i < 34; i++) { const u = a + (sd(i + 3) * 1.86 - 1.04) * w, v = b + 0.4 * s - sd(i + 41) * (L * 0.98 + 0.4 * s), t = (sd(i + 77) - 0.5) * 1.3, l = w * (0.2 + 0.16 * sd(i + 9)); stick(u, v, t, l, i); if (i % 5 === 2) { x.beginPath(); x.ellipse(u + 6 * k, v + 3 * k, 8 * k, 3.4 * k, t, 0, TAU); x.fillStyle = 'rgba(58,43,32,.9)'; x.fill(); } }
-    { const g = x.createLinearGradient(a - w * 0.5, b - L, a + w * 0.5, b + 0.3 * s); g.addColorStop(0, 'rgba(12,22,44,0)'); g.addColorStop(1, 'rgba(12,22,44,.42)'); x.fillStyle = g; x.fillRect(a - 2 * w, b - 2 * L, 4 * w, 4 * L); }
-    x.restore(); pen(x, up, INK, 1.6);
-    /* sticks that lie half in the water */
-    stick(a - w * 1.06, b - 0.02 * s, 0.32, w * 0.2, 1); stick(a - w * 0.62, b + 0.1 * s, -0.2, w * 0.24, 0); stick(a - w * 0.2, b + 0.05 * s, 0.24, w * 0.2, 2);
-    /* the water stands in front of the foot: below its line everything is blue, with a soft picture of the heap in it */
-    x.save(); trace(x, [...q.low, ...q.deep.slice(1), ...q.bank.slice(1)]); x.closePath(); x.clip(); x.beginPath(); x.rect(a - 1.5 * w, b, E[0] + 2 - a + 1.5 * w, 3 * s); x.clip(); { const g = x.createLinearGradient(0, b, 0, b + 0.8 * s); g.addColorStop(0, 'rgba(40,98,136,.6)'); g.addColorStop(1, 'rgba(28,66,94,.94)'); x.fillStyle = g; x.fillRect(a - 1.5 * w, b, 3 * w, 3 * s); } for (const [u, v, l] of [[-0.62, 0.13, 0.36], [-0.34, 0.27, 0.27], [-0.5, 0.42, 0.17]]) pen(x, [[a + (u - l) * w, b + v * s], [a + (u + l) * w, b + v * s]], 'rgba(150,112,76,.4)', 1.7 * z); x.restore();
-    for (const [u, l, o] of [[-1.06, 0.13, 0.95], [-0.72, 0.13, 0.8], [-0.36, 0.17, 0.65], [-0.02, 0.09, 0.5]]) pen(x, [[a + (u - l) * w, b + 0.4], [a + (u + l) * w, b + 0.4]], `rgba(190,229,246,${o})`, 1.4);
+  function lodge(x, q, a, w, L) {
+    const { s, W, B, E, deep } = q, k = clamp(s / 22, 0.55, 1.2), wood = ['#8f6a47', '#a98256', '#745539'], up = [[a - w, W], [a - w * 0.86, W - L * 0.62, a - w * 0.42, W - L * 0.9], [a - w * 0.1, W - L * 1.1, a + w * 0.3, W - L * 0.94], [a + w * 0.8, W - L * 0.7, a + w, W]];
+    const heap = [...up, [a + w * 1.2, W + 0.2 * s, a + w * 1.16, W + 0.36 * s], [a + w * 1.36, W + 0.5 * s, a + w * 1.24, W + 0.72 * s], [a + w * 0.9, W + 1.2 * s], [a - w * 0.9, W + 1.2 * s], [a - w * 1.3, W + 0.66 * s], [a - w * 1.1, W + 0.5 * s, a - w * 1.18, W + 0.3 * s], [a - w * 1.02, W + 0.2 * s, a - w, W]];
+    const stick = (u, v, t, l, i, m = 1) => { const p = [[u - l * Math.cos(t), v - l * Math.sin(t)], [u + l * Math.cos(t), v + l * Math.sin(t)]]; pen(x, p, INK, 4.4 * k * m); pen(x, p, wood[i % 3], 2.6 * k * m); };
+    x.save(); trace(x, [...q.low, ...deep.slice(1), ...q.bank.slice(1), [q.F[0], -999], [q.A[0], -999]]); x.closePath(); x.clip(); /* it ends where the bed and the banks begin */
+    trace(x, heap); x.closePath(); x.fillStyle = '#46362a'; x.fill(); x.save(); x.clip();
+    /* the sticks lie on the dome, flat on top and steeper down its sides */
+    for (let i = 0; i < 46; i++) { const e = sd(i + 3) * 2.2 - 1.1, z = sd(i + 41), u = a + e * w, top = W - L * Math.sqrt(Math.max(0, 1 - e * e * 0.9)), v = mix(W + 0.75 * s, top, z ** 0.8), t = e * 0.62 * clamp(z * 1.6, 0.3, 1) + (sd(i + 77) - 0.5) * 0.7; stick(u, v, t, w * (0.17 + 0.15 * sd(i + 9)), i); if (i % 6 === 2) { x.beginPath(); x.ellipse(u + 3 * k, v + 2 * k, 6 * k, 2.4 * k, t, 0, TAU); x.fillStyle = 'rgba(66,50,38,.92)'; x.fill(); } }
+    { const g = x.createLinearGradient(a - w * 0.5, W - L, a + w * 0.6, W + 0.3 * s); g.addColorStop(0, 'rgba(12,22,44,0)'); g.addColorStop(1, 'rgba(12,22,44,.4)'); x.fillStyle = g; x.fillRect(a - 2 * w, W - 2 * L, 4 * w, 5 * L); } x.restore();
+    pen(x, up, INK, 1.4); /* a few ends stick out of it, so its edge is as rough as the rest */
+    for (const [e, z, t, l, i] of [[-0.74, 0.72, -0.62, 0.24, 1], [-0.22, 1.02, -0.2, 0.3, 0], [0.3, 1, 0.26, 0.27, 2], [0.74, 0.7, 0.66, 0.23, 1], [-0.98, 0.04, -0.34, 0.26, 2], [0.98, 0.02, 0.36, 0.22, 0]]) stick(a + e * w, W - L * z, t, l * w, i, 0.92);
+    /* the water stands in front of its foot, dimmer with depth */
+    { x.beginPath(); x.rect(B[0], W, E[0] - B[0], 2 * s); x.clip(); const g = x.createLinearGradient(0, W, 0, W + 0.8 * s); g.addColorStop(0, 'rgba(42,104,144,.56)'); g.addColorStop(1, 'rgba(28,66,94,.9)'); x.fillStyle = g; x.fillRect(B[0], W, E[0] - B[0], 2 * s); } x.restore();
+    for (const [u, l, o] of [[-1.08, 0.2, 0.95], [-0.5, 0.26, 0.75], [0.16, 0.2, 0.6], [0.86, 0.3, 0.85]]) pen(x, [[a + (u - l) * w, W + 0.4], [a + (u + l) * w, W + 0.4]], `rgba(190,229,246,${o})`, 1.3);
   }
+  /* a young poplar, thin enough to gnaw through, standing on (a, b), h pixels high. Its crown is a spire, so a ball that clears the tip clears the leaves too. cut: how high the beaver gnaws it, low: where the leaves begin, 0 to 1 */
+  function poplar(x, a, b, h, r, cut, low = 0.4) {
+    const X = y => a + Math.sin(y / h * 5) * 0.012 * h * (1 - y / h), Yy = y => b - y, w = y => mix(r, 0.6, (y / h) ** 0.8);
+    const bite = y => Math.max(0, 1 - Math.abs(y - cut) / (r * 1.7)); /* the side it gnaws is cut in to a wedge */
+    { const p = [], q = []; for (let i = 0; i <= 80; i++) { const y = h * i / 80, t = w(y) * (1 + 0.7 * Math.max(0, 1 - y / (0.07 * h)) ** 2); p.push([X(y) - t, Yy(y)]); q.unshift([X(y) + t * (1 - 1.35 * bite(y)), Yy(y)]); } poly(x, [...p, ...q], '#b9b09c', INK, 1.4); x.save(); trace(x, [...p, ...q]); x.closePath(); x.clip(); pen(x, p.slice(2, 60).map(e => [e[0] + 0.9, e[1]]), '#d8d1bf', Math.max(0.8, r * 0.4)); for (const u of [0.1, 0.24, 0.31, 0.38]) if (bite(h * u) <= 0) pen(x, [[X(h * u) - w(h * u) * 0.2, Yy(h * u)], [X(h * u) + w(h * u) * 0.7, Yy(h * u) - 0.4]], '#5f574b', Math.max(0.8, r * 0.36));
+      pen(x, [[X(cut) + r * 0.95, Yy(cut + r * 1.8)], [X(cut) - r * 0.3, Yy(cut)], [X(cut) + r * 0.95, Yy(cut - r * 1.8)]], '#efd3a0', r * 0.95); x.restore(); trace(x, [...p, ...q]); x.closePath(); x.strokeStyle = INK; x.lineWidth = 1.2; x.stroke(); }
+    /* the leaves: heaps that get smaller up to the tip */
+    const heaps = []; for (let i = 0; i < 9; i++) { const v = i / 8, y = mix(low, 0.955, v), z = mix(0.082, 0.02, v ** 1.15); for (const d of i === 8 ? [0] : [-1, 1]) heaps.push([X(h * y) + d * z * h * 0.55, Yy(h * (y + (d > 0 ? 0.018 : 0))), z * h * (0.86 + 0.24 * sd(i * 2 + d))]); } heaps.push([X(h), Yy(h * 0.985), 0.011 * h]);
+    x.fillStyle = LEAF; for (const [u, v, q] of heaps) { x.beginPath(); x.ellipse(u, v, q + 1.3, q * 1.12 + 1.3, 0, 0, TAU); x.fill(); } x.fillStyle = '#3d8453'; for (const [u, v, q] of heaps) { x.beginPath(); x.ellipse(u, v, q, q * 1.12, 0, 0, TAU); x.fill(); }
+    heaps.forEach(([u, v, q], i) => { x.beginPath(); x.ellipse(u - q * 0.22, v - q * 0.3, q * 0.62, q * 0.6, 0, 0, TAU); x.fillStyle = i % 2 ? '#5fae78' : '#4c9a63'; x.fill(); if (q > 3.4) pen(x, [[u - q * 0.5, v + q * 0.3], [u - q * 0.1, v + q * 0.66, u + q * 0.42, v + q * 0.36]], '#28603d', 1); });
+  }
+  /* The beaver, facing left, in its own units: feet at (0, 0), 36 high. From back to front: tail, far foot, far arm, body, near leg, head, near arm. o: { mad, nod: pixels its head moves as it gnaws } */
+  const T_AT = [-15.4, -17.5]; /* where its teeth and paws meet the trunk */
+  const paw = (x, p, m, q, far, w) => { const t = [p, [...m, ...q]]; pen(x, t, INK, 4.6 + 2 * w); pen(x, t, far ? '#74492d' : FUR[0], 4.6); };
+  const toes = (x, a, b, w, far) => { poly(x, [[a + 5, b - 2.6], [a - 1, b - 3.6, a - 5, b - 1.6], [a - 6.6, b - 0.2, a - 4.4, b + 0.5], [a - 1, b + 1, a + 4.6, b + 0.7], [a + 7.6, b - 1, a + 5, b - 2.6]], far ? '#432815' : FUR[2], INK, w); for (const u of [-3.2, -0.8]) pen(x, [[a + u, b - 1.5], [a + u - 1.4, b + 0.3]], '#2e1a0c', w * 0.6); };
+  function gnawer(x, w, o) {
+    const n = o.nod || 0;
+    /* the tail comes out of the rump and lies flat on the grass */
+    poly(x, [[6, -6], [11, -5.4, 14, -5], [20, -5.8, 25.4, -3.4], [27.6, -1.4, 25, 0.2], [18, 1.6, 12.6, 0.4], [9, 0.2, 5, -0.4]], FUR[2], INK, w); for (const u of [14.5, 17.6, 20.7, 23.6]) { pen(x, [[u - 1.6, -4.4], [u + 0.8, 0]], '#3d2413', w * 0.55); pen(x, [[u + 1, -4.6], [u - 1.4, 0.2]], '#3d2413', w * 0.55); }
+    toes(x, -5.4, -0.5, w, 1);
+    /* the body is a pear: narrow shoulders, a round belly, a heavy seat on the ground */
+    const pear = [[-4, -25], [4, -25.5, 7.4, -19], [12.4, -13, 11.6, -6], [11, -0.6, 5, -0.2], [-5, -0.2], [-10.4, -1.6, -10.4, -8], [-10.4, -14, -8, -18], [-7, -22, -4, -25]]; poly(x, pear, FUR[0], INK, w); x.save(); trace(x, pear); x.closePath(); x.clip(); x.beginPath(); x.ellipse(-8.6, -9, 5, 9.4, 0.06, 0, TAU); x.fillStyle = FUR[1]; x.fill(); pen(x, [[7, -18], [8.8, -15.6, 9.3, -13]], '#a6724c', 1.5); x.restore();
+    /* the near leg: a round haunch that sits on a long hind foot */
+    x.beginPath(); x.ellipse(2.8, -6.4, 7, 6, -0.2, 0, TAU); x.fillStyle = FUR[0]; x.fill(); pen(x, [[-4, -5.4], [-3.6, -12.6, 3.4, -12.6], [9.4, -12, 9.7, -6]], INK, w * 0.8); toes(x, -2.4, 0, w);
+    /* the head, a little lower at the nose */
+    x.save(); x.translate(-n * 0.8, n * 0.4);
+    { x.beginPath(); x.ellipse(1, -33.4, 2.7, 2.7, 0, 0, TAU); x.fillStyle = FUR[0]; x.fill(); x.strokeStyle = INK; x.lineWidth = w; x.stroke(); x.beginPath(); x.ellipse(0.8, -33.2, 1.3, 1.4, 0, 0, TAU); x.fillStyle = '#d98f80'; x.fill(); }
+    poly(x, [[-11.6, -22.6], [-14.6, -24, -13.8, -27.4], [-11.4, -34.6, -4, -34.8], [4.6, -34.6, 5, -27], [4.8, -20.4, -3, -20], [-8, -19.8, -11.6, -22.6]], FUR[0], INK, w);
+    if (o.look) poly(x, [[-9.6, -20.4], [-7.2, -20.4], [-7.4, -17], [-9.4, -17]], '#fff3d6', INK, w * 0.6); else poly(x, [[-13.4, -22.6], [-11.4, -21.2], [-13.6, -18.4], [-15, -19.6]], '#fff3d6', INK, w * 0.6); /* its front teeth */
+    x.beginPath(); x.ellipse(-9.6, -23.8, 5, 3.5, 0.12, 0, TAU); x.fillStyle = FUR[1]; x.fill(); pen(x, [[-12.8, -21.6], [-10, -20.8, -7, -22.6]], INK, w * 0.6); x.beginPath(); x.ellipse(-13.2, -26.4, 2, 1.6, -0.2, 0, TAU); x.fillStyle = INK; x.fill();
+    x.beginPath(); x.ellipse(-6.4, -29, 2.3, 2.7, 0, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = INK; x.lineWidth = w * 0.6; x.stroke(); x.beginPath(); x.ellipse(-7.1, -28.7, 1.3, 1.6, 0, 0, TAU); x.fillStyle = INK; x.fill(); x.beginPath(); x.ellipse(-7.5, -29.4, 0.5, 0.5, 0, 0, TAU); x.fillStyle = '#fff'; x.fill(); pen(x, o.mad ? [[-9.4, -30.8], [-4.2, -33]] : [[-8.6, -33], [-6.4, -33.6, -4, -32.6]], FUR[2], 1.4);
+    x.restore();
+  }
+  /* a round paw with its fingers round what it holds */
+  const grip = (x, a, b, w) => { disc(x, a, b, 2.5, FUR[2], INK, w * 0.8); for (const d of [-1.2, 0.1, 1.4]) pen(x, [[a - 1.9, b + d], [a + 0.6, b + d]], '#2e1a0c', w * 0.45); };
   function beaver(x, a, b, h, o = {}) {
-    const k = h * 0.0098, y0 = b - h * 0.4 + 3 * k; x.save(); x.lineCap = x.lineJoin = 'round'; lodge(x, o.shore, a, b, h * 0.4, h * 0.44, k);
-    /* the tail lies on the heap behind it */
-    x.save(); x.translate(a - 9 * k, y0 + 3 * k); x.rotate(0.45); x.beginPath(); x.ellipse(-10 * k, 0, 11 * k, 5.4 * k, 0, 0, TAU); x.fillStyle = FUR[2]; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.5; x.stroke(); x.beginPath(); for (const i of [-15, -11, -7]) { x.moveTo(i * k, -3.6 * k); x.lineTo((i + 3) * k, 3.6 * k); } x.strokeStyle = '#3d2413'; x.lineWidth = 0.9; x.stroke(); x.restore();
-    const tip = b - h, sx = a, low = y0 - 3 * k, limb = (p, q, m) => { pen(x, [p, [...m, ...q]], INK, 4.4 * k + 2.6); pen(x, [p, [...m, ...q]], FUR[0], 4.4 * k); disc(x, ...q, 2.9 * k, FUR[2], INK, 1.3); }; if (o.ball && o.up != null) { /* the ball comes up from behind its back, and the arm stays behind it */ const u = o.up, w = (o.swing || 0) * u, q = [a - (mix(10, 26, u) + 4 * w) * k, y0 - (mix(10, 35, u) - Math.abs(w)) * k]; limb([a - 15 * k, y0 - 21 * k], q, [a - mix(18, 27, u) * k, y0 - mix(14, 20, u) * k]); disc(x, q[0], q[1] - 4.4 * k, Math.max(2.8, 3 * k), '#fff', INK, 1); } x.save(); x.translate(a - 9.4 * k, y0 - 12 * k); x.scale(k, k); Ends.golf.gopher(x, k, o.mad ? 0.5 : 0.25, o.mad ? 1 : 0, FUR); x.restore();
-    /* the stick stands on the heap, straight up under the mark, with two leaves left on it. The near paw holds it */
-    pen(x, [[sx, low + 6 * k], [sx, tip + 1]], INK, Math.max(3.4, 3.8 * k)); pen(x, [[sx, low + 6 * k], [sx, tip + 1]], '#c99a63', Math.max(1.8, 2.3 * k)); for (const [d, v] of [[1, 0.2], [-1, 0.34]]) { const y = mix(tip, low, v); x.beginPath(); x.ellipse(sx + d * 4.4 * k, y - 1.6 * k, 4 * k, 1.9 * k, -d * 0.5, 0, TAU); x.fillStyle = '#4c9a63'; x.fill(); x.strokeStyle = LEAF; x.lineWidth = 1; x.stroke(); }
-    const arm = limb; arm([a - 2.4 * k, y0 - 22 * k], [sx, y0 - 25 * k], [a - 1 * k, y0 - 18 * k]);
-    if (o.ball && o.up == null) { arm([a - 16.6 * k, y0 - 22 * k], [a - 22 * k, y0 - 34 * k], [a - 23 * k, y0 - 22 * k]); disc(x, a - 22 * k, y0 - 38.4 * k, Math.max(2.8, 3 * k), '#fff', INK, 1); } x.restore();
+    const q = o.shore, G = q.land(q.r + 0.2) + 0.5, tall = h - (b - G), k = o.k || tall / 110, w = 1.4 / k, tip = b - h, m0 = q.r + 0.2, r = Math.max(1.7, 2.5 * k), bx = a + r * 0.4 - T_AT[0] * k, on = u => q.land(m0 + (bx + u * k - a) / q.s), slope = (on(24) - on(-4)) / (28 * k), foot = Math.atan((q.land(m0 + 0.3) - q.land(m0 - 0.1)) / (0.4 * q.s)), feet = on(-1) + slope * k + 0.6; /* it sits where the ground is, and leans no more than the grass from its feet to its tail */ x.save(); x.lineCap = x.lineJoin = 'round'; lodge(x, q, mix(q.B[0], q.E[0], 0.6), (q.E[0] - q.B[0]) * 0.33, 0.95 * q.s);
+    /* worn earth and chips round the foot of the tree */
+    { const at = u => [a + u, q.land(m0 + u / q.s)]; for (const [u, l, c] of [[6, 13, '#4a3828'], [1, 7, '#5a4532']]) { const e = at(u * k); x.beginPath(); x.ellipse(e[0], e[1] + 0.8, l * k, 2.3 * k, foot, 0, TAU); x.fillStyle = c; x.fill(); } }
+    const S = f => { x.save(); x.translate(bx, feet); x.transform(k, slope * k, 0, k, 0, 0); f(); x.restore(); }, Yp = v => feet + v * k + slope * k * T_AT[0], cut = G - Yp(T_AT[1] - 2.4), nod = o.ball ? 0 : o.nod || 0;
+    /* the far arm: round the back of the trunk, or up behind its shoulder with your ball. Then the tree, the beaver, and the near paw round the front of the trunk */
+    if (o.ball) S(() => { const u = o.up ?? 1, z = (o.swing || 0) * u, p = [mix(5, 11, u) + 1.6 * z, mix(-15, -31, u) - Math.abs(z) * 0.6]; paw(x, [0, -19], [mix(6, 9, u), mix(-17, -21, u)], p, 1, w); disc(x, p[0] + 0.4, p[1] - 3.6, Math.max(2.7 / k, 2.9), '#fff', INK, w * 0.7); grip(x, p[0], p[1], w); });
+    else S(() => paw(x, [-5, -19], [-9, -15], [T_AT[0] - 1.4, T_AT[1] + 4], 1, w));
+    poplar(x, a, G, G - tip, r, cut, Math.max(0.4, (cut + 17 * k) / (G - tip)));
+    if (!o.ball) S(() => { for (const d of [0, 1.7]) pen(x, [[T_AT[0] - r / k - 1.1, T_AT[1] + 3.2 + d], [T_AT[0] - r / k + 0.9, T_AT[1] + 3.2 + d]], FUR[2], 1.5); });
+    S(() => { gnawer(x, w, { mad: o.mad, nod, look: o.ball }); const p = [T_AT[0] + 0.6, T_AT[1] + 7.4]; paw(x, [-1, -17], [-4, -8.6], p, 0, w); grip(x, ...p, w); });
+    /* chips on the grass, in front of it all */
+    for (const [u, v, t] of [[-6, 0.6, 0.4], [-2.4, 1.8, -0.5], [2.6, 2.2, 0.2], [6.4, 1.6, 0.9], [-9.4, 1.4, -0.2]]) { x.save(); x.translate(a + u * k, q.land(m0 + u * k / q.s) + v * k); x.rotate(t); x.fillStyle = INK; x.fillRect(-1.9 * k - 0.5, -0.9 * k - 0.5, 3.8 * k + 1, 1.8 * k + 1); x.fillStyle = '#e9c98f'; x.fillRect(-1.9 * k, -0.9 * k, 3.8 * k, 1.8 * k); x.restore(); }
+    x.restore();
+  }
+  /* the same beaver from the front, for standing in a burrow (Ends.golf.fetch): feet at (0, 4). look: -1 to 1 */
+  function beaverFront(x, k, look) {
+    const w = 1.6 / k, g = look * 2;
+    poly(x, [[-12, 14], [-13, -2, -8, -13], [-5, -17.6, 0, -17.6], [5, -17.6, 8, -13], [13, -2, 12, 14]], FUR[0], INK, w); poly(x, [[-6.6, 14], [-7.6, -2, -4, -11], [0, -14, 4, -11], [7.6, -2, 6.6, 14]], FUR[1]);
+    for (const s of [-1, 1]) { disc(x, s * 8, -28, 2.7, FUR[0], INK, w); disc(x, s * 8, -27.8, 1.3, '#d98f80', null); }
+    poly(x, [[-10.6, -19.6], [-10.6, -31, 0, -31.2], [10.6, -31, 10.6, -19.6], [10, -12.4, 0, -12.2], [-10, -12.4, -10.6, -19.6]], FUR[0], INK, w); poly(x, [[g - 1.9, -15.6], [g + 1.9, -15.6], [g + 1.7, -10.8], [g - 1.7, -10.8]], '#fff3d6', INK, w * 0.7); pen(x, [[g, -15], [g, -11.2]], '#b9a884', 0.6);
+    for (const s of [-1, 1]) { x.beginPath(); x.ellipse(g + s * 3.2, -17.6, 4, 3.4, 0, 0, TAU); x.fillStyle = FUR[1]; x.fill(); } pen(x, [[g - 4.4, -16], [g - 1.6, -14.4, g, -16.4], [g + 1.6, -14.4, g + 4.4, -16]], INK, 0.9); x.beginPath(); x.ellipse(g, -20.4, 2.5, 1.7, 0, 0, TAU); x.fillStyle = INK; x.fill();
+    for (const s of [-1, 1]) { x.beginPath(); x.ellipse(g + s * 4.2, -24.6, 2.3, 2.7, 0, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = INK; x.lineWidth = w * 0.7; x.stroke(); disc(x, g + s * 4.2 + look, -24.3, 1.3, INK, null); disc(x, g + s * 4.2 + look - 0.4, -24.9, 0.45, '#fff', null); pen(x, [[g + s * 6.4, -28], [g + s * 2.4, -28.4]], FUR[2], 1.3); }
   }
   function splash(x, a, b, u, k) { if (u <= 0 || u > 1.1) return; x.save(); for (let i = 0; i < 9; i++) { const e = -Math.PI / 2 + (i - 4) * 0.22, v = 88 + 26 * sd(i + 2), px = a + Math.cos(e) * v * u * k, py = b + (Math.sin(e) * v * u + 130 * u * u) * k; if (py < b) disc(x, px, py, (2.6 - 1.2 * u) * k, '#cfeaf8', '#25658f', 0.9); } for (const d of [0, 0.22]) if (u > d) { x.strokeStyle = `rgba(233,246,253,${0.9 * (1 - (u - d) / 1.1)})`; x.lineWidth = 1.6; x.beginPath(); x.ellipse(a, b + 1, (6 + 44 * (u - d)) * k, (1.4 + 4 * (u - d)) * k, 0, 0, TAU); x.stroke(); } x.restore(); }
 
@@ -275,5 +324,5 @@ const Props = (() => {
     const edge = u => t + h * 0.12 * Math.sqrt(Math.max(0, 1 - u * u)), S = (u, z) => [a + u * mix(w, v, z), mix(edge(u), b + h * 0.05 * Math.sqrt(Math.max(0, 1 - u * u)), z)]; const face = (p, q, c) => { const o = []; for (let i = 0; i <= 6; i++) o.push(S(mix(p, q, i / 6), 0)); for (let i = 6; i >= 0; i--) o.push(S(mix(p, q, i / 6), 1)); poly(x, o, c); };
     if (full > 0) for (let i = 0; i < 9; i++) { const u = -0.84 + 1.68 * i / 8; kernel(x, a + w * u, edge(u) - h * 0.045, h * 0.066, i + 3); } for (let i = 0; i < 8; i++) face(Math.sin((i / 8 - 0.5) * Math.PI), Math.sin(((i + 1) / 8 - 0.5) * Math.PI), i % 2 ? '#fff' : '#e0493f'); const o = []; for (let i = 0; i <= 12; i++) o.push(S(-1 + i / 6, 0)); for (let i = 12; i >= 0; i--) o.push(S(-1 + i / 6, 1)); poly(x, o, null, EDGE, e * 1.2);
   }
-  return { lawn, field, slab, painted, hammer, rings, towed, fan, stands, popcorn, kernel, FUR, maple, bridge, basin, hollow, pond, beaver, goat, splash, cart, ceiling, mark, sum, MARK };
+  return { lawn, field, slab, painted, hammer, rings, towed, fan, stands, popcorn, kernel, FUR, maple, bridge, basin, hollow, pond, lodge, poplar, beaver, beaverFront, goat, splash, cart, ceiling, mark, sum, MARK };
 })();
