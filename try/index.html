@@ -384,7 +384,7 @@ main:has(>.tiles){min-height:0}
 .tc{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin-top:3px;color:var(--mute);font-size:14.5px;line-height:1.4}.tc i{color:var(--ink);font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .ub,.uc button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;height:44px;margin:0;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:700;white-space:nowrap}
 .ub:hover,.uc button:hover{border-color:var(--u)}.uc{display:flex;flex-wrap:wrap;gap:6px}.uc [aria-pressed=true]{border-color:var(--u);background:var(--u);color:var(--card)}
-.uh+section{padding-top:24px}
+.uh:has(+section){margin-bottom:-10px}
 @media(max-width:699px){.uh{padding-top:20px;gap:10px 6px}.uh h2{order:-1;flex:1 0 100%}.uc button{padding:0 10px}.ub{padding:0 12px}.tiles{gap:10px}.tile{padding:11px 14px 11px 12px}.tile>svg{width:52px;height:52px;padding:12px}.tile b{font-size:18px}}
 /* Game mode: the tiles as cartoon buttons, with a thick outline that sinks when it is pressed */
 [data-side=games] .tile{border:2.5px solid #14202e;box-shadow:0 5px 0 #14202e;background:color-mix(in srgb,var(--u) 13%,var(--card))}
