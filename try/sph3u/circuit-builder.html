@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit builder · SPH3U</title>
+<meta name="description" content="Drag batteries, bulbs, resistors, switches and meters into any circuit and watch it run.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=97"></script>
+<script src="../assets/site.js?v=170"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="application" aria-label="A circuit board with a battery, bulbs and wires, moving charges and a tray of parts to drag. Press Enter to pick a part, arrow keys to move it, R to turn it and Delete to remove it."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>Two bulbs are connected to a battery. If you add a third bulb, does the battery’s current go up or down?</span></p>
+      <p><b>Try</b> <span>Build it with an ammeter next to the battery. Add the third bulb in parallel, then in series, and record both readings.</span></p>
+      <p><b>Explain</b> <span>Why do the two ways of adding a bulb change the current differently? What happens to the equivalent resistance each time?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Circuit builder</h1>
+    <p class="note">Drag parts into the gaps between the dots, and drag from dot to dot to draw wires. Wire colour shows the energy per charge, from yellow (high) to blue (low).</p>
+    <style>.flow{gap:6px}.flow .seg,#start{grid-auto-columns:auto}.flow .seg button,#start button{font-size:14px;padding:0 3px;white-space:nowrap}.panel .flow p{text-wrap:pretty}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three .btn,.two .btn{padding:0 6px}.box{background:var(--bg);border-radius:14px;padding:12px 14px;display:grid;gap:8px;min-height:118px;align-content:center}.box .btn{background:var(--card)}.box p{text-align:center}.vir{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.vir th,.vir td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.vir th:first-child,.vir td:first-child{text-align:left;font-weight:600}.panel sub{line-height:0}.vir thead th{color:var(--mute);font-size:13px;font-weight:600}[hidden]{display:none!important}@media(max-width:880px){.panel #ed{order:-1}}</style>
+    <div class="ctl flow"><label>Start with</label><div class="seg" role="group" aria-label="Start with" id="start"><button data-v="one">One bulb</button><button data-v="ser">Series</button><button data-v="par">Parallel</button><button data-v="mix">Mixed</button><button data-v="none">Empty</button></div></div>
+    <div class="box" id="ed">
+      <p class="note" id="hint">Tap a part to change it.<br>Drag it off the board to remove it.</p>
+      <div class="ctl" id="val" hidden><label for="vl"><span id="vn"></span> <output id="vo"></output></label><input type="range" id="vl" min="1" max="60" step="1" value="10"></div>
+      <p id="nm" hidden></p>
+      <div class="two" id="acts" hidden><button class="btn" id="act"></button><button class="btn" id="rm">Remove</button></div>
+    </div>
+    <div class="three"><button class="btn" id="un">Undo</button><button class="btn" id="re">Redo</button><button class="btn" id="cl">Clear</button></div>
+    <div class="ctl flow"><label>What moves in the wires</label><div class="seg" role="group" aria-label="What moves in the wires" id="flow"><button data-v="I" aria-pressed="true">Conventional flow</button><button data-v="e" aria-pressed="false">Electron flow</button></div><p class="note" id="say"></p></div>
+    <label class="sw">Show the table of values <input type="checkbox" id="tb"></label>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Here the battery, the wires and the ammeter have almost no resistance, and the voltmeter has 10&nbsp;MΩ. A real bulb’s resistance goes up as it heats, but these bulbs keep the same resistance.</p></footer>
+<script src="../assets/kit.js?v=6"></script>
+<script src="../assets/circuit.js?v=6"></script>
+<script src="../assets/sound.js?v=29"></script>
+<script>
+{
+Sfx.use('toggle');
+const { $, f, FLOW, set, seg, loop, refill, LS, LR, LP } = Kit, { NAME, sig, isMeter } = Circuit;
+let flow = 'I', started = 'par', fresh = '';
+/* wires along a path of dots, skipping the gaps that already hold a part */
+const wires = (list, ...paths) => { const used = new Set(list.map(q => q[1])); for (const p of paths) for (let i = 1; i < p.length; i++) { let [c, r] = p[i - 1]; const [c2, r2] = p[i]; while (c !== c2 || r !== r2) { const dc = Math.sign(c2 - c), dr = Math.sign(r2 - r), e = dc ? `h,${Math.min(c, c + dc)},${r}` : `v,${c},${Math.min(r, r + dr)}`; if (!used.has(e)) { used.add(e); list.push(['wire', e]); } c += dc; r += dr; } } return list; };
+const START = {
+  one: () => wires([['bat', 'v,1,2', { val: 12 }], ['bulb', 'h,2,1'], ['sw', 'h,2,3', { open: false }]], [[1, 1], [4, 1], [4, 3], [1, 3], [1, 1]]),
+  ser: () => wires([['bat', 'v,0,2', { val: 12 }], ['bulb', 'h,1,1'], ['bulb', 'h,3,1']], [[0, 1], [5, 1], [5, 3], [0, 3], [0, 1]]),
+  par: () => wires([['bat', 'v,0,2', { val: 12 }], ['bulb', 'v,2,1'], ['bulb', 'v,4,1'], ['A', 'h,0,1']], [[0, 1], [4, 1], [4, 3], [0, 3], [0, 1]], [[2, 1], [2, 3]]),
+  mix: () => wires([['bat', 'v,0,2', { val: 12 }], ['res', 'h,1,1', { val: 15 }], ['res', 'v,3,1', { val: 25 }], ['res', 'v,5,1', { val: 35 }]], [[0, 1], [5, 1], [5, 3], [0, 3], [0, 1]], [[3, 1], [3, 3]]),
+  none: () => [],
+};
+const TRAY = ['bat', 'bulb', 'res', 'sw', 'wire', 'A', 'V', 'O'].map(k => ({ k }));
+window.DRAGS = () => { const L = B.L, q = L && !B.drag && L.tiles[1]; if (!q) return []; const m = v => [v.x + v.w / 2, v.y + v.h * 0.42], e = L.col ? [L.X(1.7), L.Y(0)] : [L.X(1.7), L.Y(4)]; return [{ id: 'part', x: m(q)[0], y: m(q)[1], W: L.W, how: 'to', to: e, near: L.tiles.map(m), pad: 14 }]; }; /* what can be dragged, for the hand in pointer.js */
+const B = Circuit.board({ canvas: $('view'), leads: true, scale: 12, tray: () => TRAY, show: () => ({ flow, names: $('tb').checked }), changed: panel });
+const shape = () => B.parts.map(p => [p.k, p.e, p.val, p.open, p.flip].join()).sort().join(';');
+function begin(v, keep) { started = v; B.load(START[v](), keep); fresh = shape(); panel(); }
+for (const b of $('start').children) b.onclick = () => begin(b.dataset.v, true);
+const vals = p => p.k === 'bat' ? [1.5, 12, 1.5, 'V'] : p.k === 'bulb' ? [5, 60, 1, 'Ω'] : p.k === 'res' ? [1, 60, 1, 'Ω'] : null, title = p => isMeter(p.k) || p.k === 'wire' || p.k === 'sw' && B.parts.filter(q => q.k === 'sw').length < 2 ? NAME[p.k] : p.k === 'res' ? `R<sub>${p.n}</sub>` : NAME[p.k] + ' ' + p.n;
+function panel() {
+  if (!B.sol) return; note(); const p = B.byId(B.sel), v = p && vals(p); $('hint').hidden = !!p; $('val').hidden = !v; $('nm').hidden = !p || !!v; $('acts').hidden = !p;
+  if (p) {
+    if (v) { const r = $('vl'); r.min = v[0]; r.max = v[1]; r.step = v[2]; r.value = p.val; refill(); set($('vn'), title(p) + (p.k === 'bat' ? ' voltage' : ' resistance')); $('vo').textContent = f(p.val, p.k === 'bat' ? 1 : 0) + ' ' + v[3]; }
+    else set($('nm'), '<b>' + (p.own ? 'Meter lead' : title(p)) + '</b>' + (B.sol.read[p.id] ? ' reads ' + B.sol.read[p.id].replace(' ', '&nbsp;') : p.k === 'sw' ? ' is ' + (p.open ? 'open' : 'closed') : ''));
+    const a = { bat: 'Turn around', bulb: p.open ? 'Screw back in' : 'Unscrew', sw: p.open ? 'Close it' : 'Open it' }[p.k]; $('act').hidden = !a; if (a) $('act').textContent = a; $('acts').style.gridTemplateColumns = a ? '' : '1fr';
+  }
+  for (const b of $('start').children) b.setAttribute('aria-pressed', b.dataset.v === started && shape() === fresh);
+  $('un').disabled = !B.canUndo(); $('re').disabled = !B.canRedo(); $('cl').disabled = !B.parts.length; table();
+}
+/* what the Lab tools' table records: each part's setting and each meter's reading, numbered as on the board */
+var noted = [];
+function note() {
+  noted.forEach(k => LP(k, '')); noted = []; const c = {}, put = (k, v) => { LP(k, v); noted.push(k); };
+  B.parts.forEach(p => { const n = { bat: 'Battery', bulb: 'Bulb', res: 'R', A: 'Ammeter', V: 'Voltmeter', O: 'Ohmmeter' }[p.k]; if (!n) return; c[n] = (c[n] || 0) + 1; const i = isMeter(p.k) || !p.n ? c[n] : p.n; put(n === 'R' ? 'R' + i : n + ' ' + i, isMeter(p.k) ? B.sol.read[p.id] || '' : p.k === 'bat' ? f(p.val) + ' V' : p.open ? 'open' : f(p.val, 0) + ' Ω'); });
+}
+let sliding = false; $('vl').addEventListener('input', () => { if (!sliding) { B.save(); sliding = true; } B.edit(B.sel, p => { p.val = +$('vl').value; }, true); }); $('vl').addEventListener('change', () => { sliding = false; });
+$('act').onclick = () => B.edit(B.sel, p => { if (p.k === 'bat') p.flip = !p.flip; else p.open = !p.open; }); $('rm').onclick = () => B.remove(B.sel);
+window.PageState = B.keep;
+$('un').onclick = B.undo; $('re').onclick = B.redo; $('cl').onclick = B.clear; $('tb').onchange = panel;
+seg($('flow'), v => { flow = v; say(); });
+const say = () => set($('say'), FLOW[flow].say + (flow === 'e' ? ' They are negative, so they lose energy going from blue to yellow.' : '')); say();
+function table() {
+  const S = B.sol, big = v => S.short && Math.abs(v) > 200; if (!$('tb').checked) return set($('out'), '');
+  const rows = B.parts.filter(p => ['bat', 'bulb', 'res'].includes(p.k)).sort((a, b) => ['bat', 'bulb', 'res'].indexOf(a.k) - ['bat', 'bulb', 'res'].indexOf(b.k) || a.n - b.n).map(p => {
+    const V = Math.abs(S.V[p.id]), I = Math.abs(S.I[p.id]), n = p.k === 'bat' && B.parts.filter(q => q.k === 'bat').length < 2 ? 'Battery' : p.k === 'res' ? `R<sub>${p.n}</sub>` : NAME[p.k] + ' ' + p.n;
+    return [n, sig(V), big(I) ? 'too high' : sig(I), p.k === 'bat' ? (big(I) ? '0.00' : I > 1e-4 ? sig(V / I) : 'open') : p.open ? 'open' : f(p.val, 0), big(I) ? '–' : sig(V * I)]; });
+  set($('out'), rows.length ? '<table class="vir"><thead><tr><th></th><th>V (V)</th><th>I (A)</th><th>R (Ω)</th><th>P (W)</th></tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>' : '<p class="note">Add a battery, a bulb or a resistor to fill the table.</p>');
+}
+begin('par');
+/* a click when a switch or a bulb's contact opens or closes */
+let seen = null;
+function clicks() {
+  if (B.drag) return; const now = new Map(B.parts.map(p => [p.id, [p.e, !!p.open]])); if (seen) { let flip = 0; for (const [i, [e, o]] of now) { const w = seen.get(i); if (w && w[0] === e && w[1] !== o) flip = o ? 1 : 2; } if (flip) Sfx.play('toggle', { k: flip === 2 ? 1 : 0.6 }); } seen = now;
+}
+loop((...q) => { B.draw(...q); clicks(); if (window.Lab) Lab.tiles([]); });
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  table: { skip: ['vl'], read: ['Battery 1', 'Battery 2', 'R1', 'R2', 'R3', 'R4', 'Bulb 1', 'Bulb 2', 'Bulb 3', 'Bulb 4', 'Ammeter 1', 'Ammeter 2', 'Ammeter 3', 'Voltmeter 1', 'Voltmeter 2', 'Voltmeter 3', 'Ohmmeter 1'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=8"></script>
+<script src="../assets/quiz/circuit-builder.js?v=7"></script>
+</body>
+</html>
