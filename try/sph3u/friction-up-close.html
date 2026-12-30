@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friction up close · SPH3U</title>
+<meta name="description" content="Pull a box harder and harder until it slips, then ease off and watch it slow down, stop and grip again. Or release a curling stone so that friction stops it on the button.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=101"></script>
+<script src="../assets/site.js?v=171"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A box being pulled across a floor, a magnified view of the two surfaces, and a graph of the applied force and friction over time."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <div class="forG" hidden>
+      <p><b>Predict</b> <span>Mr. Li lets go, and the stone glides for more than 36 m. Which horizontal forces act on it while it glides?</span></p>
+      <p><b>Try</b> <span>Draw the free-body diagram and find the acceleration first. Then work back from <span class="v">v</span><sub>f</sub> = 0 at the button.</span></p>
+      <p><b>Explain</b> <span>Would a heavier stone need a larger release speed to stop at the same place? Would it need a larger push?</span></p>
+      </div>
+      <div class="forS">
+      <p><b>Predict</b> <span>A box won’t budge. You pull twice as hard and it still won’t budge. What happened to the friction?</span></p>
+      <p><b>Try</b> <span>Pull harder until the box slips, then ease off until it stops. Add books or change the surfaces and compare the graphs.</span></p>
+      <p><b>Explain</b> <span>While the box is at rest, how does friction compare with the applied force? What changes when it slips, while it slows down, and once it stops?</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Friction up close</h1>
+    <style>[hidden]{display:none!important}.panel:not(.gm) .sfx{display:flex}.fine .row{flex-wrap:nowrap;align-items:center}.fine input{flex:1;min-width:0}.fine .row .btn{flex:0 0 46px;min-height:42px;padding:0;font-size:20px}</style>
+    <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
+    <div class="forG" hidden>
+    <p class="note">The ice is level. Stop the stone on the button, the small white circle in the middle of the rings. A stone that touches it counts. Mr. Li lets go at the end of the purple strip. The gold strip is the ice that gets swept. When only one µ<sub>k</sub> is given, your team sweeps all the way.</p>
+    <div class="ctl fine" id="fv"><label for="gv">Release speed <output id="gvo"></output></label><div class="row"><button class="btn" data-for="gv" data-d="-1" aria-label="A little slower">−</button><input type="range" id="gv" min="1.5" max="4" step="0.01" value="1.6"><button class="btn" data-for="gv" data-d="1" aria-label="A little faster">+</button></div></div>
+    <div class="ctl fine" id="fp" hidden><label for="gp"><span>Push <span class="v">F</span><sub>a</sub></span> <output id="gpo"></output></label><div class="row"><button class="btn" data-for="gp" data-d="-1" aria-label="A little less push">−</button><input type="range" id="gp" min="20" max="90" step="0.2" value="22"><button class="btn" data-for="gp" data-d="1" aria-label="A little more push">+</button></div></div>
+    <div class="ctl fine" id="fw" hidden><label for="gw">Sweep <output id="gwo"></output></label><div class="row"><button class="btn" data-for="gw" data-d="-1" aria-label="Sweep a little less">−</button><input type="range" id="gw" min="0" max="28" step="0.5" value="0"><button class="btn" data-for="gw" data-d="1" aria-label="Sweep a little more">+</button></div></div>
+    <div class="row"><button class="btn acc" id="ggo">Throw</button><button class="btn" id="gnew">New stone</button></div>
+    <p id="score">Score: 0 of 0</p>
+    <div id="gout"></div>
+    </div>
+    <div class="forS">
+    <p class="note">The box starts at rest and each book on top adds 1.0 kg. The graph waits while nothing changes.</p>
+    <style>#sur button{font-size:14px;line-height:1.15;padding:5px 4px}.row .btn{flex:1 1 130px}</style>
+    <p class="dr-hint">Pull the ring to the right to pull harder.</p>
+    <div class="ctl dr"><label for="fa"><span>Applied force <span class="v">F</span><sub>a</sub></span> <output id="fao"></output></label><input type="range" id="fa" min="0" max="120" step="0.5" value="0" data-unit="N"></div>
+    <div class="row"><button class="btn acc" id="ramp">Pull, then ease off</button><button class="btn" id="again">Start again</button></div>
+    <div class="ctl"><label for="ma">Total mass m, box and books <output id="mao"></output></label><input type="range" id="ma" min="2" max="10" step="1" value="6"></div>
+    <div class="ctl"><label>Surfaces</label><div class="seg" role="group" aria-label="Surfaces" id="sur"><button data-v="wood" aria-pressed="true">Wood on wood</button><button data-v="rub" aria-pressed="false">Rubber on asphalt</button><button data-v="ice" aria-pressed="false">Steel on ice</button></div></div>
+    <div id="out"></div>
+    <p class="formula">F<sub>s,max</sub> = µ<sub>s</sub>F<sub>N</sub> and F<sub>k</sub> = µ<sub>k</sub>F<sub>N</sub></p>
+    </div>
+  </div>
+</section>
+<footer><div class="forG" hidden><p>Shown at 3 times real speed. The sheet and the stones follow World Curling’s rules. Measured friction on pebbled ice runs from 0.006 to 0.016 (Li and others, 2022). Sweeping lowers it by about 9% here, from Marmo and others (2006). The stone’s curl is left out, so it travels in a straight line. Friction is constant on each part of the ice, although on real ice it grows as the stone slows. A real thrower holds on for longer than 1.5 m. Uses g = 9.81 m/s².</p></div><p class="forS">The magnified view is a model and isn’t to scale. The yellow patches are the spots where the two surfaces stick together. Real ones are microscopic. The surfaces slide past far more slowly than the box really moves. The coefficients are typical values, the floor is level and air resistance is left out. F<sub>N</sub> and F<sub>g</sub> balance, so they aren’t drawn.</p></footer>
+<script src="../assets/kit.js?v=6"></script>
+<script src="../assets/sound.js?v=29"></script>
+<script src="../assets/game.js?v=9"></script>
+<script src="../assets/drag.js?v=7"></script>
+<script>
+{
+Sfx.use('drag', 'rubber', 'glide', 'knock', 'stone', 'sweep');
+const { $, C, TAU, f, clamp, mix, fit, back, width, txt, rr, line, disc, arrow, sym, axes, tiles, unit, set, seg, loop, LS, LR, LP } = Kit, g = 9.81;
+const SUR = { wood: { us: 0.5, uk: 0.3, max: 120, step: 0.5, y: [80, 20], stop: 8, up: 4, ease: 0.85, left: 0.35, top: '#b9824f', bot: '#8a5a32', h: 1 }, rub: { us: 1, uk: 0.8, max: 120, step: 0.5, y: [120, 20], stop: 8, up: 3, ease: 0.85, left: 0.35, top: '#4a5264', bot: '#7c8594', h: 1.25 }, ice: { us: 0.1, uk: 0.01, max: 12, step: 0.1, y: [12, 2], stop: 1.5, up: 0.6, ease: 3, left: 0, top: '#a9b4c6', bot: '#4f9fc4', h: 0.4 } };
+let sur = 'wood', v = 0, d = 0, micro = 0, sits = 1, slid = false, ramp = 0, pull = 0, over = false, trail = [], ghost = [], marks = null, snap = null, clock = 0, calm = 9, grip = 1, still = 0, span = 12, tall = 0, was = 0;
+const S = () => SUR[sur], M = () => +$('ma').value;
+/* ramp, what the button does to the pull: 1 raises it until the box is well under way, 2 eases it off until the box stops, 3 lets go of what is left */
+const clear = keep => { ghost = keep && marks ? trail : keep ? ghost : []; trail = []; marks = snap = null; v = clock = was = ramp = 0; calm = 9; slid = over = false; sits = grip = 1; still = 0; micro = 0; $('fa').value = 0; Kit.refill(); };
+seg($('sur'), q => { sur = q; const s = $('fa'); s.max = S().max; s.step = S().step; clear(false); });
+$('ma').addEventListener('input', () => clear(true)); $('again').onclick = () => clear(true); $('ramp').onclick = () => { if (ramp) { ramp = 0; return; } if (!slid && marks) clear(true); ramp = 1; pull = +$('fa').value; }; $('fa').addEventListener('input', () => { ramp = 0; });
+/* one repeating rough profile, 0 to 1; the moving surface has the same bumps, so at rest the two settle into each other */
+const PER = 240, bump = x => { const u = x / PER * TAU; return 0.5 + 0.23 * Math.sin(3 * u) + 0.16 * Math.sin(5 * u + 1.3) + 0.06 * Math.sin(8 * u + 0.4); };
+const lift = (() => { const t = []; for (let s = 0; s < PER; s++) { let m = -9; for (let x = 0; x < PER; x += 1.5) m = Math.max(m, bump(x) - bump(x - s)); t.push(m); } return s => { const q = ((s % PER) + PER) % PER, i = Math.floor(q); return mix(t[i], t[(i + 1) % PER], q - i); }; })();
+
+/* a spot where the two surfaces are stuck together, like a drop of glue: half of it on the floor and half on the box, which has moved dx along the surface.
+   strain, 0 to 1, shears it, thins its middle and turns it from yellow to orange. half: 1 leaves only the torn half on the floor, -1 the one on the box */
+function drop(x, px, py, turn, w, h, dx, strain, half) {
+  const q = clamp(strain, 0, 1), k = w * (1 - 0.6 * q ** 1.3), r = 0.62;
+  x.save(); x.translate(px, py); x.rotate(turn); x.beginPath();
+  if (half) { x.scale(1, half); x.moveTo(-w, h * 0.2); x.bezierCurveTo(-w, h * (0.2 + r), -w * r, h, 0, h); x.bezierCurveTo(w * r, h, w, h * (0.2 + r), w, h * 0.2); x.quadraticCurveTo(w * 0.7, -h * 0.1, w * 0.45, -h * 0.55); x.quadraticCurveTo(w * 0.3, -h * 0.02, 0, 0); x.quadraticCurveTo(-w * 0.25, -h * 0.05, -w * 0.4, -h * 0.35); x.quadraticCurveTo(-w * 0.6, h * 0.05, -w, h * 0.2); }
+  else { const c = dx / 2, e = h * 0.22; x.moveTo(-w - c, e); x.bezierCurveTo(-w - c, e + h * r, -w * r - c, h, -c, h); x.bezierCurveTo(w * r - c, h, w - c, e + h * r, w - c, e); x.bezierCurveTo(w - c, 0, k, 0, k, 0); x.bezierCurveTo(k, 0, w + c, 0, w + c, -e); x.bezierCurveTo(w + c, -e - h * r, w * r + c, -h, c, -h); x.bezierCurveTo(-w * r + c, -h, -w + c, -e - h * r, -w + c, -e); x.bezierCurveTo(-w + c, 0, -k, 0, -k, 0); x.bezierCurveTo(-k, 0, -w - c, 0, -w - c, e); }
+  x.closePath(); x.fillStyle = `rgb(255,${Math.round(mix(218, 132, q ** 1.5))},${Math.round(mix(66, 48, q))})`; x.fill(); x.strokeStyle = '#4a2600'; x.lineWidth = 1.5; x.lineJoin = 'round'; x.stroke(); x.restore();
+}
+
+let play; {
+/* ---------- the game: curling ----------
+   A level sheet of ice. s is the distance the middle of the stone has gone from where the push starts, 0.6 m in front of the hack.
+   The push lasts PUSH metres, then the stone is released and glides GLIDE metres to the button.
+   Sheet and stones: World Curling's Rules of Curling. Friction: 0.006 to 0.016 measured on pebbled ice (Li and others, Lubricants 10, 265, 2022).
+   Sweeping: a stone that slides 5.84 m unswept slides 6.40 m swept, so about 9% less friction (Marmo and others, Proc. IMechE Part L 220, 2006) */
+const clamp01 = q => clamp(q, 0, 1), R = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+const TEE = 37.8, HOGS = [TEE - 6.401 - 21.945, TEE - 6.401], HACK = -0.605, ENDS = [TEE - 34.747 - 5.486, TEE + 5.486], BACK = TEE + 1.829, RINGS = [[1.829, '#2f6fb8'], [1.219, '#f3f8fc'], [0.61, '#d23b40'], [0.152, '#f3f8fc']], RAD = 0.145, HALF = 2.375, PUSH = 1.5, GLIDE = TEE - PUSH, NEAR = 0.297, MOST = 28, RATE = 3;
+const INK = '#0e1526', GOLD = '#ffd45a', G = { r: null, d: 0, v: 0, state: 'set', won: false, gone: false, end: false, cam: 0, amp: 0, down: 0, stride: 0, brush: 0, dn: [0, 0], glow: 0, tx: 0, tv: 0, last: -1 }; window.__G = G;
+const poly = (x, p, fill, edge, w = 1.6) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.lineJoin = 'round'; x.stroke(); } };
+const slab = (x, a, b, w, h, fill, edge, lw = 1.6, r = 0) => { rr(x, a, b, w, h, r); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = lw; x.stroke(); } };
+const disc = (x, a, b, q, fill, edge, w = 1.6) => { if (q <= 0) return; x.beginPath(); x.arc(a, b, q, 0, TAU); x.fillStyle = fill; x.fill(); if (edge) { x.strokeStyle = edge; x.lineWidth = w; x.stroke(); } };
+/* the round: kind 0 choose the release speed, 1 choose the push, 2 choose the release speed for ice that will be swept, 3 choose how far to sweep a stone that is too slow */
+const sweepNow = () => G.r.kind === 3 ? +$('gw').value : G.r.sweep, speedNow = () => G.r.kind === 3 ? G.r.v : +$('gv').value;
+/* the push that gives the chosen release speed, from rest */
+const pushNow = () => G.r.kind === 1 ? +$('gp').value : G.r.m * (speedNow() ** 2 / (2 * PUSH) + G.r.mu * g);
+function deal() {
+  const kind = G.last < 0 ? 0 : Game.pick([0, 1, 1, 2, 2, 3, 3].filter(k => k !== G.last)); G.last = kind; const first = !G.dealt; G.dealt = true;
+  const mu = first ? 0.01 : Game.rnd(0.008, 0.014, 0.001), ms = +(mu * 5.84 / 6.4).toFixed(4), m = first ? 19 : Game.rnd(17.6, 19.8, 0.2), r = G.r = { kind, mu, ms, m, sweep: 0, v: 0 };
+  if (kind === 2) r.sweep = Game.rnd(8, 26, 2); if (kind === 3) { const need = Game.rnd(10, 24, 0.5); r.v = +Math.sqrt(2 * g * (mu * (GLIDE - need) + ms * need)).toFixed(2); $('gw').value = 0; }
+  if (kind === 1) $('gp').value = Game.pick([20, 22, 24]); else if (kind < 3) $('gv').value = Game.pick([1.5, 1.6, 1.7]); ready();
+}
+const ready = () => { const r = G.r; Object.assign(G, { d: 0, v: 0, state: 'set', won: false, gone: false, end: false, early: false, hit: 9, tx: 0, tv: 0, walk: 0 }); Sfx.cut(); Game.say(r.kind === 0 ? `Release the stone so that it stops on the button, ${f(GLIDE)}\u00a0m away.` : r.kind === 1 ? `Push from rest for ${f(PUSH)}\u00a0m. The stone must stop on the button, ${f(GLIDE)}\u00a0m after that.` : r.kind === 2 ? `Your team will sweep ${f(r.sweep, 0)}\u00a0m of ice. Choose the release speed that reaches the button.` : `The release speed is only ${f(r.v, 2)}\u00a0m/s. How far must your team sweep?`); };
+const WHERE = off => { const q = Math.abs(off); return q < RINGS[2][0] + RAD ? 'in the 4-foot ring' : q < RINGS[1][0] + RAD ? 'in the 8-foot ring' : q < RINGS[0][0] + RAD ? 'in the house' : ''; };
+const HINT = ['Which force slows it, and what acceleration does that give?', 'Work back from the button: the glide first, then the push.', 'Swept ice slows it less. Take each part by itself.', 'Sweeping changes the acceleration on that part only.'];
+/* called when the stone stops, or when it is all the way over the back line */
+/* soon: the picture shows that it will miss, so Try again comes up while the stone glides on (Johnson, Dec 28). It counts then, and not again when the stone stops */
+function rest() { const r = G.r, end = HOGS[0] + sweepNow(); let v2 = G.v * G.v, d = G.d; for (const [to, mu] of [[HOGS[0], r.mu], [end, r.ms], [99, r.mu]]) { if (to <= d) continue; const a = 2 * mu * g * (to - d); if (a >= v2) return d + v2 / (2 * mu * g); v2 -= a; d = to; } return d; }
+function clearMiss() { if (!G.gone || G.early || G.state !== 'go') return; const at = rest(), off = at - TEE; if (Math.abs(off) <= NEAR + 0.01) return; if (off > 0 ? G.d > TEE + 0.6 : G.v / (G.r.mu * g) / RATE < (off < -3 ? 3 : 1.4)) { G.early = true; Game.done(false); Game.say((off > 0 ? 'Too far: it’s sliding past the button. ' : 'Too short: it won’t reach the button. ') + HINT[G.r.kind], 'miss'); } }
+function judge(out) { const off = G.d - TEE, won = !out && Math.abs(off) <= NEAR + 1e-9, w = WHERE(off); G.won = won; G.state = 'over'; if (G.early) G.early = false; else Game.done(won); Game.say(won ? 'On the button! ' + ['Friction alone brought it to rest there.', 'Your push gave it the right release speed.', 'You allowed for both kinds of ice.', 'Sweeping carried it the rest of the way.'][G.r.kind] : (out ? 'Over the back line. ' : off < 0 ? w ? 'Short, but ' + w + '. ' : 'Too short. ' : 'Too far, but ' + w + '. ') + HINT[G.r.kind], won ? 'win' : 'miss'); }
+/* one frame of motion, in pieces of constant acceleration, so the stopping place is exact */
+function move(dt) {
+  for (let i = 0; i < 12 && dt > 1e-9 && !G.end; i++) {
+    const r = G.r, stops = [PUSH, HOGS[0], HOGS[0] + sweepNow(), BACK + RAD, ENDS[1] - RAD].filter(q => q > G.d + 1e-9), goal = Math.min(...stops), on = G.d >= HOGS[0] - 1e-9 && G.d < HOGS[0] + sweepNow() - 1e-9, a = ((G.d < PUSH - 1e-9 ? pushNow() : 0) / r.m) - (on ? r.ms : r.mu) * g, z = G.v * G.v + 2 * a * (goal - G.d), tg = z < 0 ? Infinity : (Math.sqrt(z) - G.v) / a, ts = a < 0 ? -G.v / a : Infinity, h = Math.min(dt, tg, ts);
+    { const w = z < 0 ? 9 : G.v * G.v + 2 * a * (ENDS[1] - RAD - G.d); G.hit = goal === ENDS[1] - RAD && w > 0 && tg < Infinity ? tg / RATE : 9; }
+    G.d += G.v * h + a * h * h / 2; G.v += a * h; dt -= h;
+    if (h === tg) { G.d = goal; if (goal === PUSH) G.gone = true; if (goal === BACK + RAD && G.state === 'go') judge(true); if (goal === ENDS[1] - RAD) { G.v = 0; G.hit = 0; G.end = true; } } else if (h === ts) { G.v = 0; G.end = true; if (G.state === 'go') judge(false); }
+  }
+}
+$('ggo').onclick = () => { if (!G.r || G.state === 'go' && !G.early) return; if (G.state === 'over' || G.early) { if (G.won) deal(); else ready(); return; } G.state = 'go'; };
+$('gnew').onclick = deal; document.querySelectorAll('.fine button').forEach(b => { b.onclick = () => { const e = $(b.dataset.for); if (!e.disabled) Game.set(e.id, +e.value + b.dataset.d * e.step); }; });
+Game.setup({ canvas: 'view', aria: 'A curling stone sliding along a sheet of ice towards the house, with sweepers beside it, its free-body diagram and the whole sheet seen from above.', leave() { G.r = null; Sfx.cut(); } });
+
+/* ---------- the rink ---------- */
+/* half of a maple leaf, from the tip down; the other half is its mirror image */
+const LEAF = [[0, 1], [0.15, 0.7], [0.31, 0.78], [0.24, 0.32], [0.47, 0.56], [0.53, 0.42], [0.82, 0.48], [0.72, 0.2], [0.86, 0.1], [0.42, -0.26], [0.48, -0.44], [0.05, -0.37], [0.06, -0.86]];
+const leaf = (x, a, b, s, c) => poly(x, [...LEAF, ...LEAF.slice(1).reverse().map(([p, q]) => [-p, q])].map(([p, q]) => [a + p * s, b - q * s]), c);
+/* a granite stone from the side: w wide, standing on (a, b) */
+function stoneSide(x, a, b, w, col) {
+  const h = w * 0.42, e = Math.max(1, w * 0.045); x.lineJoin = 'round'; x.beginPath(); x.moveTo(a - w * 0.3, b); x.quadraticCurveTo(a - w * 0.5, b - h * 0.12, a - w * 0.5, b - h * 0.5); x.quadraticCurveTo(a - w * 0.5, b - h * 0.92, a - w * 0.33, b - h); x.lineTo(a + w * 0.33, b - h); x.quadraticCurveTo(a + w * 0.5, b - h * 0.92, a + w * 0.5, b - h * 0.5); x.quadraticCurveTo(a + w * 0.5, b - h * 0.12, a + w * 0.3, b); x.closePath(); x.fillStyle = '#7d8896'; x.fill(); x.save(); x.clip();
+  x.fillStyle = '#5b6573'; x.fillRect(a - w, b - h * 0.6, 2 * w, h * 0.24); for (let i = 0; i < 14; i++) { x.fillStyle = i % 2 ? '#97a2b0' : '#5b6573'; x.fillRect(a - w / 2 + w * R(i + 11), b - h * R(i + 61), w * 0.03, w * 0.022); } x.restore(); x.strokeStyle = INK; x.lineWidth = e; x.stroke();
+  /* the handle */
+  const y = b - h; slab(x, a - w * 0.2, y - h * 0.13, w * 0.4, h * 0.15, col, INK, e * 0.8, h * 0.06); for (const [c, t] of [[INK, 0.15], [col, 0.085]]) { x.strokeStyle = c; x.lineWidth = w * t; x.lineCap = 'round'; x.beginPath(); x.moveTo(a - w * 0.08, y - h * 0.12); x.quadraticCurveTo(a - w * 0.12, y - h * 0.62, a + w * 0.06, y - h * 0.62); x.lineTo(a + w * 0.32, y - h * 0.6); x.stroke(); } x.lineCap = 'butt';
+}
+/* the stands and the wall behind the ice, W wide, repeated side by side: k is pixels for one metre */
+function hall(x, W, h, k) {
+  const s = k / 120; x.fillStyle = '#1b2742'; x.fillRect(0, 0, W, h); x.fillStyle = '#223150'; for (let a = 0; a < W; a += W / 24) x.fillRect(a, 0, W / 48, h * 0.62);
+  /* roof beams and lamps */
+  { const y = 9 * s + 2, t = 22 * s; x.strokeStyle = '#3a4c73'; x.lineWidth = 3.4 * s; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-9, y); x.lineTo(W + 9, y); x.moveTo(-9, y + t); x.lineTo(W + 9, y + t); for (let i = -1; i <= 30; i++) x[i < 0 ? 'moveTo' : 'lineTo'](W * i / 28, i % 2 ? y + t : y); x.stroke(); for (let i = 0; i < 4; i++) { const a = W * (i + 0.5) / 4; slab(x, a - 26 * s, y + t + 2 * s, 52 * s, 7 * s, '#c9d9ec', null); } }
+  /* flags: Canada's, and plain pennants */
+  for (let i = 0; i < 4; i++) { const a = W * (i + 0.02) / 4 + 10 * s, b = 44 * s, w = 64 * s, q = 36 * s; line(x, [[a - 3 * s, 32 * s], [a - 3 * s, b]], '#3a4c73', 1.6); line(x, [[a + w + 3 * s, 32 * s], [a + w + 3 * s, b]], '#3a4c73', 1.6); line(x, [[a - 6 * s, b], [a + w + 6 * s, b]], '#5f7096', 3 * s); if (i % 2 === 0) { x.fillStyle = '#d5dfeb'; x.fillRect(a, b, w, q); x.fillStyle = '#b8434c'; x.fillRect(a, b, w / 4, q); x.fillRect(a + w * 0.75, b, w / 4, q); leaf(x, a + w / 2, b + q * 0.53, q * 0.37, '#b8434c'); } else for (let j = 0; j < 4; j++) poly(x, [[a + w * j / 4, b], [a + w * (j + 1) / 4, b], [a + w * (j + 0.5) / 4, b + q * 0.8]], ['#a98a4c', '#4a7ba6', '#4a8570', '#8f5f80'][j], null); }
+  /* three rows of people */
+  const caps = ['#8a4a5a', '#4a7ba6', '#6f86ad', '#3f6d86', '#a9bcd6', '#5b6da0', '#8d97b4'], tops = ['#41557f', '#4d6390', '#3a5f80', '#52608f', '#4a6a8f', '#3d5a7a'], skins = ['#a3b4cf', '#8b9ebf', '#6f84a8', '#b3c2d9']; for (let r = 0; r < 3; r++) { const y = h * 0.62 + (h * 0.38 + 2 * s) * (r + 1) / 3, n = Math.round(W / (39 * s)), q = 7.8 * s; x.fillStyle = ['#24334f', '#283858', '#2c3e61'][r]; x.fillRect(0, y - h * 0.127, W, h * 0.14); for (let i = 0; i < n; i++) { const z = r * 60 + i, a = W * (i + 0.5 + (r % 2 ? 0.25 : -0.2)) / n + 6 * s * (R(z) - 0.5), b = y - 19 * s; if (R(z + 7) < 0.12) continue; x.beginPath(); x.moveTo(a - 15 * s, y + 3 * s); x.quadraticCurveTo(a - 15 * s, b + q * 0.8, a, b + q * 0.75); x.quadraticCurveTo(a + 15 * s, b + q * 0.8, a + 15 * s, y + 3 * s); x.closePath(); x.fillStyle = tops[Math.floor(R(z + 1) * 6)]; x.fill(); disc(x, a, b, q, skins[Math.floor(R(z + 2) * 4)], null); x.fillStyle = '#24334f'; for (const e of [-0.36, 0.36]) x.fillRect(a + q * e - 0.8 * s, b - 0.6 * s, 1.7 * s, 2 * s); x.beginPath(); x.arc(a, b - q * 0.18, q * 1.04, Math.PI, TAU); x.closePath(); x.fillStyle = R(z + 3) < 0.7 ? caps[Math.floor(R(z + 4) * 7)] : ['#2f3f60', '#3a4c73', '#56698f'][z % 3]; x.fill(); if (R(z + 3) < 0.45) disc(x, a, b - q * 1.24, q * 0.26, '#c9d6e8', null); } }
+}
+/* ---------- one body for every curler, side on and facing right. All lengths are parts of the height h, and no pose changes them:
+   7 heads tall, ankle at 0.04, hip at 0.52 and shoulder at 0.80, each part of a leg 0.24, the back 0.28, upper arm 0.17, forearm 0.155, hand 0.10 ---------- */
+const BONE = { leg: 0.24, back: 0.28, arm: 0.17, fore: 0.155, grip: 0.035, head: 0.07 }, ease = q => { q = clamp01(q); return q * q * (3 - 2 * q); }, tint = (c, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+/* the joint between two bones l1 and l2 long that reach from a to b, bent to the side w, and the end they really reach */
+const bend = (a, b, l1, l2, w) => { const dx = b[0] - a[0], dy = b[1] - a[1], q0 = Math.hypot(dx, dy) || 1e-6, q = Math.max(Math.abs(l1 - l2) * 1.001, Math.min(q0, (l1 + l2) * 0.9995)), m = (q * q + l1 * l1 - l2 * l2) / (2 * q), z = Math.sqrt(Math.max(0, l1 * l1 - m * m)), u = dx / q0, v = dy / q0; return [[a[0] + u * m + w * v * z, a[1] + v * m - w * u * z], [a[0] + u * q, a[1] + v * q]]; };
+const shoeAt = [[-0.046, -0.04], [0.098, -0.04], [0.1, -0.022], [0.062, -0.004], [0.03, 0.012], [-0.05, 0.004]];
+/* how high the ankle must be, in h, for a shoe turned by q to rest on the ice */
+const soleUp = q => Math.max(...shoeAt.map(([a, b]) => a * Math.sin(q) - b * Math.cos(q)));
+/* a curling shoe, its ankle at (0, 0): a low laced shoe on a flat sole with no heel, the same pair on every player */
+const UPPER = [[-0.046, -0.03], [-0.054, -0.004], [-0.043, 0.014], [-0.034, 0.02, -0.02, 0.013], [0.006, 0.004, 0.03, 0.015], [0.046, 0.001, 0.07, -0.006], [0.103, -0.012, 0.101, -0.03]];
+function shoe(x, h, at, turn, far, e, o, pen) {
+  const P = (u, v) => [u * h, -v * h], C = c => far ? tint(c, 0.86) : c, sole = grow => { rr(x, -0.054 * h - grow, 0.0245 * h - grow, 0.162 * h + 2 * grow, 0.023 * h + 2 * grow, 0.007 * h + grow); }, upper = () => { x.beginPath(); UPPER.forEach((q, i) => { const a = P(q[0], q[1]); if (!i) x.moveTo(...a); else if (q.length > 2) x.quadraticCurveTo(...a, ...P(q[2], q[3])); else x.lineTo(...a); }); x.closePath(); };
+  x.save(); x.translate(...at); x.rotate(turn); x.lineJoin = 'round'; x.fillStyle = INK; sole(e); x.fill(); upper(); x.strokeStyle = INK; x.lineWidth = e * 2; x.stroke(); x.fillStyle = C(o.shoe); x.fill();
+  x.save(); upper(); x.clip(); pen([P(0.004, -0.034), P(0.018, 0.012)], 0.011, C(o.trim)); pen([P(0.024, -0.034), P(0.038, 0.008)], 0.011, C(o.trim)); x.restore();
+  if (h > 85) for (const [u, v] of [[0.045, 0.004], [0.06, -0.001]]) pen([P(u - 0.006, v - 0.009), P(u + 0.004, v + 0.003)], 0.007, C(o.trim));
+  sole(0); x.fillStyle = C(SOLE); x.fill(); x.restore();
+}
+const SOLE = '#aeb9c9', SHOE = '#262c38', SOCK = '#f8fbff', HEM = 0.078;
+function curler(x, h, p, o) {
+  const e = Math.min(2, Math.max(1.05, h * 0.0105)), tube = (q, w, g, c) => { x.fillStyle = c; x.beginPath(); q.forEach(([a, b], i) => { const r = w[i] * h / 2 + g; x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); if (i) { const [m, n] = q[i - 1], s = w[i - 1] * h / 2 + g, l = Math.hypot(a - m, b - n) || 1, u = -(b - n) / l, v = (a - m) / l; x.moveTo(m + u * s, n + v * s); x.lineTo(m - u * s, n - v * s); x.lineTo(a - u * r, b - v * r); x.lineTo(a + u * r, b + v * r); x.closePath(); } }); x.fill('nonzero'); }, both = (q, w, c) => { tube(q, w, e, INK); tube(q, w, 0, c); }, pen = (q, w, c) => { x.strokeStyle = c; x.lineWidth = Math.max(0.8, w * h); x.lineCap = x.lineJoin = 'round'; x.beginPath(); q.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); };
+  const S = p.sh, dx = S[0] - p.hip[0], dy = S[1] - p.hip[1], T = Math.hypot(dx, dy) || 1, U = [dx / T, dy / T], N = [-U[1], U[0]], on = (t, s) => [p.hip[0] + U[0] * t * h + N[0] * s * h, p.hip[1] + U[1] * t * h + N[1] * s * h];
+  const leg = (a, turn, w, far) => { const [kn, en] = bend(p.hip, a, BONE.leg * h, BONE.leg * h, 1), c = far ? tint(o.pants, 0.74) : o.pants, d = HEM / BONE.leg, hem = [mix(en[0], kn[0], d), mix(en[1], kn[1], d)], way = Math.atan2(en[1] - kn[1], en[0] - kn[0]);
+    /* a white sock, the shoe over it, then the pant leg, cut straight above the sock */
+    both([hem, en], [0.044, 0.042], far ? tint(SOCK, 0.88) : SOCK); shoe(x, h, en, turn, far, e, o, pen);
+    const cut = (g, f) => { x.save(); x.translate(...hem); x.rotate(way); x.beginPath(); x.rect(-h, -h, h + g, 2 * h); x.rotate(-way); x.translate(-hem[0], -hem[1]); x.clip(); f(); x.restore(); }; for (const [g, q] of [[e, INK], [0, c]]) { tube([p.hip, kn], [0.1, 0.076], g, q); cut(g, () => tube([kn, en], [0.076, 0.06], g, q)); } const l = (i, j, t, s) => { const m = Math.hypot(j[0] - i[0], j[1] - i[1]) || 1; return [mix(i[0], j[0], t) - (j[1] - i[1]) / m * s * h, mix(i[1], j[1], t) + (j[0] - i[0]) / m * s * h]; }; if (h > 85) { const k = tint(o.pants, far ? 0.58 : 0.74); if (!far) pen([l(p.hip, kn, 0.93, 0.026), l(p.hip, kn, 0.98, 0.004)], 0.009, k); } return [p.hip, kn, en]; };
+  /* sleeve, darker cuff, then the hand: palm, fingers and a thumb in one outline. The forearm and the hand stay in line, so the hand closes on g */
+  const arm = (g, far, thumb) => { const [el, en] = bend(S, g, BONE.arm * h, (BONE.fore + BONE.grip) * h, -1), f = BONE.fore / (BONE.fore + BONE.grip), wr = [mix(el[0], en[0], f), mix(el[1], en[1], f)], l = Math.hypot(en[0] - el[0], en[1] - el[1]) || 1, u = [(en[0] - el[0]) / l, (en[1] - el[1]) / l], J = (a, c) => [wr[0] + (u[0] * a - u[1] * c) * h, wr[1] + (u[1] * a + u[0] * c) * h], sk = far ? tint(SKN, 0.88) : SKN, c = far ? tint(o.top, 0.72) : o.top, hand = (G, q) => { tube([J(0.004, 0), J(0.037, 0), J(0.068, 0)], [0.05, 0.068, 0.054], G, q); tube([J(0.012, 0.018 * thumb), J(0.04, 0.043 * thumb)], [0.032, 0.029], G, q); };
+    hand(e, INK); hand(0, sk); if (h > 85) { pen([J(0.02, 0.013 * thumb), J(0.038, 0.024 * thumb)], 0.008, '#b97b50'); for (const t of [-0.012, 0.004]) pen([J(0.064, -t * thumb), J(0.083, -t * thumb)], 0.007, '#b97b50'); }
+    both([S, el, wr], [0.074, 0.062, 0.05], c); tube([[mix(el[0], wr[0], 0.84), mix(el[1], wr[1], 0.84)], wr], [0.0525, 0.05], 0, o.cuff ? far ? tint(o.cuff, 0.8) : o.cuff : tint(c, 0.78)); return [S, el, wr, en]; };
+  if (!p.farOver) arm(p.gFar, true, p.thumbFar || -1); if (p.between) p.between();
+  const legs = [leg(p.far, p.farTurn || 0, 1, true), leg(p.near, p.nearTurn || 0, 1, false)]; if (p.farOver) arm(p.gFar, true, p.thumbFar || -1);
+  /* neck, then the jacket: chest a little deeper than the waist, with the back in shade */
+  const HD = [S[0] + p.nod[0] * h, S[1] + p.nod[1] * h]; both([[mix(S[0], HD[0], 0.1), mix(S[1], HD[1], 0.1)], [mix(S[0], HD[0], 0.6), mix(S[1], HD[1], 0.6)]], [0.062, 0.056], tint(SKN, 0.9));
+  const b = p.bow || 0, side = [[-0.02, -0.052], [0.06, -0.049 - b * 0.7], [0.15, -0.057 - b], [0.235, -0.06 - b * 0.6], [0.29, -0.046], [0.318, -0.024], [0.318, 0.026], [0.285, 0.05], [0.22, 0.062], [0.13, 0.056], [0.06, 0.05], [-0.02, 0.054]].map(([t, s]) => on(t, s)), coat = () => { x.beginPath(); side.forEach((q, i) => { const n = side[(i + 1) % side.length], m = [(q[0] + n[0]) / 2, (q[1] + n[1]) / 2]; if (!i) x.moveTo(...q); else if (i === side.length - 1) x.lineTo(...q); else x.quadraticCurveTo(...q, ...m); }); x.closePath(); };
+  coat(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = e * 2; x.stroke(); x.fillStyle = o.top; x.fill(); x.save(); coat(); x.clip(); pen([on(-0.05, -0.066), on(0.08, -0.062 - b * 0.6), on(0.2, -0.074 - b), on(0.32, -0.06)], 0.042, tint(o.top, 0.82)); if (o.band) pen([on(0.168, -0.12), on(0.168, 0.12)], 0.028, o.band); pen([on(-0.008, -0.1), on(-0.008, 0.1)], 0.012, tint(o.top, 0.7)); x.restore();
+  face(x, HD[0], HD[1], BONE.head * h, p.tilt || 0, o); if (p.held) p.held();
+  const near1 = arm(p.gNear, false, p.thumbNear || 1); /* no line between the sleeve and the shoulder */ x.save(); coat(); x.clip(); x.fillStyle = o.top; x.beginPath(); x.arc(...S, 0.037 * h + e * 1.2, 0, TAU); x.fill(); x.restore();
+}
+const SKN = '#ecc096';
+/* a head seen from the side, r from its middle to the chin */
+function face(x, px, py, r, tilt, o) {
+  const w = Math.min(2, Math.max(1.05, r * 0.15)), H = q => { x.beginPath(); q.forEach((p, i) => { const k = p.map(v => v * r); if (!i) x.moveTo(...k); else if (k.length === 4) x.quadraticCurveTo(...k); else x.lineTo(...k); }); }, ink = (v, c = INK) => { x.strokeStyle = c; x.lineWidth = v; x.stroke(); }, fill = c => { x.fillStyle = c; x.fill(); }, part = (q, c) => { H(q); x.closePath(); ink(w * 2); fill(c); };
+  x.save(); x.translate(px, py); x.rotate(tilt); x.lineJoin = x.lineCap = 'round';
+  part([[-0.6, 0.62], [-0.95, 0.2, -0.88, -0.3], [-0.7, -1, 0.08, -1], [0.8, -0.96, 0.84, -0.22], [0.86, 0], [1.08, 0.24, 0.98, 0.32], [0.86, 0.34], [0.88, 0.64], [0.8, 1, 0.36, 1], [-0.28, 1, -0.6, 0.62]], SKN);
+  if (o.toque) { H([[-0.64, 0.6], [-0.98, 0.2, -0.94, -0.36], [-0.1, -0.36], [-0.08, 0], [-0.24, 0.04], [-0.44, 0.34], [-0.52, 0.48, -0.64, 0.6]]); x.closePath(); fill(o.hair); part([[-0.98, -0.42], [-0.96, -1.34, 0, -1.34], [0.92, -1.34, 0.94, -0.42]], o.toque); part([[-1.02, -0.64], [1, -0.64], [1, -0.32], [-1.02, -0.32]], '#f3f6fa'); x.beginPath(); x.arc(0, -1.42 * r, r * 0.22, 0, TAU); ink(w * 2); fill('#f3f6fa'); }
+  else { part([[-0.62, 0.52], [-1.06, 0.2, -1.04, -0.4], [-1.04, -1.06, -0.48, -1.2], [0.1, -1.4, 0.64, -1.14], [1.02, -0.96, 0.92, -0.5], [0.78, -0.4], [0.7, -0.56], [0.5, -0.38], [0.36, -0.54], [0.14, -0.34], [0.02, -0.32, 0, 0.02], [-0.18, 0.06], [-0.24, -0.16], [-0.44, -0.1], [-0.42, 0.32], [-0.56, 0.38, -0.62, 0.52]], o.hair); if (r > 7) for (const q of [[[-0.76, -0.5], [-0.58, -0.94, -0.16, -1.06]], [[-0.38, -0.5], [-0.14, -0.86, 0.3, -1.02]]]) { H(q); ink(Math.max(0.8, r * 0.07), o.shine); } }
+  x.beginPath(); x.ellipse(-0.26 * r, 0.16 * r, r * 0.16, r * 0.22, 0, 0, TAU); ink(w * 1.4); fill(SKN);
+  if (o.specs) { H([[-0.16, 0.02], [0.4, 0]]); ink(Math.max(1, r * 0.1)); H([[0.36, -0.16], [0.86, -0.16], [0.86, 0.24], [0.36, 0.24]]); x.closePath(); fill('#fff'); ink(Math.max(1.1, r * 0.13)); } else { H([[0.4, -0.18], [0.72, -0.2]]); ink(Math.max(0.9, r * 0.09), o.hair); }
+  x.beginPath(); x.arc(0.62 * r, 0.05 * r, Math.max(0.9, r * 0.1), 0, TAU); fill(INK); H([[0.46, 0.62], [0.64, 0.72, 0.82, 0.6]]); ink(Math.max(0.9, r * 0.09)); x.restore();
+}
+/* the broom: a shaft and a brush head, from its top end to its head */
+const broomAt = (x, h, a, b, col, pad) => { const w = h * 0.02; x.lineCap = 'round'; line(x, [a, b], INK, w + 2.4); line(x, [a, b], col, w); x.lineCap = 'butt'; const s = 0.085 * h; slab(x, b[0] - s, b[1] - 0.012 * h, 2 * s, 0.034 * h, pad, INK, 1.5, 0.01 * h); slab(x, b[0] - s * 0.9, b[1] + 0.02 * h, 1.8 * s, 0.014 * h, '#f3f6fa', INK, 1, 0); };
+const LEAD = { id: 'Mr. Li', top: '#5b6577', pants: '#3f66a8', shoe: SHOE, trim: '#f3f6fa', hair: '#1a1e28', shine: '#6f7c93', specs: true };
+/* the thrower, sx metres after the start: crouched at the hack, pushing off until the leg is straight, then sliding on one foot with the other leg trailing.
+   P turns metres into the picture, B does so on the far side. h is the height in the picture, k one metre */
+function thrower(x, sx, P, B, h, k) {
+  const m = h / k, u = ease(sx / 0.95), M = (a, b) => mix(a, b, u), S = [M(-0.3, -0.34), M(0.69, 0.61) + 0.032 * Math.sin(Math.PI * u)], A = M(0.68, 0.5) - 0.3 * Math.sin(Math.PI * u), I = [S[0] - BONE.back * m * Math.cos(A), S[1] - BONE.back * m * Math.sin(A)];
+  /* the back foot stays in the hack until the leg is straight, then its toe drags along behind. turn: which way the foot points, 0 forward, half a turn back */
+  const turn = 0.62 + 1.1 * ease(sx / 0.9) + 0.95 * ease((sx - 0.72) / 0.8), ay = soleUp(turn) * m, tip = (0.1 * Math.cos(turn) - 0.022 * Math.sin(turn)) * m, reach = Math.sqrt((2 * BONE.leg * m * 0.985) ** 2 - (I[1] - ay) ** 2), ank = Math.max(HACK + 0.04 - tip, sx + I[0] - reach);
+  const q = (a, b) => B(sx + a, b), g = q(-0.05, 0.12), hd = Math.max(0.35, A);
+  broomAt(x, h, q(-0.9, 0.36), q(0.25, 0.035), '#e3b04a', '#2f7fb8');
+  curler(x, h, { hip: P(sx + I[0], I[1]), sh: P(sx + S[0], S[1]), bow: 0.012, nod: [0.112 * Math.cos(hd * 0.55 + 0.72), -0.112 * Math.sin(hd * 0.55 + 0.72)], tilt: M(0.02, 0), far: P(sx + M(-0.42, -0.5), 0.047 * m), near: P(ank, ay), nearTurn: turn, gFar: g, gNear: P(sx + 0.03, 0.225), thumbNear: -1 }, LEAD);
+}
+/* a sweeper gliding along on the far foot and pushing with the near one. Feet at (fx, fy), broom head at (bx, by).
+   down: 0 upright with the broom just off the ice, 1 bent over it with all the weight on the brush. stride: how many pushes so far, go: 0 standing, 1 moving.
+   s: where the brush is in its stroke, -1 back to 1 forward. The broom slides along the stroke, so both arms, the shoulders and the hips work with it */
+function sweeper(x, fx, fy, bx, by, h, stride, go, down, look, s = 0) {
+  const q = ((stride % 1) + 1) % 1, on = q < 0.55, push = on ? ease(q / 0.55) : 1 - ease((q - 0.55) / 0.45), lift = on ? 0 : go * Math.sin((q - 0.55) / 0.45 * Math.PI), w = s * down, tall = mix(mix(0.515, 0.462, go), 0.418, down) - 0.008 * go * push - 0.007 * w, hip = [fx + 0.012 * w * h, fy - tall * h], lean = mix(0.09, 0.74, down) + 0.085 * w, sh = [hip[0] + BONE.back * h * Math.sin(lean), hip[1] - BONE.back * h * Math.cos(lean)], top = [fx + (mix(0.165, 0.135, down) + 0.062 * w) * h, fy - (mix(mix(0.8, 0.755, go), 0.6, down) - 0.014 * w) * h], bar = t => [mix(bx, top[0], t), mix(by - 0.03 * h, top[1], t)], A = (off, up, turn) => [fx + off * h, fy - (soleUp(turn) + up) * h], tn = 0.3 * lift, low = mix(0.66, 0.59, down);
+  curler(x, h, { hip, sh, bow: 0.016 * down, nod: [mix(0.022, 0.082, down), -mix(0.11, 0.076, down)], tilt: mix(0, 0.16, down), far: A(mix(0.05, 0.1, down) + 0.03 * go * push, 0.007, 0), near: A(mix(-0.05, mix(-0.03, mix(-0.2, -0.235, down), push), go), 0.007 + 0.03 * lift, tn), nearTurn: tn, gFar: bar(low), gNear: bar(mix(0.86, 0.84, down)), thumbFar: 1, thumbNear: -1, farOver: true, held: () => { broomAt(x, h, bar(1.02), [bx, by - 0.03 * h], look.broom, look.pad);
+    /* the fingers of the far hand close round the shaft */
+    const c = bar(low), a = bar(0), n = Math.atan2(a[1] - c[1], a[0] - c[0]), e = Math.min(2, Math.max(1.05, h * 0.0105)); x.save(); x.translate(...c); x.rotate(n); slab(x, -0.03 * h, -0.025 * h, 0.062 * h, 0.046 * h, tint(SKN, 0.88), INK, e, 0.018 * h); if (h > 85) for (const q of [-0.009, 0.011]) line(x, [[q * h, -0.016 * h], [q * h, 0.013 * h]], '#b97b50', Math.max(0.8, 0.007 * h)); x.restore(); } }, look);
+}
+const TEAM = [{ id: 'A', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe: SHOE, trim: '#f3f6fa', hair: '#6b4526', toque: '#c9343c', broom: '#e3b04a', pad: '#2f7fb8' }, { id: 'B', top: '#c9343c', band: '#f3f6fa', pants: '#3d4a66', shoe: SHOE, trim: '#f3f6fa', hair: '#c98a3f', shine: '#ecc27e', broom: '#d7dfea', pad: '#d9772f' }];
+
+play = dt => {
+  if (!G.r) deal(); const wide0 = $('view').parentElement.clientWidth || 800, bar = wide0 < 600 ? 48 : wide0 < 760 ? 54 : 40, { x, W, H: H0, nar } = Kit.fit($('view'), 0.6 + bar / wide0, 1, 620 + bar), H = H0 - bar; Kit.back(x, W, H0, false);
+  const r = G.r, F = pushNow(), sw = sweepNow(), all = r.kind < 2, brushed = all ? [0, ENDS[1]] : [HOGS[0], HOGS[0] + sw], go = G.state !== 'set'; if (go) { move(Math.min(dt, 0.05) * RATE); clearMiss(); if (!G.gone) { G.tx = G.d; G.tv = G.v; } else if (G.tv > 0) { const h = Math.min(dt, 0.05) * RATE; G.tv = Math.max(0, G.tv - 0.75 * h); G.tx = Math.min(G.d, G.tx + G.tv * h); } }
+  $('gpo').textContent = f(F) + ' N'; $('gvo').textContent = f($('gv').value, 2) + ' m/s'; $('gwo').textContent = f(sw) + ' m'; $('fp').hidden = r.kind !== 1; $('fv').hidden = r.kind !== 0 && r.kind !== 2; $('fw').hidden = r.kind !== 3; for (const e of document.querySelectorAll('.fine input,.fine button')) e.disabled = go; $('ggo').disabled = G.state === 'go' && !G.early; Kit.set($('ggo'), G.state === 'over' || G.early ? G.won ? 'Next stone' : 'Try again' : go ? 'Gliding…' : 'Throw'); $('gnew').hidden = G.state === 'over' && G.won;
+  const moving = G.v > 0, onSwept = G.d >= HOGS[0] - 1e-9 && G.d < HOGS[0] + sw - 1e-9, rough = Sfx.bank.stone ? 'stone' : 'glide'; if (go) { if (moving) { Sfx.hold(rough, Math.min(1, 0.3 + G.v / 3.2) * Math.min(1, G.v / 0.35), 0.78 + G.v / 9); if ((all ? G.dn[0] > 0.5 : onSwept) && Sfx.bank.sweep) Sfx.hold('sweep', 0.8, 0.86 + G.v / 15); } Sfx.soon('end', 'knock', G.hit, { k: 0.8 }); }
+  Game.banner(x, W, nar, bar); x.save(); x.translate(0, bar);
+
+  /* the picture: stands, boards and ice, moving past with the stone. The sheet from above is at the bottom */
+  const mp = Math.min((W - (nar ? 16 : 32)) / (ENDS[1] - ENDS[0]), H * 0.2 / (HALF * 2)), mh = mp * HALF * 2, low = mh + (nar ? 34 : 40), SH = H - low, k = Math.min(W * (nar ? 0.185 : 0.135), SH * 0.34), DZ = 0.3, iceH = (HALF * 2 + 0.75) * DZ * k, hz = SH - iceH, bd = 0.42 * k, ax = W * (nar ? 0.5 : 0.43); G.cam += (Math.min(G.d, ENDS[1] - 1.2) - G.cam) * (go ? 1 : Math.min(1, dt * 9)); const cam = G.cam, X = s => ax + (s - cam) * k, Y = z => hz + (z + HALF + 0.35) * DZ * k, at = z => (s, h) => [X(s), Y(z) - h * k], vis = (a, b) => X(b) > -4 && X(a) < W + 4;
+  x.save(); x.beginPath(); x.rect(0, 0, W, SH); x.clip();
+  { const w = Math.round(9.5 * k), top = hz - bd, sheet = Game.sheet(x, 'hall', [nar, Math.round(k)].join(), w, top + 2, g => hall(g, w, top + 2, k)); let a = -(((cam * k * 0.45) % w) + w) % w; for (; a < W; a += w) Game.put(x, sheet, a, 0); }
+  { const n = 1.9, c = ['#a8383f', '#d3e0eb', '#2f5480', '#d3e0eb']; for (let i = Math.floor((cam - ax / k) / n) - 1; i * n < cam + (W - ax) / k; i++) { const j = ((i % 4) + 4) % 4, a = X(i * n), w = n * k, b = hz - bd; x.fillStyle = c[j]; x.fillRect(a, b, w + 1, bd); if (j % 2 === 0) leaf(x, a + w / 2, b + bd * 0.52, bd * 0.32, '#f6f9fc'); else if (j === 1) stoneSide(x, a + w / 2, b + bd * 0.78, bd * 0.82, '#c9343c'); else { x.strokeStyle = '#24477a'; x.lineWidth = Math.max(1.4, bd * 0.06); x.lineCap = 'round'; for (let q = 0; q < 6; q++) { const u = q * Math.PI / 3, z = bd * 0.33, m = [a + w / 2, b + bd / 2]; line(x, [m, [m[0] + z * Math.cos(u), m[1] + z * Math.sin(u)]], '#24477a', Math.max(1.4, bd * 0.06)); for (const t of [-0.5, 0.5]) line(x, [[m[0] + z * 0.6 * Math.cos(u), m[1] + z * 0.6 * Math.sin(u)], [m[0] + z * 0.95 * Math.cos(u + t * 0.7), m[1] + z * 0.95 * Math.sin(u + t * 0.7)]], '#24477a', Math.max(1.1, bd * 0.045)); } } } x.fillStyle = '#8fa6bf'; x.fillRect(0, hz - bd - 0.05 * k, W, 0.06 * k); x.fillStyle = '#c99a4a'; x.fillRect(0, hz - 0.06 * k, W, 0.06 * k); }
+  /* ice: the carpet beside it, the sheet, pebbles that move past */
+  x.fillStyle = '#b9d2e4'; x.fillRect(0, hz, W, iceH + 2); x.fillStyle = '#d3e6f2'; x.fillRect(0, Y(-HALF), W, HALF * 2 * DZ * k); x.fillStyle = '#dfeef7'; x.fillRect(0, Y(-HALF * 0.4), W, HALF * 1.1 * DZ * k);
+  { const c = 0.42; for (let i = Math.floor((cam - ax / k) / c) - 1; i * c < cam + (W - ax) / k; i++) for (let j = 0; j < 11; j++) { const z = i * 13 + j * 7.3, a = X((i + R(z)) * c), b = Y(-HALF + (j + R(z + 3)) * HALF * 2 / 11); x.fillStyle = R(z + 9) > 0.45 ? '#eaf5fb' : '#c3d9e7'; x.fillRect(a, b, k * 0.028, Math.max(1, k * 0.011)); } }
+  /* houses, lines, hacks */
+  for (const c of [TEE - 34.747, TEE]) if (vis(c - 1.9, c + 1.9)) for (const [q, col] of RINGS) { x.beginPath(); x.ellipse(X(c), Y(0), q * k, q * DZ * k, 0, 0, TAU); x.fillStyle = col; x.fill(); }
+  const across = (s, w, col) => { if (!vis(s - w, s + w)) return; x.fillStyle = col; x.fillRect(X(s) - w * k / 2, Y(-HALF), w * k, HALF * 2 * DZ * k); }; for (const s of HOGS) across(s, 0.102, '#c9343c'); for (const s of [TEE - 34.747, TEE, TEE - 34.747 - 1.829, BACK]) across(s, 0.016, '#37547a'); line(x, [[X(Math.max(HACK, cam - ax / k - 1)), Y(0)], [Math.min(W, X(TEE + 3.658)), Y(0)]], '#6f8fae', 1.2); for (const z of [-HALF, HALF]) line(x, [[0, Y(z)], [W, Y(z)]], '#37547a', 2);
+  for (const s of [HACK, TEE + 3.658]) if (vis(s - 0.3, s + 0.3)) for (const z of [-0.14, 0.14]) slab(x, X(s) - 0.12 * k, Y(z) - 0.05 * k, 0.2 * k, 0.07 * k, '#28303f', INK, 1.2, 2);
+  /* the push zone, and the ice that gets swept: polished as the brooms reach it */
+  { const z = 0.24, zone = (a, b, col, edge) => { if (b <= a || !vis(a, b)) return; const l = Math.max(-6, X(a)), q = Math.min(W + 6, X(b)); x.fillStyle = col; x.fillRect(l, Y(-z), q - l, z * 2 * DZ * k); x.strokeStyle = edge; x.lineWidth = 1.4; x.strokeRect(l, Y(-z), q - l, z * 2 * DZ * k); }; zone(0, PUSH, 'rgba(192,132,252,.6)', '#6b3fa8'); zone(HOGS[0], HOGS[0] + sw, 'rgba(255,212,90,.42)', '#a97a17'); const done = go && moving ? G.d + 1.4 + 1.35 * (1 - ease((G.d - PUSH) / 6)) : G.far || 0; G.far = go ? Math.max(G.far || 0, done) : 0; const a = all ? PUSH : brushed[0], b = Math.min(brushed[1], G.far);
+    if (go && !all) zone(a, b, 'rgba(255,212,90,.5)', '#a97a17');
+    /* swept all the way: the strip fades out a few metres behind the stone, and leaves the rings clear once it has stopped */
+    G.glow += ((all && go && moving ? 1 : 0) - G.glow) * Math.min(1, dt * 5); const l = Math.max(a, G.d - 5); if (all && go && b > l && G.glow > 0.02) { const t = x.createLinearGradient(X(l), 0, X(G.d), 0); t.addColorStop(0, 'rgba(255,205,70,0)'); t.addColorStop(1, `rgba(255,205,70,${(0.6 * G.glow).toFixed(3)})`); x.fillStyle = t; x.fillRect(X(l), Y(-0.24), X(b) - X(l), 0.48 * DZ * k); }
+    /* fresh from the brush, the ice shines: streaks that fade behind the stone */
+    if (go && moving) for (let i = Math.floor((G.d - 2.2) / 0.31); i * 0.31 < b; i++) { const p = i * 0.31 + 0.2 * R(i), u = Math.min(b, p + 0.24 + 0.2 * R(i + 4)), fade = clamp01((p - G.d + 2.2) / 1.6); if (p < a || u <= p || !vis(p, u)) continue; x.strokeStyle = `rgba(255,255,255,${(0.85 * fade).toFixed(2)})`; x.lineWidth = Math.max(1.1, 0.022 * k); x.lineCap = 'round'; x.beginPath(); x.moveTo(X(p), Y(-0.17 + 0.34 * R(i + 8))); x.lineTo(X(u), Y(-0.17 + 0.34 * R(i + 8))); x.stroke(); x.lineCap = 'butt'; } }
+  /* the bumpers at the two ends */
+  for (const [s, d] of [[ENDS[0], -1], [ENDS[1], 1]]) if (vis(s - 0.5, s + 0.5) || d < 0 && X(s) > 0) { const a = X(s), w = 0.24 * k, l = d > 0 ? a : a - w; x.fillStyle = '#34405a'; if (d > 0) x.fillRect(a + w, hz, W, iceH + 4); else x.fillRect(0, hz, Math.max(0, a - w), iceH + 4); x.fillStyle = '#28324a'; x.fillRect(l, Y(-HALF) - 0.16 * k, w, HALF * 2 * DZ * k + 0.16 * k); x.fillStyle = '#d9772f'; for (let i = 0; i < 6; i++) x.fillRect(l, Y(-HALF + (i + 0.15) * HALF / 3) - 0.16 * k, w, HALF * DZ * k / 6); x.strokeStyle = INK; x.lineWidth = 1.8; x.strokeRect(l, Y(-HALF) - 0.16 * k, w, HALF * 2 * DZ * k + 0.16 * k); }
+  /* people and the stone. A soft shadow holds each one to the ice */
+  const shade = (a, b, w) => { x.fillStyle = 'rgba(40,78,112,.28)'; x.beginPath(); x.ellipse(a, b, w, w * 0.2, 0, 0, TAU); x.fill(); }, hp = 1.67 * k, busy = go && moving && onSwept, past = Math.min(G.d, ENDS[1] - 1.35);
+  /* the sweepers wait ahead, and the stone catches up with them. Then they stay just ahead of it, one brush right in front of the stone and one a step farther on. Each broom comes down where the ice to sweep begins and lifts where it ends.
+     On ice that is swept all the way they brush until the stone stops. The brushing keeps its own pace, 4.5 strokes there and back a second, like its sound */
+  { const h = Math.min(dt, 0.05), to = (v, w, r) => v + (w - v) * (1 - Math.exp(-r * h)), lead = 1.35 * (1 - ease((G.d - PUSH) / 6)), LEAN = 0.6, room = G.d < ENDS[1] - 1.7; G.amp = to(G.amp, moving && G.d > (all ? 0.05 : 0.6) ? 1 : 0, 6); G.stride += h * (moving ? 0.45 + 0.36 * G.v + 0.7 * G.dn[0] : 0); const busy2 = G.dn[0] + G.dn[1] > 0.05; G.brush += h * 4.5 * TAU * (busy2 ? 1 : 0);
+    /* from the back to the front: the shadows on the ice, the far sweeper, the near one, and the frost, which flies over the path on this side of them */
+    const PAIR = [[1, 0.84], [0, 0.11]], frost = []; for (const [i, df] of PAIR) shade(X(past + df + lead), Y(-0.62 - 0.05 * i), 0.3 * k);
+    for (const [i, df] of PAIR) { const z = -0.62 - 0.05 * i, f0 = past + df + lead, mid = f0 + LEAN; G.dn[i] = to(G.dn[i], (all || sw > 0) && moving && room && (all ? G.d > 0.05 : mid > brushed[0] - 0.25 && mid < brushed[1] + 0.12) ? 1 : 0, 9);
+      const dn = G.dn[i], fy = Y(z), s = Math.sin(G.brush + i * 2.6), s0 = Math.sin(G.brush + i * 2.6 - 0.75), bs = q => f0 + mix(0.55, LEAN, dn) + 0.165 * dn * q, bz = q => mix(Y(-0.3) - 0.07 * k, Y(-0.02 - 0.15 * q), dn);
+      /* the brush leaves a short blur behind it */
+      if (dn > 0.3) for (const [q, o] of [[s0, 0.2], [(s + s0) / 2, 0.34]]) { x.save(); x.globalAlpha = o * dn; slab(x, X(bs(q)) - 0.142 * k, bz(q) - 0.07 * k, 0.284 * k, 0.075 * k, TEAM[i].pad, null, 0, 0.02 * k); x.restore(); }
+      sweeper(x, X(f0), fy, X(bs(s)), bz(s), hp, G.stride + i * 0.45, G.amp, dn, TEAM[i], s);
+      /* frost flies off the brush at the end of every stroke */
+      if (dn > 0.3) frost.push(() => { const t0 = (G.brush + i * 2.6) / TAU; for (let n = 0; n < 9; n++) { const z1 = n / 9 + t0, u = z1 - Math.floor(z1), c = Math.floor(z1) * 9 + n + i * 50, dir = n % 2 ? 1 : -1, d = 0.16 + u * (0.14 + 0.26 * R(c)), up = (0.1 + 0.2 * R(c + 3)) * 4 * u * (1 - u), px = X(bs(0) + dir * d), py = bz(0) - up * k + 0.03 * k * R(c + 5); x.globalAlpha = dn * (1 - u * u); disc(x, px, py, Math.max(1.1, k * (0.017 + 0.02 * R(c + 6))), '#fff', '#86abc9', 1); } x.globalAlpha = 1; }); } for (const q of frost) q(); }
+  shade(X(G.tx) - 0.75 * k, Y(0.04), 0.62 * k); thrower(x, G.tx, at(0.03), at(-0.45), hp, k);
+  shade(X(G.d), Y(0.02), 0.19 * k); stoneSide(x, X(G.d), Y(0.03), RAD * 2 * k, '#c9343c');
+  /* the push where it is asked about; otherwise the velocity, green, drawn at the release point until the stone gets there */
+  { const push = r.kind === 1 && !G.gone, V = go ? G.v : speedNow(), L = push ? (nar ? 18 : 26) + (F - 20) / 70 * (nar ? 56 : 104) : V * (nar ? 21 : 40), a = X(push || G.gone ? G.d : PUSH), b = Y(0.56), w = nar ? 2.2 : 2.8, t = Math.min(nar ? 11 : 14, L * 0.6); if (L > 14 && G.d < ENDS[1] - 0.5) { x.beginPath(); [[0, -w], [L - t, -w], [L - t, -w * 2.4], [L, 0], [L - t, w * 2.4], [L - t, w], [0, w]].forEach(([u, v], i) => x[i ? 'lineTo' : 'moveTo'](a + u, b + v)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); x.fillStyle = push ? '#a855f7' : '#22c55e'; x.fill(); } }
+  x.restore();
+
+  /* what is happening, and how fast */
+  Game.label(x, G.state === 'set' ? 'At rest' : moving ? (G.gone ? busy ? 'Swept: ' : 'Gliding: ' : 'Pushing: ') + f(G.v, 2) + ' m/s' : 'Stopped', W - (nar ? 10 : 16), nar ? 16 : 20, { a: 'right', s: nar ? 13 : 15.5, c: moving ? C.GN : '#dfe7f3', e: '#0b1322' });
+
+  /* free-body diagram. The forces along the ice are small, so they are drawn on a longer scale, as the panel says */
+  { const P = nar ? { x: 8, y: 6, w: W * 0.41, h: Math.min(118, Y(0.03) - 1.13 * k - 8) } : { x: 14, y: 12, w: Math.min(W * 0.28, 320), h: Math.min(212, Y(0.03) - 1.0 * k - 18) }, tight = nar || P.h < 165, bb = nar ? 28 : tight ? 36 : 46, fx = P.x + P.w / 2, note = 5, y0 = P.y + (tight ? 4 : 20), fy = (y0 + P.y + P.h - note) / 2, W0 = r.m * g, up = Math.min((P.h - note - (tight ? 4 : 20)) / 2 - bb * 0.62 - 3, 64), mu = moving && onSwept ? r.ms : r.mu, Ff = moving ? mu * W0 : 0, Fa = go && !G.gone ? F : 0, sc = (P.w / 2 - bb * 0.62 - (nar ? 33 : 46)) / 90, fs = nar ? 12 : 14.5; Kit.panel(x, P.x, P.y, P.w, P.h, tight ? '' : 'Free-body diagram');
+    arrow(x, fx, fy - bb * 0.62, fx, fy - bb * 0.62 - up, C.CY, nar ? 2.5 : 3); arrow(x, fx, fy + bb * 0.62, fx, fy + bb * 0.62 + up, C.OR, nar ? 2.5 : 3); sym(x, 'F', 'N', fx + 7, fy - bb * 0.62 - up * 0.62, { c: C.CY, s: fs }); sym(x, 'F', 'g', fx + 7, fy + bb * 0.62 + up * (tight ? 0.45 : 0.62), { c: C.OR, s: fs });
+    if (Ff) { const L = (nar ? 9 : 12) + Ff * sc * 9; arrow(x, fx - bb * 0.62, fy, fx - bb * 0.62 - L, fy, C.RD, nar ? 2.5 : 3); sym(x, 'F', 'k', fx - bb * 0.62 - L - 8, fy, { c: C.RD, s: fs, a: 'right' }); } if (Fa) { const L = (nar ? 9 : 12) + Fa * sc; arrow(x, fx + bb * 0.62, fy, fx + bb * 0.62 + L, fy, C.PU, nar ? 2.5 : 3); sym(x, 'F', 'a', fx + bb * 0.62 + L + 8, fy, { c: C.PU, s: fs }); }
+    x.fillStyle = '#1b2333'; x.strokeStyle = C.TX; x.lineWidth = 2; x.fillRect(fx - bb / 2, fy - bb / 2, bb, bb); x.strokeRect(fx - bb / 2, fy - bb / 2, bb, bb); txt(x, f(r.m), fx, fy - (tight ? 5 : 7), { a: 'center', w: 800, s: nar ? 11 : tight ? 12.5 : 14 }); txt(x, 'kg', fx, fy + (tight ? 7 : 9), { a: 'center', w: 700, s: nar ? 10 : 11.5 }); txt(x, 'not to scale', P.x + (nar ? 8 : 14), P.y + P.h - (nar ? 9 : 13), { s: nar ? 10 : 12, w: 600, c: C.TM }); }
+
+  /* the whole sheet from above */
+  { const l = (W - mp * (ENDS[1] - ENDS[0])) / 2, t = SH + (nar ? 7 : 9), M = s => l + (s - ENDS[0]) * mp, mid = t + mh / 2, cut = (a, b, col, h) => { x.fillStyle = col; x.fillRect(M(a), mid - h / 2, Math.max(0, (b - a) * mp), h); }; x.fillStyle = '#0b1322'; x.fillRect(0, SH, W, H - SH + 1); x.fillStyle = INK; x.fillRect(0, SH - 1, W, 2); x.fillStyle = '#d3e6f2'; x.fillRect(l, t, W - 2 * l, mh); x.save(); x.beginPath(); x.rect(l, t, W - 2 * l, mh); x.clip();
+    for (const c of [TEE - 34.747, TEE]) for (const [q, col] of RINGS) disc(x, M(c), mid, Math.max(q * mp, q < 0.2 ? 1.6 : 0), col, INK, q < 0.2 ? 0.8 : 1.1); for (const s of HOGS) cut(s - 0.08, s + 0.08, '#c9343c', mh); for (const s of [TEE - 34.747, TEE, BACK, TEE - 34.747 - 1.829]) line(x, [[M(s), t], [M(s), t + mh]], '#37547a', 1); line(x, [[M(HACK), mid], [M(TEE + 3.658), mid]], '#6f8fae', 1);
+    const z = Math.max(5, 0.5 * mp); cut(0, PUSH, 'rgba(150,84,226,.75)', z); if (sw) { cut(HOGS[0], HOGS[0] + sw, 'rgba(255,196,40,.62)', z); x.strokeStyle = '#a97a17'; x.lineWidth = 1; x.strokeRect(M(HOGS[0]), mid - z / 2, sw * mp, z); } for (const s of [HACK, TEE + 3.658]) { x.fillStyle = '#28303f'; x.fillRect(M(s) - 2, mid - 4, 3, 3); x.fillRect(M(s) - 2, mid + 1, 3, 3); }
+    disc(x, M(G.d), mid, Math.max(nar ? 3.4 : 5, RAD * mp), '#c9343c', '#fff', 1.6); x.restore(); x.strokeStyle = '#5f7096'; x.lineWidth = 1.5; x.strokeRect(l, t, W - 2 * l, mh);
+    /* the ice conditions */
+    const row = t + mh + (H - t - mh) / 2 + 1, o = { s: nar ? 12.5 : 14.5, w: 700, c: '#c3cede' }, put = (a, parts) => { for (const [q, c, sub] of parts) a += txt(x, q, a, row + (sub ? 4 : 0), { ...o, c: c || o.c, s: sub ? o.s * 0.72 : o.s }); return a; }; let a = all ? put(nar ? 8 : 16, [['Ice, swept all the way: μ', GOLD], ['k', GOLD, 1], [' = ' + f(r.mu, 3), GOLD]]) : put(nar ? 8 : 16, [['Ice: μ'], ['k', 0, 1], [' = ' + f(r.mu, 3)]]); if (r.kind > 1) a = put(a + (nar ? 12 : 26), [['Swept: μ', GOLD], ['k', GOLD, 1], [' = ' + f(r.ms, 4), GOLD]]); if (!nar) { const say = (r.kind === 1 ? `Push ${f(PUSH)} m, then glide ${f(GLIDE)} m` : `Glide ${f(GLIDE)} m`) + (sw ? `, sweep ${f(sw)} m` : ''); txt(x, say, W - 16, row, { ...o, a: 'right' }); } }
+  x.restore();
+  tiles($('gout'), [['Mass of the stone', f(r.m) + ' kg'], ...(r.kind === 1 ? [['Push acts for', f(PUSH) + ' m']] : r.kind === 3 ? [['Release speed', f(r.v, 2) + ' m/s']] : []), ['Release to button', f(GLIDE) + ' m'], [all ? 'Ice, swept all the way, µ<sub>k</sub>' : 'Ice, µ<sub>k</sub>', f(r.mu, 3)], ...(r.kind > 1 ? [['Swept ice, µ<sub>k</sub>', f(r.ms, 4)], ['Release to swept ice', f(HOGS[0] - PUSH) + ' m']] : []), ...(r.kind === 2 ? [['Your team sweeps', f(sw) + ' m']] : [])]);
+};
+}
+
+/* ---------- the crate and the books ----------
+   The crate fills the square from (a, b - s) to (a + s, b). Its sole is made of the surface that is chosen, in the colour of the box in the magnified view.
+   sole: the kind of surface. ay: the height where the rope is fixed */
+function crate(x, a, b, s, sole, col, nar, ay) {
+  const t = s * 0.17, y = b - s, h = s - t, p = s * 0.13, u = s / 84, INK = '#4a2d16', part = (q, r, w, k, c, e = INK, l = Math.max(0.7, 1.1 * u)) => { x.fillStyle = c; x.fillRect(q, r, w, k); if (e) { x.strokeStyle = e; x.lineWidth = l; x.strokeRect(q, r, w, k); } }, pen = (P, c, w) => line(x, P, c, Math.max(0.6, w * u)), dot = (q, r, k, c) => { x.beginPath(); x.arc(q, r, Math.max(0.6, k * u), 0, TAU); x.fillStyle = c; x.fill(); };
+  /* four slats with their grain, a post at each side and a rail along the top */
+  for (let i = 0; i < 4; i++) { const r = y + h * i / 4, k = h / 4; part(a, r, s, k, ['#c08b58', '#b57f4b', '#bf8853', '#b27a46'][i]); if (!nar) { const m = [0.2, 0.62, 0.3, 0.7][i]; pen([[a + p + 4 * u, r + k * 0.32], [a + s * (m + 0.12), r + k * 0.32]], '#9a6839', 0.9); pen([[a + s * (m + 0.02), r + k * 0.68], [a + s - p - 5 * u, r + k * 0.68]], '#9a6839', 0.9); } pen([[a + p, r + 1.2 * u], [a + s - p, r + 1.2 * u]], '#d3a272', 0.9); }
+  for (const q of [a, a + s - p]) { part(q, y, p, h, '#a06c3c'); pen([[q + 1.6 * u, y + 2 * u], [q + 1.6 * u, y + h - 2 * u]], '#c18d5c', 1); for (let i = 0; i < 4; i++) for (const k of nar ? [0.5] : [0.32, 0.68]) dot(q + p / 2, y + h * (i + k) / 4, nar ? 1 : 1.1, '#e3d3bd'); }
+  /* the mass, on a paper label tacked to the slats */
+  const w = s * (nar ? 0.94 : 0.74), k = Math.max(nar ? 17 : 0, s * 0.3), m = y + h * 0.5; x.fillStyle = '#f4ead6'; rr(x, a + (s - w) / 2, m - k / 2, w, k, 2.5 * u); x.fill(); x.strokeStyle = INK; x.lineWidth = Math.max(0.7, 1.1 * u); x.stroke(); if (!nar) for (const q of [-1, 1]) for (const z of [-1, 1]) dot(a + s / 2 + q * (w / 2 - 3.2 * u), m + z * (k / 2 - 3.2 * u), 0.9, '#a58763');
+  txt(x, '2.0 kg', a + s / 2, m + 0.5, { a: 'center', s: nar ? 11.5 : 16.5 * Math.sqrt(u), w: 800, c: '#2b1b0d' });
+  /* the sole: a wooden board, rubber with grooves in its side, or a steel plate with bolts */
+  part(a, b - t, s, t, col, null); if (sole === 'wood') { pen([[a + 6 * u, b - t * 0.6], [a + s * 0.44, b - t * 0.6]], '#8f5f33', 0.9); pen([[a + s * 0.36, b - t * 0.32], [a + s - 7 * u, b - t * 0.32]], '#8f5f33', 0.9); }
+  if (sole === 'rub') for (let i = 1; i < (nar ? 7 : 12); i++) { const q = a + s * i / (nar ? 7 : 12); pen([[q, b - t * 0.72], [q, b - t * 0.24]], '#2a303d', 2.2); }
+  if (sole === 'ice') { pen([[a + 2 * u, b - t + 2.4 * u], [a + s - 2 * u, b - t + 2.4 * u]], '#dfe7f1', 1.4); for (const q of [0.12, 0.37, 0.63, 0.88]) { dot(a + s * q, b - t * 0.42, 2.3, '#65718a'); dot(a + s * q, b - t * 0.46, 1.3, '#dfe7f1'); } }
+  pen([[a, b - t], [a + s, b - t]], sole === 'wood' ? INK : '#1b202b', 1.3);
+  /* the plate that holds the rope */
+  const e = nar ? 4 : 7 * u; x.fillStyle = '#8d99ad'; rr(x, a + s - e, ay - e, e, 2 * e, 1.5 * u); x.fill(); x.strokeStyle = '#2b3242'; x.lineWidth = Math.max(0.7, u); x.stroke();
+  x.strokeStyle = '#fff'; x.lineWidth = nar ? 1.4 : 1.8; x.strokeRect(a, y, s, s);
+}
+/* one hardcover book lying flat, k thick: from its spine, or from the side where it opens */
+const BOOKS = [['#2f6fd6', 0.86, -1, 0, '#ffd98a'], ['#c2374a', 0.76, 2, 1], ['#1f8a5b', 0.9, 0, 0, '#f4ead6'], ['#8a4fc0', 0.8, -3, 0, '#ffd98a'], ['#d08a2c', 0.84, 2, 1], ['#22889a', 0.74, -2, 0, '#f4ead6'], ['#4a5bb5', 0.88, 1, 1], ['#b0466f', 0.78, -1, 0, '#ffd98a']];
+function book(x, mid, y, s, k, i, nar) {
+  const [c, wide, side, open, gold] = BOOKS[i % 8], w = s * wide, a = mid - w / 2 + side * s / 84, r = Math.min(k * 0.3, 3), dark = 'rgba(8,12,24,.38)', lite = 'rgba(255,255,255,.34)', bar = (q, v, l, h, f) => { x.fillStyle = f; x.fillRect(a + q, y + v, l, h); };
+  if (open) { /* two boards with the pages between them */
+    const t = Math.max(1.1, k * 0.2), n = nar ? 1 : 2.5; bar(0, 0, w, k, c); bar(0, t, w, k - 2 * t, dark); bar(n, t, w - 2 * n, k - 2 * t, '#f1e9d6'); for (const q of nar ? [0.5] : [0.36, 0.52, 0.68]) bar(n, k * q - 0.3, w - 2 * n, 0.6, '#b9ab8d'); bar(0, 0, w, t, c); bar(0, k - t, w, t, c); if (!nar) { bar(0, 0, w, 0.8, lite); bar(w * 0.76, t, 2.2, k - 2 * t, c); }
+    x.strokeStyle = '#fff'; x.lineWidth = nar ? 0.8 : 1.1; x.strokeRect(a, y, w, k); return;
+  }
+  x.save(); rr(x, a, y, w, k, r); x.clip(); bar(0, 0, w, k, c); bar(0, k * 0.8, w, k * 0.2, dark); bar(0, k * 0.1, w, Math.max(0.7, k * 0.1), lite);
+  /* the bands, the title and the publisher's mark */
+  for (const q of [0.1, 0.9]) { bar(w * q - (nar ? 0.8 : 1), 0, nar ? 1.6 : 2, k, gold); if (!nar) bar(w * q + (q < 0.5 ? 3 : -4), 0, 1, k, gold); }
+  const l = [0.38, 0.3, 0.44, 0.34, 0.4, 0.48, 0.36, 0.42][i % 8] * w; bar(w * 0.2, k * 0.36, l, Math.max(1.2, k * 0.24), gold); if (!nar) { for (let q = 1; q < 6; q++) if ((q + i) % 3 === 0) bar(w * 0.2 + l * q / 6, k * 0.36, 1.6, k * 0.24, c); bar(w * 0.76, k * 0.36, k * 0.26, k * 0.24, gold); }
+  x.restore(); x.strokeStyle = '#fff'; x.lineWidth = nar ? 0.8 : 1.1; rr(x, a, y, w, k, r); x.stroke();
+}
+
+loop(dt => {
+  if (Game.on) return play(dt);
+  const { x, W, H, nar } = fit($('view'), 0.76, 1, 600), s = S(), m = M(), FN = m * g, Fs = s.us * FN, Fk = s.uk * FN;
+  if (ramp && !over) {
+    if (ramp === 1) { pull += Fs / 3.2 * dt; if (pull >= s.max || v >= s.up) ramp = 2; }
+    else if (ramp === 2) { pull = Math.max(s.left * Fk, pull - s.ease * Math.max(Fs, pull / 1.4) * dt); if (!slid && marks && still > 1.6) ramp = 3; }
+    else { pull -= Fk * 0.5 * dt; if (pull <= 0) ramp = 0; }
+    pull = clamp(pull, 0, s.max); $('fa').value = pull; Kit.refill();
+  }
+  const Fa = +$('fa').value; if (over && !$('fa').disabled) over = false;
+  /* at rest, static friction matches the pull until it reaches its limit; sliding, friction is kinetic, at any speed, until the box stops */
+  const steady = !slid && Math.abs(Fa - was) < 1e-9; calm = steady ? calm + dt : 0; was = Fa; still = slid ? 0 : still + dt; if (!over && calm < 1) clock += dt;
+  if (!over) {
+    if (!slid && Fa > Fs + 1e-9) { slid = true; if (sits > 0.99) micro = nar ? 5 : 8; snap = { t: 0, from: micro }; marks = { t: clock, Fs, Fk }; trail.push([clock, Fa, Fs, 0], [clock, Fa, Fk, 2]); }
+    if (slid) {
+      const acc = (Fa - Fk) / m, sp = u => u * 70 > 190 ? 190 : u * 70; v += acc * dt;
+      if (v <= 0) { v = 0; slid = false; still = 0; grip = 0; marks.end = clock; trail.push([clock, Fa, Fk, 1], [clock, Fa, Fa, 2]); }
+      /* as the box slows, the magnified surface is timed to come to rest where the two profiles settle into each other */
+      let k = 1; if (acc < 0 && v) { const v1 = 190 / 70, far = (v > v1 ? 190 * (v - v1) / -acc : 0) + 70 * Math.min(v, v1) ** 2 / 2 / -acc, end = Math.min(1, Fa / Fs) * (nar ? 5 : 8), e = ((end - micro - far) % PER + PER * 1.5) % PER - PER / 2; k = clamp((far + e) / Math.max(far, 1), 0.4, 2.2); }
+      d += v * dt; micro += sp(v) * k * dt;
+      if (v) Sfx.hold({ wood: 'drag', rub: 'rubber', ice: 'glide' }[sur], Math.min(1, 0.3 + v / 2) * Math.min(1, v / 0.25) * { wood: 0.75, rub: 0.95, ice: 0.5 }[sur], 0.85 + v / 25);
+      /* the pull eases off by itself at the top speed, except while Lab tools hold the slider for a question */
+      if (v >= s.stop) { if ($('fa').disabled) { v = s.stop; over = true; } else if (Fa > Fk) { ramp = 2; pull = Fa; } }
+    }
+  }
+  const Ff = slid ? Fk : Fa, z = trail[trail.length - 1]; if (!over && (!z || clock > z[0])) { trail.push([clock, Fa, Ff, slid ? 1 : 0]); if (trail.length > 7000) trail.splice(0, 1000); } sits = clamp(sits + (slid ? -9 : 2.2) * dt, 0, 1); if (!slid) grip = Math.min(1, grip + dt / 1.1);
+  LP('Friction now', f(Ff) + ' N'); LP('Most static friction', f(Fs) + ' N');
+  $('fao').textContent = f(Fa) + ' N'; $('mao').textContent = f(m) + ' kg'; set($('ramp'), ramp ? 'Hold it there' : 'Pull, then ease off');
+  back(x, W, H, false); const FA = slid ? C.OR : C.CY;
+
+  /* the box on the floor; the picture moves along with the box */
+  const uu = Math.min(1, H / 590), sh = nar ? Math.max(122, H * 0.34) : H * 0.42, gy = sh - (nar ? 20 : 44 * uu), cx = W * (nar ? 0.5 : 0.42), bs = nar ? (sh - 46) * 0.55 : 84 * uu, bk = nar ? (sh - 46) * 0.056 : 11 * uu, px = nar ? 60 : 95;
+  x.fillStyle = s.bot; x.fillRect(0, gy, W, nar ? 14 : 18); line(x, [[0, gy], [W, gy]], '#fff', 1.6); const off = ((d * px) % px + px) % px; for (let a = -off - px + (cx % px); a < W + px; a += px / 2) line(x, [[a, gy + 2], [a - 7, gy + (nar ? 13 : 17)]], 'rgba(10,16,29,.65)', 2);
+  crate(x, cx - bs / 2, gy, bs, sur, s.top, nar, gy - bs * 0.36);
+  /* each book adds 1.0 kg */
+  for (let i = 0; i < m - 2; i++) book(x, cx, gy - bs - (i + 1) * bk, bs, bk, i, nar);
+  const scale = (nar ? W * 0.3 : W * 0.31) / s.max, ay = gy - bs * 0.36, L1 = Fa * scale, L2 = Ff * scale; line(x, [[cx + bs / 2, ay], [W, ay]], '#8a9ab5', 2);
+  if (L1 > 3) arrow(x, cx + bs / 2, ay, cx + bs / 2 + Math.max(L1, 7), ay, C.YE, nar ? 5 : 6); if (L2 > 1) arrow(x, cx - bs / 2, gy - 8, cx - bs / 2 - Math.max(L2, 7), gy - 8, FA, nar ? 5 : 6);
+  const o = { s: nar ? 15 : 19 }; if (Fa > 0) sym(x, 'F', 'a', cx + bs / 2 + 8, ay - (nar ? 18 : 25), { ...o, c: C.YE, tail: ' = ' + f(Fa) + ' N' }); if (Ff > 0) sym(x, 'F', slid ? 'k' : 's', cx - bs / 2 - 8, gy - (nar ? 25 : 35), { ...o, c: FA, a: 'right', tail: ' = ' + f(LR(slid ? 'Kinetic friction' : 'Static friction', Ff, 0.1)) + ' N' });
+  Drag.show(x, over ? [] : [{ x: cx + bs / 2 + (L1 > 3 ? Math.max(L1, 7) : 0) + 15, y: ay, look: 'ring', R: 12, dir: 'ew', avoid: 180, set: { fa: a => (a - 15 - cx - bs / 2) / scale } }]);
+  txt(x, over ? 'Paused at ' + f(v) + ' m/s' : slid ? (Fa < Fk - 1e-9 ? 'Slowing down: v = ' : 'Sliding: v = ') + f(v) + ' m/s' : marks ? 'At rest again' : 'At rest', nar ? 12 : 24, nar ? 13 : 26, { s: nar ? 14 : W < 720 ? 15 : 18, w: 800, c: slid ? C.OR : C.CY });
+  if (ramp === 2 && slid && Fa > s.left * Fk + 1e-6) txt(x, 'Easing off', W - (nar ? 12 : 24), nar ? 13 : 26, { a: 'right', s: nar ? 13 : 16, w: 700, c: C.YE });
+
+  /* the surfaces, magnified */
+  const mv = { x: W * 0.62, y: sh + (nar ? 25 : 34), w: W * 0.38 - (nar ? 10 : 22), h: H - sh - (nar ? 35 : 62) }, amp = Math.min(nar ? 46 : 66, mv.h * 0.26) * s.h, base = mv.y + mv.h * 0.5 + amp * 0.5;
+  txt(x, nar ? 'Magnified' : 'The surfaces, magnified', mv.x, mv.y - (nar ? 13 : 17), { s: nar ? 13.5 : 15, w: 700 });
+  x.save(); rr(x, mv.x, mv.y, mv.w, mv.h, 14); x.clip(); x.fillStyle = '#070b14'; x.fillRect(mv.x, mv.y, mv.w, mv.h);
+  const n = Math.round(3 + m * 0.8), lean = slid ? 1 : Math.min(1, Fa / Fs), str = lean * (nar ? 5 : 8), low = q => base - amp * bump(q), every = mv.w / n, spots = []; for (let i = 0; i < n; i++) { /* the flattest place near each even step */ const p = (i + 0.5) * every + Math.min(6, every * 0.15) * Math.sin(i * 2.4); let at = p, least = 9; const from = i ? spots[i - 1] + every * 0.72 : 0; for (let z = -0.26; z <= 0.261; z += 0.065) { const q = p + z * every, t = Math.abs(bump(q + 5) - bump(q - 5)) + 0.02 * Math.abs(z); if (q >= from && q > every * 0.3 && q < mv.w - every * 0.3 && t < least) { least = t; at = q; } } spots.push(Math.max(at, from)); }
+  const up = lift(micro), size = sur === 'rub' ? 1.15 : sur === 'ice' ? 0.75 : 1, pw = Math.min((nar ? 6 : 11) * size, mv.w / n * 0.34), ph = (nar ? 6 : 9) * size, G = nar ? 7 : 9;
+  const gap = q => { let c = 0; spots.forEach(p => c = Math.max(c, Math.exp(-(((q - p) / 9) ** 2)))); return G * (1 - c) + 0.5; }, high = q => { const rest = low(q - str) - gap(q - str), ride = base - amp * (bump(q - micro) + up) - 1; return mix(ride, rest, sits); };
+  const shape = (fn, edge, col) => { x.beginPath(); x.moveTo(mv.x - 20, edge); for (let q = -20; q <= mv.w + 20; q += 2) x.lineTo(mv.x + q, fn(q)); x.lineTo(mv.x + mv.w + 40, edge); x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.8; x.stroke(); };
+  shape(low, mv.y + mv.h + 20, s.bot); shape(high, mv.y - 20, s.top);
+  /* at rest the surfaces are stuck together at a few spots, which strain as the pull grows. When the box slips they tear in two, and only a few high points touch as it slides */
+  const tilt = (fn, q) => clamp(Math.atan((fn(q + 5) - fn(q - 5)) / 10), -0.9, 0.9);
+  if (!slid) { const z = grip < 1 ? 0.3 + 0.7 * (1 - (1 - grip) ** 2) : clamp((sits - 0.6) / 0.4, 0, 1); if (z > 0.05) spots.forEach(p => { const t = tilt(low, p); drop(x, mv.x + p + str / 2, (low(p) + high(p + str)) / 2, t, pw * z, ph * z, str * 1.3, lean); }); }
+  else {
+    const T = snap ? snap.t / 0.9 : 1, z = clamp((1 - T) / 0.45, 0, 1), busy = [], near = []; if (snap) snap.t += dt;
+    if (z > 0.03) spots.forEach(p => { const b = p + str + micro - snap.from; drop(x, mv.x + p, low(p), tilt(low, p), pw * z, ph * z, 0, 1, 1); drop(x, mv.x + b, high(b), tilt(high, b), pw * z, ph * z, 0, 1, -1); });
+    /* the closest places, fewer of them where kinetic friction is much weaker than static */
+    for (let q = 6; q < mv.w - 6; q += 2) { const c = low(q) - high(q); if (c < 6 && c <= low(q - 2) - high(q - 2) && c < low(q + 2) - high(q + 2)) near.push([c, q]); }
+    if (z < 0.5) near.sort((a, b) => a[0] - b[0]).forEach(([c, q]) => { if (busy.length < Math.max(1, Math.round(n * 0.6 * s.uk / s.us)) && busy.every(b => Math.abs(b - q) > 24)) { busy.push(q); drop(x, mv.x + q, (low(q) + high(q)) / 2, tilt(low, q), pw * 0.8, ph * 0.7, nar ? 4 : 7, 0.8); } });
+  }
+  x.restore(); x.strokeStyle = '#8a9ab5'; x.lineWidth = 1.6; rr(x, mv.x, mv.y, mv.w, mv.h, 14); x.stroke();
+  const tc = sur === 'ice' ? '#0a101d' : '#fff'; txt(x, 'box', mv.x + 14, mv.y + (nar ? 14 : 20), { s: nar ? 13 : 15, w: 700, c: tc }); txt(x, 'floor', mv.x + 14, mv.y + mv.h - (nar ? 13 : 18), { s: nar ? 13 : 15, w: 700, c: '#fff' });
+
+  /* the graph */
+  const G0 = nar ? { x: 34, y: sh + 46, w: W * 0.62 - 34 - 20 } : { x: 58, y: sh + 58, w: W * 0.62 - 58 - 36 }; G0.h = H - G0.y - (nar ? 36 : 50);
+  const most = trail.reduce((a, p) => Math.max(a, p[1]), 0), top = most > s.y[0] ? s.max : s.y[0], want = Math.max(12, Math.ceil(clock / 4 - 0.02) * 4); span = want < span || Kit.reduce ? want : span + (want - span) * Math.min(1, dt * 6);
+  const x0 = Math.max(0, span - 40), len = span - x0, q = axes(x, { ...G0, x0, x1: span, y0: 0, y1: top, xt: (len > 24 ? 4 : 2) * (nar ? 2 : 1), yt: s.y[1] * (nar || H < 480 ? 2 : 1), s: nar ? 12 : 13 }), X = t => q.px(clamp(t, x0, span));
+  /* what the box is doing, as a strip along the top: at rest, sliding, at rest again */
+  const bh = nar ? 7 : 9, by = G0.y - bh - 4; { let i = 0; while (i < trail.length - 1) { const k = trail[i][3] === 1; let j = i + 1; while (j < trail.length - 1 && (trail[j][3] === 2 || (trail[j][3] === 1) === k)) j++; const a = X(trail[i][0]), b = X(trail[j][0]); if (b > a) { x.fillStyle = k ? C.OR : C.CY; x.fillRect(a, by, b - a, bh); x.globalAlpha = 0.09; x.fillRect(a, G0.y, b - a, G0.h); x.globalAlpha = 1; const o1 = { a: 'center', s: nar ? 12 : 13.5, w: 750, c: k ? C.OR : C.CY }, name = k ? 'sliding' : 'at rest'; x.font = '750 ' + o1.s + 'px Figtree, sans-serif'; if (b - a > x.measureText(name).width + 8) txt(x, name, (a + b) / 2, by - (nar ? 9 : 11), o1); } i = j; } }
+  txt(x, 'Force (N)', G0.x - (nar ? 24 : 34), sh + (nar ? 10 : 17), { s: nar ? 13.5 : 15, w: 700 });
+  txt(x, 'Time (s)', G0.x + G0.w, H - (nar ? 9 : 13), { a: 'right', s: nar ? 12.5 : 14.5, w: 700, c: C.TM });
+  x.save(); x.beginPath(); x.rect(G0.x - 4, G0.y - 4, G0.w + 8, G0.h + 8); x.clip();
+  const draw = (t, faint) => { let i = 1; while (i < t.length) { const k = t[i][3], p = [[q.px(t[i - 1][0]), q.py(t[i - 1][2])]]; let j = i; while (j < t.length && t[j][3] === k) p.push([q.px(t[j][0]), q.py(t[j][2])]), j++; line(x, p, faint ? 'rgba(190,205,230,.42)' : k === 0 ? C.CY : C.OR, faint ? 2.4 : nar ? 5 : 6.5, k === 2 ? [5, 4] : undefined); i = j; } };
+  draw(ghost, true); draw(trail, false); if (trail.length > 1) line(x, trail.map(p => [q.px(p[0]), q.py(p[1])]), C.YE, nar ? 1.6 : 2); x.restore();
+  if (marks && marks.t >= x0) { const a = q.px(marks.t), b = q.py(marks.Fs), c = q.py(marks.Fk), so = { s: nar ? 13.5 : 16, vec: false }; const left = a - (nar ? 7 : 10) - (nar ? 36 : 42) < G0.x + 3; sym(x, 'F', 's,max', left ? G0.x + 4 : a - (nar ? 7 : 10), b - (left ? 20 : nar ? 9 : 11), { ...so, a: left ? 'left' : 'right', c: C.CY }); disc(x, a, b, 3.6, C.CY, '#fff', 1.4); const e = q.px(slid ? clock : marks.end || clock) + (nar ? 9 : 12), fits = e + (nar ? 20 : 24) < G0.x + G0.w + (nar ? 8 : 20); sym(x, 'F', 'k', fits ? e : e - (nar ? 18 : 24), fits ? Math.min(c, q.py(0) - (nar ? 15 : 18)) : c - (nar ? 15 : 18), { ...so, a: fits ? 'left' : 'right', c: C.OR }); }
+  if (marks && trail.length) { const p = trail.reduce((g, z) => z[1] > g[1] ? z : g, trail[0]); if (p[1] > marks.Fs + 1e-6 && clock > p[0] + 0.25 && p[0] >= x0 && !(Math.abs(q.py(p[1]) - q.py(marks.Fk)) < 34 && Math.abs(q.px(p[0]) - q.px(slid ? clock : marks.end || clock)) < 34)) sym(x, 'F', 'a', q.px(p[0]) + (nar ? 7 : 10), Math.max(G0.y + 12, q.py(p[1]) - (nar ? 8 : 10)), { s: nar ? 13.5 : 16, vec: false, c: C.YE }); }
+  disc(x, q.px(clock), q.py(Ff), nar ? 6 : 7.5, FA, '#fff', 1.6); disc(x, q.px(clock), q.py(Fa), nar ? 3 : 3.5, C.YE, '#0a101d', 1);
+
+  loop.k = (loop.k || 0) + dt; if (loop.k > 0.1 || !loop.o) { loop.k = 0; loop.o = 1; const V = (a, b) => `<span class="v">${a}</span><sub>${b}</sub>`; tiles($('out'), [[slid ? 'Kinetic friction ' + V('F', 'k') : 'Static friction ' + V('F', 's'), unit(f(Ff), 'N')], ['Net force', unit(f(Fa - Ff), 'N')], ['Normal force ' + V('F', 'N'), unit(f(FN), 'N')], ['µ<sub>s</sub> and µ<sub>k</sub>', s.us + ' and ' + s.uk]]); }
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  predict: [
+    { control: 'fa', from: 5, to: 25, base: { pre: '#sur [data-v=wood]', ma: 6 }, read: 'Friction now', name: 'the friction on the box', say: 'The box is at rest, and it stays at rest. The applied force goes from 5 N to 25 N.' },
+    { control: 'fa', from: 28, to: 32, base: { pre: '#sur [data-v=wood]', ma: 6 }, read: 'Friction now', name: 'the friction on the box', say: 'The applied force goes from 28 N to 32 N, and the box starts to slide.' },
+    { control: 'fa', from: 40, to: 80, base: { pre: '#sur [data-v=wood]', ma: 6 }, read: 'Friction now', name: 'the friction on the box', say: 'The box is already sliding. The applied force goes from 40 N to 80 N.' },
+    { control: 'ma', from: 3, to: 9, base: { pre: '#sur [data-v=wood]' }, read: 'Most static', name: 'the most that static friction can reach', say: 'Books are added to the box, from 3 kg to 9 kg in all.' },
+  ],
+  real: { 'Static friction': 0.03, 'Kinetic friction': 0.03, 'Normal force': 0.02 }, calc: ['Net force', 'µ'],
+  table: { first: [{ name: 'Surfaces', get: () => Lab.picked('#sur button') }], read: ['Static friction', 'Kinetic friction', 'Normal force', 'Net force'] },
+});
+</script>
+</body>
+</html>
