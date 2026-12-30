@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Physics Demos, Simulations and Games</title>
+<title>Physics Playground</title>
 <meta name="description" content="Free physics games and interactive simulations for SPH3U and SPH4U, arranged by course and chapter.">
 <link rel="preload" as="script" href="catalogue.js?v=101">
 <link rel="icon" href="assets/icon.svg">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
-<meta name="apple-mobile-web-app-title" content="Physics sims">
+<meta name="apple-mobile-web-app-title" content="Playground">
 <script>
 /* What the front page wears today, by the date in Toronto. Dec 1 winter, Mar 20 spring, Jun 21 summer, Sep 15 fall, with back to school from Sep 1 to 14 and small touches around holidays.
    To add a holiday: one line in DAYS and one file, assets/seasons/its-name.js.
@@ -428,7 +428,7 @@ main:has(>.tiles){min-height:0}
 <div class="tops">
 <header class="hero">
   <div class="wrap words">
-    <h1>Physics Games</h1>
+    <h1>Physics Playground</h1>
     <p class="for">Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes.</p>
     <p id="line"><a href="sph4u/banked-curve.html#game">Deliver pizza on icy curves</a>, <a href="sph4u/ramp-and-friction.html#game">ski to a stop at the coffee</a>, or <a href="sph4u/bungee-jump.html#game">bungee jump off a snowy bridge</a>.</p>
     <script>
@@ -485,7 +485,7 @@ main:has(>.tiles){min-height:0}
 <header class="hero sci">
   <canvas id="sea" aria-hidden="true"></canvas>
   <div class="wrap words">
-    <h1>Physics Demos and Simulations</h1>
+    <h1>Physics Playground</h1>
     <p class="for">Made for Mr.&nbsp;Li’s SPH3U and SPH4U physics classes.</p>
     <p>Change one variable at a time, watch what happens, and check it against the math.</p>
     <p class="fact" id="fact"></p>
@@ -585,7 +585,7 @@ function draw() {
   const here = mine.filter(s => chapter ? s.chapters.includes(chapter) : !group || s.chapters.some(n => group.includes(n))), games = here.filter(plays);
   document.querySelectorAll('.mode button').forEach((b, i) => { b.setAttribute('aria-pressed', !!i === only); b.lastElementChild.textContent = (i ? games : here).length; });
   /* the cards show the stars of their own side */
-  $('list').classList.toggle('demos', !only); document.title = only ? 'Physics Demos, Simulations and Games' : 'Physics Demos and Simulations';
+  $('list').classList.toggle('demos', !only); document.title = 'Physics Playground';
   $('book').hidden = !unit; /* the tiles say it themselves */
   $('list').innerHTML = !unit ? tiles(mine) : unitHead(all) + ((chapter ? [chapter] : group || all).map(n => {
     const sims = (only ? games : here).filter(s => chapter || (group ? s.chapters.find(x => group.includes(x)) : s.chapters[0]) === n);

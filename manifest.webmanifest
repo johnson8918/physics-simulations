@@ -1,6 +1,6 @@
 {
-  "name": "Physics Games and Simulations",
-  "short_name": "Physics sims",
+  "name": "Physics Playground",
+  "short_name": "Playground",
   "description": "Physics games and interactive simulations for SPH3U and SPH4U.",
   "start_url": "./index.html",
   "scope": "./",
