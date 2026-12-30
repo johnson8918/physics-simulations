@@ -22,7 +22,7 @@ const CHAPTERS = {
   SPH3U: {
     1: "Motion in 1D",
     2: "Motion in 2D",
-    3: "Forces",
+    3: "Newton’s 3 laws of motion",
     4: "Friction and drag",
     5: "Mechanical energy",
     6: "Thermal energy",
