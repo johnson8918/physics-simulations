@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta name="robots" content="noindex"><meta name="robots" content="noindex"><meta charset="utf-8"><title>Card</title><style>body{margin:0;font:11px monospace;background:#fff}#big{display:none;position:absolute;left:0;top:0;width:1280px;height:800px;z-index:9}iframe{border:0;width:1366px;height:900px}#t canvas{width:310px;margin:0 3px 3px 0;cursor:pointer}pre{margin:0;white-space:pre-wrap}</style></head><body><canvas id="big" width="1280" height="800"></canvas><pre id="o">wait</pre><div id="t"></div><iframe id="i"></iframe><script>
+/* Frames for a front page card, from a page's own canvas: card.html?u=sph3u/x.html&set=0:1.5,1:20&go=^Start$&from=1&to=6&n=12&z=1 (live=1 for the live page)
+   set: slider number:value. go: the button to press. Click a frame to see it alone at 1280 x 800, then take a saved screenshot of a 1280 x 800 window. */
+const q=new URLSearchParams(location.search),S=q.get('live')?'../':'',o=document.getElementById('o'),i=document.getElementById('i'),slp=t=>new Promise(r=>setTimeout(r,t)),err=[];
+i.onload=async()=>{const w=i.contentWindow,d=i.contentDocument;w.addEventListener('error',e=>err.push(e.message));await slp(1500);
+Object.defineProperty(w,'devicePixelRatio',{get:()=>2,configurable:true});w.dispatchEvent(new Event('resize'));
+const vis=e=>e.offsetWidth>0,btn=r=>[...d.querySelectorAll('button')].find(b=>vis(b)&&r.test(b.textContent.trim())),snd=btn(/^Sound on$/);if(snd)snd.click();
+(q.get('set')||'').split(',').filter(Boolean).forEach(p=>{const[n,v]=p.split(':'),r=[...d.querySelectorAll('input[type=range]')].filter(vis)[+n];r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))});await slp(700);
+const c=[...d.querySelectorAll('canvas')].filter(vis).sort((a,b)=>b.width*b.height-a.width*a.height)[0],a=+(q.get('from')||1),b=+(q.get('to')||6),n=+(q.get('n')||12);if(q.get('go'))btn(new RegExp(q.get('go'))).click();const t0=performance.now();
+for(let k=0;k<n;k++){const t=a+(b-a)*k/Math.max(1,n-1);await slp(Math.max(0,t*1000-(performance.now()-t0)));await new Promise(r=>w.requestAnimationFrame(r));const f=document.createElement('canvas');f.width=c.width;f.height=c.height;f.getContext('2d').drawImage(c,0,0);f.title=t.toFixed(2);f.setAttribute('role','button');f.setAttribute('aria-label','frame '+(k+1));f.tabIndex=0;
+f.onclick=()=>{const B=document.getElementById('big'),x=B.getContext('2d'),s=Math.max(1280/f.width,800/f.height);x.imageSmoothingQuality='high';x.drawImage(f,(1280-f.width*s)/2,(800-f.height*s)/2,f.width*s,f.height*s);B.style.display='block';i.remove();document.body.style.overflow='hidden';scrollTo(0,0)};document.getElementById('t').append(f)}
+o.textContent='FINISHED canvas '+c.width+'x'+c.height+' aspect '+(c.width/c.height).toFixed(3)+' errors '+(err.join()||'none')};
+i.src=S+q.get('u')+(q.get('u').includes('?')?'&':'?')+'n='+(q.get('z')||1);
+</script></body></html>
