@@ -396,24 +396,41 @@ main:has(>.tiles){min-height:0}
 [data-side=games] .tile>svg{border:2.5px solid #14202e;background:var(--u);color:#fff;stroke-width:2.500}
 [data-side=games] .tile:hover{transform:translateY(-2px) rotate(-.6deg);box-shadow:0 7px 0 #14202e}[data-side=games] .tile:active{transform:translateY(4px);box-shadow:0 1px 0 #14202e}
 [data-side=games] .tiles{row-gap:18px;padding-bottom:6px}
-/* the strip. Closed, the puzzle keeps its full width with no height, so that it can draw the small picture */
-.pz{padding-top:16px}[data-side=games] .pz{display:none}
-.pz button{display:flex;align-items:center;gap:14px;width:100%;height:66px;margin:0;padding:8px 16px 8px 9px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left}
-.pz button:hover{border-color:#1769aa}.pz canvas{flex:none;width:78px;height:48px;border-radius:9px;background:#17386a}
-.pz-t{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}.pz-t>b{font-size:17px;font-weight:780;line-height:1.3}
-.pz-d{display:flex;align-items:center;gap:7px;min-height:20px;color:var(--mute);font-size:14px;font-weight:650;line-height:1.2;white-space:nowrap}
-.pz-d .peps{display:inline-flex;gap:1px}.pz-d .pep{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif;font-size:16px;line-height:1}.pz-d .pep.off{filter:grayscale(1);opacity:.28}
-.pz-o{flex:none;display:flex;align-items:center;gap:7px;color:#1769aa;font-size:15px;font-weight:700}.pz-o svg{transition:transform .2s}.open .pz-o svg{transform:rotate(180deg)}.pz .s1,.open .pz-o .s0{display:none}.open .pz-o .s1{display:inline}
-#potd{padding-top:10px}#potd:not(.open){height:0;padding-top:0;overflow:hidden;visibility:hidden}
-@media(max-width:519px){.pz-t{display:grid;gap:3px}.pz button{gap:12px}.pz-o span{display:none!important}}
+/* BEGIN puzzle-expands strip */
+/* the puzzle of the day is one card: the strip is its top row, and the puzzle opens inside the same border. Closed, the puzzle keeps its full width and
+   height behind the closed edge, so it has been drawn before it opens and it draws the small picture. All parts move in the same 300 ms; a second press turns them round halfway */
+.pz{--t:.3s cubic-bezier(.4,0,.2,1);--g:14px;padding-top:16px}[data-side=games] .pz{display:none}
+.pz-c{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;transition:border-color .2s}.pz:not(.open) .pz-c:has(>button:hover){border-color:#1769aa}
+.pz-c>button{display:flex;align-items:center;width:100%;height:64px;margin:0;padding:7px 16px 7px 8px;border:0;border-radius:17px;background:none;color:var(--ink);text-align:left;transition:padding var(--t)}.pz-c>button:focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
+.pz-c>button>canvas{flex:none;width:78px;height:48px;margin-right:var(--g);border-radius:9px;background:#17386a;transition:width var(--t),margin var(--t),opacity var(--t)}
+.pz.open .pz-c>button{padding-left:22px}.pz.open .pz-c>button>canvas{width:0;margin-right:0;opacity:0}
+.pz-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}.pz-t>b{display:flex;font-size:17px;font-weight:780;line-height:1.3;white-space:nowrap}
+.pz-d{display:flex;align-items:center;min-height:20px;color:var(--mute);font-size:14px;font-weight:650;line-height:1.2;white-space:nowrap}
+.pz-d .peps{display:inline-flex;gap:1px;margin-left:7px}.pz-d .pep{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif;font-size:16px;line-height:1}.pz-d .pep.off{filter:grayscale(1);opacity:.28}
+/* the course and the word for the difficulty come in when it opens */
+.pz-w{display:inline-grid;grid-template-columns:0fr;opacity:0;visibility:hidden;transition:grid-template-columns var(--t),opacity var(--t),visibility var(--t)}.pz-w>span{min-width:0;overflow:hidden;white-space:pre}
+.pz.open .pz-w{grid-template-columns:1fr;opacity:1;visibility:visible}.pz-t>b .pz-w{color:light-dark(#1769aa,#6cc2ff)}.pz-d .pz-w{color:var(--ink);font-weight:750}
+.pz-o{flex:none;display:flex;align-items:center;gap:7px;margin-left:10px;color:light-dark(#1769aa,#6cc2ff);font-size:15px;font-weight:700}.pz-o svg{transition:transform var(--t)}.pz.open .pz-o svg{transform:rotate(180deg)}
+.pz-o>span{display:grid;justify-items:end}.pz-o i{grid-area:1/1;font-style:normal;transition:opacity var(--t)}.pz .s1,.pz.open .s0{opacity:0}.pz.open .s1{opacity:1}
+.pz-in{height:0;overflow:hidden;visibility:hidden;transition:height var(--t),visibility var(--t)}.pz.open .pz-in{visibility:visible}
+.pz #potd{max-width:none;padding:0;opacity:0;transition:opacity var(--t)}.pz.open #potd{opacity:1}
+/* the puzzle's own card (assets/potd/potd.css) gives up its border and the two lines that the top row says */
+#pz .potd,#pz .potd-ph{padding-top:4px;border:0;border-radius:0;background:none}#pz .potd .tag,#pz .potd .diff{display:none}
+@media(prefers-reduced-motion:reduce){.pz{--t:0s}}
+/* before the script has put the two together */
+#pz~#potd{height:0;padding:0;overflow:hidden;visibility:hidden}
+/* END puzzle-expands strip */
+/* BEGIN puzzle-expands phone */
+@media(max-width:519px){.pz-t{display:grid;gap:3px}.pz{--g:12px}.pz-o>span{display:none}.pz.open .pz-c>button{padding-left:15px}}
+/* END puzzle-expands phone */
 @media print{.pz,.uh,.tiles{display:none}}
 /* on a laptop the search box is the head of the side list */
 @media(min-width:1000px){.cl:not(:modal) .sr,.cl:not(:modal) .sr.on{z-index:3;top:12px;right:auto;left:12px;width:276px;height:48px;border-radius:12px;transform:none!important}.cl:not(:modal) .ct{display:none}}
 /* which textbook the units come from, right under Pick a unit */
 .uh>p{flex:1 0 100%;margin-top:-16px;color:var(--mute);font-size:15px;line-height:1.4}
 /* the narrowest phones */
-@media(max-width:419px){.pz-d{gap:5px;font-size:13.5px}.pz-d .pep{font-size:14px}}
-@media(max-width:379px){.pz button{gap:9px;padding:8px 10px 8px 8px}.pz canvas{width:56px;height:42px}.pz-d{gap:4px;font-size:12.5px}.pz-d .pep{font-size:12px}.uh h2{gap:9px;font-size:19px}.uh h2 svg{width:42px;height:42px}.uc button{padding:0 9px}}
+@media(max-width:419px){.pz-d{font-size:13.5px}.pz-d .peps{margin-left:5px}.pz-d .pep{font-size:14px}}
+@media(max-width:379px){.pz.open .pz-c>button{padding-left:11px}.pz-o{margin-left:4px}.pz{--g:9px}.pz-c>button{padding:7px 10px 7px 7px}.pz-c>button>canvas{width:56px;height:42px}.pz-d{font-size:12.5px}.pz-d .peps{margin-left:4px}.pz-d .pep{font-size:12px}.uh h2{gap:9px;font-size:19px}.uh h2 svg{width:42px;height:42px}.uc button{padding:0 9px}}
 </style>
 <!-- END units head -->
 </head>
@@ -499,7 +516,7 @@ main:has(>.tiles){min-height:0}
 <!-- stars.js puts the star total here. It takes no height: the total stands on the line of the switches above, or at the end of the first chapter's heading where that line is too short -->
 <div class="wrap" data-stars></div>
 <!-- BEGIN units strip: the front page by units, added by front-page-units/apply.py -->
-<div class="wrap pz" id="pz"><button type="button" aria-expanded="false" aria-controls="potd"><canvas width="156" height="96" aria-hidden="true"></canvas><span class="pz-t"><b>Puzzle of the day</b><span class="pz-d"></span></span><span class="pz-o"><span class="s0">Open</span><span class="s1">Close</span><svg width="14" height="9" aria-hidden="true"><path d="M1.500 1.500 7 7l5.500-5.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></div>
+<div class="wrap pz" id="pz"><div class="pz-c"><button type="button" aria-expanded="false" aria-controls="potd"><canvas width="156" height="96" aria-hidden="true"></canvas><span class="pz-t"><b><span class="pz-n">Puzzle of the day</span><span class="pz-w"><span class="pz-k"></span></span></b><span class="pz-d"></span></span><span class="pz-o"><span><i class="s0">Open</i><i class="s1" aria-hidden="true">Close</i></span><svg width="14" height="9" aria-hidden="true"><path d="M1.500 1.500 7 7l5.500-5.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><div class="pz-in"></div></div></div>
 <noscript><style>.pz{display:none}</style></noscript>
 <!-- END units strip -->
 <!-- BEGIN potd card: puzzle of the day, added by site-patch/apply.py -->
@@ -709,21 +726,39 @@ if ('IntersectionObserver' in window) new IntersectionObserver(e => { document.q
 <script src="assets/stars.js?v=43"></script>
 <!-- BEGIN units script: the front page by units, added by front-page-units/apply.py -->
 <script>
-/* the strip of the puzzle of the day opens and closes the card under it. Its difficulty and small picture are read from that card (assets/potd/), always today's puzzle, never an extra one */
+/* BEGIN puzzle-expands script */
+/* the puzzle of the day opens inside its own strip. The strip's words, peppers and small picture are read from the puzzle's card (assets/potd/), so they always
+   say what is in it: today's puzzle, or an extra one. This script puts that card (#potd) into the strip; assets/potd/load.js finds it there */
 {
-  const pz = document.getElementById('pz'), slot = document.getElementById('potd'), b = pz.querySelector('button'), small = pz.querySelector('canvas'), x = small.getContext('2d');
-  b.onclick = () => { const on = slot.classList.toggle('open'); pz.classList.toggle('open', on); b.setAttribute('aria-expanded', on); };
-  let seen = '';
+  const pz = document.getElementById('pz'), slot = document.getElementById('potd'), b = pz.querySelector('button'), small = pz.querySelector('canvas'), x = small.getContext('2d'), $ = q => pz.querySelector(q), room = $('.pz-in');
+  room.append(slot);
+  let late = 0, want = false, ready = false, seen = '';
+  const turn = () => {
+    const on = want && ready; if (on === pz.classList.contains('open')) return;
+    pz.classList.toggle('open', on); slot.classList.toggle('open', on); b.setAttribute('aria-expanded', on); $('.s0').setAttribute('aria-hidden', on); $('.s1').setAttribute('aria-hidden', !on);
+    /* from its height to none, or the other way, and from wherever it is when it turns round halfway. Once open the height is free, since an answer adds lines */
+    clearTimeout(late); room.style.height = room.style.height === 'auto' ? room.offsetHeight + 'px' : room.style.height || '0px'; room.offsetHeight; room.style.height = on ? slot.offsetHeight + 'px' : '0px';
+    late = setTimeout(free, 450); follow();
+  };
+  const free = () => { if (pz.classList.contains('open')) { clearTimeout(late); room.style.height = 'auto'; } };
+  room.addEventListener('transitionend', e => { if (e.target === room && e.propertyName === 'height') free(); });
+  /* a press before the puzzle is there counts once it is drawn, so no empty box opens */
+  b.onclick = () => { want = !want; turn(); };
+  /* the star total stands level with a heading under the strip: it is told of the new height (it listens to resize) */
+  const follow = () => { const end = performance.now() + 360, step = () => { dispatchEvent(new Event('resize')); if (performance.now() < end) requestAnimationFrame(step); }; requestAnimationFrame(step); };
   const look = () => {
     if (!slot.isConnected) { pz.remove(); return; } /* the puzzle couldn't be had */
-    const full = slot.querySelector('.potd canvas'), hot = slot.querySelector('.diff'); if (!full || full === seen || /^Extra/.test(slot.querySelector('.tag').textContent)) return;
-    seen = full; const d = pz.querySelector('.pz-d'), peps = hot && hot.querySelector('.peps');
-    d.innerHTML = peps ? 'Difficulty rating:' + peps.outerHTML : ''; if (peps) { d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Difficulty rating: ' + peps.querySelectorAll('.pep:not(.off)').length + ' of 5'); }
+    const full = slot.querySelector('.potd canvas'), hot = slot.querySelector('.diff'), tag = slot.querySelector('.tag'); if (!full || full === seen) return;
+    seen = full; const [name, course] = tag.textContent.split(' · '), d = $('.pz-d'), peps = hot && hot.querySelector('.peps'), word = hot && hot.querySelector('.dn');
+    $('.pz-n').textContent = name; $('.pz-k').textContent = course ? ' · ' + course : '';
+    d.innerHTML = peps ? 'Difficulty rating:' + peps.outerHTML + '<span class="pz-w"><span class="pz-h"></span></span>' : '';
+    if (peps) { $('.pz-h').textContent = word ? '  ' + word.textContent : ''; d.setAttribute('role', 'img'); d.setAttribute('aria-label', 'Difficulty rating: ' + peps.querySelectorAll('.pep:not(.off)').length + ' of 5' + (word ? ', ' + word.textContent : '')); }
     const copy = () => { const w = full.width, h = full.height, k = Math.min(w / 156, h / 96); if (slot.contains(full) && full.clientWidth) { x.clearRect(0, 0, 156, 96); x.imageSmoothingQuality = 'high'; x.drawImage(full, (w - 156 * k) / 2, (h - 96 * k) / 2, 156 * k, 96 * k, 0, 0, 156, 96); } };
-    for (const t of [80, 400, 1500]) setTimeout(() => { if (!slot.classList.contains('open')) copy(); }, t);
+    for (const t of [80, 400, 1500]) setTimeout(() => { if (t < 100 || !pz.classList.contains('open')) copy(); if (!ready) { ready = true; turn(); } }, t);
   };
   new MutationObserver(look).observe(slot, { childList: true, subtree: true }); new MutationObserver(look).observe(slot.parentNode, { childList: true }); look();
 }
+/* END puzzle-expands script */
 </script>
 <!-- END units script -->
 <!-- BEGIN potd script: puzzle of the day, added by site-patch/apply.py -->

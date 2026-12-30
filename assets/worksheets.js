@@ -613,7 +613,7 @@ window.Worksheets = (() => {
   const html = (name, course, tag) => {
     const s = S[name]; if (!s) return ''; let n = 0;
     const part = (Q, H) => { const all = Q.reduce((a, q) => a + q.s, 0); return Q.map(q => `<section style="height:${(q.s / all * H).toFixed(3)}in"><div class="tx"><b>${++n}.</b><p>${math(q.q)}</p></div>${q.p ? `<ol${q.g ? ` class="gap" style="--g:${q.g}px"` : ''}>${q.p.map((z, k) => `<li><b>${'abcdef'[k]})</b><p>${math(z)}</p></li>`).join('')}</ol>` : ''}${q.f || ''}</section>`).join(''); };
-    const foot = k => `<footer><span>Physics Simulations, ${course}</span>${s.b ? `<span>${s.t.replace('?', '')}, page ${k} of 2</span>` : ''}</footer>`;
+    const foot = k => `<footer><span>Physics Playground, ${course}</span>${s.b ? `<span>${s.t.replace('?', '')}, page ${k} of 2</span>` : ''}</footer>`;
     return `<article class="paper"><header><div><h1${s.t.length > 29 ? ` style="font-size:${(23 * 29 / s.t.length).toFixed(1)}px;line-height:25.3px;white-space:nowrap"` : ''}>${s.t}</h1><p>${tag}</p></div><div class="who"><span>Name</span><i></i><span>Date</span><i class="d"></i></div></header><p class="story">${math(s.i)}</p>${part(s.q, 8.72)}${foot(1)}</article>` + (s.b ? `<article class="paper back">${part(s.b, 9.7)}${foot(2)}${answers(name)}</article>` : '');
   };
   const CSS = `
