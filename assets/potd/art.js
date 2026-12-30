@@ -19,12 +19,27 @@
    PLANES, SPACE
      plane(c, x, y, L, o)      small high-wing plane (terminal-speed demo), x, y = middle of the fuselage; o.spin (propeller angle), o.dir
      jet(c, x, y, L, o)        airliner (things.js), x, y = middle;  planeTop(c, x, y, L, ang, o) seen from above (flight-in-wind demo), heading ang, o.jet, o.spin
-     satellite(c, x, y, ang, s), earth(c, x, y, r), ship(c, x, y, L, H, flame, t)   (things.js)
+     satellite(c, x, y, ang, s), ship(c, x, y, L, H, flame, t)   (things.js)
+     earth(c, x, y, r, o)      the site's detailed Earth (earth-graphic/earth.js, the Scenery.Globe look from real coastlines): whole planet, middle (x, y), radius r.
+                               o.lat, o.lon the place at the middle (default 22, -82, the Americas), o.spin (deg, + clockwise), o.air false, o.clouds false
+     earthHorizon(c, cx, cy, R, o)  the top of a big Earth whose centre (cx, cy) lies below the picture, radius R; only what is in the picture is painted.
+                               o.top [lat, lon] the place on the skyline at the top middle (default [36, -80], the Carolinas), o.head (deg, the way you look, default 0 north),
+                               o.box [x0, y0, x1, y1] (default the whole canvas), o.air, o.clouds
      boatTop(c, x, y, L, ang, o)  small boat seen from above (crossing-a-river demo), heading ang; o.pale
    PEOPLE
      skydiver(c, x, y, s, o)   terminal-speed demo's skydiver; s = 1 is about 100 px long falling. o.pose 'fall' | 'hang' | 'door' (or o.open 0 to 1 blends fall to hang),
                                o.tilt (rad), o.chute 0 to 1 draws the canopy (0 bundle, 1 full), o.m mass in kg (pack size)
      canopy(c, x, y, s, open)  the parachute alone, x, y = the harness
+     pusher(c, o)              a person pushing or pulling, side view (third-law.html's skater rig: the trunk leans about the hip, elbows and knees bend by IK, so limbs
+                               never stretch; People.limb, head and grip). o.x the hip's px, o.y the floor row, o.k px per metre, o.h height in m (1.7), o.dir, o.lean (deg,
+                               + forward, - back), o.drop (m the hip sinks: bent knees), o.strain 0 to 1 (flat mouth, head down a little), o.feet [near, far] each { x: the ankle's
+                               px with the foot flat, tilt: rad, > 0 heel up on the toes (a braced back foot), < 0 toes up on the heel (a dug-in front foot) },
+                               o.hands [near, far] each null (arm hangs) or { at: [px, py], kind: 'flat' (palm flat on a face at x = at[0], wrist at at[1], fingers up; top: the face's
+                               top row, and fingers that reach it curl over the edge) |
+                               'grip' (fingers closed round a rope or handle at at, People.grip) | 'ball' (a round hand at at, as People.stand's), turn (rope angle), w (rope px),
+                               elbow (1 or -1) }. Hands out of reach move the body
+                               toward them (o.follow false: the arm stretches out instead), feet out of reach lower the hip. o.look { top, pants, shoe, hair, long, neck, mood, head }.
+                               Needs people.js. Returns { hip, sh, head, hands (wrist px), m }
    LAB MECHANICS (carts.js and the friction, ramp and spring demos)
      cart(c, cx, y, w, o)      lab dynamics cart on surface y; o.h deck height, o.roll (px travelled), o.col body colour (default the demo's orange). Returns { hook, back, deck }
      books(c, cx, y, w, h, n), hanger(c, cx, y, len, w, h, n), table(c, x0, x1, ty, tb, floor, legs, lw, ap), gclamp(c, ex, ty, tb, px, py, k), pulley(c, x, y, r, ang),
@@ -86,8 +101,114 @@
                                o.view 'above' (x = front edge of its base, y = middle, s across, o.dir). Returns the lens middle
      generator(c, cx, cy, a, o) coil.js (AC generator and AC motor page): coil between magnet blocks, slip rings (o.rings 'split'), brushes, depth sorted; o.phi coil angle, o.nar,
                                o.I and o.run (+ charges on the coil), o.crank, o.lead(c, 'L' | 'R', end, otherEnd) draws each outside wire at its depth. Returns { bl, br, P }
+   SCENERY
+     cliff(c, o)               a rock cliff (Mount Li's rock from muon-game.js: lit and shaded planes, facets, layers, cracks, grassy ledges with firs, loose stones),
+                               with the projectile page's grass brow on top. o.x the top corner of the face (exact: launch points and wall planes stay put), o.top its row,
+                               o.foot the row where the face meets the water or ground, o.dir 1 face looks right (rock to the left, default) | -1, o.to the x the rock runs
+                               back to (past the picture's edge). o.ground 'water' (stones on the waterline, rock dimmed below it down to o.bottom) | 'grass' (default: a grassy
+                               skirt with stones running out onto the ground) | 'none'; o.jag how far the face steps back into the rock (px); o.ledges (count); o.grass false
+                               leaves the top bare; o.m detail scale (default from the height); o.seed. Returns { face (points, top to bottom), ledges [[a, b, y]], m }
    Helpers also exported: TAU, INK, EDGE, shade(hex, k) (k > 0 lighter, < 0 darker), path, seg, poly, disc, rbox (rounded box) */
 window.PotdArt = (() => {
+  /* BEGIN shared Earth */
+  /* the site's shared Earth, copied from earth-graphic/earth.js by earth-graphic/tools/sync-art.py (do not edit here) */
+  const EarthKit = (() => {
+  const TAU = Math.PI * 2, D = Math.PI / 180;
+  const C = { sea: '#2f79d3', shelf: '#4a97e6', shelf2: '#6fb3f0', land: '#67c06b', wood: '#3f9d58', lush: '#2f8a4c', open: '#8bd486', dry: '#e6c983', ice: '#f4f8fd', iceEdge: '#b7cadc', coast: '#1f5c49', lake: '#4a97e6', rim: '#e4f0ff' };
+  const GEO = {"land":"13s -3c 6 -n 7 1 8 -7 b -15 o -d 9 -m a 1 2 -b n -p 4 -r -6 -r -h -m -e -13 -4 -3 -g -1 -h -8 2 -5 -9 a -8 -1 2 4 -d -9 -m 4 -g c -1 8 -7 8 3 2 -b -2 3 8 -4 6 -4 -9 -8 -1 a g -1 a -5 -a -g -d -f n -u b -1h -8 -r -h -x 0 -i -a -g 0 -f 8 0 7 7 3 0 f -p 1j 5 -4 -3 9 3 -1 5 -5 -8 j 6 p 2 -6 p i 17 b e f -1 b 7 6 6 -b 3 6 -3 7 c -2 -4 1 1 8 6 1 -2 3 5 0 2 9 3 -4 2 6 e 0 7 -7 -1 -6 5 5 a -3 3 3 -5 4 c k l 3 -7 9 u -a 9 4 -2 -4 4 -2 5 4 4 -4 -5 -8 -6 -1 -4 -g 19 -s 8 3 5 9 9 1j 4 3 3 -b;167 -17 5 -1 -2 -a -h -9 -l 6 e 2 3 5 1 -5 8 1 7 5 -1 7;zd -2c -t -h -5 -3 -3 4 g e i 3;14b -bc c -4 j 4 2 -e -4 -a -5 2 -6 -6 -8 0 -e t;1c5 -9p a -3 4 -g 9 -4 -1 7 6 -b c -4 c 3 -6 -f -9 -1 -a -j -7 -4 -4 4 3 b -e 8 8 5 3 a -3 7 3 0 -j q;1c3 -bh c 3 0 -7 -h -g 5 -6 -b 2 -7 -6 -5 -g -e -7 -r 4 2 3 -4 1 k i p b h o 3 -3;z0 2l 6 -k -4 -a -5 a -3 -h -2 5 -b 3 1 a -7 4 -1 -4 -8 4 -4 -8 1 a b 7 4 -6 h 9 0 8 4 -3;xn 56 c -1 2 -e -b -i 4 -b k -4 1 -b -d c 0 -7 -8 7 -c -1 4 9 -4 2 -2 -4 -3 4 -3 e 6 -2 2 o;113 -7 6 -1 1 -f 9 -a s i 1u -n d -a 0 -6 g -6 4 -7 -8 -2 3 -6 d -f 6 0 7 -a a -2 -2 -3 -t 4 -i k -b 5 -c 2 3 -5 -f -4 9 -5 -7 -5 -g 1 -a d -c -4 -1 b 4 0 -6 3 -2 c -18 j -1 7 -9 -a -2 8 -8 5 h 2 2 5 -g -1 -4 7 -9 1 3 6 g 4;yp a -b -7 -10 0 -1 -8 6 -9 9 6 i 0 -k -b f -p -d -3 -5 f -2 5 -6 -2 1 -r -7 -1 -3 4 1 i -6 0 -1 8 f 11 8 3 s -5 d 7;tu -1o d -8 h -1 6 5 g -5 2 -6 g -3 2 -a -j 4 -1q a 0 4 -c 2 8 9 a 0;qt 1g b 0 t -u 6 1 j -h -4 -4 b 1 -2 -9 9 -5 3 -f 9 1 5 -6 -3 -r -b 3 -1 -4 -u r -o 10 -6 f -u s -4 9 9 -3;wg 1v 4 3 5 -6 -2 -5 5 2 0 -4 d -3 -a -4 3 -6 -9 0 1 -7 -7 -1 a -d -3 -3 c -a -b 1 -3 -j -d -a 3 -6 -6 -c -d -6 -2 8 -8 0 -7 5 -b -6 -2 6 -e -1 -3 h -9 9 -1 f 6 9 g -6 3 e f 4 a e e 4 e k;iu l6 -1s -9 -t -8 -f -b -r 0 -5 4 n 7 -5 1 9 4 -7 1 v 8 2g b d -3;fd kd b -1 -a -6 -1 -7 n -c -u 0 -c 2 3 2 5 0 -8 4 -j 2 1 4 b 2 2 4 -3 1 7 4 f 2;13o f4 5 -e -1 -a f -x -6 6 -a -1 -5 -f a -d -2 -4 -1 6 -7 1 -5 -8 1 1h -5 b 1 b 9 5 -4 4;13y c9 9 -2 7 4 -2 -6 6 -3 -i -5 -8 -9 -r 6 5 -8 -9 -4 -2 c 5 7 a 0 3 l c -7;138 bi 8 -k -a -c -4 -k 3 -5 -a -8 -1 8 -9 -b -2 5 -5 -5 -b 0 -3 5 -3 -4 4 -4 -c -8 -6 5 3 6 -3 0 -s -3 -1 -4 -d 1 1 4 j b u 1 a i 4 1 -4 -4 4 -3 a 4 f h 6 n 7 -3 -2 6;10g 9c 5 0 3 -7 -6 -f -7 -4 0 7 -1 -5 -4 1 2 9 2 6 -4 4 2 -5 -6 -1 -2 8 e 5;xm 6a -1 -7 -8 i f g 3 -3 -5 -i;ut 5k -4 -c -a -6 -8 3 0 8 k 9;m8 2q 7 -4 c -l -3 -9 -d -4 -6 m 4 e 3 -1 -3 2;ds -3g 9 -u -3 -5 -5 4 1 -d -q -28 -l -7 -b 5 -3 7 -4 o b k -2 c -2 d 5 c j 3 a b 6 1 -1 9 9 5 4 c;-j8 -en 6 1 1 -6 v -h -1d 4 -6 4 4 5 3 -7 c -1 -b 5 7 5 -a 2 0 5 9 2;-mr 6g l -3 1k -q -j -3 -g -1 5 8 -9 1 -6 8 -v 6 -1 5 -u -8 h b;4c am -5 -f -o 9 0 6 t 1;-zc e3 h -4 l -g -5 -3 -c 4 3 4 -7 -3 -4 5 -k 7 4 5 -8 2 4 1;-jz 5h k 0 f -a -3 -5 -n 1 -4 -7 -6 6 -j -1 -5 3 k 2 -3 9 -7 2 5 2;-ds -2 c -1 -4 -b -8 -3 -9 -1 -2 6 0 9 5 2;-v g9 -a -9 n -1 -f -b 6 -1 -b -2 m -5 4 -9 b -6 2 -5 -7 1 9 -4 -2 -4 h -4 -e -a a -3 -b -4 -x -1 -q -6 e b b 0 7 6 -9 -4 -j 4 c 8 -1 3 -6 -1 4 4 g 1 -1 8 -8 4 6 5 -k -2 4 c -6 -1 1 3 -6 -9 5 f -9 -1 b j j 0;-20 fb b 1 6 -7 -9 -5 4 -b -3 -6 -z -8 3 2 -6 -1 5 3 -8 2 e 7 -9 -2 a 6 -c 2 5 4 -5 4 g 1 4 4 -7 0 5 5 e 1;-1e0 j6 1a -d 5 -3 0 -8 8 -4 3 2 -7 7 8 1 j -3 k -9 -g -2 3 -3 -h 2 6 -6 -9 -3 7 -4 -9 -1 -l 5 -7 7 -n 0 -6 5 5 4 -6 0 -6 -2 3 -6 -3 -4 -g -6 -i 5 -5 0 7 -3 -q -1 f 2 m -5 3 -8 b -8 -5 -5 -l 5 -15 -d -p -f -c 6 -t -7 1 6 -e -6 -c 1 -i -j c -3 -4 -9 5 -7 -7 0 4 3 -9 -4 -4 -6 4 -7 -k -6 -1 -b -f -1 -4 -c -d -8 -d 18 5 d 9 6 -1 5 f 2 12 p g 4 5 e c 2 -a 2 -b -1 -2 -a -t -9 2 3 -6 0 5 9 -w -2 -s -j -1 -3 a -3 -13 -3 a 3 -q 6 -a -5 -1p 0 -21 -17 f -4 -1 -8 a 5 -4 -7 c 4 0 -5 2 8 a 0 h -a -5 -2 6 -9 -a -e -3 -n -1f -1e -j -8 -e 6 -k -g -1 -8 -l -b -2 -6 9 -5 b -g -1 -i -s -a -2 9 5 7 -6 9 8 2 -4 8 -j 3 9 6 -4 1 2 7 -a 5 -w -d 6 7 -5 2 a 9 -5 5 -s -i -b 0 -2 -8 d -3 1 -9 h 6 j -4 -3 -6 -m -6 -a -d b -6 6 -g a -9 -j 1 7 1 c -b -h -6 j -4 -6 -4 5 0 -5 -4 1 -8 -8 -3 -7 -d -5 1 3 -5 -7 -2 4 -1 0 -6 -h -9 -e -f -i -2 -4 -5 -8 8 1 -9 -w -8 0 -b -7 6 2 6 -d 4 -j -9 -b -k w -10 7 -s -5 -d -o -8 0 -6 -4 3 3 -6 -7 4 4 -6 -b -8 -3 0 2 f -e 5 1 3 -5 0 -6 d -h 5 1 7 -a 0 -7 -15 5 0 6 -l b -3 h -g 3 -o 7 -f -7 -1 -m g -c 10 -i h 6 z -b w -1 h -9 8 0 -7 -6 1 -8 -b -1 4 -6 -2 0 6 -5 -5 4 g -5 h -2 -4 -4 5 5 1 -h d -4 g -4 5 -5 -3 -4 a -4 -i -2 7 -4 -7 -1 5 -2 -6 -2 4 -3 -5 -1 5 -6 -5 -1 8 -2 -7 -8 -3 -2 -b -f -5 -u -r 0 -5 -k -9 -5 -1i -8 -7 4 -4 -a -1 -9 -a -9 8 -v 20 -8 11 -1 h 5 3 -5 -1 2 5 -6 1 -2 -b -d -4 -h f c 3 3 5 -8 -3 -9 3 -4 5 4 3 -b -1 -d i -1e -5 -10 6 -b e -j -6 -x e -e n -6 -2 -5 5 -2 -5 -8 0 2 -4 -5 -2 b -h e -a -1 -7 7 -c 2 c 5 -1 -2 -f 8 -4 l 2 m m 3 -j l -a a -d -d -i -7 -1 0 -d -n -b -4 -8 -p -6 -4 -8 -9 -5 -21 -q -8 7 -9 15 -f o -f c -8 r -a 6 -n 11 -6 1 4 f -8 -i -g m 1 -b v -1d -1 -a c -a 6 -w b -7 c -u 1 4 d -9 l -m -8 -9 7 1 b -b 7 -1 1m g 5 -2 -3 -d 4 -1 -5 -1 -1 -9 -s -1d -26 -20 -a -k -4 -e 7 -9 -2 -f 4 -f 9 -6 -1 -1d -7 -9 -1f -x 8 -q 0 -i -r -f -3 -q -p -v -m -i -l -9 -w 0 -p -8 -c 7 -3 -2 -7 f 5 3 -1 8 -t 18 -8 1c -r 19 0 m 7 o c d 1 c -8 j 4 6 -b n 8 2 -8 1 -10 1g 6 2 0 8 7 -2 -7 4 7 p -3 a -7 0 -7 8 0 -3 -c 1 -2 -3 -1 3 0 -3 -7 -1 -6 d -i a -o -4 -x -e -c 6 -b -1 -w -9 -1e u -c p -h d 3 4 -4 2 4 2 -9 -2 -8 7 3 1 -2 8 d 1 -b -1 -a e 9 9 6 m -5 f 3 8 -7 9 -2 -2 2 a a k a 8 5 g 8 4 6 c f 4 d b a w n e a i 6 1 7 -7 r -1 w e 1u 4 i 5 7 -7 7 2 -6 -7 6 -9 -a -b 2 -5 k -8 t -5 5 -a x -b a 5 1 e f 8 10 -f 13 -7 k 8 8 0 2 -5 i 1 l y -2 h 4 5 -f 0 -j -8 -f 8 -g -6 -7 5 -f 0 8 3 -a 0 -1 a -9 3 2 4 7 -2 -4 2 1 9 -8 -1 1 5 6 4 m 0 8 4 -6 4 l -1 l 9 g 1 e -8 k -4 j 1 f 9 -4 9 -1c o b 2 8 7 -7 5 e 7 -16 -c 2 4 -2 -8 g -3 -2 -3 -p -7 -4 2 0 5 -a 3 b 7 -i 2 -3 3 b 0 -8 6 1 -5 -b -1 -c -9 -1 -8 -6 1 -4 -f -a -a f -f -f 0 -d -9 6 5 -h 4 -d -2 5 -6 -6 1 3 -3 -e 5 7 -d -7 -3 e -6 0 -6 -a 2 5 -4 -8 1 5 -b -5 3 -3 -3 -d e 7 4 e -1 -l 2 -3 5 3 1 -i e 3 e -10 h -f i -7 -4 0 7 -6 2 -9 -3 1 -d c -6 9 -d h -4 -3 -4 q -d -2 -4 -e 7 -4 -7 7 -8 -c -a -3 0 5 8 -5 c -19 o -a g -e 4 -r -d -l 5 -7 -4 0 -c -q -c -a -d 5 -7 -n -k -n -1 -c -7 -d d -l -3 3 e -5 3 4 4 -7 -3 8 m -5 m f 6 1p -4 5 l 6 -5 -7 d -8 5 -2 4 5 0 -q 6 -4 8 x 1 -4 a m -2 -2 2 e 6 2 6 o 5 -7 2 8 -1 -3 3 f f h 0 4 4 9 -3 1 5 c -3 -b 7 3 3 -4 8 -5 2 1 a a 1 -1 4 -8 -3 3 3 k 6 -3 -b 6 -2 -d -9 3 -a f -5 g 4 g -7 -8 4 17 7 d -4 h c -5 -6 6 -1 -2 h 7 a 8 1 c -7 7 3 1 b -7 0 -3 8 1v 7 -h 8 -1j -9 -g 8 2 a -4 c 3 4 12 h 0 6 -7 4 -m 0 -a -6 -2 -5 3 -3 -7 -6 -y -e -1 -i h -9 -a -4 5 0 -2 -3 -l -5 7 -1 -6 -i -5 -6 -e -1 -2 -6 -d 0 -4 9 4 3 -n w -4 -8 -7 1 -k -b -j 6 0 4 8 0 -5 1 5 5 -c -4 1 5 h 8 -i -8 5 4 -6 4 6 2 -6 -1 -1 5 q 1 -p 0 -2 7 i 0 -f 3 p 4 -a 1 9 4 a -2 -4 3 4 4 m -1 5 6 -h -4 x h -8 -1 7 8 c 2 -9 -1 1 5 m 5 -9 1 b 1 -8 4 r 6 -a 1 i a e 3 0 -4 6 6 -2 -6 7 1 -2 4 e -1 -7 4 e 2 6 -4 f a a -2 -8 -7 h 9 -1 -6 4 1 6 6 8 -1 -5 -3 4 0 -1 -4 6 6 l -5 -l -2 9 -4 n 2 a -3 -6 -2 b -1 -3 -3 q 1 14 -a c -5 2 -9 -p -7 -1w b s -c -3 -6 6 -9 p -7 5 3 -e 7 3 4 t -6 7 2 -7 8 o 9 j -5 3 9 -6 4 4 a -9 4 q -2 8 -6 -i -5 g -6 c 2 2 6 9 3 10 5 e 6 7 0 -c -7 1m 7 3 -2 -3 -3 6 -1 c 6 -7 6 8 3 w -4 16 -c 8 7 -n 6 4 c -6 3 g 6 d d j -1 d -2 -9 -c 8 -5 -1 -k a -5 -m -f 2 -3 -q 1 v -5 r f -2 a j 2 7 -5 0 -7 h -2 -d 2 4 5 -3 6 -13 3 -2 6 7 8 -c 9 j 7 -2 6 a -5 -5 -9 u -5 8 1 -v 9 m 0 -8 2 8 3 1d -7 -9 -b 7 4 -2 -8 4 -1 6 5 -5 5 4 6 -s 8 -2 b 1r 3 -b -4 9 -4 -7 4 g 3 -g 5 c 1 -e 3 d 1 4 2 -5 2 2e 9 v 2 9 -5 -8 7 s 0 -7 1 1 4 w 7 j -3 -j -3 w -2 -a -4 1b 2 s -8 -3 -3 -b 2 c -3 -8 -5 -25 -m 1l 9 -b 0 5 3 r -1 5 -5 -3 -6 5 -2 -5 2 7 6 -4 1 i 2 1y -8 d 3 -1 5 b 1 19 -7 -5 -2 7 -2 -9 -2 a -3 -f 1 x -f f b a -5 o 2 j -5 2 5 i -1 -6 5 8 2 -a 1 j 3 -3 3 1j -4 -k -3 p 1 -7 -3 -3 2 -6 -5 l 6 m -1 5 -3 -a -2 z -9 1x 0 6 -5 -3 -4 c -3 4 -6 -4 -4 7 3 -1 5 h 3 1b 0 h -9 9 0 5 3 -9 5 4 5 2c -7;e3 d2 -w -d -8 -b 8 -a 2 3 0 -c r -o -9 -2 -6 -c 1 -a l -b t 0 -3 o -5 1 3 6 -7 2 2 a 9 -4 8 4 -9 a -8 -1 -1 -8 -3 g -d 4 -5 a -5 2 d 1 -6 4 4 5 i -1 -4 3 4 b -k 4;-4b ie 9 2 -5 -3 f -6 0 -5 -1f -g -14 4 b 8 -o 3 l 2 -6 1 7 3 -r 0 c 3 -5 1 3 3 a -3 -5 5 g -4 -3 -3 6 -4 9 8 7 -3 7 4 6 -5 -1 5 n 3;-o2 jq i 0 1 6 -c 4 g 1 -d 6 e 1 -c 3 h 5 n 0 b -8 -9 -5 6 2 -3 -6 b 6 c -6 -1 5 c -2 -a 3 8 2 k -1 7 -4 -9 -5 h 3 -a -3 5 0 -3 -5 c 6 -4 -4 u 0 -e -6 j 3 -c -7 6 1 -1 -4 f 8 f -4 -g -4 q -1 2 -3 -k -2 p -3 -q -3 q -4 0 -5 5 3 -2 -5 f 2 b -4 -9 -2 h -2 -7 -4 g 3 8 -4 -c -3 5 -4 -6 0 0 -3 -8 2 -2 -a -i 9 a 5 -e -3 -c 6 -9 -1 5 -6 -d 3 k -e e -2 -3 -3 c -6 -3 -4 -5 5 5 -9 -4 -3 -12 b t -f -1 -3 -1h c -6 3 6 2 -b 2 -8 8 -e 2 0 -3 -v -1 -3 6 8 5 j -6 -4 4 n 2 -9 7 m b -b b -g 4 2 3 -j -4 9 6 -8 2 3 2 -9 -1 -k a -3 -2 5 -4 -r 1 7 -4 -27 8 -6 6 n -1 -r 5 -1 9 c a 12 3 -h -a 4 -8 c -5;-q7 jy r -g -7 0 3 -1 -9 -4 p -2 -8 -2 a -a 9 a b -4 4 -5 -5 -4 9 -8 8 3 9 c 8 1 -5 b s -2 c -5 -5 -3 6 -2 -d -2 c -9 -1 -5 -j -7 -h 6 c -8 -s 3 8 -4 -e -7 -15 6 18 -8 -g -c -f 2 0 -5 -7 -1 -t 6 u -b -h -3 5 -2 -7 0 1 -4 -7 2 3 -2 -i -h -2 -e 6 -4 0 -4 2 4 9 0 8 -e -4 -4 j 4 1g -h 3 -5 u 0 1 -l 5 -8 c -4 -3 -7 8 2 7 -5 -3 6 4 2 4 -4 5 b -6 h -7 7 j 6 d b -3 d -h a 8 a 3 -1 -2 c -6 0 7 8 -6 8 z -3 9 4 n -d j -1 -2 -a -9 -1 9 -1 3 -6 -7 -5 h 0 0 -6 -6 -3 a 6 3 -5 d 8 4 -4 5 b 5 -1 -4 4 9 5 -3 -3 5 1 9 -9 -6 -1 b -4 -6 -4 9 2 -6 -5 d -1 -6 -4 c -5 -1 -3 -b 1 m -a -3 -7 9 2 3 -1 -4 -4 6 4 i -6 -u -9 1 -4 k 9 9 0 1 -7 8 3 5 -3 2 -8 -5 -1 6 -4 -s -9 -g -a -1s -1 -w -k -d 3 b -3 -1 -4 -17 -n 3 -1 -7 -4 c 4 1h w r 7 d -4 -2 -5 -n -4 k -3 -6 -6 5 0 3 -8 i -6 8 2 9 -6 -x -7 -c -b -6 3 0 7 h 9 3 -4 7 4 -f 0 6 4 -3 2 -d -8 -c 0 1 -4 -a -4 -7 2 -f -8 -8 -f b -6 -f 1 -1 -4 -p -6 0 5 -1 -f -8 -8 -6 5 4 5 -4 -2 5 -e -9 -c 3 8 -8 7 5 8 -7 -2 2 -c -8 3 2 5 -3 -5 a -5 -8 3 8 -b -9 2 c -4 5 -b -4 9 1 -6 -9 1 a -3 -5 -5 -9 1 6 -2 -5 -3 6 -1 -a -2 -5 -7 -t -f -6 -d d -18 -4 -g -6 0 -6 8 -1 7 -9 8 3 4 -5 0 3 a -f c -c -4 -3 6 -e 3 -a -4 0 5 -o -5 a -1 -3 -5 6 -6 -1c a -8 -6 -3 3 -9 -a -7 0 2 -2 -e -a 7 -f -8 -y k -12 f -6 o 5 5 -2 8 9 3 g y 6 2 -6 -9 -e -2 -d -3 4 -1 -l -6 -7 13 1 g -7 -5 -14 i -o u 6 d -4 a -c -1 7 d 9 2 b 12 i 5 -3 -8 -5 3 -9 -5 -9 5 -7 5 3 -4 g h 5 -5 4 3 3 4 -7 c -3 3 -7 j 1 b -5 e 4 -6 1 o 2 -a -3 2 -4 j -7 -8 -8 3 -2 b 2 e -9 1 -d 7 4 8 -6 0 -7 2 5 r -1 2 -5 3 4 q -h 5 -k 8 -9 -l -q -7 -1 i 6 5 -b b 3 -3 -a f k 8 1 q -b 0 -6 3 -1 -3 -8 5 7 0 -3 8 4 y -4 s -l g -2 4 -5 4 -h -3 -g -v -13 -6 0 -4 -1d -i -17 -b -a -q 0 -z -o -5 0 3 -2 -4 -u -w -z e h -7 4 0 -7 -d -o -g -g -k -2 -g 4 -6 8 2 c -3 -i d -a -1 -7 6 -8 -f -g -t -6 -c 2 -1 -l -r 0 1 -c 4 -3 8 3 2 -6 -e 0 7 -3 -9 -6 -4 -e -d -2 -6 -8 7 -a 9 -2 -3 -6 4 -1 -h -a -4 -b -b 0 6 -2 -a -8 4 -5 -5 -1 b -7 -o -5 -5 -b -b 6 5 -2 7 7 -d -6 -5 2 3 5 c 1 -c 1 -4 -6 -5 3 5 3 -9 -1 -3 5 f 2 1 -5 2 6 -7 4 6 -4 -9 -2 -7 3 3 4 -c 6 5 4 8 -6 2 4 -4 -3 -6 6 8 6 -1 6 -5 -4 4 9 -5 0 -1 5 c -2 -3 5 -9 0 5 1 -2 8 -e 1 i d -5 -8 7 4 -2 -8 2 b 8 1 -5 4 7 4 -6 4 5 k 4 -2 -4 5 5 4 -c -3 -5 7 8 j -4 j e m 8 p -3 n d 1f 3 1j -3 d -b b -18 r -t 1o -c i -c 9 3 3 -4 d g h -2 5 -4 -6 -6 4 0 c 6 5 2 e c 4 3 c f f -4 3 1 o -a f 7 0 -4 4 -e 5 -9 -8 4 -7 -9 -2 -2 6 -2 -3 -4 5 -j 4 0 5 -g d 1 -7 -6 4 0 b -k i 2 5 -a -2 -t 8 -z o -g -7 -1x q -l h 3 f -6 b -m p -e 6 1 8 -s p -9 m -7 4 -c 3 4 -j t -x a -n c -9 -6 -6 -l k -3 d -q f 9 0 1 7 -h e -i z -v d -j u 4 -1 -2 5 8 1 -f -1 -7 9 -6 f 2 b -4 d 5 y 8 0 -9 1 3 7 -9 e j -2 -3 -8 6 5 -5 -7 3 -1 5 9 -a d 3 1 -b 2 4 1 -2 5 -5 -4 -5 2 0 9 -d -4 -4 6 -c 1 a 5 -b 0 4 7 7 -3 -5 4 2 4 -b -b 1 b -c 6 d -2 -8 3 2 3 -b -6 -7 4 7 5 -8 2 9 b -5 -4 0 8 -5 -b -5 4 0 9 -b -5 6 6 -k a -1 5 5 -1 -4 2 3 1 -8 2 1 4 -9 0 -6 9 3 -b -8 1 -2 7 -9 -1 a -5 -6 -2 -w c 3 5 5 -2 -4 2 -a -3 -a 4 -r -1 -8 3 2 4 -c -2 -7 2 3 4 -g -2 2 3 -8 -4 3 -1 -4 -2 6 0 -4 -5 -a 1 -n -9 7 6 -8 0 5 9 m 2 -9 3 4 3 -y -c 4 -3 -g -8 7 -4 -1e -r -u -5 -i -7 g a e -1 0 5 s c -1 6 4 1 -3 2 7 7 -e -5 -3 3 4 1 -7 0 -2 -6 -e 7 -h -4 5 4 -8 c 4 4 -6 -7 -f -1 -d 7 i 3 -f 0 -b 8 f 8 3 7 x 4 3 2 -7 6 6 4 -j -4 -x 2 -8 6 8 1 -k 4 10 9 9 0 -4 -4 3 -1 r 1 -e 8 8 -5 e -1 -1u k 6 5 n 1 k d i 3 2 -3 5 2 -7 1 4 2 w 6 9 -3 -4 -2 3k -8 28 -e -7 4 f 6 5 -2 -3 -2 19 9 -z -e e 6 8 -2 m 6 b 5 -3 3 p -c a 8 2 -8 m 4 1v -8 e -6 -b -6 1e 2 l -7 -5 -2 c -7 -4 6 6 -1 -8 9 m 8 -q -4 -4 1 4 3 l 3 h -8 m -4 y 0 5 1 -2 3 c -5 2 3 -e 5 c 1 a -2 -3 -2 7 2 -4 -8 a -5 -a 0 6 -4 -2 3 8 4 -2 7 k 6 -5 4 -7 -2 b 7 -v 7 7 4 -7 2 2 5 i 7;-rs kk s -2 -4 -3 3 -1 -b -4 i -3 0 -9 -h 1 1 -4 -5 -2 -j 9 -l 6 q 1 -4 3 7 0 -h 3 a 0 -4 3 7 1;-nl i5 s -6 2 -7 b 1 5 -3 -8 -3 -k 7 -n -b -4 6 -d -1 9 5 1 e 5 4 4 -4;-q7 ld b -1 -3 -3 m 2 k -4 -l -1 p -7 2e 1 8 -3 -9 -3 a -1 -a 0 2 -3 -h -1 -g 4 -9 -4 -20 2 -f h -m -1 -g 5 a 3;-u3 l5 e -4 d 3 -5 -9 -a -2 -h 2 -11 -7 -i 3 w 6 -q -2 2 3 -5 0 -h -4 -j 2 p 5 -k -1 l 3 -g 1 i 2 -a 1 d 2 z -9 j -1 -c 9 i 3;-vt k6 i 4 e -3 -4 -4 h 7 m -e 5 3 -9 d h 0 b -4 a -c -1 -5 y -a 0 -4 -o 0 4 -5 a 3 2 -5 -r -1 -k 6 -t -8 -10 -2 -6 7 -s 2 -7 7 1k 2 -1v 6 u 6 -t 0 5 2 -d 1 9 8 z 8 6 -3;-x9 kl m 1 l -7 -z -8 -d -5 -4 -7 -b 0 -e -4 -r 9 k i -9 6 1f -2;-fe eb -6 -2 2 -3 -a -e 6 5 7 -1 -6 -4 9 -1 -1 -4 8 4 9 -2 -5 -9 b 2 -8 -8 9 3 -3 -6 6 1 -5 -9 -5 0 0 5 -6 -3 4 6 -4 4 -g -a a 8 -19 0 a 8 -9 1 c 4 -2 4 c g d 6;-8b n8 15 -3 -1q -3 1x 2 z -6 -2b -5 1k -4 u 4 1 -5 -k -8 10 9 2a -2 -1h -9 8 -2 -6 -1 -11 -3 c -8 -l -5 -6 -a m 0 -a -2 m -6 -17 -2 v -9 1 -6 -s -1 c 0 2 -5 8 4 8 -6 -j -3 -9 5 -3 -5 j -2 -2 -4 -h -2 -w 6 7 -4 -r -3 y 2 l -5 -3 -8 -i 4 -5 6 -k -4 i 2 1 -3 -4 -2 v -6 -5 -4 8 1 2 -a -9 0 0 4 -9 -4 -c 7 -q 4 e -4 -r -2 3 -3 -a -2 p 0 -8 -5 j 4 w -4 -16 -d -19 -6 -d 3 1 -4 -u -h -7 2 3 -3 -8 -4 -f -2 6 7 -8 1 4 -1 -8 -3 3 -3 -k -1 6 -2 -3 -2 -c -1 9 -6 -e -2 a -2 0 -4 -8 -6 -8 1 6 -2 -3 -3 -a 0 7 -1 1 -7 -5 -2 -5 -c -8 1 8 -5 -8 -1 -f 2 7 5 -e -1 2 6 -n -4 4 2 -f 6 5 5 -f 4 5 6 -6 -3 -b 9 0 3 d 2 -e -1 2 4 d 2 -8 5 2 -4 -c -6 -6 b e 5 -l -2 -2 5 m 8 -n -7 1 5 a 2 -a 0 -4 5 w 1 -v 1 6 6 d -1 6 3 -m -1 p 4 -2 4 8 1 -8 0 8 8 -16 7 12 -3 -b 6 4 1 -g 1 c 5 -g -1 3 2 -5 6 1 -5 -5 -4 -g 1 8 8 -8 1 9 4 -a 1 4 3 -8 3 -1 5 -a 0 a 4 -o 9 4 1 -3 2 -1c 7 -z -4 -q 4 d 3 -u 4 1c 5 -11 0 -r 8 1x 8 g 9 -r 0 3 4 1g 6 a 8 12 -5 -l 7 16 3 a -7 5 6 y -4 -d 5 8 1 1i -7 5 6 -e 4 16 0 -1c 3 1n 2 m -3 4 5","ice":"-ck -lw g -1 1 -d -2z -7 8 8 v 6 1 9 p 7 10 -3;-jg -j8 g -f 2 -b -a -7 -w -2 -5 4 r 1 -h 1 b 2 -f 3 -h -6 -d 6 v 3 -5 2 s 0 -d 5 g 2 -l 4 -4 9 h 3;4o m7 1a -b -h -2 -u -k -r 9 t 4 -s -1 -4 2 x 4 -k 2 -i -4 -i 8 9 -1 -2 4 -9 -2 -4 7 t 1 -b -3 e -2 6 4 i -8 -1 b;-jb n2 v -1 -l -2 1d 1 4 -3 i 0 -2 -3 -1z -9 13 2 -1b -b -c 2 4 -4 -h -1 e 0 -8 -3 -1j -3 n -5 -14 1 15 -3 -j -3 c -2 -s -3 -7 -6 -y -1 12 -3 0 -4 -p -4 -h 5 -q -4 -x 1 -1 4 -1 -4 -8 1 -1 3 r 4 -c 6 x -4 l 6 -r -4 -3 3 e 3 -6 3 -8 -4 -k 1 8 6 1f 2 -r 0 8 1 -s 8 -1 4 1o -7 -p 7 1p 6 -i 1 i 4 -23 -9 -i 1 6 3 n 3 -1b -5 -c 3 17 3 -1b -3 -1 3 l 2 -14 2 1t 3 -f 2 h 3 1i -6 -t 5 3 2 19 3 g -4 -b 5 19 -3 -2 4 h 0;-pj mj u -9 c 2 4 -8 m -3 -p -6 -5 3 -7 -8 -d 4 6 -4 -12 4 -8 4 s 4 -12 -1 -5 2 c 2 -o 4 q 1 -m 1 8 1 -3 3 k -1 -g 3 m 2 -9 2;-1e0 -ng 6j -8 -1 3 -2d 5 1 6 -2k a 43 -8 1t c -a 7 -s 5 2g 4 -q 4 o 6 -27 b i 5 -14 3 3 8 2b -7 g 4 -5 3 t -4 0 8 -13 3 15 0 -5 5 1f 2 1j a 3v 0 1r 2 6 6 b -2 -6 -9 o 2 5 6 a -3 -b -7 2u -2 o 1 -15 f 13 2 -14 3 1 6 3b -6 l 6 4 -5 1q -7 a 7 9 -2 -1 5 g -6 j 1 -2 -5 2j a c 8 -j r h 3 3 g -8 0 0 4 a -2 0 6 r c 1 5 7 -1 l a 11 9 4 -4 -f -2 -5 -7 -t -5 -6 -9 h 0 -4 -4 -h 1 1 -5 -b 4 0 -6 -a 1 -8 -6 4 -c m 2 -8 -3 i -e -5 -3 9 -1 -5 -3 b -4 -a -4 a -1 -d -3 f -1 -6 -5 d -3 -1 -4 -j 2 c -6 -a -6 b 0 -f -1 1 -5 -b 2 -b -6 a -1 -20 -d -1v 1 f -8 s -2 -j -6 -1w 3 16 -5 -5 -3 -o -1 -z 8 0 -4 t -b 1b 1 -3 -5 -v -1 w -1 d -8 18 3 2a -a -10 -3 c -5 18 2 -m -3 w -9 1j c 1l 3 w -5 1r f g -2 3u c -3k b l e 29 f 25 5 9 a s 5 -g 0 -2 5 1d a 5 7 -e 3 g -1 5 6 i -8 8 2 0 6 i 2 -2 -6 1e 0 6 -4 v 8 1u 7 p -6 e 8 1e -5 9 3 7 -7 e 0 6 7 8 -5 f 3 p -6 1p a 1 b 8 2 7 0 -4 -4 g -6 z -5 c d 1r d 2 3 i -7 8 8 -7 2 l -2 -3 8 y 5 x -6 -8 -1 0 -7 e 3 h -5 2v -3 4 -7 -9 -e -i -4 k -1 -s -r 8 -2 14 h k h n 0 11 i 1g a 24 6 21 -1 x 7 1w -a e 8 m 3 p -a -g -6 1s 4 -d -4 1w a p -7 h 8 y 2 8 -4 b 4 2b -8 9 -2 -6 -8 k 3 b -8 12 0 4 -4 i -1 8 6 g -7 17 -5 o -f 5 7 25 -b -2 -c -i 2 e -3 -2 -3 -v 1 c -5 -k -5 -9 5 6 -b -k 1 -a -8 -f -1 j -6 c -n e 1 h -5 -18 -3 -c 3 -9 -e -k -4 l 0 -2 -a v -7 -n -4 11 1 v -a","lakes":"8a h0 b 6 l -b -j -7 -6 9;-n3 br 6 -4 b 7 n 3 -q -e -h 3;9t -3z -6 1 -4 8 -4 10 1 3 5 -5 6 -11;9n -1 -f -k 6 -1 -8 -2 -2 -6 -2 5 -3 2 -5 -5 2 r e 6 a -7;uj fg -3 -f -b -6 4 -1 -r -e -f -5 -9 2 r a h d b g 7 1;-qs e3 -5 -2 1 c -4 -2 -2 6 -6 -2 -8 8 4 4 -8 1 3 7 a -2 -4 3 5 3 -4 -3 5 1 e -s;-ua hg -n -1 g 0 -15 -h -x 2 p 7 -e 9 r -8 x a;-l2 cd -6 -4 2 -5 -8 -3 -s 0 7 5 l 3;-wq ig 3 1 -7 -6 3 -2 -h 1 -4 -2 5 -2 -h -6 7 8 -f -6 -f 2 7 1 6 5 -3 2 c 1 -12 2 1g 7 8 -1 -d -5 r 3;-nk cq -8 -a 0 4 -6 -5 -1 -n -8 -7 -7 5 -1 b 6 f -7 -1 a c 4 -3 f 5;-ng cx -u 0 -c 7 -j -6 -4 0 0 4 -c -2 w f 4 5 -1 -3 4 1 -1 4 j -2 6 -8 9 0 3 -e;-ng cx 10 -5 b -b -4 -4 -9 5 -7 3 4 -6 -4 -d -7 -3 -5 a -a -3 6 d -f 7 9 2 -3 2;ly d0 -5 -5 -u 4 -e -c 0 -5 -6 8 b a 11 -3 5 3;8k -2e -g p 2 n 3 -o 8 -7 5 -j"};
+  const read = s => s.split(';').map(q => { const n = q.split(' ').map(v => parseInt(v, 36)), p = []; let a = 0, b = 0; for (let i = 0; i < n.length; i += 2) p.push([0.1 * (a += n[i]), 0.1 * (b += n[i + 1])]); return p; });
+  /* each line of places [lon, lat], cut into steps of at most 1.5° so it bends with the globe */
+  const fine = q => { const o = []; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5); for (let k = 0; k < n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };
+  const blob = (lat, lon, a, b, tilt = 0) => { const q = []; for (let i = 0; i < 22; i++) { const u = i / 22 * TAU, r = 1 + 0.13 * Math.sin(3 * u + lat) + 0.08 * Math.sin(5 * u + lon), e = a * r * Math.cos(u), n = b * r * Math.sin(u); q.push([lon + e * Math.cos(tilt * D) - n * Math.sin(tilt * D), lat + n * Math.cos(tilt * D) + e * Math.sin(tilt * D)]); } return q; };
+  const belt = (lat, wob, ph = 0) => { const q = []; for (let l = -180; l < 180; l += 2) q.push([l, lat + wob * (Math.sin(l * 5 * D + ph) + 0.5 * Math.sin(l * 9 * D + 1 + ph))]); return q; };
+  let G = null; const geo = () => G || (G = (() => {
+    const land = read(GEO.land), ice = read(GEO.ice), lakes = read(GEO.lakes);
+    /* Antarctica's shore runs right round: close it through the South Pole */
+    const ring = q => Math.abs(q[q.length - 1][0] - q[0][0]) > 300 ? [...q, [q[q.length - 1][0], -90], [q[0][0], -90]] : q;
+    return { land: land.map(fine), ice: ice.map(ring).map(fine), lakes: lakes.map(fine),
+      cap: [fine([[-38, 83], [-22, 82], [-20, 76], [-25, 70], [-37, 66], [-44, 61], [-50, 64], [-52, 70], [-64, 76], [-64, 80]])], /* Greenland's ice */
+      floe: [belt(82.5, 1.2, 2)], /* sea ice round the North Pole */
+      boreal: [belt(51, 1.8)], tundra: [belt(66, 1.4)],
+      dry: [blob(32, -109, 8, 5, 20), blob(24, 8, 24, 6.5), blob(23, 46, 8, 7), blob(40, 92, 17, 5), blob(33, 60, 7, 5), blob(-25, 131, 14, 6), blob(-24, 21, 5, 4), blob(-24, -69, 1.6, 5)],
+      lush: [blob(-5, -63, 13, 9), blob(1, 21, 11, 5), blob(12, 104, 7, 9), blob(1, 114, 6, 5), blob(-5, 141, 7, 3), blob(15, -89, 5, 3)],
+      open: [blob(38, -92, 9, 5), blob(-13, -50, 7, 5), blob(50, 30, 12, 4), blob(-30, 147, 6, 4), blob(10, 0, 14, 3)] };
+  })());
+  /* thin streaks of cloud along lines of latitude: [latitude, from, to (degrees of longitude), half width, wave, phase, whiteness], Scenery.Globe's set three times round */
+  const MIST = (() => { const m = [[52, -78, -8, 3.4, 4, 0.4, 0.5], [47, -40, 34, 2, 3.4, 1.9, 0.42], [38, 8, 82, 3.6, 4.5, 2.6, 0.5], [31, 26, 74, 1.7, 3, 0.8, 0.42], [27, -80, -28, 2.8, 3.6, 3.4, 0.46], [9, -76, -14, 2.4, 2.6, 1.2, 0.5], [6, 2, 66, 2.2, 2.4, 4.2, 0.46], [2, -58, -20, 1.4, 2, 2.2, 0.4], [-14, -82, -20, 3, 4, 5, 0.46], [-19, 32, 80, 2.8, 3.4, 0.6, 0.48], [-35, -70, 0, 3.8, 4.6, 2, 0.52], [-42, -36, 48, 2.6, 4, 3.8, 0.5], [-54, -20, 74, 3.6, 3.4, 1, 0.5], [68, -40, 60, 2.6, 2, 2.4, 0.4]];
+    const o = []; for (const [n, f] of [[0, la => la], [1, la => -0.9 * la + 3], [2, la => 0.85 * la - 4]]) for (const [la, u, v, ...e] of m) o.push([f(la), u - 82 + 120 * n, v - 82 + 120 * n, ...e]); return o; })();
+
+  /* the view: the place at the middle (lat0, lon0) and the turn of the picture. Answers [x, y, z] on a globe of radius 1, x right, y down, z toward us */
+  const view = (lat0, lon0, spin) => { const s0 = Math.sin(lat0 * D), c0 = Math.cos(lat0 * D), cs = Math.cos(spin * D), sn = Math.sin(spin * D);
+    return ([lon, lat]) => { const a = lat * D, l = (lon - lon0) * D, ca = Math.cos(a), e = ca * Math.sin(l), n = c0 * Math.sin(a) - s0 * ca * Math.cos(l), z = s0 * Math.sin(a) + c0 * ca * Math.cos(l); return [e * cs + n * sn, e * sn - n * cs, z]; }; };
+  /* one closed line onto the path: where it goes behind the globe, the path runs the short way round the edge to where it comes back (no land is wider than half the globe) */
+  function trace(c, q, P, cx, cy, r) {
+    const p = q.map(P), n = p.length; let s = p.findIndex(v => v[2] > 0); if (s < 0) return;
+    const at = v => [cx + r * v[0], cy + r * v[1]], cut = (a, b) => { const t = a[2] / (a[2] - b[2]), x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, m = Math.hypot(x, y) || 1; return [x / m, y / m]; };
+    const wrap = d => d - TAU * Math.round(d / TAU);
+    let back = null; c.moveTo(...at(p[s]));
+    for (let k = 1; k <= n; k++) { const a = p[(s + k - 1) % n], b = p[(s + k) % n];
+      if (a[2] > 0 && b[2] > 0) c.lineTo(...at(b));
+      else if (a[2] > 0) { const e = cut(a, b), g = Math.atan2(e[1], e[0]); c.lineTo(...at(e)); back = { a0: g, last: g, sweep: 0 }; back.sweep += wrap(Math.atan2(b[1], b[0]) - g); back.last = Math.atan2(b[1], b[0]); }
+      else if (b[2] > 0) { const e = cut(b, a), g = Math.atan2(e[1], e[0]); back.sweep = wrap(back.sweep + wrap(g - back.last)); c.arc(cx, cy, r, back.a0, back.a0 + back.sweep, back.sweep < 0); c.lineTo(...at(b)); back = null; }
+      else { const g = Math.atan2(b[1], b[0]); back.sweep += wrap(g - back.last); back.last = g; } }
+    c.closePath();
+  }
+  const shape = (c, list, P, cx, cy, r) => { c.beginPath(); for (const q of list) trace(c, q, P, cx, cy, r); };
+  const fill = (c, col, a = 1) => { c.globalAlpha = a; c.fillStyle = col; c.fill(); c.globalAlpha = 1; }, edge = (c, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+  const air = r => Math.min(14, Math.max(2, r * 0.075));
+
+  /* paints the Earth on c at (cx, cy), radius r, seen from v = { lat, lon, spin } */
+  function paint(c, cx, cy, r, v, o) {
+    const g = geo(), P = view(v.lat, v.lon, v.spin), q = Math.min(r, 240), L = Math.max(0.8, Math.min(2.2, q * 0.011)), A = air(r);
+    c.save(); c.lineJoin = c.lineCap = 'round';
+    if (o.air !== false) for (const [k, col] of [[1, 'rgba(94,150,255,.1)'], [0.66, 'rgba(104,166,255,.15)'], [0.36, 'rgba(120,186,255,.24)']]) { c.beginPath(); c.arc(cx, cy, r + A * k, 0, TAU); fill(c, col); }
+    c.beginPath(); c.arc(cx, cy, r, 0, TAU); fill(c, C.sea); c.save(); c.clip();
+    /* shallow water along the coasts, then the land */
+    shape(c, g.land, P, cx, cy, r); edge(c, C.shelf, Math.min(8, q * 0.045)); edge(c, C.shelf2, Math.min(3.6, q * 0.02)); fill(c, C.land);
+    c.save(); c.clip();
+    if (r > 16) { shape(c, g.open, P, cx, cy, r); fill(c, C.open, 0.7); shape(c, g.boreal, P, cx, cy, r); fill(c, C.wood, 0.85); shape(c, g.lush, P, cx, cy, r); fill(c, C.lush, 0.8); shape(c, g.dry, P, cx, cy, r); fill(c, C.dry); shape(c, g.tundra, P, cx, cy, r); fill(c, '#b9cf9e', 0.9); }
+    shape(c, g.cap, P, cx, cy, r); fill(c, C.ice);
+    c.restore(); shape(c, g.land, P, cx, cy, r); edge(c, C.coast, L);
+    shape(c, g.lakes, P, cx, cy, r); fill(c, C.lake); edge(c, C.coast, L * 0.6);
+    shape(c, g.floe, P, cx, cy, r); fill(c, '#e3eef8', 0.85); shape(c, g.ice, P, cx, cy, r); fill(c, C.ice); edge(c, C.iceEdge, L * 0.8);
+    /* cloud: see-through streaks laid on the globe, thinning out toward its edge */
+    if (o.clouds !== false && r > 14) for (const [la, u, w, wd, wave, ph, wh] of MIST) {
+      const mid = t => [u + (w - u) * t, la + wave * 0.75 * Math.sin(ph + t * 4) + wave * 0.16 * Math.sin(ph * 2 + t * 11)], z = P(mid(0.5))[2]; if (z < 0.02 && P(mid(0))[2] < 0.02 && P(mid(1))[2] < 0.02) continue;
+      for (const [k, a, b] of [[1.5, 0, 1], [1.05, 0.05, 0.9], [0.65, 0.12, 0.76], [0.32, 0.2, 0.6]]) { const top = [], bot = []; let zs = 0;
+        for (let i = 0; i <= 24; i++) { const t = a + (b - a) * i / 24, h = wd * k * Math.sin(Math.PI * i / 24) ** 0.8, [lo, lt] = mid(t), p1 = P([lo, lt + h]), p2 = P([lo, lt - h]); zs += p1[2]; top.push(p1); bot.push(p2); }
+        const fade = Math.max(0, Math.min(1, zs / 25 / 0.1)); if (!fade) continue; c.beginPath(); [...top, ...bot.reverse()].forEach((p, i) => { const m = p[2] > 0 ? 1 : 1 / (Math.hypot(p[0], p[1]) || 1); c[i ? 'lineTo' : 'moveTo'](cx + r * p[0] * m, cy + r * p[1] * m); }); c.closePath(); fill(c, '#fff', wh * 0.42 * fade); } }
+    c.restore(); c.beginPath(); c.arc(cx, cy, r, 0, TAU); edge(c, C.rim, Math.max(1.4, Math.min(3, r * 0.02))); c.restore();
+  }
+
+  /* a few painted copies, newest last */
+  const store = []; function sheet(key, w, h, s, draw) { let i = store.findIndex(e => e.key === key); if (i >= 0) { const e = store.splice(i, 1)[0]; store.push(e); return e.c; }
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * s)); cv.height = Math.max(1, Math.ceil(h * s)); const c = cv.getContext('2d'); c.setTransform(s, 0, 0, s, 0, 0); draw(c); store.push({ key, c: cv }); if (store.length > 8) store.shift(); return cv; }
+  /* copies one onto x at (px, py), w by h: on whole screen pixels when nothing turns or squashes the canvas */
+  function put(x, cv, px, py, w, h) { const T = x.getTransform(); if (Math.abs(T.b) < 1e-9 && Math.abs(T.c) < 1e-9 && Math.abs(T.a - T.d) < 1e-9 && T.a > 0) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(cv, Math.round(T.a * px + T.e), Math.round(T.d * py + T.f)); x.restore(); } else x.drawImage(cv, px, py, w, h); }
+  const res = x => { const T = x.getTransform(); return Math.max(Math.hypot(T.a, T.b), Math.hypot(T.c, T.d)) || 1; };
+
+  function globe(x, cx, cy, r, o = {}) {
+    if (!(r > 0)) return; const v = { lat: o.lat ?? 22, lon: o.lon ?? -82, spin: o.spin || 0 };
+    if (o.cache === false) return paint(x, cx, cy, r, v, o);
+    const s = res(x), m = r + air(r) + 2, key = ['g', r.toFixed(2), v.lat, v.lon, v.spin, o.air !== false, o.clouds !== false, s.toFixed(3)].join('|');
+    put(x, sheet(key, 2 * m, 2 * m, s, c => paint(c, m, m, r, v, o)), cx - m, cy - m, 2 * m, 2 * m);
+  }
+  /* the place reached from [lat, lon] going d degrees along the compass way b */
+  const go = ([la, lo], d, b) => { la *= D; d *= D; b *= D; const a = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b)); return [a / D, lo + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(a)) / D]; };
+  function horizon(x, cx, cy, R, o = {}) {
+    if (!(R > 0)) return; const top = o.top || [36, -80], head = o.head || 0, [lat, lon] = go(top, 90, head + 180);
+    /* turned so that the skyline place stands at the top */
+    const p = view(lat, lon, 0)([top[1], top[0]]), v = { lat, lon, spin: -90 - Math.atan2(p[1], p[0]) / D };
+    let b = o.box; if (!b) { const T = x.getTransform().inverse(), W = x.canvas.width, H = x.canvas.height, q = [[0, 0], [W, 0], [0, H], [W, H]].map(([a, c]) => [T.a * a + T.c * c + T.e, T.b * a + T.d * c + T.f]); b = [Math.min(...q.map(e => e[0])), Math.min(...q.map(e => e[1])), Math.max(...q.map(e => e[0])), Math.max(...q.map(e => e[1]))]; }
+    const A = air(R) + 2, x0 = Math.floor(Math.max(b[0], cx - R - A)), y0 = Math.floor(Math.max(b[1], cy - R - A)), x1 = Math.ceil(Math.min(b[2], cx + R + A)), y1 = Math.ceil(Math.min(b[3], cy + R + A)); if (x1 <= x0 || y1 <= y0) return;
+    const draw = c => { c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); paint(c, cx, cy, R, v, o); c.restore(); };
+    if (o.cache === false) return draw(x);
+    const s = res(x), key = ['h', cx.toFixed(1), cy.toFixed(1), R.toFixed(1), x0, y0, x1, y1, top, head, o.air !== false, o.clouds !== false, s.toFixed(3)].join('|');
+    put(x, sheet(key, x1 - x0, y1 - y0, s, c => { c.translate(-x0, -y0); draw(c); }), x0, y0, x1 - x0, y1 - y0);
+  }
+  return { globe, horizon, paint, view };
+})();
+  /* END shared Earth */
   const TAU = Math.PI * 2, INK = '#0a101d', DARK = '#0b1220', EDGE = '#f1f5fb', STEEL = '#aebacb', IRON = '#5d6b82', SKIN = '#e8b98f', FONT = '"Hanken Grotesk",system-ui,sans-serif';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
   const sd = i => { const q = Math.sin(i * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
@@ -1109,10 +1230,158 @@ window.PotdArt = (() => {
     c.restore(); return { bl, br, P };
   }
 
+  /* ================= the cliff: Mount Li's rock from muon-game.js (the muon race game, improved Dec 29), cut down to a cliff. The rock in light and dark
+     planes between jagged folds, facets turned to or from the light, tilted layers, cracks, grassy ledges with firs, loose stones at the foot; and the
+     projectile page's grass brow hanging over the top edge (projectile-motion.html, brow). The face is lit, each plane behind it darker or lighter in turn ================= */
+  const Cliff = (() => {
+    const ROCK = ['#7185a6', '#52647f', '#647797', '#46566f', '#56688a'], SEAM = '#3a4860', MINK = '#141d2b';
+    /* the face's steps back into the rock, as parts of o.jag (muon-game.js EDGE, divided by 9) */
+    const JAG = [2, 7, 1, 9, 5, -2, 6, 8, 1, 7, 3, -1, 8, 4, 9, 1, 5, -2, 4].map(v => v / 9);
+    const shape = (c, q, fill, ink, w = 1.4) => { path(c, q, true); if (fill) { c.fillStyle = fill; c.fill(); } if (ink) { c.strokeStyle = ink; c.lineWidth = w; c.lineJoin = 'round'; c.stroke(); } };
+    const line = (c, q, col, lw) => { path(c, q); c.strokeStyle = col; c.lineWidth = lw; c.lineCap = c.lineJoin = 'round'; c.stroke(); };
+    const art = (c, list, e) => { c.lineJoin = c.lineCap = 'round'; for (const [d, fill, col, w] of list) { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (col) { c.strokeStyle = col; c.lineWidth = w || e; c.stroke(p); } } };
+    /* a small mountain fir with three skirts, light on the left (muon-game.js fir, without its snow) */
+    const fir = (c, a, b, k) => { c.save(); c.translate(a, b); c.scale(k, k); art(c, [['M-1.8 0V-7H1.8V0Z', '#5a4030', MINK], ['M0 -37L6 -26.5L4 -26.8L9 -16.8L6.5 -17.2L11 -5.5Q0 -2.5 -11 -5.5L-6.5 -17.2L-9 -16.8L-4 -26.8L-6 -26.5Z', '#2f6f52', MINK], ['M0 -34.5L-4.5 -27.5L-2.5 -27.8L-7 -18L-4.5 -18.4L-9 -6.5Q-5 -5 -2 -4.8Q-4 -18 0 -34.5Z', '#4a9068']], 1.3); c.restore(); };
+    /* a loose stone sitting on row b (muon-game.js stone) */
+    const stone = (c, a, b, r) => { shape(c, [[a - r * 1.25, b], [a - r, b - r * 0.75], [a - r * 0.2, b - r * 1.1], [a + r * 0.8, b - r * 0.7], [a + r * 1.2, b]], '#54667f', MINK, 1.2); shape(c, [[a - r, b - r * 0.7], [a - r * 0.2, b - r * 1.02], [a + r * 0.1, b - r * 0.5], [a - r * 0.7, b - r * 0.35]], '#8194b4'); };
+    /* a grassy step in the rock from a to b: what stands on it stands on row y. The back edge is above that row, the lip below; under the lip the rock
+       falls back into the wall (muon-game.js ledge, grass kind). firs: true puts two firs on it */
+    function ledge(c, a, b, y, m, firs, q, sd) {
+      const n = Math.max(4, Math.round((b - a) / (12 * m))), back = [], lip = [], foot = [], shd = [];
+      for (let i = 0; i <= n; i++) { const g = i === 0 || i === n ? 0 : i === 1 || i === n - 1 ? 0.75 : 1, p = mix(a, b, i / n), r = s => sd(q + i + s); back.push([p, y - (2.2 + 2 * r(0)) * m * g]); lip.push([p + (g ? (r(20) - 0.5) * 5 * m : 0), y + (2.2 + 2 * r(9)) * m * g + (g ? 0 : 0.6 * m)]); foot.push([p + (g ? (r(31) - 0.35) * 7 * m : 0), y + (g ? 6 + (i % 2 ? 9 : 3) * r(40) + 4 * g : 1.5) * m]); shd.push([p + (g ? 5 * m : 0), foot[i][1] + (g ? 4 + 5 * r(50) : 0) * m]); }
+      const rev = q => q.slice().reverse();
+      shape(c, [...lip, ...rev(shd)], 'rgba(30,40,60,.42)'); shape(c, [...lip, ...rev(foot)], '#8596b4');
+      for (let i = 1; i < n; i++) shape(c, [lip[i], lip[i + 1], foot[i + 1], [mix(foot[i][0], foot[i + 1][0], 0.35), foot[i][1]]], i % 2 ? '#5f7190' : '#71839f');
+      shape(c, [...back, ...rev(lip)], '#5f8f69'); shape(c, [...back.map(([p, r]) => [p, r + 0.4 * m]), ...rev(back.map(([p, r]) => [p, (r + y) / 2 + 0.6 * m]))], '#4d7a5b'); line(c, lip, MINK, 1.3);
+      if (firs) { const p = mix(a, b, 0.68); fir(c, p, y + 0.2 * m, 0.72 * m); fir(c, p + 9 * m, y + 1.2 * m, 0.48 * m); }
+      for (let i = 0; i < n + 2; i++) { const p = mix(a, b, (i + 0.7) / (n + 2.4)) + 3 * m * (sd(q + i + 90) - 0.5), h = (4 + 3.4 * sd(q + i + 95)) * m, r = y + 2.4 * m; if (sd(q + i + 100) < 0.3) continue; for (const [col, lw] of [[MINK, 2.8], ['#8fc58a', 1.4]]) { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath(); for (const s of [-1, 0, 1]) { c.moveTo(p, r); c.lineTo(p + s * 2.6 * m, r - h * (s ? 0.7 : 1)); } c.stroke(); } }
+    }
+    /* the grass on top, hanging a little over its edge (projectile-motion.html brow), from x a to b at row y */
+    function brow(c, a, b, y) { c.save(); c.translate(0, y); c.fillStyle = '#2c6b40'; c.beginPath(); c.moveTo(a, -1); for (let q = a, i = 0; q <= b; q += 6, i++) c.lineTo(Math.min(q, b), 6.5 + 2.4 * Math.sin(i * 2.1) + 1.8 * sd(i + 20)); c.lineTo(b, -1); c.closePath(); c.fill(); c.strokeStyle = '#163722'; c.lineWidth = 1.2; c.stroke(); c.fillStyle = '#3c8a55'; c.fillRect(a, -0.5, b - a, 3.6); seg(c, [[a, 0], [b, 0]], '#7ccf90', 2.8); for (const [col, m] of [['#4f9f66', 0], ['#7ccf90', 1]]) { c.strokeStyle = col; c.lineWidth = 1.25; c.beginPath(); for (let q = a + 3 + m * 4, i = 0; q < b - 2; q += 7 + 6 * sd(i + 90 * m), i++) { const h = 5 * (0.55 + 0.6 * sd(i + 13 + m * 5)); for (const d of i % 4 ? [0.6] : [-1.6, 0, 1.9]) { c.moveTo(q, 0); c.lineTo(q + d * 1.1, -h); } } c.stroke(); } c.restore(); }
+
+    return function cliff(c, o) {
+      const x0 = o.x, top = o.top, foot = o.foot, dir = o.dir || 1, h = foot - top, m = o.m ?? clamp(h / 200, 0.55, 1.2), s0 = (o.seed || 0) * 17;
+      const r = i => sd(i + s0), X = u => x0 - dir * u, wid = Math.abs(o.to - x0), jag = o.jag ?? Math.min(9 * m, wid * 0.22), water = o.ground === 'water';
+      const low = water ? Math.max(o.bottom ?? foot + 40, foot + 4) : foot + 2 * m;
+      /* the open face, from the top corner (exactly at x, so a launch point or a wall's plane stays put) down to the foot */
+      const n = Math.max(5, Math.round(h / (24 * m))), face = [[X(0), top]];
+      for (let i = 1; i <= n; i++) { const f = i === n ? 1 : (i + (r(i + 3) - 0.5) * 0.5) / n, j = JAG[(i + (o.seed || 0) * 5) % JAG.length]; face.push([X(i === 1 ? Math.abs(j) * jag * 0.35 : j * jag), top + h * f]); }
+      if (water) face.push([X(JAG[(n + 1) % JAG.length] * jag), low]); else face.push([X((x0 - face[n][0]) * dir - 2 * m), low]);
+      const far = wid + 12, body = [...face, [X(far), low], [X(far), top]];
+      c.save(); c.lineJoin = c.lineCap = 'round'; shape(c, body, ROCK[4]); c.clip();
+      /* the planes, one between each fold and the next. Folds zigzag down the rock: a ridge, then a gully */
+      const nb = clamp(Math.round(wid / (34 * m)), 2, 9), bw = wid / nb, rs = 30 * m, rows = []; for (let y = top - rs * 0.4; y < low + rs; y += rs) rows.push(y); const last = rows.length - 1;
+      const fold = (f, i) => f <= 0 ? -24 - jag : f >= nb ? far + 8 : f * bw + (i % 2 ? 0.26 : -0.2) * bw * (0.6 + 0.8 * r(f * 13 + i)) * (f % 2 ? 1 : -1);
+      const col = f => f === 0 ? ROCK[0] : ROCK[1 + (f - 1) % 4];
+      for (let f = 0; f < nb; f++) shape(c, [...rows.map((y, i) => [X(fold(f, i)), y]), ...rows.map((_, i) => [X(fold(f + 1, last - i)), rows[last - i]])], col(f));
+      /* facets: here and there a corner of a plane turns a little more to the light, or away from it */
+      for (let f = 0; f < nb - 1; f++) for (let i = 1; i < last; i++) { if (r(f * 11 + i + 200) < 0.3) continue; const out = (fold(f + 1, i) > fold(f + 1, i - 1)) === (f % 2 === 0), a = fold(f, i) + (f ? 0 : jag + 6 * m), b = fold(f + 1, i), dk = (f % 2) === 1;
+        shape(c, [[X(b), rows[i]], [X(fold(f + 1, i - 1)), rows[i - 1]], [X(mix(a, b, out ? 0.45 : 0.6)), mix(rows[i - 1], rows[i], 0.62)]], dk ? '#3f4e68' : f ? '#7083a4' : '#8194b4');
+        shape(c, [[X(b), rows[i]], [X(fold(f + 1, i + 1)), rows[i + 1]], [X(mix(a, b, 0.5)), mix(rows[i], rows[i + 1], 0.4)]], dk ? '#5b6d8a' : f ? '#5a6c8c' : '#667a9b'); }
+      /* layers in the rock, all tilted the same way, broken off at the folds */
+      const nL = clamp(Math.round(wid * h / (2600 * m * m)), 3, 22); for (let i = 0; i < nL; i++) { const y = top + 14 * m + (h - 20 * m) * r(i * 3 + 300), u = jag + (wid - jag) * r(i * 3 + 301), L = (14 + 16 * r(i + 340)) * m; line(c, [[X(u), y], [X(u + L * 0.55), y + 3 * m], [X(u + L), y + (2 + 3 * r(i + 360)) * m]], 'rgba(40,52,74,.42)', 1.3 * m); }
+      /* cracks */
+      const nC = clamp(Math.round(wid * h / (5200 * m * m)), 2, 9); for (let i = 0; i < nC; i++) { const u0 = jag + 4 * m + (wid - jag - 8 * m) * r(i * 5 + 400), Ly = (36 + 34 * r(i * 5 + 401)) * m, y0 = top + 12 * m + Math.max(0, h - Ly - 18 * m) * r(i * 5 + 402), s = i % 2 ? -1 : 1, Lx = 260 * m;
+        const p = [[0, 0], [0.012, 0.12], [-0.006, 0.25], [0.02, 0.42], [0.012, 0.55], [0.035, 0.75], [0.03, 1]].map(([u, v]) => [X(u0 + s * u * Lx), y0 + v * Ly]); line(c, p.slice(0, 5), SEAM, 1.9 * m); line(c, p.slice(4), SEAM, 1.1 * m); if (Ly > 52 * m) line(c, [p[3], [X(u0 + s * 0.05 * Lx), y0 + 0.52 * Ly], [X(u0 + s * 0.058 * Lx), y0 + 0.64 * Ly]], SEAM, 1.1 * m); }
+      /* the face catches the light: a pale band just inside its edge */
+      c.globalAlpha = 0.35; line(c, face, '#9fb0cb', 5 * m); c.globalAlpha = 1;
+      /* under water the rock goes dim, in the river's own colour */
+      if (water) { c.fillStyle = 'rgba(31,71,114,.78)'; c.fillRect(Math.min(X(-30), X(far)), foot, Math.abs(far + 30), low - foot + 40);
+        c.strokeStyle = 'rgba(190,220,255,.16)'; c.lineWidth = 1.3; for (let j = 0; j < 3; j++) { const y = foot + (8 + 14 * j) * m; if (y > low) break; for (let u = 6 + 17 * r(j + 700); u < far; u += 34 + 10 * r(j + u)) { c.beginPath(); c.moveTo(X(u), y); c.quadraticCurveTo(X(u + 5), y - 2, X(u + 10 + 2 * j), y); c.stroke(); } } }
+      c.restore(); shape(c, body, null, MINK, 1.5);
+      /* ledges with grass, some with firs: kept inside the rock, away from the face and from the grass on top */
+      const lw0 = clamp(wid * 0.45, 16 * m, 70 * m), room = wid - jag - 6 * m, ledges = [];
+      const want = o.ledges ?? clamp(Math.floor(h / (75 * m)), 1, 3), at = [0.34, 0.66, 0.5];
+      if (room >= 16 * m) for (let i = 0; i < want; i++) { const w = Math.min(lw0, room), u = jag + 4 * m + Math.max(0, room - w - 2 * m) * r(i * 7 + 500), y = top + h * (at[i] + (r(i + 510) - 0.5) * 0.1), a = Math.min(X(u), X(u + w)), b = Math.max(X(u), X(u + w)); ledge(c, a, b, y, m, w > 34 * m && i % 2 === 0, i * 7 + 3 + s0, r); ledges.push([a, b, y]); }
+      /* the foot: stones on the waterline and a ripple, or a grassy skirt with stones that runs out onto the ground */
+      if (water) { for (const [u, k] of [[-10, 6], [3, 4.5], [14, 7.5], [27, 4.8], [40, 6]]) if (u < wid) stone(c, X(u * m), foot + 1.5 * m, k * m);
+        c.fillStyle = 'rgba(31,71,114,.55)'; c.fillRect(Math.min(X(-22 * m), X(52 * m)), foot + 1.5 * m, 74 * m, 4 * m);
+        c.strokeStyle = 'rgba(214,236,255,.55)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X(-34 * m), foot + 1.6 * m); c.quadraticCurveTo(X(-8 * m), foot + 0.6 * m, X(18 * m), foot + 1.6 * m); c.stroke(); }
+      else if (o.ground !== 'none') { const out = 16 * m, q = []; for (let i = 0, N = 12; i <= N; i++) { const u = mix(-out, far, i / N), lift = u < 0 ? (1 + u / out) * 5 * m : (5 + 3 * r(i + 600)) * m; q.push([X(u), foot + 1 - lift]); }
+        shape(c, [[X(-out - 2), foot + 3], ...q, [X(far), foot + 3]], '#2c6b40'); line(c, q, '#163722', 1.2);
+        for (const [u, k] of [[-11, 4.2], [-3, 6], [9, 3.8], [22, 5.4], [36, 4.4]]) if (u * m < wid) stone(c, X(u * m), foot + 2 + (u < 0 ? 0 : -2 * m), k * m);
+        for (const [col, w] of [['#4f9f66', 1.2], ['#7ccf90', 1.3]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = 1; i < q.length - 1; i++) { const [p, y] = q[i]; for (const d of [-1.6, 0, 1.9]) { c.moveTo(p + d * 2, y + 1); c.lineTo(p + d * 3, y - (4 + 2 * r(i + 620)) * m); } } c.stroke(); } }
+      /* the grass on top follows the edge and droops a little over the corner */
+      if (o.grass !== false) { const e = X(-1.5 * m), f0 = X(far); brow(c, Math.min(e, f0), Math.max(e, f0), top); shape(c, [[X(-1.5 * m), top + 2], [X(-1 * m), top + 7 * m], [X(1.6 * m), top + 11 * m], [X(3.6 * m), top + 8 * m], [X(6 * m), top + 12 * m], [X(8.5 * m), top + 6 * m]], '#2c6b40', '#163722', 1.1); }
+      return { face, ledges, m };
+    };
+  })();
+
+  /* ================= a person pushing or pulling, side view: third-law.html's skater rig (Drillis and Contini lengths for a 1.70 m person; the trunk leans
+     about the hip, elbows and knees bend by two-bone IK so limbs never stretch), drawn with People.limb, People.head and People.grip ================= */
+  const Pusher = (() => {
+    const UP = 0.316, FORE = 0.25, THIGH = 0.416, SHIN = 0.418, TRUNK = 0.49, AN = 0.1, RAD = Math.PI / 180;
+    /* two-bone joint in a y-up frame (metres): from a toward b, bones p then q, s = 1 bends anticlockwise of the line, -1 clockwise */
+    const joint = (a, b, p, q, s) => { const dx = b[0] - a[0], dy = b[1] - a[1], r = Math.max(1e-4, Math.min(Math.hypot(dx, dy), p + q - 1e-4)), th = Math.atan2(dy, dx) + s * Math.acos(clamp((p * p + r * r - q * q) / (2 * p * r), -1, 1)); return [a[0] + p * Math.cos(th), a[1] + p * Math.sin(th)]; };
+    const rot = (p, c0, a) => { const dx = p[0] - c0[0], dy = p[1] - c0[1]; return [c0[0] + dx * Math.cos(a) - dy * Math.sin(a), c0[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    /* People.stand's side shoe, in metres from the ankle's place on the floor; HEEL and TOE are the two ends that can stay on the floor */
+    const SHOE = [[-0.065, 0.003], [-0.078, 0.085], [0.051, 0.099], [0.167, 0.078, 0.163, 0.003]], HEEL = [-0.07, 0.003], TOE = [0.16, 0.003];
+    return function pusher(c, o = {}) {
+      const P = typeof People !== 'undefined' ? People : null; if (!P) return null;
+      const { EDGE, SKIN, limb } = P, d = o.dir || 1, sc = (o.h || 1.7) / 1.7, m = o.k * sc, x0 = o.x, y0 = o.y, look = o.look || {};
+      const top = look.top || '#22b8f0', far = look.far || shade(top, -0.3), pants = look.pants || '#3a4b68', farPants = look.farPants || shade(pants, -0.3), shoe = look.shoe || '#1b2233', farShoe = look.farShoe || shade(shoe, -0.25);
+      const e = clamp(1.7 * m * 0.016, 1.1, 1.8), S = q => [x0 + d * q[0] * m, y0 - q[1] * m], B = p => [d * (p[0] - x0) / m, (y0 - p[1]) / m];
+      const L = (o.lean || 0) * RAD, strain = clamp(o.strain || 0, 0, 1);
+      /* the feet: {x: px of the ankle when the foot is flat, tilt: rad, > 0 heel up on the toes, < 0 toes up on the heel} */
+      const feet = (o.feet || [{ x: x0 + d * 0.08 * m }, { x: x0 - d * 0.1 * m }]).map(f => { const ax = B([f.x, y0])[0], t = f.tilt || 0, piv = t > 0 ? [ax + TOE[0], TOE[1]] : [ax + HEEL[0], HEEL[1]], R = q => rot([ax + q[0], q[1]], piv, -t);
+        return { ank: R([0, AN]), R, ax }; });
+      /* the hands: null hangs the arm, else { at: [px, py], kind: 'flat' (palm flat on a wall facing the person, fingers up) | 'grip' (round a rope or handle), turn: the rope's angle (px, rad), w: its thickness px } */
+      const hands = (o.hands || [null, null]).map(h => h && Object.assign({}, h, { B: B(h.at) }));
+      const wristOf = (h, sh) => { if (h.kind === 'grip') { const s = 0.085 * m, dx = h.at[0] - S(sh)[0], dy = h.at[1] - S(sh)[1], l = Math.hypot(dx, dy) || 1; return B([h.at[0] - dx / l * 0.75 * s, h.at[1] - dy / l * 0.75 * s]); } return h.kind === 'ball' ? h.B : [h.B[0] - 0.03, h.B[1]]; };
+      let hip = [0, 0.915 - (o.drop || 0)], sh = null;
+      const shoulder = () => [hip[0] + TRUNK * Math.sin(L), hip[1] + TRUNK * Math.cos(L)];
+      for (let n = 0; n < 4; n++) {
+        sh = shoulder();
+        /* hands out of reach: the body moves toward them (o.follow false lets the arm stretch out and the hand come away instead) */
+        if (o.follow !== false) for (const h of hands) { if (!h) continue; const w = wristOf(h, sh), R = UP + FORE - 0.012, dx = w[0] - sh[0], dy = w[1] - sh[1], l = Math.hypot(dx, dy); if (l > R) { hip[0] += dx * (1 - R / l); hip[1] += dy * (1 - R / l); sh = shoulder(); } }
+        /* feet out of reach of the hip: the hip comes down */
+        for (const f of feet) { const R = THIGH + SHIN - 0.01, dx = f.ank[0] - hip[0]; if (Math.hypot(dx, f.ank[1] - hip[1]) > R && Math.abs(dx) < R) hip[1] = f.ank[1] + Math.sqrt(R * R - dx * dx); }
+      }
+      sh = shoulder();
+      const hd = [sh[0] + 0.21 * Math.sin(L * 0.6) + 0.02 + 0.03 * strain, sh[1] + 0.225 - 0.02 * strain], hr = 0.14 * m;
+      const arm = (h, col, near) => {
+        let w, el;
+        const t = h ? wristOf(h, sh) : [sh[0] + 0.03 - 0.1 * Math.sin(L), sh[1] - 0.54]; el = joint(sh, t, UP, FORE, h ? h.elbow || -1 : -1);
+        { const l = Math.hypot(t[0] - el[0], t[1] - el[1]) || 1; w = [el[0] + FORE * (t[0] - el[0]) / l, el[1] + FORE * (t[1] - el[1]) / l]; }
+        const cuff = [el[0] + (w[0] - el[0]) * 0.8, el[1] + (w[1] - el[1]) * 0.8], Wp = S(w), Ep = S(el), to = Math.atan2(Wp[1] - Ep[1], Wp[0] - Ep[0]);
+        limb(c, [Ep, Wp], 0.075 * m, 0.06 * m, SKIN, EDGE, e);
+        if (!h || h.kind === 'ball') disc(c, ...Wp, 0.045 * m, SKIN, EDGE, e);
+        else if (h.kind === 'grip') P.hold(c, { wrist: Wp, to, s: 0.085 * m, kind: 'pole', view: 'back', w: h.w || 0.03 * m, turn: h.turn ?? to - Math.PI / 2, at: h.at, e }, () => {});
+        else { /* the palm flat on the wall, fingers up along it, the thumb at its foot */
+          const px = h.at[0] - d * 0.024 * m, b0 = [px, Wp[1] + 0.01 * m], tp = h.top !== undefined && h.top > Wp[1] - 0.15 * m ? h.top : null;
+          /* where the face ends below the fingertips (h.top: the px row of its top edge), the fingers curl over the edge onto the top */
+          const b1 = tp === null ? [[px, Wp[1] - 0.08 * m], [px, Wp[1] - 0.15 * m]] : [[px, tp - 0.016 * m], [h.at[0] + d * 0.055 * m, tp - 0.016 * m]];
+          limb(c, [Wp, b0], 0.06 * m, 0.06 * m, SKIN, EDGE, e); limb(c, [b0, ...b1], 0.05 * m, 0.034 * m, SKIN, EDGE, e);
+          if (near) { limb(c, [[px - d * 0.006 * m, Wp[1] - 0.005 * m], [px + d * 0.004 * m, Wp[1] - 0.06 * m]], 0.026 * m, 0.02 * m, SKIN, EDGE, Math.max(0.8, e * 0.6)); if (m > 70) seg(c, [[px - d * 0.004 * m, Wp[1] - 0.1 * m], [px - d * 0.004 * m, Wp[1] - 0.135 * m]], 'rgba(96,52,24,.6)', Math.max(0.6, m * 0.005)); }
+          seg(c, [[h.at[0], Wp[1] + 0.012 * m], [h.at[0], tp === null ? Wp[1] - 0.16 * m : tp]], 'rgba(10,16,29,.35)', 1); }
+        limb(c, [S(sh), Ep, S(cuff)], 0.115 * m, 0.08 * m, col, EDGE, e);
+        return Wp;
+      };
+      const leg = (f, col, sh2) => {
+        const kn = joint(hip, f.ank, THIGH, SHIN, 1); c.lineJoin = 'round';
+        path(c, SHOE.map(q => q.length === 4 ? [...S(f.R([q[0], q[1]])), ...S(f.R([q[2], q[3]]))] : S(f.R(q))), true); c.strokeStyle = EDGE; c.lineWidth = e * 2; c.stroke(); c.fillStyle = sh2; c.fill();
+        if (m > 70) seg(c, [S(f.R([-0.062, 0.017])), S(f.R([0.153, 0.017]))], '#141b29', Math.max(1, 0.012 * m));
+        limb(c, [S(hip), S(kn), S(f.ank)], 0.16 * m, 0.105 * m, col, EDGE, e);
+      };
+      const H = [];
+      H[1] = arm(hands[1], far, false); leg(feet[1], farPants, farShoe); leg(feet[0], pants, shoe);
+      if (look.long) { const k2 = hr / 0.146 / m, Q = q => S([hd[0] + q[0] * k2, hd[1] + q[1] * k2]); path(c, [Q([0.014, 0.182]), [...Q([-0.224, 0.19]), ...Q([-0.211, -0.031])], [...Q([-0.216, -0.2]), ...Q([-0.165, -0.277])], [...Q([-0.071, -0.269]), ...Q([-0.054, -0.133])]], true); c.strokeStyle = EDGE; c.lineWidth = e * 2; c.stroke(); c.fillStyle = look.hair || '#7a4a24'; c.fill(); }
+      { /* the trunk: neck, collar and top along the leaning axis (third-law.html) */
+        const u = [Math.sin(L), Math.cos(L)], v = [u[1], -u[0]], at = (a, s) => S([hip[0] + u[0] * a + v[0] * s, hip[1] + u[1] * a + v[1] * s]), T = TRUNK;
+        const body = (q, col) => { path(c, q.map(p => p.length === 4 ? [...at(p[0], p[1]), ...at(p[2], p[3])] : at(...p)), true); c.fillStyle = col; c.fill(); c.strokeStyle = EDGE; c.lineWidth = e; c.lineJoin = 'round'; c.stroke(); };
+        body([[T - 0.02, -0.045], [T + 0.13, -0.035], [T + 0.13, 0.055], [T - 0.02, 0.055]], SKIN); body([[T - 0.02, -0.058], [T + 0.06, -0.052], [T + 0.06, 0.066], [T - 0.02, 0.07]], look.neck || shade(top, -0.3));
+        body([[-0.07, -0.09], [T * 0.5, -0.095], [T - 0.02, -0.1], [T + 0.04, -0.094, T + 0.045, -0.046], [T + 0.045, 0.046], [T + 0.03, 0.094, T - 0.04, 0.1], [T * 0.5, 0.1], [-0.07, 0.092]], top);
+        if (m > 70) seg(c, [at(0.02, -0.088), at(0.02, 0.088)], shade(top, -0.4), Math.max(1, 0.011 * m)); }
+      P.head(c, ...S(hd), hr, d, Object.assign({ hair: look.hair, smile: strain > 0.3 ? 0 : undefined }, look.head || {}, look.mood && strain <= 0.3 ? { mood: look.mood } : {}));
+      H[0] = arm(hands[0], top, true);
+      return { hip: S(hip), sh: S(sh), head: S(hd), hands: H, m };
+    };
+  })();
+
   return {
-    TAU, INK, EDGE, shade, path, seg, poly, disc, rbox, heat,
+    TAU, INK, EDGE, shade, path, seg, poly, disc, rbox, heat, cliff: Cliff, pusher: Pusher,
     car, pickup, truck, van, bus, rearCar, topCar, coach, loco, wagon, wheel: Carts.wheel,
-    plane, jet, planeTop, boatTop, satellite: Things.satellite, earth: Things.earth, ship: Things.ship,
+    plane, jet, planeTop, boatTop, satellite: Things.satellite, earth: (c, x, y, r, o) => EarthKit.globe(c, x, y, r, o), earthHorizon: (c, cx, cy, R, o) => EarthKit.horizon(c, cx, cy, R, o), ship: Things.ship,
     skydiver, canopy,
     cart, books: Carts.books, hanger: Carts.hanger, table: Carts.table, gclamp: Carts.gclamp, pulley: Carts.pulley, hand: Carts.hand, tube: Carts.tube, coaster: Carts.coaster,
     crate, block, book, ramp, spring, stand, airTrack, springScale, elevator, sled,

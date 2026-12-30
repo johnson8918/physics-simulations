@@ -7,7 +7,7 @@
   const GM = 3.986e5, R = 6371, RO = 2 * R, V = Math.sqrt(GM / RO), TT = Math.PI * RO / V, DT = 1200, GG = 9.81 / 4, MS = [1500, 500], A0 = [115, 65].map(d => d * Math.PI / 180), YE = '#ffd60a', CY = '#22b8f0', COL = [CY, YE], OR = '#ff9f43';
   const K = Potd.kit;
   const stars = (c, W, H, n = 44) => { for (let i = 0; i < n; i++) K.disc(c, W * K.sd(i + 3.1), H * K.sd(i + 71.7), 0.7 + 0.7 * K.sd(i + 5.5), `rgba(225,234,255,${0.16 + 0.3 * K.sd(i + 19.3)})`); };
-  const earth = (c, x, y, r) => window.PotdArt.earth(c, x, y, r); /* the demos' Earth (things.js): continents, ice caps, a pale rim */
+  const earth = (c, x, y, r) => window.PotdArt.earth(c, x, y, r); /* the site's shared detailed Earth (earth.js) */
   /* PotdArt's satellite (things.js): gold-foil bus, two blue solar wings, a dish that faces Earth; the bus takes the puzzle's colour. About 5.5 s across */
   const sat = (c, x, y, s, col, a = 0, al = 1) => { const A = window.PotdArt, u = s * 0.13; c.save(); c.globalAlpha *= al; A.satellite(c, x, y, a, u);
     c.translate(x, y); c.rotate(a); c.scale(u, u); A.rbox(c, -5.5, -6.5, 11, 13, 1.5, col, A.EDGE, 1.3 / Math.min(1, u)); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(-4, -5, 2, 10); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(-5, 2.5, 10, 3.5); c.restore(); };

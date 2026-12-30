@@ -9,7 +9,7 @@
   const rr = t => (R32 + 1.5 * S2 * t) ** (2 / 3) / R, vv = t => Math.sqrt(2 * GM / (rr(t) * R)) / 1000;
   const K = Potd.kit;
   const stars = (c, W, H, n = 44) => { for (let i = 0; i < n; i++) K.disc(c, W * K.sd(i + 3.1), H * K.sd(i + 71.7), 0.7 + 0.7 * K.sd(i + 5.5), `rgba(225,234,255,${0.16 + 0.3 * K.sd(i + 19.3)})`); };
-  const earth = (c, x, y, r) => window.PotdArt.earth(c, x, y, r); /* the demos' Earth (things.js): continents, ice caps, a pale rim */
+  const earth = (c, x, y, r) => window.PotdArt.earth(c, x, y, r); /* the site's shared detailed Earth (earth.js) */
   const sub = (c, E, m, s, x, y, o = {}) => { const fs = o.s || (E.nar ? 13 : 15), f2 = Math.max(12, Math.round(fs * 0.8)), wd = (z, q) => (c.font = `800 ${z}px "Hanken Grotesk",system-ui`, c.measureText(q).width), w1 = wd(fs, m), w2 = s ? wd(f2, s) + 1 : 0, l = o.a === 'left' ? x : x - (w1 + w2) / 2; K.txt(c, E, m, l, y, { s: fs, w: 800, c: o.c }); if (s) K.txt(c, E, s, l + w1 + 1, y + fs * 0.34, { s: f2, w: 800, c: o.c }); };
   Potd.add({
     id: 'sph4u-06-escape-speed', course: 'SPH4U', ch: 6, diff: 4, title: 'Leaving at escape speed',

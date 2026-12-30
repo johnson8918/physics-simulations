@@ -8,12 +8,7 @@
   const R = 6371, RO = 6771, V = 7.67, TT = 360, GS = 9.81, GI = GS * (R / RO) ** 2, OR = '#ff9f43';
   const K = Potd.kit;
   const stars = (c, W, H, n = 44) => { for (let i = 0; i < n; i++) K.disc(c, W * K.sd(i + 3.1), H * K.sd(i + 71.7), 0.7 + 0.7 * K.sd(i + 5.5), `rgba(225,234,255,${0.16 + 0.3 * K.sd(i + 19.3)})`); };
-  const LAND = [[[-0.45, -0.28, 0.22, 0.13, 0.4], [-0.3, -0.4, 0.14, 0.09, 0], [-0.52, -0.1, 0.1, 0.12, 0.3]], [[-0.22, 0.2, 0.1, 0.19, -0.3], [-0.15, 0.42, 0.06, 0.12, -0.2]], [[0.28, -0.2, 0.2, 0.1, 0.1], [0.45, -0.32, 0.17, 0.09, 0], [0.25, 0.05, 0.12, 0.16, 0.2], [0.3, 0.27, 0.07, 0.1, 0]], [[0.6, 0.42, 0.1, 0.07, 0]]];
-  /* Earth, drawn flat: ocean, continents made of overlapping shapes with one outline, an edge line */
-  const earth = (c, x, y, r, land = LAND) => { K.disc(c, x, y, r, '#2c64a0'); c.save(); c.beginPath(); c.arc(x, y, r, 0, K.TAU); c.clip();
-    const all = land.flat(), sh = ([a, b, rx, ry, q]) => { c.beginPath(); c.ellipse(x + a * r, y + b * r, rx * r, ry * r, q, 0, K.TAU); };
-    c.strokeStyle = '#2f7a48'; c.lineWidth = 2.6; for (const e of all) { sh(e); c.stroke(); } c.fillStyle = '#4b9a62'; for (const e of all) { sh(e); c.fill(); }
-    c.restore(); K.disc(c, x, y, r, null, '#9fc4ea', 1.6); };
+  const earth = (c, x, y, r) => window.PotdArt.earthHorizon(c, x, y, r); /* the site's shared detailed Earth (earth.js), seen as a horizon */
   /* the station, about s px across, turned by a (rad) */
   const station = (c, x, y, s, a = 0, al = 1) => { const A = window.PotdArt, IN = A.INK, lw = Math.max(0.8, s / 32);
     /* drawn in the demos' flat style: a grey truss, four pairs of gold solar wings with cell lines, white radiators, and white pressurized modules with bands */
@@ -37,7 +32,7 @@
     setup(E) { E.s = E.nar ? 22 : 32; E.ga = E.nar ? 4.2 : 5.4; },
     still(c, E) {
       const { W, H, X, Y, k, nar } = E; K.lab(c, E, { grid: false }); stars(c, W, H);
-      earth(c, X(0), Y(0), R * k, [[[-0.12, -0.935, 0.08, 0.03, 0.1], [-0.05, -0.91, 0.06, 0.035, -0.2], [-0.19, -0.92, 0.04, 0.03, 0.4]], [[0.3, -0.89, 0.1, 0.035, -0.3], [0.38, -0.85, 0.06, 0.045, -0.5], [0.24, -0.92, 0.05, 0.025, -0.2]], [[0.12, -0.975, 0.03, 0.01, 0]]]);
+      earth(c, X(0), Y(0), R * k);
       c.setLineDash([3, 6]); c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.4; c.beginPath(); c.arc(X(0), Y(0), RO * k, 0, K.TAU); c.stroke(); c.setLineDash([]);
       /* the height, 400 km */
       const x = X(-520); K.line(c, [[x, Y(R) - 1], [x, Y(RO) + 1]], '#cfd8e6', 1.4); K.line(c, [[x - 4, Y(RO)], [x + 4, Y(RO)]], '#cfd8e6', 1.4); K.txt(c, E, '400 km', x - 7, (Y(R) + Y(RO)) / 2 - 2, { a: 'right' });

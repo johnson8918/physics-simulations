@@ -6,14 +6,9 @@
    86 m past you, and a faint copy of the near echo at t = 1.25 s (also 86 m past you) sits on the other side for comparison. */
 {
   const V = 343, XL = -171.5, XR = 343, T = 2.25, GAP = 0.045, TOPW = 215;
+  /* a canyon wall: the shared PotdArt.cliff (the muon race game's rock), its face at xf, dir -1 for the left wall (rock to the left), 1 for the right */
   function wall(c, E, xf, dir) {
-    const K = E.K, { X, Y, W, k } = E, out = dir < 0 ? -12 : W + 12, ys = [0, 30, 64, 96, 132, 166, 196, TOPW];
-    const F = ys.map((y, i) => [X(xf - dir * (i % 2 ? 6 : 1) - dir * 5 * K.sd(i + (dir > 0 ? 9 : 2))), Y(y)]), body = [[out, Y(TOPW)], ...F.slice().reverse(), [out, Y(0) + 3]];
-    K.poly(c, body, '#56627a', K.INK, 1.6); c.save(); K.poly(c, body); c.clip();
-    for (let i = 0; i < F.length - 1; i++) { const [a, b] = F[i], [p, q] = F[i + 1], w = -dir * k * (14 + 8 * K.sd(i + 4)); K.poly(c, [[a, b], [p, q], [p + w, q], [a + w, b]], i % 2 ? '#65728a' : '#6e7c94'); if (i % 2 === 0) K.poly(c, [[a, b], [a + w * 1.6, b], [a + w * 0.6, b - k * 7]], '#8492a8'); }
-    c.strokeStyle = '#444f64'; c.lineWidth = 2; for (const [y, s0] of [[180, 1], [125, 2], [70, 3], [25, 4]]) { c.beginPath(); for (let x = Math.min(out, F[3][0]); x <= Math.max(out, F[3][0]); x += 6) c.lineTo(x, Y(y) + 2.2 * Math.sin(x / 23 + s0)); c.stroke(); }
-    c.restore(); K.poly(c, body, null, K.INK, 1.6);
-    const ex = F[F.length - 1][0], a = Math.min(out, ex), b = Math.max(out, ex); c.fillStyle = '#2c6b40'; c.fillRect(a, Y(TOPW) - 1, b - a, 6); K.grass(c, a, b, Y(TOPW));
+    const { X, Y, W } = E; PotdArt.cliff(c, { x: X(xf), top: Y(TOPW), foot: Y(0), dir: -dir, to: dir < 0 ? 0 : W, ground: 'grass', seed: dir < 0 ? 2 : 3 });
   }
   Potd.add({
     id: 'sph3u-10-canyon-echo', course: 'SPH3U', ch: 10, diff: 3, title: 'An echo from a farther wall',

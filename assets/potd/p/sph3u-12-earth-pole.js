@@ -54,7 +54,6 @@
 
   const R = 2.2, CY0 = -0.4, IN = 0.6;
   const dip = (x, y) => { const dx = x, dy = y - CY0, r = Math.hypot(dx, dy), ux = dx / r, uy = dy / r, md = -uy; return [3 * md * ux, 3 * md * uy + 1]; };
-  const LAND = [[[-0.78, 0.5], [-0.55, 0.78], [-0.2, 0.86], [-0.05, 0.62], [-0.28, 0.42], [-0.3, 0.12], [-0.5, -0.1], [-0.72, 0.1]], [[0.2, 0.5], [0.5, 0.62], [0.75, 0.45], [0.7, 0.15], [0.42, -0.05], [0.25, 0.18]], [[-0.25, -0.25], [0.02, -0.18], [0.12, -0.5], [-0.05, -0.8], [-0.3, -0.62]], [[0.45, -0.38], [0.72, -0.3], [0.7, -0.58], [0.48, -0.62]]];
   const SPOTS = [[-3.9, CY0], [3.9, CY0], [3.2, CY0 + 2.1], [-2.6, CY0 - 2.5], [2.6, CY0 - 2.5]];
   Potd.add({
     id: 'sph3u-12-earth-pole', course: 'SPH3U', ch: 12, diff: 4, title: 'Earth’s North Pole',
@@ -72,10 +71,8 @@
         for (let i = 0; i <= 40; i++) { const th = Math.PI - a0 - (Math.PI - 2 * a0) * i / 40, r = C * Math.sin(th) ** 2; pts.push([cx + s * r * Math.sin(th) * k, cy - r * Math.cos(th) * k]); }
         const n = Math.max(2, Math.round(pts.length * grow)), part = pts.slice(0, n); K.line(c, part, 'rgba(34,184,240,.7)', 1.8);
         if (grow > 0.55) { const [a, b] = pts[19], [p, w] = pts[21], ang = Math.atan2(w - b, p - a), m = [pts[20][0], pts[20][1]], h = nar ? 6 : 7; K.poly(c, [[m[0] + Math.cos(ang) * h, m[1] + Math.sin(ang) * h], [m[0] - Math.cos(ang) * h - Math.sin(ang) * h * 0.7, m[1] - Math.sin(ang) * h + Math.cos(ang) * h * 0.7], [m[0] - Math.cos(ang) * h + Math.sin(ang) * h * 0.7, m[1] - Math.sin(ang) * h - Math.cos(ang) * h * 0.7]], CY); } }
-      /* Earth: flat ocean, simple land, ice caps */
-      K.disc(c, cx, cy, rp, '#2a64a0'); c.save(); c.beginPath(); c.arc(cx, cy, rp, 0, K.TAU); c.clip();
-      for (const L of LAND) K.poly(c, L.map(([a, b]) => [cx + a * rp, cy - b * rp]), '#3f8a5a', '#1f4a33', 1.2);
-      for (const s of [-1, 1]) { c.fillStyle = '#e6eef7'; c.beginPath(); c.ellipse(cx, cy + s * rp, rp * 0.42, rp * 0.16, 0, 0, K.TAU); c.fill(); } c.restore(); K.disc(c, cx, cy, rp, null, K.EDGE, 1.8);
+      /* Earth: the site's shared detailed Earth (earth.js), the North Pole at the top (spin axis up the page) and Ottawa just inside its left edge, by the compass */
+      window.PotdArt.earth(c, cx, cy, rp, { lat: 0, lon: 10 });
       /* the magnet inside: unknown in the ask, then S at the top and N at the bottom */
       const ml = rp * 1.25, mw = nar ? 16 : 20; c.save(); c.globalAlpha = 0.92;
       if (q < 1) barMag(c, E, cx, cy, ml, mw, -Math.PI / 2, { sc: '#7b8798', nc: '#7b8798', n: q > 0.5 ? '' : '?', s: q > 0.5 ? '' : '?', a: 1 - q });

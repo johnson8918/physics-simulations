@@ -20,9 +20,8 @@
   }
   /* a dimension line between two pixel points with end ticks, and its label */
   function dim(c, E, a, b, s, o) { const K = E.K, [x1, y1] = a, [x2, y2] = b, vert = Math.abs(x2 - x1) < 1, t = 5; K.line(c, [a, b], '#b9c6da', 1.4); for (const [x, y] of [a, b]) K.line(c, vert ? [[x - t, y], [x + t, y]] : [[x, y - t], [x, y + t]], '#b9c6da', 1.4); K.txt(c, E, s, ...o.at, o); }
-  function earth(c, E) { const K = E.K, { X, Y, k } = E, cx = X(8), cy = Y(-34), R = 35.6 * k; c.save(); c.beginPath(); c.arc(cx, cy, R, 0, K.TAU); c.fillStyle = '#2f6fae'; c.fill(); c.clip();
-    c.fillStyle = '#3f9a5c'; for (const [u, w, h] of [[2.2, 2.6, 0.7], [7.6, 3.4, 0.9], [13.4, 2.2, 0.6]]) { c.beginPath(); c.ellipse(X(u), Y(1.55), w * k / 2, h * k, 0, 0, K.TAU); c.fill(); } c.restore();
-    c.beginPath(); c.arc(cx, cy, R, 0, K.TAU); c.strokeStyle = '#9fc4ea'; c.lineWidth = 1.6; c.stroke(); K.txt(c, E, 'Earth', X(8), Y(0.55), { a: 'center', c: '#dfe6f2', w: 600 }); }
+  /* Earth along the bottom: the site's shared detailed Earth (earth.js), its top at Y(1.6) */
+  function earth(c, E) { const K = E.K, { X, Y, k } = E; window.PotdArt.earthHorizon(c, X(8), Y(-34), 35.6 * k); K.txt(c, E, 'Earth', E.nar ? X(7.65) : X(9.25), E.nar ? Y(-0.25) : Y(1.05), { a: 'center', c: '#dfe6f2', w: 600 }); }
   Potd.add({
     id: 'sph4u-11-ship-length', course: 'SPH4U', ch: 11, diff: 2, title: 'What shrinks on a fast ship?',
     q: 'Seen from Earth, what shrinks?', lede: 'At rest the ship is 100 m long and 30 m tall, and it is about to pass Earth at 0.8c.',

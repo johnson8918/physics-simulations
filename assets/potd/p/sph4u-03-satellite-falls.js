@@ -9,7 +9,7 @@
   const pos = m => [RO * Math.cos(ang(m)), RO * Math.sin(ang(m))], straight = m => [RO * Math.cos(A0) + V * m * Math.sin(A0), RO * Math.sin(A0) - V * m * Math.cos(A0)];
   /* a space station in the style of the site's satellite (things.js), with more parts: a steel truss along the orbit, two solar wings on each end
      (blue cells with a lighter strip and a grid), white pressurised modules with shaded bands, and pale radiators */
-  function station(c, E, x, y, a, al = 1) { const s = E.nar ? 0.85 : 1.05, A = window.PotdArt; c.save(); c.globalAlpha *= al; c.translate(x, y); c.rotate(a); c.scale(s, s); c.lineJoin = 'round';
+  function station(c, E, x, y, a, al = 1) { const s = E.nar ? 0.68 : 0.92, A = window.PotdArt; c.save(); c.globalAlpha *= al; c.translate(x, y); c.rotate(a); c.scale(s, s); c.lineJoin = 'round';
     /* the truss */
     A.rbox(c, -27, -1.6, 54, 3.2, 0.8, '#aebacb', K.INK, 1); c.strokeStyle = '#5d6b82'; c.lineWidth = 0.7; c.beginPath(); for (let q = -26; q < 26; q += 3.2) { c.moveTo(q, -1.4); c.lineTo(q + 1.6, 1.4); c.lineTo(q + 3.2, -1.4); } c.stroke();
     /* solar wings: two on each side, above and below the truss */
@@ -33,15 +33,11 @@
       const { W, H, nar, k, X, Y } = E, [cx, cy] = E.P([0, 0]);
       K.lab(c, E, { grid: false });
       for (let i = 0; i < 70; i++) { const a = W * K.sd(i + 2), b = H * 0.75 * K.sd(i + 50); if (b < 36 && (a < 150 || a > W - 150)) continue; c.globalAlpha = 0.25 + 0.4 * K.sd(i + 9); K.disc(c, a, b, 0.6 + 0.8 * K.sd(i + 4), '#e9eef6'); } c.globalAlpha = 1;
-      /* Earth: ocean, a few flat land shapes, a thin line of air */
-      K.disc(c, cx, cy, (RE + 0.06) * k, 'rgba(140,200,255,.18)'); K.disc(c, cx, cy, RE * k, '#2f6fa8', K.INK, 1.6);
-      c.save(); c.beginPath(); c.arc(cx, cy, RE * k - 1, 0, K.TAU); c.clip();
-      const land = (a, r, n, sz) => { const q = a * Math.PI / 180, [x, y] = E.P([r * Math.cos(q), r * Math.sin(q)]); for (const [g, col] of [[1.2, '#2a6b40'], [0, '#3f8f5a']]) { c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * 2; i++) { const u = (K.sd(i + a) - 0.5) * 2.6 * sz, v = (K.sd(i + a + 30) - 0.5) * 1.0 * sz, rr = (0.15 + 0.13 * K.sd(i + a + 60)) * sz; c.moveTo(x + u * k + rr * k + g, y + v * k); c.arc(x + u * k, y + v * k, rr * k + g, 0, K.TAU); } c.fill(); } };
-      land(102, 5.95, 9, 1.0); land(72, 5.85, 8, 0.85); land(128, 5.7, 6, 0.8); land(55, 6.15, 5, 0.5); land(88, 6.25, 4, 0.35);
-      c.restore();
+      /* Earth: the site's shared detailed Earth (earth.js), seen as a horizon */
+      window.PotdArt.earthHorizon(c, cx, cy, RE * k);
       /* the orbit, to scale */
       c.setLineDash([4, 6]); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, RO * k, 0, K.TAU); c.stroke(); c.setLineDash([]);
-      K.txt(c, E, 'Earth', X(0), Y(4.6), { a: 'center' });
+      K.txt(c, E, 'Earth', X(-0.55), Y(4.1), { a: 'center' });
     },
     frame(c, E, S) {
       const { X, Y, P, k, nar, W } = E, go = S.st !== 'ask', m = mins(S.t), [cx, cy] = P([0, 0]), w = nar ? 2.5 : 3;

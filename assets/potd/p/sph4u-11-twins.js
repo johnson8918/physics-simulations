@@ -14,7 +14,7 @@
     /* the site's spaceship (PotdArt.ship, from things.js, as on the length contraction page): fins included it fills len by ht */
     c.save(); c.translate(x, y); c.scale(d, 1); PotdArt.ship(c, -0.01 * len, 0, len / 1.02, ht / 1.76, false, 0); c.restore();
   }
-  function earth(c, E, x, y, R) { window.PotdArt.earth(c, x, y, R); } /* the demos' Earth (things.js) */
+  function earth(c, E, x, y, R) { window.PotdArt.earth(c, x, y, R); } /* the site's shared detailed Earth (earth.js) */
   function star(c, E, x, y, R) { const K = E.K, p = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? R * 1.0 : R * 1.32; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } K.poly(c, p, '#ffcf5a', K.INK, 1.3); K.disc(c, x, y, R * 0.8, '#ffe39a', '#c98a1a', 1.2); }
   /* an age dial: a ring in the twin's colour and a hand that turns once a year */
   function dial(c, E, x, y, R, years, col, name) {

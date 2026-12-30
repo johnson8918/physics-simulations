@@ -1,7 +1,7 @@
 /* sph4u-02-sled-rope-up (puzzle of the day) */
 /* SPH4U Ch 2: a 10 kg loaded sled on the smooth ice of the frozen Rideau River is pulled by a rope angled up at 30°. How does the normal force compare with its weight?
    Numbers (no friction): F_g = 10 x 9.81 = 98.1 N. Rope F_T = 50 N at 30° above horizontal: up part 50 sin 30° = 25.0 N, forward part 50 cos 30° = 43.3 N.
-   Vertically a = 0, so F_N + 25.0 = 98.1 and F_N = 73.1 N (less than the weight). Forward a = 43.3 / 10 = 4.33 m/s^2: from 0.5 m/s, 2.7 m in 1.0 s. The skater glides along with it, holding the rope at 30°.
+   Vertically a = 0, so F_N + 25.0 = 98.1 and F_N = 73.1 N (less than the weight). Forward a = 43.3 / 10 = 4.33 m/s^2: from 0.5 m/s, 2.7 m in 1.0 s. The skater glides along with it, holding the rope at 30° and leaning into the tow (PotdArt.pusher).
    Free-body diagram (laptop): 0.6 px per N, so F_g 59 px, F_N 44 px, F_T 30 px; the dashed arrow is the rope's up part (15 px) stacked on F_N. */
 {
   const OR = '#ff9f43', G = 9.81, M = 10, FT = 50, TH = 30 * Math.PI / 180, FG = M * G, FN = FG - FT * Math.sin(TH), AC = FT * Math.cos(TH) / M, V0 = 0.5, X0 = 0.4, T = 1.0;
@@ -31,10 +31,12 @@
       const K = E.K, { X, Y, k, nar, W, u, s } = E, going = S.st !== 'ask', t = going ? S.t : 0, x = X(X0 + V0 * t + AC * t * t / 2), gy = Y(0);
       /* a faint copy where it started, then the sled, the rope at 30° and the skater gliding along */
       if (going && t > 0.6) sled(c, K, X(X0), gy, u, 0.3);
-      const [ax, ay] = sled(c, K, x, gy, u, 0), ph = 1.7 * k, hx = ax + (0.56 * ph - (gy - ay)) / Math.tan(TH), hy = gy - 0.56 * ph, px = hx + 0.12 * ph;
+      const [ax, ay] = sled(c, K, x, gy, u, 0), ph = 1.7 * k, hx = ax + (0.56 * ph - (gy - ay)) / Math.tan(TH), hy = gy - 0.56 * ph, px = hx + 0.13 * ph;
       /* the sled, then the rope, then the skater, so the near hand closes in front of the rope's end */
       sled(c, K, x, gy, u); K.line(c, [[ax, ay], [hx, hy]], '#3a2a12', 3.4); K.line(c, [[ax, ay], [hx, hy]], '#e9d9b5', 2);
-      People.stand(c, px, gy, ph, 1, { top: '#ffd60a', pants: '#3a4b68', shoe: '#1b2233', hair: '#3b2a1e', near: [[-0.06, 0.6], [-0.12, 0.56]] });
+      /* the skater leans into the tow, knees bent, the near hand closed round the rope behind (PotdArt.pusher) */
+      PotdArt.pusher(c, { x: px, y: gy, k, lean: 14, drop: 0.07, strain: 0.4, feet: [{ x: px + 0.06 * k }, { x: px - 0.2 * k, tilt: 0.3 }],
+        hands: [{ at: [hx, hy], kind: 'grip', turn: -TH, w: 3.4 }, null], look: { top: '#ffd60a', pants: '#3a4b68', shoe: '#1b2233', hair: '#3b2a1e' } });
       K.txt(c, E, '50 N', (ax + hx) / 2 - 8, (ay + hy) / 2 - (nar ? 11 : 13), { a: 'right', s: nar ? 12 : 13 });
       /* the free-body diagram */
       const { w, h } = E.fb, [cx, cy] = E.fc, Lg = FG * s, Ln = FN * s, Lt = FT * s;

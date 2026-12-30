@@ -7,7 +7,7 @@
   const DM = 5.2, RM = 0.273, OR = '#ff9f43';
   const K = Potd.kit, ease = q => 1 - (1 - q) * (1 - q);
   const stars = (c, W, H, n = 44) => { for (let i = 0; i < n; i++) K.disc(c, W * K.sd(i + 3.1), H * K.sd(i + 71.7), 0.7 + 0.7 * K.sd(i + 5.5), `rgba(225,234,255,${0.16 + 0.3 * K.sd(i + 19.3)})`); };
-  const earth = (c, x, y, r) => window.PotdArt.earth(c, x, y, r); /* the demos' Earth (things.js): continents, ice caps, a pale rim */
+  const earth = (c, x, y, r) => window.PotdArt.earth(c, x, y, r); /* the site's shared detailed Earth (earth.js) */
   /* '2.0 × 10' with a raised 20, then ' N', centred on x (the font has no superscript 0) */
   const sci = (c, E, x, y) => { const fs = E.nar ? 13 : 15, f2 = Math.max(12, Math.round(fs * 0.78)), wd = (z, q) => (c.font = `700 ${z}px "Hanken Grotesk",system-ui`, c.measureText(q).width), a = '2.0 × 10', b = '20', d = ' N', w = wd(fs, a) + wd(f2, b) + 1 + wd(fs, d); let l = x - w / 2;
     K.txt(c, E, a, l, y, { s: fs }); l += wd(fs, a) + 1; K.txt(c, E, b, l, y - fs * 0.38, { s: f2 }); l += wd(f2, b); K.txt(c, E, d, l, y, { s: fs }); };

@@ -12,9 +12,8 @@
     c.save(); c.translate(x, y); PotdArt.ship(c, -0.01 * len, 0, len / 1.02, ht / 1.76, false, 0); c.restore();
     const [hx, hy] = P(0.5, 0); K.disc(c, hx, hy, Math.max(3, 0.1 * ht), '#fff2a8', K.INK, 1.2);
   }
-  function earth(c, E) { const K = E.K, { X, Y, k } = E, cx = X(8), cy = Y(-34), R = 35.6 * k; c.save(); c.beginPath(); c.arc(cx, cy, R, 0, K.TAU); c.fillStyle = '#2f6fae'; c.fill(); c.clip();
-    c.fillStyle = '#3f9a5c'; for (const [u, w, h] of [[2.2, 2.6, 0.7], [7.6, 3.4, 0.9], [13.4, 2.2, 0.6]]) { c.beginPath(); c.ellipse(X(u), Y(1.55), w * k / 2, h * k, 0, 0, K.TAU); c.fill(); } c.restore();
-    c.beginPath(); c.arc(cx, cy, R, 0, K.TAU); c.strokeStyle = '#9fc4ea'; c.lineWidth = 1.6; c.stroke(); K.txt(c, E, 'Earth', X(8), Y(0.55), { a: 'center', c: '#dfe6f2', w: 600 }); }
+  /* Earth along the bottom: the site's shared detailed Earth (earth.js), its top at Y(1.6) */
+  function earth(c, E) { const K = E.K, { X, Y, k } = E; window.PotdArt.earthHorizon(c, X(8), Y(-34), 35.6 * k); K.txt(c, E, 'Earth', E.nar ? X(7.65) : X(9.25), E.nar ? Y(-0.25) : Y(1.05), { a: 'center', c: '#dfe6f2', w: 600 }); }
   /* a light flash: a short bright streak whose front is at pixel x */
   function flash(c, E, x, y, col) { const K = E.K, l = E.nar ? 16 : 24; K.line(c, [[x - l, y], [x, y]], K.INK, E.nar ? 7 : 8); K.line(c, [[x - l, y], [x, y]], col, E.nar ? 4 : 5); K.disc(c, x, y, E.nar ? 4 : 5, '#fffbe0', K.INK, 1.2); }
   Potd.add({

@@ -12,7 +12,7 @@ const pill = (g, i, right, t, px, py) => { const { x, nar } = g, s = nar ? 15 : 
 const dim = (x, a, b, y, col = CY) => { line(x, [[a, y], [b, y]], col, 1.8); for (const [p, d] of [[a, 1], [b, -1]]) { x.fillStyle = col; x.beginPath(); x.moveTo(p, y); x.lineTo(p + d * 9, y - 5); x.lineTo(p + d * 9, y + 5); x.closePath(); x.fill(); line(x, [[p, y - 9], [p, y + 9]], col, 1.8); } };
 /* the ship; its length is measured from the tail to the nose */
 const ship = (g, cx, cy, len, ht, on = false) => Things.ship(g.x, cx - len * 0.01, cy, len / 1.02, ht, on, g.t * 1000);
-const globe = (x, px, py, r, k, star) => { x.save(); x.translate(px, py); x.scale(k, 1); star ? disc(x, 0, 0, r, '#ffd23f', '#fff3b0', 2) : Things.earth(x, 0, 0, r); x.restore(); };
+const globe = (x, px, py, r, k, star) => { x.save(); x.translate(px, py); x.scale(k, 1); star ? disc(x, 0, 0, r, '#ffd23f', '#fff3b0', 2) : (window.Earth ? Earth.globe : Things.earth)(x, 0, 0, r); x.restore(); };
 const go = (g, sec = 1.6) => ease(g.a, 0.15, 0.15 + sec), away = (g, v) => g.done ? Math.max(0, g.a) * v * 260 : 0;
 /* n rows that can be tapped. draw(i, box, may it be seen clearly) */
 const rows = (g, n, right, draw) => { const { x, W, H, nar } = g, m = nar ? 7 : 11, h = (H - (n + 1) * m) / n, w = W - 2 * m; space(g); for (let i = 0; i < n; i++) { const y = m + i * (h + m), ok = !g.done || i === right || i === g.pick, B = { x: m, y, w, h, cx: W / 2, cy: y + h / 2 }; x.save(); rr(x, m, y, w, h, 12); x.clip(); x.fillStyle = 'rgba(18,28,48,.72)'; x.fillRect(m, y, w, h); x.globalAlpha = ok ? 1 : 0.4; draw(i, B, ok); txt(x, 'ABCD'[i], m + (nar ? 9 : 15), y + (nar ? 15 : 19), { s: nar ? 14 : 17, w: 800, c: C.TM }); x.restore(); g.spot(i, W / 2, y + h / 2, w, h, { r: 12, in: 12 }); } };

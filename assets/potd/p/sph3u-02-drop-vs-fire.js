@@ -15,20 +15,9 @@
     still(c, E) {
       const K = E.K, { W, H: Hc, nar, k, X, Y } = E, fb = Y(3.6), top = Y(18.5);
       K.night(c, E, { fb, moon: [W * (nar ? 0.62 : 0.6), nar ? 40 : 52], tower: X(22.5), water: x => x > X(E.EX), clouds: [[0.36, nar ? 34 : 30, nar ? 0.42 : 0.7, 1, 1], [0.86, nar ? 86 : 104, nar ? 0.42 : 0.72, 0, 0], [0.72, Y(10.5), nar ? 0.3 : 0.5, 2, 1]] });
-      /* the cliff: rock in flat planes with an outline, ledges with shrubs, rocks at its foot */
-      const F = [[0, 18.5], [0.3, 16.4], [-0.2, 14], [0.1, 11.6], [-0.6, 9], [-0.3, 6.2], [-0.8, 3.2], [-0.5, -0.4], [-0.7, -6]].map(([a, b]) => [X(E.EX + a), Y(b)]), body = [[-20, top], ...F, [F[8][0], Hc + 20], [-20, Hc + 20]];
-      K.poly(c, body, '#56627a', K.INK, 1.6); c.save(); K.poly(c, body); c.clip();
-      for (let i = 0; i < F.length - 1; i++) { const [a, b] = F[i], [p, q] = F[i + 1], w = k * (1 + 0.5 * K.sd(i + 4)); K.poly(c, [[a, b], [p, q], [p - w, q], [a - w, b]], i % 2 ? '#65728a' : '#6e7c94'); if (i % 2 === 0) K.poly(c, [[a, b], [a - w * 1.6, b], [a - w * 0.6, b + k * 0.5]], '#8492a8'); }
-      c.strokeStyle = '#444f64'; c.lineWidth = 2; for (const [y, s0] of [[15.4, 1], [11.1, 2], [7.4, 3], [2.8, 4]]) { c.beginPath(); for (let x = -2; x <= F[3][0] + 4; x += 6) c.lineTo(x, Y(y) + 2.2 * Math.sin(x / 23 + s0)); c.stroke(); }
-      c.strokeStyle = '#3a4357'; c.lineWidth = 1.2; for (let i = 0; i < 9; i++) { const a = X(E.EX - 2 - 7 * K.sd(i + 30)), b = Y(17 - 16 * K.sd(i + 40)); c.beginPath(); c.moveTo(a, b); c.lineTo(a + k * 0.5, b + k * 0.9); c.lineTo(a + k * 0.2, b + k * 1.7); c.stroke(); }
-      c.restore(); K.poly(c, body, null, K.INK, 1.6);
-      const sh = k / 16; K.bush(c, F[2][0] - k * 1.1, F[2][1] + 1, sh * 0.9); K.bush(c, F[4][0] - k * 1.2, F[4][1] + 1, sh * 0.8);
-      K.boulder(c, F[7][0] + k * 0.4, Y(-0.5), sh * 1.3); K.boulder(c, F[7][0] - k * 1.2, Y(-0.6), sh);
-      c.strokeStyle = 'rgba(214,236,255,.55)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(F[7][0] - k * 2.6, Y(-0.55)); c.quadraticCurveTo(F[7][0], Y(-0.75), F[7][0] + k * 2.2, Y(-0.55)); c.stroke();
-      /* trees and grass on top */
-      const ex = F[0][0], ph = nar ? 46 : 66, lx = X(E.PX) - ph * 0.45; K.pine(c, lx - ph * 1.05, top + 1, Math.max(k * 7.2, ph * 1.05) / 44); K.oak(c, lx - ph * 0.35, top + 1, Math.max(k * 5.4, ph * 0.85) / 38);
-      c.fillStyle = '#2c6b40'; c.beginPath(); c.moveTo(-5, top - 1); for (let q = -5, i = 0; q <= ex + 1; q += 6, i++) c.lineTo(Math.min(q, ex), top + 6 + 2 * Math.sin(i * 2.1) + 1.5 * K.sd(i + 20)); c.lineTo(ex, top - 1); c.closePath(); c.fill(); c.strokeStyle = '#163722'; c.lineWidth = 1.2; c.stroke();
-      K.grass(c, -5, ex, top);
+      /* trees on top, then the cliff (the shared PotdArt.cliff: the muon race game's rock), its grass in front of their trunks; its foot in the river */
+      const ph = nar ? 46 : 66, lx = X(E.PX) - ph * 0.45; K.pine(c, lx - ph * 1.05, top + 1, Math.max(k * 7.2, ph * 1.05) / 44); K.oak(c, lx - ph * 0.35, top + 1, Math.max(k * 5.4, ph * 0.85) / 38);
+      PotdArt.cliff(c, { x: X(E.EX), top, foot: Y(0), to: -20, ground: 'water', bottom: Hc + 20, seed: 1 });
     },
     frame(c, E, S) {
       const K = E.K, P = this, { X, Y, r, nar, k, m } = E, going = S.st !== 'ask', y = Y(H), xa = X(0), xb = X(E.XB), R = r + 13 * m, arm = y - R - 9 * m, post = X(E.PX), th = 8 * m, top = Y(18.5);
