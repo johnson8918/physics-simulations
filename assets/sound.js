@@ -114,6 +114,10 @@ const Sfx = (() => {
     for (let i = 0; i < o.length; i++) { const x = i * step, j = Math.floor(x); if (j - W > c.length) break; let s = 0; for (let m = Math.max(0, j - W + 1); m <= Math.min(c.length - 1, j + W); m++) { const u = (x - m) * g, z = (x - m) / (W + 1); s += c[m] * (Math.abs(u) < 1e-9 ? 1 : Math.sin(Math.PI * u) / (Math.PI * u)) * (0.5 + 0.5 * Math.cos(Math.PI * z)); } o[i] += s * g; }
   }
   /* the ball's slap alone: the first few hundredths of a second of that recording, before the air inside the ball starts to ring. d: time to fade to a third, hz: how dull */
+  const squish = (o, R, n, { at = 0, len, f, q = 7, a = 1, rate }) => { const i0 = Math.round(at * R), N = Math.round(len * R), b = [[0, 0, 1], [0, 0, 2.35]], y = new Float32Array(N); let wait = 0, e = 0, m = 0;
+    for (let i = 0; i < N; i++) { const u = i / N, w = u < 0.5 ? u * 2 : u * 2 - 1, c = f[u < 0.5 ? 0 : 1] * (f[u < 0.5 ? 1 : 2] / f[u < 0.5 ? 0 : 1]) ** w; if (--wait <= 0) { e = 0.45 + 0.55 * Math.abs(n()); wait = R / (rate[0] + (rate[1] - rate[0]) * u) * (0.35 + 1.3 * Math.abs(n())); } e *= 1 - 1 / (0.0016 * R); const s = e * (0.6 + 0.4 * n()) + 0.09 * n(); let v = 0;
+      for (const z of b) { const g = 2 * Math.sin(Math.PI * Math.min(0.16, c * z[2] / R)), h = s - z[0] - z[1] / q; z[1] += g * h; z[0] += g * z[1]; v += z[1] * (z[2] > 1 ? 0.45 : 1); } y[i] = v * Math.min(1, i / (0.006 * R)) * Math.sin(Math.PI * Math.min(1, 0.32 + 0.68 * u)) ** 0.8; m = Math.max(m, Math.abs(y[i])); }
+    for (let i = 0; i < N && i0 + i < o.length; i++) o[i0 + i] += a * y[i] / (m || 1); };
   const slap = (o, R, a, d, hz) => { const x = new Float32Array(Math.min(o.length, Math.round(8 * d * R))), z = Math.exp(-1 / (d * R)); let e = 1; clip(x, R, 'floor'); for (let i = 0; i < x.length; i++) { x[i] *= e; e *= z; } dull(x, R, hz); dull(x, R, hz); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); for (let i = 0; i < x.length; i++) o[i] += a * x[i] / m; };
   /* noise with everything under hz taken out, twice over */
   const airy = (o, R, hz) => { const k = Math.exp(-TAU * hz / R); for (let j = 0; j < 2; j++) { let p = 0, y = 0; for (let i = 0; i < o.length; i++) { y = k * (y + o[i] - p); p = o[i]; o[i] = y; } } };
@@ -232,6 +236,13 @@ const Sfx = (() => {
     pad: { s: 0.25, top: 0.34, soft: 0.2, make(o, R, k, n) { slap(o, R, 1, 0.022, 900); } },
     /* a paintball bursting on a wall: a dull slap, then the start of a real splash */
     splat: { s: 0.22, top: 0.3, soft: 0.6, file: 1, of: 'splash', make(o, R, k, n) { take(o, 'splash'); const z = Math.exp(-1 / (0.035 * R)); let e = 1, m = 0; for (let i = 0; i < o.length; i++) { o[i] *= e; e *= z; m = Math.max(m, Math.abs(o[i])); } for (let i = 0; i < o.length; i++) o[i] *= 0.6 / m; slap(o, R, 0.8, 0.012, 2600); } },
+
+    /* somebody landing in a tub of thick gravy. squish: wet clicks at an uneven pace, rung through two bands whose pitch slides over f, as when something soft is squeezed and pulled out again. A deep, gloopy landing, then slow, fat bubbles */
+    gravy: { s: 1.6, top: 0.46, soft: 0.8, one: 1, make(o, R, k, n) {
+      slap(o, R, 0.3, 0.05, 420); tone(o, R, { f: 95, f1: 230, g: 0.16, d: 0.12, up: 0.012, a: 0.95 }); tone(o, R, { at: 0.02, f: 190, f1: 440, g: 0.15, d: 0.08, up: 0.012, a: 0.4 });
+      squish(o, R, n, { at: 0, len: 0.62, f: [430, 170, 360], q: 5, a: 0.8, rate: [90, 26] });
+      for (const [at, f, d, a] of [[0.4, 170, 0.075, 0.6], [0.63, 240, 0.05, 0.42], [0.78, 140, 0.085, 0.5], [1.07, 205, 0.06, 0.34], [1.27, 290, 0.04, 0.2]]) { tone(o, R, { at, f, f1: f * 2.3, g: d * 1.3, d, up: 0.008, a }); tone(o, R, { at: at + 0.004, f: f * 2.1, f1: f * 4.6, g: d * 1.3, d: d * 0.6, up: 0.006, a: a * 0.35 }); squish(o, R, n, { at: at + d * 0.7, len: 0.1, f: [f * 2, f * 1.6, f * 2.6], q: 5, a: a * 0.35, rate: [60, 40] }); } warm(o, 1.9);
+    } },
 
     /* a recording: strong wind */
     wind: { s: 4.1, top: 0.19, file: 1, loop: 1, make(o, R, k) { take(o, 'wind'); } },

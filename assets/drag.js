@@ -20,6 +20,7 @@
       The mouse takes it within 5 px of its edge and a finger within a band of at least 52 px, and a swipe anywhere else goes on scrolling the page.
       Drag.lit(x, id, g => ...) draws the object, with a bright edge round it while the mouse is on it or it is held. Drag.hot(id) says which: 1, 2, or 0 for neither.
         at: [x, y]                                 where the hand with arrows takes it (the middle if left out). gap: from there to where its arrows start. only: -1: in a game, an arrow up or to the left alone, where words stand below. Drag.grabbed is the thing in hand. hint: false: no hand for this one
+        ways: { th1: { drag: [u, v] }, th2: { turn: [x, y] } }   one thing that sets two sliders (the tip of a launch arrow): in a game, the hand shows for each slider which way to pull. a, skip: as in window.DRAGS (pointer.js)
       Two parts of one thing (four rods, two sources) are two handles, with their own key where their rules differ. lit and hot take a list of keys too
    Drag.set(id, value) sets a control the same way. Drag.held is the handle in hand, or null. */
 window.Drag = (() => {

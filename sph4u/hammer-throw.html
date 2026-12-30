@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=97"></script>
-<script src="../assets/site.js?v=169"></script>
+<script src="../assets/site.js?v=170"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Mr. Li seen from above, turning counterclockwise with a hammer on a string. Arrows show the velocity and the centripetal acceleration. After he lets go, the hammer’s path is drawn beside a line that points straight outward."></canvas></div>
@@ -59,14 +59,15 @@
   </div>
 </section>
 <footer><p>Seen from above, so the fall to the ground doesn’t show. There is no air resistance, and he is treated as standing still at the middle of the circle. East is to the right and north is up.<span class="forG" hidden> In the game, the field is to scale, and the goose, its cart and the hammer’s ball are drawn larger than life. A real hammer weighs up to 7.26 kg and flies much farther than this light one. Uses <span class="nb">g = 9.81 m/s²</span>.</span></p></footer>
-<script src="../assets/kit.js?v=5"></script>
-<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/kit.js?v=6"></script>
+<script src="../assets/sound.js?v=29"></script>
 <script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/walker.js?v=6"></script>
 <script src="../assets/goose.js?v=9"></script>
 <script src="../assets/props.js?v=9"></script>
-<script src="../assets/hammer.js?v=5"></script>
+<script src="../assets/drag.js?v=7"></script>
+<script src="../assets/hammer.js?v=6"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, txt, line, tiles, unit, set, refill, loop, reduce, LR, LS } = Kit, INK = '#14202e', { lab, say, arrow, dash } = HammerThrow.art, dir = HammerThrow.dir;
@@ -90,7 +91,8 @@ loop((dt, now) => {
   const path = (q, c, w, far = 20) => { const u = on(q.th), v = on(q.th + 90); return [P(q.r * u[0], q.r * u[1]), P(q.r * u[0] + far * v[0], q.r * u[1] + far * v[1])]; };
   if ($('kp').checked) for (const q of old) { x.save(); x.globalAlpha = 0.5; line(x, path(q), '#ffe98a', 2); Kit.disc(x, ...path(q)[0], nar ? 3 : 4, '#ffe98a', INK, 1); x.restore(); }
   const U = on(a), V = on(a + 90), R = [p.r * U[0], p.r * U[1]], go = free ? p.v * t : 0, B = [R[0] + V[0] * go, R[1] + V[1] * go], b = P(...B), br = 0.13 * m, hand = P(0.5 * U[0], 0.5 * U[1]);
-  if (!free && ask === null) { /* the place where he will let go */ const q = on(p.th), z = P(p.r * q[0], p.r * q[1]); Kit.disc(x, ...z, nar ? 7 : 9, 'rgba(255,214,10,.35)', C.YE, 2); say(x, 'lets go here', clamp(ox + (p.r + 0.95) * m * q[0], nar ? 46 : 60, W - (nar ? 46 : 60)), clamp(oy - (p.r + 0.72) * m * q[1], 14, H - 12), nar ? 12.5 : 15, C.YE); }
+  if (!free && ask === null) { /* the place where he will let go */ const q = on(p.th), z = P(p.r * q[0], p.r * q[1]); Drag.lit(x, 'an', x => Kit.disc(x, ...z, nar ? 7 : 9, 'rgba(255,214,10,.35)', C.YE, 2)); say(x, 'lets go here', clamp(ox + (p.r + 0.95) * m * q[0], nar ? 46 : 60, W - (nar ? 46 : 60)), clamp(oy - (p.r + 0.72) * m * q[1], 14, H - 12), nar ? 12.5 : 15, C.YE); }
+  { /* that place can be dragged round the circle (drag.js) */ const q = on(p.th); Drag.show(x, [{ own: true, id: 'an', how: 'rim', off: free || ask !== null, x: P(p.r * q[0], 0)[0], y: P(0, p.r * q[1])[1], R: nar ? 7 : 9, turn: [ox, oy, -1], from: p.th, put: v => Drag.set('an', ((Math.round(v / 5) * 5) % 360 + 360) % 360) }]); }
   if (free) { dash(x, [P(0, 0), P(...R)], '#fff', 2); if ($('gu').checked) { const e = P(U[0] * 6, U[1] * 6), g = P(U[0] * Math.min(p.r + go, 20), U[1] * Math.min(p.r + go, 20)); dash(x, [P(...R), e], '#ff8d80', 2.4); x.save(); x.globalAlpha = 0.75; Kit.disc(x, ...g, br * 0.8, '#ff8d80', INK, 1.4); x.restore(); const z = P(U[0] * (p.r + 1.05), U[1] * (p.r + 1.05)), w = (nar ? 13 : 16) + (nar ? 18 : 20) * Math.abs(V[0]); say(x, 'guess', z[0] - V[0] * w, z[1] + V[1] * w, nar ? 12.5 : 15, '#ffb3a7'); } line(x, [P(...R), b], INK, 5); line(x, [P(...R), b], C.YE, 3); }
   const him = () => Walker.above(x, ox, oy, m, (free ? a + 24 * Walker.soft(t / 0.5) : a) * D, { grip: free ? mix(0.5, 0.42, Walker.soft(t / 0.4)) : 0.5, lean: free ? 1 - Walker.soft(t / 0.4) : 1, bib: 1, step: free ? 0 : a / 180 }); if (!free) him();
   const tl = on(mix(a + 180, a + 270, Walker.soft(t * p.v / 1.6))), h2 = free ? [b[0] + tl[0] * (p.r - 0.5) * m, b[1] - tl[1] * (p.r - 0.5) * m] : hand; x.fillStyle = 'rgba(10,24,18,.3)'; x.beginPath(); x.arc(b[0] + 0.05 * m, b[1] + 0.08 * m, br, 0, TAU); x.fill(); Props.hammer(x, b, h2, br); if (free) him();

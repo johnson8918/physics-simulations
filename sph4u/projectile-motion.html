@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=97"></script>
-<script src="../assets/site.js?v=169"></script>
+<script src="../assets/site.js?v=170"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A launcher fires a ball from level ground or from the edge of a cliff. Dots mark its path, and arrows show its horizontal and vertical velocity. In the game, a cannon defends a castle against an enemy commander on a horse or on a ship."></canvas></div>
@@ -48,9 +48,10 @@
 </section>
 <footer><p>Uses <span class="nb">g = 9.81 m/s²</span>. Air resistance is ignored, and <span class="onS">the launcher and the ball</span><span class="onG" hidden>the cannon, its ball and the commander</span> are drawn larger than life. Heights are measured to <span class="onS">the middle of the ball</span><span class="onG" hidden>the middle of the loaded cannonball, which is at the pin that the barrel turns on</span>. With the landing spot up on a cliff, the max height is measured up from the <span class="onS">launcher</span><span class="onG" hidden>cannon</span>, and the near edge of the cliff is placed so that the ball clears it.</p></footer>
 <script src="../assets/levels.js?v=15"></script>
-<script src="../assets/kit.js?v=5"></script>
-<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/kit.js?v=6"></script>
+<script src="../assets/sound.js?v=29"></script>
 <script src="../assets/endings.js?v=6"></script>
+<script src="../assets/drag.js?v=7"></script>
 <script>
 {
 Sfx.use('boom', 'thud', 'clunk', 'cheer', 'clack', 'splash', 'endcough', 'endpop');
@@ -332,13 +333,14 @@ function cannon(x, a, b, ang, s, kick) {
   const L = 41 * s, F = NOSE * s, hub = [a - 1.5 * s, b + HUB * s], BZ = '#c48a3f', LO = '#97642a', HI = '#ecbf74', FE = '#39424f', WD = '#8f5d35';
   /* the trail: a beam from the axle down to the ground, with iron straps and a spade */
   const tail = [hub[0] - 40 * s, hub[1] + 12.5 * s]; limb(x, [[hub[0] - 2 * s, hub[1] - 4 * s], tail], 8.4 * s, WD); line(x, [[hub[0] - 6 * s, hub[1] - 4.6 * s], [tail[0] + 2 * s, tail[1] - 2 * s]], '#b57d4c', 1.6 * s); for (const u of [0.5, 0.8]) { const q = [mix(hub[0], tail[0], u), mix(hub[1] - 4 * s, tail[1], u)]; line(x, [[q[0] - 1.8 * s, q[1] - 4.2 * s], [q[0] + 1.8 * s, q[1] + 4.2 * s]], FE, 2.6 * s); } poly(x, [[tail[0] + 1 * s, tail[1] - 4.6 * s], [tail[0] - 5.4 * s, tail[1] - 3 * s], [tail[0] - 5 * s, tail[1] + 3.4 * s], [tail[0] + 2 * s, tail[1] + 4.6 * s]], FE, INK, 1.4);
+  Drag.lit(x, 'pa', x => { /* the barrel: students take hold of it to set the angle */
   x.save(); x.translate(a, b); x.rotate(-ang); x.translate(F, 0); x.lineJoin = 'round';
   /* the knob at the breech, then the barrel: thick at the back, swelling again at the mouth */
   disc(x, -L - 6.4 * s, 0, 3.5 * s, BZ, INK, 1.6); x.beginPath(); x.rect(-L - 4.4 * s, -2 * s, 5 * s, 4 * s); x.fillStyle = LO; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke();
   const tube = () => { x.beginPath(); x.moveTo(-L, -11.2 * s); x.lineTo(-L * 0.62, -10.2 * s); x.lineTo(-10 * s, -7.8 * s); x.quadraticCurveTo(-5 * s, -7.8 * s, -3 * s, -10.6 * s); x.lineTo(0, -10.6 * s); x.lineTo(0, 10.6 * s); x.lineTo(-3 * s, 10.6 * s); x.quadraticCurveTo(-5 * s, 7.8 * s, -10 * s, 7.8 * s); x.lineTo(-L * 0.62, 10.2 * s); x.lineTo(-L, 11.2 * s); x.quadraticCurveTo(-L - 3.4 * s, 0, -L, -11.2 * s); x.closePath(); };
   tube(); x.fillStyle = BZ; x.fill(); x.save(); x.clip(); x.fillStyle = LO; x.fillRect(-L - 6 * s, 3.4 * s, L + 8 * s, 10 * s); x.strokeStyle = HI; x.lineWidth = 1.8 * s; x.beginPath(); x.moveTo(-L + 5 * s, -7 * s); x.lineTo(-L * 0.66, -6.4 * s); x.moveTo(-L * 0.54, -6.2 * s); x.lineTo(-12 * s, -4.8 * s); x.stroke(); x.restore(); tube(); x.strokeStyle = INK; x.lineWidth = 1.8; x.stroke();
   for (const [q, h, w] of [[-L + 2.6 * s, 12, 3], [-L * 0.62, 10.9, 2.8], [-L * 0.36, 9.4, 2.2]]) { x.beginPath(); x.rect(q - w * s / 2, -h * s, w * s, 2 * h * s); x.fillStyle = HI; x.fill(); x.lineWidth = 1.2; x.stroke(); } x.beginPath(); x.moveTo(-3.4 * s, -10.2 * s); x.lineTo(-3.4 * s, 10.2 * s); x.stroke();
-  x.beginPath(); x.rect(-L + 5.6 * s, -13.2 * s, 2.6 * s, 2.8 * s); x.fillStyle = FE; x.fill(); x.stroke(); x.restore();
+  x.beginPath(); x.rect(-L + 5.6 * s, -13.2 * s, 2.6 * s, 2.8 * s); x.fillStyle = FE; x.fill(); x.stroke(); x.restore(); });
   /* the near side of the mount: a wooden cheek from the axle up to the pin, with an iron cap over the pin */
   const C = (u, v) => [a + u * s, b + v * s]; poly(x, [C(-5.4, 0.6), C(-14, HUB - 1), C(-9, HUB + 5), C(7, HUB + 5), C(8.6, HUB - 1), C(5.4, 0.6)], WD, INK, 1.6); line(x, [C(-5.2, 3.4), C(-11.6, HUB - 1.6)], '#b57d4c', 1.5 * s);
   x.beginPath(); x.arc(a, b, 6.6 * s, Math.PI, TAU); x.lineTo(a + 6.6 * s, b + 2.6 * s); x.lineTo(a - 6.6 * s, b + 2.6 * s); x.closePath(); x.fillStyle = FE; x.fill(); x.strokeStyle = INK; x.lineWidth = 1.4; x.stroke(); disc(x, a, b, 3.5 * s, HI, INK, 1.3); /* a notch on the end of the pin turns with the barrel */ line(x, [[a - 2.2 * s * Math.cos(ang), b + 2.2 * s * Math.sin(ang)], [a + 2.2 * s * Math.cos(ang), b - 2.2 * s * Math.sin(ang)]], LO, 1.1 * s);
@@ -484,7 +486,7 @@ function launcher(x, a, b, ang, r, floor, m, drop) {
   x.save(); x.lineJoin = x.lineCap = 'round'; box(a - R - 24 * m, floor - 8 * m, 34 * m, 8 * m, '#3a4b68'); box(a - R - 13 * m, b - 5 * m, 12 * m, floor - 8 * m - b + 5 * m, '#3a4b68'); box(a - R - 13 * m, b - 5 * m, 22 * m, 10 * m, '#4b5f80');
   x.beginPath(); x.moveTo(a - R, y1); x.lineTo(a - R, b); x.arc(a, b, R, Math.PI, TAU); x.lineTo(a + R, y1); x.closePath(); x.fillStyle = '#24344f'; x.fill(); x.strokeStyle = '#8fa2c2'; x.lineWidth = 1.6; x.stroke();
   x.lineWidth = 1.3; x.beginPath(); for (let d = 0; d <= 90; d += 10) { const c = Math.cos(d * D), s = Math.sin(d * D), l = d % 30 ? 3 * m : 5.5 * m; x.moveTo(a + (R - 1) * c, b - (R - 1) * s); x.lineTo(a + (R - 1 - l) * c, b - (R - 1 - l) * s); } x.stroke();
-  x.beginPath(); x.rect(a - 99, 0, 299, y1); x.clip(); x.translate(a, b); x.rotate(-ang); const w = r + 3.5 * m, q = r + 5 * m; x.beginPath(); x.moveTo(q, -w); x.lineTo(0, -w); x.arc(0, 0, w, -Math.PI / 2, Math.PI / 2, true); x.lineTo(q, w); x.closePath(); x.fillStyle = '#5d7196'; x.fill(); x.strokeStyle = EDGE; x.lineWidth = 1.8; x.stroke(); x.beginPath(); x.moveTo(q + 1, -r); x.lineTo(0, -r); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, true); x.lineTo(q + 1, r); x.closePath(); x.fillStyle = '#16213a'; x.fill(); x.restore();
+  x.beginPath(); x.rect(a - 99, 0, 299, y1); x.clip(); Drag.lit(x, 'pa', x => { x.save(); x.translate(a, b); x.rotate(-ang); const w = r + 3.5 * m, q = r + 5 * m; x.beginPath(); x.moveTo(q, -w); x.lineTo(0, -w); x.arc(0, 0, w, -Math.PI / 2, Math.PI / 2, true); x.lineTo(q, w); x.closePath(); x.fillStyle = '#5d7196'; x.fill(); x.strokeStyle = EDGE; x.lineWidth = 1.8; x.stroke(); x.beginPath(); x.moveTo(q + 1, -r); x.lineTo(0, -r); x.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, true); x.lineTo(q + 1, r); x.closePath(); x.fillStyle = '#16213a'; x.fill(); x.restore(); }); x.restore();
 }
 const plainBall = (x, px, py, r, i = 0) => disc(x, px, py, r, BALLS2[i], '#fff', Math.max(1.6, r * 0.18));
 /* where a ball landed: a short bright mark on the ground */
@@ -591,7 +593,7 @@ loop(dt => {
   if (game && done) txt(x, p.won ? 'Direct hit!' : missed(p), W / 2, 23, { a: 'center', s: p.won ? nar ? 18 : 21 : nar ? 15 : 16.5, w: 800, c: p.won ? C.YE : '#fff' });
 
   /* the cannonballs left in this round */
-  if (game) for (let i = 0; i < BALLS; i++) disc(x, W - 22 - i * 19, nar ? 46 : 50, 6.5, i < R.left ? '#39424f' : 'rgba(0,0,0,0)', i < R.left ? '#e6ecf5' : 'rgba(230,236,245,.35)', 1.6);
+  if (game) Kit.lives(x, BALLS, R.left, 9, i => [W - 22 - i * 24, nar ? 47 : 51], (a, b) => { /* an iron cannonball, with a bold shine so that it reads when it is small */ disc(x, a, b, 9, '#3c4453', '#e6ecf5', 1.8); x.save(); x.beginPath(); x.arc(a, b, 8, 0, TAU); x.clip(); disc(x, a + 3.4, b + 3.8, 8.4, '#262c37', null); x.restore(); disc(x, a - 3.1, b - 3.3, 2.1, '#eef3fa', null); disc(x, a + 0.8, b - 5, 0.9, '#aeb9ca', null); });
   /* measurements */
   if ((done || t > p.up) && p.vy > 0.5) { const q = P(p, p.up); if (endU < Ends.castle.FLAG) line(x, [[game ? Math.min(q[0], mz[0] + 6) : mx, q[1]], q], 'rgba(255,214,10,.55)', 1.2); const s0 = 'max height ' + f(LR('Max height', p.top + p.rise, 0.1)) + ' m', w = Kit.width(x, s0, 14, 700), cx = clamp(q[0], (game ? mz[0] + 14 : mx - 6) + w / 2, (done && p.wall !== undefined ? wx - wallW(s) - 6 : W - 12) - w / 2); let ly = q[1] - (game || !$('pc').checked ? 20 : 34); const hit = b => old.some(o => o.some(e => Math.abs(e[0] - cx) < w / 2 + 6 && Math.abs(e[1] - b) < 13)); for (let i = 0; i < 14 && ly > 42 && hit(ly); i++) ly -= 4; if (hit(ly)) ly = q[1] - (game || !$('pc').checked ? 20 : 34); if (endU >= Ends.castle.FLAG) { const fs = Math.max(11.5, 11 * cs), fl = Math.max(30 * cs, fs * 1.9 + 12), ux = mz[0] + Math.cos(p.a) * fl, uy = mz[1] - Math.sin(p.a) * fl; if (Math.abs(cx - ux) < w / 2 + fs * 1.9 + 8 && ly > uy - 18 && ly < uy + fs + 22) ly = uy - 18; } /* clear of the OOPS flag */ txt(x, s0, cx, ly, { a: 'center', s: 14, w: 700 }); }
   const show = $('pc').checked;
@@ -606,6 +608,7 @@ loop(dt => {
   if (!up && p.T < 0.02) txt(x, game ? 'Raise the angle or the cannon to fire' : 'Raise the angle or the height to fire', W / 2 + 20, y0 - 70, { a: 'center', s: 15, w: 700, c: C.YE });
 
   const Tx = !game || p.won || p.wall !== undefined || p.Tc === null ? p.T : p.Tc, Rn = !game || p.won || p.wall !== undefined || p.Rc === null ? p.R : p.Rc, vf = p.vy - g * Tx, ang = Math.round(Math.atan2(-vf, p.vx) / D), dir = p.T < 0.02 || !ang ? '[R]' : ang === 90 ? '[D]' : `[R${ang}D]`, where = done && p.won ? 'at the hit' : done && p.wall !== undefined ? 'at the wall' : 'at target height';
+  { const c = Math.cos(p.a), n = Math.sin(p.a), m = game ? NOSE * cs : BR + 13 * (nar ? 0.95 : 1.2), e = game ? 17 * cs : 0; Drag.show(x, [{ own: true, id: 'pa', how: 'rim', off: on || lead > 0 || t > 0 && !done || game && !!R.over, seg: [[mx + m * c, my - m * n], [mx - e * c, my + e * n]], at: [mx + m * c, my - m * n], R: game ? 10 * cs : BR, turn: [mx, my, -1] }]); } /* the barrel, or the launcher, turns round its pin (drag.js) */
   const q = s0 => known ? s0 : '?'; LP('Full range', f(p.R) + ' m'); LP('Full time', f(p.T, 2) + ' s');
   tiles($('out'), [[game ? `Time Δt ${where}` : 'Time in the air Δt', q(unit(f(Tx, 2), 's'))], [game ? `Distance Δd<sub>x</sub> ${where}` : 'Range Δd<sub>x</sub>', q(unit(f(Rn), 'm'))], ['Max height', q(unit(f(p.top + p.rise), 'm'))], ['Time to max height', q(p.vy > 0 ? unit(f(p.up, 2), 's') : '—')], [game ? `Velocity <span class="v">v</span><sub>f</sub> ${where}` : 'Landing velocity <span class="v">v</span><sub>f</sub>', q(unit(f(Math.hypot(p.vx, vf)), 'm/s') + ' ' + dir)], ['v<sub>x</sub> (never changes)', game ? q(unit(f(p.vx), 'm/s')) : unit(f(p.vx), 'm/s')]].concat(two ? [['Dropped ball’s time in the air', q(unit(f(p.Td, 2), 's')), 1]] : []),
     'Horizontal: Δd<sub>x</sub> = v<sub>x</sub>Δt. Vertical: Δd<sub>y</sub> = v<sub>iy</sub>Δt + ½a<sub>y</sub>Δt², with a<sub>y</sub> = 9.81 m/s² [down].' + (!p.h && p.vy > 0 ? ' Ground to ground: the top is at half the time and half the range.' : ''));

@@ -15,7 +15,7 @@
 <body>
 <script src="../assets/sports.js?v=1"></script>
 <script src="../catalogue.js?v=97"></script>
-<script src="../assets/site.js?v=169"></script>
+<script src="../assets/site.js?v=170"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A basketball player walks to a spot on the court, jumps and shoots at a hoop in a gym, with a crowd watching."></canvas></div>
@@ -46,11 +46,12 @@
 </section>
 <footer><p><b>In:</b> the ball drops through the hoop from above, before it touches the floor. <b>Perfect:</b> it goes in without touching the rim or the backboard. The player lets go at the top of the jump, so the jump adds height but no launch speed. Distances are measured from the ball. Hoop, ball and line are full FIBA size, with <span class="nb">g = 9.81 m/s²</span> and no air resistance.</p></footer>
 <script src="../assets/levels.js?v=15"></script>
-<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/kit.js?v=6"></script>
 <script src="../assets/sports-levels.js?v=2"></script>
-<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/sound.js?v=29"></script>
 <script src="../assets/endings.js?v=6"></script>
 <script src="../assets/props.js?v=9"></script>
+<script src="../assets/drag.js?v=7"></script>
 <script>
 {
 Sfx.use('release', 'bounce', 'rim', 'board', 'swish', 'buzzer', 'claps', 'cheer', 'endpfft', 'pad', 'endstep', 'swing');
@@ -312,7 +313,7 @@ loop(dt => {
   if (waiting && !hop && ready1) { waiting = false; shot = shoot(p.v, p.deg, p.h, p.d, Q); live = true; play = GameTab.on; t = Q.u ? -runUp(Q.u) : -Math.max(ready(jump(p.h)), 0.5); }
   if (shot && live) { t += dt; if (shot.o.u) runner(shot, t, dt); Sfx.soon('release', 'release', -t, { k: Math.max(0, (shot.v - 6) / 7) }); for (const e of shot.snd) if (!winW || e.t < shot.madeT + 0.2) Sfx.soon(e, e.what, e.t - t, { k: e.v / 7 }); if (shot.made) { const w = shot.madeT + 0.12 - t; Sfx.soon('buzzer', 'buzzer', w + 0.3); /* the buzzer, once the net has been heard */ Sfx.soon('cheer', 'cheer', w, { k: shot.perfect ? shot.three ? 1 : 0.8 : 0.55 }); if (shot.perfect && shot.three) Sfx.soon('claps', 'claps', w); } /* the crowd cheers as its arms go up, only when the ball goes in */ const when = shot.made ? shot.madeT + 0.12 : Math.max(shot.first ? shot.firstT : 0, Math.min(shot.floorT || 9, shot.first ? shot.firstT + 0.75 : 9)); if (!told && t >= when) tell(); if (t >= Math.max(shot.end, rise(jump(shot.h)) + ABSORB)) live = false; }
   /* the picture zooms out for a high shot */
-  const head = 48, fl = nar ? 60 : 78, need = Q.roof ? Q.roof + 1.05 : Math.max(4.35, p.h + (p.v * Math.sin(an)) ** 2 / (2 * g) + 0.25), far0 = Math.max(LEFT, 1.02 - Math.min(at, home)); left = left && Math.abs(left - far0) > 0.0005 && !Kit.reduce ? left + (far0 - left) * Math.min(1, dt * 6) : far0; const wide = left + RIGHT, want = Math.min(W / wide, (H - fl - head) / need); zoom = zoom && Math.abs(zoom - want) > 0.005 && !Kit.reduce ? zoom + (want - zoom) * Math.min(1, dt * 7) : want;
+  const head = 48, fl = nar ? 60 : 78, need = Q.roof ? Q.roof + 1.05 : Math.max(4.35, p.h + (p.v * Math.sin(an)) ** 2 / (2 * g) + 0.25), far0 = Math.max(LEFT, 1.02 - Math.min(at, home)); left = left && Math.abs(left - far0) > 0.0005 && !Kit.reduce ? left + (far0 - left) * Math.min(1, dt * 6) : far0; const wide = left + RIGHT, want = Drag.grabbed === 'aim' && zoom ? zoom /* the picture keeps its size while the arrow is held */ : Math.min(W / wide, (H - fl - head) / need); zoom = zoom && Math.abs(zoom - want) > 0.005 && !Kit.reduce ? zoom + (want - zoom) * Math.min(1, dt * 7) : want;
   const s = Math.min(zoom || want, W / wide), mid = (W - wide * s) / 2, X = m => mid + (m + left) * s, Y = m => H - fl - m * s, floor = Y(0), joy = told && shot && shot.perfect && shot.three, cheer = told && shot && shot.made;
 
   /* the last ball missed: once it has bounced, it springs a leak (endings.js) */
@@ -342,7 +343,7 @@ loop(dt => {
   line(x, [[X(HX + RI), top], [X(FACE), top]], '#ff6a3d', 0.05 * s + 1.5); half(Math.PI, TAU); net(false);
 
   /* earlier shots: the whole path, from where the ball left the hand */
-  const start = [X(HX - p.d), Y(p.h)], A = Math.min((Q.guard ? 0.68 : 1) * (nar ? 58 : 84) * p.v / 9, (W - 10 - X(HX - p.d)) / Math.cos(an)), arcR = Math.max(A * 0.55, Math.max(BALL * s, nar ? 8 : 9) + 5), trail = (r, T, ...o) => dotted(x, u => [X(HX - r.dist + r.vix * u), Y(r.h + r.v * Math.sin(r.deg * D) * u - g * u * u / 2)], T, ...o);
+  const start = [X(HX - p.d), Y(p.h)], A = Math.min((Q.guard ? 0.68 : 1) * (nar ? 58 : 84) * p.v / 9, (W - 10 - X(HX - p.d)) / Math.cos(an)), arcR = Math.max(Math.min(A * 0.55, nar && Q.guard ? 20 : 999), Math.max(BALL * s, nar ? 8 : 9) + 5), trail = (r, T, ...o) => dotted(x, u => [X(HX - r.dist + r.vix * u), Y(r.h + r.v * Math.sin(r.deg * D) * u - g * u * u / 2)], T, ...o);
   const rT = Math.max(arcR + 13, 16 / Math.sin(an / 2)), under0 = p.d < (nar ? 1.6 : 0.9), /* clear of the net */ hx = start[0] + (under0 ? arcR + 1 : rT * Math.cos(an / 2)), hy = start[1] + (under0 ? 13 : -rT * Math.sin(an / 2)), end = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], band = flagBand(floor - 1.68 * s1, nar), wallY = q => floor * (1 - z) + z * q, vy = end[1] - Math.cos(an) * 14, clear = wallY(band[0] + band[1]) + 21, slide = vy < clear && p.d >= 2 ? Math.max(0.22, 1 - (clear - vy) / (A * Math.sin(an))) : 1, vl = [start[0] + A * slide * Math.cos(an) - Math.sin(an) * 14 - 2, start[1] - A * slide * Math.sin(an) - Math.cos(an) * 14], hr = Math.max(BALL * s, nar ? 8 : 9);
   /* while aiming, they leave room for the arrow and the words */
   const off = shot || waiting ? null : covers([[start, end], [start, [start[0] + Math.max(A * 0.92, arcR + 6), start[1]]]], [[start[0] - hr - 4, start[1] - hr - 4, start[0] + hr + 4, start[1] + hr + 4], [vl[0] - 22, vl[1] - 18, vl[0] + 5, vl[1] + 14], [hx - 11, hy - 12, hx + 11, hy + 12], p.d < 2 ? [start[0] - 0.72 * s - 62, start[1] - 11, start[0] - 0.72 * s, start[1] + 11] : Q.guard ? [start[0] - hr - 62, start[1] - 11, start[0] - hr, start[1] + 11] : [start[0] + hr - 1, start[1] + 2, start[0] + hr + 62, start[1] + (nar ? 23 : 27)]]);
@@ -380,13 +381,16 @@ loop(dt => {
 
   if (!shot && !waiting) {
     x.save(); x.setLineDash([3, 3]); x.strokeStyle = '#ffb066'; x.lineWidth = 1.8; x.beginPath(); x.arc(...start, r1, 0, TAU); x.stroke(); x.restore(); const by = p.d < 2; /* near the hoop the height is written behind the player, clear of the post */ txt(x, f(p.h, 2) + ' m', by ? start[0] - 0.72 * s - 4 : Q.guard ? start[0] - r1 - 5 : start[0] + r1 + 3, by || Q.guard ? start[1] : start[1] + (nar ? 13 : 16), { a: by || Q.guard ? 'right' : 'left', s: nar ? 13 : 14.5, w: 700, c: '#ffb066' });
-    const e = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], o = r1 + 3, c = Math.cos(an), z = Math.sin(an); line(x, [[start[0] + o, start[1]], [start[0] + Math.max(A * 0.92, arcR + 6), start[1]]], 'rgba(255,255,255,.55)', 1.3); x.strokeStyle = C.YE; x.lineWidth = 2.2; x.beginPath(); x.arc(...start, arcR, -an, 0); x.stroke(); arrow(x, start[0] + o * c, start[1] - o * z, ...e, '#fff', 3.2); sym(x, 'v', 'i', ...vl, { a: 'right', s: 17 }); txt(x, 'θ', hx, hy, { a: 'center', s: 16, w: 700, c: C.YE });
+    const e = [start[0] + A * Math.cos(an), start[1] - A * Math.sin(an)], o = r1 + 3, c = Math.cos(an), z = Math.sin(an); line(x, [[start[0] + o, start[1]], [start[0] + Math.max(A * 0.92, arcR + 6), start[1]]], 'rgba(255,255,255,.55)', 1.3); x.strokeStyle = C.YE; x.lineWidth = 2.2; x.beginPath(); x.arc(...start, arcR, -an, 0); x.stroke(); Drag.lit(x, 'aim', x => arrow(x, start[0] + o * c, start[1] - o * z, ...e, '#fff', 3.2)); sym(x, 'v', 'i', ...vl, { a: 'right', s: 17 }); txt(x, 'θ', hx, hy, { a: 'center', s: 16, w: 700, c: C.YE });
   } else if (flying && $('bc').checked && t < shot.freeEnd) {
     velocity(x, q, rb, shot.vix, shot.v * Math.sin(shot.deg * D) - g * t, nar ? 4.8 : 6.5);
   }
+  { /* the launch arrow is dragged by its tip (drag.js): its direction is the angle, its length the speed. After a ball that missed it comes back faintly, so that the next shot can be set the same way */
+    const late = shot && told && !joy && !(GameTab.on && R.over) && t > shot.freeEnd + 1, c = Math.cos(an), z = Math.sin(an), o = r1 + 3, kA = (Q.guard ? 0.68 : 1) * (nar ? 58 : 84) / 9; if (late) { x.save(); x.globalAlpha = Drag.hot('aim') ? 1 : 0.6; Drag.lit(x, 'aim', x => arrow(x, start[0] + o * c, start[1] - o * z, ...end, '#fff', 3.2)); x.restore(); }
+    Drag.show(x, [{ own: true, key: 'aim', off: !(late || !shot && !waiting && !(GameTab.on && R.over)), rel: A < kA * p.v - 0.5, x: end[0], y: end[1], R: 9, how: 'all', a: -p.deg, skip: 2, gap: 13, ways: { bv: { drag: [c, -z] }, ba: { turn: [...start] } }, set: { bv: (a, b) => Math.hypot(a - start[0], b - start[1]) / kA, ba: (a, b) => Math.atan2(start[1] - b, a - start[0]) / D } }]); }
   if ((joy || duo && slam > 0) && !Kit.reduce) { const u = duo && slam > 0 ? slam : duo ? winU + 0.12 : t - shot.madeT; /* it keeps falling, and there is more of it after the dunk */ for (let i = 0; i < 70; i++) { const a = seed(i) * W, v0 = 70 + 90 * seed(i + 90), yy = -20 - 120 * seed(i + 33) + v0 * u * 1.5; if (yy > 40 && yy < floor) { x.save(); x.translate(a + 10 * Math.sin(u * 4 + i), yy); x.rotate(u * 5 + i); x.fillStyle = [C.YE, C.CY, C.GN, '#ff8fa0', '#fff'][i % 5]; x.fillRect(-3.5, -2, 7, 4); x.restore(); } } }
   /* the balls left in this round */
-  if (GameTab.on) for (let i = 0; i < BALLS; i++) disc(x, W / 2 + (i - 1) * 22, 48, 7, i < R.left ? '#ee8a3c' : 'rgba(0,0,0,0)', i < R.left ? INK : 'rgba(230,236,245,.45)', 1.5);
+  if (GameTab.on) Kit.lives(x, BALLS, R.left, 9.5, i => [W / 2 + (i - 1) * 27, 51], (a, b) => hoopBall(x, a, b, 9.5, 0.35));
   const word = told && shot ? (([s, c]) => [GameTab.on ? s.replace('Step back a little', 'Try more height') : s, c])(say(shot)) : [shot || waiting ? '' : GameTab.on ? new0() : 'Set the shot, then press Shoot', '#fff']; if (word[0]) txt(x, word[0], W / 2, 24, { a: 'center', s: Math.min(nar ? 15 : 19, 15 * (W - 16) / Kit.width(x, word[0], 15, 800)), w: 800, c: word[1] });
 
   const d = p.h < HY ? HY - p.h : 0, far = shot && told ? shot : null;

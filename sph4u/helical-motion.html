@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=97"></script>
-<script src="../assets/site.js?v=169"></script>
+<script src="../assets/site.js?v=170"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="A charge moving in a helix through parallel electric and magnetic fields, with a view from the end showing a circle and a view along the field showing a straight line."></canvas></div>
@@ -60,7 +60,7 @@
   </div>
 </section>
 <footer><div class="forG" hidden><p>Close-up, about 120 km above the ground. Over these few kilometres Earth’s field is nearly uniform. Farther out it isn’t, and it can turn charges back. The real oxygen is spread out, not in patches. Collisions are left out, and the motion is slowed down. An electron’s circles are only metres wide, so level 2 is zoomed in. In real air one hit is enough to make oxygen glow. In level 5 the way down is squeezed: the real one is thousands of kilometres long, with thousands of turns.</p></div><div class="forS"><p>Uses e = 1.60 × 10⁻¹⁹ C and m = 1.67 × 10⁻²⁷ kg. An H⁻ ion is a proton with two electrons, so its mass is almost the same. Slowed down 1.5 million times. <span class="nb"><span class="v">F</span><sub>E</sub></span> is far smaller than <span class="nb"><span class="v">F</span><sub>M</sub></span> here, so its arrow is drawn to a scale 100 times larger.</p></div></footer>
-<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/kit.js?v=6"></script>
 <script>
 {
 const { $, C, D, TAU, f, clamp, mix, fit, back, txt, width, rr, line, arrow, sym, disc, carrier, tiles, unit, set, seg, loop, reduce, frame, turn, LS, LR } = Kit;
@@ -182,7 +182,7 @@ loop((dt, now) => {
 window.__helix = { get plan() { return P; }, S, view, vsym }; /* for the checks */
 }
 </script>
-<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/sound.js?v=29"></script>
 <script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/onpic.js?v=1"></script>
@@ -191,6 +191,7 @@ window.__helix = { get plan() { return P; }, S, view, vsym }; /* for the checks 
 <script src="../assets/walker.js?v=6"></script>
 <script src="../assets/polar.js?v=2"></script>
 <script src="../assets/aurora-end.js?v=1"></script>
+<script src="../assets/drag.js?v=7"></script>
 <script>
 /* Light the aurora: a charge spirals down Earth's field and has to pass through three patches of oxygen */
 {
@@ -379,11 +380,16 @@ function draw(dt, now) {
   x.save(); x.beginPath(); x.rect(0, 0, W, G0 + 2); x.clip(); flying.forEach((z, i) => trail(false, i)); fieldLine(cx, 0.5);
   for (let k = 0; k < 3; k++) oxygen(x, px, py(k), Math.max(wd, nar ? 5 : 6.5), tl, st !== 'aim' && K.lit[k] > 0 ? 1 : 0, now, k);
   flying.forEach((z, i) => trail(true, i)); x.restore();
-  const p0 = at(st === 'aim' ? [0, 0, 0] : F.at(fly)), rb = nar ? 9 : 12;
+  let hold = []; const p0 = at(st === 'aim' ? [0, 0, 0] : F.at(fly)), rb = nar ? 9 : 12;
   if (st === 'aim') { /* its velocity across and along the field, each to the same scale. Level 3 shows only the whole velocity */
     const kv = LV === 1 ? nar ? 0.8 : 1.2 : nar ? 12 : 22, v1 = (LV === 4 ? R.v1 / 1e6 : vp / 1e6) * kv, v2 = vl / 1e6 * kv, u = Math.hypot(...Z), way = LV === 1 ? K.way : 1, dx = Z[0] / u * way, dy = Z[1] / u * way, e1 = [p0[0] + dx * (rb + v1), p0[1] + dy * (rb + v1)], e2 = [p0[0], p0[1] + rb + v2], w = nar ? 2.6 : 3.4;
-    if (LV === 2) { const a = dx * v1, b = dy * v1 + v2, l = Math.hypot(a, b) || 1; arrow(x, p0[0] + a / l * rb, p0[1] + b / l * rb, p0[0] + a / l * (l + rb), p0[1] + b / l * (l + rb), C.GN, w); sym(x, 'v', '', p0[0] + a / l * (l + rb) - (nar ? 6 : 8), p0[1] + b / l * (l + rb) + (nar ? 11 : 13), { a: 'center', c: C.GN, s: big }); }
-    else { arrow(x, p0[0] + dx * rb, p0[1] + dy * rb, ...e1, C.GN, w); arrow(x, p0[0], p0[1] + rb, ...e2, C.GN, w); if (way > 0) vsym(x, 'per', e1[0] - (nar ? 2 : 4), e1[1] + (nar ? 14 : 17), big, C.GN); else vsym(x, 'per', e1[0] + (nar ? 5 : 7), e1[1] + 3, big, C.GN); vsym(x, 'par', e2[0] + (nar ? 5 : 7), Math.max(e2[1] - 2, p0[1] + rb + (nar ? 10 : 13)), big, C.GN); } }
+    /* the whole velocity can be dragged by its tip (drag.js): it sets the two speeds together, or the speed and the angle */
+    const va = dx * v1, vb = dy * v1 + v2, vL = Math.hypot(va, vb) || 1, tip = [p0[0] + va / vL * (vL + rb), p0[1] + vb / vL * (vL + rb)], whole = c => Drag.lit(x, 'vel', x => arrow(x, p0[0] + va / vL * rb, p0[1] + vb / vL * rb, ...tip, c, w)), part = (a, b) => { const X = a - p0[0], Y = b - p0[1], L = Math.hypot(X, Y) || 1, m = Math.max(0, L - rb) / L, q1 = Math.max(0, X * m / dx); return [q1, Math.max(0, Y * m - dy * q1)]; };
+    if (LV === 4) hold = [{ own: true, key: 'vel', x: e2[0], y: e2[1], R: 9, how: 'ns', gap: 13, set: { gvl: (a, b) => (b - p0[1] - rb) / kv } }]; else if (LV !== 3 && Math.abs(dx) > 0.3) hold = [{ own: true, key: 'vel', x: tip[0], y: tip[1], R: 9, how: 'all', a: Math.atan2(vb, va) / RAD, skip: 2, gap: 13,
+      ways: LV === 2 ? { gvp: { drag: [va / vL, vb / vL] }, gvl: { turn: p0 } } : { gvp: { drag: [dx, dy] }, gvl: { drag: [0, 1] } },
+      set: LV === 2 ? { gvp: (a, b) => Math.hypot(...part(a, b)) / kv, gvl: (a, b) => { const [q1, q2] = part(a, b); return Math.atan2(q1, q2) / RAD; } } : { gvp: (a, b) => part(a, b)[0] / kv, gvl: (a, b) => part(a, b)[1] / kv } }];
+    if (LV === 2) { const a = dx * v1, b = dy * v1 + v2, l = Math.hypot(a, b) || 1; whole(C.GN); sym(x, 'v', '', p0[0] + a / l * (l + rb) - (nar ? 6 : 8), p0[1] + b / l * (l + rb) + (nar ? 11 : 13), { a: 'center', c: C.GN, s: big }); }
+    else { const two = LV < 2; if (two) { whole('#e2ffec'); const m = nar ? 11 : 14; sym(x, 'v', '', ...(way > 0 ? [tip[0] + va / vL * m, tip[1] + vb / vL * m + 2] : [tip[0] + 6, tip[1] + m + 5]), { a: 'center', c: '#e2ffec', s: big }); } arrow(x, p0[0] + dx * rb, p0[1] + dy * rb, ...e1, C.GN, w); (LV === 4 ? Drag.lit : (x, id, d) => d(x))(x, 'vel', x => arrow(x, p0[0], p0[1] + rb, ...e2, C.GN, w)); if (two && way > 0) vsym(x, 'per', e1[0] - (nar ? 25 : 31), e1[1] - (nar ? 3 : 4), big, C.GN); else if (way > 0) vsym(x, 'per', e1[0] - (nar ? 2 : 4), e1[1] + (nar ? 14 : 17), big, C.GN); else vsym(x, 'per', e1[0] + (nar ? 5 : 7), e1[1] + 3, big, C.GN); vsym(x, 'par', two && way < 0 ? e2[0] - (nar ? 25 : 31) : e2[0] + (nar ? 5 : 7), Math.max(e2[1] - 2, p0[1] + rb + (nar ? 10 : 13)), big, C.GN); } }
   if (LV === 3) { const q0 = st === 'aim' ? p0 : at(K.Fs[1].at(fly)), dy = q0[1] - p0[1], gx = q0[0] - p0[0], far = Math.abs(dy) < rb * 1.7 ? Math.sqrt((rb * 1.7) ** 2 - dy * dy) - Math.abs(gx) : 0, h = far > 0 ? far * (gx < 0 ? -1 : 1) * 0.5 : 0; /* where they meet, the two signs stand side by side */ ball(x, st === 'aim' ? p0[0] - rb * 0.75 : p0[0] - h, p0[1], rb, ION[1]); ball(x, st === 'aim' ? q0[0] + rb * 0.95 : q0[0] + h, q0[1], rb * 0.8, ION[0]); } else ball(x, ...p0, rb, R.ion); K.eye = p0;
   /* what is given */
   if (st === 'aim') {
@@ -406,12 +412,13 @@ function draw(dt, now) {
       const l = nar ? 46 : 66, X = rx - (nar ? 8 : 14), Y = y + (nar ? 6 : 10), a = K.now[1] * RAD, r = l * 0.46; line(x, [[X, Y], [X, Y + l]], '#b79cff', 2, [5, 4]); arrow(x, X, Y, X - l * Math.sin(a), Y + l * Math.cos(a), C.GN, nar ? 2.6 : 3.2); x.strokeStyle = '#ffe9a8'; x.lineWidth = 1.8; x.beginPath(); x.arc(X, Y, r, Math.PI / 2, Math.PI / 2 + a); x.stroke();
       const h = a / 2, m = r + (nar ? 9 : 11); Game.label(x, 'θ', X - m * Math.sin(h), Y + m * Math.cos(h), { s: big, c: '#ffe9a8' }); } }
   { const z = W - (nar ? 8 : 20); pick(LV === 1 && st === 'aim' ? [[z, by, -1], [z, by + bh, -1]] : null); }
+  Drag.show(x, st === 'aim' ? hold : []);
   if (st === 'fly' && fly >= K.end) over(); else if (passed()) over(true); Game.banner(x, W, nar);
   const vec = (t, u) => `${t} <span class="v">B</span>${u || ''}`, T = b => unit(f(b * 1e5, 1) + ' × 10⁻⁵', 'T'), out = LV === 3 ? [['Proton', 'm = 1.67 × 10⁻²⁷ kg'], ['Alpha particle', 'm = 6.64 × 10⁻²⁷ kg'], ['Speed across', unit(f(R.vp / 1e6, 2) + ' × 10⁶', 'm/s')], ['Speed along', unit(f(R.vl / 1e6, 2) + ' × 10⁶', 'm/s')], ['Between patches', unit(R.p.toLocaleString('en-CA'), 'm')]]
     : [['Charge', R.ion.name, 1], ['Mass m', unit(R.ion.ms, 'kg')], ['Charge q', unit((R.ion.q < 0 ? '−' : '+') + R.ion.qs, 'C')], ...(LV === 4 ? [[vec('At the launch,'), T(R.B1)], ['and speed across', unit(f(R.v1 / 1e6, 2) + ' × 10⁶', 'm/s')], [vec('At the patches,'), T(R.B)]] : [[vec('Magnetic field'), T(R.B) + ' [down]', 1]]), [LV === 4 ? 'Circle at the patches' : 'Distance across', say(R.A)], ['Between patches', say(R.p)]]; tiles($('gout'), out);
 }
 start(0); let kept = null;
-Game.setup({ canvas: 'view', aria: 'A snowy night with two polar bears and a cabin. High above, a charge circles down along Earth’s magnetic field toward three patches of oxygen. The distances to work with are marked, and what is known about the charge stands at the right.', draw(dt, t) { const v = window.__helix.view; if (!kept) kept = { yaw: v.yaw, pitch: v.pitch }; draw(dt, t); }, leave() { pick(null); if (kept) Object.assign(window.__helix.view, kept); kept = null; } });
+Game.setup({ canvas: 'view', aria: 'A snowy night with two polar bears and a cabin. High above, a charge circles down along Earth’s magnetic field toward three patches of oxygen. The distances to work with are marked, and what is known about the charge stands at the right.', draw(dt, t) { const v = window.__helix.view; if (!kept) kept = { yaw: v.yaw, pitch: v.pitch }; draw(dt, t); }, leave() { pick(null); Drag.show($('view').getContext('2d'), []); if (kept) Object.assign(window.__helix.view, kept); kept = null; } });
 window.GameTest = { K, bear, get R() { return R; }, set R(v) { R = v; aim(); }, get LV() { return LV; }, SET, flight, pole, judge, slips, why, start, fresh, go, aim };
 }
 </script>

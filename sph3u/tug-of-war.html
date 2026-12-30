@@ -15,7 +15,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=97"></script>
-<script src="../assets/site.js?v=169"></script>
+<script src="../assets/site.js?v=170"></script>
 <section class="sim">
   <div class="left">
     <div class="stage"><canvas id="view" role="img" aria-label="Two teams, Team A and Team B, pull on one rope on a gym floor. Arrows show the pull of the rope and the friction on each team."></canvas></div>
@@ -58,8 +58,8 @@
   </div>
 </section>
 <footer><p>Uses g = 9.81 m/s². The rope is light and doesn’t stretch, so it pulls equally hard on both teams, and they move together.</p></footer>
-<script src="../assets/kit.js?v=5"></script>
-<script src="../assets/sound.js?v=28"></script>
+<script src="../assets/kit.js?v=6"></script>
+<script src="../assets/sound.js?v=29"></script>
 <script src="../assets/levels.js?v=15"></script>
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/tug.js?v=8"></script>
@@ -233,6 +233,8 @@ function judge() {
   else { const ft = J.ft; if (A.slip) t = 'Everybody slipped: you pushed harder than your own soles can hold'; else if (J.fall < 0) t = 'Nobody moved: static friction matched the push'; else if (n === 2) { ok = true; t = 'Splat! Mr. Li is in the poutine'; } else { const e = J.at - q.t; ok = Math.abs(e) <= 0.1; t = ok ? 'Ding, splat! Right at the bell' : e > 0 ? 'The bell rang ' + (e < 0.35 ? 'just before' : 'well before') + ' he landed' : 'He landed ' + (e > -0.35 ? 'just before' : 'well before') + ' the bell'; } }
   J.won = ok; J.st = 'end'; if (J.early) J.early = false; else Game.done(ok); if (ok && n === 3) { t += '. You win the match!'; window.Over && Over.end({ won: true, after: 3 }); } Game.say(t.replace('F_s,max', 'friction limit'), ok ? 'win' : 'miss'); if (ok) Sfx.play('claps', { gain: 0.9 });
 }
+/* the loser hits the gravy LAND seconds after the team is over its edge: the sound goes with the splash in the picture. wait: seconds until the edge, below 0 after it */
+const LAND = 0.36, splat = wait => Sfx.soon('in', 'gravy', LAND + wait, { k: 1 });
 const SLIDE = { sock: 'glide', dress: 'drag', run: 'rubber', sole: 'rubber' };
 function draw(dt) {
   const { x, W, H, nar } = fit($('view'), 0.6, 0.84, 580), L = layout(x, W, H, nar), { A, B, q, n } = J, { w } = J, low = Math.min(A.max, B.max); let ft = 0;
@@ -240,9 +242,9 @@ function draw(dt) {
     /* rounds 1 and 2: the push grows for two seconds and stays where someone slips. Rounds 3 and 4: the chosen push, all at once */
     if (n < 2) ft = Math.min(low * 1.00001, low * 1.00001 * Math.max(0, J.t - wind) / 2); else ft = J.t > wind ? +$('gp').value : 0; J.ft = ft;
     const h = Math.min(dt, Math.max(0, J.t - wind)); if (J.fall < 0 && ft) { const over = push(w, ft, h, q.d); if (over) { J.fall = 0; J.who = w.s > 0 ? 1 : 0; J.at = J.t - wind - over; J.rope = w.T; } }
-    if (J.fall >= 0) { J.fall += dt; w.v = 0; if (J.fall > 0.55) judge(); }
+    if (J.fall >= 0) { J.fall += dt; splat(-J.fall); w.v = 0; if (J.fall > 0.55) judge(); }
     else if (n >= 2 && J.t > wind + (A.slip || B.slip ? 4 : 1.8)) judge();
-    if (w.v && J.fall < 0) { const u = Math.abs(w.v), a = Math.abs(w.a), left = (Math.sqrt(u * u + 2 * a * (q.d - Math.abs(w.s))) - u) / a; scuffs([A, B], w.v, dt); if (left < 9) Sfx.soon('in', 'splash', left + 0.36, { k: 0.7 }); }
+    if (w.v && J.fall < 0) { const u = Math.abs(w.v), a = Math.abs(w.a), left = (Math.sqrt(u * u + 2 * a * (q.d - Math.abs(w.s))) - u) / a; scuffs([A, B], w.v, dt); if (left < 9) splat(left); }
     if (n === 3) Sfx.soon('bell', 'ding', q.t - (J.t - wind), {}); J.shown = Math.max(0, J.t - wind); soon();
   } else if (J.st === 'end' && J.fall >= 0) J.fall += dt;
   const go = J.st === 'go', aim = n < 2 ? 0.25 : clamp((+$('gp').value) / 1500, 0.12, 0.8), eff = go ? Math.max(aim, clamp(ft / 1000, 0, 1), J.t < 0.35 ? J.t / 0.35 * 0.6 : 0.6) : J.st === 'end' && J.fall < 0 ? 0.7 : aim;
@@ -262,7 +264,7 @@ function draw(dt) {
 const show = r => { const h = r ? '<div class="tiles">' + r.map(([k, v]) => `<div class="tile"><span>${k}</span><b>${v}</b></div>`).join('') + '</div>' : ''; if ($('gout')._h !== h) $('gout').innerHTML = $('gout')._h = h; };
 /* the line at the top of the simulation, drawn like the game's */
 Game.strip = (x, W, h, t) => { x.fillStyle = '#0b1322'; x.fillRect(0, 0, W, h); txt(x, t, W / 2, h / 2 + 1, { a: 'center', s: W < 600 ? 14.5 : 18, w: 800, c: '#f4f7fb' }); };
-Sfx.use('scuff', 'socks', 'splash', 'claps', 'ding');
+Sfx.use('scuff', 'socks', 'gravy', 'claps', 'ding');
 round(0); Game.setup({ canvas: 'view', aria: 'Your team and Mr. Li’s team hold one rope across a pool of poutine in a gym. Cards show each team’s mass and friction coefficients.', draw, leave() { Sfx.cut(); if (J.st === 'go') { ready(); Game.say(ASK[J.n]); } } });
 loop((dt, t) => { if (Game.on) Game.draw(t * 1000); else drawSim(dt); });
 }

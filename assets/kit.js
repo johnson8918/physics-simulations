@@ -116,5 +116,7 @@ const Kit = (() => {
   }
   const srgb = c => c.map(v => { v = clamp(v, 0, 1); return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)); });
   const pure = (l, k = 1) => { const q = nm(l).map(v => Math.max(0, v)), m = Math.max(...q); return 'rgb(' + srgb(q.map(v => v / m * k)) + ')'; };
-  return { LS, LR, LP, at, camera, frame, turn, $, TAU, D, reduce, dpr, C, f, minus, clamp, mix, fit, back, width, txt, rr, panel, disc, line, arrow, sym, FLOW, carrier, nice, step, axes, tiles, unit, set, refill, seg, loop, nm, srgb, pure };
+  /* the tries left in a round, drawn as the thing that the game throws (Johnson, Dec 30: "make the 3 lives graphic related to the game"). n of them, left still to use. at(i): the middle of each, r its radius, draw(a, b): the page's own drawing. A used one fades to an empty ring */
+  const lives = (x, n, left, r, at, draw) => { for (let i = 0; i < n; i++) { const [a, b] = at(i); if (i < left) { draw(a, b); continue; } x.save(); x.globalAlpha *= 0.2; draw(a, b); x.restore(); x.save(); x.setLineDash([3, 2.6]); disc(x, a, b, r, 'rgba(0,0,0,0)', 'rgba(230,236,245,.6)', 1.4); x.restore(); } };
+  return { lives, LS, LR, LP, at, camera, frame, turn, $, TAU, D, reduce, dpr, C, f, minus, clamp, mix, fit, back, width, txt, rr, panel, disc, line, arrow, sym, FLOW, carrier, nice, step, axes, tiles, unit, set, refill, seg, loop, nm, srgb, pure };
 })();

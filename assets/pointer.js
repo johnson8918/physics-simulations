@@ -34,7 +34,7 @@
   const pic = () => document.querySelector('.stage canvas');
   /* what drag.js can take hold of itself: the laser, the spear, a rod. One for each name */
   const things = () => { const c = pic(), l = window.Drag && Drag.things && c ? Drag.things(c).filter(h => h.hint !== false) : [], seen = {}; return l.filter(h => !seen[h.key] && (seen[h.key] = 1)).map(h => {
-    const m = h.at || (h.seg ? h.seg.slice(0, 2).reduce((a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : [h.x, h.y]), W = c._dw || c.W, u = h.turn, q = { id: h.key, W, gap: h.gap || (h.box ? (h.how === 'ns' ? h.box[3] : h.box[2]) / 2 : h.R || 8) + 7, near: l.filter(o => o.key === h.key).map(o => o.at || [o.x, o.y]), x: m[0], y: m[1], how: h.how || 'all', skip: h.skip, up: h.up, only: h.only, ids: Object.keys(h.set || {}).concat(h.ids || []) };
+    const m = h.at || (h.seg ? h.seg.slice(0, 2).reduce((a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : [h.x, h.y]), W = c._dw || c.W, u = h.turn, q = { id: h.key, W, gap: h.gap || (h.box ? (h.how === 'ns' ? h.box[3] : h.box[2]) / 2 : h.R || 8) + 7, near: l.filter(o => o.key === h.key).map(o => o.at || [o.x, o.y]), x: m[0], y: m[1], how: h.how || 'all', skip: h.skip, up: h.up, only: h.only, a: h.a, ways: h.ways, ids: Object.keys(h.set || {}).concat(h.ids || []) };
     return u ? { ...q, x: u[0], y: u[1], how: 'rim', r: Math.hypot(m[0] - u[0], m[1] - u[1]), a: Math.atan2(m[1] - u[1], m[0] - u[0]) * 180 / Math.PI } : q; }); };
   /* the drawing: a hand (0, 0 is the tip of its finger), arrows and dashed rings, over the page. Under it everything can be pressed */
   const INK = '#142030', OR = '#ff8f26', HAND = 'M-4.200 4Q-4.200 -1 0 -1Q4.200 -1 4.200 4L4.200 17Q5.200 14.400 8 14.900Q11 15.500 11 19Q12.400 16.900 15 17.600Q17.600 18.400 17.600 21.600Q19 20.200 21 21.200Q23.200 22.400 23.200 25.400L23 33Q22.600 44 13 44L6 44Q0 44 -4 38L-11.400 27.600Q-13.200 24.200 -10.400 22.600Q-7.600 21.400 -5.600 24L-4.200 26Z', FOLDS = 'M4.200 17V25.500M11 19V26M17.600 21.600V27.500';
@@ -91,14 +91,14 @@
   /* the steps, one after the other */
   const inGame = () => game.getAttribute('aria-pressed') === 'true', off = e => !e || !e.isConnected || e.closest('[hidden],.ds-x') || e.disabled;
   let on = true, list = null, at = 0, t = 0, n = 0, opened = 0, up = false, last = 0, quiet = 0, changed = null, shown = false, away = false, was = 0;
-  const over = () => { if (!on) return; on = false; hide(); }, again = () => { on = true; list = null; };
+  const over = () => { if (!on) return; on = false; hide(); }, again = () => { on = true; list = null; pulled.clear(); };
   const hide = () => { if (shown) { shown = false; svg.setAttribute('hidden', ''); svg.innerHTML = ''; } };
   const steps = () => { const a = []; for (const s of plan()) { if (s === 'answer') { for (const c of document.querySelectorAll('.ds>*')) if (!off(c) && !off(c.querySelector('input,button'))) a.push(c); } else a.push(s === 'go' ? main : typeof s === 'string' ? document.querySelector(s) : s); } return a.filter(Boolean).slice(0, 4); };
-  const home = s => s.closest && (s.closest('.ctl') || s), next = () => { at++; t = n = 0; changed = null; quiet = 0; if (at >= list.length) over(); };
+  const home = s => s.closest && (s.closest('.ctl') || s), pulled = new Set(), next = () => { do at++; while (list[at] && list[at].querySelector && pulled.has((list[at].querySelector('input[type=range]') || list[at]).id)); /* one pull can set two sliders: the hand doesn't ask for the second one again */ t = n = 0; changed = null; quiet = 0; if (at >= list.length) over(); };
   const mine = e => { const s = on && list && list[at]; return s && typeof s !== 'function' && e.target.closest && home(s).contains(e.target) ? s : null; };
   /* the student is at it: the hand steps aside at once. The step is over a moment after the value has changed, or with the press of the button */
   for (const k of ['pointerdown', 'focusin', 'keydown']) addEventListener(k, e => { if (mine(e) && (k !== 'focusin' || e.target.matches('input:not([type=range])'))) quiet = 6; }, true); /* some pages put the focus on a slider themselves */
-  addEventListener('input', e => { if (mine(e) && (e.isTrusted || quiet > 0.6 || window.Drag && Drag.grabbed)) { quiet = 6; changed = performance.now(); } }, true);
+  addEventListener('input', e => { if (window.Drag && Drag.grabbed) pulled.add(e.target.id); if (mine(e) && (e.isTrusted || quiet > 0.6 || window.Drag && Drag.grabbed)) { quiet = 6; changed = performance.now(); } }, true);
   /* the round, where a game says it: "Jump 1 of 5", "Ride 2: ...". 0 where it doesn't */
   const round = () => { for (const t of [window.Game && Game.text, ...['gnote', 'gname'].map(i => $(i) && $(i).textContent)]) { const m = /\b(?:Level|Job|Lock|Leg|Rink|Jet|Round|Jump|Crossing|Place|Ride|Shift|Run|Door|Car|Throw|Swing|Mission|Case|Hunt|Stone|Order) (\d+)\b/.exec(t || ''); if (m) return +m[1]; } return 0; };
   /* still in the first round: it says so, or nothing is won yet */
@@ -112,7 +112,7 @@
   }, true);
   stage.addEventListener('pointerdown', e => { if (!(on && list && typeof list[at] === 'function' && e.target === pic())) return; const v = now(); if (!v) return; const b = pic().getBoundingClientRect(), z = b.width / (pic().W || b.width); if (Math.hypot(e.clientX - b.left - v.x * z, e.clientY - b.top - v.y * z) > 90 + (v.turn || 0) * z) return; if (v.stay) { quiet = 0.8; hide(); } else next(); }, true);
   /* the thing in the picture that this slider moves, every third time (the slider and its box in between) */
-  const thing = (r, n) => { const q = n % 3 ? null : things().find(q => q.ids.includes(r.id)); if (!q) return null; const c = pic(), b = c.getBoundingClientRect(), z = (c.W || b.width) / q.W, l = q.gap * z + (innerWidth < 600 ? 17 : 22); return q.how === 'rim' ? { x: q.x * z, y: q.y * z, turn: q.r * z, from: q.a * Math.PI / 180 } : { x: q.x * z, y: q.y * z, gap: q.gap * z, only: q.only, drag: q.how === 'ns' ? [0, l] : [l, 0] }; };
+  const thing = (r, n) => { const q = n % 3 ? null : things().find(q => q.ids.includes(r.id)); if (!q) return null; const c = pic(), b = c.getBoundingClientRect(), z = (c.W || b.width) / q.W, l = q.gap * z + (innerWidth < 600 ? 17 : 22), w = q.ways && q.ways[r.id]; if (w) return w.turn ? { x: w.turn[0] * z, y: w.turn[1] * z, turn: Math.hypot(q.x - w.turn[0], q.y - w.turn[1]) * z, from: Math.atan2(q.y - w.turn[1], q.x - w.turn[0]) } : { x: q.x * z, y: q.y * z, gap: q.gap * z, drag: w.drag.map(v => v * l) }; return q.how === 'rim' ? { x: q.x * z, y: q.y * z, turn: q.r * z, from: q.a * Math.PI / 180 } : { x: q.x * z, y: q.y * z, gap: q.gap * z, only: q.only, drag: q.how === 'ns' ? [0, l] : [l, 0] }; };
   /* a thing that comes up only in a later round (the boat that starts upstream, the parachute) is shown once too, for two short rounds of the hand */
   const met = new Set(), name = k => String(k).replace(/[0-9]+$/, ''); let rest = 0, lt = 0; for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { rest = 5; }, true);
   function later(dt) {

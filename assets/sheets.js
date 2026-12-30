@@ -81,7 +81,7 @@ ${ws ? '.sim:not(:has(.gt>button+button[aria-pressed=true])) .vw a.ws-b.ws-b:not
     };
     if (game && box) {
       SHEETS.how = () => { how = document.createElement('div'); how.className = 'inv is-how'; how.hidden = true; const h = document.createElement('h2'), ol = document.createElement('ol'); ol.className = 'is-o'; how.append(heading(h, true), ol); box.after(how); last = null; see(); };
-      const s = document.createElement('script'); s.src = root + 'assets/how.js?v=' + /*HOW*/13587270/*END*/; document.head.append(s);
+      const s = document.createElement('script'); s.src = root + 'assets/how.js?v=' + /*HOW*/13587271/*END*/; document.head.append(s);
     }
     see(); if (game) new MutationObserver(see).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] }); if (game) new MutationObserver(see).observe(panel, { attributes: true, attributeFilter: ['class'] });
   };
