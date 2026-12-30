@@ -39,7 +39,7 @@
       </div>
     </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-pics="dm dT wv | slow clear reset">
     <h1>Doppler effect and Mach cone</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forS">
@@ -47,8 +47,14 @@
     <p class="note">A source moves to the right and sends out sound waves at 440&nbsp;Hz. Push it past the speed of sound.</p>
     <div class="ctl"><label for="dm">Mach number M of the source <output id="dmo"></output></label><input type="range" id="dm" min="0" max="2.5" step="0.01" value="0.5"></div>
     <div class="ctl"><label for="dT">Air temperature <output id="dTo"></output></label><input type="range" id="dT" min="-30" max="40" step="1" value="20"></div>
+    <div class="row"><button class="btn" id="slow">Slow motion: off</button></div>
     </div>
-    <p class="note vD" hidden>You’re looking down on a jet that makes sound all the time. Drag it slowly, then faster, then along a curve.</p>
+    <div class="vD" hidden>
+    <p class="note">You’re looking down on a jet that makes sound all the time. Drag it slowly, then faster, then along a curve.</p>
+    <div class="ctl"><label for="wv">Wave speed <output id="wvo"></output></label><input type="range" id="wv" min="0.5" max="2.5" step="0.1" value="1"></div>
+    <div class="row"><button class="btn" id="clear">Clear waves</button></div>
+    </div>
+    <div class="row"><button class="btn" id="reset">Reset</button></div>
     <div id="r6"></div>
     </div>
     <div class="forG" hidden>
@@ -71,7 +77,7 @@
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/save-the-coffee.js?v=6" data-sounds></script>
 <script src="../assets/flypast.js?v=1"></script>
-<script src="../assets/ripples.js?v=1"></script>
+<script src="../assets/ripples.js?v=2"></script>
 <script src="../assets/drag.js?v=6"></script>
 <script src="../assets/onpic.js?v=1"></script>
 <script>
@@ -132,7 +138,7 @@ function pass(){const M=+$('dm').value;F.start(M,M<.005?.5:M<.3?.12:-.02,speed(+
 pass();DP.fade=1;
 /* Predict first starts from the left, and puts the flight back afterwards */
 window.PageState=()=>{const back=F.save(),f=DP.fade;return ()=>{back();DP.fade=f;DP.out=false;DP.idle=0;};};
-{const st=document.querySelector('.stage');let was=false;new MutationObserver(()=>{const q=st.classList.contains('pf-lock');if(q&&!was){pass();DP.fade=1;}was=q;}).observe(st,{attributes:true,attributeFilter:['class']});}
+{const st=document.querySelector('.stage');let was=false;new MutationObserver(()=>{const q=st.classList.contains('pf-lock');if(q&&!was){slower(1);pass();DP.fade=1;}was=q;}).observe(st,{attributes:true,attributeFilter:['class']});}
 
 /* ---- the people. Each one hears for themselves: q = { hears, boom, s } from flypast.js, with sound that reaches their ears */
 const CREW=[{top:'#e07b39',hair:'#2a1c12',k:.98},{top:'#8e6bbf',hair:'#6b3f22',long:true,k:.93},{top:'#3f9d76',hair:'#1b1a20',k:.8},{li:true,top:'#c9a227',k:.97},{top:'#d0586b',hair:'#3a2417',long:true,k:.92},{top:'#5a7fb0',hair:'#a8743c',k:.84},{top:'#2f8fc4',hair:'#15181f',long:true,k:.95}];
@@ -199,12 +205,12 @@ function drawDoppler(dt,t){
   tiles($('r6'),rows,want>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>)<br>Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
 }
 /* ---------------- from above: a jet to drag ---------------- */
-/* The waves are in ripples.js: a front leaves every period seconds from where the jet's nose is, and grows at one constant speed. The Doppler pattern and the cone come from the drag alone */
-const AIR={R:null,W:0,H:0,g:0,M:0,said:0};let view='side';
+/* The waves are in ripples.js: every wave front leaves from where the jet's nose is at that moment and grows at the speed of the waves, which the slider sets for all of them at once. The Doppler pattern and the cone come from the drag alone */
+const AIR={R:null,W:0,H:0,g:0,M:0,vx:0,vy:0,said:0};let view='side';
 function drawAbove(dt,t){
-  const {x,W,H}=fit($('c6'),0.62,1.04,580),nar=W<600,band=nar?60:66,gy=H-band,c=Math.max(84,Math.min(150,W*.18)),far=W*.8,now=t/1000,A=AIR,s=nar?.52:.6,D3=[14,W-14,62,gy-14];lab(x,W,H);
-  if(!A.R||A.W!==W){const px=A.R?A.R.x/A.W*W:W/2,py=A.R?A.R.y/A.H*H:(gy+30)/2;A.R=Ripples({period:Math.max(20,W*.031)/c});A.R.rest(px,py,c,now,far/c);}
-  A.W=W;A.H=H;const R=A.R;R.go(now,c,far/c);A.M+=(R.M-A.M)*(1-Math.exp(-dt/.09));if(A.M<.004)A.M=0;const M=A.M;
+  const {x,W,H}=fit($('c6'),0.62,1.04,580),nar=W<600,band=nar?60:66,gy=H-band,c=Math.max(46,Math.min(82,W*.1))*$('wv').value,far=W*.8,now=t/1000,A=AIR,s=nar?.52:.6,D3=[14,W-14,62,gy-14];lab(x,W,H);
+  if(!A.R||A.W!==W){const px=A.R?A.R.x/A.W*W:W/2,py=A.R?A.R.y/A.H*H:(gy+30)/2;A.R=Ripples({space:Math.max(20,W*.031)});A.R.rest(px,py,far,now);}
+  A.W=W;A.H=H;const R=A.R;R.go(now,c);{const k=1-Math.exp(-dt/.13);A.vx+=(R.vx-A.vx)*k;A.vy+=(R.vy-A.vy)*k;}A.M=Math.hypot(A.vx,A.vy)/c;if(A.M<.004)A.M=0;const M=A.M;$('wvo').textContent=f1($('wv').value)+'×';
   /* the jet turns the way it's dragged, and keeps its heading at rest */
   if(R.M>.06){const g=Math.atan2(R.vy,R.vx)-A.g;A.g+=Math.atan2(Math.sin(g),Math.cos(g))*(1-Math.exp(-dt*16*Math.min(1,R.M/.5)));}
   x.save();x.beginPath();x.rect(0,0,W,gy);x.clip();
@@ -230,20 +236,26 @@ function drawAbove(dt,t){
   if(t-A.said>120){A.said=t;const h='<div class="tiles">'+[['Mach number M',f2(M)],['Half-angle θ of the cone',fast?f1(Math.asin(1/M)/D)+'°':'no cone']].map(([k,v])=>'<div class="tile"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div><p class="formula">sin θ = 1 / M, when M is above 1</p>',el=$('r6');if(el._h!==h){el._h=h;el.innerHTML=h;}}
 }
 /* the choice between the two views stands on the picture */
-{const s=document.createElement('style');s.textContent='.inv .vS:not([hidden]),.inv .vD:not([hidden]){display:grid;gap:8px}.panel div.vS:not([hidden]){display:contents}.above .lab{display:none}#dview.op button{min-height:44px;padding:0 14px;border:1.5px solid #6d7f9f;border-radius:12px;box-shadow:none;background:rgba(15,24,44,.86);font-size:15px;font-weight:650;white-space:nowrap}#dview.op button:hover{background:#223150}#dview.op button[aria-pressed=true]{background:#e9eef6;border-color:#e9eef6;box-shadow:none;color:#0f1520}#dview.op button i{display:none}#dview.op-s button{width:auto;padding:0 11px;font-size:14px}';document.head.append(s);
+{const s=document.createElement('style');s.textContent='.sd-b .btn.sd-x{display:none}#slow.btn{min-width:166px}.inv .vS:not([hidden]),.inv .vD:not([hidden]){display:grid;gap:8px}.panel div:is(.vS,.vD):not([hidden]){display:contents}.above .lab{display:none}#dview.op button{min-height:44px;padding:0 14px;border:1.5px solid #6d7f9f;border-radius:12px;box-shadow:none;background:rgba(15,24,44,.86);font-size:15px;font-weight:650;white-space:nowrap}#dview.op button:hover{background:#223150}#dview.op button[aria-pressed=true]{background:#e9eef6;border-color:#e9eef6;box-shadow:none;color:#0f1520}#dview.op button i{display:none}#dview.op-s button{width:auto;padding:0 11px;font-size:14px}';document.head.append(s);
  const d=document.createElement('div');d.className='seg';d.id='dview';d.setAttribute('role','group');d.setAttribute('aria-label','View');d.innerHTML='<button data-v="side" aria-pressed="true">Side view</button><button data-v="above" aria-pressed="false">Drag the jet</button>';document.querySelector('.stage').append(d);}
 const pick=OnPic('dview','c6'),show=v=>{if(v===view)return;view=v;document.querySelectorAll('.vS').forEach(e=>{e.hidden=v!=='side';});document.querySelectorAll('.vD').forEach(e=>{e.hidden=v==='side';});$('p-doppler').classList.toggle('above',v!=='side');document.querySelectorAll('#dview button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
-  if(v==='side'){Drag.show($('c6').getContext('2d'),[]);$('r6')._h='';}else{AIR.R=null;AIR.g=0;AIR.M=0;AIR.said=0;}};
+  if(v==='side'){Drag.show($('c6').getContext('2d'),[]);$('r6')._h='';}else hover();};
+/* Reset puts the view that is open back to how it opens. Clear waves leaves the jet where it is. Slow motion slows the jet and the waves of the side view together, so M, the pitches and the angle stay the same */
+function hover(){Object.assign(AIR,{R:null,g:0,M:0,vx:0,vy:0,said:0});}
+let pace=1;function slower(v){pace=v;$('slow').textContent='Slow motion: '+({1:'off',.5:'½×',.25:'¼×'})[v];}
+const put=(id,v)=>{const e=$(id);e.value=v;for(const n of ['input','change'])e.dispatchEvent(new Event(n,{bubbles:true}));};
+$('slow').onclick=()=>slower(pace>.25?pace/2:1);$('clear').onclick=()=>{if(AIR.R)AIR.R.clear();};
+$('reset').onclick=()=>{if(view==='above'){put('wv',1);hover();return;}if(!document.querySelector('.lab-hidden'))put('dm',.5);put('dT',20);slower(1);pass();DP.fade=1;};
 document.querySelectorAll('#dview button').forEach(b=>{b.onclick=()=>show(b.dataset.v);});
 /* the Lab tools belong to the side view. While they hold its sliders, the buttons are away */
 const held=()=>$('dm').disabled||document.querySelector('.stage').classList.contains('pf-lock')||!!document.querySelector('.lab-hidden');
 const views=()=>{if(Game.on||held()){if(Game.on)Drag.show($('c6').getContext('2d'),[]);else show('side');pick(null);return;}
   const c=$('c6'),z=(c.W||c.offsetWidth)/(c.offsetWidth||1),w=document.querySelector('#dview button').offsetWidth||98;pick([[8*z,30*z,1],[(16+w)*z,30*z,1]]);};
-window.Doppler={F,DP,pass,listener,armTo,swing,AIR,show,get view(){return view;}};
+window.Doppler={F,DP,pass,listener,armTo,swing,AIR,show,get pace(){return pace;},get view(){return view;}};
 
 /* animation loop */
 let last=performance.now();
-function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1),dt1=Math.min(.1,(t-last)/1000);last=t;try{if(Game.on)Game.draw(t);else if(view==='above')drawAbove(dt1,t);else drawDoppler(dt,reduce?0:t);views();}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1),dt1=Math.min(.1,(t-last)/1000);last=t;try{if(Game.on)Game.draw(t);else if(view==='above')drawAbove(dt1,t);else drawDoppler(dt*pace,reduce?0:t);views();}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>
@@ -257,7 +269,7 @@ Lab.setup({
   ],
   mystery: { control: 'dm', name: 'the Mach number M', min: 0.1, max: 0.85, hide: ['Source speed'], how: 'The source makes 440 Hz. Use the two pitches to work it out.' },
   real: { 'Pitch ahead': 0.01, 'Pitch behind': 0.01, 'Mach cone': { abs: 0.6 } },
-  table: { names: { dm: 'Mach number M' }, read: ['Speed of sound', 'Source speed', 'Pitch ahead', 'Pitch behind', 'Mach cone'] },
+  table: { skip: ['wv'], names: { dm: 'Mach number M' }, read: ['Speed of sound', 'Source speed', 'Pitch ahead', 'Pitch behind', 'Mach cone'] },
 });
 </script>
 </body>

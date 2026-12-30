@@ -71,7 +71,7 @@ const FIVE = {
   'sph3u/beats': {
     sim: 'Play **Wave 1** alone and then **Wave 2** alone, and ask if anyone can hear a difference. Play **Both** and count the beats out loud for five seconds. Ask what the count will do when wave 2 comes closer to wave 1, and then try it.' },
   'sph3u/doppler-and-mach-cone': {
-    sim: 'Set **Mach number M of the source** to 0.50, and have students use the wave fronts to explain on which side the pitch is higher. Raise M slowly to 1.00 and then past it. Everyone makes a quick sketch of the wave fronts at each stage. Then press **Drag the jet**: one student drags it slowly and then faster, and the class calls out when the cone appears.',
+    sim: 'Set **Mach number M of the source** to 0.50, and have students use the wave fronts to explain on which side the pitch is higher. Raise M slowly to 1.00 and then past it. Everyone makes a quick sketch of the wave fronts at each stage. Then press **Drag the jet**: one student drags it slowly and then faster, and the class calls out when the cone appears. Press **Clear waves** between tries.',
     game: 'Do the first jet together: work out its Mach number and press **Set the alarm**. For the second jet, students draw the jet, its cone and Mr. Li at the moment the boom arrives. The time comes from that triangle.' },
   'sph3u/resonance': {
     sim: 'Press **Nudge**, and have the class put the three buildings in order from slowest to fastest sway. Give each row a building. Raise **Ground frequency** slowly from its lowest value, and each row calls out when its building sways most.',
