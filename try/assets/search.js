@@ -5,17 +5,17 @@
    In Education mode it shows simulations by their own names. In Game mode it shows the game's name and opens the game. */
 (() => {
   const TOPICS = {
-    'sph3u/distance-or-displacement': 'kinematics scalar vector distance displacement speed velocity average speed average velocity position uniform motion one dimension five key equations kinematics equations uniform acceleration braking reaction time stopping distance traffic light yellow light moose goose lunch odometer trip computer coffee car hallway walk',
-    'sph3u/motion-graphs': 'kinematics position time velocity time acceleration time slope area under curve displacement speed uniform motion car',
+    'sph3u/distance-or-displacement': 'suvat kinematics scalar vector distance displacement speed velocity average speed average velocity position uniform motion one dimension five key equations kinematics equations uniform acceleration braking reaction time stopping distance traffic light yellow light moose goose lunch odometer trip computer coffee car hallway walk',
+    'sph3u/motion-graphs': 'suvat kinematics position time velocity time acceleration time slope area under curve displacement speed uniform motion car',
     'sph3u/crossing-a-river': 'relative velocity vector addition boat current heading resultant components 2d kinematics',
     'sph3u/projectile-motion': 'kinematics cannon cliff horizontal vertical components range time of flight gravity free fall parabola trajectory',
     'sph3u/golf-on-a-slope': 'projectile golf shot on a slope hill incline range hole in one basketball three-point shot hoop nothing but net trajectory launch angle kinematics sports ball',
     'sph3u/cart-on-a-table': 'newton second law f=ma tension pulley string free body diagram fbd acceleration system connected objects friction',
-    'sph3u/third-law': 'newton action reaction pairs skaters forces mass acceleration',
-    'sph3u/tug-of-war': 'newton third law static friction rope tension net force shoes coefficient mass',
-    'sph3u/terminal-speed': 'air resistance drag free fall gravity parachute terminal velocity skydiving net force',
+    'sph3u/third-law': 'fbd newton action reaction pairs skaters forces mass acceleration',
+    'sph3u/tug-of-war': 'fbd newton third law static friction rope tension net force shoes coefficient mass',
+    'sph3u/terminal-speed': 'fbd air resistance drag free fall gravity parachute terminal velocity skydiving net force',
     'sph3u/elevator': 'normal force weightless free fall scale newton second law gravity fbd',
-    'sph3u/friction-up-close': 'static kinetic friction coefficient mu surface normal force slip ice',
+    'sph3u/friction-up-close': 'fbd static kinetic friction coefficient mu surface normal force slip ice',
     'sph3u/roller-coaster': 'kinetic potential gravitational energy conservation of energy work hill loop track height speed',
     'sph3u/coffee-for-mr-li': 'heat specific heat capacity thermal equilibrium q=mcΔt q=mcdt temperature mixture milk calorimetry',
     'sph3u/heating-curve': 'rink night hockey ice skating kettle latent heat fusion vaporization melting boiling freezing phase change states of matter ice water steam temperature',
@@ -34,14 +34,14 @@
     'sph3u/circuit-builder': 'electric circuit series parallel resistor bulb battery switch ammeter voltmeter ohms law current voltage potential difference resistance kirchhoff',
     'sph3u/connecting-meters': 'ammeter voltmeter ohmmeter multimeter current voltage potential difference resistance series parallel circuit',
     'sph3u/circuits': 'lights out cottage lamp breaker dimmer series parallel bulb brightness power fuse kirchhoff current voltage resistance ohms law equivalent resistance house wiring',
-    'sph3u/wire-to-electromagnet': 'magnetic field solenoid coil straight conductor loop iron core compass right-hand rule oersted magnetism electromagnetism',
+    'sph3u/wire-to-electromagnet': 'rhr em magnetic field solenoid coil straight conductor loop iron core compass right-hand rule oersted magnetism electromagnetism',
     'sph3u/right-hand-rules': 'rhr magnetic field straight conductor solenoid coil motor principle force direction left-hand rule electromagnetism',
-    'sph3u/motor-and-generator': 'dc motor principle electromagnetic induction split ring commutator slip rings armature brushes torque electromagnetism why motors need a split ring',
-    'sph3u/faraday-ring': 'electromagnetic induction transformer step up step down turns ratio primary secondary coil voltage iron core law',
-    'sph3u/lenzs-law': 'electromagnetic induction induced current eddy currents falling magnet copper tube conservation of energy',
-    'sph3u/ac-generator-and-motor': 'alternating current slip rings electromagnetic induction generator power coil',
-    'sph4u/displacement-around-a-corner': 'kinematics vectors vector addition components displacement in two dimensions distance speed average velocity tip to tail angle direction uniform acceleration in two dimensions average acceleration curve constant speed vector subtraction relative motion intercept coffee drone goose geese lunch car hallway corner walk',
-    'sph4u/motion-graphs': 'kinematics position time velocity time acceleration time slope area under curve displacement car',
+    'sph3u/motor-and-generator': 'emf rhr dc motor principle electromagnetic induction split ring commutator slip rings armature brushes torque electromagnetism why motors need a split ring',
+    'sph3u/faraday-ring': 'emf electromagnetic induction transformer step up step down turns ratio primary secondary coil voltage iron core law',
+    'sph3u/lenzs-law': 'emf electromagnetic induction induced current eddy currents falling magnet copper tube conservation of energy',
+    'sph3u/ac-generator-and-motor': 'emf alternating current slip rings electromagnetic induction generator power coil',
+    'sph4u/displacement-around-a-corner': 'suvat kinematics vectors vector addition components displacement in two dimensions distance speed average velocity tip to tail angle direction uniform acceleration in two dimensions average acceleration curve constant speed vector subtraction relative motion intercept coffee drone goose geese lunch car hallway corner walk',
+    'sph4u/motion-graphs': 'suvat kinematics position time velocity time acceleration time slope area under curve displacement car',
     'sph4u/projectile-motion': 'kinematics cannon cliff components range time of flight parabola trajectory gravity',
     'sph4u/golf-on-a-slope': 'projectile golf shot on a slope hill incline range hole in one basketball three-point shot hoop nothing but net trajectory launch angle kinematics sports ball',
     'sph4u/river-crossing': 'relative velocity vector addition boat current heading resultant components frame',
@@ -51,8 +51,8 @@
     'sph4u/ball-on-a-bus': 'non-inertial frame inertial frame fictitious force pendulum accelerating apparent observer',
     'sph4u/hammer-throw': 'uniform circular motion centripetal acceleration centripetal force tangent velocity release string tension period radius speed hammer ball on a string sling discus projectile relative position goose popcorn',
     'sph4u/rotating-frames': 'centripetal acceleration centrifugal force coriolis merry-go-round turntable circular motion non-inertial frame fictitious',
-    'sph4u/banked-curve': 'centripetal force circular motion friction car road downforce normal force design speed',
-    'sph4u/vertical-loop': 'centripetal force circular motion roller coaster normal force minimum speed conservation of energy apparent weight',
+    'sph4u/banked-curve': 'fbd centripetal force circular motion friction car road downforce normal force design speed',
+    'sph4u/vertical-loop': 'fbd centripetal force circular motion roller coaster normal force minimum speed conservation of energy apparent weight',
     'sph4u/mass-on-a-spring': 'hookes law simple harmonic motion shm elastic potential energy spring constant period amplitude oscillation damping',
     'sph4u/bungee-jump': 'elastic potential energy hookes law spring constant conservation of energy cord gravity',
     'sph4u/airbag-crash': 'impulse momentum force time graph crash car safety collision average force',
@@ -62,10 +62,10 @@
     'sph4u/electric-potential': 'voltage electric potential energy equipotential point charge potential difference electrostatics',
     'sph4u/millikan-oil-drop': 'elementary charge parallel plates electric field electron quantized charge uniform field',
     'sph4u/right-hand-rules': 'rhr magnetic field straight conductor solenoid motor force direction left-hand rule moving charge',
-    'sph4u/charges-in-a-magnetic-field': 'mass spectrometer lorentz force circular path radius ion isotope magnetic force velocity selector',
-    'sph4u/loudspeaker': 'magnetic force on a conductor f=ilb voice coil current motor force sound speaker cone magnet turns',
-    'sph4u/helical-motion': 'helix aurora lorentz force pitch spiral magnetic field charged particle solar wind cyclotron',
-    'sph4u/refraction': 'water waves ripple tank universal wave equation wavelength frequency speed depth shallow laser heist mirror law of reflection vault snells law index of refraction critical angle total internal reflection laser light optics apparent depth fibre',
+    'sph4u/charges-in-a-magnetic-field': 'rhr mass spectrometer lorentz force circular path radius ion isotope magnetic force velocity selector',
+    'sph4u/loudspeaker': 'rhr magnetic force on a conductor f=ilb voice coil current motor force sound speaker cone magnet turns',
+    'sph4u/helical-motion': 'rhr helix aurora lorentz force pitch spiral magnetic field charged particle solar wind cyclotron',
+    'sph4u/refraction': 'tir water waves ripple tank universal wave equation wavelength frequency speed depth shallow laser heist mirror law of reflection vault snells law index of refraction critical angle total internal reflection laser light optics apparent depth fibre',
     'sph4u/diffraction': 'gap wavelength barrier spreading huygens ripple tank harbour',
     'sph4u/particle-or-wave': 'newton corpuscular theory huygens principle wave theory of light refraction speed of light in water model',
     'sph4u/two-point-sources': 'interference nodal line antinodal path difference constructive destructive ripple tank',
@@ -122,14 +122,27 @@
     }
     return best;
   }
+  /* the units come from UNITS in catalogue.js: 'unit 4', 'unit 4 grade 12' and a unit's name give the unit itself on the first line, then all its simulations */
+  const ALL = Object.keys(UNITS).flatMap(c => UNITS[c].map((u, i) => ({ c, n: i + 1, u, w: words(u.name).filter(w => !SKIP.has(w)) })));
+  const same = (a, b) => root(a) === root(b), inUnit = x => LIST.filter(o => o.s.course === x.c && o.s.chapters.some(n => x.u.chapters.includes(n)));
+  let units = []; /* the units that the last search asked for */
   function find(text) {
-    let all = words(text), course = '';
+    let all = words(plain(text).replace(/\b(units?)(\d)/g, '$1 $2')), course = '';
     if (/\bgrade 11\b/.test(plain(text))) { course = 'SPH3U'; all = all.filter(w => w !== 'grade' && w !== '11'); }
     if (/\bgrade 12\b/.test(plain(text))) { course = 'SPH4U'; all = all.filter(w => w !== 'grade' && w !== '12'); }
     all = all.filter(w => COURSE[w] ? (course = COURSE[w], false) : true);
+    units = [];
+    const here = (document.querySelector('.cs [aria-pressed=true]') || {}).textContent, pool = ALL.filter(x => !course || x.c === course).sort((a, b) => (b.c === here) - (a.c === here));
+    const list = more => [...new Set([...units.flatMap(inUnit), ...more])], at = all.findIndex(w => /^units?$/.test(w));
+    if (at >= 0) {
+      const n = /^[1-9]$/.test(all[at + 1] || '') ? +all[at + 1] : 0, hit = pool.filter(x => !n || x.n === n);
+      all.splice(at, n ? 2 : 1);
+      if (!all.some(w => !SKIP.has(w))) { units = hit; return n ? list([]) : []; }
+      if (n) { const only = new Set(hit.flatMap(inUnit)); const r = find((course ? course + ' ' : '') + all.join(' ')).filter(o => only.has(o)); units = []; return r; }
+    }
     const some = all.filter(w => !SKIP.has(w)), ask = some.length ? some : course ? [] : all;
     if (!ask.length && !course) return [];
-    const here = (document.querySelector('.cs [aria-pressed=true]') || {}).textContent;
+    units = ask.length ? pool.filter(x => x.w.length === ask.length && ask.every(a => x.w.some(v => same(v, a)))) : [];
     const look = loose => LIST.map(o => {
       if (course && o.s.course !== course) return null;
       let sum = o.s.course === here ? 3 : 0;
@@ -138,7 +151,10 @@
       if (ask.length && (o.names.startsWith(' ' + all.join(' ')) || o.names.includes(' / ' + all.join(' ')))) sum += 12;
       return [sum, o];
     }).filter(Boolean).sort((a, b) => b[0] - a[0] || a[1].i - b[1].i).map(r => r[1]);
-    const found = look(false); return found.length ? found : look(true);
+    const found = look(false); if (units.length) return list(found);
+    if (found.length) return found;
+    units = pool.filter(x => ask.length && ask.every(a => x.w.some(v => v.startsWith(root(a))))); /* part of a unit's name, such as modern */
+    return units.length ? list([]) : look(true);
   }
   window.findOnSite = find; /* for the tests */
 
@@ -156,6 +172,7 @@
 .found a{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:center;padding:7px;border-radius:11px}
 .found a[aria-selected=true]{background:light-dark(#e6eefb,#22304a)}
 .found img{display:block;width:80px;height:50px;border-radius:7px;object-fit:cover;background:#0b1020}
+.found a>i{display:grid;place-items:center;height:50px;border-radius:7px;background:#1a2338;color:#ffd60a;font:800 15px/1 var(--f)}
 .found b{display:block;font-weight:750;line-height:1.25;overflow-wrap:break-word}.found span span{display:block;margin-top:2px;color:var(--mute);font-size:14px}
 .found p{padding:12px 12px 13px;overflow-wrap:anywhere}.found p span{display:block;margin-top:3px;color:var(--mute);font-size:15px}
 .found-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -173,15 +190,15 @@
   const show = () => {
     const text = box.input.value.trim();
     if (!text) { pop.hidden = true; say.textContent = ''; box.input.setAttribute('aria-expanded', 'false'); return; }
-    const games = inGames(), found = find(text).slice(0, MOST);
-    pop.innerHTML = found.map((o, i) => {
+    const games = inGames(), hits = find(text), found = hits.slice(0, Math.max(MOST, new Set(units.flatMap(inUnit)).size)), lead = units.length;
+    pop.innerHTML = units.map((x, i) => `<a role="option" id="found-${i}" tabindex="-1" href="#${x.c.toLowerCase()}-u${x.n}"><i>Unit ${x.n}</i><span><b>${esc(x.u.name)}</b><span>${x.c} · Open the whole unit</span></span></a>`).join('') + found.map((o, i) => {
       const s = o.s, game = games && s.game, title = game ? s.play || s.title : o.sim, dir = 'assets/previews/' + (game ? 'game/' : '') + 'small/', pic = s.page.split('/').pop().replace('.html', '.webp?v=4');
       const under = simTag(s) + (game && title !== o.sim ? ' · ' + o.sim : '');
-      return `<a role="option" id="found-${i}" tabindex="-1" href="${simLink(s)}${game ? '#game' : ''}"><img src="${dir}${pic}" alt="" width="80" height="50"><span><b>${esc(title)}</b><span>${esc(under)}</span></span></a>`;
-    }).join('') || `<p>Nothing found for “${esc(text)}”.<span>Try a topic, such as friction, or a section, such as 9.2.</span></p>`;
+      return `<a role="option" id="found-${lead + i}" tabindex="-1" href="${simLink(s)}${game ? '#game' : ''}"><img src="${dir}${pic}" alt="" width="80" height="50"><span><b>${esc(title)}</b><span>${esc(under)}</span></span></a>`;
+    }).join('') || `<p>Nothing found for “${esc(text)}”.<span>Try a topic, such as friction, a unit, such as unit 4, or a section, such as 9.2.</span></p>`;
     pop.querySelectorAll('img').forEach(i => i.onerror = () => { if (i.src.includes('/game/')) i.src = i.src.replace('/game/', '/'); else if (i.src.includes('/small/')) i.src = i.src.replace('/small/', '/'); else i.style.visibility = 'hidden'; });
-    say.textContent = found.length ? found.length + ' found' : 'Nothing found';
-    pop.hidden = false; pop.scrollTop = 0; box.input.setAttribute('aria-expanded', !!found.length); pick(0); place();
+    say.textContent = lead + found.length ? lead + found.length + ' found' : 'Nothing found';
+    pop.hidden = false; pop.scrollTop = 0; box.input.setAttribute('aria-expanded', !!(lead + found.length)); pick(0); place();
   };
   /* under the box; as wide as a phone allows, and never behind its keyboard */
   function place() {
@@ -208,6 +225,8 @@
     host.querySelector('button').onclick = () => close();
   }
   pop.addEventListener('pointermove', e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') { const n = [...pop.querySelectorAll('a')].indexOf(a); if (n !== at) pick(n); } });
+  /* a unit opens on this page */
+  pop.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { const b = box; close(); if (b) b.input.blur(); setTimeout(() => document.querySelector('.course').scrollIntoView({ behavior: 'instant' }), 60); } });
   /* a press anywhere else, or the Tab key, closes it. A finger that only scrolls the page doesn't */
   addEventListener('click', e => { if (box && !box.host.contains(e.target) && !pop.contains(e.target)) close(); });
   addEventListener('focusin', e => { if (box && !box.host.contains(e.target) && !pop.contains(e.target)) close(); });

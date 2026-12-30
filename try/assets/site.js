@@ -90,11 +90,11 @@
 .cl::backdrop{background:rgba(5,8,16,.55)}
 @keyframes cl-in{from{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.cl:modal{animation:none}}
-/* a unit, which opens to its chapters */
-.cu{display:flex;align-items:center;gap:8px;width:276px;height:44px;margin:0;padding:0 14px 0 12px;border:0;border-radius:10px;background:none;color:#ffd60a;font:700 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
-.cu span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cu svg{flex:none;transition:transform .18s}.cu[aria-expanded=true] svg{transform:rotate(90deg)}
-.cu:hover{background:#1f2a44}.cu[aria-pressed=true]{background:#1f2a44;box-shadow:inset 4px 0 #ffd60a}
-@media(max-width:999px){.cu{width:calc(100% - 8px)}}
+/* the side list: All units, then the units of each course under its name */
+.sidehd{margin:12px 0 2px;padding:0 6px;color:#ffd60a;font:800 14.5px/28px "Hanken Grotesk",system-ui,sans-serif}
+.ct{padding-left:6px;color:#fff;font:750 17px/44px "Hanken Grotesk",system-ui,sans-serif}
+.cr[data-u=all]{padding-left:12px}
+@media(min-width:1000px){.cl nav{padding-bottom:16px}}
 /* hide or show the tabs: remembered on this device until it is pressed again */
 .tg{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:116px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:12px;background:#1a2338;color:#e9eef6;font:700 14.5px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 .tg:hover{background:#1f2a44}.tg:focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
@@ -249,14 +249,14 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
   const bar = document.createElement('div');
   bar.className = 'sb';
   bar.innerHTML = `
-<div class="navbar sb-top"><button class="cb" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button>
+<div class="navbar sb-top"><button class="cb" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Units</button>
   <nav class="cs" aria-label="Course">${Object.keys(CHAPTERS).map(c => `<a href="${root}index.html#${c.toLowerCase()}"${cur(c === course)}>${c}</a>`).join('')}</nav>
   <a class="sb-home" href="${root}index.html#${course.toLowerCase()}" aria-label="Physics Games and Simulations, all chapters"><img src="${root}assets/icon.svg" alt="" width="30" height="30">Physics Games and Simulations</a>
   ${chapter ? `<span class="sb-name">Chapter ${chapter}${(CHAPTERS[course] || {})[chapter] ? ' · ' + esc(CHAPTERS[course][chapter]) : ''}</span>` : ''}
   <button type="button" class="tg"><svg width="16" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h14v12H1zM6 1v12"/><path d="M1 1h14v12H1z"/></svg><span class="s0">Hide tabs</span><span class="s1">Show tabs</span></button>
 </div>
 <div class="sb-list"><nav class="sb-sims" aria-label="Simulations in this chapter"><div class="sb-row sb-scroll">${chapter ? inChapter(chapter).map(s => `<a href="${link(s, chapter)}"${s === now ? ' aria-current="page"' : ''}${named(s, 1)}>${esc(nameOf(s, 1))}</a>`).join('') : ''}</div></nav></div>
-<button class="sb-tab" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Chapters</button>`;
+<button class="sb-tab" type="button" aria-haspopup="dialog"><svg width="16" height="14" aria-hidden="true"><path d="M1 2h14M1 7h14M1 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Units</button>`;
   /* Hide tabs: puts away the yellow side tab and the row of simulations; Show tabs brings them back */
   const tabs = off => document.documentElement.classList.toggle('notabs', off);
   try { tabs(localStorage.getItem('tabs') === 'off'); } catch (e) {}
@@ -278,44 +278,27 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
     if (a && window.ResizeObserver) new ResizeObserver(() => { see(); fade(); }).observe(a); /* the tab changes the name here, and a longer one must stay in sight */
   }
 
-  /* the list of chapters: a chapter opens and closes its own list of simulations, just under its number */
+  /* the list of units: each one opens the front page on that unit. The unit of this page is marked */
   const list = document.createElement('dialog');
   list.className = 'cl';
-  list.setAttribute('aria-label', 'Chapters');
-  const fill = (c, open) => {
-    const all = SIMULATIONS.filter(s => s.course === c && !s.draft), names = CHAPTERS[c] || {};
+  list.setAttribute('aria-label', 'Units');
+  const fill = () => {
     if (!list.firstChild) {
-      list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><div class="cs" role="group" aria-label="Course"></div></div><nav aria-label="Chapters"></nav><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+      list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><b class="ct">Units</b></div><nav aria-label="Units"></nav><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
     }
-    list.querySelector('.cs').innerHTML = Object.keys(CHAPTERS).map(k => `<button type="button" data-c="${k}" aria-pressed="${k === c}">${k}</button>`).join('');
-    list.querySelector('nav').innerHTML = `<a class="cr" href="${root}index.html#${c.toLowerCase()}-all"><i></i><span>All chapters</span><b>${all.length}</b></a>` + [...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map((n, i, no) => {
-      /* a unit opens and closes its own chapters. The unit of this page starts open */
-      const sims = all.filter(s => s.chapters.includes(n)), u = unitOf(c, n), its = u === unitOf(c, open), head = u && u !== unitOf(c, no[i - 1]) ? `${i ? '</div>' : ''}<button type="button" class="cu${its ? ' on' : ''}" data-u="${u}" aria-expanded="${its}"><span>Unit ${u} · ${esc(UNITS[c][u - 1].name)}</span><svg width="9" height="14" aria-hidden="true"><path d="M2 1.500 7.500 7 2 12.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div${its ? '' : ' hidden'}>` : '';
-      return head + `<button type="button" class="cr${n === open ? ' on' : ''}" data-n="${n}" aria-expanded="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${sims.length}</b></button>
-      <div class="cr-in"${n === open ? '' : ' hidden'}>${sims.map(s => `<a href="${link(s, n)}"${s === now && n === chapter ? ' aria-current="page"' : ''}${named(s)}>${esc(nameOf(s))}</a>`).join('')}</div>`;
-    }).join('') + '</div>';
-    list.querySelector('nav').scrollTop = 0;
-    list.course = c;
-  };
-  /* scroll just enough to show the whole list under a chapter, but never push the chapter itself out of sight */
-  const show = (row, smooth) => {
-    const nav = row.closest('nav'), end = row.nextElementSibling.offsetTop + row.nextElementSibling.offsetHeight + 20;
-    const top = Math.min(row.offsetTop, Math.max(nav.scrollTop, end - nav.clientHeight));
-    if (Math.abs(top - nav.scrollTop) > 1) nav.scrollTo({ top, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
+    const live = SIMULATIONS.filter(s => !s.draft), mark = unitOf(course, chapter), many = f => live.filter(f).length;
+    list.querySelector('nav').innerHTML = `<a class="cr" data-u="all" href="${root}index.html#${course.toLowerCase()}-all"><span>All units</span><b>${many(s => s.course === course)}</b></a>` + Object.keys(UNITS).map(c => `<h3 class="sidehd">${c}</h3>` + UNITS[c].map((u, i) => {
+      const on = c === course && i + 1 === mark;
+      return `<a class="cr${on ? ' on' : ''}"${cur(on)} href="${root}index.html#${c.toLowerCase()}-u${i + 1}"><i>${i + 1}</i><span>${esc(u.name)}</span><b>${many(s => s.course === c && s.chapters.some(n => u.chapters.includes(n)))}</b></a>`;
+    }).join('')).join('');
   };
   for (const b of bar.querySelectorAll('.cb,.sb-tab')) b.onclick = () => {
-    fill(course, chapter);
+    fill();
     list.showModal();
     const on = list.querySelector('.cr.on');
-    if (on) { on.focus({ preventScroll: true }); show(on); }
+    if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'nearest' }); }
   };
-  list.onclick = e => {
-    const b = e.target.closest('button'), here = e.target.closest('a[aria-current]');
-    if (here) { e.preventDefault(); list.close(); }
-    else if (e.target === list || b && b.matches('.cb,.cl-x')) list.close();
-    else if (b && b.dataset.c) { if (b.dataset.c !== list.course) fill(b.dataset.c, b.dataset.c === course ? chapter : 0); list.querySelector(`[data-c="${b.dataset.c}"]`).focus({ preventScroll: true }); }
-    else if (b) { const open = b.classList.toggle('on'); b.setAttribute('aria-expanded', open); b.nextElementSibling.hidden = !open; if (open) show(b, true); }
-  };
+  list.onclick = e => { if (e.target === list || e.target.closest('.cb,.cl-x')) list.close(); };
   /* Expand: the picture fills the page and the controls move under it. Full screen: only the simulation, with
      a slim strip of controls under it, or the whole panel beside it. The strip leaves out the notes, the
      readings and the Lab tools. The picture's size comes from bigBox, below. */
