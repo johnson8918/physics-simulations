@@ -90,6 +90,11 @@
 .cl::backdrop{background:rgba(5,8,16,.55)}
 @keyframes cl-in{from{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){.cl:modal{animation:none}}
+/* a unit, which opens to its chapters */
+.cu{display:flex;align-items:center;gap:8px;width:276px;height:44px;margin:0;padding:0 14px 0 12px;border:0;border-radius:10px;background:none;color:#ffd60a;font:700 14.5px/1.3 "Hanken Grotesk",system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.cu span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cu svg{flex:none;transition:transform .18s}.cu[aria-expanded=true] svg{transform:rotate(90deg)}
+.cu:hover{background:#1f2a44}.cu[aria-pressed=true]{background:#1f2a44;box-shadow:inset 4px 0 #ffd60a}
+@media(max-width:999px){.cu{width:calc(100% - 8px)}}
 /* hide or show the tabs: remembered on this device until it is pressed again */
 .tg{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:116px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:12px;background:#1a2338;color:#e9eef6;font:700 14.5px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
 .tg:hover{background:#1f2a44}.tg:focus-visible{outline:3px solid #22b8f0;outline-offset:-3px}
@@ -283,17 +288,18 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
       list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><div class="cs" role="group" aria-label="Course"></div></div><nav aria-label="Chapters"></nav><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
     }
     list.querySelector('.cs').innerHTML = Object.keys(CHAPTERS).map(k => `<button type="button" data-c="${k}" aria-pressed="${k === c}">${k}</button>`).join('');
-    list.querySelector('nav').innerHTML = `<a class="cr" href="${root}index.html#${c.toLowerCase()}"><i></i><span>All chapters</span><b>${all.length}</b></a>` + [...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map(n => {
-      const sims = all.filter(s => s.chapters.includes(n));
-      return `<button type="button" class="cr${n === open ? ' on' : ''}" data-n="${n}" aria-expanded="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${sims.length}</b></button>
+    list.querySelector('nav').innerHTML = `<a class="cr" href="${root}index.html#${c.toLowerCase()}-all"><i></i><span>All chapters</span><b>${all.length}</b></a>` + [...new Set(all.flatMap(s => s.chapters))].sort((a, b) => a - b).map((n, i, no) => {
+      /* a unit opens and closes its own chapters. The unit of this page starts open */
+      const sims = all.filter(s => s.chapters.includes(n)), u = unitOf(c, n), its = u === unitOf(c, open), head = u && u !== unitOf(c, no[i - 1]) ? `${i ? '</div>' : ''}<button type="button" class="cu${its ? ' on' : ''}" data-u="${u}" aria-expanded="${its}"><span>Unit ${u} · ${esc(UNITS[c][u - 1].name)}</span><svg width="9" height="14" aria-hidden="true"><path d="M2 1.500 7.500 7 2 12.500" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div${its ? '' : ' hidden'}>` : '';
+      return head + `<button type="button" class="cr${n === open ? ' on' : ''}" data-n="${n}" aria-expanded="${n === open}"><i>${n}</i><span>${esc(names[n] || 'Chapter ' + n)}</span><b>${sims.length}</b></button>
       <div class="cr-in"${n === open ? '' : ' hidden'}>${sims.map(s => `<a href="${link(s, n)}"${s === now && n === chapter ? ' aria-current="page"' : ''}${named(s)}>${esc(nameOf(s))}</a>`).join('')}</div>`;
-    }).join('');
+    }).join('') + '</div>';
     list.querySelector('nav').scrollTop = 0;
     list.course = c;
   };
   /* scroll just enough to show the whole list under a chapter, but never push the chapter itself out of sight */
   const show = (row, smooth) => {
-    const nav = row.parentElement, end = row.nextElementSibling.offsetTop + row.nextElementSibling.offsetHeight + 20;
+    const nav = row.closest('nav'), end = row.nextElementSibling.offsetTop + row.nextElementSibling.offsetHeight + 20;
     const top = Math.min(row.offsetTop, Math.max(nav.scrollTop, end - nav.clientHeight));
     if (Math.abs(top - nav.scrollTop) > 1) nav.scrollTo({ top, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'auto' });
   };
