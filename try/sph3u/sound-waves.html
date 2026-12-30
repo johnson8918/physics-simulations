@@ -275,6 +275,7 @@ function arrive() { if (!snowy() || Kit.reduce) return; K.st = 'in'; K.t = 0; K.
 function track(prints, a0, dir = 1) { for (const [a, f] of prints.slice(K.steps)) { const at = a0 + dir * a; K.steps++; K.trail = K.trail.filter(q => q[1] !== f || Math.abs(q[0] - at) > 0.32); K.trail.push([at, f, dir]); K.kicks.push([at, f, K.now, dir]); } K.kicks = K.kicks.filter(q => K.now - q[2] < 0.4); }
 const ground = (V, f) => V.fy + LINE[f] * V.k;
 /* K.got: the levels won in this hunt, in any order */
+window.GG = { get K() { return K }, get r() { return r }, LAST };
 function hunt() { K.got = []; K.back = 0; place(0); }
 function clap() { if (K.st !== 'aim') return; K.st = 'clap'; K.row = 0; K.t = -LEAD; Sfx.ready(LEAD); Game.say(r.how === 'honk' ? 'Watch its beak' : r.how === 'rail' ? 'Listen' : 'Clap!'); }
 function send() {
