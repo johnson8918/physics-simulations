@@ -430,6 +430,8 @@ main:has(>.tiles){min-height:0}
 .uh>p{flex:1 0 100%;margin-top:-16px;color:var(--mute);font-size:15px;line-height:1.4}
 /* on a phone, once there are stars: their total stands at the end of the row of Pick a unit, so the line keeps clear of it */
 @media(max-width:699px){[data-stars]:has(>.st-t:not([hidden]))~#list .uh>p{margin-top:-4px}}
+/* larger text on a narrow phone: what no longer fits in the puzzle strip goes to the next line */
+@media(max-width:519px){.pz-c>button{height:auto;min-height:64px}.pz-d{flex-wrap:wrap}}
 /* the narrowest phones */
 @media(max-width:419px){.pz-d{font-size:13.5px}.pz-d .peps{margin-left:5px}.pz-d .pep{font-size:14px}}
 @media(max-width:379px){.pz.open .pz-c>button{padding-left:11px}.pz-o{margin-left:4px}.pz{--g:9px}.pz-c>button{padding:7px 10px 7px 7px}.pz-c>button>canvas{width:56px;height:42px}.pz-d{font-size:12.5px}.pz-d .peps{margin-left:4px}.pz-d .pep{font-size:12px}.uh h2{gap:9px;font-size:19px}.uh h2 svg{width:42px;height:42px}.uc button{padding:0 9px}}
