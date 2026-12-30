@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart and pulley with friction · SPH4U</title>
+<meta name="description" content="Let go of a cart tied to a hanging mass and watch the tension in the string change.">
+<link rel="icon" href="../assets/icon.svg">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-title" content="Physics sims">
+<link rel="stylesheet" href="../assets/sim.css?v=9">
+</head>
+<body>
+<script src="../catalogue.js?v=96"></script>
+<script src="../assets/site.js?v=167"></script>
+<section class="sim">
+  <div class="left">
+    <div class="stage"><canvas id="view" role="img" aria-label="A cart on a table tied over a pulley to a hanging mass, with free-body diagrams of both."></canvas></div>
+    <div class="inv">
+      <h2>Investigate</h2>
+      <p><b>Predict</b> <span>You let go of the cart. Will the tension go up, go down or stay the same?</span></p>
+      <p><b>Try</b> <span>Read the tension while the cart is held, then press Let go. Repeat with a small m₂.</span></p>
+      <p><b>Explain</b> <span>When is the tension equal to the weight of m₂? While static friction holds the cart, what decides how big it is?</span></p>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Cart and pulley with friction</h1>
+    <p class="note">A string runs over a frictionless pulley from the cart to a hanging mass. The cart is 1.00 kg and each full book adds 1.00 kg. The hook is 0.40 kg and each full weight adds 1.00 kg.</p>
+    <div class="ctl"><label for="m1">Cart m₁ <output id="m1o"></output></label><input type="range" id="m1" min="1" max="6" step="0.05" value="3.85"></div>
+    <div class="ctl"><label for="m2">Hanging mass m₂ <output id="m2o"></output></label><input type="range" id="m2" min="0.4" max="5.4" step="0.05" value="2.4"></div>
+    <div class="ctl"><label for="ms"><span>Static friction μ<sub>S</sub></span> <output id="mso"></output></label><input type="range" id="ms" min="0" max="0.8" step="0.01" value="0.45"></div>
+    <div class="ctl"><label for="mk"><span>Kinetic friction μ<sub>K</sub></span> <output id="mko"></output></label><input type="range" id="mk" min="0" max="0.8" step="0.01" value="0.35"></div>
+    <div class="row"><button class="btn acc" id="go">Let go</button><button class="btn" id="re">Reset</button></div>
+    <div id="out"></div>
+  </div>
+</section>
+<footer><p>Shown at one quarter speed. Uses <span class="nb">g = 9.81 N/kg</span> and a string with no mass.</p></footer>
+<script src="../assets/kit.js?v=5"></script>
+<script src="../assets/carts.js?v=1"></script>
+<script src="../assets/sound.js?v=28"></script>
+<script>
+{
+Sfx.use('wheels', 'rattle', 'drag', 'knock');
+const GRADE = 12;
+const { $, C, D, TAU, f, clamp, fit, back, txt, rr, panel, line, arrow, sym, disc, tiles, unit, set, refill, loop , LS, LR, LP } = Kit;
+const g = 9.81, DROP = 1.1, SLOW = 0.25;
+let free = false, s = 0, v = 0, spin = 0, one = false; const FK = GRADE === 11 ? ['s', 'k'] : ['S', 'K'];
+if ($('sys')) Kit.seg($('sys'), v => one = v === '1');
+const reset = () => { free = false; s = v = spin = 0; Sfx.cut(); };
+$('go').onclick = () => { if (free) reset(); else free = true; }; $('re').onclick = reset;
+$('ms').oninput = () => { if (+$('mk').value > +$('ms').value) { $('mk').value = $('ms').value; refill(); } reset(); };
+$('mk').oninput = () => { if (+$('mk').value > +$('ms').value) { $('ms').value = $('mk').value; refill(); } reset(); };
+$('m1').oninput = $('m2').oninput = reset;
+/* an empty cart and hook sit at the low end of the sliders; books and slotted weights make up the rest, a part of one drawn thinner */
+const BOOK = GRADE === 11 ? 0.5 : 1, WT = GRADE === 11 ? 0.2 : 1, lo = id => +$(id).min, hi = id => +$(id).max;
+
+loop(dt => {
+  const { x, W, H, nar } = fit($('view'), 0.68, 1, 540), m1 = +$('m1').value, m2 = +$('m2').value, us = +$('ms').value, uk = +$('mk').value, FN = m1 * g, Fg2 = m2 * g;
+  $('m1o').textContent = f(m1, 2) + ' kg'; $('m2o').textContent = f(m2, 2) + ' kg'; $('mso').textContent = f(us, 2); $('mko').textContent = f(uk, 2); set($('go'), free ? 'Hold it again' : 'Let go');
+  const sticks = Fg2 <= us * FN + 1e-9, land = s >= DROP; let a = 0, T = Fg2, Ff = 0, hand = 0;
+  if (!free) hand = Fg2; else if (sticks) Ff = Fg2; else { a = (Fg2 - uk * FN) / (m1 + m2); T = m2 * (g - a); Ff = uk * FN; if (!land) { v += a * dt * SLOW; s = Math.min(DROP, s + v * dt * SLOW); spin += v * dt * SLOW; Sfx.soon('land', 'knock', (Math.sqrt(v * v + 2 * a * (DROP - s)) - v) / a / SLOW, { k: Math.sqrt(2 * a * DROP) / 5, rate: 0.8 }); if (s < DROP) { Sfx.wheels(v, 0.8); if (uk) Sfx.hold('drag', uk * Math.min(1, 0.3 + v), 0.85 + v / 12); } } }
+  const stopped = false, ended = free && !sticks && land;
+  back(x, W, H);
+
+  /* scene */
+  const S = nar ? { w: W, h: H * 0.51 } : { w: W * 0.54, h: H }, bw = nar ? 58 : 84, bh = nar ? 20 : 28, bk = nar ? 6.5 : 13, wt = nar ? 6 : 13, hw = nar ? 32 : 46, len = (nar ? 18 : 28) + wt * Math.ceil((hi('m2') - lo('m2')) / WT), pr = nar ? 13 : 20, leg = nar ? 10 : 15, tb = nar ? 9 : 14, ap = nar ? 6 : 12;
+  const ty = nar ? 12 + bk * (hi('m1') - lo('m1')) / BOOK + bh + 4 : S.h * 0.36, ex = S.w * 0.72, floor = S.h - (nar ? 23 : 36), top = ty - bh * 0.62, py = top + pr, px = ex + pr + (nar ? 7 : 9), cx0 = nar ? 76 : 100, run = Math.min(floor - len - py - (nar ? 10 : 16), ex - bw / 2 - (nar ? 20 : 34) - cx0), k = run / DROP, cx = cx0 + s * k, hy = floor - len - run + s * k;
+  const lx = ex - leg - (nar ? 26 : 38), roll = spin * k;
+  x.fillStyle = '#16223a'; x.fillRect(0, floor - (nar ? 7 : 11), S.w, nar ? 7 : 11); line(x, [[0, floor - (nar ? 7 : 11)], [S.w, floor - (nar ? 7 : 11)]], '#2c3b58', 1.2); x.fillStyle = '#1b2436'; x.fillRect(0, floor, S.w, S.h - floor); line(x, [[0, floor + 1], [S.w, floor + 1]], '#7f8fab', 2);
+  Carts.table(x, -8, ex, ty, tb, floor, [nar ? 8 : 12, lx], leg, ap);
+  /* a rougher top for more friction: taller grains for static, closer grains for kinetic */
+  if (us > 0) { const uk = LS('mk') ? +$('mk').value : 0.35, us = LS('mk') ? +$('ms').value : 0.4; const gap = (nar ? 11 : 15) - uk * (nar ? 9 : 13), gh = 1.5 + us * (nar ? 6 : 8); x.fillStyle = '#e8cfa6'; x.beginPath(); for (let q = 4, i = 0; q < ex - (nar ? 16 : 23); q += gap, i++) { const r = gh * (0.7 + 0.3 * Math.sin(i * 2.4)); x.moveTo(q - 2.4, ty + 0.5); x.lineTo(q, ty - r); x.lineTo(q + 2.4, ty + 0.5); } x.fill(); }
+  Carts.clamp(x, ex, ty, tb, px, py, nar ? 0.68 : 1); Carts.pulley(x, px, py, pr, roll / pr);
+  Carts.books(x, cx, ty - bh, bw * (nar ? 0.68 : 0.7), bk, (m1 - lo('m1')) / BOOK); const car = Carts.lab(x, cx, ty, bw, bh, roll);
+  x.strokeStyle = '#e9eef6'; x.lineWidth = 2; x.lineCap = 'butt'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(car.hook[0], top); x.lineTo(px, top); x.arc(px, py, pr, -TAU / 4, 0); x.lineTo(px + pr, hy + 1.5); x.stroke(); Carts.hanger(x, px + pr, hy, len, hw, wt, (m2 - lo('m2')) / WT);
+  txt(x, 'm₁ = ' + f(m1, 2) + ' kg', clamp(cx, (nar ? 24 : 34) + 48, lx - 8 - 48), ty + tb + ap + (nar ? 11 : 16), { a: 'center', s: nar ? 12.5 : 15, w: 700, c: C.OR }); txt(x, 'm₂ = ' + f(m2, 2) + ' kg', lx - (nar ? 8 : 10), floor - (nar ? 18 : 30), { a: 'right', s: nar ? 12.5 : 15, w: 700, c: C.CY });
+  if (!free) Carts.hand(x, car.back[0], top, nar ? 8 : 11);
+  sym(x, 'F', 'T', ex + (nar ? 2 : 4), top - (nar ? 14 : 20), { c: C.GN, s: nar ? 14 : 17, tail: ' = ' + f(LR('Tension', T, 0.1)) + ' N' });
+  const st = !free ? ['Held at rest', C.TM] : sticks ? ['At rest: static friction holds it', C.GN] : ended ? ['Paused as the mass lands', C.TM] : ['Accelerating', C.YE]; txt(x, st[0], S.w / 2, floor + (S.h - floor) / 2 + 1, { a: 'center', s: nar ? 13 : 16, w: 700, c: st[1] });
+
+  /* free-body diagrams. Both share one scale; the longest arrow grows with the square root of the largest force, so heavier loads show and light ones stay readable */
+  const F = nar ? [{ x: 8, y: S.h + 6, w: W / 2 - 12, h: H - S.h - 12 }, { x: W / 2 + 4, y: S.h + 6, w: W / 2 - 12, h: H - S.h - 12 }] : [{ x: W * 0.56, y: 16, w: W * 0.425, h: H * 0.52 - 22 }, { x: W * 0.56, y: H * 0.52 + 6, w: W * 0.425, h: H * 0.48 - 22 }], b = nar ? 38 : 46;
+  if (one) system(); else {
+  F.forEach((p, i) => panel(x, p.x, p.y, p.w, p.h, i ? 'Hanging mass' : 'Cart'));
+  const big = Math.max(FN, Fg2), vr = Math.min(...F.map(p => (p.h - 34) / 2 - b / 2 - 6)), hr = F[0].w / 2 - b / 2 - (nar ? 32 : 40), sc = Math.min(vr / big, hr / Fg2) * Math.sqrt(big / (Math.max(hi('m1'), hi('m2')) * g)), mid = p => [p.x + p.w / 2, p.y + (nar ? 16 : 26) + (p.h - (nar ? 16 : 26)) / 2], h2 = b / 2 + 2;
+  const vec = (c, dx, dy, F0, col, t, sub) => { const L = F0 * sc; if (L < 1.5) return; const x0 = c[0] + dx * h2, y1 = c[1] + dy * h2, xe = x0 + dx * L, ye = y1 + dy * L; if (L < 9) line(x, [[x0, y1], [xe, ye]], col, 3.5); else arrow(x, x0, y1, xe, ye, col, 3.6); const s = nar ? 14 : 16; if (dy) sym(x, t, sub, xe + 10, y1 + dy * Math.max(L, 20) - dy * 8, { c: col, s }); else sym(x, t, sub, xe + dx * 7, ye + 1, { a: dx > 0 ? 'left' : 'right', c: col, s }); };
+  const c1 = mid(F[0]), c2 = mid(F[1]);
+  vec(c1, 0, -1, FN, C.CY, 'F', 'N'); vec(c1, 0, 1, FN, C.OR, 'F', 'g'); vec(c1, 1, 0, T, C.GN, 'F', 'T'); if (Ff) vec(c1, -1, 0, Ff, C.RD, 'F', FK[a ? 1 : 0]); if (hand) vec(c1, -1, 0, hand, C.PU, 'F', 'a');
+  vec(c2, 0, -1, T, C.GN, 'F', 'T'); vec(c2, 0, 1, Fg2, C.OR, 'F', 'g'); if (stopped) vec(c2, 0, -1, Fg2, C.CY, 'F', 'N');
+  [[c1, m1, '#e6a23c'], [c2, m2, '#22b8f0']].forEach(([c, m, col]) => { x.fillStyle = '#1b2333'; x.fillRect(c[0] - b / 2, c[1] - b / 2, b, b); x.strokeStyle = col; x.lineWidth = 2.4; x.strokeRect(c[0] - b / 2, c[1] - b / 2, b, b); txt(x, f(m, 2), c[0], c[1] - 7, { a: 'center', s: 12.5, w: 800 }); txt(x, 'kg', c[0], c[1] + 9, { a: 'center', s: 12, w: 700 }); });
+  if (a) { const p = F[0]; arrow(x, p.x + p.w - (nar ? 34 : 62), p.y + (nar ? 19 : 24), p.x + p.w - (nar ? 9 : 14), p.y + (nar ? 19 : 24), '#fff', 3); sym(x, 'a', '', p.x + p.w - (nar ? 39 : 70), p.y + (nar ? 19 : 24), { a: 'right', s: 15 }); const r = F[1], rx = r.x + r.w - (nar ? 18 : 24); arrow(x, rx, r.y + 16, rx, r.y + 46, '#fff', 3); sym(x, 'a', '', rx - 10, r.y + 32, { a: 'right', s: 15 }); }
+  }
+  /* both masses as one object: the string's tension is inside it, so only outside forces along the motion are drawn */
+  function system() {
+    const p = nar ? { x: 8, y: S.h + 8, w: W - 16, h: H - S.h - 16 } : { x: W * 0.56, y: 16, w: W * 0.425, h: H - 32 }; panel(x, p.x, p.y, p.w, p.h, 'Cart and hanging mass as one system');
+    const bw2 = nar ? 78 : 104, bh2 = nar ? 48 : 62, cx2 = p.x + p.w / 2, cy2 = p.y + p.h * (nar ? 0.5 : 0.42), room = p.w / 2 - bw2 / 2 - (nar ? 34 : 44), k2 = room / Fg2 * Math.sqrt(m2 / hi('m2')), back2 = Ff || hand;
+    const arr = (d, F0, col, t) => { const x1 = cx2 + d * (bw2 / 2 + 2), L = F0 * k2; if (L < 1.5) return; arrow(x, x1, cy2, x1 + d * L, cy2, col, 3.6); sym(x, 'F', t, x1 + d * (L + 8), cy2 + 1, { a: d > 0 ? 'left' : 'right', c: col, s: nar ? 15 : 17 }); };
+    arr(1, Fg2, C.OR, 'g'); if (back2 > 0) arr(-1, back2, Ff ? C.RD : C.PU, Ff ? FK[a ? 1 : 0] : 'a');
+    x.fillStyle = '#1b2333'; x.fillRect(cx2 - bw2 / 2, cy2 - bh2 / 2, bw2, bh2); x.strokeStyle = '#fff'; x.lineWidth = 2.4; x.strokeRect(cx2 - bw2 / 2, cy2 - bh2 / 2, bw2, bh2); txt(x, f(m1 + m2, 2) + ' kg', cx2, cy2, { a: 'center', s: nar ? 15 : 18, w: 800 });
+    const ty2 = cy2 + bh2 / 2 + (nar ? 24 : 44); txt(x, 'Tension is inside the system,', cx2, ty2, { a: 'center', s: nar ? 13 : 15, c: C.TX }); txt(x, 'so it isn’t drawn here.', cx2, ty2 + (nar ? 18 : 22), { a: 'center', s: nar ? 13 : 15, c: C.TX });
+    if (a) { const yy = cy2 - bh2 / 2 - (nar ? 20 : 34); arrow(x, cx2 - 6, yy, cx2 + 44, yy, '#fff', 3); sym(x, 'a', '', cx2 - 14, yy, { a: 'right', s: nar ? 15 : 17 }); }
+  }
+
+  tiles($('out'), [['Tension F<sub>T</sub>', unit(f(T), 'N')], ['Weight of m₂', unit(f(Fg2), 'N')], ['Friction now', Ff ? unit(f(Ff), 'N') + (a ? ' (kinetic)' : ' (static)') : unit('0', 'N')], ['Most static friction', unit(f(us * FN), 'N')], ['Acceleration', unit(f(a, 2), 'm/s²')], ['Speed', unit(f(v, 2), 'm/s')]],
+    one ? 'ΣF = (m₁ + m₂)a, where ΣF is the weight of m₂' + (Ff ? ' minus friction' : '') : 'For m₂: ΣF = m₂g − F<sub>T</sub> = m₂a');
+});
+}
+</script>
+<script src="../assets/lab.js?v=4"></script>
+<script>
+Lab.setup({
+  run: 'go',
+  predict: [
+    { control: 'm1', from: 1, to: 6, base: { m2: 2.4, ms: 0, mk: 0 }, run: true, read: 'Acceleration', name: 'the acceleration', say: 'Books are added to the cart, from 1.00 kg to 6.00 kg in all. There is no friction.' },
+    { control: 'm1', from: 1, to: 6, base: { m2: 2.4, ms: 0, mk: 0 }, run: true, read: 'Tension', name: 'the tension in the moving string', say: 'Books are added to the cart, from 1.00 kg to 6.00 kg in all. There is no friction.' },
+    { control: 'ms', from: 0.4, to: 0.6, base: { m1: 3.85, m2: 2.4, ms: 0.4, mk: 0.2 }, run: true, read: 'Acceleration', name: 'the acceleration once the cart is sliding', say: 'Only μ<sub>S</sub> goes up, from 0.40 to 0.60, and the cart still slides.' },
+  ],
+  mystery: { control: 'mk', also: { ms: v => +(v + 0.05).toFixed(2) }, name: 'μ<sub>K</sub>', min: 0.1, max: 0.4, hide: ['Friction', 'Most static'], base: { m1: 3, m2: 2.4 }, how: 'Let the cart go. Use the acceleration or the tension to work it out.' },
+  real: { 'Acceleration': 0.03, 'Tension': 0.02, 'Speed': 0.03 },
+  table: { read: ['Acceleration', 'Tension', 'Friction now', 'Weight of m₂', 'Speed'] },
+});
+</script>
+<!-- quiz -->
+<script src="../assets/quiz-button.js?v=7"></script>
+<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz/cart-and-hanging-mass.js?v=7"></script>
+</body>
+</html>
