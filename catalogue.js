@@ -50,6 +50,27 @@ const CHAPTERS = {
   },
 };
 
+/* The units of each course and their chapters, as in the coursebooks and in Nelson. The tiles on the home page and the headings in the
+   side tabs come from here. icon: the chapter whose picture and colour stand for the unit */
+const UNITS = {
+  SPH3U: [
+    { name: "Kinematics", chapters: [1, 2], icon: 2 },
+    { name: "Dynamics", chapters: [3, 4], icon: 3 },
+    { name: "Energy", chapters: [5, 6, 7], icon: 5 },
+    { name: "Waves & Sound", chapters: [8, 9, 10], icon: 8 },
+    { name: "Electromagnetism", chapters: [11, 12, 13], icon: 12 },
+  ],
+  SPH4U: [
+    { name: "Dynamics", chapters: [1, 2, 3], icon: 2 },
+    { name: "Energy & Momentum", chapters: [4, 5], icon: 5 },
+    { name: "Gravitational & EM Fields", chapters: [6, 7, 8], icon: 6 },
+    { name: "Light & Waves", chapters: [9, 10], icon: 9 },
+    { name: "Modern Physics", chapters: [11, 12], icon: 12 },
+  ],
+};
+/* the number of the unit that chapter n is in, or 0 */
+const unitOf = (course, n) => (UNITS[course] || []).findIndex(u => u.chapters.includes(n)) + 1;
+
 const SPORTS = [['golf-on-a-slope', 'Golf', 'Hole in One'], ['three-point-shot', 'Basketball', 'Nothing but Net']];
 const SIMULATIONS = [
   // SPH3U, chapter 1

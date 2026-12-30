@@ -98,7 +98,12 @@
                                'above' (floor plans: x = front edge of the base, y = middle, w across, o.d depth, o.h height; the top and the front face show, heights lean back by half) |
                                'side' (the sound waves demo's speaker, x = rim, y = middle, w = rim height). o.col cabinet ('#a9744a' wood), o.dir, o.push (-1 to 1). Returns { cone }
      lamp(c, x, y, s, ang, o)  the photoelectric puzzles' lab lamp head, pivot at (x, y), pointing ang; o.floor adds a pole and base; o.col lens, o.on 0 to 1;
-                               o.view 'above' (x = front edge of its base, y = middle, s across, o.dir). Returns the lens middle
+                               o.view 'above' (x = front edge of its base, y = middle, s across, o.dir); o.glow 0 to 1 a soft halo in front of a lit lens (side view). Returns the lens middle
+     mast(c, x, top, foot, w, o) a steel lattice mast on a concrete footing (for a lamp or detector standing on the ground), middle x, from row top down to the ground at foot;
+                               w its width at the foot (0.55 w at the top). o.ground(px) the ground's row at px (a curved horizon: the footing's underside follows it into the ground),
+                               o.col steel, o.beacon (a small red light on top). Returns { x, top, pad (the footing's top row), half(py) (half its width at row py) }; c null draws nothing
+     sensor(c, x, y, r, o)     a light sensor head: round lens (middle (x, y), r tall) in a steel hood on a dark housing behind it (2.85 r long), facing o.dir (1 right, -1 left); o.col the lit lens colour,
+                               o.lit 0 to 1, o.led true (green status light on top), o.arm px of bracket from the housing's back (to a mast). Returns { back } (px of the housing's back)
      generator(c, cx, cy, a, o) coil.js (AC generator and AC motor page): coil between magnet blocks, slip rings (o.rings 'split'), brushes, depth sorted; o.phi coil angle, o.nar,
                                o.I and o.run (+ charges on the coil), o.crank, o.lead(c, 'L' | 'R', end, otherEnd) draws each outside wire at its depth. Returns { bl, br, P }
    SCENERY
@@ -1160,9 +1165,56 @@ window.PotdArt = (() => {
       c.translate(x, y); c.rotate(ang);
       rbox(c, -a, -b * 0.85, a * 1.45, b * 1.7, 4, '#2c3950', EDGE, 1.5); c.fillStyle = '#243049'; c.fillRect(-a + 2, b * 0.3, a * 1.45 - 4, b * 0.45); c.fillStyle = '#4a5d7e'; c.fillRect(-a + 3, -b * 0.85 + 2, a * 1.45 - 6, 1.8);
       for (let q = -a * 0.8; q < -a * 0.1; q += 4.5) seg(c, [[q, -b * 0.55], [q, b * 0.15]], '#16213a', 1.6, 'butt');
-      poly(c, [[a * 0.45, -b * 0.85], [a, -b], [a, b], [a * 0.45, b * 0.85]], '#8b9ab3', EDGE, 1.3); rbox(c, a - 3.5, -b * 0.8, 6, b * 1.6, 2, glass, ring, 1); disc(c, 0, 0, Math.max(2.5, 0.164 * s), '#5d6b82', EDGE, 1);
+      poly(c, [[a * 0.45, -b * 0.85], [a, -b], [a, b], [a * 0.45, b * 0.85]], '#8b9ab3', EDGE, 1.3);
+      const gw = (o.glow || 0) * on; if (gw > 0.01) { const g = c.createRadialGradient(a + 2.5, 0, 0, a + 2.5, 0, b * 2.6); g.addColorStop(0, lens); g.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.globalAlpha *= 0.55 * gw; c.fillStyle = g; c.beginPath(); c.arc(a + 2.5, 0, b * 2.6, -Math.PI / 2, Math.PI / 2); c.fill(); c.restore(); }
+      rbox(c, a - 3.5, -b * 0.8, 6, b * 1.6, 2, glass, ring, 1); disc(c, 0, 0, Math.max(2.5, 0.164 * s), '#5d6b82', EDGE, 1);
       out = [x + Math.cos(ang) * (a + 2.5), y + Math.sin(ang) * (a + 2.5)]; }
     c.restore(); return out;
+  }
+
+  /* ================= mast: a steel lattice tower on a concrete footing (see the top comment) ================= */
+  function mast(c, x, top, foot, w, o = {}) {
+    const g = o.ground || (() => foot), col = o.col || '#8b9ab3', pw = w * 1.8, ph = Math.max(4, w * 0.36), bw = w / 2, tw = w * 0.275;
+    const pad = Math.min(g(x - pw / 2), g(x + pw / 2)) - ph, H = pad - top, n = Math.max(2, Math.round(H / (w * 1.15)));
+    const half = py => mix(bw, tw, clamp((pad - py) / H, 0, 1)), Y = u => pad - H * u, L = u => x - mix(bw, tw, u), R = u => x + mix(bw, tw, u);
+    if (!c) return { x, top, pad, half };
+    c.save(); c.globalAlpha *= o.a ?? 1; c.lineJoin = c.lineCap = 'round';
+    /* the bracing: an X in every panel and a strut across its top, thinner and darker than the legs */
+    c.beginPath(); for (let i = 0; i < n; i++) { const u0 = i / n, u1 = (i + 1) / n; c.moveTo(L(u0), Y(u0)); c.lineTo(R(u1), Y(u1)); c.moveTo(R(u0), Y(u0)); c.lineTo(L(u1), Y(u1)); c.moveTo(L(u1), Y(u1)); c.lineTo(R(u1), Y(u1)); }
+    c.strokeStyle = shade(col, -0.3); c.lineWidth = Math.max(1, w * 0.075); c.stroke();
+    const lw = Math.max(1.8, w * 0.14); for (const S of [L, R]) { seg(c, [[S(0), Y(0)], [S(1), Y(1)]], shade(col, -0.55), lw + 1.4); seg(c, [[S(0), Y(0)], [S(1), Y(1)]], col, lw); }
+    rbox(c, x - tw - lw, top - lw * 1.6, 2 * (tw + lw), lw * 1.8, 1, shade(col, 0.15), EDGE, 1);
+    if (o.beacon) { disc(c, x, top - lw * 1.6 - 2.6, 2.6, '#ff5a5f', EDGE, 1); }
+    /* the footing: a concrete pad, flat on top, its underside following the ground 2 px into it; a steel plate under each leg */
+    const q = [[x - pw / 2, pad], [x + pw / 2, pad]]; for (let i = 0; i <= 8; i++) { const u = x + pw / 2 - pw * i / 8; q.push([u, g(u) + 2]); }
+    poly(c, q, '#6f7a8c', EDGE, 1.2); c.fillStyle = '#9aa5b6'; c.fillRect(x - pw / 2 + 1, pad + 0.8, pw - 2, Math.max(1.2, ph * 0.22));
+    for (const S of [L, R]) c.fillRect(S(0) - lw * 1.1, pad - 1.6, lw * 2.2, 1.6);
+    c.restore(); return { x, top, pad, half };
+  }
+  /* ================= sensor: a light sensor head with a hooded lens and a status light (see the top comment) ================= */
+  function sensor(c, x, y, r, o = {}) {
+    const dir = o.dir || 1, lit = clamp(o.lit || 0, 0, 1), col = o.col || '#ffe680', hl = r * 1.05, hb = 1.25 * r, len = 2.1 * r, arm = o.arm || 0;
+    return at(c, o, x, () => {
+      const back = x - 0.75 * r - len, glass = lit > 0.5 ? col : '#16213a';
+      if (lit > 0.02) { c.save(); c.globalAlpha *= 0.3 * lit; disc(c, x, y, r * 2, col); c.restore(); }
+      if (arm > 0) { rbox(c, back - arm - 1, y - r * 0.28, arm + 2, r * 0.56, 1, '#5d6b82', EDGE, 1); }
+      /* housing: dark body, light strip on top, darker band below, vents */
+      rbox(c, back, y - hb, len, 2 * hb, r * 0.35, '#2c3950', EDGE, 1.3);
+      c.save(); rr(c, back, y - hb, len, 2 * hb, r * 0.35); c.clip(); c.fillStyle = '#4a5d7e'; c.fillRect(back, y - hb + 1.2, len, Math.max(1.2, r * 0.16)); c.fillStyle = '#243049'; c.fillRect(back, y + hb * 0.35, len, hb); c.restore();
+      for (let v = back + r * 0.45; v < back + len * 0.62; v += Math.max(2.6, r * 0.38)) seg(c, [[v, y - hb * 0.45], [v, y + hb * 0.15]], '#16213a', Math.max(1, r * 0.13), 'butt');
+      /* hood: a steel collar that flares a little toward the lens */
+      poly(c, [[back + len - 1, y - hl * 0.92], [x, y - hl * 1.12], [x, y + hl * 1.12], [back + len - 1, y + hl * 0.92]], '#8b9ab3', EDGE, 1.2);
+      seg(c, [[x - 0.4 * r, y - hl * 1.02], [x - 0.4 * r, y + hl * 1.02]], '#6b7a93', Math.max(1, r * 0.12), 'butt');
+      /* the lens in the hood's mouth, seen a little from the side */
+      ell(c, x, y, r * 0.62, r, glass, lit > 0.5 ? '#fff' : EDGE, 1.4);
+      if (lit <= 0.5) ell(c, x - 0.12 * r, y - r * 0.4, r * 0.12, r * 0.22, 'rgba(255,255,255,.45)');
+      /* status light on top of the housing */
+      const lx = back + len * 0.3, ly = y - hb - Math.max(2, r * 0.28);
+      rbox(c, lx - r * 0.34, y - hb - Math.max(1.6, r * 0.18), r * 0.68, Math.max(1.6, r * 0.2), 1, '#46556e');
+      if (o.led) { c.save(); c.globalAlpha *= 0.4; disc(c, lx, ly, Math.max(4, r * 0.6), '#3ddc84'); c.restore(); }
+      disc(c, lx, ly, Math.max(1.8, r * 0.24), o.led ? '#b8ffd6' : '#1d3b2c', o.led ? '#3ddc84' : '#5d6b82', 1);
+      return { back: dir > 0 ? back : 2 * x - back };
+    });
   }
 
   /* ================= generator: coil.js (the AC generator and AC motor page), its raised corner view and drawing order, without the labels and arrows =================
@@ -1389,6 +1441,6 @@ window.PotdArt = (() => {
     beaker, thermometer, hotplate, burner, tripod, mug, steam, bathtub, iceCube, particle,
     magnet, nail, can, dart, dartGun,
     rope: Things.rope, wall: Things.wall, pole: Things.pole, sonometer: Things.sonometer,
-    laser, guitar, speaker, lamp, generator,
+    laser, guitar, speaker, lamp, mast, sensor, generator,
   };
 })();

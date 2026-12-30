@@ -20,7 +20,7 @@ Interactive simulations for SPH3U and SPH4U, arranged by course and chapter. Eve
      about: "One sentence for the card on the home page." },
    ```
 
-To show one page in both courses, add a second entry with the other course and the same `page`. The home page, the chapter buttons and the previous and next links update by themselves. A new chapter appears as soon as it has a simulation, and its name goes in the `CHAPTERS` list at the top of `catalogue.js`.
+To show one page in both courses, add a second entry with the other course and the same `page`. The home page, the chapter buttons and the previous and next links update by themselves. A new chapter appears as soon as it has a simulation, and its name goes in the `CHAPTERS` list at the top of `catalogue.js`. The units of each course, with their chapters, are in the `UNITS` list under it: the tiles on the home page and the headings in the side tabs come from there.
 
 A preview picture is optional. Save it as `assets/previews/my-new-page.webp` (640 by 400, WebP at about 80% quality, so the front page stays light). Without one, the card shows the chapter number.
 

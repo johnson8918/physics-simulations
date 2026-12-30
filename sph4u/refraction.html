@@ -13,8 +13,8 @@
 <link rel="stylesheet" href="../assets/sim.css?v=9">
 </head>
 <body>
-<script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=168"></script>
+<script src="../catalogue.js?v=97"></script>
+<script src="../assets/site.js?v=169"></script>
 <section class="sim" id="p-refraction">
   <div class="left">
     <div class="stage"><canvas id="c1"></canvas></div>
@@ -27,7 +27,7 @@
       </div>
       <div class="forS">
       <p><b>Predict</b> <span>A wave slows down as it crosses into a new medium. Will it bend toward the normal or away from it?</span></p>
-      <p><b>Try</b> <span>Send water waves into the shallows and compare v, f and λ. Then switch to Light, put glass on top and air below, and raise θ₁ slowly from 0°.</span></p>
+      <p><b>Try</b> <span>With Light, put glass on top and air below, and raise θ₁ slowly from 0°. Then switch to Water waves, send them into the shallows and compare v, f and λ.</span></p>
       <p><b>Explain</b> <span>Which of v, f and λ stays the same across a boundary, for water and for light? Why can light be trapped in glass, but never in air?</span></p>
       </div>
     </div>
@@ -45,8 +45,8 @@
     </div>
     <div class="forS">
     <style>#wave button{padding:0 6px}.pW,.pL{display:contents}.pW[hidden],.pL[hidden]{display:none!important}</style>
-    <div class="seg" id="wave" role="group" aria-label="Which waves"><button data-v="water" aria-pressed="true">Water waves</button><button data-v="light" aria-pressed="false">Light</button></div>
-    <div class="pW">
+    <div class="seg" id="wave" role="group" aria-label="Which waves"><button data-v="light" aria-pressed="true">Light</button><button data-v="water" aria-pressed="false">Water waves</button></div>
+    <div class="pW" hidden>
     <p class="note">Straight waves in a ripple tank cross from deep water into shallower water, where they slow down.</p>
     <div class="ctl"><label for="wf0">Frequency f <output id="wf0o"></output></label><input type="range" id="wf0" min="4" max="20" step="0.5" value="10"></div>
     <div class="ctl"><label for="wd0">Shallow-water speed v₂ <output id="wd0o"></output></label><input type="range" id="wd0" min="8" max="24" step="0.5" value="14"></div>
@@ -55,7 +55,7 @@
     <label class="sw">Show ray and normal <input type="checkbox" id="wr0" checked></label>
     <div id="r0"></div>
     </div>
-    <div class="pL" hidden>
+    <div class="pL">
     <p class="note">A laser beam hits the boundary between two media. Watch the bend, the reflected beam and the wavelength change.</p>
     <div class="two">
       <div class="ctl"><label for="n1">Top medium</label>
@@ -199,15 +199,15 @@ function drawWater(t){
 }
 
 /* the toggle. Lab tools keep to the side that is open, so a question or a mystery that is up closes first */
-let part='water';window.WavePart=window.ShowSide=()=>part;
+let part='light';window.WavePart=window.ShowSide=()=>part;
 /* which printed sheets go with what is open: 0 the waves, 1 the light. The game goes with the light */
 window.SheetSide=()=>part==='light'?1:0;window.SheetKey=()=>['water-waves','refraction'][window.Game&&Game.on?1:SheetSide()];
 $('wave').querySelectorAll('button').forEach(b=>{b.onclick=e=>{const v=b.dataset.v,off=document.querySelector('.lab [data-m=off]');if(v===part)return;if(e.isTrusted&&off&&off.getAttribute('aria-pressed')!=='true')off.click();
   part=v;$('wave').querySelectorAll('button').forEach(q=>q.setAttribute('aria-pressed',q===b));document.querySelectorAll('.pW').forEach(q=>q.hidden=v!=='water');document.querySelectorAll('.pL').forEach(q=>q.hidden=v!=='light');
   $('c1').setAttribute('aria-label',ARIA[v]);dispatchEvent(new Event('part'));refill();};});
-const ARIA={water:'Straight waves in a ripple tank, seen from above. They cross from deep into shallow water and turn.',light:'A laser beam meets the boundary between two media. One part goes on into the second medium and one part is reflected.'};$('c1').setAttribute('aria-label',ARIA.water);
-/* ?show=light or ?show=water opens that side. Links and codes to this page from before the two were joined end in #simulation alone, and they were about light */
-{const w=new URLSearchParams(location.search).get('show')||(location.hash==='#simulation'?'light':'');if(w==='light')$('wave').querySelector('[data-v=light]').onclick({});}
+const ARIA={water:'Straight waves in a ripple tank, seen from above. They cross from deep into shallow water and turn.',light:'A laser beam meets the boundary between two media. One part goes on into the second medium and one part is reflected.'};$('c1').setAttribute('aria-label',ARIA.light);
+/* the page opens on the light. ?show=water opens the water; ?show=light and links from before the two were joined (#simulation alone) are about the light */
+if(new URLSearchParams(location.search).get('show')==='water')$('wave').querySelector('[data-v=water]').onclick({});
 
 /* animation loop */
 function frame(t){try{window.Game&&Game.on?Game.draw(t):part==='water'?drawWater(t):drawRefraction(t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
@@ -234,12 +234,12 @@ const SIDE = { water: {
   table: { read: ['θ₂', 'Critical', 'n₁ / n₂', 'Reflected'], skip: ['ga', 'wf0', 'wd0', 'wa0'] },
 } };
 const both = { predict: [
-    { control: 'wd0', from: 10, to: 18, base: { pre: '#wave [data-v=water]', wf0: 10, wa0: 35 }, read: 'f₂', name: 'the frequency in the shallow water', say: 'The speed in the shallow water goes from 10 cm/s to 18 cm/s.' },
-    { control: 'wf0', from: 8, to: 16, base: { pre: '#wave [data-v=water]', wd0: 14, wa0: 35 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'The frequency goes from 8 Hz to 16 Hz.' },
-    { control: 'wf0', from: 8, to: 16, base: { pre: '#wave [data-v=water]', wd0: 14, wa0: 35 }, read: 'λ₂', name: 'the wavelength in the shallow water', say: 'The frequency goes from 8 Hz to 16 Hz.' },
     { control: 'th1', from: 15, to: 35, base: { pre: '#wave [data-v=light]', n1: '1.50', n2: '1.00' }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'Light goes from glass into air. The angle of incidence goes from 15° to 35°.' },
     { control: 'th1', from: 15, to: 35, base: { pre: '#wave [data-v=light]', n1: '1.50', n2: '1.00' }, read: 'Critical', name: 'the critical angle', say: 'Light goes from glass into air. The angle of incidence goes from 15° to 35°.' },
     { control: 'n2', from: '1.33', to: '2.42', base: { pre: '#wave [data-v=light]', n1: '1.00', th1: 45 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'Light goes from air into water, and then from air into diamond.' },
+    { control: 'wd0', from: 10, to: 18, base: { pre: '#wave [data-v=water]', wf0: 10, wa0: 35 }, read: 'f₂', name: 'the frequency in the shallow water', say: 'The speed in the shallow water goes from 10 cm/s to 18 cm/s.' },
+    { control: 'wf0', from: 8, to: 16, base: { pre: '#wave [data-v=water]', wd0: 14, wa0: 35 }, read: 'θ₂', name: 'the angle of refraction θ₂', say: 'The frequency goes from 8 Hz to 16 Hz.' },
+    { control: 'wf0', from: 8, to: 16, base: { pre: '#wave [data-v=water]', wd0: 14, wa0: 35 }, read: 'λ₂', name: 'the wavelength in the shallow water', say: 'The frequency goes from 8 Hz to 16 Hz.' },
 ] };
 for (const k of ['mystery', 'real', 'calc', 'table']) Object.defineProperty(both, k, { get: () => SIDE[WavePart()][k] });
 Lab.setup(both);
