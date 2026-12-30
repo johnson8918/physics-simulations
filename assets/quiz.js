@@ -155,7 +155,7 @@ html.full .sim.qz-go{grid-template-columns:minmax(0,1fr)}html.full .panel.qz-on{
 
   /* ---------- the two tabs, the same as on a page with a game ---------- */
   function open(v) {
-    if (v === on) return; on = Q.on = v; guard(); if (v && window.Sfx && Sfx.cut) Sfx.cut(); { const off = panel.querySelector('.lab [data-m=off]'); if (v && off && off.getAttribute('aria-pressed') !== 'true') off.click(); }
+    if (v === on) return; on = Q.on = v; guard(); if (v) { const hush = () => { if (typeof Sfx !== 'undefined') Sfx.cut(); if (typeof Sound !== 'undefined') Sound.stop(); }; hush(); raf(() => raf(hush)); /* again after the page's last frame */ } { const off = panel.querySelector('.lab [data-m=off]'); if (v && off && off.getAttribute('aria-pressed') !== 'true') off.click(); }
     if (tabs) tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', !!i === v)); knob.mark(v); box.hidden = !v; panel.classList.toggle('qz-on', v); sim.classList.toggle('qz-go', v);
     if (!v && stage._qz) { stage._qz = ''; stage.style.width = ''; } if (v) { last = 0; if (!list.length) round(); else paint(); raf(frame); } else { const h = held; held = []; h.forEach(f => window.requestAnimationFrame(f)); }
     raf(() => dispatchEvent(new Event('resize')));

@@ -28,7 +28,7 @@
 .sd-b{display:flex;flex:0 0 auto;align-items:center;gap:8px}.sd-b:empty,.sd-b.sd-x{display:none}
 .sd-b .btn.btn{flex:1 0 auto!important;width:auto;min-height:44px;margin:0;padding:0 15px;border:1.5px solid #46546f;border-radius:12px;font-size:15px;line-height:1.1;white-space:nowrap;touch-action:manipulation}.sd-b .btn.acc{border-color:var(--acc);color:#0f1520}.sd-b .btn svg{display:none}
 .sd-b .btn:hover{filter:brightness(1.15)}.sd-b .btn.acc:hover{filter:brightness(.97)}.sd-b .btn[hidden]{display:none}
-.panel .sd-0{display:none}html.full.bare .panel.sd-e{display:none}
+.panel .sd-0{display:none}html.full.bare .panel.sd-e{display:none}html.full.bare .panel.sd-s{padding:0;background:none}
 @media(min-width:881px){.sd>.ctl,.sd>.lab-hidden{flex-basis:195px}.sd-b .btn.btn{padding:0 13px}}
 @media(pointer:coarse),(max-width:600px){.sd>.ctl>input[type=range],.sd>.ctl .nudge input[type=range]{height:32px}}
 @media(max-width:600px){.sd{padding:6px 8px 8px}.sd-b{flex:1 0 auto}}
@@ -58,7 +58,7 @@
     for (const [e, m] of home) if (strip.contains(e)) e.classList.toggle('sd-x', !open(m));
     const seen = cells.filter(e => !e.hidden && !e.classList.contains('sd-x')).length, h0 = window.footH; foot.classList.toggle('sd-x', !acts.some(b => foot.contains(b) && !b.hidden && !b.classList.contains('sd-x'))); const none = !seen && foot.classList.contains('sd-x'); if (strip.hidden !== none) strip.hidden = none;
     for (const b of boxes) b.classList.toggle('sd-0', ![...b.children].some(e => !e.hidden));
-    panel.classList.toggle('sd-e', ![...find.call(panel, 'button,select,input:not([type=hidden])')].some(e => !e.closest('[hidden],.lab,.st,.sfx')));
+    { const sfx = panel.querySelector('.sfx'), none = ![...find.call(panel, 'button,select,input:not([type=hidden])')].some(e => !e.closest('[hidden],.lab,.st,.sfx')), snd = !!sfx && getComputedStyle(sfx).display !== 'none' && !stage.querySelector('#dsnd') /* the Doppler page's own switch, on the picture */; panel.classList.toggle('sd-e', none && !snd); panel.classList.toggle('sd-s', none && snd); }
     window.footSet = root.classList.contains('full') ? seen : 0; window.footH = strip.hidden ? 0 : strip.offsetHeight || 56; if (window.footH !== h0) dispatchEvent(new Event('resize')); if (win) win.classList.toggle('sd-w', !strip.hidden && win.offsetHeight > innerHeight * .7); hang();
   };
   /* the strip has the colour that most of the picture's lowest edge has */
@@ -78,7 +78,7 @@
   const place = () => {
     const now = !playing(); if (now === on) return; on = now;
     if (on) { if (!strip.parentElement) stage.append(strip); strip.hidden = false; put(); size(); setTimeout(tint, 300); setTimeout(tint, 1500); return; }
-    for (const [e, m] of home) { m.after(e); e.classList.remove('sd-x'); } for (const b of boxes) b.classList.remove('sd-0'); panel.classList.remove('sd-e'); strip.hidden = true; if (win) win.classList.remove('sd-w'); if (hung && win) { win.style.top = ''; hung = ''; }
+    for (const [e, m] of home) { m.after(e); e.classList.remove('sd-x'); } for (const b of boxes) b.classList.remove('sd-0'); panel.classList.remove('sd-e', 'sd-s'); strip.hidden = true; if (win) win.classList.remove('sd-w'); if (hung && win) { win.style.top = ''; hung = ''; }
     if (!document.querySelector('.df:not([hidden])')) { window.footH = 0; dispatchEvent(new Event('resize')); } /* buttons.js may have set its own already */
   };
   /* after buttons.js has put the game's own strip away */

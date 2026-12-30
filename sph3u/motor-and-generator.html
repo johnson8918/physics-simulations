@@ -14,7 +14,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=167"></script>
+<script src="../assets/site.js?v=168"></script>
 <section class="sim" id="p-motor">
   <div class="left">
     <div class="stage"><canvas id="c7" role="img" aria-label="A coil turning between two magnets, seen from a raised corner with its rings, brushes and circuit, beside an end view of the same coil, above a graph against time."></canvas></div>
@@ -240,7 +240,7 @@ loop(dt => {
 </script>
 <!-- quiz -->
 <script src="../assets/quiz-button.js?v=7"></script>
-<script src="../assets/quiz.js?v=7"></script>
+<script src="../assets/quiz.js?v=8"></script>
 <script>
 /* both sets of questions make one quiz. A round takes five of the fourteen */
 { const real = Quiz.setup, sets = []; Quiz.setup = c => sets.push(c.ask.map(k => ({ id: sets.length + k.id, make: k.make })));

@@ -37,7 +37,7 @@
 #forceBox{display:grid;gap:14px}#forceBox[hidden],.ctl[hidden],.checks label[hidden],#revB[hidden]{display:none}
 #forceBox .formula{margin:0}
 .panel.gaming>:not(#playSeg):not(#ringBox):not(.sim-tags):not(.st):not(.sfx-top){display:none!important}#ringBox{display:grid;gap:12px}#ringBox[hidden]{display:none}#ringBox h2{font-size:21px;font-weight:800;margin:0}#ringBox p{margin:0;font-size:16.5px;line-height:1.55}
-.panel.quizzing>:not(#playSeg):not(#quiz):not(.sim-tags){display:none!important}.inv[hidden]{display:none}
+.panel.quizzing>:not(#playSeg):not(#quiz):not(.sim-tags):not(.sfx-top){display:none!important}.panel:not(.gaming,.quizzing) :is(.sfx,.sfx-top){display:none}.inv[hidden]{display:none}
 #quiz{display:grid;gap:12px}#quiz[hidden]{display:none}#quiz h2{font-size:20px;font-weight:700;line-height:1.35;margin:0;text-wrap:balance}
 #quiz u{text-decoration-thickness:3px;text-decoration-color:var(--acc);text-underline-offset:4px}
 .qtop{display:flex;justify-content:space-between;font-weight:600;font-size:15px;color:var(--mute)}.qtop b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -54,7 +54,7 @@
 </head>
 <body>
 <script src="../catalogue.js?v=96"></script>
-<script src="../assets/site.js?v=167"></script>
+<script src="../assets/site.js?v=168"></script>
 <main class="sim">
   <div class="left">
     <div class="stage" id="stage"><div id="tag">RHR #1 · straight wire</div>
