@@ -123,7 +123,7 @@
     return best;
   }
   /* the units come from UNITS in catalogue.js: 'unit 4', 'unit 4 grade 12' and a unit's name give the unit itself on the first line, then all its simulations */
-  const ALL = Object.keys(UNITS).flatMap(c => UNITS[c].map((u, i) => ({ c, n: i + 1, u, w: words(u.name).filter(w => !SKIP.has(w)) })));
+  const ALL = Object.keys(UNITS).flatMap(c => UNITS[c].map((u, i) => ({ c, n: i + 1, u, w: words(u.name).filter(w => !SKIP.has(w)), also: words(u.also || '') })));
   const same = (a, b) => root(a) === root(b), inUnit = x => LIST.filter(o => o.s.course === x.c && o.s.chapters.some(n => x.u.chapters.includes(n)));
   let units = []; /* the units that the last search asked for */
   function find(text) {
@@ -142,7 +142,7 @@
     }
     const some = all.filter(w => !SKIP.has(w)), ask = some.length ? some : course ? [] : all;
     if (!ask.length && !course) return [];
-    units = ask.length ? pool.filter(x => x.w.length === ask.length && ask.every(a => x.w.some(v => same(v, a)))) : [];
+    units = ask.length ? pool.filter(x => [x.w, x.also].some(w => w.length === ask.length && ask.every(a => w.some(v => same(v, a))))) : [];
     const look = loose => LIST.map(o => {
       if (course && o.s.course !== course) return null;
       let sum = o.s.course === here ? 3 : 0;
