@@ -57,14 +57,14 @@ const UNITS = {
     { name: "Kinematics", chapters: [1, 2], icon: 2 },
     { name: "Forces", also: "Dynamics", chapters: [3, 4], icon: 3 }, /* also: a second name that only the search knows */
     { name: "Energy", chapters: [5, 6, 7], icon: 5 },
-    { name: "Waves & Sound", chapters: [8, 9, 10], icon: 8 },
+    { name: "Sound Waves", chapters: [8, 9, 10], icon: 8 },
     { name: "Electromagnetism", chapters: [11, 12, 13], icon: 12 },
   ],
   SPH4U: [
     { name: "Dynamics", chapters: [1, 2, 3], icon: 2 },
     { name: "Energy & Momentum", chapters: [4, 5], icon: 5 },
     { name: "Gravitational & EM Fields", chapters: [6, 7, 8], icon: 6 },
-    { name: "Light & Waves", chapters: [9, 10], icon: 9 },
+    { name: "Light Waves", chapters: [9, 10], icon: 9 },
     { name: "Modern Physics", chapters: [11, 12], icon: 12 },
   ],
 };
