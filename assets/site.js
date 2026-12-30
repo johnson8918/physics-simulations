@@ -93,7 +93,7 @@
 /* the side list: All units, then the units of each course under its name */
 .sidehd{margin:12px 0 2px;padding:0 6px;color:#ffd60a;font:800 14.5px/28px "Hanken Grotesk",system-ui,sans-serif}
 .ct{padding-left:6px;color:#fff;font:750 17px/44px "Hanken Grotesk",system-ui,sans-serif}
-.cr[data-u=all]{padding-left:12px}
+@media(min-width:1000px) and (max-height:720px){.cr{height:37px}.sidehd{margin-top:6px}}
 @media(min-width:1000px){.cl nav{padding-bottom:16px}}
 /* hide or show the tabs: remembered on this device until it is pressed again */
 .tg{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;width:116px;height:44px;margin:0 0 0 auto;padding:0;border:0;border-radius:12px;background:#1a2338;color:#e9eef6;font:700 14.5px/1 "Hanken Grotesk",system-ui,sans-serif;cursor:pointer}
@@ -114,6 +114,11 @@
 .cr-in a,.panel h1{text-wrap:balance}
 .cr-in a[aria-current]{background:#e9eef6;color:#0f1520}
 .cl-x{display:none}
+/* the search box at the top of the panel: under Close on a phone, in place of the title on a laptop. What is found takes the place of the list */
+.cl:modal .sq{position:relative;display:block;height:48px;border-radius:12px;background:#1a2338}
+@media(max-width:999px){.cl:modal{grid-template-rows:60px auto minmax(0,1fr)!important}.cl:modal .srw{padding:0 12px 10px}}
+@media(min-width:1000px){.cl:modal{grid-template-rows:68px minmax(0,1fr)!important}.cl:modal .srw{position:absolute;z-index:1;top:12px;left:12px;width:276px}.cl:modal .ct{display:none}}
+.cl.finding:modal nav{visibility:hidden}
 html{scrollbar-gutter:stable}
 .notabs .sb-tab,.notabs .sb-list{display:none}
 @media(max-width:880px){.notabs .sb-top{margin-bottom:0}}@media(min-width:881px){.notabs .sb-top{margin-bottom:14px}}
@@ -284,17 +289,21 @@ html.full .vw .gi-b.gi-b{height:34px;margin-left:0;padding:0 13px;border-radius:
   list.setAttribute('aria-label', 'Units');
   const fill = () => {
     if (!list.firstChild) {
-      list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><b class="ct">Units</b></div><nav aria-label="Units"></nav><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
+      list.innerHTML = `<div class="navbar"><button type="button" class="cb x"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>Close</button><b class="ct">Units</b></div><div class="srw"><div class="sq"></div></div><nav aria-label="Units"></nav><button type="button" class="cl-x" aria-label="Close"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>`;
     }
     const live = SIMULATIONS.filter(s => !s.draft), mark = unitOf(course, chapter), many = f => live.filter(f).length;
-    list.querySelector('nav').innerHTML = `<a class="cr" data-u="all" href="${root}index.html#${course.toLowerCase()}-all"><span>All units</span><b>${many(s => s.course === course)}</b></a>` + Object.keys(UNITS).map(c => `<h3 class="sidehd">${c}</h3>` + UNITS[c].map((u, i) => {
+    list.querySelector('nav').innerHTML = Object.keys(UNITS).map(c => `<h3 class="sidehd">${c} - Grade ${+c[3] + 8}</h3><a class="cr" data-u="all" href="${root}index.html#${c.toLowerCase()}-all"><i></i><span>All units</span><b>${many(s => s.course === c)}</b></a>` + UNITS[c].map((u, i) => {
       const on = c === course && i + 1 === mark;
       return `<a class="cr${on ? ' on' : ''}"${cur(on)} href="${root}index.html#${c.toLowerCase()}-u${i + 1}"><i>${i + 1}</i><span>${esc(u.name)}</span><b>${many(s => s.course === c && s.chapters.some(n => u.chapters.includes(n)))}</b></a>`;
     }).join('')).join('');
   };
   for (const b of bar.querySelectorAll('.cb,.sb-tab')) b.onclick = () => {
     fill();
+    const seek = list.querySelector('.srw');
+    if (!seek.dataset.on) { seek.dataset.on = 1; const s = document.createElement('script'); s.src = root + 'assets/search.js?v=20'; s.onerror = () => { delete seek.dataset.on; s.remove(); }; document.head.append(s); }
+    seek.inert = true; /* the keyboard stays down until the box is pressed */
     list.showModal();
+    setTimeout(() => { seek.inert = false; });
     const on = list.querySelector('.cr.on');
     if (on) { on.focus({ preventScroll: true }); on.scrollIntoView({ block: 'nearest' }); }
   };

@@ -86,6 +86,8 @@
     'sph4u/hot-objects': 'blackbody radiation wien law planck ultraviolet catastrophe temperature spectrum star infrared quantum',
     'sph4u/quark-builder': 'quarks proton neutron hadron baryon meson standard model colour confinement strong force elementary particle',
   };
+  /* a unit's colour and icon, the same as on its tile */
+  const look = x => { const { COLOUR, UNIT, ICON, WAVE } = CHAPTER_LOOK, [l, d] = COLOUR[(UNIT[x.c]?.[x.u.icon - 1] || 1) - 1]; return [`--l:${l};--d:${d}`, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[x.c]?.[x.u.icon - 1] || WAVE}"/></svg>`]; };
   const NAME = 'Search', HINT = 'Name, topic or section', MOST = 12;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   /* "Young’s" and "youngs", "é" and "e", "E = mc²" and "e=mc2" are the same to it */
@@ -93,7 +95,9 @@
   const words = t => plain(t).match(/[a-zµ-ω]*\d+(?:\.\d+)?[a-z]*|[a-zµ-ω]+/g) || [];
   const SKIP = new Set('a an and at by chapter ch for from how in is of on or section sections sec the to vs what why with'.split(' '));
   const COURSE = { sph3u: 'SPH3U', '3u': 'SPH3U', sph4u: 'SPH4U', '4u': 'SPH4U' };
-  const inGames = () => document.documentElement.dataset.side === 'games';
+  /* the front page has two boxes (.sr): in its bar and in its side panel. A simulation page has one (.sq), in the panel that site.js makes; its addresses start from ROOT */
+  const FRONT = !!document.getElementById('chapters'), BOX = FRONT ? '.sr' : '.sq', ROOT = FRONT ? '' : new URL('..', document.currentScript.src).href;
+  const inGames = () => { if (FRONT) return document.documentElement.dataset.side === 'games'; try { return localStorage.getItem('side') === 'games'; } catch (e) { return false; } };
   const LIST = SIMULATIONS.map((s, i) => ({ s, i })).filter(o => !o.s.draft).map(({ s, i }) => {
     const sim = s.demo || s.title, own = s.play || '', sections = [];
     /* '9.2a', 'Nelson 10.4', and the span '11.1 to 11.9' */
@@ -132,7 +136,7 @@
     if (/\bgrade 12\b/.test(plain(text))) { course = 'SPH4U'; all = all.filter(w => w !== 'grade' && w !== '12'); }
     all = all.filter(w => COURSE[w] ? (course = COURSE[w], false) : true);
     units = [];
-    const here = (document.querySelector('.cs [aria-pressed=true]') || {}).textContent, pool = ALL.filter(x => !course || x.c === course).sort((a, b) => (b.c === here) - (a.c === here));
+    const here = (document.querySelector('.cs [aria-pressed=true],.cs [aria-current]') || {}).textContent, pool = ALL.filter(x => !course || x.c === course).sort((a, b) => (b.c === here) - (a.c === here));
     const list = more => [...new Set([...units.flatMap(inUnit), ...more])], at = all.findIndex(w => /^units?$/.test(w));
     if (at >= 0) {
       const n = /^[1-9]$/.test(all[at + 1] || '') ? +all[at + 1] : 0, hit = pool.filter(x => !n || x.n === n);
@@ -159,6 +163,8 @@
   window.findOnSite = find; /* for the tests */
 
   document.head.insertAdjacentHTML('beforeend', `<style>
+.cl .found{color-scheme:dark;--card:#0b1020;--ink:#e9eef6;--mute:#a9b6cc;padding:0 6px 12px;border-radius:0;box-shadow:none}.cl .found a[aria-selected=true]{background:#1f2a44}
+.found a{color:inherit;text-decoration:none}.found p{margin:0}
 .sr{color:#e9eef6}
 .sr input{display:block;width:100%;height:100%;margin:0;padding:0 8px 0 35px;border:0;border-radius:inherit;background:none;color:inherit;font:600 16px/1.2 var(--f);-webkit-appearance:none;appearance:none}
 .sr input::placeholder{color:#c4cee0;opacity:1}.sr input::-webkit-search-cancel-button{display:none}
@@ -172,12 +178,13 @@
 .found a{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:center;padding:7px;border-radius:11px}
 .found a[aria-selected=true]{background:light-dark(#e6eefb,#22304a)}
 .found img{display:block;width:80px;height:50px;border-radius:7px;object-fit:cover;background:#0b1020}
-.found a>i{display:grid;place-items:center;height:50px;border-radius:7px;background:#1a2338;color:#ffd60a;font:800 15px/1 var(--f)}
+.found a>i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:50px;border-radius:7px;background:light-dark(var(--l),var(--d));color:var(--card);font:800 13.5px/1 var(--f)}
+.found a>i svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .found b{display:block;font-weight:750;line-height:1.25;overflow-wrap:break-word}.found span span{display:block;margin-top:2px;color:var(--mute);font-size:14px}
 .found p{padding:12px 12px 13px;overflow-wrap:anywhere}.found p span{display:block;margin-top:3px;color:var(--mute);font-size:15px}
 .found-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media print{.found{display:none}}
-</style>`);
+</style>`.replace(/\.sr\b/g, BOX).replace(/var\(--f\)/g, 'var(--f,"Hanken Grotesk",system-ui,sans-serif)'));
   const pop = document.createElement('div'); pop.className = 'found'; pop.id = 'found'; pop.hidden = true; pop.setAttribute('role', 'listbox'); pop.setAttribute('aria-label', 'What was found');
   const say = document.createElement('div'); say.className = 'found-say'; say.setAttribute('role', 'status');
   document.body.append(pop, say);
@@ -189,12 +196,12 @@
   };
   const show = () => {
     const text = box.input.value.trim();
-    if (!text) { pop.hidden = true; say.textContent = ''; box.input.setAttribute('aria-expanded', 'false'); return; }
+    if (!text) { pop.hidden = true; if (box.panel) box.panel.classList.remove('finding'); say.textContent = ''; box.input.setAttribute('aria-expanded', 'false'); return; }
     const games = inGames(), hits = find(text), found = hits.slice(0, Math.max(MOST, new Set(units.flatMap(inUnit)).size)), lead = units.length;
-    pop.innerHTML = units.map((x, i) => `<a role="option" id="found-${i}" tabindex="-1" href="#${x.c.toLowerCase()}-u${x.n}"><i>Unit ${x.n}</i><span><b>${esc(x.u.name)}</b><span>${x.c} · Open the whole unit</span></span></a>`).join('') + found.map((o, i) => {
-      const s = o.s, game = games && s.game, title = game ? s.play || s.title : o.sim, dir = 'assets/previews/' + (game ? 'game/' : '') + 'small/', pic = s.page.split('/').pop().replace('.html', '.webp?v=4');
+    pop.innerHTML = units.map((x, i) => `<a role="option" id="found-${i}" tabindex="-1" href="${FRONT ? '' : ROOT + 'index.html'}#${x.c.toLowerCase()}-u${x.n}"><i style="${look(x)[0]}">${look(x)[1]}Unit ${x.n}</i><span><b>${esc(x.u.name)}</b><span>${x.c} · Open the whole unit</span></span></a>`).join('') + found.map((o, i) => {
+      const s = o.s, game = games && s.game, title = game ? s.play || s.title : o.sim, dir = ROOT + 'assets/previews/' + (game ? 'game/' : '') + 'small/', pic = s.page.split('/').pop().replace('.html', '.webp?v=4');
       const under = simTag(s) + (game && title !== o.sim ? ' · ' + o.sim : '');
-      return `<a role="option" id="found-${lead + i}" tabindex="-1" href="${simLink(s)}${game ? '#game' : ''}"><img src="${dir}${pic}" alt="" width="80" height="50"><span><b>${esc(title)}</b><span>${esc(under)}</span></span></a>`;
+      return `<a role="option" id="found-${lead + i}" tabindex="-1" href="${ROOT}${simLink(s)}${game ? '#game' : ''}"><img src="${dir}${pic}" alt="" width="80" height="50"><span><b>${esc(title)}</b><span>${esc(under)}</span></span></a>`;
     }).join('') || `<p>Nothing found for “${esc(text)}”.<span>Try a topic, such as friction, a unit, such as unit 4, or a section, such as 9.2.</span></p>`;
     pop.querySelectorAll('img').forEach(i => i.onerror = () => { if (i.src.includes('/game/')) i.src = i.src.replace('/game/', '/'); else if (i.src.includes('/small/')) i.src = i.src.replace('/small/', '/'); else i.style.visibility = 'hidden'; });
     say.textContent = lead + found.length ? lead + found.length + ' found' : 'Nothing found';
@@ -204,18 +211,30 @@
   function place() {
     if (pop.hidden || !box) return;
     const r = box.host.getBoundingClientRect(), W = document.documentElement.clientWidth, wide = Math.min(400, W - 16), v = window.visualViewport;
+    /* in an open panel: in the place of its list, down to the bottom or the keyboard */
+    if (inOpen(box)) {
+      const p = box.panel.getBoundingClientRect(); box.panel.classList.add('finding');
+      pop.style.width = p.width + 'px'; pop.style.left = p.left + 'px'; pop.style.top = r.bottom + 8 + 'px'; pop.style.maxHeight = Math.max(120, (v ? v.height + v.offsetTop : innerHeight) - r.bottom - 8) + 'px';
+      return;
+    }
     pop.style.width = wide + 'px'; pop.style.left = Math.max(8, Math.min(r.left, W - 8 - wide)) + 'px'; pop.style.top = r.bottom + 6 + 'px';
     pop.style.maxHeight = Math.max(120, Math.min(520, (v ? v.height + v.offsetTop : innerHeight) - r.bottom - 14)) + 'px';
   }
-  const close = () => { if (!box) return; const b = box; box = null; b.host.classList.remove('on'); b.input.value = ''; b.input.placeholder = NAME; b.input.setAttribute('aria-expanded', 'false'); b.input.removeAttribute('aria-activedescendant'); pop.hidden = true; say.textContent = ''; };
+  const inOpen = b => b.panel && b.panel.matches(':modal');
+  const close = () => { if (!box) return; const b = box; box = null; if (b.panel) b.panel.classList.remove('finding'); b.host.classList.remove('on'); b.input.value = ''; b.input.placeholder = NAME; b.input.setAttribute('aria-expanded', 'false'); b.input.removeAttribute('aria-activedescendant'); pop.hidden = true; say.textContent = ''; };
 
-  for (const host of document.querySelectorAll('.sr')) {
+  for (const host of document.querySelectorAll(BOX)) {
     host.setAttribute('role', 'search');
     host.innerHTML = `<svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true"><path d="M7 1.500a5.500 5.500 0 1 0 .01 0M11 11l4.500 4.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg><input type="search" role="combobox" aria-label="Search by name, topic or section" aria-autocomplete="list" aria-expanded="false" aria-controls="found" placeholder="${NAME}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="button" aria-label="Close the search"><svg width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg></button>`;
-    const input = host.querySelector('input'), me = { host, input };
-    input.onfocus = () => { if (box !== me) { close(); box = me; host.classList.add('on'); input.placeholder = HINT; } show(); };
+    const input = host.querySelector('input'), me = { host, input, panel: host.closest('dialog') };
+    if (me.panel) me.panel.addEventListener('close', () => { if (box === me) close(); });
+    /* only what stands in an open panel can be seen and pressed while it is open */
+    const bring = () => { const to = inOpen(me) ? me.panel : document.body; if (pop.parentNode !== to) to.append(pop, say); };
+    input.onfocus = () => { bring(); if (box !== me) { close(); box = me; host.classList.add('on'); input.placeholder = HINT; } show(); };
     input.oninput = () => { if (box !== me) { box = me; host.classList.add('on'); } show(); };
+    input.onkeyup = e => e.stopPropagation();
     input.onkeydown = e => {
+      e.stopPropagation(); /* the keys of a game on the page */
       if (e.isComposing) return;
       const a = pop.hidden ? [] : pop.querySelectorAll('a');
       if (e.key === 'Escape') { e.preventDefault(); close(); input.blur(); }
@@ -226,7 +245,12 @@
   }
   pop.addEventListener('pointermove', e => { const a = e.target.closest('a'); if (a && e.pointerType === 'mouse') { const n = [...pop.querySelectorAll('a')].indexOf(a); if (n !== at) pick(n); } });
   /* a unit opens on this page */
-  pop.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { const b = box; close(); if (b) b.input.blur(); setTimeout(() => document.querySelector('.course').scrollIntoView({ behavior: 'instant' }), 60); } });
+  pop.addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (FRONT || !a || e.ctrlKey || e.metaKey || e.shiftKey || a.pathname + a.search !== location.pathname + location.search) return;
+    e.preventDefault(); history.replaceState(null, '', a.href); location.reload(); /* this same page: opened again, on the side that was asked for */
+  });
+  pop.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { const b = box; close(); if (b) { b.input.blur(); if (inOpen(b)) b.panel.close(); } setTimeout(() => document.querySelector('.course').scrollIntoView({ behavior: 'instant' }), 60); } });
   /* a press anywhere else, or the Tab key, closes it. A finger that only scrolls the page doesn't */
   addEventListener('click', e => { if (box && !box.host.contains(e.target) && !pop.contains(e.target)) close(); });
   addEventListener('focusin', e => { if (box && !box.host.contains(e.target) && !pop.contains(e.target)) close(); });
@@ -234,6 +258,6 @@
   if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
   addEventListener('side', () => { if (box) show(); });
   /* the box in the side list scrolls with the list */
-  const list = document.getElementById('chapters'), inList = document.querySelector('.cl .sr');
+  const list = document.getElementById('chapters'), inList = null; /* it stays in its place since the box is at the top of the panel */
   if (list && inList) { const follow = () => { inList.style.transform = list.scrollTop ? 'translateY(' + -list.scrollTop + 'px)' : ''; place(); }; list.addEventListener('scroll', follow, { passive: true }); new MutationObserver(follow).observe(list, { childList: true }); follow(); }
 })();
