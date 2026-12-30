@@ -21,9 +21,16 @@
     <div class="inv">
       <h2>Investigate</h2>
       <div class="forS">
+        <div class="vS">
         <p><b>Predict</b> <span>A plane flies toward you at a steady speed. Will you hear a pitch above, below or equal to 440&nbsp;Hz?</span></p>
         <p><b>Try</b> <span>Raise M slowly from 0 to 1.00, then go past it while the jet is flying. Watch the wave fronts, and who hears the jet.</span></p>
         <p><b>Explain</b> <span>Why are the wave fronts squeezed together ahead of the source? At a steady speed, does the pitch change as the plane gets closer?</span></p>
+        </div>
+        <div class="vD" hidden>
+        <p><b>Predict</b> <span>You drag the jet round in a circle. Where will the wave fronts be closest together?</span></p>
+        <p><b>Try</b> <span>Hold the jet still, then drag it slowly in a straight line. Now drag it faster than sound, and stop.</span></p>
+        <p><b>Explain</b> <span>Which wave fronts make the edge of the cone? What happens to the cone after the jet has stopped?</span></p>
+        </div>
       </div>
       <div class="forG" hidden>
         <p><b>Predict</b> <span>A faster jet flies over at the same height. Does its boom reach you sooner or later after it passes?</span></p>
@@ -36,9 +43,12 @@
     <h1>Doppler effect and Mach cone</h1>
     <div class="gt" id="gview" role="group" aria-label="Simulation or game"><button data-v="sim" aria-pressed="true">Simulation</button><button data-v="game" aria-pressed="false">Physics game</button></div>
     <div class="forS">
+    <div class="vS">
     <p class="note">A source moves to the right and sends out sound waves at 440&nbsp;Hz. Push it past the speed of sound.</p>
     <div class="ctl"><label for="dm">Mach number M of the source <output id="dmo"></output></label><input type="range" id="dm" min="0" max="2.5" step="0.01" value="0.5"></div>
     <div class="ctl"><label for="dT">Air temperature <output id="dTo"></output></label><input type="range" id="dT" min="-30" max="40" step="1" value="20"></div>
+    </div>
+    <p class="note vD" hidden>You’re looking down on a jet that makes sound all the time. Drag it slowly, then faster, then along a curve.</p>
     <div id="r6"></div>
     </div>
     <div class="forG" hidden>
@@ -51,9 +61,9 @@
     </div>
   </div>
 </section>
-<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.<span class="forS"> <span>The two pitches are for someone straight ahead of the jet or straight behind it. People and the jet are drawn larger than life.</span></span><span class="forG" hidden> <span>People and the jet are drawn larger than life, the flight is sped up, and the air is the same temperature all the way down.</span></span></p></footer>
+<footer><p>Speed of sound in air: v = 331.4&nbsp;m/s + (0.606&nbsp;m/s/°C)T.<span class="forS"> <span class="vS">The two pitches are for someone straight ahead of the jet or straight behind it. People and the jet are drawn larger than life.</span><span class="vD" hidden>From above, sound is slowed down so that your hand can outrun it.</span></span><span class="forG" hidden> <span>People and the jet are drawn larger than life, the flight is sped up, and the air is the same temperature all the way down.</span></span></p></footer>
 
-<script src="../assets/things.js?v=1"></script>
+<script src="../assets/things.js?v=2"></script>
 <script src="../assets/people.js?v=9"></script>
 <script src="../assets/sound.js?v=28"></script>
 <script src="../assets/kit.js?v=5"></script>
@@ -61,6 +71,9 @@
 <script src="../assets/game.js?v=9"></script>
 <script src="../assets/save-the-coffee.js?v=6" data-sounds></script>
 <script src="../assets/flypast.js?v=1"></script>
+<script src="../assets/ripples.js?v=1"></script>
+<script src="../assets/drag.js?v=6"></script>
+<script src="../assets/onpic.js?v=1"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -75,7 +88,7 @@ const sci=(v,d)=>{if(!v)return '0';const [m,e]=v.toExponential(d??2).split('e');
 function fit(c,rDesk,rPhone,maxH){
   const w=c.parentElement.clientWidth,b=window.phoneFit?phoneFit(w,rDesk,rPhone,maxH):{k:1,h:Math.min(maxH||1e4,Math.round(w*(w<600?rPhone:rDesk)))},k=b.k,h=b.h,W=w*k,H=h*k,s=dpr/k;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';}
-  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);return {x,W,H};
+  const x=c.getContext('2d');x.setTransform(s,0,0,s,0,0);x.clearRect(0,0,W,H);c.W=W;return {x,W,H};
 }
 function txt(x,t,px,py,o){o=o||{};t=String(t).replace(/^-(?=\d)/,'−');x.font=(o.w||600)+' '+(o.s||15)+'px '+FONT;x.textAlign=o.a||'left';x.textBaseline=o.b||'middle';x.fillStyle=o.c||TX;if(o.h){x.lineJoin='round';x.lineWidth=5;x.strokeStyle='rgba(5,9,18,.85)';x.strokeText(t,px,py);}x.fillText(t,px,py);return x.measureText(t).width;}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
@@ -164,8 +177,8 @@ function drawDoppler(dt,t){
   if(M>1.02&&px<W+10){const th=Math.asin(1/M),z=F.segs[F.segs.length-1],len=(F.a-Math.max(z.a,F.a-5))*W*Math.sqrt(M*M-1),r=Math.min(nar?62:78,len*.8);
     if(r>26&&!z.r){x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=1.5;x.setLineDash([5,5]);x.beginPath();x.moveTo(px-14,y0);x.lineTo(px-r*1.5,y0);x.stroke();x.setLineDash([]);x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.arc(px,y0,r,Math.PI,Math.PI+th);x.stroke();}
     /* the angle stands ahead of the jet, and behind it where there is no room ahead */
-    const ahd=px+98<W;pill(x,'θ = '+f1(LR('Mach cone',th/D,.1))+'°',ahd?px+14:px-Math.max(r,66)*1.5-8,ahd?y0-34:y0,{s:15,a:ahd?'left':'right'});}
-  Things.jet(x,px+2,y0,nar?.8:1);
+    const ahd=px+98<W;pill(x,'θ = '+f1(LR('Mach cone',th/D,.1))+'°',ahd?px+14:px-Math.max(r,66)*1.5-8,ahd?y0<96?y0+32:y0-34:y0,{s:15,a:ahd?'left':'right'});}
+  Things.jet(x,px+2,y0,nar?.45:.5); /* small, so that the wave fronts round it show when it hovers */
   x.restore();
 
   /* the ground and the people under the flight */
@@ -185,11 +198,52 @@ function drawDoppler(dt,t){
   if(want>1)rows.push(['Mach cone half-angle θ',f1(Math.asin(1/want)/D)+'°',1]);
   tiles($('r6'),rows,want>1?'sin θ = 1 / M, so csc θ = M':'Ahead: f<sub>ahead</sub> = f·v / (v − v<sub>s</sub>)<br>Behind: f<sub>behind</sub> = f·v / (v + v<sub>s</sub>)');
 }
-window.Doppler={F,DP,pass,listener,armTo,swing};
+/* ---------------- from above: a jet to drag ---------------- */
+/* The waves are in ripples.js: a front leaves every period seconds from where the jet's nose is, and grows at one constant speed. The Doppler pattern and the cone come from the drag alone */
+const AIR={R:null,W:0,H:0,g:0,M:0,said:0};let view='side';
+function drawAbove(dt,t){
+  const {x,W,H}=fit($('c6'),0.62,1.04,580),nar=W<600,band=nar?60:66,gy=H-band,c=Math.max(84,Math.min(150,W*.18)),far=W*.8,now=t/1000,A=AIR,s=nar?.52:.6,D3=[14,W-14,62,gy-14];lab(x,W,H);
+  if(!A.R||A.W!==W){const px=A.R?A.R.x/A.W*W:W/2,py=A.R?A.R.y/A.H*H:(gy+30)/2;A.R=Ripples({period:Math.max(20,W*.031)/c});A.R.rest(px,py,c,now,far/c);}
+  A.W=W;A.H=H;const R=A.R;R.go(now,c,far/c);A.M+=(R.M-A.M)*(1-Math.exp(-dt/.09));if(A.M<.004)A.M=0;const M=A.M;
+  /* the jet turns the way it's dragged, and keeps its heading at rest */
+  if(R.M>.06){const g=Math.atan2(R.vy,R.vx)-A.g;A.g+=Math.atan2(Math.sin(g),Math.cos(g))*(1-Math.exp(-dt*16*Math.min(1,R.M/.5)));}
+  x.save();x.beginPath();x.rect(0,0,W,gy);x.clip();
+  const see=r=>Math.max(0,Math.min(1,(1-r/far)/.45));
+  x.lineWidth=nar?1.6:1.8;for(const q of R.fronts){if(q.r<1)continue;x.strokeStyle='rgba(120,210,255,'+(.85*see(q.r)).toFixed(3)+')';x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.stroke();}
+  /* the cone's edge: the lines that touch these same wave fronts, one after the other */
+  x.strokeStyle=RD;x.lineWidth=nar?2.6:3;x.lineJoin='round';x.lineCap='butt';
+  for(const l of R.edges()){const a=p=>Math.round(p[3]*see(p[2])*12)/12;let i=0;while(i<l.length-1){const k=a(l[i]);let j=i+1;while(j<l.length-1&&a(l[j])===k)j++;if(k>0){x.globalAlpha=k;x.beginPath();x.moveTo(l[i][0],l[i][1]);for(let n=i+1;n<=j;n++)x.lineTo(l[n][0],l[n][1]);x.stroke();}i=j;}}
+  x.globalAlpha=1;x.lineCap='round';
+  const L=66*s,tail=[R.x-L*Math.cos(A.g),R.y-L*Math.sin(A.g)];
+  Drag.lit(x,'jet',q=>Things.jetTop(q,R.x,R.y,A.g,s),1.6);x.restore();
+
+  x.fillStyle='#131f33';x.fillRect(0,gy,W,band);x.fillStyle='#33466a';x.fillRect(0,gy,W,2);
+  const s1=nar?12.5:14,s2=nar?15:18,up=gy+(nar?17:20),pad=nar?10:18,bw=nar?W*.36:250,bx=W/2-bw/2,by=gy+(nar?33:38),fast=M>1.02,X=v=>bx+Math.min(3,v)/3*bw;
+  txt(x,nar?'Jet’s speed':'Speed of the jet',pad,up+2,{s:s1,c:'#c6d4e6'});txt(x,'M = '+f2(M),pad,up+(nar?23:27),{s:s2,w:800});
+  txt(x,nar?'Mach cone':'Half-angle of the cone',W-pad,up+2,{a:'right',s:s1,c:'#c6d4e6'});txt(x,fast?'θ = '+f1(Math.asin(1/M)/D)+'°':'no cone',W-pad,up+(nar?23:27),{a:'right',s:s2,w:800,c:fast?'#ff8a96':TM});
+  txt(x,M<.03?'Hovering':M<.98?'Slower than sound':fast?'Faster than sound':'At the speed of sound',W/2,up-1,{a:'center',s:nar?13:16,w:700,c:fast?'#ff8a96':TX});
+  Things.box(x,bx,by,bw,7,3.5,'#263652',null);if(M>.01){x.fillStyle='#78d2ff';x.fillRect(bx,by,X(Math.min(1,M))-bx,7);}if(M>1){x.fillStyle=RD;x.fillRect(X(1),by,X(M)-X(1),7);}
+  for(const v of [0,1,2,3]){x.fillStyle=v===1?'#fff':'#8da0bd';x.fillRect(X(v)-(v===1?1.25:.75),by-3,v===1?2.5:1.5,13);txt(x,v,X(v),by+18,{a:'center',s:nar?11:12,w:v===1?800:600,c:v===1?'#fff':TM});}
+
+  Drag.show(x,[{own:true,key:'jet',seg:[[R.x,R.y],tail],R:nar?9:11,how:'all',gap:26,to:(a,b,e)=>{const c6=$('c6'),k=W/c6.getBoundingClientRect().width,put=(h,px,py)=>R.pull(Math.abs(h-performance.now())<1000?h/1000:performance.now()/1000,Math.max(D3[0],Math.min(D3[1],px)),Math.max(D3[2],Math.min(D3[3],py))),q=e.getCoalescedEvents?e.getCoalescedEvents():[];
+    if(q.length>1)for(const z of q)put(z.timeStamp,a+(z.clientX-e.clientX)*k,b+(z.clientY-e.clientY)*k);else put(e.timeStamp,a,b);}}]);
+  if(t-A.said>120){A.said=t;const h='<div class="tiles">'+[['Mach number M',f2(M)],['Half-angle θ of the cone',fast?f1(Math.asin(1/M)/D)+'°':'no cone']].map(([k,v])=>'<div class="tile"><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div><p class="formula">sin θ = 1 / M, when M is above 1</p>',el=$('r6');if(el._h!==h){el._h=h;el.innerHTML=h;}}
+}
+/* the choice between the two views stands on the picture */
+{const s=document.createElement('style');s.textContent='.inv .vS:not([hidden]),.inv .vD:not([hidden]){display:grid;gap:8px}.panel div.vS:not([hidden]){display:contents}.above .lab{display:none}#dview.op button{min-height:44px;padding:0 14px;border:1.5px solid #6d7f9f;border-radius:12px;box-shadow:none;background:rgba(15,24,44,.86);font-size:15px;font-weight:650;white-space:nowrap}#dview.op button:hover{background:#223150}#dview.op button[aria-pressed=true]{background:#e9eef6;border-color:#e9eef6;box-shadow:none;color:#0f1520}#dview.op button i{display:none}#dview.op-s button{width:auto;padding:0 11px;font-size:14px}';document.head.append(s);
+ const d=document.createElement('div');d.className='seg';d.id='dview';d.setAttribute('role','group');d.setAttribute('aria-label','View');d.innerHTML='<button data-v="side" aria-pressed="true">Side view</button><button data-v="above" aria-pressed="false">Drag the jet</button>';document.querySelector('.stage').append(d);}
+const pick=OnPic('dview','c6'),show=v=>{if(v===view)return;view=v;document.querySelectorAll('.vS').forEach(e=>{e.hidden=v!=='side';});document.querySelectorAll('.vD').forEach(e=>{e.hidden=v==='side';});$('p-doppler').classList.toggle('above',v!=='side');document.querySelectorAll('#dview button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  if(v==='side'){Drag.show($('c6').getContext('2d'),[]);$('r6')._h='';}else{AIR.R=null;AIR.g=0;AIR.M=0;AIR.said=0;}};
+document.querySelectorAll('#dview button').forEach(b=>{b.onclick=()=>show(b.dataset.v);});
+/* the Lab tools belong to the side view. While they hold its sliders, the buttons are away */
+const held=()=>$('dm').disabled||document.querySelector('.stage').classList.contains('pf-lock')||!!document.querySelector('.lab-hidden');
+const views=()=>{if(Game.on||held()){if(Game.on)Drag.show($('c6').getContext('2d'),[]);else show('side');pick(null);return;}
+  const c=$('c6'),z=(c.W||c.offsetWidth)/(c.offsetWidth||1),w=document.querySelector('#dview button').offsetWidth||98;pick([[8*z,30*z,1],[(16+w)*z,30*z,1]]);};
+window.Doppler={F,DP,pass,listener,armTo,swing,AIR,show,get view(){return view;}};
 
 /* animation loop */
 let last=performance.now();
-function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1);last=t;try{if(Game.on)Game.draw(t);else drawDoppler(dt,reduce?0:t);}catch(e){console.error(e);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(0.05,(t-last)/1000)*(reduce?0.5:1),dt1=Math.min(.1,(t-last)/1000);last=t;try{if(Game.on)Game.draw(t);else if(view==='above')drawAbove(dt1,t);else drawDoppler(dt,reduce?0:t);views();}catch(e){console.error(e);}requestAnimationFrame(frame);}
 (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(frame));
 }
 </script>

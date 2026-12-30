@@ -3,6 +3,7 @@
    Things.wall / Things.pole               what the end of the rope is tied to, or slides on.
    Things.sonometer(x, a, b, y, base, pad) a string y high over two bridges a and b, on a wooden box whose top is at base.
    Things.jet(x, nx, y, s)                 a jet seen from the side with its nose at (nx, y); s = 1 is 64 px long.
+   Things.jetTop(x, nx, y, a, s)           the same jet seen from above, flying toward the angle a (radians, 0 is to the right).
    Things.earth / Things.satellite         flat globe; satellite drawn far larger than to scale.
    Things.meter(x, cx, cy, w, name, text)  a digital meter; Things.supply(...) a voltage supply with a dial, k from 0 to 1.
    Things.sprayer(x, px, py, s)            an atomizer whose nozzle points left at (px, py). */
@@ -55,6 +56,14 @@ const Things = (() => {
     line(x, [[-60, -1.4], [-12, -1.4]], '#4f7fe0', 1.8, 'butt'); box(x, -66, -3.4, 4.4, 6.4, 1, IRON, EDGE, 1);
     x.restore();
   }
+  function jetTop(x, nx, y, a, s) {
+    x.save(); x.translate(nx, y); x.rotate(a); x.scale(s, s); const w = 1.4, two = q => q.concat(q.slice().reverse().map(p => [p[0], -p[1]]));
+    box(x, -67, -4.2, 6, 8.4, 1, IRON, EDGE, 1); poly(x, two([[-49, 3], [-60, 14], [-66, 14], [-63, 3]]), '#4f7fe0', EDGE, w);
+    poly(x, two([[-20, 3], [-26, 6], [-46, 26], [-53, 26], [-49, 4]]), '#8fa1bb', EDGE, w);
+    poly(x, [[0, 0], [-8, -4.6, -20, -5.6], [-46, -6.4], [-63, -4.6], [-63, 4.6], [-46, 6.4], [-20, 5.6], [-8, 4.6, 0, 0]], '#dfe6f0', EDGE, w);
+    line(x, [[-61, 0], [-31, 0]], '#4f7fe0', 2.2, 'butt'); x.beginPath(); x.ellipse(-20, 0, 8, 2.9, 0, 0, TAU); x.fillStyle = '#22384f'; x.fill(); x.strokeStyle = EDGE; x.lineWidth = 1.1; x.stroke();
+    x.restore();
+  }
   const LAND = [ /* the Americas, on a globe of radius 1 */
     [[-0.62, -0.62], [-0.36, -0.78], [-0.02, -0.82], [0.24, -0.66], [0.2, -0.5], [0.34, -0.44], [0.14, -0.3], [0.02, -0.14], [0.0, 0.0], [-0.1, -0.08], [-0.26, -0.06], [-0.2, 0.08], [-0.06, 0.12], [0.02, 0.2], [-0.1, 0.18], [-0.3, 0.02], [-0.42, -0.16], [-0.5, -0.4], [-0.72, -0.48]],
     [[0.02, 0.2], [0.22, 0.18], [0.36, 0.3], [0.52, 0.4], [0.44, 0.58], [0.3, 0.7], [0.2, 0.92], [0.12, 0.9], [0.1, 0.62], [-0.02, 0.42]],
@@ -100,5 +109,5 @@ const Things = (() => {
     box(x, cx - r * 0.32, cy + r * 0.7, r * 0.64, r * 0.72, r * 0.2, '#e8b98f', EDGE, 1.2); People.head(x, cx, cy, r, 0, { hair: mix('#4a2f1b', '#d5dbe4', grey) });
     const c = 'rgba(120,72,40,' + Math.min(0.85, Math.max(0, (age - 40) / 25)) + ')'; if (age > 40) { for (const s of [-1, 1]) { line(x, [[cx + s * r * 0.66, cy + r * 0.0], [cx + s * r * 0.82, cy - r * 0.08]], c, 1.1); line(x, [[cx + s * r * 0.66, cy + r * 0.12], [cx + s * r * 0.82, cy + r * 0.16]], c, 1.1); line(x, [[cx + s * r * 0.34, cy + r * 0.36], [cx + s * r * 0.5, cy + r * 0.62]], c, 1.1); } line(x, [[cx - r * 0.3, cy - r * 0.22], [cx + r * 0.3, cy - r * 0.22]], c, 1.1); }
   }
-  return { EDGE, DARK, STEEL, IRON, path, line, poly, disc, box, text, rope, wall, pole, sonometer, jet, earth, satellite, meter, supply, sprayer, ship, portrait };
+  return { EDGE, DARK, STEEL, IRON, path, line, poly, disc, box, text, rope, wall, pole, sonometer, jet, jetTop, earth, satellite, meter, supply, sprayer, ship, portrait };
 })();
